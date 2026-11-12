@@ -60,9 +60,44 @@ async createUser(command: CreateUser, tx: TransactionContext) {
 - Atomicity across modules is proven in an integration test with test-only fixtures (fake module
   adapters, test-created tables), not with production models.
 - Mirrored validation rules iterate the shared vector sets (ADR-004).
+- `test:int` and `test:e2e` run against `archipelago_test`, derived from `DATABASE_URL` (path
+  only) in the vitest configs; `globalSetup` creates and migrates it and a per-worker setup file
+  fails closed unless the URL names it. Never point tests at the dev database `archipelago`.
+  Run `test:int` and `test:e2e` one after the other.
+- Integration tests that need logs build the module with `.setLogger(new JsonLogger())` before
+  `compile()` (the testing logger drops `log` and `warn`), and override `OutboxPoller` with an
+  inert value.
 
 ## 4. Not decided yet
 
-Project-wide conventions without an ADR (AGENTS.md §5): API error format, ID strategy,
-pagination, date/time handling, logging format. The first story that needs one is `BLOCKED` until
-its ADR is accepted; the epic backlog's Open questions name that story.
+Decided: ID strategy ([ADR-005](../../../docs/adr/ADR-005-id-strategy.md)), date/time handling
+([ADR-006](../../../docs/adr/ADR-006-date-time-handling.md)), logging format
+([ADR-007](../../../docs/adr/ADR-007-logging-format.md)). Still without an ADR (AGENTS.md §5):
+API error format, pagination. The first story that needs one is `BLOCKED` until its ADR is
+accepted; the epic backlog's Open questions name that story.
+
+## 5. Outbox and email
+
+Settled in US-00-02-api. Code: `src/common/{outbox,email-sender,clock}.ts` (ports),
+`src/infrastructure/outbox/`, `src/infrastructure/email/` (adapters).
+
+- Ports live in `src/common/` (no NestJS or Prisma import); adapters in `src/infrastructure/`.
+  A module's composition file imports `OutboxModule` / `EmailModule` to get `Outbox` /
+  `EmailSender` injected; application code imports only the ports.
+- A side effect is enqueued with `Outbox.enqueue(event, tx)` inside the use case's
+  `UnitOfWork.run`; never sent inline. The event holds a `type` constant, `ids` (lowercase
+  UUIDs only) and a locale (`en` | `uk`, anything else → `en`); never a token, link, address or
+  body (D-01-12). The handler loads what it needs.
+- A handler is a provider extending `OutboxHandler` listed in the owning module's `providers`;
+  it is discovered at startup, one per type. Resolving = delivered, throwing = failed attempt;
+  delivery is at-least-once, so handlers must tolerate a repeat.
+- Rule decisions read time from the `Clock` port, never `new Date()` (ADR-006); tests inject
+  `FakeClock`.
+
+## 6. Persistence naming and logging
+
+- Prisma models use `@@map` / `@map` to snake_case tables and columns in `app`; a model whose
+  name would clash with a contract type is suffixed `Record` (`OutboxRecord`).
+- `main.ts` logs through `JsonLogger` (ADR-007). Log calls pass a constant message and a field
+  object of allowlisted identifiers; never an `Error`, its `message` or `stack`. Failures are
+  described with `describeError` (`errorClass`, `errorCode`).

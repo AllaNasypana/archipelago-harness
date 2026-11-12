@@ -1,4 +1,8 @@
+import { config } from 'dotenv';
 import { defineConfig } from 'vitest/config';
+import { testDatabaseUrl } from './test/support/test-database-url.js';
+
+config({ quiet: true });
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -6,7 +10,10 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    // AppModule connects to the database: needs `pnpm db:up` and apps/api/.env.
-    setupFiles: ['dotenv/config'],
+    // AppModule and its outbox poller run against `archipelago_test` (derived from DATABASE_URL);
+    // needs `pnpm db:up` and apps/api/.env.
+    env: { DATABASE_URL: testDatabaseUrl(process.env) },
+    globalSetup: ['./test/support/test-database.global-setup.ts'],
+    setupFiles: ['dotenv/config', './test/support/test-database.setup.ts'],
   },
 });

@@ -1,9 +1,15 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 4
-updated_at: 2026-11-12T11:43:54Z
+version: 6
+updated_at: 2026-11-12T16:20:00Z
 produced_by: backlog-sync
+feedback:
+  - {
+      at: 2026-11-12T11:43:54Z,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: "Re-slice EPIC-01 under the revised harness. Keep US-00-01-api and US-00-01-web as DONE rows, unchanged. Write every other story anew (their story.md files were removed on purpose); keep an ID when the story keeps its scope, never reuse a dropped ID. Apply: layer_rules incl. apps/api/docs/api-patterns.md and apps/web/docs/web-patterns.md §10 (no story re-decides what they settle); ADR-004 (an api story whose rule a web form mirrors owns its vector set); PRD scope and PRD drift notes; api-patterns §4 conventions not decided (API error format, ID strategy, ...) under Open questions as 'needs an ADR' with the first story that needs each; carry-overs per decisions.md (D-01-01, D-01-02, D-01-09).",
+    }
 ---
 
 # EPIC-01 — Decisions
@@ -23,21 +29,23 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Status:** DECIDED
 - **Decision:** ONB-AC-25…28 are covered by the EPIC-07 Dashboard backlog; US-00-04-web ships only a placeholder Dashboard.
 - **Source:** human, 2026-11-09, slice review
-- **Affects:** US-00-04-web
+- **Affects:** US-00-04-web, EPIC-07 backlog
+- **Hands off to:** EPIC-07
 
 ### D-01-03 — Technical decisions from epic §9
 
 - **Status:** DECIDED
 - **Decision:** Settled in CLARIFICATION / SPECIFICATION of US-01-01-api and US-01-04-api; a session-versioning ADR is approved before the US-01-01-api spec is approved.
 - **Source:** human, 2026-11-09, slice review
-- **Affects:** US-01-01-api, US-01-04-api
+- **Affects:** US-01-01-api, US-01-04-api, US-01-12-api
+- **Note (backlog v3, 2026-11-12):** login abuse controls (epic §9.3) moved with LOGIN-AC-05/06 from US-01-01-api to US-01-12-api; they are settled there.
 
 ### D-01-04 — Email language
 
 - **Status:** DECIDED
 - **Decision:** Emails use the UI locale of the triggering request, `en` fallback (US-00-02-api, US-01-06-api, US-01-09-api).
 - **Source:** human, 2026-11-09, slice review
-- **Affects:** US-00-02-api, US-01-06-api, US-01-09-api
+- **Affects:** US-00-02-api, US-01-06-api, US-01-09-api, US-01-14-api
 
 ### D-01-05 — Language toggle on auth pages
 
@@ -63,9 +71,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 ### D-01-08 — Google sign-in
 
 - **Status:** DECIDED
-- **Decision:** Added as US-01-11-api/web after D18–D21; flow per ADR-002 (proposed — approve before the US-01-11-api spec). Account-page parts (GOOG-08) belong to EPIC-09. ---
+- **Decision:** Added as US-01-11-api/web after D18–D21; flow per ADR-002 (proposed — approve before the US-01-11-api spec). Account-page parts (GOOG-08) belong to EPIC-09.
 - **Source:** human, 2026-11-10, slice review
-- **Affects:** US-01-11-api
+- **Affects:** US-01-16-api, US-01-17-api, US-01-11-web
+- **Note (backlog v3, 2026-11-12):** US-01-11-api was split into US-01-16-api (sign in / register) and US-01-17-api (link); ADR-002 must be accepted before the US-01-16-api spec.
 
 ### D-01-09 — Create forms reusable in the onboarding wizard
 
@@ -83,3 +92,18 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
   redirects and `returnTo` keep it; BFF handlers under `app/api` are not localized).
 - **Source:** human, 2026-11-12, US-00-01-web clarification Q2; promoted 2026-11-12
 - **Affects:** every EPIC-01 web story
+
+### D-01-11 — Character semantics of the mirrored rules
+
+- **Status:** OPEN
+- **Question:** BR-002, BR-006 and the email syntax must accept and reject identically in NestJS and Zod "including edge cases and Unicode semantics" (PWD-02, epic §7.11), but do not define them. Which characters count as uppercase, lowercase and special (e.g. Cyrillic letters, spaces, emoji)? Is length (8–128, 2–100) counted in Unicode code points or another unit? Which email forms are valid (e.g. non-ASCII local part or domain)?
+- **Decision:**
+- **Source:** backlog-sync, 2026-11-12 (gap in BR-002 / BR-006 / REG-AC-03)
+- **Affects:** US-01-03-api, US-01-03-web, US-01-09-api, US-01-09-web, US-01-10-api, US-01-10-web
+
+### D-01-12 — What an outbox event stores
+
+- **Status:** DECIDED
+- **Decision:** An outbox event's payload holds the event type, IDs and the locale only — never a raw token, link, recipient email address or email body (epic §7.3, NFR-004). The owning module's handler builds the email at dispatch time: it resolves the recipient and, for a one-time link, issues a new token then (only its hash stored, older ones invalidated). A retry may therefore send a new link.
+- **Source:** human, 2026-11-12, US-00-02-api CLARIFICATION Q1
+- **Affects:** US-00-02-api, US-01-03-api, US-01-06-api, US-01-09-api, US-01-14-api
