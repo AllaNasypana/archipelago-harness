@@ -22,8 +22,15 @@ check code against this document; §8 is the file layout and §9 the style layou
 
 - no locale prefix → redirect to the same path under `/<cookie locale or en>` (D-01-10); this
   runs first, and the redirects below work on the locale-stripped path and keep the prefix;
-- no session cookie on a `(protected)` route → redirect to login;
-- session cookie on a login/registration route → redirect into the app.
+- no session cookie on a page outside the public allowlist (`PUBLIC_PATHS` in
+  `features/auth/constants.ts`: `/`, `/login`, `/register`) → redirect to `/<locale>/login`;
+  everything else is protected, so a new public page adds itself to the list;
+- session cookie on `/login` or `/register` (`AUTH_PATHS`) → redirect to `/<locale>/dashboard`.
+
+The session redirects live in `redirectBySession(request, locale)`
+(`features/auth/utils/redirect-by-session.ts`, exported from `@/features/auth`); `proxy.ts`
+only runs the locale redirect and then calls it. Proxy logic goes into feature utils, not into
+`proxy.ts`.
 
 Rules:
 
@@ -262,3 +269,36 @@ localized.
 
 **Proxy matcher.** `['/((?!api|_next|.*\\..*).*)']`: page routes only, no BFF, Next internals or
 files with an extension.
+
+## 11. BFF session and state-changing route handlers
+
+Settled in US-00-02-web (clarification C6, C7).
+
+- The session store is `src/lib/auth/session.ts` (server-only): `createSession`, `getSession`,
+  `getSessionCredentials`, `replaceSessionCredentials`, `endSession`, `requireSession(locale)`.
+  UI code sees only `SessionView` (no credential field); credentials are read only through
+  `getSessionCredentials` by `lib/api`.
+- Session or account state changes only in `app/api` route handlers, never in a Server Action.
+  Server Actions are for harmless UI preferences only (e.g. `setLocaleCookie`).
+- Every POST, PUT, PATCH and DELETE `app/api` route handler is wrapped with `withSameOrigin`
+  (`lib/auth/same-origin.ts`): a missing, `null` or foreign `Origin` gets
+  `403 { code: 'origin_not_allowed' }` and the handler does not run.
+- GET route handlers change no session or account state, with one exception:
+  `GET /api/session/clear` deletes only a session row and cookie that already mean "signed out"
+  and never ends a valid session.
+- A protected page's Server Component calls `requireSession(locale)`; with no valid session it
+  redirects to `/api/session/clear?locale=<locale>`, because Server Components cannot delete
+  cookies.
+
+## 12. Tests
+
+- Time: a function that reads the current time takes `now: Date = new Date()` as its last
+  parameter, and tests pass a fixed instant (the web counterpart of the api `Clock` port, ADR-006).
+- `server-only`: both Vitest configs alias `server-only` to `src/test/server-only.ts` (the package
+  throws outside the `react-server` condition); `src/lib/auth/server-only.spec.ts` checks that
+  every `lib/auth` and `lib/db` file starts with `import 'server-only';`.
+- `next/headers` and `next/navigation` are mocked with `vi.mock` (cookie jar:
+  `src/test/fake-cookies.ts`); no ports or DI for them.
+- Integration tests (`*.int-spec.ts`) run with `pnpm --filter @archipelago/web test:int` against
+  `archipelago_bff_test`, which Vitest global setup creates and migrates as `bff_user` from
+  `apps/web/.env` `DATABASE_URL`; they need `pnpm db:up`.

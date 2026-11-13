@@ -1,0 +1,8 @@
+/** Fails fast at server start when the configuration is wrong (never at import, so `next build` needs no `.env`). */
+export async function register() {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  const { parseDatabaseConfig } = await import('@/lib/db/database-config');
+  const { parseAppOrigin } = await import('@/lib/auth/app-origin');
+  parseDatabaseConfig(process.env);
+  parseAppOrigin(process.env);
+}

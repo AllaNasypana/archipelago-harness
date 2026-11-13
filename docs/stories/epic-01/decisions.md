@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 6
-updated_at: 2026-11-12T16:20:00Z
+version: 7
+updated_at: 2026-11-12T18:52:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -107,3 +107,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** An outbox event's payload holds the event type, IDs and the locale only — never a raw token, link, recipient email address or email body (epic §7.3, NFR-004). The owning module's handler builds the email at dispatch time: it resolves the recipient and, for a one-time link, issues a new token then (only its hash stored, older ones invalidated). A retry may therefore send a new link.
 - **Source:** human, 2026-11-12, US-00-02-api CLARIFICATION Q1
 - **Affects:** US-00-02-api, US-01-03-api, US-01-06-api, US-01-09-api, US-01-14-api
+
+### D-01-13 — Auth and landing route paths
+
+- **Status:** DECIDED
+- **Decision:** Under the locale prefix (D-01-10): sign-in `/<locale>/login`, registration `/<locale>/register`, in-app landing `/<locale>/dashboard`. Other auth pages use the same kebab-case style (`/forgot-password`, `/reset-password`, `/verify-email`, `/session-expired`, `/welcome`); each owning story confirms its own path.
+- **Source:** human, 2026-11-12, US-00-02-web CLARIFICATION Q4
+- **Affects:** US-00-02-web, US-00-04-web, US-01-01-web, US-01-02-web, US-01-03-web, US-01-04-web, US-01-05-web, US-01-06-web, US-01-09-web, US-01-10-web, US-01-11-web

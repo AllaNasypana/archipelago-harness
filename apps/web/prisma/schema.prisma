@@ -1,0 +1,21 @@
+// BFF-owned schema `bff` only (AGENTS.md §3.4); never model `app` tables here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Session {
+  idHash       String   @id @map("id_hash") @db.Char(64)
+  userId       String   @map("user_id") @db.Uuid
+  accessToken  String   @map("access_token")
+  refreshToken String   @map("refresh_token")
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("session")
+}

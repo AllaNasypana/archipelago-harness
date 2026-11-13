@@ -89,13 +89,15 @@ archipelago/
 
 Commands (repository root; Turborepo runs them per package, `--filter <package>` narrows):
 
-| Purpose                                             | Command                                                  |
-| --------------------------------------------------- | -------------------------------------------------------- |
-| Lint / typecheck / unit + integration tests / build | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
-| Local PostgreSQL + Mailpit                          | `pnpm db:up` (`db:down`, `db:reset`)                     |
-| API integration tests (`*.int-spec.ts`, needs DB)   | `pnpm --filter @archipelago/api test:int`                |
-| API e2e tests                                       | `pnpm --filter @archipelago/api test:e2e`                |
-| Prisma client                                       | `pnpm --filter @archipelago/api prisma:generate`         |
+| Purpose                                                             | Command                                                  |
+| ------------------------------------------------------------------- | -------------------------------------------------------- |
+| Lint / typecheck / unit + integration tests / build                 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
+| Local PostgreSQL + Mailpit                                          | `pnpm db:up` (`db:down`, `db:reset`)                     |
+| API integration tests (`*.int-spec.ts`, needs DB)                   | `pnpm --filter @archipelago/api test:int`                |
+| Web integration tests (`*.int-spec.ts`, needs DB + `apps/web/.env`) | `pnpm --filter @archipelago/web test:int`                |
+| API e2e tests                                                       | `pnpm --filter @archipelago/api test:e2e`                |
+| Prisma client                                                       | `pnpm --filter @archipelago/api prisma:generate`         |
+| Web Prisma client (before web typecheck, test, build)               | `pnpm --filter @archipelago/web prisma:generate`         |
 
 - Business-rule changes require unit tests; Prisma transactions, authorization, session lifecycle, and outbox behavior require integration tests.
 - `apps/web` uses Vitest + Testing Library (ADR-001): test pure functions, Zod schemas, custom hooks (`renderHook`), components with behavior, and BFF route handlers.

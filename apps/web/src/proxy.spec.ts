@@ -48,6 +48,63 @@ describe('proxy with a locale cookie', () => {
   );
 });
 
+describe('proxy session redirects', () => {
+  const session = '__Host-session=x';
+
+  it.each([
+    ['/en/dashboard', '/en/login'],
+    ['/uk/settings/x', '/uk/login'],
+    ['/en/dashboard?tab=1', '/en/login'],
+  ])(
+    'redirects %s without a session cookie to %s, dropping the query (AC-5)',
+    async (path, target) => {
+      const response = await run(path);
+
+      expect(response.status).toBe(307);
+      expect(getRedirectUrl(response)).toBe(`${origin}${target}`);
+    },
+  );
+
+  it.each([
+    ['/en/login', '/en/dashboard'],
+    ['/uk/register', '/uk/dashboard'],
+  ])('redirects %s with a session cookie to %s (AC-5)', async (path, target) => {
+    const response = await run(path, session);
+
+    expect(response.status).toBe(307);
+    expect(getRedirectUrl(response)).toBe(`${origin}${target}`);
+  });
+
+  it('passes a protected page through with a session cookie (AC-5)', async () => {
+    const response = await run('/en/dashboard', session);
+
+    expect(getRedirectUrl(response)).toBeNull();
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it.each([['/en'], ['/en/login'], ['/en/register']])(
+    'passes public %s through without a session cookie (AC-5)',
+    async (path) => {
+      const response = await run(path);
+
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    },
+  );
+
+  it('keeps the locale redirect first: /dashboard goes to /en/dashboard, not /login (AC-5)', async () => {
+    const response = await run('/dashboard');
+
+    expect(getRedirectUrl(response)).toBe(`${origin}/en/dashboard`);
+  });
+
+  it('counts a cookie with another name as no session (AC-5)', async () => {
+    const response = await run('/en/dashboard', 'session=x');
+
+    expect(getRedirectUrl(response)).toBe(`${origin}/en/login`);
+  });
+});
+
 describe('proxy matcher', () => {
   it('skips /api, /_next and files, and runs on page routes (AC-7)', () => {
     const paths = ['/api/v1/x', '/_next/static/a.js', '/favicon.ico', '/', '/login', '/en/login'];

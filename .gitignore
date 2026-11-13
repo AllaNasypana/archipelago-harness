@@ -10,3 +10,4 @@ coverage/
 .DS_Store
 # Prisma generated client
 apps/api/src/infrastructure/database/generated/
+apps/web/src/generated/
