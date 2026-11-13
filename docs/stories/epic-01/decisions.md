@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 7
-updated_at: 2026-11-12T18:52:00Z
+version: 8
+updated_at: 2026-11-13T12:27:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -114,3 +114,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** Under the locale prefix (D-01-10): sign-in `/<locale>/login`, registration `/<locale>/register`, in-app landing `/<locale>/dashboard`. Other auth pages use the same kebab-case style (`/forgot-password`, `/reset-password`, `/verify-email`, `/session-expired`, `/welcome`); each owning story confirms its own path.
 - **Source:** human, 2026-11-12, US-00-02-web CLARIFICATION Q4
 - **Affects:** US-00-02-web, US-00-04-web, US-01-01-web, US-01-02-web, US-01-03-web, US-01-04-web, US-01-05-web, US-01-06-web, US-01-09-web, US-01-10-web, US-01-11-web
+
+### D-01-14 — Primary orange meets WCAG AA for text
+
+- **Status:** DECIDED
+- **Decision:** `--primary` (and `--ring`, which follows it) is `#c2410c` instead of `#f15a24`: white text on it is 5.18:1, above WCAG AA 4.5:1 (NFR-005). One orange everywhere; no second "strong" token. Mockups drawn with the brighter orange are read with this darker value.
+- **Source:** human, 2026-11-13, US-00-03-web CLARIFICATION Q7 (re-entry from HUMAN_SPEC_APPROVAL, spec-review v2 F8 option a)
+- **Affects:** US-00-03-web and every later web story that uses the primary color

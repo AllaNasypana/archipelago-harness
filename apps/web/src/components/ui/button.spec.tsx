@@ -1,0 +1,90 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithI18n } from '@/test/render-with-i18n';
+import { Button } from './button';
+
+describe('Button', () => {
+  it('shows spinner, keeps the label and announces loading (AC-4)', () => {
+    const { container } = renderWithI18n(<Button isLoading>Save</Button>);
+
+    const button = screen.getByRole('button');
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toHaveTextContent('Save');
+    const hidden = Array.from(container.querySelectorAll('svg[aria-hidden="true"]'));
+    expect(hidden).toHaveLength(1);
+    const srText = screen.getByText('Loading…');
+    expect(srText).toHaveClass('sr-only');
+  });
+
+  it('announces loading in uk (AC-4, AC-7)', () => {
+    renderWithI18n(<Button isLoading>Зберегти</Button>, 'uk');
+
+    expect(screen.getByText('Завантаження…')).toHaveClass('sr-only');
+  });
+
+  it('idle: no aria-busy, no spinner, no sr-only text (AC-4)', () => {
+    const { container } = renderWithI18n(<Button>Save</Button>);
+
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute('aria-busy');
+    expect(container.querySelector('svg')).toBeNull();
+    expect(screen.queryByText('Loading…')).toBeNull();
+  });
+
+  it('disabled alone does not add aria-busy (AC-4)', () => {
+    renderWithI18n(<Button disabled>Save</Button>);
+
+    const button = screen.getByRole('button');
+    expect(button).toBeDisabled();
+    expect(button).not.toHaveAttribute('aria-busy');
+  });
+
+  it('a click on a loading submit button does not submit the form (AC-4)', async () => {
+    const onSubmit = vi.fn((event: React.SyntheticEvent) => event.preventDefault());
+    const user = userEvent.setup();
+    renderWithI18n(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" isLoading>
+          Save
+        </Button>
+      </form>,
+    );
+
+    await user.click(screen.getByRole('button'));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('Enter in a text field does not submit while the submit button is loading (AC-4)', async () => {
+    const onSubmit = vi.fn((event: React.SyntheticEvent) => event.preventDefault());
+    const user = userEvent.setup();
+    renderWithI18n(
+      <form onSubmit={onSubmit}>
+        <input aria-label="Name" />
+        <Button type="submit" isLoading>
+          Save
+        </Button>
+      </form>,
+    );
+
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'x{Enter}');
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('an idle submit button submits once (AC-4)', async () => {
+    const onSubmit = vi.fn((event: React.SyntheticEvent) => event.preventDefault());
+    const user = userEvent.setup();
+    renderWithI18n(
+      <form onSubmit={onSubmit}>
+        <Button type="submit">Save</Button>
+      </form>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});

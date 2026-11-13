@@ -1,7 +1,12 @@
 {
   "common": {
     "appName": "Archipelago",
-    "appDescription": "Align invested time with your chosen priorities."
+    "appDescription": "Align invested time with your chosen priorities.",
+    "loading": "Loading…"
+  },
+  "fields": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "home": {
     "tagline": "Choose Focus → Invest Time → Reflect → Adjust",

@@ -17,7 +17,7 @@
   --popover: #ffffff;
   --popover-foreground: #111827;
 
-  --primary: #f15a24; /* orange accent: primary actions, active nav */
+  --primary: #c2410c; /* orange accent, darkened for WCAG AA 4.5:1 with white (D-01-14): primary actions, active nav */
   --primary-foreground: #ffffff;
   --primary-soft: #fff1ea; /* active nav item, selected tab, accent badge */
 
@@ -38,7 +38,7 @@
 
   --border: #e5e7eb;
   --input: #d1d5db;
-  --ring: #f15a24;
+  --ring: #c2410c; /* follows --primary */
 
   --radius: 0.75rem;
 }

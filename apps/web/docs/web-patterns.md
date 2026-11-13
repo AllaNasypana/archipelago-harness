@@ -169,6 +169,11 @@ features/<feature>/
 
 - Shared code: a hook, type or util used by ≥2 features moves to `src/hooks/`, `src/types/` or
   `src/lib/utils/` — not before.
+- `components/ui` and `components/layout` hold generic primitives and import no feature, with
+  one exception: they may import `@/features/i18n` (its `index.ts` only) for UI strings
+  (`useI18n`) and `LocaleToggle`, so callers never pass labels such as the loading text. A
+  `components/ui` component may export the argument type of its render prop next to it (e.g.
+  `FieldControlProps` in `field.tsx`). (US-00-03-web)
 - Naming: `type` by default, `interface` only for a contract meant to be extended; no `I`/`E`
   prefixes; props types are `<Component>Props`.
 - `index.ts` exports only what other modules use; files inside the feature import each other
@@ -218,6 +223,10 @@ the home below; it is never copied.
 | A style used in one component only             | Tailwind classes in that component's JSX            | `flex items-center gap-1`             |
 
 - Text sizes and spacing use the Tailwind scale; no custom typography tokens.
+- `--primary` (and `--ring`, which follows it) is `#c2410c` (D-01-14), so white text on it and
+  `text-primary` on `--card` meet WCAG AA 4.5:1. Mockups drawn in the brighter `#f15a24` are read
+  with this value; do not add a second, brighter orange token. `src/styles/theme.spec.ts` asserts
+  the contrast. Orange is never an error color: errors use `destructive` plus text (NFR-007).
 - Conditional classes: `cn()` from `src/lib/utils/cn.ts` (`clsx` + `tailwind-merge`). It and
   `class-variance-authority` are added by the first story that creates a `components/ui`
   component; until then a template string is allowed.
@@ -269,6 +278,18 @@ localized.
 
 **Proxy matcher.** `['/((?!api|_next|.*\\..*).*)']`: page routes only, no BFF, Next internals or
 files with an extension.
+
+## 10a. Form primitives
+
+Settled in US-00-03-web. Form fields compose `Field` with `Input` or `PasswordInput` from
+`components/ui`: `<Field label={…} error={errors.email?.message}>{(c) => <Input {...c}
+{...register('email')} />}</Field>`; the render prop carries `id`, `required`, `aria-invalid`
+and `aria-describedby`, so a field never sets them itself. `Field` is a Client Component taking
+a function child, so it is rendered from Client Components (the form) only. Every `<form>` sets
+`noValidate` (`Field required` sets the native attribute), the submit `Button` gets
+`isLoading={formState.isSubmitting}`, and the submit handler also guards against a double
+submit; a disabled button alone is not the whole rule. Errors render as text under the field,
+with no per-field `role="alert"`.
 
 ## 11. BFF session and state-changing route handlers
 
