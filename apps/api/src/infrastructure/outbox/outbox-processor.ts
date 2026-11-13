@@ -5,7 +5,7 @@ import {
   type TransactionContext,
   UnitOfWork,
 } from '../../common/unit-of-work.js';
-import { describeError, lastErrorOf } from './error-description.js';
+import { describeError, lastErrorOf } from '../../common/error-description.js';
 import {
   OutboxHandlerRegistry,
   OutboxNoHandlerError,

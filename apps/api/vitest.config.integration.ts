@@ -12,7 +12,13 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.int-spec.ts'],
-    env: { DATABASE_URL: testDatabaseUrl(process.env) },
+    env: {
+      DATABASE_URL: testDatabaseUrl(process.env),
+      // Test-only value (not a secret), so the tests do not depend on a developer's .env.
+      JWT_ACCESS_SECRET:
+        process.env.JWT_ACCESS_SECRET ??
+        'test-only-jwt-secret-0123456789-abcdefghijklmnop',
+    },
     globalSetup: ['./test/support/test-database.global-setup.ts'],
     setupFiles: ['dotenv/config', './test/support/test-database.setup.ts'],
     fileParallelism: false,

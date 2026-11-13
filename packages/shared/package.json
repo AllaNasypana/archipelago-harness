@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./validation-vectors": {
+      "types": "./dist/validation-vectors/index.d.ts",
+      "default": "./dist/validation-vectors/index.js"
     }
   },
   "scripts": {

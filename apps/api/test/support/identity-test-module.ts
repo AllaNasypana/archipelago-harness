@@ -1,0 +1,51 @@
+import { ConfigModule } from '@nestjs/config';
+import { Test, type TestingModule } from '@nestjs/testing';
+import { Clock } from '../../src/common/clock.js';
+import { UnitOfWork } from '../../src/common/unit-of-work.js';
+import { AccountRepository } from '../../src/modules/identity/application/account-repository.js';
+import { AuthenticateAccessToken } from '../../src/modules/identity/application/authenticate-access-token.js';
+import { PasswordHasher } from '../../src/modules/identity/application/password-hasher.js';
+import { SessionRepository } from '../../src/modules/identity/application/session-repository.js';
+import { SignIn } from '../../src/modules/identity/application/sign-in.js';
+import { IdentityModule } from '../../src/modules/identity/identity.module.js';
+import { FakeClock } from './fake-clock.js';
+import { FakePasswordHasher } from './fake-password-hasher.js';
+
+export interface IdentityTestApp {
+  moduleRef: TestingModule;
+  clock: FakeClock;
+  hasher: FakePasswordHasher;
+  unitOfWork: UnitOfWork;
+  accounts: AccountRepository;
+  sessions: SessionRepository;
+  signIn: SignIn;
+  authenticate: AuthenticateAccessToken;
+  close(): Promise<void>;
+}
+
+/** The real IdentityModule and Prisma; only the clock and the (slow) hasher are replaced. */
+export async function compileIdentityTestModule(): Promise<IdentityTestApp> {
+  const clock = new FakeClock();
+  const hasher = new FakePasswordHasher();
+  const moduleRef = await Test.createTestingModule({
+    imports: [ConfigModule.forRoot(), IdentityModule],
+  })
+    .overrideProvider(Clock)
+    .useValue(clock)
+    .overrideProvider(PasswordHasher)
+    .useValue(hasher)
+    .compile();
+  await moduleRef.init();
+
+  return {
+    moduleRef,
+    clock,
+    hasher,
+    unitOfWork: moduleRef.get(UnitOfWork, { strict: false }),
+    accounts: moduleRef.get(AccountRepository, { strict: false }),
+    sessions: moduleRef.get(SessionRepository, { strict: false }),
+    signIn: moduleRef.get(SignIn, { strict: false }),
+    authenticate: moduleRef.get(AuthenticateAccessToken, { strict: false }),
+    close: () => moduleRef.close(),
+  };
+}

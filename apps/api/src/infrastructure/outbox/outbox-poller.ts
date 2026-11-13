@@ -5,7 +5,7 @@ import {
   OnApplicationBootstrap,
   OnModuleDestroy,
 } from '@nestjs/common';
-import { describeError } from './error-description.js';
+import { describeError } from '../../common/error-description.js';
 import { OutboxProcessor } from './outbox-processor.js';
 import { OUTBOX_SETTINGS, type OutboxSettings } from './outbox-settings.js';
 

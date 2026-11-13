@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 8
-updated_at: 2026-11-13T12:27:00Z
+version: 9
+updated_at: 2026-11-13T13:05:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -121,3 +121,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** `--primary` (and `--ring`, which follows it) is `#c2410c` instead of `#f15a24`: white text on it is 5.18:1, above WCAG AA 4.5:1 (NFR-005). One orange everywhere; no second "strong" token. Mockups drawn with the brighter orange are read with this darker value.
 - **Source:** human, 2026-11-13, US-00-03-web CLARIFICATION Q7 (re-entry from HUMAN_SPEC_APPROVAL, spec-review v2 F8 option a)
 - **Affects:** US-00-03-web and every later web story that uses the primary color
+
+### D-01-15 — Email storage and case-insensitive matching
+
+- **Status:** DECIDED
+- **Decision:** The identity account stores `email` (trimmed, as entered, for display) and `emailNormalized` (trimmed, then lowercased with `toLowerCase()`), with a unique index on `emailNormalized`. Every lookup by email (sign-in, registration uniqueness REG-AC-03, password reset, Google linking GOOG-04) normalizes the input the same way. Which email forms are valid stays with D-01-11.
+- **Source:** human, 2026-11-13, US-01-01-api CLARIFICATION Q4
+- **Affects:** US-01-01-api, US-01-03-api, US-01-09-api, US-01-16-api, US-01-17-api

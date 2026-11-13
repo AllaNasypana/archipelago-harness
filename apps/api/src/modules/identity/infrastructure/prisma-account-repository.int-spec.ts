@@ -1,0 +1,174 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { AccountRepository } from '../application/account-repository.js';
+import {
+  compileIdentityTestModule,
+  type IdentityTestApp,
+} from '../../../../test/support/identity-test-module.js';
+import {
+  cleanIdentity,
+  closeIdentityDb,
+  createUser,
+  db,
+  setSessionGeneration,
+  userRow,
+} from '../../../../test/support/identity-fixtures.js';
+
+describe('PrismaAccountRepository', () => {
+  let app: IdentityTestApp;
+  let accounts: AccountRepository;
+
+  const find = (email: string) =>
+    app.unitOfWork.run((tx) => accounts.findCredentials(email, tx));
+  const advance = (command: {
+    userId: string;
+    verifiedHash: string;
+    rehash: string | null;
+  }) =>
+    app.unitOfWork.run((tx) => accounts.advanceSessionGeneration(command, tx));
+
+  beforeEach(async () => {
+    app = await compileIdentityTestModule();
+    accounts = app.accounts;
+  });
+
+  afterEach(async () => {
+    await cleanIdentity();
+    await app?.close();
+  });
+
+  afterAll(closeIdentityDb);
+
+  describe('findCredentials', () => {
+    it('finds an account by its normalized email (AC-1)', async () => {
+      const user = await createUser({
+        email: 'Mixed.Case@Test.Archipelago.Local',
+        passwordHash: 'hash-1',
+      });
+
+      await expect(find('mixed.case@test.archipelago.local')).resolves.toEqual({
+        userId: user.id,
+        passwordHash: 'hash-1',
+      });
+    });
+
+    it('reports an account without a password as a null hash (AC-2)', async () => {
+      const user = await createUser({ passwordHash: null });
+
+      await expect(
+        find((await userRow(user.id)).email_normalized),
+      ).resolves.toEqual({
+        userId: user.id,
+        passwordHash: null,
+      });
+    });
+
+    it('answers null for an unknown email (AC-2)', async () => {
+      await expect(find('nobody@test.archipelago.local')).resolves.toBeNull();
+    });
+  });
+
+  describe('advanceSessionGeneration', () => {
+    it('raises the generation by one and keeps the hash when no rehash is given (AC-1)', async () => {
+      const user = await createUser({ passwordHash: 'old' });
+
+      await expect(
+        advance({ userId: user.id, verifiedHash: 'old', rehash: null }),
+      ).resolves.toBe(1);
+      await expect(
+        advance({ userId: user.id, verifiedHash: 'old', rehash: null }),
+      ).resolves.toBe(2);
+
+      expect(await userRow(user.id)).toMatchObject({
+        session_generation: 2,
+        password_hash: 'old',
+      });
+    });
+
+    it('replaces the stored hash when a rehash is given (AC-1, ADR-009)', async () => {
+      const user = await createUser({ passwordHash: 'old' });
+
+      await expect(
+        advance({ userId: user.id, verifiedHash: 'old', rehash: 'new' }),
+      ).resolves.toBe(1);
+
+      expect(await userRow(user.id)).toMatchObject({
+        session_generation: 1,
+        password_hash: 'new',
+      });
+    });
+
+    it('answers null and changes nothing when the stored hash is not the verified one (F11)', async () => {
+      const user = await createUser({ passwordHash: 'current' });
+      await setSessionGeneration(user.id, 6);
+
+      await expect(
+        advance({
+          userId: user.id,
+          verifiedHash: 'stale',
+          rehash: 'replacement',
+        }),
+      ).resolves.toBeNull();
+
+      expect(await userRow(user.id)).toMatchObject({
+        session_generation: 6,
+        password_hash: 'current',
+      });
+    });
+
+    it('re-checks the hash after waiting for the row lock of a concurrent password change (F11)', async () => {
+      const user = await createUser({ passwordHash: 'old' });
+      const changer = await db().connect();
+      let committed = false;
+      try {
+        await changer.query('BEGIN');
+        await changer.query(
+          "UPDATE app.users SET password_hash = 'changed' WHERE id = $1",
+          [user.id],
+        );
+        const { rows } = await changer.query<{ pid: number }>(
+          'SELECT pg_backend_pid() AS pid',
+        );
+        const changerPid = rows[0]!.pid;
+
+        const attempt = advance({
+          userId: user.id,
+          verifiedHash: 'old',
+          rehash: null,
+        });
+        let settled = false;
+        void attempt.then(
+          () => (settled = true),
+          () => (settled = true),
+        );
+
+        // Commit only once another backend really waits for the lock; no fixed sleeps.
+        let waiting = false;
+        for (let poll = 0; poll < 100 && !settled && !waiting; poll += 1) {
+          const result = await db().query(
+            `SELECT 1 FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> $1`,
+            [changerPid],
+          );
+          waiting = result.rowCount === 1;
+          if (!waiting) await sleep(50);
+        }
+        expect(
+          waiting,
+          'advanceSessionGeneration must block on the row lock',
+        ).toBe(true);
+
+        await changer.query('COMMIT');
+        committed = true;
+
+        await expect(attempt).resolves.toBeNull();
+        expect(await userRow(user.id)).toMatchObject({
+          session_generation: 0,
+          password_hash: 'changed',
+        });
+      } finally {
+        if (!committed) await changer.query('ROLLBACK');
+        changer.release();
+      }
+    });
+  });
+});

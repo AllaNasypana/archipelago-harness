@@ -44,3 +44,34 @@ model OutboxRecord {
   @@index([status, lockedUntil])
   @@map("outbox_events")
 }
+
+/// Account row of the identity module (BR-005, ADR-010). `passwordHash` is a PHC string; null means no password.
+model User {
+  id                String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  email             String
+  emailNormalized   String        @unique @map("email_normalized")
+  passwordHash      String?       @map("password_hash")
+  emailVerifiedAt   DateTime?     @map("email_verified_at") @db.Timestamptz(3)
+  sessionGeneration Int           @default(0) @map("session_generation")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions          AuthSession[]
+
+  @@map("users")
+}
+
+/// Server-side session; the JWT `sid` is its id, the refresh token is stored only as a SHA-256 hex digest.
+model AuthSession {
+  id                String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  generation        Int
+  refreshTokenHash  String    @unique @map("refresh_token_hash") @db.Char(64)
+  createdAt         DateTime  @map("created_at") @db.Timestamptz(3)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(3)
+  lastActivityAt    DateTime  @map("last_activity_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}

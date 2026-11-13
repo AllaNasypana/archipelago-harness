@@ -22,6 +22,11 @@ Settled in US-00-01-api. Code: `src/common/unit-of-work.ts` (port),
 - Isolation `READ COMMITTED`, Prisma's default timeouts, **no automatic retry**. Invariants under
   concurrency are enforced by database constraints (unique index, FK) and version checks in the
   story that owns the invariant (NFR-003), not by a stricter isolation level.
+- Reads outside a write also go through a short `UnitOfWork.run` (`DatabaseModule` exports
+  only `UnitOfWork`).
+- Slow work (password hashing) runs outside the transaction. A decision based on data read
+  before it is re-checked by a conditional write in the transaction, such as
+  `UPDATE … WHERE <column> = <value read> RETURNING`; 0 rows aborts the use case.
 
 ```ts
 // Illustrative: workflows/registration — one Unit of Work across modules (AGENTS.md §3.9)
@@ -67,13 +72,16 @@ async createUser(command: CreateUser, tx: TransactionContext) {
 - Integration tests that need logs build the module with `.setLogger(new JsonLogger())` before
   `compile()` (the testing logger drops `log` and `warn`), and override `OutboxPoller` with an
   inert value.
+- Filtered api commands skip turbo's `^build`. Run `pnpm --filter @archipelago/shared build`
+  first when a test imports `@archipelago/shared/validation-vectors`.
 
 ## 4. Not decided yet
 
 Decided: ID strategy ([ADR-005](../../../docs/adr/ADR-005-id-strategy.md)), date/time handling
 ([ADR-006](../../../docs/adr/ADR-006-date-time-handling.md)), logging format
-([ADR-007](../../../docs/adr/ADR-007-logging-format.md)). Still without an ADR (AGENTS.md §5):
-API error format, pagination. The first story that needs one is `BLOCKED` until its ADR is
+([ADR-007](../../../docs/adr/ADR-007-logging-format.md)), API error format
+([ADR-008](../../../docs/adr/ADR-008-api-error-format.md), §7 below). Still without an ADR
+(AGENTS.md §5): pagination. The first story that needs one is `BLOCKED` until its ADR is
 accepted; the epic backlog's Open questions name that story.
 
 ## 5. Outbox and email
@@ -82,6 +90,8 @@ Settled in US-00-02-api. Code: `src/common/{outbox,email-sender,clock}.ts` (port
 `src/infrastructure/outbox/`, `src/infrastructure/email/` (adapters).
 
 - Ports live in `src/common/` (no NestJS or Prisma import); adapters in `src/infrastructure/`.
+  `src/common/` also holds the technical HTTP plumbing of §7 (NestJS imports allowed there,
+  never Prisma or a module) and `describeError`.
   A module's composition file imports `OutboxModule` / `EmailModule` to get `Outbox` /
   `EmailSender` injected; application code imports only the ports.
 - A side effect is enqueued with `Outbox.enqueue(event, tx)` inside the use case's
@@ -101,3 +111,43 @@ Settled in US-00-02-api. Code: `src/common/{outbox,email-sender,clock}.ts` (port
 - `main.ts` logs through `JsonLogger` (ADR-007). Log calls pass a constant message and a field
   object of allowlisted identifiers; never an `Error`, its `message` or `stack`. Failures are
   described with `describeError` (`errorClass`, `errorCode`).
+
+## 7. HTTP pipeline and errors
+
+Settled in US-01-01-api. Code: `src/configure-app.ts`,
+`src/common/{api-error,api-exception.filter,validation-pipe}.ts`.
+
+- `configureApp(app)` applies the `/api/v1` prefix, the global `ValidationPipe` and the global
+  `ApiExceptionFilter`. `main.ts` and every e2e app (`test/support/e2e-app.ts`) call it, so tests
+  run the production pipeline.
+- Every non-2xx body is `ApiError = { code, fieldErrors? }`, with no `message`, stack or English
+  text. A module maps its domain errors to `ApiErrorException(status, code)` in
+  `presentation/`, and the filter knows no module.
+- Framework and HTTP-stack 4xx keep their status: `400 validation_failed`,
+  `404 route_not_found`, `413 payload_too_large`, `415 unsupported_media_type`, any other 4xx
+  `request_rejected`. Everything else is `500 internal_error`, logged once with `describeError`.
+  4xx are not logged.
+- `createValidationPipe()` sets every option explicitly: `whitelist`, `forbidNonWhitelisted`,
+  `forbidUnknownValues`, `transform`, `enableImplicitConversion: false`,
+  `stopAtFirstError: false`, `validationError: { target: false, value: false }`. `fieldErrors`
+  maps a dot-path property to snake_case constraint codes. A body that is not a JSON object is
+  `400 validation_failed` without `fieldErrors`.
+- A length bound counts UTF-16 units (`string.length`) with `MaxUtf16Length`.
+  `class-validator`'s `@MaxLength` counts code points and is not used for bounds mirrored in
+  Zod.
+- The OpenAPI document comes from the decorators. `pnpm --filter @archipelago/api openapi:generate`
+  writes `packages/api-client/openapi.json` and regenerates `src/generated` (types only, never
+  edited by hand). `test/openapi.e2e-spec.ts` fails on drift. A contract change commits both.
+
+## 8. Authentication of protected routes
+
+Settled in US-01-01-api.
+
+- A protected controller's module imports `IdentityModule`. The controller uses
+  `@UseGuards(SessionGuard)` and reads the caller with `@CurrentPrincipal()`
+  (`{ userId, sessionId }`). Both, and the `AuthenticatedPrincipal` type, come only from
+  `modules/identity/contracts/`.
+- Any guard failure is `401 session_invalid`. Authorization of the resource itself is still the
+  owning module's job.
+- An HTTP route that exists only for tests lives in `test/support/` and is never registered in
+  `AppModule`.
