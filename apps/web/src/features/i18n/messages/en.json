@@ -21,5 +21,29 @@
   "notFound": {
     "title": "Page not found",
     "backHome": "Go to home page"
+  },
+  "auth": {
+    "signIn": {
+      "pageTitle": "Sign In · Archipelago",
+      "heading": "Sign In",
+      "subtitle": "Welcome back to Archipelago.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign In",
+      "submitting": "Signing In…",
+      "submitWaiting": "Sign In ({seconds}s)",
+      "forgotPassword": "Forgot Password?",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Create one",
+      "rateLimitedTitle": "Too many sign-in attempts.",
+      "rateLimitedWait": "Please wait {seconds} seconds before trying again.",
+      "rateLimitedWaitUnknown": "Please wait a moment before trying again."
+    }
+  },
+  "errors": {
+    "invalid_credentials": "Invalid email or password.",
+    "is_not_empty": "This field is required.",
+    "max_length": "This value is too long.",
+    "unexpected": "Something went wrong. Please try again."
   }
 }

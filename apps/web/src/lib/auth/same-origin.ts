@@ -1,7 +1,7 @@
 import 'server-only';
 import { parseAppOrigin } from './app-origin';
 
-type Handler<Context> = (request: Request, context: Context) => Response | Promise<Response>;
+type Handler<Context> = (request: Request, context?: Context) => Response | Promise<Response>;
 
 /** Rejects a state-changing request whose `Origin` is missing or not the application's own. */
 export function withSameOrigin<Context>(handler: Handler<Context>): Handler<Context> {

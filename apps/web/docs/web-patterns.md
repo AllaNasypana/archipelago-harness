@@ -103,6 +103,7 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
 - Export a small hook per context (`useSessionView`) that throws when the Provider is missing.
 - Sensitive values (tokens, session id) never reach a Provider: Server Components pass only
   display data (name, locale) as props.
+- The TanStack `QueryClient` Provider is `src/providers/query-provider.tsx` (`useState(() => new QueryClient())`, no default options, so mutations do not retry), mounted in `[locale]/layout.tsx` inside `I18nProvider`. (US-01-01-web)
 
 ## 6. Suspense, streaming and transitions
 
@@ -137,10 +138,12 @@ type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: Bff
   translated text, so `en`/`uk` stay in the UI.
 - Forms: `useMutation` `onError` → `setError(field, { message: t(code) })` for each field error,
   a form-level alert for `code` without fields.
-- `401` → session ended: clear client state and redirect to login. Unknown errors → generic
-  `errors.unexpected`, details only in server logs (without tokens or personal data).
+- Only `code: 'session_invalid'` means "session ended": clear client state and redirect to login. A `401` with another code (e.g. `invalid_credentials`) is an ordinary failure. The client maps BFF failures by `code`, never by status. Unknown errors → generic `errors.unexpected`, details only in server logs (without tokens or personal data). (ADR-008, US-01-01-web)
 - The NestJS error body itself is defined by `apps/api`; when it changes, only the mapper in
   `lib/api` and its tests change.
+- `lib/api` layout (US-01-01-web): `config.ts` (`parseApiBaseUrl(env)`, server-only `API_BASE_URL`, validated in `instrumentation.ts`), one file per NestJS call using native `fetch` with type-only imports from `@archipelago/api-client` (no retry, never throws, never logs), and `errors.ts` as the one mapper: `apiFailure(response, { expected: [[status, code]…], fields })` → `ApiFailure`, `bffErrorResponse(failure)`, `unexpectedFailure`. `Result<T>` and `ApiFailure` live in `lib/api/types.ts`; `BffError` lives in `src/types/bff-error.ts`.
+- A NestJS `429 rate_limited` becomes BFF `429 { code: 'rate_limited' }` with `Retry-After` copied verbatim when NestJS sent one (`ApiFailure.retryAfter`).
+- Form mutations: the `mutationFn` returns failures as values (`{ ok: false, … }`) and never rejects; the hook then calls `setError(field, { type: 'server', message: code })` per field error and shows a form-level alert for a `code` without fields.
 
 ## 8. File roles
 
@@ -273,6 +276,7 @@ localized.
 - Server Components call `getMessages(locale)`; Client Components read `useI18n()` from the one
   i18n Provider in `[locale]/layout.tsx` (§5).
 - API error codes map to `errors.<code>` keys (§7).
+- Placeholders `{name}` are filled with `formatMessage(template, values)` from `@/features/i18n` (`String(value)`, no `Intl`, no plurals); `uk` texts avoid plural forms (e.g. "{seconds} с"). (US-01-01-web)
 - Not decided yet (AGENTS.md §5): locale-aware date, number and plural formatting. A story that
   needs it proposes an ADR (e.g. `Intl` vs `next-intl`) and keeps the key structure.
 
@@ -290,6 +294,10 @@ a function child, so it is rendered from Client Components (the form) only. Ever
 `isLoading={formState.isSubmitting}`, and the submit handler also guards against a double
 submit; a disabled button alone is not the whole rule. Errors render as text under the field,
 with no per-field `role="alert"`.
+
+The submit guard is a `useRef` flag set synchronously in the handler (plus "waiting" and "succeeded" states); the button stays `isLoading` from submit until the route changes after success (`formState.isSubmitting || mutation.data?.ok === true`). A live countdown inside the `role="alert"` region is `aria-hidden`; the announced text is a constant sentence with no changing number, so it is read once. (US-01-01-web, F3)
+
+Zod messages are the api's field error codes (`is_string`, `is_not_empty`, `max_length`), never Zod's English text, so `errors.<code>` is the one lookup for client and api errors; an unknown code shows `errors.unexpected`. A length bound mirrored from `@MaxUtf16Length` uses `.refine((v) => v.length <= N, 'max_length')`, because Zod 4's `.max` counts code points, not UTF-16 units. (US-01-01-web)
 
 ## 11. BFF session and state-changing route handlers
 
@@ -310,6 +318,7 @@ Settled in US-00-02-web (clarification C6, C7).
 - A protected page's Server Component calls `requireSession(locale)`; with no valid session it
   redirects to `/api/session/clear?locale=<locale>`, because Server Components cannot delete
   cookies.
+- A BFF call to NestJS sends `X-Client-Ip` built from the rightmost `X-Forwarded-For` entry (`clientIpFrom` in `lib/api/client-ip.ts`), omitted when absent; a browser-sent `X-Client-Ip` is never forwarded, and the outgoing body is rebuilt from schema-parsed fields, never the raw body. (US-01-01-web, D-01-16)
 
 ## 12. Tests
 
@@ -317,7 +326,7 @@ Settled in US-00-02-web (clarification C6, C7).
   parameter, and tests pass a fixed instant (the web counterpart of the api `Clock` port, ADR-006).
 - `server-only`: both Vitest configs alias `server-only` to `src/test/server-only.ts` (the package
   throws outside the `react-server` condition); `src/lib/auth/server-only.spec.ts` checks that
-  every `lib/auth` and `lib/db` file starts with `import 'server-only';`.
+  every `lib/auth`, `lib/db` and `lib/api` file starts with `import 'server-only';`.
 - `next/headers` and `next/navigation` are mocked with `vi.mock` (cookie jar:
   `src/test/fake-cookies.ts`); no ports or DI for them.
 - Integration tests (`*.int-spec.ts`) run with `pnpm --filter @archipelago/web test:int` against

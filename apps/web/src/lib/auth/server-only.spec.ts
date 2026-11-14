@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const roots = ['.', '../db'].map((dir) => fileURLToPath(new URL(dir, import.meta.url)));
+const roots = ['.', '../db', '../api'].map((dir) => fileURLToPath(new URL(dir, import.meta.url)));
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
@@ -25,7 +25,7 @@ function firstStatement(file: string): string {
 describe('server-only modules', () => {
   const files = roots.flatMap(sourceFiles);
 
-  it('scans a non-empty list of lib/auth and lib/db files (AC-2)', () => {
+  it('scans a non-empty list of lib/auth, lib/db and lib/api files (AC-2)', () => {
     expect(files.length).toBeGreaterThan(0);
   });
 

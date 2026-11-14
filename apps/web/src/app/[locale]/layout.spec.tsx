@@ -1,5 +1,6 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { I18nProvider } from '@/features/i18n';
+import { QueryProvider } from '@/providers/query-provider';
 import RootLayout from './layout';
 
 vi.mock('next/font/google', () => ({
@@ -46,7 +47,18 @@ describe('[locale] RootLayout', () => {
     });
   });
 
-  it.each([['fr'], ['EN'], ['favicon.ico']])('calls notFound() for locale %j (AC-7)', async (locale) => {
-    await expect(renderLayout(locale)).rejects.toThrow('NEXT_NOT_FOUND');
+  it('wraps the children in a QueryProvider inside the i18n Provider (AC-2)', async () => {
+    const provider = findElement(await renderLayout('en'), I18nProvider);
+    const query = findElement(provider?.props.children, QueryProvider);
+
+    expect(query).toBeDefined();
+    expect(findElement(query?.props.children, 'p')).toBeDefined();
   });
+
+  it.each([['fr'], ['EN'], ['favicon.ico']])(
+    'calls notFound() for locale %j (AC-7)',
+    async (locale) => {
+      await expect(renderLayout(locale)).rejects.toThrow('NEXT_NOT_FOUND');
+    },
+  );
 });

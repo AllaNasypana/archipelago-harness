@@ -21,5 +21,29 @@
   "notFound": {
     "title": "Сторінку не знайдено",
     "backHome": "На головну"
+  },
+  "auth": {
+    "signIn": {
+      "pageTitle": "Вхід · Archipelago",
+      "heading": "Вхід",
+      "subtitle": "З поверненням до Archipelago.",
+      "email": "Електронна пошта",
+      "password": "Пароль",
+      "submit": "Увійти",
+      "submitting": "Вхід…",
+      "submitWaiting": "Увійти ({seconds} с)",
+      "forgotPassword": "Забули пароль?",
+      "noAccount": "Немає облікового запису?",
+      "createAccount": "Створити",
+      "rateLimitedTitle": "Забагато спроб входу.",
+      "rateLimitedWait": "Зачекайте {seconds} с і спробуйте знову.",
+      "rateLimitedWaitUnknown": "Зачекайте трохи і спробуйте знову."
+    }
+  },
+  "errors": {
+    "invalid_credentials": "Неправильна електронна пошта або пароль.",
+    "is_not_empty": "Це поле обов'язкове.",
+    "max_length": "Значення задовге.",
+    "unexpected": "Щось пішло не так. Спробуйте ще раз."
   }
 }

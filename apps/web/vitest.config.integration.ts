@@ -24,6 +24,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: testDatabaseUrl(env),
       APP_ORIGIN: env.APP_ORIGIN ?? 'http://localhost:3000',
+      API_BASE_URL: env.API_BASE_URL ?? 'http://localhost:3001',
     },
     globalSetup: ['./src/test/test-database.global-setup.ts'],
     setupFiles: ['./src/test/test-database.setup.ts'],
