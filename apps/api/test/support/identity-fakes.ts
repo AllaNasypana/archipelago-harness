@@ -10,6 +10,7 @@ import {
 import {
   AccountRepository,
   type AccountCredentials,
+  type AccountProfile,
   type AdvanceSessionGeneration,
 } from '../../src/modules/identity/application/account-repository.js';
 import {
@@ -50,6 +51,8 @@ export class FakeAccountRepository extends AccountRepository {
   readonly advances: AdvanceSessionGeneration[] = [];
   /** What `advanceSessionGeneration` answers; `null` simulates a hash that changed (F11). */
   nextGeneration: number | null = 5;
+  readonly profileLookups: string[] = [];
+  profiles: Record<string, AccountProfile> = {};
 
   constructor(
     private readonly log: CallLog,
@@ -62,6 +65,12 @@ export class FakeAccountRepository extends AccountRepository {
     this.log.push('findCredentials');
     this.lookups.push(emailNormalized);
     return Promise.resolve(this.credentials[emailNormalized] ?? null);
+  }
+
+  findAccount(userId: string): Promise<AccountProfile | null> {
+    this.log.push('findAccount');
+    this.profileLookups.push(userId);
+    return Promise.resolve(this.profiles[userId] ?? null);
   }
 
   advanceSessionGeneration(

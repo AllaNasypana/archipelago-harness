@@ -88,6 +88,52 @@ describe('OpenAPI document (e2e, F15)', () => {
     });
   });
 
+  it('describes GET /api/v1/account as getAccount with a no-store 200, 401 ApiError and bearer security (US-01-13-api AC-1)', () => {
+    const operation = document.paths['/api/v1/account']?.get as
+      | (Operation & {
+          operationId?: string;
+          security?: Record<string, unknown>[];
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('getAccount');
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/AccountResponseDto');
+    expect(operation?.responses['200']?.headers?.['Cache-Control']).toEqual({
+      schema: { type: 'string', enum: ['no-store'] },
+    });
+    expect(
+      operation?.responses['401']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/ApiError');
+    expect(operation?.security?.some((entry) => 'bearer' in entry)).toBe(true);
+  });
+
+  it('defines AccountResponseDto with exactly fullName, email and emailVerified, all required (US-01-13-api AC-1)', () => {
+    expect(document.components.schemas['AccountResponseDto']).toMatchObject({
+      type: 'object',
+      properties: {
+        fullName: { type: 'string' },
+        email: { type: 'string' },
+        emailVerified: { type: 'boolean' },
+      },
+    });
+    const schema = document.components.schemas['AccountResponseDto'] as {
+      properties: Record<string, unknown>;
+      required: string[];
+    };
+    expect(Object.keys(schema.properties).sort()).toEqual([
+      'email',
+      'emailVerified',
+      'fullName',
+    ]);
+    expect([...schema.required].sort()).toEqual([
+      'email',
+      'emailVerified',
+      'fullName',
+    ]);
+  });
+
   it('publishes no test-only route', () => {
     expect(
       Object.keys(document.paths).filter((path) =>

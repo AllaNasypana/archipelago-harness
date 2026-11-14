@@ -113,6 +113,7 @@ Settled in US-00-02-api. Code: `src/common/{outbox,email-sender,clock}.ts` (port
   object of allowlisted identifiers; never an `Error`, its `message` or `stack`. Failures are
   described with `describeError` (`errorClass`, `errorCode`).
 - Allowlisted log fields added by US-01-12-api: `scope` (`account` | `client`), `failureCount`, `retryAfterSeconds`.
+- A required column added to a table that may hold rows is migrated in three statements: `ADD COLUMN` nullable, backfill `UPDATE`, `SET NOT NULL`; no default is kept unless the spec sets one. The backfill is proven by an int test that runs the committed `migration.sql` on a `TEMP` table (`SET LOCAL search_path TO pg_temp`) in a rolled-back transaction, plus an `information_schema` check of the real column (US-01-13-api).
 
 ## 7. HTTP pipeline and errors
 
@@ -150,6 +151,7 @@ Settled in US-01-01-api.
   `@UseGuards(SessionGuard)` and reads the caller with `@CurrentPrincipal()`
   (`{ userId, sessionId }`). Both, and the `AuthenticatedPrincipal` type, come only from
   `modules/identity/contracts/`.
+- Inside `identity` itself, controllers import `SessionGuard` and `CurrentPrincipal` from `presentation/` directly; `contracts/` is for other modules (US-01-13-api).
 - Any guard failure is `401 session_invalid`. Authorization of the resource itself is still the
   owning module's job.
 - An HTTP route that exists only for tests lives in `test/support/` and is never registered in

@@ -46,10 +46,12 @@ model OutboxRecord {
 }
 
 /// Account row of the identity module (BR-005, ADR-010). `passwordHash` is a PHC string; null means no password.
+/// `fullName`: added by US-01-13-api (D-01-17); written by US-01-03-api (BR-006) and US-01-16-api.
 model User {
   id                String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
   email             String
   emailNormalized   String        @unique @map("email_normalized")
+  fullName          String        @map("full_name")
   passwordHash      String?       @map("password_hash")
   emailVerifiedAt   DateTime?     @map("email_verified_at") @db.Timestamptz(3)
   sessionGeneration Int           @default(0) @map("session_generation")

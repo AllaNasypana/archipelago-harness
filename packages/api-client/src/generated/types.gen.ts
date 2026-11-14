@@ -4,6 +4,12 @@ export type ClientOptions = {
     baseUrl: string;
 };
 
+export type AccountResponseDto = {
+    email: string;
+    emailVerified: boolean;
+    fullName: string;
+};
+
 export type ApiError = {
     code: string;
     fieldErrors?: {
@@ -31,6 +37,25 @@ export type SignInResponseDto = {
      */
     sessionExpiresAt: string;
 };
+
+export type GetAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type GetAccountErrors = {
+    401: ApiError;
+};
+
+export type GetAccountError = GetAccountErrors[keyof GetAccountErrors];
+
+export type GetAccountResponses = {
+    200: AccountResponseDto;
+};
+
+export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
 
 export type SignInData = {
     body: SignInRequestDto;

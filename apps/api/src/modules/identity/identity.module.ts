@@ -7,6 +7,7 @@ import { AccessTokenIssuer } from './application/access-token-issuer.js';
 import { AccountRepository } from './application/account-repository.js';
 import { AttemptCounterRepository } from './application/attempt-counter-repository.js';
 import { AttemptThrottle } from './application/attempt-throttle.js';
+import { GetAccount } from './application/get-account.js';
 import { AuthenticateAccessToken } from './application/authenticate-access-token.js';
 import { PasswordHasher } from './application/password-hasher.js';
 import { RefreshTokenGenerator } from './application/refresh-token-generator.js';
@@ -25,6 +26,7 @@ import { JoseAccessTokenIssuer } from './infrastructure/jose-access-token-issuer
 import { PrismaAccountRepository } from './infrastructure/prisma-account-repository.js';
 import { PrismaAttemptCounterRepository } from './infrastructure/prisma-attempt-counter-repository.js';
 import { PrismaSessionRepository } from './infrastructure/prisma-session-repository.js';
+import { AccountController } from './presentation/account.controller.js';
 import { AuthController } from './presentation/auth.controller.js';
 import { SessionGuard } from './presentation/session.guard.js';
 
@@ -45,7 +47,7 @@ const IDENTITY_ENV = [
 /** Validates its configuration at startup; other modules use `SessionGuard` via `contracts/`. */
 @Module({
   imports: [ConfigModule, DatabaseModule],
-  controllers: [AuthController],
+  controllers: [AuthController, AccountController],
   providers: [
     {
       provide: IDENTITY_CONFIG,
@@ -134,6 +136,12 @@ const IDENTITY_ENV = [
       useFactory: (
         ...deps: ConstructorParameters<typeof AuthenticateAccessToken>
       ) => new AuthenticateAccessToken(...deps),
+    },
+    {
+      provide: GetAccount,
+      inject: [UnitOfWork, AccountRepository],
+      useFactory: (...deps: ConstructorParameters<typeof GetAccount>) =>
+        new GetAccount(...deps),
     },
     SessionGuard,
   ],

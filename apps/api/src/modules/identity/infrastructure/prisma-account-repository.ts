@@ -4,6 +4,7 @@ import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-
 import {
   AccountRepository,
   type AccountCredentials,
+  type AccountProfile,
   type AdvanceSessionGeneration,
 } from '../application/account-repository.js';
 
@@ -18,6 +19,16 @@ export class PrismaAccountRepository extends AccountRepository {
       select: { id: true, passwordHash: true },
     });
     return user ? { userId: user.id, passwordHash: user.passwordHash } : null;
+  }
+
+  findAccount(
+    userId: string,
+    tx: TransactionContext,
+  ): Promise<AccountProfile | null> {
+    return prismaClientOf(tx).user.findUnique({
+      where: { id: userId },
+      select: { fullName: true, email: true, emailVerifiedAt: true },
+    });
   }
 
   /**

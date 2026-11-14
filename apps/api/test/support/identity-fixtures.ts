@@ -14,6 +14,7 @@ export interface UserRow {
   id: string;
   email: string;
   email_normalized: string;
+  full_name: string;
   password_hash: string | null;
   email_verified_at: Date | null;
   session_generation: number;
@@ -36,16 +37,18 @@ export function uniqueTestEmail(): string {
 
 export async function createUser(options: {
   email?: string;
+  fullName?: string;
   passwordHash?: string | null;
   verified?: boolean;
 }): Promise<{ id: string; email: string }> {
   const email = options.email ?? uniqueTestEmail();
   const result = await db().query<{ id: string }>(
-    `INSERT INTO app.users (email, email_normalized, password_hash, email_verified_at, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, now(), now()) RETURNING id`,
+    `INSERT INTO app.users (email, email_normalized, full_name, password_hash, email_verified_at, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, now(), now()) RETURNING id`,
     [
       email,
       email.trim().toLowerCase(),
+      options.fullName ?? 'Test User',
       options.passwordHash ?? null,
       options.verified === false ? null : new Date('2026-01-01T00:00:00.000Z'),
     ],

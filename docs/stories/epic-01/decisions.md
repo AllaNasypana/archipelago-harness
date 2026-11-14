@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 10
-updated_at: 2026-11-13T17:18:00Z
+version: 11
+updated_at: 2026-11-14T19:05:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -135,3 +135,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** NestJS sees only the BFF, so on every rate-limited endpoint the BFF forwards the client IP (taken from Caddy's `X-Forwarded-For`) in one request header; NestJS keys its per-client limit on it and trusts it only because the API is private (AGENTS.md §3.5). A missing or malformed value falls into one shared "unknown" bucket. Header name and format are fixed in the US-01-12-api spec.
 - **Source:** human, 2026-11-13, US-01-12-api CLARIFICATION Q1
 - **Affects:** US-01-12-api, US-01-01-web, US-01-09-api, US-01-09-web, US-01-14-api, US-01-08-web, US-01-16-api, US-01-11-web
+
+### D-01-17 — Where the Full Name is stored
+
+- **Status:** DECIDED
+- **Decision:** US-01-13-api adds `app.users.full_name` (`text NOT NULL`; existing rows backfilled with the email local part) and returns it from `GET /api/v1/account`. US-01-03-api writes it at registration with BR-006 validation, and US-01-16-api per GOOG-03; neither adds a second name column.
+- **Source:** human, 2026-11-14, US-01-13-api CLARIFICATION Q1
+- **Affects:** US-01-13-api, US-01-03-api, US-01-16-api

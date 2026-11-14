@@ -67,6 +67,46 @@ describe('PrismaAccountRepository', () => {
     });
   });
 
+  describe('findAccount', () => {
+    const findAccount = (id: string) =>
+      app.unitOfWork.run((tx) => accounts.findAccount(id, tx));
+
+    it('returns the stored fullName, display email and verification date (AC-1)', async () => {
+      const user = await createUser({
+        email: 'Mixed.Case@Test.Archipelago.Local',
+        fullName: 'Ада Lovelace',
+        verified: true,
+      });
+
+      await expect(findAccount(user.id)).resolves.toEqual({
+        fullName: 'Ада Lovelace',
+        email: 'Mixed.Case@Test.Archipelago.Local',
+        emailVerifiedAt: (await userRow(user.id)).email_verified_at,
+      });
+      expect((await findAccount(user.id))?.emailVerifiedAt).toBeInstanceOf(
+        Date,
+      );
+    });
+
+    it('returns a null emailVerifiedAt for an Unverified user (AC-3)', async () => {
+      const user = await createUser({
+        fullName: 'Unverified',
+        verified: false,
+      });
+
+      await expect(findAccount(user.id)).resolves.toMatchObject({
+        fullName: 'Unverified',
+        emailVerifiedAt: null,
+      });
+    });
+
+    it('answers null for an unknown user id (AC-6)', async () => {
+      await expect(
+        findAccount('00000000-0000-4000-8000-000000000000'),
+      ).resolves.toBeNull();
+    });
+  });
+
   describe('advanceSessionGeneration', () => {
     it('raises the generation by one and keeps the hash when no rehash is given (AC-1)', async () => {
       const user = await createUser({ passwordHash: 'old' });
