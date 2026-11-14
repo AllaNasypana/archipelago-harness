@@ -63,6 +63,11 @@ app/[locale]/(protected)/goals/
 - Both pages render the same feature component; only the wrapper differs.
 - Close with `router.back()`; the Dialog primitive from `components/ui` provides focus trap,
   `Esc` and focus return (WCAG 2.2 AA).
+- The dialog primitive is `components/ui/sheet.tsx` (Radix Dialog: focus trap, Escape, outside
+  click, focus return; `aria-modal="true"` is set explicitly), and tooltips use
+  `components/ui/tooltip.tsx` (Radix Tooltip: hover and keyboard focus, Escape). Radix
+  primitives are hand-written shadcn-style files, and each `@radix-ui/*` package is pinned
+  exact. (US-00-04-web)
 
 Docs: `03-api-reference/03-file-conventions/intercepting-routes.md`, `parallel-routes.md`,
 `default.md`.
@@ -109,6 +114,15 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
 
 - Each route segment gets `loading.tsx` where data loading is visible; inside a page wrap
   independent slow parts in their own `<Suspense>` so the shell streams first.
+- Exception, `(protected)`: no `loading.tsx`, and no `<Suspense>` around `children` in
+  `(protected)/layout.tsx` or `[locale]/layout.tsx`. Otherwise the shell could paint before the
+  page's `requireAccount` verdict (US-00-04-web AC-6). Slow parts inside a page still get their
+  own `<Suspense>`.
+  - `(protected)/layout.tsx` sets `export const instant = false`
+    (`03-api-reference/03-file-conventions/02-route-segment-config/instant.md`). This lets it read
+    the sidebar cookie outside `<Suspense>` and render the stored state with no flash. It awaits
+    only that cookie, never the session. The profile part is `ShellProfile` in its own
+    `<Suspense>` with a neutral `ProfileMenu` fallback. (US-00-04-web)
 - Session-dependent shell parts (profile menu) are a nested Server Component in `<Suspense>`;
   do not `await` the session at the top of a layout.
 - Components that call `useSearchParams` sit inside `<Suspense>`.
@@ -142,6 +156,12 @@ type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: Bff
 - The NestJS error body itself is defined by `apps/api`; when it changes, only the mapper in
   `lib/api` and its tests change.
 - `lib/api` layout (US-01-01-web): `config.ts` (`parseApiBaseUrl(env)`, server-only `API_BASE_URL`, validated in `instrumentation.ts`), one file per NestJS call using native `fetch` with type-only imports from `@archipelago/api-client` (no retry, never throws, never logs), and `errors.ts` as the one mapper: `apiFailure(response, { expected: [[status, code]…], fields })` → `ApiFailure`, `bffErrorResponse(failure)`, `unexpectedFailure`. `Result<T>` and `ApiFailure` live in `lib/api/types.ts`; `BffError` lives in `src/types/bff-error.ts`.
+- Authenticated adapters (US-00-04-web, `lib/api/get-account.ts`): credentials come only from
+  `getSessionCredentials()`. A `null` result returns
+  `{ ok: false, status: 401, error: { code: 'session_invalid' } }` without calling NestJS.
+  Otherwise the call sends `Authorization: Bearer <accessToken>` with `cache: 'no-store'`, and
+  `X-Client-Ip` only for rate-limited endpoints (D-01-16). A 200 body is shape-checked, and only
+  the fields the UI needs are returned. No timeout is set until one is decided.
 - A NestJS `429 rate_limited` becomes BFF `429 { code: 'rate_limited' }` with `Retry-After` copied verbatim when NestJS sent one (`ApiFailure.retryAfter`).
 - Form mutations: the `mutationFn` returns failures as values (`{ ok: false, … }`) and never rejects; the hook then calls `setError(field, { type: 'server', message: code })` per field error and shows a form-level alert for a `code` without fields.
 
@@ -177,6 +197,12 @@ features/<feature>/
   (`useI18n`) and `LocaleToggle`, so callers never pass labels such as the loading text. A
   `components/ui` component may export the argument type of its render prop next to it (e.g.
   `FieldControlProps` in `field.tsx`). (US-00-03-web)
+- `lib` never imports a feature: features depend on `lib`, never the reverse.
+  `SESSION_COOKIE` lives in `lib/auth/constants.ts`. (US-00-04-web)
+  - Hooks used only by `components/layout` or `components/ui` live in `src/hooks` and import no
+    feature. When a layout component needs a feature's Server Function, the route passes it in
+    as a prop (`onCollapsedChange={setSidebarCookie}`), so the component never imports the
+    feature. (US-00-04-web)
 - Naming: `type` by default, `interface` only for a contract meant to be extended; no `I`/`E`
   prefixes; props types are `<Component>Props`.
 - `index.ts` exports only what other modules use; files inside the feature import each other
@@ -308,22 +334,36 @@ Settled in US-00-02-web (clarification C6, C7).
   UI code sees only `SessionView` (no credential field); credentials are read only through
   `getSessionCredentials` by `lib/api`.
 - Session or account state changes only in `app/api` route handlers, never in a Server Action.
-  Server Actions are for harmless UI preferences only (e.g. `setLocaleCookie`).
+  Server Actions are for harmless UI preferences only (e.g. `setLocaleCookie`). `setSidebarCookie` is the second such action. It writes the `sidebar_collapsed` cookie
+  (`1`/`0`, `path=/`, `sameSite: 'lax'`, `secure` in production, 1 year, not HttpOnly) and
+  ignores any value that is not a boolean. It lives in `features/app-shell`, the feature that
+  owns the remembered sidebar state, which also exports `readSidebarCollapsed()` for the
+  `(protected)` layout. (US-00-04-web)
 - Every POST, PUT, PATCH and DELETE `app/api` route handler is wrapped with `withSameOrigin`
   (`lib/auth/same-origin.ts`): a missing, `null` or foreign `Origin` gets
   `403 { code: 'origin_not_allowed' }` and the handler does not run.
 - GET route handlers change no session or account state, with one exception:
-  `GET /api/session/clear` deletes only a session row and cookie that already mean "signed out"
-  and never ends a valid session.
-- A protected page's Server Component calls `requireSession(locale)`; with no valid session it
-  redirects to `/api/session/clear?locale=<locale>`, because Server Components cannot delete
-  cookies.
+  `GET /api/session/clear` deletes the session row and cookie only when they already mean
+  "signed out": no valid BFF row, or a valid row whose credential NestJS refuses with
+  `401 session_invalid` (probed with `getAccount`, ADR-010 "BFF"). It never ends a session NestJS
+  accepts. Any other failure (5xx, network) sends the user to `/<locale>/dashboard` with nothing
+  deleted, so an outage cannot loop. No query flag ends a session. (US-00-04-web)
+- A protected page's Server Component first awaits `requireAccount(locale)` from
+  `@/features/auth`. It returns `{ fullName }` on success, and `null` for any failure other than
+  `session_invalid`, in which case the page still renders and the profile button is neutral. On
+  `session_invalid`, including no stored credentials, it redirects to
+  `/api/session/clear?locale=<locale>`, because Server Components cannot delete cookies. The
+  NestJS read is wrapped in React `cache` (once per request render, never `use cache`), and the
+  redirect stays outside `cache`. Pages no longer call `requireSession`. (US-00-04-web)
 - A BFF call to NestJS sends `X-Client-Ip` built from the rightmost `X-Forwarded-For` entry (`clientIpFrom` in `lib/api/client-ip.ts`), omitted when absent; a browser-sent `X-Client-Ip` is never forwarded, and the outgoing body is rebuilt from schema-parsed fields, never the raw body. (US-01-01-web, D-01-16)
 
 ## 12. Tests
 
 - Time: a function that reads the current time takes `now: Date = new Date()` as its last
-  parameter, and tests pass a fixed instant (the web counterpart of the api `Clock` port, ADR-006).
+  parameter, and tests pass a fixed instant (the web counterpart of the api `Clock` port, ADR-006). Exception under Cache Components: a server function that also reads request data
+  (`cookies()`, the database) takes `now?: Date` and reads `now ?? new Date()` only after those
+  reads. A clock read before any request-time access fails prerendering (`lib/auth/session.ts`,
+  US-00-04-web).
 - `server-only`: both Vitest configs alias `server-only` to `src/test/server-only.ts` (the package
   throws outside the `react-server` condition); `src/lib/auth/server-only.spec.ts` checks that
   every `lib/auth`, `lib/db` and `lib/api` file starts with `import 'server-only';`.

@@ -1,14 +1,13 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { SESSION_COOKIE } from '@/features/auth';
 import {
   deleteSessionByHash,
   findSessionByHash,
   insertSession,
   updateSessionCredentials,
 } from '@/lib/db/session-repository';
-import { MAX_SESSION_SECONDS } from './constants';
+import { MAX_SESSION_SECONDS, SESSION_COOKIE } from './constants';
 import { clearSessionCookie, setSessionCookie } from './session-cookie';
 import { hashSessionId, isWellFormedSessionId, newSessionId } from './session-id';
 import type { NewSession, SessionCredentials, SessionView } from './types';
@@ -21,11 +20,12 @@ function currentHash(store: CookieJar): string | null {
   return value && isWellFormedSessionId(value) ? hashSessionId(value) : null;
 }
 
-async function findValidRow(now: Date) {
+/** The clock is read after the request-time reads: `new Date()` first would break Cache Components prerendering. */
+async function findValidRow(now?: Date) {
   const hash = currentHash(await cookies());
   if (!hash) return null;
   const row = await findSessionByHash(hash);
-  return row && row.expiresAt > now ? row : null;
+  return row && row.expiresAt > (now ?? new Date()) ? row : null;
 }
 
 /** The deadline is capped at 30 days (SES-02); a session shorter than 1 s is refused before any write. */
@@ -50,14 +50,12 @@ export async function createSession(input: NewSession, now: Date = new Date()): 
   setSessionCookie(store, id, maxAge);
 }
 
-export async function getSession(now: Date = new Date()): Promise<SessionView | null> {
+export async function getSession(now?: Date): Promise<SessionView | null> {
   const row = await findValidRow(now);
   return row && { userId: row.userId, expiresAt: row.expiresAt };
 }
 
-export async function getSessionCredentials(
-  now: Date = new Date(),
-): Promise<SessionCredentials | null> {
+export async function getSessionCredentials(now?: Date): Promise<SessionCredentials | null> {
   const row = await findValidRow(now);
   return row && { accessToken: row.accessToken, refreshToken: row.refreshToken };
 }

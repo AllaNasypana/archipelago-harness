@@ -40,6 +40,31 @@
       "rateLimitedWaitUnknown": "Please wait a moment before trying again."
     }
   },
+  "appShell": {
+    "nav": {
+      "dashboard": "Dashboard",
+      "projects": "Projects",
+      "goals": "Goals",
+      "contributions": "Contributions",
+      "weeklyFocus": "Weekly Focus",
+      "reflection": "Reflection",
+      "workspace": "Workspace",
+      "settings": "Settings",
+      "account": "Account",
+      "label": "Main navigation"
+    },
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "profile": "Profile",
+    "personalWorkspace": "Personal Workspace"
+  },
+  "dashboard": {
+    "pageTitle": "Dashboard · Archipelago",
+    "heading": "Dashboard",
+    "placeholder": "Your alignment overview will appear here."
+  },
   "errors": {
     "invalid_credentials": "Invalid email or password.",
     "is_not_empty": "This field is required.",

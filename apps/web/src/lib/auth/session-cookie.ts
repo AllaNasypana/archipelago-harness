@@ -1,5 +1,5 @@
 import 'server-only';
-import { SESSION_COOKIE } from '@/features/auth';
+import { SESSION_COOKIE } from './constants';
 
 export interface CookieStore {
   set(name: string, value: string, options?: Record<string, unknown>): unknown;

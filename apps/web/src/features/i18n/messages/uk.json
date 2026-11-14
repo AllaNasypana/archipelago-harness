@@ -40,6 +40,31 @@
       "rateLimitedWaitUnknown": "Зачекайте трохи і спробуйте знову."
     }
   },
+  "appShell": {
+    "nav": {
+      "dashboard": "Дашборд",
+      "projects": "Проєкти",
+      "goals": "Цілі",
+      "contributions": "Внески",
+      "weeklyFocus": "Тижневий фокус",
+      "reflection": "Рефлексія",
+      "workspace": "Робочий простір",
+      "settings": "Налаштування",
+      "account": "Акаунт",
+      "label": "Основна навігація"
+    },
+    "collapse": "Згорнути",
+    "expand": "Розгорнути",
+    "menu": "Меню",
+    "closeMenu": "Закрити меню",
+    "profile": "Профіль",
+    "personalWorkspace": "Особистий робочий простір"
+  },
+  "dashboard": {
+    "pageTitle": "Дашборд · Archipelago",
+    "heading": "Дашборд",
+    "placeholder": "Тут з'явиться огляд вашої відповідності."
+  },
   "errors": {
     "invalid_credentials": "Неправильна електронна пошта або пароль.",
     "is_not_empty": "Це поле обов'язкове.",

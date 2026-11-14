@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 11
-updated_at: 2026-11-14T19:05:00Z
+version: 12
+updated_at: 2026-11-14T19:55:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -142,3 +142,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** US-01-13-api adds `app.users.full_name` (`text NOT NULL`; existing rows backfilled with the email local part) and returns it from `GET /api/v1/account`. US-01-03-api writes it at registration with BR-006 validation, and US-01-16-api per GOOG-03; neither adds a second name column.
 - **Source:** human, 2026-11-14, US-01-13-api CLARIFICATION Q1
 - **Affects:** US-01-13-api, US-01-03-api, US-01-16-api
+
+### D-01-18 — Navigation terms in Ukrainian
+
+- **Status:** DECIDED
+- **Decision:** The app shell's navigation terms are, en → uk: Dashboard «Дашборд», Projects «Проєкти», Goals «Цілі», Contributions «Внески», Weekly Focus «Тижневий фокус», Reflection «Рефлексія», Workspace «Робочий простір», Settings «Налаштування», Account «Акаунт», Collapse «Згорнути», Expand «Розгорнути», Personal Workspace «Особистий робочий простір», Menu «Меню». Later stories use the same words for these sections in titles, links and messages.
+- **Source:** human, 2026-11-14, US-00-04-web CLARIFICATION Q5, Q11
+- **Affects:** US-00-04-web, every later web story of EPIC-01 and EPIC-02…09

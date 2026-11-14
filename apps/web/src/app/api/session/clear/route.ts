@@ -1,13 +1,18 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { defaultLocale, isLocale } from '@/features/i18n';
+import { getAccount } from '@/lib/api/get-account';
 import { endSession, getSession } from '@/lib/auth/session';
 
-/** Clears a stale session cookie, then sends the user to login (or back to the dashboard if valid). */
+/**
+ * Ends the BFF session and sends the user to login, unless the session is still valid: a row
+ * within its lifetime whose credential NestJS does not refuse goes back to the dashboard (ADR-010).
+ */
 export async function GET(request: NextRequest) {
   const requested = request.nextUrl.searchParams.get('locale');
   const locale = isLocale(requested) ? requested : defaultLocale;
 
-  if (await getSession()) {
+  const account = (await getSession()) ? await getAccount() : null;
+  if (account && (account.ok || account.error.code !== 'session_invalid')) {
     return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url), 307);
   }
   await endSession();

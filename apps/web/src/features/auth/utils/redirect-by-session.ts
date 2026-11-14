@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE } from '../constants';
+import { SESSION_COOKIE } from '@/lib/auth/constants';
 import { isAuthPath, isPublicPath } from './session-paths';
 
 // Session redirects work on the locale-stripped path and keep the prefix (D-01-10).
