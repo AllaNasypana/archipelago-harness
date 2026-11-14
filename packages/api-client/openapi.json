@@ -87,7 +87,17 @@
     "/api/v1/auth/sign-in": {
       "post": {
         "operationId": "signIn",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one \"unknown\" client bucket.",
+            "in": "header",
+            "name": "X-Client-Ip",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -128,6 +138,25 @@
               }
             },
             "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too many failed attempts; retry after the given seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next attempt.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "summary": "",

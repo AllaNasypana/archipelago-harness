@@ -5,9 +5,16 @@ import { createE2eApp } from './support/e2e-app.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
 
 interface Operation {
+  parameters?: { name: string; in: string; required?: boolean }[];
   responses: Record<
     string,
-    { content?: Record<string, { schema?: { $ref?: string } }> }
+    {
+      content?: Record<string, { schema?: { $ref?: string } }>;
+      headers?: Record<
+        string,
+        { schema?: { type?: string; minimum?: number } }
+      >;
+    }
   >;
 }
 interface Document {
@@ -43,6 +50,28 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(schemaRef('200')).toBe('#/components/schemas/SignInResponseDto');
     expect(schemaRef('400')).toBe('#/components/schemas/ApiError');
     expect(schemaRef('401')).toBe('#/components/schemas/ApiError');
+  });
+
+  it('describes the sign-in 429 as ApiError with an integer Retry-After header (US-01-12-api AC-1)', () => {
+    const response =
+      document.paths['/api/v1/auth/sign-in']?.post?.responses['429'];
+
+    expect(schemaRef('429')).toBe('#/components/schemas/ApiError');
+    expect(response?.headers?.['Retry-After']?.schema).toMatchObject({
+      type: 'integer',
+    });
+  });
+
+  it('describes sign-in with an optional X-Client-Ip header parameter (US-01-12-api AC-2)', () => {
+    const parameters =
+      document.paths['/api/v1/auth/sign-in']?.post?.parameters ?? [];
+
+    const header = parameters.find(
+      (parameter) =>
+        parameter.name === 'X-Client-Ip' && parameter.in === 'header',
+    );
+    expect(header).toBeDefined();
+    expect(header?.required ?? false).toBe(false);
   });
 
   it('defines ApiError with a required code and string-array fieldErrors', () => {

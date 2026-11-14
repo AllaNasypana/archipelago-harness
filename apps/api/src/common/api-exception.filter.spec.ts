@@ -20,7 +20,7 @@ const loggedCalls = () =>
   Object.values(sink).reduce((n, fn) => n + fn.mock.calls.length, 0);
 
 function run(exception: unknown) {
-  const response = { status: vi.fn(), json: vi.fn() };
+  const response = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
   response.status.mockReturnValue(response);
   const host = {
     switchToHttp: () => ({ getResponse: () => response }),
@@ -29,6 +29,11 @@ function run(exception: unknown) {
   new ApiExceptionFilter().catch(exception, host);
 
   return {
+    headers: response.setHeader.mock.calls as [string, string][],
+    headersSetBeforeBody:
+      response.setHeader.mock.invocationCallOrder.length > 0 &&
+      Math.max(...response.setHeader.mock.invocationCallOrder) <
+        (response.json.mock.invocationCallOrder[0] ?? 0),
     status: response.status.mock.calls[0]?.[0] as number | undefined,
     body: response.json.mock.calls[0]?.[0] as
       Record<string, unknown> | undefined,
@@ -57,6 +62,37 @@ describe('ApiExceptionFilter', () => {
 
     expect(status).toBe(401);
     expect(body).toEqual({ code: 'invalid_credentials' });
+  });
+
+  it('sets the response headers of an ApiErrorException before it writes the body (AC-1)', () => {
+    const { status, body, headers, headersSetBeforeBody } = run(
+      new ApiErrorException(429, 'rate_limited', undefined, {
+        'Retry-After': '30',
+      }),
+    );
+
+    expect(status).toBe(429);
+    expect(body).toEqual({ code: 'rate_limited' });
+    expect(headers).toEqual([['Retry-After', '30']]);
+    expect(headersSetBeforeBody).toBe(true);
+    expect(loggedCalls()).toBe(0);
+    expect(
+      run(new ApiErrorException(401, 'invalid_credentials')).headers,
+    ).toEqual([]);
+  });
+
+  it('sets every header it is given (AC-1)', () => {
+    const { headers } = run(
+      new ApiErrorException(429, 'rate_limited', undefined, {
+        'Retry-After': '1',
+        'X-Other': 'a',
+      }),
+    );
+
+    expect(headers).toEqual([
+      ['Retry-After', '1'],
+      ['X-Other', 'a'],
+    ]);
   });
 
   it('keeps the fieldErrors of an ApiErrorException (AC-6)', () => {

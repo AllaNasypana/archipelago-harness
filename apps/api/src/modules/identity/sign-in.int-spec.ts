@@ -14,6 +14,7 @@ import {
   setPasswordHash,
   userRow,
 } from '../../../test/support/identity-fixtures.js';
+import { uniqueClientIp } from '../../../test/support/throttle-fixtures.js';
 
 describe('sign-in against the database (SES-01, ADR-010)', () => {
   let app: IdentityTestApp;
@@ -39,8 +40,16 @@ describe('sign-in against the database (SES-01, ADR-010)', () => {
   it('revokes the first session when the user signs in again (AC-3)', async () => {
     const { id, email, password } = await account();
 
-    const first = await app.signIn.execute({ email, password });
-    const second = await app.signIn.execute({ email, password });
+    const first = await app.signIn.execute({
+      email,
+      password,
+      clientKey: uniqueClientIp(),
+    });
+    const second = await app.signIn.execute({
+      email,
+      password,
+      clientKey: uniqueClientIp(),
+    });
 
     const [s1, s2] = await sessionRows(id);
     const generation = (await userRow(id)).session_generation;
@@ -66,8 +75,8 @@ describe('sign-in against the database (SES-01, ADR-010)', () => {
       const before = (await userRow(id)).session_generation;
 
       const results = await Promise.all([
-        app.signIn.execute({ email, password }),
-        app.signIn.execute({ email, password }),
+        app.signIn.execute({ email, password, clientKey: uniqueClientIp() }),
+        app.signIn.execute({ email, password, clientKey: uniqueClientIp() }),
       ]);
 
       const generation = (await userRow(id)).session_generation;
@@ -97,7 +106,11 @@ describe('sign-in against the database (SES-01, ADR-010)', () => {
     (_name, rehashNeeded) => {
       it('answers InvalidCredentialsError and changes nothing', async () => {
         const { id, email, password } = await account();
-        const earlier = await app.signIn.execute({ email, password });
+        const earlier = await app.signIn.execute({
+          email,
+          password,
+          clientKey: uniqueClientIp(),
+        });
         const before = await sessionRows(id);
         const generationBefore = (await userRow(id)).session_generation;
         app.hasher.rehashNeeded = rehashNeeded;
@@ -106,7 +119,7 @@ describe('sign-in against the database (SES-01, ADR-010)', () => {
         app.hasher.verifyCalls.length = 0;
 
         await expect(
-          app.signIn.execute({ email, password }),
+          app.signIn.execute({ email, password, clientKey: uniqueClientIp() }),
         ).rejects.toBeInstanceOf(InvalidCredentialsError);
 
         expect(app.hasher.verifyCalls).toHaveLength(1);

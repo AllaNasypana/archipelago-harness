@@ -2,6 +2,7 @@ import { ConfigModule } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Clock } from '../../src/common/clock.js';
 import { UnitOfWork } from '../../src/common/unit-of-work.js';
+import { AttemptCounterRepository } from '../../src/modules/identity/application/attempt-counter-repository.js';
 import { AccountRepository } from '../../src/modules/identity/application/account-repository.js';
 import { AuthenticateAccessToken } from '../../src/modules/identity/application/authenticate-access-token.js';
 import { PasswordHasher } from '../../src/modules/identity/application/password-hasher.js';
@@ -17,6 +18,8 @@ export interface IdentityTestApp {
   hasher: FakePasswordHasher;
   unitOfWork: UnitOfWork;
   accounts: AccountRepository;
+  /** Looked up on access: the provider exists only after US-01-12-api IMPLEMENTATION. */
+  readonly counters: AttemptCounterRepository;
   sessions: SessionRepository;
   signIn: SignIn;
   authenticate: AuthenticateAccessToken;
@@ -43,6 +46,9 @@ export async function compileIdentityTestModule(): Promise<IdentityTestApp> {
     hasher,
     unitOfWork: moduleRef.get(UnitOfWork, { strict: false }),
     accounts: moduleRef.get(AccountRepository, { strict: false }),
+    get counters() {
+      return moduleRef.get(AttemptCounterRepository, { strict: false });
+    },
     sessions: moduleRef.get(SessionRepository, { strict: false }),
     signIn: moduleRef.get(SignIn, { strict: false }),
     authenticate: moduleRef.get(AuthenticateAccessToken, { strict: false }),

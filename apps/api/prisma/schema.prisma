@@ -75,3 +75,20 @@ model AuthSession {
   @@index([userId])
   @@map("auth_sessions")
 }
+
+/// Failure counter of an attempt throttle (BR-005). `keyHash` is an HMAC of the key, never the key itself;
+/// no relation to `users` because a key may belong to no account.
+model ThrottleCounter {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  policy        String   @db.VarChar(50)
+  scope         String   @db.VarChar(20)
+  keyHash       String   @map("key_hash") @db.Char(64)
+  failureCount  Int      @map("failure_count")
+  lastFailureAt DateTime @map("last_failure_at") @db.Timestamptz(3)
+  waitUntil     DateTime @map("wait_until") @db.Timestamptz(3)
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@unique([policy, scope, keyHash])
+  @@index([policy, expiresAt])
+  @@map("throttle_counters")
+}

@@ -41,6 +41,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse<Response>();
 
     if (exception instanceof ApiErrorException) {
+      for (const [name, value] of Object.entries(exception.headers ?? {})) {
+        response.setHeader(name, value);
+      }
       response
         .status(exception.getStatus())
         .json(exception.getResponse() as ApiError);

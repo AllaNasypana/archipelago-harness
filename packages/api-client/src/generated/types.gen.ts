@@ -34,6 +34,12 @@ export type SignInResponseDto = {
 
 export type SignInData = {
     body: SignInRequestDto;
+    headers?: {
+        /**
+         * Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one "unknown" client bucket.
+         */
+        'X-Client-Ip'?: string;
+    };
     path?: never;
     query?: never;
     url: '/api/v1/auth/sign-in';
@@ -42,6 +48,10 @@ export type SignInData = {
 export type SignInErrors = {
     400: ApiError;
     401: ApiError;
+    /**
+     * Too many failed attempts; retry after the given seconds.
+     */
+    429: ApiError;
 };
 
 export type SignInError = SignInErrors[keyof SignInErrors];

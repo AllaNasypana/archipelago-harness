@@ -16,3 +16,16 @@ export class SessionInvalidError extends Error {
     this.name = 'SessionInvalidError';
   }
 }
+
+export class ThrottledError extends Error {
+  readonly code = 'rate_limited';
+
+  constructor(
+    readonly scope: 'account' | 'client',
+    readonly failureCount: number,
+    readonly retryAfterSeconds: number,
+  ) {
+    super('Throttled');
+    this.name = 'ThrottledError';
+  }
+}

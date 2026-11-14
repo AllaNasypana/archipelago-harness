@@ -1,0 +1,300 @@
+import { FakeClock } from '../../../../test/support/fake-clock.js';
+import {
+  FakeAttemptCounterRepository,
+  FakeThrottleKeyHasher,
+  PassThroughUnitOfWork,
+  type CallLog,
+} from '../../../../test/support/identity-fakes.js';
+import { SIGN_IN_TEST_POLICY } from '../../../../test/support/throttle-policy.js';
+import type { CounterState } from '../domain/attempt-counter.js';
+import { ThrottledError } from '../domain/errors.js';
+import type { CounterKey } from './attempt-counter-repository.js';
+import { AttemptThrottle } from './attempt-throttle.js';
+
+const NOW = new FakeClock().now();
+const at = (ms: number): Date => new Date(NOW.getTime() + ms);
+const KEYS = { account: 'user@example.com', client: '203.0.113.7' };
+const ACCOUNT_KEY: CounterKey = {
+  policy: 'sign_in',
+  scope: 'account',
+  keyHash: 'h:user@example.com',
+};
+const CLIENT_KEY: CounterKey = {
+  policy: 'sign_in',
+  scope: 'client',
+  keyHash: 'h:203.0.113.7',
+};
+
+const state = (overrides: Partial<CounterState> = {}): CounterState => ({
+  failureCount: 0,
+  lastFailureAt: NOW,
+  waitUntil: NOW,
+  expiresAt: at(900_000),
+  ...overrides,
+});
+
+function setup() {
+  const log: CallLog = [];
+  const unitOfWork = new PassThroughUnitOfWork(log);
+  const counters = new FakeAttemptCounterRepository(log);
+  const keyHasher = new FakeThrottleKeyHasher();
+  const throttle = new AttemptThrottle(unitOfWork, counters, keyHasher);
+  return { log, unitOfWork, counters, keyHasher, throttle };
+}
+
+describe('AttemptThrottle.reserve (AC-1, AC-6, A5)', () => {
+  it('hashes both keys before they reach the repository (AC-4, C4)', async () => {
+    const { counters, keyHasher, throttle } = setup();
+
+    await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+
+    expect([...keyHasher.inputs].sort()).toEqual(
+      ['203.0.113.7', 'user@example.com'].sort(),
+    );
+    expect(counters.row(ACCOUNT_KEY)).toBeDefined();
+    expect(counters.row(CLIENT_KEY)).toBeDefined();
+  });
+
+  it('locks the account row, then the client row, saves both, commits, then cleans up in its own transaction (AC-6)', async () => {
+    const { log, counters, throttle } = setup();
+
+    await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+
+    expect(log).toEqual([
+      'uow.begin',
+      'counter.lockOrCreate',
+      'counter.lockOrCreate',
+      'counter.save',
+      'counter.save',
+      'uow.commit',
+      'uow.begin',
+      'counter.deleteExpired',
+      'uow.commit',
+    ]);
+    expect(counters.saves.map((save) => save.id)).toEqual([
+      counters.row(ACCOUNT_KEY)!.id,
+      counters.row(CLIENT_KEY)!.id,
+    ]);
+    expect(counters.deleteExpiredCalls).toEqual([
+      { policy: 'sign_in', now: NOW, limit: 100 },
+    ]);
+  });
+
+  it('reserves one failure in each scope from the domain rules (AC-1)', async () => {
+    const { counters, throttle } = setup();
+    counters.seed(ACCOUNT_KEY, state({ failureCount: 5 }));
+    counters.seed(CLIENT_KEY, state({ failureCount: 20 }));
+
+    await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, at(10_000));
+
+    expect(counters.row(ACCOUNT_KEY)).toMatchObject({
+      failureCount: 6,
+      lastFailureAt: at(10_000),
+      waitUntil: at(40_000),
+      expiresAt: at(910_000),
+    });
+    expect(counters.row(CLIENT_KEY)).toMatchObject({
+      failureCount: 21,
+      waitUntil: at(40_000),
+    });
+  });
+
+  it('admits at the instant the wait ends (AC-3)', async () => {
+    const { counters, throttle } = setup();
+    counters.seed(
+      ACCOUNT_KEY,
+      state({ failureCount: 6, waitUntil: at(30_000) }),
+    );
+
+    await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, at(30_000));
+
+    expect(counters.row(ACCOUNT_KEY)?.failureCount).toBe(7);
+  });
+
+  it('refuses with the remaining wait, writes nothing and skips the cleanup (AC-1, AC-7a)', async () => {
+    const { log, counters, throttle } = setup();
+    const before = counters.seed(
+      ACCOUNT_KEY,
+      state({ failureCount: 6, waitUntil: at(30_000) }),
+    );
+
+    await expect(
+      throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, at(1_000)),
+    ).rejects.toMatchObject({
+      name: 'ThrottledError',
+      scope: 'account',
+      failureCount: 6,
+      retryAfterSeconds: 29,
+    });
+
+    expect(log).not.toContain('counter.save');
+    expect(log).not.toContain('counter.deleteExpired');
+    expect(log).not.toContain('uow.commit');
+    expect(counters.row(ACCOUNT_KEY)).toEqual(before);
+  });
+
+  it('refuses with a ThrottledError instance (AC-1)', async () => {
+    const { counters, throttle } = setup();
+    counters.seed(
+      CLIENT_KEY,
+      state({ failureCount: 21, waitUntil: at(30_000) }),
+    );
+
+    await expect(
+      throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW),
+    ).rejects.toBeInstanceOf(ThrottledError);
+  });
+
+  it('answers from the longer wait when both scopes are in a wait (AC-7b)', async () => {
+    const { counters, throttle } = setup();
+    counters.seed(
+      ACCOUNT_KEY,
+      state({ failureCount: 6, waitUntil: at(100_000) }),
+    );
+    counters.seed(
+      CLIENT_KEY,
+      state({ failureCount: 21, waitUntil: at(500_000) }),
+    );
+
+    await expect(
+      throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW),
+    ).rejects.toMatchObject({
+      scope: 'client',
+      failureCount: 21,
+      retryAfterSeconds: 500,
+    });
+  });
+
+  it('still resolves when the cleanup fails (C4)', async () => {
+    const { counters, throttle } = setup();
+    counters.failDeleteExpired = true;
+
+    await expect(
+      throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW),
+    ).resolves.toBeDefined();
+
+    expect(counters.row(ACCOUNT_KEY)?.failureCount).toBe(1);
+  });
+});
+
+describe('AttemptThrottle.clearAfterSuccess (AC-3, A2, C3)', () => {
+  it('deletes the account counter and puts the client counter back as it was (AC-3)', async () => {
+    const { log, unitOfWork, counters, throttle } = setup();
+    const previousClient = state({
+      failureCount: 3,
+      lastFailureAt: at(-60_000),
+      waitUntil: at(-60_000),
+      expiresAt: at(840_000),
+    });
+    counters.seed(ACCOUNT_KEY, state({ failureCount: 2 }));
+    counters.seed(CLIENT_KEY, previousClient);
+    const reservation = await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+    log.length = 0;
+
+    await unitOfWork.run((tx) => throttle.clearAfterSuccess(reservation, tx));
+
+    expect(counters.row(ACCOUNT_KEY)).toBeUndefined();
+    expect(counters.row(CLIENT_KEY)).toMatchObject(previousClient);
+    expect(log).toEqual([
+      'uow.begin',
+      'counter.deleteByKey',
+      'counter.lockById',
+      'counter.save',
+      'uow.commit',
+    ]);
+  });
+
+  it('only subtracts one from the client counter when a later reservation wrote since (A2)', async () => {
+    const { unitOfWork, counters, throttle } = setup();
+    counters.seed(CLIENT_KEY, state({ failureCount: 3 }));
+    const first = await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, at(1_000));
+    await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, at(2_000));
+
+    await unitOfWork.run((tx) => throttle.clearAfterSuccess(first, tx));
+
+    expect(counters.row(CLIENT_KEY)).toMatchObject({
+      failureCount: 4,
+      lastFailureAt: at(2_000),
+    });
+  });
+
+  it('does nothing for a client row that no longer exists (F11)', async () => {
+    const { log, unitOfWork, counters, throttle } = setup();
+    const reservation = await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+    await unitOfWork.run((tx) => counters.deleteByKey(CLIENT_KEY, tx));
+    const saves = counters.saves.length;
+    log.length = 0;
+
+    await expect(
+      unitOfWork.run((tx) => throttle.clearAfterSuccess(reservation, tx)),
+    ).resolves.toBeUndefined();
+
+    expect(counters.saves).toHaveLength(saves);
+    expect(counters.row(CLIENT_KEY)).toBeUndefined();
+  });
+});
+
+describe('AttemptThrottle.release (AC-6, A2)', () => {
+  it('puts both rows back as they were, account first, in one transaction each (AC-6)', async () => {
+    const { log, counters, throttle } = setup();
+    const accountBefore = state({
+      failureCount: 2,
+      lastFailureAt: at(-5_000),
+      waitUntil: at(-5_000),
+      expiresAt: at(895_000),
+    });
+    counters.seed(ACCOUNT_KEY, accountBefore);
+    const reservation = await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+    log.length = 0;
+
+    await throttle.release(reservation);
+
+    expect(counters.row(ACCOUNT_KEY)).toMatchObject(accountBefore);
+    expect(counters.row(CLIENT_KEY)).toMatchObject(state());
+    expect(log).toEqual([
+      'uow.begin',
+      'counter.lockById',
+      'counter.save',
+      'uow.commit',
+      'uow.begin',
+      'counter.lockById',
+      'counter.save',
+      'uow.commit',
+    ]);
+    const lastTwoSaves = counters.saves.slice(-2).map((save) => save.id);
+    expect(lastTwoSaves).toEqual([
+      counters.row(ACCOUNT_KEY)!.id,
+      counters.row(CLIENT_KEY)!.id,
+    ]);
+  });
+
+  it('ignores a row that no longer exists and never throws (F11)', async () => {
+    const { unitOfWork, counters, throttle } = setup();
+    const reservation = await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+    await unitOfWork.run((tx) => counters.deleteByKey(ACCOUNT_KEY, tx));
+
+    await expect(throttle.release(reservation)).resolves.toBeUndefined();
+
+    expect(counters.row(ACCOUNT_KEY)).toBeUndefined();
+    expect(counters.row(CLIENT_KEY)).toMatchObject(state());
+  });
+
+  it('never throws and still releases the client when the account release fails (AC-6)', async () => {
+    const { counters, throttle } = setup();
+    const reservation = await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+    counters.lockByIdFailures = 1;
+
+    await expect(throttle.release(reservation)).resolves.toBeUndefined();
+
+    expect(counters.row(ACCOUNT_KEY)?.failureCount).toBe(1);
+    expect(counters.row(CLIENT_KEY)).toMatchObject(state());
+  });
+
+  it('never throws when both releases fail (AC-6)', async () => {
+    const { counters, throttle } = setup();
+    const reservation = await throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+    counters.lockByIdFailures = 2;
+
+    await expect(throttle.release(reservation)).resolves.toBeUndefined();
+  });
+});

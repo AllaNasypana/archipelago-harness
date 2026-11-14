@@ -74,6 +74,7 @@ async createUser(command: CreateUser, tx: TransactionContext) {
   inert value.
 - Filtered api commands skip turbo's `^build`. Run `pnpm --filter @archipelago/shared build`
   first when a test imports `@archipelago/shared/validation-vectors`.
+- `test:e2e` runs files serially (`fileParallelism: false`), like `test:int`. `cleanIdentity()` clears `app.throttle_counters`; sign-in tests send `uniqueClientIp()` as `X-Client-Ip` (or pass it as `clientKey`) so they do not share the `unknown` client bucket.
 
 ## 4. Not decided yet
 
@@ -111,6 +112,7 @@ Settled in US-00-02-api. Code: `src/common/{outbox,email-sender,clock}.ts` (port
 - `main.ts` logs through `JsonLogger` (ADR-007). Log calls pass a constant message and a field
   object of allowlisted identifiers; never an `Error`, its `message` or `stack`. Failures are
   described with `describeError` (`errorClass`, `errorCode`).
+- Allowlisted log fields added by US-01-12-api: `scope` (`account` | `client`), `failureCount`, `retryAfterSeconds`.
 
 ## 7. HTTP pipeline and errors
 
@@ -138,6 +140,7 @@ Settled in US-01-01-api. Code: `src/configure-app.ts`,
 - The OpenAPI document comes from the decorators. `pnpm --filter @archipelago/api openapi:generate`
   writes `packages/api-client/openapi.json` and regenerates `src/generated` (types only, never
   edited by hand). `test/openapi.e2e-spec.ts` fails on drift. A contract change commits both.
+- A response header that belongs to an error (e.g. `Retry-After` on `429`) is passed as the optional 4th argument of `ApiErrorException(status, code, fieldErrors?, headers?)`; the filter sets it before the body.
 
 ## 8. Authentication of protected routes
 
@@ -151,3 +154,16 @@ Settled in US-01-01-api.
   owning module's job.
 - An HTTP route that exists only for tests lives in `test/support/` and is never registered in
   `AppModule`.
+- Sign-in runs no password verify on a throttled (`429`) attempt; every admitted attempt still runs exactly one verify, against a dummy hash when there is nothing to check (BR-005).
+
+## 9. Attempt throttling
+
+Settled in US-01-12-api. Code: `src/modules/identity/{domain/attempt-counter.ts,domain/throttle-policy.ts,application/attempt-throttle.ts,infrastructure/prisma-attempt-counter-repository.ts,presentation/client-key.ts}`.
+
+- A throttle is a `ThrottlePolicy` (`name`, per scope `freeFailures`, `baseWaitSeconds`, `maxWaitSeconds`, `counterExpirySeconds`; startup enforces `base ≤ max ≤ expiry`) run by the one `AttemptThrottle`. A new use case adds a policy (name + `<POLICY>_*` config), not a new mechanism.
+- Counters live in `app.throttle_counters`, unique on `(policy, scope, key_hash)`; `key_hash` is HMAC-SHA256 with `THROTTLE_KEY_SECRET` (shared by every policy), never a raw email or IP.
+- `AttemptThrottle.reserve` checks and reserves before any lookup or slow work, in one Unit of Work that locks the account row, then the client row (`INSERT … ON CONFLICT DO UPDATE … RETURNING`). Refusal throws `ThrottledError` and rolls back. The curve lives only in `domain/`, never in SQL; SQL gets `now` from `Clock`.
+- A failure keeps its reservation; success calls `clearAfterSuccess` inside the success transaction (lock order `users` → account → client); any other error before commit calls `release` (best effort, never throws).
+- Cleanup of expired rows is one `DELETE … FOR UPDATE SKIP LOCKED LIMIT 100` after the reserve commits; its error is swallowed.
+- The client key comes only from the BFF-set `X-Client-Ip` header via `clientKeyFrom` (IPv4 as is, IPv4-mapped → IPv4, other IPv6 → /64, anything else `unknown`). `req.ip` and `trust proxy` are not used.
+- `presentation/` maps `ThrottledError` to `429 rate_limited` with `Retry-After` and writes one `warn` line.

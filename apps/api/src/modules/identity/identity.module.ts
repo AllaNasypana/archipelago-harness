@@ -5,11 +5,14 @@ import { UnitOfWork } from '../../common/unit-of-work.js';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { AccessTokenIssuer } from './application/access-token-issuer.js';
 import { AccountRepository } from './application/account-repository.js';
+import { AttemptCounterRepository } from './application/attempt-counter-repository.js';
+import { AttemptThrottle } from './application/attempt-throttle.js';
 import { AuthenticateAccessToken } from './application/authenticate-access-token.js';
 import { PasswordHasher } from './application/password-hasher.js';
 import { RefreshTokenGenerator } from './application/refresh-token-generator.js';
 import { SessionRepository } from './application/session-repository.js';
 import { SignIn } from './application/sign-in.js';
+import { ThrottleKeyHasher } from './application/throttle-key-hasher.js';
 import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher.js';
 import { CryptoRefreshTokenGenerator } from './infrastructure/crypto-refresh-token-generator.js';
 import {
@@ -17,8 +20,10 @@ import {
   parseIdentityConfig,
   type IdentityConfig,
 } from './infrastructure/identity-config.js';
+import { HmacThrottleKeyHasher } from './infrastructure/hmac-throttle-key-hasher.js';
 import { JoseAccessTokenIssuer } from './infrastructure/jose-access-token-issuer.js';
 import { PrismaAccountRepository } from './infrastructure/prisma-account-repository.js';
+import { PrismaAttemptCounterRepository } from './infrastructure/prisma-attempt-counter-repository.js';
 import { PrismaSessionRepository } from './infrastructure/prisma-session-repository.js';
 import { AuthController } from './presentation/auth.controller.js';
 import { SessionGuard } from './presentation/session.guard.js';
@@ -29,6 +34,12 @@ const IDENTITY_ENV = [
   'PASSWORD_HASH_MEMORY_KIB',
   'PASSWORD_HASH_TIME_COST',
   'PASSWORD_HASH_PARALLELISM',
+  'THROTTLE_KEY_SECRET',
+  'SIGN_IN_ACCOUNT_FREE_FAILURES',
+  'SIGN_IN_CLIENT_FREE_FAILURES',
+  'SIGN_IN_BASE_WAIT_SECONDS',
+  'SIGN_IN_MAX_WAIT_SECONDS',
+  'SIGN_IN_COUNTER_EXPIRY_SECONDS',
 ] as const;
 
 /** Validates its configuration at startup; other modules use `SessionGuard` via `contracts/`. */
@@ -66,6 +77,22 @@ const IDENTITY_ENV = [
     { provide: SessionRepository, useClass: PrismaSessionRepository },
     { provide: Clock, useClass: SystemClock },
     {
+      provide: ThrottleKeyHasher,
+      inject: [IDENTITY_CONFIG],
+      useFactory: ({ throttleKeySecret }: IdentityConfig) =>
+        new HmacThrottleKeyHasher(throttleKeySecret),
+    },
+    {
+      provide: AttemptCounterRepository,
+      useClass: PrismaAttemptCounterRepository,
+    },
+    {
+      provide: AttemptThrottle,
+      inject: [UnitOfWork, AttemptCounterRepository, ThrottleKeyHasher],
+      useFactory: (...deps: ConstructorParameters<typeof AttemptThrottle>) =>
+        new AttemptThrottle(...deps),
+    },
+    {
       provide: SignIn,
       inject: [
         UnitOfWork,
@@ -75,9 +102,31 @@ const IDENTITY_ENV = [
         PasswordHasher,
         AccessTokenIssuer,
         RefreshTokenGenerator,
+        AttemptThrottle,
+        IDENTITY_CONFIG,
       ],
-      useFactory: (...deps: ConstructorParameters<typeof SignIn>) =>
-        new SignIn(...deps),
+      useFactory: (
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        accounts: AccountRepository,
+        sessions: SessionRepository,
+        hasher: PasswordHasher,
+        tokens: AccessTokenIssuer,
+        refreshTokens: RefreshTokenGenerator,
+        throttle: AttemptThrottle,
+        config: IdentityConfig,
+      ) =>
+        new SignIn(
+          unitOfWork,
+          clock,
+          accounts,
+          sessions,
+          hasher,
+          tokens,
+          refreshTokens,
+          throttle,
+          config.signInThrottle,
+        ),
     },
     {
       provide: AuthenticateAccessToken,

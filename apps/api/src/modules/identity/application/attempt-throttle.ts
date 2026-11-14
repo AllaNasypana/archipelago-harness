@@ -1,0 +1,151 @@
+import type {
+  TransactionContext,
+  UnitOfWork,
+} from '../../../common/unit-of-work.js';
+import {
+  decide,
+  freshCounter,
+  release,
+  reserve,
+  type CounterState,
+} from '../domain/attempt-counter.js';
+import { ThrottledError } from '../domain/errors.js';
+import type {
+  ThrottlePolicy,
+  ThrottleScope,
+} from '../domain/throttle-policy.js';
+import type {
+  AttemptCounterRepository,
+  CounterKey,
+} from './attempt-counter-repository.js';
+import type { ThrottleKeyHasher } from './throttle-key-hasher.js';
+
+const CLEANUP_BATCH = 100;
+const SCOPES: readonly ThrottleScope[] = ['account', 'client'];
+
+export interface ScopeReservation {
+  id: string;
+  key: CounterKey;
+  previous: CounterState;
+  reserved: CounterState;
+}
+
+export type Reservation = Record<ThrottleScope, ScopeReservation>;
+
+const stateOf = ({
+  failureCount,
+  lastFailureAt,
+  waitUntil,
+  expiresAt,
+}: CounterState): CounterState => ({
+  failureCount,
+  lastFailureAt,
+  waitUntil,
+  expiresAt,
+});
+
+/** Failure throttle of one policy: reserve a failure before the check, release or clear it after (BR-005). */
+export class AttemptThrottle {
+  constructor(
+    private readonly unitOfWork: UnitOfWork,
+    private readonly counters: AttemptCounterRepository,
+    private readonly keyHasher: ThrottleKeyHasher,
+  ) {}
+
+  /** Refuses with `ThrottledError` while a scope waits; otherwise counts the attempt as a failure. */
+  async reserve(
+    policy: ThrottlePolicy,
+    keys: Record<ThrottleScope, string>,
+    now: Date,
+  ): Promise<Reservation> {
+    const reservation = await this.unitOfWork.run(async (tx) => {
+      const locked = {} as Record<
+        ThrottleScope,
+        { key: CounterKey; id: string; previous: CounterState }
+      >;
+      for (const scope of SCOPES) {
+        const key: CounterKey = {
+          policy: policy.name,
+          scope,
+          keyHash: this.keyHasher.hash(keys[scope]),
+        };
+        const stored = await this.counters.lockOrCreate(
+          key,
+          freshCounter(policy[scope], now),
+          tx,
+        );
+        locked[scope] = { key, id: stored.id, previous: stateOf(stored) };
+      }
+
+      const decision = decide(
+        policy,
+        { account: locked.account.previous, client: locked.client.previous },
+        now,
+      );
+      if (!decision.admit) {
+        throw new ThrottledError(
+          decision.scope,
+          decision.failureCount,
+          decision.retryAfterSeconds,
+        );
+      }
+
+      const result = {} as Reservation;
+      for (const scope of SCOPES) {
+        const { id, key, previous } = locked[scope];
+        const reserved = reserve(policy[scope], previous, now);
+        await this.counters.save(id, reserved, tx);
+        result[scope] = { id, key, previous, reserved };
+      }
+      return result;
+    });
+
+    await this.deleteExpired(policy.name, now);
+    return reservation;
+  }
+
+  /** Success: the account counter goes away, the client keeps its earlier failures (C3). */
+  async clearAfterSuccess(
+    reservation: Reservation,
+    tx: TransactionContext,
+  ): Promise<void> {
+    await this.counters.deleteByKey(reservation.account.key, tx);
+    await this.releaseScope(reservation.client, tx);
+  }
+
+  /** Best effort after an unexpected error; it never throws. */
+  async release(reservation: Reservation): Promise<void> {
+    for (const scope of SCOPES) {
+      try {
+        await this.unitOfWork.run((tx) =>
+          this.releaseScope(reservation[scope], tx),
+        );
+      } catch {
+        // The original error matters more; an unreleased failure expires with its counter.
+      }
+    }
+  }
+
+  private async releaseScope(
+    { id, previous, reserved }: ScopeReservation,
+    tx: TransactionContext,
+  ): Promise<void> {
+    const current = await this.counters.lockById(id, tx);
+    if (!current) return;
+    await this.counters.save(
+      id,
+      release(stateOf(current), reserved, previous),
+      tx,
+    );
+  }
+
+  private async deleteExpired(policy: string, now: Date): Promise<void> {
+    try {
+      await this.unitOfWork.run((tx) =>
+        this.counters.deleteExpired(policy, now, CLEANUP_BATCH, tx),
+      );
+    } catch {
+      // Cleanup is housekeeping; the next admitted attempt retries it.
+    }
+  }
+}

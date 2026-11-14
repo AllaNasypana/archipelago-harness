@@ -1,0 +1,103 @@
+import type {
+  ScopePolicy,
+  ThrottlePolicy,
+  ThrottleScope,
+} from './throttle-policy.js';
+
+export interface CounterState {
+  failureCount: number;
+  lastFailureAt: Date;
+  waitUntil: Date;
+  expiresAt: Date;
+}
+
+export type ThrottleDecision =
+  | { admit: true }
+  | {
+      admit: false;
+      scope: ThrottleScope;
+      failureCount: number;
+      retryAfterSeconds: number;
+    };
+
+const MAX_DOUBLINGS = 40;
+
+const plusSeconds = (date: Date, seconds: number): Date =>
+  new Date(date.getTime() + seconds * 1000);
+
+export function isExpired(state: CounterState, now: Date): boolean {
+  return now.getTime() >= state.expiresAt.getTime();
+}
+
+/** Seconds to wait after the `failures`-th failure: free failures, then base, doubling up to the cap. */
+export function waitSeconds(policy: ScopePolicy, failures: number): number {
+  if (failures <= policy.freeFailures) return 0;
+  const doublings = Math.min(failures - policy.freeFailures - 1, MAX_DOUBLINGS);
+  return Math.min(
+    policy.baseWaitSeconds * 2 ** doublings,
+    policy.maxWaitSeconds,
+  );
+}
+
+export function freshCounter(policy: ScopePolicy, now: Date): CounterState {
+  return {
+    failureCount: 0,
+    lastFailureAt: now,
+    waitUntil: now,
+    expiresAt: plusSeconds(now, policy.counterExpirySeconds),
+  };
+}
+
+/** Counts one more failure; an expired counter starts again from zero. */
+export function reserve(
+  policy: ScopePolicy,
+  state: CounterState,
+  now: Date,
+): CounterState {
+  const failureCount = (isExpired(state, now) ? 0 : state.failureCount) + 1;
+  return {
+    failureCount,
+    lastFailureAt: now,
+    waitUntil: plusSeconds(now, waitSeconds(policy, failureCount)),
+    expiresAt: plusSeconds(now, policy.counterExpirySeconds),
+  };
+}
+
+/** Undoes a reservation: the previous state when nothing wrote since, otherwise one failure less. */
+export function release(
+  current: CounterState,
+  reserved: CounterState,
+  previous: CounterState,
+): CounterState {
+  const untouched =
+    current.failureCount === reserved.failureCount &&
+    current.lastFailureAt.getTime() === reserved.lastFailureAt.getTime();
+  return untouched
+    ? previous
+    : { ...current, failureCount: Math.max(0, current.failureCount - 1) };
+}
+
+/** Refuses while a live counter is in its wait; the longer remaining wait answers, `account` on a tie. */
+export function decide(
+  _policy: ThrottlePolicy,
+  states: Record<ThrottleScope, CounterState>,
+  now: Date,
+): ThrottleDecision {
+  const scopes: ThrottleScope[] = ['account', 'client'];
+  let refusal: ThrottleDecision = { admit: true };
+  let longest = 0;
+  for (const scope of scopes) {
+    const state = states[scope];
+    const remainingMs = state.waitUntil.getTime() - now.getTime();
+    if (!isExpired(state, now) && remainingMs > longest) {
+      longest = remainingMs;
+      refusal = {
+        admit: false,
+        scope,
+        failureCount: state.failureCount,
+        retryAfterSeconds: Math.max(1, Math.ceil(remainingMs / 1000)),
+      };
+    }
+  }
+  return refusal;
+}

@@ -123,6 +123,7 @@ export async function revokeSession(id: string, at: Date): Promise<void> {
 
 /** Deletes only what this test file created: sessions first (FK RESTRICT), then users. */
 export async function cleanIdentity(): Promise<void> {
+  await clearThrottleCounters();
   const ids = [...createdUserIds];
   createdUserIds.clear();
   if (ids.length === 0) return;
@@ -136,4 +137,16 @@ export async function cleanIdentity(): Promise<void> {
 export async function closeIdentityDb(): Promise<void> {
   await pool?.end();
   pool = undefined;
+}
+
+/** Counters are shared by every header-less request, so they are cleared whole (files run serially). */
+export async function clearThrottleCounters(): Promise<void> {
+  // Guarded only because TEST_FIRST runs before the migration exists; IMPLEMENTATION leaves it.
+  await db().query(
+    `DO $$ BEGIN
+       IF to_regclass('app.throttle_counters') IS NOT NULL THEN
+         DELETE FROM app.throttle_counters;
+       END IF;
+     END $$`,
+  );
 }

@@ -18,8 +18,13 @@ export default defineConfig({
       JWT_ACCESS_SECRET:
         process.env.JWT_ACCESS_SECRET ??
         'test-only-jwt-secret-0123456789-abcdefghijklmnop',
+      THROTTLE_KEY_SECRET:
+        process.env.THROTTLE_KEY_SECRET ??
+        'test-only-throttle-secret-0123456789-abcdefgh',
     },
     globalSetup: ['./test/support/test-database.global-setup.ts'],
     setupFiles: ['dotenv/config', './test/support/test-database.setup.ts'],
+    // Throttle counters are cleared whole between files, so files must not overlap.
+    fileParallelism: false,
   },
 });

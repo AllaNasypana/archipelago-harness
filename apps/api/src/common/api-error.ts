@@ -19,12 +19,13 @@ export class ApiErrorBody implements ApiError {
   fieldErrors?: Record<string, string[]>;
 }
 
-/** The response of this exception is the `ApiError` body itself. */
+/** The response of this exception is the `ApiError` body itself; `headers` are added to the response. */
 export class ApiErrorException extends HttpException {
   constructor(
     status: number,
     code: string,
     fieldErrors?: Record<string, string[]>,
+    readonly headers?: Readonly<Record<string, string>>,
   ) {
     super(
       { code, ...(fieldErrors ? { fieldErrors } : {}) } satisfies ApiError,
