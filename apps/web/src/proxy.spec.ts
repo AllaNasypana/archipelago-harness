@@ -105,6 +105,30 @@ describe('proxy session redirects', () => {
   });
 });
 
+describe('proxy and /welcome', () => {
+  const session = '__Host-session=x';
+
+  it.each([
+    ['/en/welcome', '/en/login'],
+    ['/uk/welcome', '/uk/login'],
+  ])('redirects %s without a session cookie to %s (AC-5)', async (path, target) => {
+    const response = await run(path);
+
+    expect(response.status).toBe(307);
+    expect(getRedirectUrl(response)).toBe(`${origin}${target}`);
+  });
+
+  it.each([['/en/welcome'], ['/uk/welcome']])(
+    'passes %s through with a session cookie, no redirect to Dashboard (AC-5)',
+    async (path) => {
+      const response = await run(path, session);
+
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    },
+  );
+});
+
 describe('proxy matcher', () => {
   it('skips /api, /_next and files, and runs on page routes (AC-7)', () => {
     const paths = ['/api/v1/x', '/_next/static/a.js', '/favicon.ico', '/', '/login', '/en/login'];

@@ -24,3 +24,10 @@ describe('isAuthPath', () => {
     expect(isAuthPath(path)).toBe(expected);
   });
 });
+
+describe('/welcome path classes', () => {
+  it('is neither public nor an auth path: it needs a session and keeps signed-in users (AC-5)', () => {
+    expect(isPublicPath('/welcome')).toBe(false);
+    expect(isAuthPath('/welcome')).toBe(false);
+  });
+});

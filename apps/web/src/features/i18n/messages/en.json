@@ -37,6 +37,26 @@
       "createAccount": "Create one",
       "rateLimitedTitle": "Too many sign-in attempts.",
       "rateLimitedWaitUnknown": "Please wait a moment before trying again."
+    },
+    "welcome": {
+      "pageTitle": "Welcome",
+      "heading": "Welcome to Archipelago",
+      "subtitle": "A simple space to focus on what truly matters, make progress, and keep your long-term goals in view.",
+      "features": {
+        "projects": {
+          "title": "Turn your priorities into projects",
+          "description": "Choose what really matters right now."
+        },
+        "goals": {
+          "title": "Set meaningful goals",
+          "description": "Break big ambitions into clear steps."
+        },
+        "focus": {
+          "title": "Keep a weekly focus",
+          "description": "Stay aligned and make consistent progress."
+        }
+      },
+      "skip": "Skip for Now"
     }
   },
   "appShell": {

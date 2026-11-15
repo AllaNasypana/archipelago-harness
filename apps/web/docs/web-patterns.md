@@ -123,6 +123,12 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
     the sidebar cookie outside `<Suspense>` and render the stored state with no flash. It awaits
     only that cookie, never the session. The profile part is `ShellProfile` in its own
     `<Suspense>` with a neutral `ProfileMenu` fallback. (US-00-04-web)
+- `(onboarding)` (Welcome now, the EPIC-06 steps later) wraps pages in `AuthLayout` (no
+  sidebar) and follows the `(protected)` rule: no `loading.tsx`, no `<Suspense>` around
+  `children`, `export const instant = false` on its layout, and every page awaits
+  `requireAccount(locale)` before any markup. The proxy treats its paths as protected (they are
+  in neither `PUBLIC_PATHS` nor `AUTH_PATHS`), so a signed-in user is not bounced to Dashboard.
+  (US-01-02-web)
 - Session-dependent shell parts (profile menu) are a nested Server Component in `<Suspense>`;
   do not `await` the session at the top of a layout.
 - Components that call `useSearchParams` sit inside `<Suspense>`.
@@ -271,6 +277,11 @@ the home below; it is never copied.
 ```
 
 - Inputs use `field-focus` (a 2px `accent-bright` border on `:focus-visible`, `destructive` when `aria-invalid`, left padding −1px so text does not move, no ring or shadow); a control inside a field (the Show/Hide button) is a plain `<button>` with no ring, and its wrapper is a `group` so the field shows the border. Buttons and links keep `focus-ring`. Text links use the `link` utility (`text-primary`, underline on hover only, `focus-ring`). Form buttons (`default`, `outline`) carry `shadow-sm`; `ghost` and icon buttons do not. (US-00-05-web)
+- Navigation that looks like a button is a link, not a `<button>`: use `ButtonLink`
+  (`src/components/ui/button-link.tsx`, `next/link` + `buttonVariants`, same `variant`/`size`).
+  `buttonVariants` lives in the directive-free `src/components/ui/button-variants.ts`, so both
+  `Button` (`'use client'`) and Server Components use it; never copy its classes onto a `Link`.
+  (US-01-02-web)
 
 ## 10. Localization
 

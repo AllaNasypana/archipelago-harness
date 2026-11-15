@@ -170,3 +170,18 @@ describe('ProfileMenu without a name (AC-7)', () => {
     expect(panel.querySelector('svg')).toBeNull();
   });
 });
+
+describe('ProfileMenu and Welcome', () => {
+  it('has no link to /welcome, closed or open (AC-4)', async () => {
+    const { container } = renderWithI18n(<ProfileMenu fullName={FULL_NAME} />);
+    const hrefs = () =>
+      Array.from(container.ownerDocument.querySelectorAll('[href]')).map((node) =>
+        node.getAttribute('href'),
+      );
+    expect(hrefs().filter((href) => href?.includes('welcome'))).toEqual([]);
+
+    await userEvent.setup().click(screen.getByRole('button'));
+
+    expect(hrefs().filter((href) => href?.includes('welcome'))).toEqual([]);
+  });
+});

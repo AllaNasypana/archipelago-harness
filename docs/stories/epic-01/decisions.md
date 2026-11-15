@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 15
-updated_at: 2026-11-14T22:35:29Z
+version: 16
+updated_at: 2026-11-15T08:03:14Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -184,3 +184,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** Refines D-01-19. Links are `#c2410c` in every state (hover adds an underline only), because `#FF5A00` on white is 3.13:1, below 4.5:1 for body-size text. Buttons and links keep one 2px focus ring in `#c2410c` on every surface; the input's 2px focus border is `#FF5A00` (inputs sit on white). The resting input border reaches at least 3:1 on white (WCAG 1.4.11); the exact gray is set in the US-00-05-web spec.
 - **Source:** human, 2026-11-14, US-00-05-web CLARIFICATION Q9–Q11 (re-entry from SPEC_REVIEW F1, F2)
 - **Affects:** US-00-05-web; every later web story with links, buttons or inputs
+
+### D-01-23 — How Welcome is not re-offered (ONB-07)
+
+- **Status:** DECIDED
+- **Decision:** No onboarding state is stored. Welcome is offered only by the redirect after registration (US-01-03-web, REG-04) and after a Google sign-up that creates an account (US-01-11-web, GOOG-06); normal sign-in opens Dashboard (LOGIN-02) and no page, menu or link points to `/<locale>/welcome`. A direct visit to the URL still renders Welcome; it creates nothing and Skip for Now opens Dashboard.
+- **Source:** human, 2026-11-15, US-01-02-web CLARIFICATION Q1
+- **Affects:** US-01-02-web, US-01-03-web, US-01-11-web
