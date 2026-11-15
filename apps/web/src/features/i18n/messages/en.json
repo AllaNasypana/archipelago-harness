@@ -36,7 +36,6 @@
       "noAccount": "Don't have an account?",
       "createAccount": "Create one",
       "rateLimitedTitle": "Too many sign-in attempts.",
-      "rateLimitedWait": "Please wait {seconds} seconds before trying again.",
       "rateLimitedWaitUnknown": "Please wait a moment before trying again."
     }
   },
@@ -64,6 +63,10 @@
     "pageTitle": "Dashboard · Archipelago",
     "heading": "Dashboard",
     "placeholder": "Your alignment overview will appear here."
+  },
+  "toast": {
+    "dismiss": "Close",
+    "region": "Notifications"
   },
   "errors": {
     "invalid_credentials": "Invalid email or password.",

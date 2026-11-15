@@ -87,4 +87,31 @@ describe('Button', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
+
+  it('gives default and outline buttons a shadow, ghost and icon none (US-00-05-web AC-3)', () => {
+    renderWithI18n(
+      <>
+        <Button>Default</Button>
+        <Button variant="outline">Outline</Button>
+        <Button variant="ghost">Ghost</Button>
+        <Button size="icon" aria-label="Icon" />
+      </>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Default' })).toHaveClass('shadow-sm');
+    expect(screen.getByRole('button', { name: 'Outline' })).toHaveClass('shadow-sm');
+    expect(screen.getByRole('button', { name: 'Ghost' }).className).not.toMatch(/shadow/);
+    expect(screen.getByRole('button', { name: 'Icon' }).className).not.toMatch(/shadow/);
+  });
+
+  it('draws the outline variant with the 3:1 input border on a card (US-00-05-web AC-3)', () => {
+    renderWithI18n(<Button variant="outline">Outline</Button>);
+
+    expect(screen.getByRole('button')).toHaveClass(
+      'border',
+      'border-input',
+      'bg-card',
+      'text-foreground',
+    );
+  });
 });

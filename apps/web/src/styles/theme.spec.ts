@@ -1,7 +1,23 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf8');
+const utilities = readFileSync(resolve(process.cwd(), 'src/styles/utilities.css'), 'utf8');
+
+/** The body of `@utility <name> { ... }`. */
+function utilityBody(name: string): string {
+  const match = utilities.match(new RegExp(`@utility ${name}\\s*\\{([\\s\\S]*?)\\n\\}`));
+  if (!match) throw new Error(`@utility ${name} not found`);
+  return match[1];
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = resolve(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.(tsx?|css)$/.test(entry.name) && !/\.(int-)?spec\./.test(entry.name) ? [path] : [];
+  });
+}
 
 function token(name: string): string {
   const match = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
@@ -42,5 +58,88 @@ describe('theme tokens', () => {
 
   it('required asterisk (primary on card) has contrast >= 4.5 (AC-6)', () => {
     expect(contrastRatio(token('primary'), token('card'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('two oranges (US-00-05-web AC-1)', () => {
+  it('defines --accent-bright #ff5a00 and its utility color (AC-1)', () => {
+    expect(token('accent-bright')).toBe('#ff5a00');
+    expect(css).toMatch(/--color-accent-bright:\s*var\(--accent-bright\)/);
+  });
+
+  it('keeps --primary and --ring #c2410c (AC-1)', () => {
+    expect(token('primary')).toBe('#c2410c');
+    expect(token('ring')).toBe('#c2410c');
+  });
+
+  it.each([
+    ['primary-foreground', 'primary', 4.5],
+    ['primary', 'card', 4.5],
+    ['primary', 'primary-soft', 4.5],
+    ['primary', 'background', 4.5],
+    ['destructive', 'card', 4.5],
+    ['muted-foreground', 'card', 3],
+    ['input', 'card', 3],
+    ['accent-bright', 'card', 3],
+    ['ring', 'card', 3],
+    ['ring', 'background', 3],
+    ['ring', 'primary-soft', 3],
+  ] as const)('%s on %s reaches %s:1 (AC-1)', (foreground, background, threshold) => {
+    expect(contrastRatio(token(foreground), token(background))).toBeGreaterThanOrEqual(threshold);
+  });
+
+  it('draws the logo mark in accent-bright, not primary (AC-1)', () => {
+    const logo = readFileSync(resolve(process.cwd(), 'src/components/layout/logo.tsx'), 'utf8');
+
+    expect(logo).toContain('text-accent-bright');
+    expect(logo).not.toContain('text-primary');
+  });
+
+  it('uses accent-bright only in the field-focus utility and the logo (AC-1)', () => {
+    const users = sourceFiles(resolve(process.cwd(), 'src'))
+      .filter((file) => readFileSync(file, 'utf8').includes('accent-bright'))
+      .map((file) => file.slice(resolve(process.cwd(), 'src').length + 1))
+      .sort();
+
+    expect(users).toEqual([
+      'components/layout/logo.tsx',
+      'styles/theme.css',
+      'styles/utilities.css',
+    ]);
+  });
+});
+
+describe('field and link utilities (US-00-05-web AC-2, AC-3)', () => {
+  it('sets the resting input border to #868e96, at least 3:1 on white (AC-2)', () => {
+    expect(token('input')).toBe('#868e96');
+    expect(contrastRatio(token('input'), token('card'))).toBeGreaterThanOrEqual(3.32);
+  });
+
+  it('field-focus draws a 2px accent-bright border, destructive when invalid (AC-2)', () => {
+    const body = utilityBody('field-focus');
+
+    expect(body).toContain('border-accent-bright');
+    expect(body).toContain('focus-visible:');
+    expect(body).toContain('group-has-[button:focus-visible]:');
+    expect(body).toMatch(/border-2|border-\[2px\]/);
+    expect(body).toMatch(/aria-invalid[^\s]*border-destructive/);
+  });
+
+  it('field-focus adds no ring, outline or shadow and only shifts the left padding (AC-2)', () => {
+    const body = utilityBody('field-focus');
+
+    expect(body).not.toMatch(/\bring|shadow/);
+    expect(body.replace(/outline-none/g, '')).not.toContain('outline');
+    expect(body).toContain('pl-[calc(0.75rem-1px)]');
+    expect(body).not.toMatch(/\bp[xr]-|pr-\[/);
+  });
+
+  it('link is primary at rest and on hover, underlines on hover, keeps the focus ring (AC-3)', () => {
+    const body = utilityBody('link');
+
+    expect(body).toContain('text-primary');
+    expect(body).toContain('hover:underline');
+    expect(body).toContain('focus-ring');
+    expect(body).not.toMatch(/hover:text-/);
   });
 });

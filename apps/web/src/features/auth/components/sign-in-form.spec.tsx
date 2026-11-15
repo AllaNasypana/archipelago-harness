@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
+import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { SignInForm } from './sign-in-form';
 
@@ -16,6 +18,7 @@ function renderForm(locale: Locale = 'en') {
       <QueryClientProvider client={client}>
         <SignInForm />
       </QueryClientProvider>
+      <Toaster />
     </I18nProvider>,
   );
 }
@@ -26,18 +29,28 @@ const bff = (status: number, body?: unknown, headers: Record<string, string> = {
 const emailInput = (name = 'Email') => screen.getByRole('textbox', { name });
 const passwordInput = (label: RegExp = /^Password/) => screen.getByLabelText(label);
 const submitButton = (name: string | RegExp = 'Sign In') => screen.getByRole('button', { name });
-const alertRegion = () => screen.getByRole('alert');
+const toastRegion = (name = 'Notifications') => screen.getByRole('region', { name });
+const toastText = (text: string | RegExp, name?: string) =>
+  within(toastRegion(name)).findByText(text);
 
-/** Text a screen reader announces from `element`: `aria-hidden` subtrees excluded. */
-function announcedText(element: Element): string {
-  if (element.getAttribute('aria-hidden') === 'true') return '';
-  return [...element.childNodes]
-    .map((node) =>
-      node.nodeType === Node.TEXT_NODE ? (node.textContent ?? '') : announcedText(node as Element),
-    )
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+/** Records the element nodes added to the region whose text contains `text` (one per announcement). */
+function watchAnnouncements(region: Element, text: string) {
+  const added: Element[] = [];
+  const collect = (records: MutationRecord[]) =>
+    records.forEach((record) =>
+      record.addedNodes.forEach((node) => {
+        if (node instanceof Element && node.textContent?.includes(text)) added.push(node);
+      }),
+    );
+  const observer = new MutationObserver(collect);
+  observer.observe(region, { childList: true, subtree: true });
+  return {
+    count: () => {
+      collect(observer.takeRecords());
+      return added.length;
+    },
+    stop: () => observer.disconnect(),
+  };
 }
 
 async function fillAndSubmit(
@@ -55,9 +68,13 @@ beforeEach(() => {
   replace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  act(() => {
+    toast.dismiss();
+  });
+  await waitFor(() => expect(toast.getToasts()).toHaveLength(0));
 });
 
 describe('SignInForm content (AC-1)', () => {
@@ -111,10 +128,23 @@ describe('SignInForm content (AC-1)', () => {
     expect(screen.queryByRole('button', { name: /google/i })).toBeNull();
   });
 
-  it('has an always-mounted empty alert region (AC-1)', () => {
+  it('has a polite Notifications region before any error (AC-1, AC-5)', () => {
     renderForm();
 
-    expect(alertRegion()).toBeEmptyDOMElement();
+    const region = toastRegion();
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('styles both links with the shared link utility (US-00-05-web AC-3)', () => {
+    renderForm();
+
+    ['Forgot Password?', 'Create one'].forEach((name) => {
+      const link = screen.getByRole('link', { name });
+      expect(link).toHaveClass('link');
+      expect(link).not.toHaveClass('text-primary');
+    });
   });
 });
 
@@ -159,12 +189,12 @@ describe('SignInForm submit (AC-2)', () => {
   );
 });
 
-describe('SignInForm invalid credentials (AC-3)', () => {
+describe('SignInForm invalid credentials (AC-4)', () => {
   it.each([
     ['en', 'Invalid email or password.'],
     ['uk', 'Неправильна електронна пошта або пароль.'],
   ] as const)(
-    'shows the %s notice, keeps the email, clears and focuses the password (AC-3)',
+    'shows the %s toast, keeps the email, clears and focuses the password (AC-4)',
     async (locale, text) => {
       fetchMock.mockResolvedValue(bff(401, { code: 'invalid_credentials' }));
       const user = userEvent.setup();
@@ -174,8 +204,10 @@ describe('SignInForm invalid credentials (AC-3)', () => {
       await user.type(passwordInput(locale === 'en' ? /^Password/ : /^Пароль/), 'secret');
       await user.click(submitButton(locale === 'en' ? 'Sign In' : 'Увійти'));
 
-      expect(await screen.findByText(text)).toBeInTheDocument();
-      expect(alertRegion()).toHaveTextContent(text);
+      expect(
+        await toastText(text, locale === 'en' ? 'Notifications' : 'Сповіщення'),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
       expect(emailInput(locale === 'en' ? 'Email' : 'Електронна пошта')).toHaveValue('a@b.c');
       const password = passwordInput(locale === 'en' ? /^Password/ : /^Пароль/);
       expect(password).toHaveValue('');
@@ -185,81 +217,100 @@ describe('SignInForm invalid credentials (AC-3)', () => {
   );
 });
 
-describe('SignInForm rate limit (AC-4)', () => {
+describe('SignInForm rate limit (AC-6)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
+  // jsdom schedules its rendering loop (focus fix-up, animation frames) with the global setInterval.
+  // Started under fake timers, that loop would be lost when the real timers return, and later
+  // tests would never run an animation frame (sonner dismisses toasts in one). Let it run first.
+  afterEach(async () => {
+    await act(() => vi.advanceTimersByTimeAsync(50));
+  });
 
   const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const tooMany = 'Too many sign-in attempts.';
 
-  it('counts down, stays disabled, keeps the alert text constant for screen readers (AC-4, F3)', async () => {
+  it('shows a warning toast without a number while the button counts down (AC-6)', async () => {
     fetchMock.mockResolvedValue(bff(429, { code: 'rate_limited' }, { 'Retry-After': '3' }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderForm();
 
     await fillAndSubmit(user);
 
-    const visible = await screen.findByText('Please wait 3 seconds before trying again.');
-    expect(visible.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(alertRegion()).toHaveTextContent('Too many sign-in attempts.');
-    expect(submitButton('Sign In (3s)')).toBeDisabled();
+    await toastText(tooMany);
+    expect(toastRegion().textContent).not.toMatch(/\d/);
+    expect(screen.queryByText('Please wait a moment before trying again.')).toBeNull();
+    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveTextContent('Sign In (3s)');
     expect(emailInput()).toHaveValue('a@b.c');
     expect(passwordInput()).toHaveValue('');
     expect(passwordInput()).toHaveFocus();
-    const announcedAt3 = announcedText(alertRegion());
 
     await tick(1000);
-    expect(submitButton('Sign In (2s)')).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveTextContent('Sign In (2s)');
     await tick(1000);
-    expect(submitButton('Sign In (1s)')).toBeDisabled();
-
-    const announcedAt1 = announcedText(alertRegion());
-    expect(announcedAt1).toBe(announcedAt3);
-    expect(announcedAt1).not.toMatch(/\d/);
-    expect(announcedAt1).toContain('Please wait a moment before trying again.');
+    expect(submitButton()).toBeDisabled();
+    expect(submitButton()).toHaveTextContent('Sign In (1s)');
+    expect(toastRegion().textContent).not.toMatch(/\d/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('sends nothing for a submit during the wait (AC-4)', async () => {
+  it('sends nothing for Enter during the wait and leaves the same toast node (AC-6)', async () => {
     fetchMock.mockResolvedValue(bff(429, { code: 'rate_limited' }, { 'Retry-After': '30' }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderForm();
     await fillAndSubmit(user);
-    await screen.findByText('Please wait 30 seconds before trying again.');
+    const title = await toastText(tooMany);
+    const announcements = watchAnnouncements(toastRegion(), tooMany);
 
     await user.type(passwordInput(), 'again{Enter}');
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(toastRegion()).toContainElement(title);
+    expect(title).toBeInTheDocument();
+    expect(announcements.count()).toBe(0);
+    expect(toast.getToasts()).toHaveLength(1);
+    announcements.stop();
   });
 
-  it('empties the alert and enables Sign In at 0 (AC-4)', async () => {
+  it('enables Sign In at 0 and leaves the toast in place (AC-6)', async () => {
     fetchMock.mockResolvedValue(bff(429, { code: 'rate_limited' }, { 'Retry-After': '2' }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderForm();
     await fillAndSubmit(user);
-    await screen.findByText('Please wait 2 seconds before trying again.');
+    const title = await toastText(tooMany);
 
     await tick(2100);
 
-    expect(alertRegion()).toBeEmptyDOMElement();
     expect(submitButton('Sign In')).toBeEnabled();
+    expect(title).toBeInTheDocument();
+    expect(toast.getToasts()).toHaveLength(1);
   });
 
-  it('shows the visible fallback with no duplicate and an enabled button without Retry-After (AC-4)', async () => {
-    fetchMock.mockResolvedValue(bff(429, { code: 'rate_limited' }));
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    renderForm();
+  it.each([
+    ['no header', {}],
+    ['0', { 'Retry-After': '0' }],
+    ['a negative number', { 'Retry-After': '-5' }],
+    ['a non-numeric value', { 'Retry-After': 'soon' }],
+  ])(
+    'adds the wait-a-moment description and keeps the button enabled for Retry-After %s (AC-6)',
+    async (_name, headers) => {
+      fetchMock.mockResolvedValue(bff(429, { code: 'rate_limited' }, headers));
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderForm();
 
-    await fillAndSubmit(user);
+      await fillAndSubmit(user);
 
-    const fallback = await screen.findByText('Please wait a moment before trying again.');
-    expect(fallback.closest('[aria-hidden="true"]')).toBeNull();
-    expect(alertRegion()).toHaveTextContent('Too many sign-in attempts.');
-    expect(submitButton('Sign In')).toBeEnabled();
-    expect(passwordInput()).toHaveFocus();
-  });
+      await toastText(tooMany);
+      expect(await toastText('Please wait a moment before trying again.')).toBeInTheDocument();
+      expect(submitButton('Sign In')).toBeEnabled();
+      expect(passwordInput()).toHaveFocus();
+    },
+  );
 
-  it('shows the Ukrainian countdown (AC-4)', async () => {
+  it('shows the Ukrainian toast and countdown with a constant button name (AC-6)', async () => {
     fetchMock.mockResolvedValue(bff(429, { code: 'rate_limited' }, { 'Retry-After': '3' }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderForm('uk');
@@ -268,9 +319,186 @@ describe('SignInForm rate limit (AC-4)', () => {
     await user.type(passwordInput(/^Пароль/), 'secret');
     await user.click(submitButton('Увійти'));
 
-    expect(await screen.findByText('Зачекайте 3 с і спробуйте знову.')).toBeInTheDocument();
-    expect(alertRegion()).toHaveTextContent('Забагато спроб входу.');
-    expect(submitButton('Увійти (3 с)')).toBeDisabled();
+    expect(await toastText('Забагато спроб входу.', 'Сповіщення')).toBeInTheDocument();
+    expect(toastRegion('Сповіщення').textContent).not.toMatch(/\d/);
+    expect(submitButton('Увійти')).toBeDisabled();
+    expect(submitButton('Увійти')).toHaveTextContent('Увійти (3 с)');
+  });
+});
+
+describe('SignInForm toast lifecycle (AC-4, AC-5)', () => {
+  // A Response body can be read once, so every call gets a fresh one.
+  const wrong = () =>
+    fetchMock.mockImplementation(() => Promise.resolve(bff(401, { code: 'invalid_credentials' })));
+  const message = 'Invalid email or password.';
+
+  it('announces two wrong passwords in a row twice, with one toast active (AC-5)', async () => {
+    wrong();
+    const user = userEvent.setup();
+    renderForm();
+    const announcements = watchAnnouncements(toastRegion(), message);
+
+    await fillAndSubmit(user);
+    await toastText(message);
+    expect(announcements.count()).toBe(1);
+
+    await user.type(passwordInput(), 'again');
+    await user.click(submitButton());
+    await waitFor(() => expect(announcements.count()).toBe(2));
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(toast.getToasts()).toHaveLength(1));
+    expect(announcements.count()).toBe(2);
+    announcements.stop();
+  });
+
+  it('announces again when the second answer arrives in the same tick as the submit (AC-5)', async () => {
+    wrong();
+    const user = userEvent.setup();
+    renderForm();
+    const announcements = watchAnnouncements(toastRegion(), message);
+    await fillAndSubmit(user);
+    await toastText(message);
+
+    await user.type(passwordInput(), 'again{Enter}');
+
+    await waitFor(() => expect(announcements.count()).toBe(2));
+    expect(toast.getToasts()).toHaveLength(1);
+    announcements.stop();
+  });
+
+  it('shows the toast only after the password has the focus and never takes it (AC-5)', async () => {
+    wrong();
+    const user = userEvent.setup();
+    renderForm();
+    await fillAndSubmit(user);
+
+    await toastText(message);
+
+    expect(passwordInput()).toHaveFocus();
+    expect(toastRegion()).not.toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('dismisses the toast when a new submit starts (AC-4)', async () => {
+    wrong();
+    const user = userEvent.setup();
+    renderForm();
+    await fillAndSubmit(user);
+    const title = await toastText(message);
+    fetchMock.mockReturnValue(new Promise(() => {}));
+
+    await user.type(passwordInput(), 'again');
+    await user.click(submitButton());
+
+    await waitFor(() => expect(title).not.toBeInTheDocument());
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('closes the toast from its Close button by keyboard (AC-4)', async () => {
+    wrong();
+    const user = userEvent.setup();
+    renderForm();
+    await fillAndSubmit(user);
+    const title = await toastText(message);
+    const close = within(toastRegion()).getByRole('button', { name: 'Close' });
+
+    close.focus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(title).not.toBeInTheDocument());
+  });
+
+  it('shows field errors as text under the fields with no toast (AC-4)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(emailInput(), '   ');
+    await user.type(passwordInput(), 'secret');
+    await user.click(submitButton());
+
+    await screen.findByText('This field is required.');
+    expect(toast.getToasts()).toHaveLength(0);
+    expect(within(toastRegion()).queryByText('This field is required.')).toBeNull();
+  });
+
+  it('shows no toast for api field errors (AC-4)', async () => {
+    fetchMock.mockResolvedValue(
+      bff(400, { code: 'validation_failed', fieldErrors: { email: ['max_length'] } }),
+    );
+    const user = userEvent.setup();
+    renderForm();
+
+    await fillAndSubmit(user);
+
+    await screen.findByText('This value is too long.');
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+});
+
+describe('SignInForm field errors clear on edit (AC-7)', () => {
+  it('clears a client error and aria-invalid at once, with no revalidation on blur (AC-7)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(emailInput(), '   ');
+    await user.type(passwordInput(), 'secret');
+    await user.click(submitButton());
+    await screen.findByText('This field is required.');
+
+    await user.clear(emailInput());
+    await user.type(emailInput(), 'x');
+
+    expect(screen.queryByText('This field is required.')).toBeNull();
+    expect(emailInput()).not.toHaveAttribute('aria-invalid', 'true');
+    await user.clear(emailInput());
+    await user.tab();
+    expect(screen.queryByText('This field is required.')).toBeNull();
+    expect(emailInput()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('clears a server fieldErrors error when the field is edited (AC-7)', async () => {
+    fetchMock.mockResolvedValue(
+      bff(400, { code: 'validation_failed', fieldErrors: { email: ['max_length'] } }),
+    );
+    const user = userEvent.setup();
+    renderForm();
+    await fillAndSubmit(user);
+    await screen.findByText('This value is too long.');
+
+    await user.clear(emailInput());
+
+    expect(screen.queryByText('This value is too long.')).toBeNull();
+    expect(emailInput()).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('keeps the error of the other field when one field is edited (AC-7)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(submitButton());
+    await screen.findAllByText('This field is required.');
+    expect(screen.getAllByText('This field is required.')).toHaveLength(2);
+
+    await user.type(emailInput(), 'a');
+    await user.clear(emailInput());
+
+    expect(screen.getAllByText('This field is required.')).toHaveLength(1);
+    expect(passwordInput()).toHaveAttribute('aria-invalid', 'true');
+    expect(emailInput()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('does not close a visible toast when a field is edited (AC-7)', async () => {
+    fetchMock.mockResolvedValue(bff(401, { code: 'invalid_credentials' }));
+    const user = userEvent.setup();
+    renderForm();
+    await fillAndSubmit(user);
+    const title = await toastText('Invalid email or password.');
+
+    await user.type(passwordInput(), 'x');
+    await user.type(emailInput(), 'y');
+
+    expect(title).toBeInTheDocument();
+    expect(toast.getToasts()).toHaveLength(1);
   });
 });
 
@@ -280,13 +508,12 @@ describe('SignInForm layout (AC-5)', () => {
     const user = userEvent.setup();
     const { container } = renderForm();
     await fillAndSubmit(user);
-    await screen.findByText(/Please wait 30 seconds/);
+    await toastText('Too many sign-in attempts.');
 
     container.querySelectorAll('*').forEach((element) => {
       expect(element.getAttribute('class') ?? '').not.toMatch(/(^|\s)(min-)?w-\[\d+px\]/);
     });
     expect(submitButton(/Sign In/)).toHaveClass('w-full');
-    expect(alertRegion()).toHaveClass('flex-wrap');
     expect(screen.getByRole('link', { name: 'Create one' }).parentElement).toHaveClass('flex-wrap');
   });
 });
@@ -304,7 +531,7 @@ describe('SignInForm validation and failures (AC-6)', () => {
     expect(emailInput()).toHaveAccessibleDescription('This field is required.');
     expect(emailInput()).toHaveAttribute('aria-invalid', 'true');
     expect(error.getAttribute('role')).toBeNull();
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(emailInput()).toHaveValue('   ');
     expect(passwordInput()).toHaveValue('secret');
@@ -346,7 +573,7 @@ describe('SignInForm validation and failures (AC-6)', () => {
     ['a BFF 500', () => fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }))],
     ['a network error', () => fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))],
   ])(
-    'shows the unexpected notice for %s, keeps the email, clears and focuses the password (AC-6c)',
+    'shows the unexpected toast for %s, keeps the email, clears and focuses the password (AC-6c)',
     async (_name, arrange) => {
       arrange();
       const user = userEvent.setup();
@@ -354,10 +581,7 @@ describe('SignInForm validation and failures (AC-6)', () => {
 
       await fillAndSubmit(user);
 
-      expect(
-        await screen.findByText('Something went wrong. Please try again.'),
-      ).toBeInTheDocument();
-      expect(alertRegion()).toHaveTextContent('Something went wrong. Please try again.');
+      expect(await toastText('Something went wrong. Please try again.')).toBeInTheDocument();
       expect(emailInput()).toHaveValue('a@b.c');
       expect(passwordInput()).toHaveValue('');
       expect(passwordInput()).toHaveFocus();

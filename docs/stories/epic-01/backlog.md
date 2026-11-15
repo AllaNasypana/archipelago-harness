@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-01
-version: 3
+version: 4
 status: APPROVED
-updated_at: 2026-11-12T15:41:37Z
+updated_at: 2026-11-14T22:14:58Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-01_Authentication_and_User_Onboarding.md, commit: db980bbea522 }
@@ -14,26 +14,38 @@ inputs:
   - { path: docs/adr/ADR-002-google-sign-in.md, commit: e9c4b124a4ff }
   - { path: docs/adr/ADR-003-react-compiler.md, commit: db980bbea522 }
   - { path: docs/adr/ADR-004-shared-validation-vectors.md, commit: 5c0a4d0d2b9d }
-  - { path: AGENTS.md, commit: ae6b8e9275f2 }
-  - { path: apps/api/AGENTS.md, commit: e417318873ab }
-  - { path: apps/api/docs/api-patterns.md, commit: e417318873ab }
+  - { path: docs/adr/ADR-005-id-strategy.md, commit: 70980302ed3d }
+  - { path: docs/adr/ADR-006-date-time-handling.md, commit: 70980302ed3d }
+  - { path: docs/adr/ADR-007-logging-format.md, commit: 70980302ed3d }
+  - { path: docs/adr/ADR-008-api-error-format.md, commit: d62ca60c074a }
+  - { path: docs/adr/ADR-009-password-hashing.md, commit: d62ca60c074a }
+  - { path: docs/adr/ADR-010-session-generation.md, commit: d62ca60c074a }
+  - { path: AGENTS.md, commit: 045b378da44d }
+  - { path: apps/api/AGENTS.md, commit: 0fd0c70ac820 }
+  - { path: apps/api/docs/api-patterns.md, commit: 1963cf3db0b5 }
   - { path: apps/web/AGENTS.md, commit: e417318873ab }
-  - { path: apps/web/docs/web-patterns.md, commit: e417318873ab }
+  - { path: apps/web/docs/web-patterns.md, commit: 2fc2c7af086a }
+  - { path: docs/stories/epic-01/decisions.md, version: 13 }
 feedback:
   - {
       at: 2026-11-12T11:43:54Z,
       from: HUMAN_BACKLOG_APPROVAL,
       comment: "Re-slice EPIC-01 under the revised harness. Keep US-00-01-api and US-00-01-web as DONE rows, unchanged. Write every other story anew (their story.md files were removed on purpose); keep an ID when the story keeps its scope, never reuse a dropped ID. Apply: layer_rules incl. apps/api/docs/api-patterns.md and apps/web/docs/web-patterns.md §10 (no story re-decides what they settle); ADR-004 (an api story whose rule a web form mirrors owns its vector set); PRD scope and PRD drift notes; api-patterns §4 conventions not decided (API error format, ID strategy, ...) under Open questions as 'needs an ADR' with the first story that needs each; carry-overs per decisions.md (D-01-01, D-01-02, D-01-09).",
     }
+  - {
+      at: 2026-11-14T22:11:29Z,
+      from: BACKLOG_AMEND,
+      comment: "Add a web story for form refinements. Styles: primary accent #FF5A00 for borders, focus, icons, active nav item and large text, #c2410c kept for button fills under white text (supersedes D-01-14, option a); input focus-visible = 2px border coloured by state, no box-shadow; password Show/Hide button without its own hover and focus ring, the field shows the 2px border via focus-within; small shadow on form buttons; hover style on links. Errors: form-level and unexpected server errors shown as persistent toasts (sonner, dismissed by the user), field errors stay under fields; 429 also toasts but the countdown stays on the disabled button; a field's error indicator clears as soon as the user edits that field, re-validated on next submit; invalid forms send nothing (already true). Email syntax check deferred to the registration/reset forms once D-01-11 is decided.",
+    }
 ---
 
 # EPIC-01 Authentication and User Onboarding — Backlog
 
-30 stories: 6 foundation (`US-00`, folder `epic-00/`) and 24 epic stories; 14 `api`, 16 `web`;
-2 `DONE`, 28 `PROPOSED`. Of the proposed ones, 22 are `risk: high`, 6 `normal`. Table order is
-the delivery order. The onboarding steps (Project → Goal → Weekly Focus) and the Dashboard after
+31 stories: 7 foundation (`US-00`, folder `epic-00/`) and 24 epic stories; 14 `api`, 17 `web`;
+10 `DONE`, 20 `READY`, 1 `PROPOSED` (US-00-05-web, `risk: normal`, added by this amendment).
+Table order is the delivery order. The onboarding steps (Project → Goal → Weekly Focus) and the Dashboard after
 onboarding are not in this backlog: they are carried by EPIC-06 and EPIC-07 (D-01-01, D-01-02).
-Seven ADRs are still missing and ADR-002 is still `Proposed`; each blocks a named story (Open questions).
+ADR-005…010 are now accepted; ADR-002 is still `Proposed` and blocks US-01-16-api (Open questions).
 
 ## Stories
 
@@ -49,6 +61,7 @@ Seven ADRs are still missing and ADR-002 is still `Proposed`; each blocks a name
 | [US-01-13-api](US-01-13-api/story.md)            | api   | Get the signed-in account               | —            | high   | FR-045, FR-005, NFR-002                        | EV-AC-02, 09, SES-AC-08                    | 4   | DONE     |
 | [US-00-04-web](../epic-00/US-00-04-web/story.md) | web   | App shell                               | US-01-13-api | high   | FR-045, NFR-005, NFR-007                       | §8 shared visual language, UF-04 step 1    | 5   | DONE     |
 | [US-01-01-web](US-01-01-web/story.md)            | web   | Sign-in page                            | US-01-12-api | high   | FR-002, NFR-006                                | LOGIN-AC-01…05, UI-02                      | 5   | DONE     |
+| [US-00-05-web](../epic-00/US-00-05-web/story.md) | web   | Refine form styles and error toasts     | —            | normal | NFR-005, NFR-007, FR-002                       | UI-AC-01…04, LOGIN-AC-02, 05, UI-02        | 5   | DONE     |
 | [US-01-04-api](US-01-04-api/story.md)            | api   | Session refresh and lifetime            | —            | high   | FR-003, BR-003                                 | SES-AC-01…03, 08                           | 4   | READY    |
 | [US-01-15-web](US-01-15-web/story.md)            | web   | Renew and end sessions in the BFF       | US-01-04-api | high   | FR-003, NFR-001                                | SES-AC-03, 08, UF-03                       | 4   | READY    |
 | [US-01-04-web](US-01-04-web/story.md)            | web   | Session Expired and recovery            | US-01-04-api | high   | FR-003                                         | SES-AC-09…11, UI-03                        | 5   | READY    |
@@ -74,6 +87,9 @@ Seven ADRs are still missing and ADR-002 is still `Proposed`; each blocks a name
   check exist when registration signs the user in (REG-04). The account read (US-01-13-api) comes
   before the app shell because the profile button shows the user's name. Google comes last: it
   reuses sign-in, registration, throttling and reset, and needs ADR-002 accepted.
+- **US-00-05-web next** (backlog v4): it changes the shared form primitives, tokens and error
+  display (D-01-19, D-01-20) that every READY web form uses, so it comes right after the sign-in
+  page it refines and before the next web story.
 - **`depends_on`** names the one api story whose contract a web story consumes. US-01-01-web names
   US-01-12-api because the throttled response completes the sign-in contract of US-01-01-api.
   Web stories with `—` call no API (pure UI or BFF plumbing). Api stories have none.
@@ -99,9 +115,9 @@ Seven ADRs are still missing and ADR-002 is still `Proposed`; each blocks a name
 | REG-AC-09      | US-01-03-api                                           |                                                                   |
 | REG-AC-10      | US-01-03-api, US-01-03-web                             | api: nothing partial; web: post-commit session failure → sign in  |
 | LOGIN-AC-01    | US-01-01-web                                           |                                                                   |
-| LOGIN-AC-02    | US-01-01-api, US-01-01-web                             |                                                                   |
+| LOGIN-AC-02    | US-01-01-api, US-01-01-web, US-00-05-web               | 00-05: message shown as a dismissible toast (D-01-20)             |
 | LOGIN-AC-03…04 | US-01-01-web, US-00-03-web                             |                                                                   |
-| LOGIN-AC-05    | US-01-12-api, US-01-01-web                             | web shows the rate-limited state                                  |
+| LOGIN-AC-05    | US-01-12-api, US-01-01-web, US-00-05-web               | web shows the rate-limited state; 00-05: toast + button countdown |
 | LOGIN-AC-06    | US-01-12-api                                           |                                                                   |
 | LOGIN-AC-07…08 | US-01-01-api                                           |                                                                   |
 | SES-AC-01…02   | US-01-04-api                                           |                                                                   |
@@ -155,7 +171,7 @@ Seven ADRs are still missing and ADR-002 is still `Proposed`; each blocks a name
 | GOOG-AC-09     | US-01-16-api                                           |                                                                   |
 | GOOG-AC-10     | US-01-16-api, US-01-11-web                             |                                                                   |
 | GOOG-AC-11…12  | US-01-17-api                                           | accounts without a password: sign-in and reset                    |
-| UI-AC-01…04    | US-00-03-web                                           | used by US-01-01/03/04/10-web                                     |
+| UI-AC-01…04    | US-00-03-web, US-00-05-web                             | used by US-01-01/03/04/10-web; 00-05 refines focus and errors     |
 | UI-AC-05       | US-00-01-web                                           | every web story ships `en` + `uk` keys (web-patterns §10)         |
 | UI-AC-06       | US-00-03-web, US-01-02-web                             |                                                                   |
 | UI-AC-07       | US-01-02-web (Skip for Now); **deferred**              | Create First Project → EPIC-06, D-01-01                           |
@@ -193,28 +209,75 @@ Nothing blocks slicing. Each item below blocks the named story at the stage give
 **Needs an ADR** (api-patterns §4, web-patterns §10, AGENTS.md §5, §7) — the first story that needs
 it is `BLOCKED` until the ADR is accepted:
 
-| Convention / decision                           | First story needing it | Later users                                               |
-| ----------------------------------------------- | ---------------------- | --------------------------------------------------------- |
-| ID strategy                                     | US-00-02-api           | every api story adding a table                            |
-| Date/time handling (storage, expiry, transport) | US-00-02-api           | US-01-01/04/06/09/10/14-api (deadlines, token expiry)     |
-| Logging format                                  | US-00-02-api           | US-01-12-api (abuse telemetry), every api story           |
-| API error format                                | US-01-01-api           | every api endpoint; mapped once in `lib/api` (web §7)     |
-| Password hashing algorithm and parameters       | US-01-01-api           | US-01-03-api, US-01-10-api (AGENTS.md §7, epic §7.2)      |
-| Session versioning / generation (epic §6.3)     | US-01-01-api           | US-01-04/05/10/16/17-api (D-01-03)                        |
-| Pagination                                      | none in EPIC-01        | —                                                         |
-| Locale-aware plural/number formatting           | US-01-08-web           | US-01-09-web — only if a wait is shown as counted seconds |
+| Convention / decision                           | First story needing it | Later users                                               | Status (v4)      |
+| ----------------------------------------------- | ---------------------- | --------------------------------------------------------- | ---------------- |
+| ID strategy                                     | US-00-02-api           | every api story adding a table                            | ADR-005 Accepted |
+| Date/time handling (storage, expiry, transport) | US-00-02-api           | US-01-01/04/06/09/10/14-api (deadlines, token expiry)     | ADR-006 Accepted |
+| Logging format                                  | US-00-02-api           | US-01-12-api (abuse telemetry), every api story           | ADR-007 Accepted |
+| API error format                                | US-01-01-api           | every api endpoint; mapped once in `lib/api` (web §7)     | ADR-008 Accepted |
+| Password hashing algorithm and parameters       | US-01-01-api           | US-01-03-api, US-01-10-api (AGENTS.md §7, epic §7.2)      | ADR-009 Accepted |
+| Session versioning / generation (epic §6.3)     | US-01-01-api           | US-01-04/05/10/16/17-api (D-01-03)                        | ADR-010 Accepted |
+| Pagination                                      | none in EPIC-01        | —                                                         | not needed       |
+| Locale-aware plural/number formatting           | US-01-08-web           | US-01-09-web — only if a wait is shown as counted seconds | open             |
 
 - **ADR-002 is `Proposed`:** accept it before the US-01-16-api specification is approved
   (D-01-08); US-01-17-api and US-01-11-web follow it.
 - **OPEN product decision:** D-01-11 — character semantics of the mirrored rules (BR-002, BR-006,
   email syntax). Blocks US-01-03-api at CLARIFICATION; see [decisions.md](decisions.md).
+- **OPEN product decision (v4):** D-01-21 — `#FF5A00` is below 3:1 on the page canvas, the
+  active-nav soft fill and muted fills (2.83–2.94:1, NFR-005). Blocks US-00-05-web at
+  CLARIFICATION; see [decisions.md](decisions.md).
+- **No ADR needed for `sonner` (v4):** AGENTS.md §3.12 and §9 require an ADR for boundaries,
+  module or data ownership, deployment and major components; a UI library falls under §5
+  ("demonstrated need"), as `lucide-react` did in US-00-03-web. The need is D-01-20.
 - **PRD drift: PRD §4 / §15 "Settings" vs BRD A9, FR-011 and EPIC-01 EV-05.** The PRD lists email
   status (and name, change password, deletion) under Settings; the BRD and the epic put them on the
   Account page. The epic wins; US-01-08-web uses `/account` (D-01-06). The owner may fix the PRD.
 - **PRD scope check:** no story slices a PRD §4 Excluded / Later item (no social login other than
   Google, no Remember Me, MFA, avatar or admin UI).
 
-## Feedback addressed
+## Amendment (v4)
+
+- **Added:** [US-00-05-web](../epic-00/US-00-05-web/story.md) — Refine form styles and error
+  toasts (`PROPOSED`, `risk: normal`, `depends_on: null`), placed after US-01-01-web. Foundation
+  ID because the work is shared tokens, `components/ui` primitives and the toast host; the
+  sign-in form is the first adopter. ID checked unused in Git history.
+- **Decisions:** D-01-19 (two oranges, supersedes D-01-14 — D-01-14 kept, with a note), D-01-20
+  (toasts and field errors), D-01-21 (OPEN, accent contrast on non-white surfaces).
+- **DONE stories touched by behavior, not by file:** US-01-01-web AC-3/AC-4 display (alert →
+  toast, countdown on the button) and US-00-03-web focus styles change through US-00-05-web;
+  their `story.md` files are unchanged.
+- **READY stories constrained, not replaced** (each applies D-01-19 / D-01-20 at its own
+  CLARIFICATION; their `story.md` files are unchanged):
+  - US-01-03-web AC-2 "inline messages appear before submit" — reconcile with D-01-20
+    (validated on submit, cleared on edit);
+  - US-01-09-web AC-2 and US-01-10-web "server error with retry" — toast per D-01-20, retry
+    placement to settle;
+  - US-01-11-web AC-4 dismissible Google error — a D-01-20 toast fits;
+  - US-01-04-web, US-01-08-web — form-level and cooldown messages per D-01-20;
+  - email syntax check stays with US-01-03-web / US-01-09-web / US-01-10-web once D-01-11 is
+    decided (not in US-00-05-web).
+- **Also refreshed:** `inputs` (ADR-005…010 and the changed rule files), the "Needs an ADR"
+  table now shows the accepted ADRs.
+- **Drop on approval:** none.
+
+## Feedback addressed (v4)
+
+Comment of 2026-11-14T22:11:29Z (BACKLOG_AMEND):
+
+| Request                                                                     | What changed                                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Web story for form refinements                                              | US-00-05-web added after US-01-01-web, 5 ACs                                                     |
+| `#FF5A00` accent, `#c2410c` for fills under white text (supersedes D-01-14) | D-01-19 (new, DECIDED); D-01-14 keeps its number with a "superseded by D-01-19" note; story AC-1 |
+| 2px state border on focus, no shadow; Show/Hide without own ring/hover      | story AC-2                                                                                       |
+| Small shadow on form buttons; link hover                                    | story AC-2                                                                                       |
+| Persistent error toasts (sonner), field errors under fields                 | D-01-20 (new, DECIDED); story AC-3                                                               |
+| 429 toast, countdown on the disabled button                                 | D-01-20; story AC-4                                                                              |
+| Clear a field's error on edit, re-validate on submit; invalid sends nothing | D-01-20; story AC-5                                                                              |
+| Email syntax check deferred until D-01-11                                   | story Out of scope; Amendment names the forms that keep it                                       |
+| ADR needed for sonner or anything else?                                     | No ADR for `sonner` (Open questions). New OPEN D-01-21: accent contrast below 3:1 off white      |
+
+## Feedback addressed (v3)
 
 Comment of 2026-11-12T11:43:54Z (HUMAN_BACKLOG_APPROVAL):
 

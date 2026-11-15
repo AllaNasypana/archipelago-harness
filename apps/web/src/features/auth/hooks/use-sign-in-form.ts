@@ -3,13 +3,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type BaseSyntheticEvent } from 'react';
-import { useForm } from 'react-hook-form';
-import { formatMessage, useI18n, type Messages } from '@/features/i18n';
+import { useEffect, useRef, type BaseSyntheticEvent } from 'react';
+import { useForm, type UseFormRegister } from 'react-hook-form';
+import { dismissErrorToast, showErrorToast, type ToastId } from '@/components/ui/error-toast';
+import { formatMessage, useI18n } from '@/features/i18n';
 import { signInSchema } from '../schemas/sign-in-schema';
-import type { SignInFailure, SignInNotice, SignInOutcome, SignInValues } from '../types';
+import type { SignInOutcome, SignInValues } from '../types';
 import { errorText, toSignInFailure } from '../utils/sign-in-failure';
+import { toastOf } from '../utils/sign-in-toast';
 import { useRetryCountdown } from './use-retry-countdown';
+
+const nextMacrotask = () => new Promise<void>((resolve) => setTimeout(resolve));
 
 /** Returns failures as values, so `mutateAsync` never rejects. */
 async function postSignIn(values: SignInValues): Promise<SignInOutcome> {
@@ -28,54 +32,42 @@ async function postSignIn(values: SignInValues): Promise<SignInOutcome> {
   }
 }
 
-/** The alert's view model; the screen-reader text of a countdown carries no changing number (F3). */
-function noticeOf(
-  failure: SignInFailure | null,
-  remaining: number,
-  messages: Messages,
-): SignInNotice | null {
-  const { signIn } = messages.auth;
-  switch (failure?.kind) {
-    case 'invalid_credentials':
-    case 'unexpected':
-      return { tone: 'destructive', title: messages.errors[failure.kind] };
-    case 'rate_limited':
-      if (failure.seconds === null) {
-        return {
-          tone: 'warning',
-          title: signIn.rateLimitedTitle,
-          visibleText: signIn.rateLimitedWaitUnknown,
-        };
-      }
-      if (remaining === 0) return null;
-      return {
-        tone: 'warning',
-        title: signIn.rateLimitedTitle,
-        visibleText: formatMessage(signIn.rateLimitedWait, { seconds: remaining }),
-        announcedText: signIn.rateLimitedWaitUnknown,
-      };
-    default:
-      return null;
-  }
-}
-
 export function useSignInForm() {
   const { locale, messages } = useI18n();
   const router = useRouter();
   const countdown = useRetryCountdown();
-  const [failure, setFailure] = useState<SignInFailure | null>(null);
+  const toastId = useRef<ToastId | null>(null);
   const isLocked = useRef(false);
   const hasSucceeded = useRef(false);
   const mutation = useMutation({ mutationFn: postSignIn });
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '' },
+    reValidateMode: 'onSubmit',
   });
   const { errors } = form.formState;
   const { signIn } = messages.auth;
 
+  function clearToast() {
+    if (toastId.current !== null) dismissErrorToast(toastId.current);
+    toastId.current = null;
+  }
+
+  useEffect(() => clearToast, []);
+
+  /** Editing a field removes its error; it is checked again on the next submit only (AC-7). */
+  const register: UseFormRegister<SignInValues> = (name, options) => {
+    const field = form.register(name, options);
+    return {
+      ...field,
+      onChange: (event) => {
+        form.clearErrors(name);
+        return field.onChange(event);
+      },
+    };
+  };
+
   async function handleValid(values: SignInValues) {
-    setFailure(null);
     const outcome = await mutation.mutateAsync(values);
     if (outcome.ok) {
       hasSucceeded.current = true;
@@ -83,7 +75,6 @@ export function useSignInForm() {
       return;
     }
 
-    setFailure(outcome);
     form.resetField('password');
     if (outcome.kind === 'validation_failed') {
       Object.entries(outcome.fieldErrors).forEach(([field, codes], index) => {
@@ -99,6 +90,15 @@ export function useSignInForm() {
       countdown.start(outcome.seconds);
     }
     form.setFocus('password');
+    await nextMacrotask(); // react-hook-form focuses in a timeout; the toast comes after it (AC-5)
+    showToastOf(outcome);
+  }
+
+  function showToastOf(failure: Extract<SignInOutcome, { ok: false }>) {
+    const content = toastOf(failure, messages);
+    if (!content) return;
+    clearToast();
+    toastId.current = showErrorToast(content);
   }
 
   /** The lock is set synchronously: a disabled button alone cannot stop two submits in one tick. */
@@ -106,6 +106,7 @@ export function useSignInForm() {
     event?.preventDefault();
     if (isLocked.current || hasSucceeded.current || countdown.remaining > 0) return;
     isLocked.current = true;
+    clearToast();
     try {
       await form.handleSubmit(handleValid)();
     } finally {
@@ -123,7 +124,7 @@ export function useSignInForm() {
   }
 
   return {
-    register: form.register,
+    register,
     fieldErrors: {
       email: errors.email?.message && errorText(messages, errors.email.message),
       password: errors.password?.message && errorText(messages, errors.password.message),
@@ -131,7 +132,7 @@ export function useSignInForm() {
     isLoading,
     isWaiting,
     submitLabel: submitLabel(),
-    notice: noticeOf(failure, countdown.remaining, messages),
+    submitName: isWaiting ? signIn.submit : undefined,
     onSubmit,
   };
 }

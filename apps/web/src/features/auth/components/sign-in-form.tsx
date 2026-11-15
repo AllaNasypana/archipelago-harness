@@ -7,12 +7,11 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useI18n } from '@/features/i18n';
 import { useSignInForm } from '../hooks/use-sign-in-form';
-import { SignInAlert } from './sign-in-alert';
 
 export function SignInForm() {
   const { locale, messages } = useI18n();
   const { signIn } = messages.auth;
-  const { register, fieldErrors, isLoading, isWaiting, submitLabel, notice, onSubmit } =
+  const { register, fieldErrors, isLoading, isWaiting, submitLabel, submitName, onSubmit } =
     useSignInForm();
 
   return (
@@ -36,17 +35,22 @@ export function SignInForm() {
             <PasswordInput {...control} {...register('password')} autoComplete="current-password" />
           )}
         </Field>
-        <SignInAlert notice={notice} />
-        <Button type="submit" className="w-full" isLoading={isLoading} disabled={isWaiting}>
+        <Button
+          type="submit"
+          className="w-full"
+          isLoading={isLoading}
+          disabled={isWaiting}
+          aria-label={submitName}
+        >
           {submitLabel}
         </Button>
       </form>
-      <Link href={`/${locale}/forgot-password`} className="text-center text-sm text-primary">
+      <Link href={`/${locale}/forgot-password`} className="link text-center text-sm">
         {signIn.forgotPassword}
       </Link>
       <p className="flex flex-wrap justify-center gap-1 text-sm text-muted-foreground">
         {signIn.noAccount}
-        <Link href={`/${locale}/register`} className="text-primary">
+        <Link href={`/${locale}/register`} className="link">
           {signIn.createAccount}
         </Link>
       </p>

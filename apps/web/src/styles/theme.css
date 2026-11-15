@@ -1,7 +1,8 @@
 /*
  * Design tokens — the single source of colors, radii and fonts.
  * Light theme only (no dark mode in MVP). Values follow the reference mockups in
- * docs/design/mockups/general/: white/gray surfaces, one orange accent.
+ * docs/design/mockups/general/: white/gray surfaces, two oranges: --primary (text and fills, AA-safe)
+ * and --accent-bright (logo mark and field focus border, decorative).
  *
  * Names match shadcn/ui, so generated components pick them up unchanged.
  * Use the Tailwind utilities (bg-primary, text-muted-foreground, border-border, ...),
@@ -25,6 +26,7 @@
   --secondary-foreground: #111827;
   --muted: #f3f4f6;
   --muted-foreground: #6b7280;
+  --accent-bright: #ff5a00; /* brand orange for the logo mark and the field focus border; never text */
   --accent: #fff1ea;
   --accent-foreground: #c2410c;
 
@@ -37,8 +39,8 @@
   --info-soft: #eef4ff;
 
   --border: #e5e7eb;
-  --input: #d1d5db;
-  --ring: #c2410c; /* follows --primary */
+  --input: #868e96;
+  --ring: #c2410c; /* one ring color on every surface, follows --primary */
 
   --radius: 0.75rem;
 }
@@ -57,6 +59,7 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent-bright: var(--accent-bright);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);

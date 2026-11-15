@@ -10,10 +10,3 @@ export type SignInFailure =
   | { kind: 'unexpected' };
 
 export type SignInOutcome = { ok: true } | ({ ok: false } & SignInFailure);
-
-export type SignInNotice = {
-  tone: 'destructive' | 'warning';
-  title: string;
-  visibleText?: string;
-  announcedText?: string;
-};

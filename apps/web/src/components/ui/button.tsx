@@ -12,6 +12,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground',
+        outline: 'border border-input bg-card text-foreground shadow-sm',
         ghost: 'bg-transparent hover:bg-muted',
       },
       size: {
@@ -19,6 +20,7 @@ const buttonVariants = cva(
         icon: 'size-9',
       },
     },
+    compoundVariants: [{ variant: 'default', size: 'default', className: 'shadow-sm' }],
     defaultVariants: { variant: 'default', size: 'default' },
   },
 );

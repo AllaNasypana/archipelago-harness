@@ -1,14 +1,19 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 12
-updated_at: 2026-11-14T19:55:00Z
+version: 15
+updated_at: 2026-11-14T22:35:29Z
 produced_by: backlog-sync
 feedback:
   - {
       at: 2026-11-12T11:43:54Z,
       from: HUMAN_BACKLOG_APPROVAL,
       comment: "Re-slice EPIC-01 under the revised harness. Keep US-00-01-api and US-00-01-web as DONE rows, unchanged. Write every other story anew (their story.md files were removed on purpose); keep an ID when the story keeps its scope, never reuse a dropped ID. Apply: layer_rules incl. apps/api/docs/api-patterns.md and apps/web/docs/web-patterns.md §10 (no story re-decides what they settle); ADR-004 (an api story whose rule a web form mirrors owns its vector set); PRD scope and PRD drift notes; api-patterns §4 conventions not decided (API error format, ID strategy, ...) under Open questions as 'needs an ADR' with the first story that needs each; carry-overs per decisions.md (D-01-01, D-01-02, D-01-09).",
+    }
+  - {
+      at: 2026-11-14T22:11:29Z,
+      from: BACKLOG_AMEND,
+      comment: "Add a web story for form refinements. Styles: primary accent #FF5A00 for borders, focus, icons, active nav item and large text, #c2410c kept for button fills under white text (supersedes D-01-14, option a); input focus-visible = 2px border coloured by state, no box-shadow; password Show/Hide button without its own hover and focus ring, the field shows the 2px border via focus-within; small shadow on form buttons; hover style on links. Errors: form-level and unexpected server errors shown as persistent toasts (sonner, dismissed by the user), field errors stay under fields; 429 also toasts but the countdown stays on the disabled button; a field's error indicator clears as soon as the user edits that field, re-validated on next submit; invalid forms send nothing (already true). Email syntax check deferred to the registration/reset forms once D-01-11 is decided.",
     }
 ---
 
@@ -121,6 +126,7 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** `--primary` (and `--ring`, which follows it) is `#c2410c` instead of `#f15a24`: white text on it is 5.18:1, above WCAG AA 4.5:1 (NFR-005). One orange everywhere; no second "strong" token. Mockups drawn with the brighter orange are read with this darker value.
 - **Source:** human, 2026-11-13, US-00-03-web CLARIFICATION Q7 (re-entry from HUMAN_SPEC_APPROVAL, spec-review v2 F8 option a)
 - **Affects:** US-00-03-web and every later web story that uses the primary color
+- **Note (2026-11-15):** superseded by D-01-19 — `#c2410c` stays only for fills under white text; the accent is `#FF5A00`.
 
 ### D-01-15 — Email storage and case-insensitive matching
 
@@ -149,3 +155,32 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** The app shell's navigation terms are, en → uk: Dashboard «Дашборд», Projects «Проєкти», Goals «Цілі», Contributions «Внески», Weekly Focus «Тижневий фокус», Reflection «Рефлексія», Workspace «Робочий простір», Settings «Налаштування», Account «Акаунт», Collapse «Згорнути», Expand «Розгорнути», Personal Workspace «Особистий робочий простір», Menu «Меню». Later stories use the same words for these sections in titles, links and messages.
 - **Source:** human, 2026-11-14, US-00-04-web CLARIFICATION Q5, Q11
 - **Affects:** US-00-04-web, every later web story of EPIC-01 and EPIC-02…09
+
+### D-01-19 — Two oranges: accent and button fill
+
+- **Status:** DECIDED
+- **Decision:** Supersedes D-01-14 (option a). `#FF5A00` is the primary accent for borders, focus indicators, icons, the active navigation item and large text; `#c2410c` stays only for button fills under white text (5.18:1). White text on `#FF5A00` is 3.13:1 and fails WCAG AA for normal text, so it is never used there. Token names are settled in the US-00-05-web spec; web-patterns §9 is updated at its HUMAN_ACCEPTANCE.
+- **Source:** human, 2026-11-14/15, conversation before the BACKLOG_AMEND of backlog v4 (told the 3.13:1 figure)
+- **Affects:** US-00-05-web; every later web story that uses the accent or a primary button
+
+### D-01-20 — Where form errors appear
+
+- **Status:** DECIDED
+- **Decision:** Form-level and unexpected server errors appear as toasts (`sonner`, chosen over `react-toastify`) that stay until the user dismisses them (WCAG 2.2.1); field errors stay as text under their fields. A `429` also shows a toast, while the countdown stays on the disabled submit button. Editing a field clears its error indicator at once; it is validated again on the next submit. An invalid form sends no request. Replaces the "form-level alert" of web-patterns §7 / §10a at the US-00-05-web HUMAN_ACCEPTANCE.
+- **Source:** human, 2026-11-14/15, conversation before the BACKLOG_AMEND of backlog v4
+- **Affects:** US-00-05-web, US-01-01-web (display only, changed by US-00-05-web), US-01-03-web, US-01-04-web, US-01-08-web, US-01-09-web, US-01-10-web, US-01-11-web
+
+### D-01-21 — Accent contrast on non-white surfaces
+
+- **Status:** DECIDED
+- **Question:** D-01-19 was decided on the white-card figure (3.13:1). On the other surfaces `#FF5A00` is below WCAG AA even for large text and non-text (3:1, NFR-005): on `--background` `#f7f8fa` 2.94:1, on `--primary-soft` `#fff1ea` (the active nav item background) 2.83:1, on `--muted` `#f3f4f6` 2.84:1. Which applies: (a) use the accent only on white surfaces and keep `#c2410c` for the active nav item and anything on the canvas or soft fills; (b) change the active nav item background (e.g. to white) so the accent sits on white; (c) accept the shortfall for those cases (a recorded NFR-005 exception); (d) another option?
+- **Decision:** (a) `#FF5A00` is used only on white surfaces (cards, inputs, popovers, the header). On the canvas `#f7f8fa`, the sidebar and soft fills (the active nav item on `#fff1ea`) the accent is `#c2410c` (4.69:1 on `#fff1ea`); button fills under white text stay `#c2410c` (D-01-19). Token names are settled in the US-00-05-web spec.
+- **Source:** backlog-sync, 2026-11-15 (contrast check of D-01-19 against `src/styles/theme.css`); decided by the human, 2026-11-15, US-00-05-web CLARIFICATION Q1
+- **Affects:** US-00-05-web , every later web story that uses the accent
+
+### D-01-22 — Links, focus ring and input borders
+
+- **Status:** DECIDED
+- **Decision:** Refines D-01-19. Links are `#c2410c` in every state (hover adds an underline only), because `#FF5A00` on white is 3.13:1, below 4.5:1 for body-size text. Buttons and links keep one 2px focus ring in `#c2410c` on every surface; the input's 2px focus border is `#FF5A00` (inputs sit on white). The resting input border reaches at least 3:1 on white (WCAG 1.4.11); the exact gray is set in the US-00-05-web spec.
+- **Source:** human, 2026-11-14, US-00-05-web CLARIFICATION Q9–Q11 (re-entry from SPEC_REVIEW F1, F2)
+- **Affects:** US-00-05-web; every later web story with links, buttons or inputs

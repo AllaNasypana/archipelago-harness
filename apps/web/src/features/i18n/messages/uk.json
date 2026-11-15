@@ -36,7 +36,6 @@
       "noAccount": "Немає облікового запису?",
       "createAccount": "Створити",
       "rateLimitedTitle": "Забагато спроб входу.",
-      "rateLimitedWait": "Зачекайте {seconds} с і спробуйте знову.",
       "rateLimitedWaitUnknown": "Зачекайте трохи і спробуйте знову."
     }
   },
@@ -64,6 +63,10 @@
     "pageTitle": "Дашборд · Archipelago",
     "heading": "Дашборд",
     "placeholder": "Тут з'явиться огляд вашої відповідності."
+  },
+  "toast": {
+    "dismiss": "Закрити",
+    "region": "Сповіщення"
   },
   "errors": {
     "invalid_credentials": "Неправильна електронна пошта або пароль.",

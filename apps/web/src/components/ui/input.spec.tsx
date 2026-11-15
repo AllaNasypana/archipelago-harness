@@ -34,4 +34,13 @@ describe('Input', () => {
     expect(input).toHaveClass('w-full', 'min-w-0');
     expect(input.className).not.toMatch(/\b(min-)?w-\[\d+px\]/);
   });
+
+  it('shows focus with field-focus and no focus ring (US-00-05-web AC-2)', () => {
+    render(<Input aria-label="Email" />);
+
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveClass('field-focus', 'border', 'border-input');
+    expect(input).not.toHaveClass('focus-ring');
+    expect(input.className).not.toMatch(/ring|shadow/);
+  });
 });

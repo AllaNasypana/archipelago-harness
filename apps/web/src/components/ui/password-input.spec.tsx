@@ -96,4 +96,32 @@ describe('PasswordInput', () => {
       expect(element.getAttribute('class') ?? '').not.toMatch(/\b(min-)?w-\[\d+px\]/);
     });
   });
+
+  it('wraps the field in a group so the toggle focus draws the field border (US-00-05-web AC-2)', () => {
+    const { input } = setup();
+
+    expect(input).toHaveClass('field-focus');
+    expect(input).not.toHaveClass('focus-ring');
+    expect(input.parentElement).toHaveClass('group');
+    expect(input.parentElement).toContainElement(
+      screen.getByRole('button', { name: 'Show password' }),
+    );
+  });
+
+  it('makes the toggle a plain button with no ring or hover of its own (US-00-05-web AC-2)', () => {
+    setup();
+
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    expect(toggle.tagName).toBe('BUTTON');
+    expect(toggle).toHaveAttribute('type', 'button');
+    expect(toggle).toHaveClass('absolute', 'right-0', 'size-10', 'text-muted-foreground');
+    expect(toggle.className).not.toMatch(/focus-ring|hover:|ring|bg-/);
+    expect(toggle).not.toHaveClass('rounded-md');
+  });
+
+  it('keeps the 2.5rem right padding for the toggle (US-00-05-web AC-2)', () => {
+    const { input } = setup();
+
+    expect(input).toHaveClass('pr-10');
+  });
 });

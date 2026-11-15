@@ -12,7 +12,7 @@ export function Logo() {
         focusable="false"
         viewBox="0 0 32 24"
         fill="currentColor"
-        className="h-6 w-8 text-primary"
+        className="h-6 w-8 text-accent-bright"
       >
         <path d="M0 24 11 4l6 10 3-5 12 15z" />
       </svg>

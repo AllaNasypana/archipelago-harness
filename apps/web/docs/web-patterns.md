@@ -150,8 +150,7 @@ type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: Bff
 - A successful response returns the data directly with a 2xx status.
 - `code` and field error codes are i18n keys on the client (`errors.<code>`); the BFF never sends
   translated text, so `en`/`uk` stay in the UI.
-- Forms: `useMutation` `onError` → `setError(field, { message: t(code) })` for each field error,
-  a form-level alert for `code` without fields.
+- Forms: `setError(field, { type: 'server', message: code })` for each field error; a `code` without fields is an error toast, never a form-level alert (D-01-20, US-00-05-web).
 - Only `code: 'session_invalid'` means "session ended": clear client state and redirect to login. A `401` with another code (e.g. `invalid_credentials`) is an ordinary failure. The client maps BFF failures by `code`, never by status. Unknown errors → generic `errors.unexpected`, details only in server logs (without tokens or personal data). (ADR-008, US-01-01-web)
 - The NestJS error body itself is defined by `apps/api`; when it changes, only the mapper in
   `lib/api` and its tests change.
@@ -163,7 +162,8 @@ type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: Bff
   `X-Client-Ip` only for rate-limited endpoints (D-01-16). A 200 body is shape-checked, and only
   the fields the UI needs are returned. No timeout is set until one is decided.
 - A NestJS `429 rate_limited` becomes BFF `429 { code: 'rate_limited' }` with `Retry-After` copied verbatim when NestJS sent one (`ApiFailure.retryAfter`).
-- Form mutations: the `mutationFn` returns failures as values (`{ ok: false, … }`) and never rejects; the hook then calls `setError(field, { type: 'server', message: code })` per field error and shows a form-level alert for a `code` without fields.
+- Form mutations: the `mutationFn` returns failures as values (`{ ok: false, … }`) and never rejects; the hook then calls `setError(field, { type: 'server', message: code })` per field error and shows an error toast for a `code` without fields.
+- Error toasts (US-00-05-web, D-01-20): one `<Toaster />` (`components/ui/toaster.tsx`, `sonner`, top-center, region named `toast.region`, polite live region mounted before any toast) after the page content in `[locale]/layout.tsx`. Forms call `showErrorToast(content)` / `dismissErrorToast(id)` from `components/ui/error-toast.tsx`; no hook renders JSX. A toast stays until its Close button (`toast.dismiss` key), the next submit or its replacement. A form shows at most one error toast and makes a **new** toast per failed attempt: it dismisses the previous id at submit and again right before showing the next, so an identical repeated error is announced again. On failure the form first resets and focuses the field, then shows the toast; the toast never takes focus. The hook dismisses its toast on unmount. Field errors stay text under the field.
 
 ## 8. File roles
 
@@ -194,9 +194,7 @@ features/<feature>/
   `src/lib/utils/` — not before.
 - `components/ui` and `components/layout` hold generic primitives and import no feature, with
   one exception: they may import `@/features/i18n` (its `index.ts` only) for UI strings
-  (`useI18n`) and `LocaleToggle`, so callers never pass labels such as the loading text. A
-  `components/ui` component may export the argument type of its render prop next to it (e.g.
-  `FieldControlProps` in `field.tsx`). (US-00-03-web)
+  (`useI18n`) and `LocaleToggle`, so callers never pass labels such as the loading text. A `components/ui` file may export the argument type of its render prop, and the argument and return types of its exported functions, next to it (e.g. `FieldControlProps` in `field.tsx`, `ErrorToastContent` and `ToastId` in `error-toast.tsx`). (US-00-03-web, US-00-05-web)
 - `lib` never imports a feature: features depend on `lib`, never the reverse.
   `SESSION_COOKIE` lives in `lib/auth/constants.ts`. (US-00-04-web)
   - Hooks used only by `components/layout` or `components/ui` live in `src/hooks` and import no
@@ -252,10 +250,7 @@ the home below; it is never copied.
 | A style used in one component only             | Tailwind classes in that component's JSX            | `flex items-center gap-1`             |
 
 - Text sizes and spacing use the Tailwind scale; no custom typography tokens.
-- `--primary` (and `--ring`, which follows it) is `#c2410c` (D-01-14), so white text on it and
-  `text-primary` on `--card` meet WCAG AA 4.5:1. Mockups drawn in the brighter `#f15a24` are read
-  with this value; do not add a second, brighter orange token. `src/styles/theme.spec.ts` asserts
-  the contrast. Orange is never an error color: errors use `destructive` plus text (NFR-007).
+- Two oranges (D-01-19, D-01-21, D-01-22). `--primary` / `--ring` `#c2410c` is the AA-safe orange for button fills, links in every state, the required asterisk, the active nav item on `--primary-soft`, accents on the canvas and sidebar, and the one 2px focus ring of buttons and links on every surface. `--accent-bright` `#ff5a00` (3.13:1 on white, non-text only) is used only on white surfaces: the input focus border and the logo mark; it is never text. The resting input border `--input` `#868e96` reaches 3:1 on white (WCAG 1.4.11). `src/styles/theme.spec.ts` asserts the values and every used pair (4.5:1 text, 3:1 non-text). Orange is never an error color: errors use `destructive` plus text (NFR-007). (US-00-05-web)
 - Conditional classes: `cn()` from `src/lib/utils/cn.ts` (`clsx` + `tailwind-merge`). It and
   `class-variance-authority` are added by the first story that creates a `components/ui`
   component; until then a template string is allowed.
@@ -274,6 +269,8 @@ the home below; it is never copied.
 ```tsx
 <button className={cn('focus-ring rounded-sm px-2 py-1', isActive && 'font-semibold underline')} />
 ```
+
+- Inputs use `field-focus` (a 2px `accent-bright` border on `:focus-visible`, `destructive` when `aria-invalid`, left padding −1px so text does not move, no ring or shadow); a control inside a field (the Show/Hide button) is a plain `<button>` with no ring, and its wrapper is a `group` so the field shows the border. Buttons and links keep `focus-ring`. Text links use the `link` utility (`text-primary`, underline on hover only, `focus-ring`). Form buttons (`default`, `outline`) carry `shadow-sm`; `ghost` and icon buttons do not. (US-00-05-web)
 
 ## 10. Localization
 
@@ -321,9 +318,11 @@ a function child, so it is rendered from Client Components (the form) only. Ever
 submit; a disabled button alone is not the whole rule. Errors render as text under the field,
 with no per-field `role="alert"`.
 
-The submit guard is a `useRef` flag set synchronously in the handler (plus "waiting" and "succeeded" states); the button stays `isLoading` from submit until the route changes after success (`formState.isSubmitting || mutation.data?.ok === true`). A live countdown inside the `role="alert"` region is `aria-hidden`; the announced text is a constant sentence with no changing number, so it is read once. (US-01-01-web, F3)
+The submit guard is a `useRef` flag set synchronously in the handler (plus "waiting" and "succeeded" states); the button stays `isLoading` from submit until the route changes after success (`formState.isSubmitting || mutation.data?.ok === true`). A retry countdown is visible text on the disabled submit button ("Sign In (3s)") whose `aria-label` keeps the constant name while waiting, so it is not re-announced each second; the rate-limit toast carries no number. A submit blocked by the countdown sends nothing and leaves the toast. (US-01-01-web F3, US-00-05-web)
 
 Zod messages are the api's field error codes (`is_string`, `is_not_empty`, `max_length`), never Zod's English text, so `errors.<code>` is the one lookup for client and api errors; an unknown code shows `errors.unexpected`. A length bound mirrored from `@MaxUtf16Length` uses `.refine((v) => v.length <= N, 'max_length')`, because Zod 4's `.max` counts code points, not UTF-16 units. (US-01-01-web)
+
+A field error clears with its `aria-invalid` as soon as the field is edited (the hook wraps `register` so `onChange` calls `clearErrors(name)`), and `useForm({ reValidateMode: 'onSubmit' })` validates again only on the next submit. (D-01-20, US-00-05-web)
 
 ## 11. BFF session and state-changing route handlers
 
@@ -372,3 +371,4 @@ Settled in US-00-02-web (clarification C6, C7).
 - Integration tests (`*.int-spec.ts`) run with `pnpm --filter @archipelago/web test:int` against
   `archipelago_bff_test`, which Vitest global setup creates and migrates as `bff_user` from
   `apps/web/.env` `DATABASE_URL`; they need `pnpm db:up`.
+- `sonner` keeps toasts in a module-level store: a spec that shows a toast dismisses all in `afterEach` (`act(() => { toast.dismiss(); })`) and waits with `waitFor`/`findBy`, because dismissal runs in an animation frame. A spec that switches back from fake timers first advances them (`act(() => vi.advanceTimersByTimeAsync(50))`), otherwise jsdom's animation-frame loop stops and later dismissals never reach the DOM. (US-00-05-web)

@@ -40,7 +40,7 @@ image. Next.js APIs: as `stage-contract.md` step 4 says, from
 6. Every UI string from the `en`/`uk` message files; add both keys.
 7. All UI states from the spec; keyboard path, labels and visible focus.
 8. Remove every stub listed in `tests.md`. Never weaken a test to make it pass; a wrong test →
-   `CHANGES_REQUIRED` + `plan_gap`. Never edit a test file listed in `tests.md`: REVIEW
+   `CHANGES_REQUIRED` + `test_gap` (name each test and why it is wrong). Never edit a test file listed in `tests.md`: REVIEW
    compares their SHA-256.
 9. Finish with `pnpm --filter @archipelago/web lint typecheck test`.
 
@@ -65,5 +65,5 @@ run (commands, exit codes, trimmed output), Notes for review.
 ## Result
 
 `PASS` when all story tests and the package checks pass. `CHANGES_REQUIRED` + `partial` when work
-remains; + `plan_gap` when the plan cannot be followed. `BLOCKED` for an environment failure, a
+remains; + `test_gap` when a test is wrong; + `plan_gap` when the plan cannot be followed. `BLOCKED` for an environment failure, a
 missing decision or an api contract gap.
