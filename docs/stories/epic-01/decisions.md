@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 17
-updated_at: 2026-11-15T08:30:47Z
+version: 19
+updated_at: 2026-11-15T09:48:08Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -198,3 +198,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** NestJS answers a session that reached its 30-day absolute or 7-day idle limit with `401 session_expired`, from refresh and from every protected operation; every other session failure (revoked, replaced by a newer sign-in, unknown, tampered or already-used refresh token) stays `401 session_invalid`. When a session is both expired and replaced, `session_invalid` wins. The BFF treats both codes as "session ended" (clear local session, Session Expired screen), and the Session Expired screen may word the two causes differently. ADR-008 is unchanged: it lets stories add codes.
 - **Source:** human, 2026-11-15, US-01-04-api CLARIFICATION Q1
 - **Affects:** US-01-04-api, US-01-05-api, US-01-15-web, every web story that calls a protected endpoint
+
+### D-01-25 — BFF call timeout and Session Expired reasons (UF-03, SES-AC-08)
+
+- **Status:** DECIDED
+- **Decision:** Every BFF call to NestJS (`apps/web` `lib/api`) has a 5 s timeout; a timeout, like a 5xx or a network failure, is an ordinary unexpected failure and never ends the session. When NestJS ends a session (D-01-24), a page redirects to `/<locale>/session-expired?reason=<expired|replaced>&returnTo=<internal path>`: `session_expired` → `expired`, `session_invalid` → `replaced`; a BFF route handler answers `401 { code }` and the client redirects the same way. The session cookie outlives the BFF session row by 7 days (`Max-Age` = 30-day cap + 7 days), so a request that carries the cookie but has no valid local session (missing, or past the 30-day cap) is also an ended session and goes to Session Expired with `reason=expired` (FR-003, UF-03). Only a request without the session cookie keeps the normal login redirect.
+- **Source:** human, 2026-11-14, US-00-04-web HUMAN_ACCEPTANCE F10 (timeout); human, 2026-11-15, US-01-15-web CLARIFICATION Q4 (reasons) and Q8 (30-day limit)
+- **Affects:** US-01-15-web, US-01-04-web, every web story that calls NestJS

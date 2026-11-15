@@ -1,17 +1,11 @@
 import 'server-only';
 import type { AccountResponseDto, GetAccountData } from '@archipelago/api-client';
-import { getSessionCredentials } from '@/lib/auth/session';
-import { parseApiBaseUrl } from './config';
+import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
+import { getLiveAccessToken } from './live-access-token';
 import type { Result } from './types';
 
 const ACCOUNT_PATH = '/api/v1/account' satisfies GetAccountData['url'];
-
-const sessionInvalid: Result<never> = {
-  ok: false,
-  status: 401,
-  error: { code: 'session_invalid' },
-};
 
 function hasFullName(body: unknown): body is Pick<AccountResponseDto, 'fullName'> {
   return (
@@ -24,16 +18,23 @@ function hasFullName(body: unknown): body is Pick<AccountResponseDto, 'fullName'
 /** One authenticated call to NestJS; never throws, never retries, never logs (AGENTS.md §7). */
 export async function getAccount(): Promise<Result<{ fullName: string }>> {
   try {
-    const credentials = await getSessionCredentials();
-    if (!credentials) return sessionInvalid;
+    const token = await getLiveAccessToken();
+    if (!token.ok) return token;
 
     const response = await fetch(`${parseApiBaseUrl(process.env)}${ACCOUNT_PATH}`, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${credentials.accessToken}` },
+      headers: { Authorization: `Bearer ${token.data}` },
       cache: 'no-store',
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
     if (response.status !== 200) {
-      return await apiFailure(response, { expected: [[401, 'session_invalid']], fields: [] });
+      return await apiFailure(response, {
+        expected: [
+          [401, 'session_invalid'],
+          [401, 'session_expired'],
+        ],
+        fields: [],
+      });
     }
 
     const body: unknown = await response.json();

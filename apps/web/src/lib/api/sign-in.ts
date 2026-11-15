@@ -1,6 +1,6 @@
 import 'server-only';
 import type { SignInData, SignInRequest, SignInResponse } from '@archipelago/api-client';
-import { parseApiBaseUrl } from './config';
+import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
 import type { Result } from './types';
 
@@ -25,6 +25,7 @@ export async function signIn(
       method: 'POST',
       headers,
       body: JSON.stringify({ email, password }),
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
     if (response.status !== 200) {
       return await apiFailure(response, {

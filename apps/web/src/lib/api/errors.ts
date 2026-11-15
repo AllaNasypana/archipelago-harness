@@ -1,4 +1,5 @@
 import 'server-only';
+import { isSessionEndedCode } from '@/lib/utils/session-ended';
 import type { ApiFailure } from './types';
 
 type FailureOptions = {
@@ -71,4 +72,8 @@ export async function apiFailure(
 export function bffErrorResponse(failure: ApiFailure): Response {
   const headers = failure.retryAfter ? { 'Retry-After': failure.retryAfter } : undefined;
   return Response.json(failure.error, { status: failure.status, headers });
+}
+
+export function isSessionEnded(failure: ApiFailure): boolean {
+  return isSessionEndedCode(failure.error.code);
 }

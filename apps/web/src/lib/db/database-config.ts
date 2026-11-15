@@ -2,7 +2,7 @@ import 'server-only';
 import type { PoolConfig } from 'pg';
 
 const BFF_DB_USER = 'bff_user';
-const BFF_DB_SCHEMA = 'bff';
+export const BFF_DB_SCHEMA = 'bff';
 
 export interface DatabaseConfig {
   url: string;

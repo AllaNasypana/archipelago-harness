@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { SESSION_ENDED_CODES } from '@/lib/utils/session-ended';
 import type { signInSchema } from './schemas/sign-in-schema';
 
 export type SignInValues = z.infer<typeof signInSchema>;
@@ -10,3 +11,5 @@ export type SignInFailure =
   | { kind: 'unexpected' };
 
 export type SignInOutcome = { ok: true } | ({ ok: false } & SignInFailure);
+
+export type SessionEndedCode = (typeof SESSION_ENDED_CODES)[number];

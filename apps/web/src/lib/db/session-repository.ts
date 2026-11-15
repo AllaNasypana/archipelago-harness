@@ -1,4 +1,6 @@
 import 'server-only';
+import { Prisma } from '@/generated/prisma/client';
+import { BFF_DB_SCHEMA } from './database-config';
 import { getPrisma } from './prisma';
 
 export interface SessionRow {
@@ -6,6 +8,7 @@ export interface SessionRow {
   userId: string;
   accessToken: string;
   refreshToken: string;
+  accessTokenExpiresAt: Date | null;
   expiresAt: Date;
   createdAt: Date;
 }
@@ -24,23 +27,53 @@ export async function findSessionByHash(hash: string): Promise<SessionRow | null
   return getPrisma().session.findUnique({ where: { idHash: hash } });
 }
 
-/** Updates only a still-valid row; returns whether one was updated. */
-export async function updateSessionCredentials(
-  hash: string,
-  credentials: { accessToken: string; refreshToken: string },
-  now: Date,
-): Promise<boolean> {
-  const { count } = await getPrisma().session.updateMany({
-    where: { idHash: hash, expiresAt: { gt: now } },
-    data: {
-      accessToken: credentials.accessToken,
-      refreshToken: credentials.refreshToken,
-    },
-  });
-  return count === 1;
-}
-
 /** Idempotent: deleting an unknown hash is not an error. */
 export async function deleteSessionByHash(hash: string): Promise<void> {
   await getPrisma().session.deleteMany({ where: { idHash: hash } });
+}
+
+const SESSION_TABLE = Prisma.raw(`"${BFF_DB_SCHEMA}"."session"`);
+
+/** Row lock until the transaction ends; the schema is named, so `search_path` does not matter. */
+export async function lockSessionRow(tx: Prisma.TransactionClient, hash: string): Promise<void> {
+  await tx.$queryRaw`SELECT 1 FROM ${SESSION_TABLE} WHERE "id_hash" = ${hash} FOR UPDATE`;
+}
+
+export type RenewedRowCredentials = {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt: Date;
+};
+
+/**
+ * Runs `fn` under a row lock with the row re-read inside the lock; a missing or ended row is
+ * `null`. `save` never touches `expiresAt`.
+ */
+export async function withLockedSession<T>(
+  hash: string,
+  now: Date,
+  fn: (
+    row: SessionRow | null,
+    save: (credentials: RenewedRowCredentials) => Promise<void>,
+  ) => Promise<T>,
+): Promise<T> {
+  return getPrisma().$transaction(
+    async (tx) => {
+      await lockSessionRow(tx, hash);
+      const found = await tx.session.findUnique({ where: { idHash: hash } });
+      const row = found && found.expiresAt > now ? found : null;
+      const save = async ({
+        accessToken,
+        refreshToken,
+        accessTokenExpiresAt,
+      }: RenewedRowCredentials) => {
+        await tx.session.update({
+          where: { idHash: hash },
+          data: { accessToken, refreshToken, accessTokenExpiresAt },
+        });
+      };
+      return fn(row, save);
+    },
+    { maxWait: 5_000, timeout: 15_000 },
+  );
 }

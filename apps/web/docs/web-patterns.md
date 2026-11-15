@@ -36,6 +36,7 @@ Rules:
 
 - Proxy checks only that the opaque session cookie **exists**. No database, no NestJS call, no
   token handling — it runs on every matched request.
+- On a page it passes through, the proxy forwards the request header `x-return-to` (`RETURN_TO_HEADER` in `features/auth/constants.ts`) = `pathname + search` via `NextResponse.next({ request: { headers } })`, always overwriting a browser-sent value and never echoing it to the client. A present cookie may belong to an ended session; the BFF, not the proxy, tells them apart. (US-01-15-web)
 - Proxy is not a security boundary. The server-only session lookup in `lib/auth` runs wherever
   protected data is loaded, and NestJS authorizes every resource.
 - Do not put auth checks in `layout.tsx`: layouts do not re-render on navigation and do not stop
@@ -157,16 +158,12 @@ type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: Bff
 - `code` and field error codes are i18n keys on the client (`errors.<code>`); the BFF never sends
   translated text, so `en`/`uk` stay in the UI.
 - Forms: `setError(field, { type: 'server', message: code })` for each field error; a `code` without fields is an error toast, never a form-level alert (D-01-20, US-00-05-web).
-- Only `code: 'session_invalid'` or `code: 'session_expired'` means "session ended": clear client state and redirect to login (D-01-24). A `401` with another code (e.g. `invalid_credentials`) is an ordinary failure. The client maps BFF failures by `code`, never by status. Unknown errors → generic `errors.unexpected`, details only in server logs (without tokens or personal data). (ADR-008, US-01-01-web)
+- Only `code: 'session_invalid'` or `code: 'session_expired'` means "session ended": clear client state and redirect to `/<locale>/session-expired?reason=expired|replaced&returnTo=<internal path>` (D-01-24, D-01-25); the BFF-only `session_missing` (the request carried no session cookie) redirects to `/<locale>/login`. Client code reacts with `useSessionEndedRedirect()` (`features/auth/hooks`, a full-page `location.replace`). A `401` with another code (e.g. `invalid_credentials`) is an ordinary failure. The client maps BFF failures by `code`, never by status. Unknown errors → generic `errors.unexpected`, details only in server logs (without tokens or personal data). (ADR-008, US-01-01-web)
 - The NestJS error body itself is defined by `apps/api`; when it changes, only the mapper in
   `lib/api` and its tests change.
 - `lib/api` layout (US-01-01-web): `config.ts` (`parseApiBaseUrl(env)`, server-only `API_BASE_URL`, validated in `instrumentation.ts`), one file per NestJS call using native `fetch` with type-only imports from `@archipelago/api-client` (no retry, never throws, never logs), and `errors.ts` as the one mapper: `apiFailure(response, { expected: [[status, code]…], fields })` → `ApiFailure`, `bffErrorResponse(failure)`, `unexpectedFailure`. `Result<T>` and `ApiFailure` live in `lib/api/types.ts`; `BffError` lives in `src/types/bff-error.ts`.
-- Authenticated adapters (US-00-04-web, `lib/api/get-account.ts`): credentials come only from
-  `getSessionCredentials()`. A `null` result returns
-  `{ ok: false, status: 401, error: { code: 'session_invalid' } }` without calling NestJS.
-  Otherwise the call sends `Authorization: Bearer <accessToken>` with `cache: 'no-store'`, and
-  `X-Client-Ip` only for rate-limited endpoints (D-01-16). A 200 body is shape-checked, and only
-  the fields the UI needs are returned. No timeout is set until one is decided.
+- Authenticated adapters (US-00-04-web, US-01-15-web): the access token comes only from `getLiveAccessToken()` (`lib/api/live-access-token.ts`), the one renewal entry point. `absent` (no cookie) → `401 session_missing`; `ended` (cookie without a valid row) → `401 session_expired`; both without calling NestJS. Fewer than 30 s left (or unknown expiry) → one `POST /api/v1/auth/refresh` under the row lock; a thrown storage error → `unexpected`. The call then sends `Authorization: Bearer <accessToken>` with `cache: 'no-store'`, and `X-Client-Ip` only for rate-limited endpoints (D-01-16). Every `fetch` to NestJS passes `signal: AbortSignal.timeout(API_TIMEOUT_MS)` (5 000 ms, `lib/api/config.ts`, D-01-25); an abort is `unexpected`, never a session end. A 200 body is shape-checked against the generated type, and only the fields the UI needs are returned. A protected route handler answers a failure with `sessionFailureResponse(failure)`, which runs `endSession()` first for `session_invalid`, `session_expired` and `session_missing`.
+- No `'use client'` file imports `@/features/auth`: its `index.ts` re-exports server-only modules. Client code inside the feature imports hooks and utils by direct path; shared session codes live in the directive-free `lib/utils/session-ended.ts`. (US-01-15-web)
 - A NestJS `429 rate_limited` becomes BFF `429 { code: 'rate_limited' }` with `Retry-After` copied verbatim when NestJS sent one (`ApiFailure.retryAfter`).
 - Form mutations: the `mutationFn` returns failures as values (`{ ok: false, … }`) and never rejects; the hook then calls `setError(field, { type: 'server', message: code })` per field error and shows an error toast for a `code` without fields.
 - Error toasts (US-00-05-web, D-01-20): one `<Toaster />` (`components/ui/toaster.tsx`, `sonner`, top-center, region named `toast.region`, polite live region mounted before any toast) after the page content in `[locale]/layout.tsx`. Forms call `showErrorToast(content)` / `dismissErrorToast(id)` from `components/ui/error-toast.tsx`; no hook renders JSX. A toast stays until its Close button (`toast.dismiss` key), the next submit or its replacement. A form shows at most one error toast and makes a **new** toast per failed attempt: it dismisses the previous id at submit and again right before showing the next, so an identical repeated error is announced again. On failure the form first resets and focuses the field, then shows the toast; the toast never takes focus. The hook dismisses its toast on unmount. Field errors stay text under the field.
@@ -340,10 +337,10 @@ A field error clears with its `aria-invalid` as soon as the field is edited (the
 Settled in US-00-02-web (clarification C6, C7).
 
 - The session store is `src/lib/auth/session.ts` (server-only): `createSession`, `getSession`,
-  `getSessionCredentials`, `replaceSessionCredentials`, `endSession`, `requireSession(locale)`.
+  `getSessionCredentials` (returns `SessionLookup`: `absent` / `ended` / `active`), `renewSessionCredentials`, `endSession`, `requireSession(locale)`. The cookie's `Max-Age` is the row's 30-day cap plus `COOKIE_GRACE_SECONDS` (7 days), so a lapsed row is seen as `ended`, not `absent`; a refresh never changes either value. Renewal runs in `withLockedSession` (`lib/db/session-repository.ts`): one transaction (`maxWait` 5 s, `timeout` 15 s), `SELECT … FOR UPDATE` on the schema-qualified `"bff"."session"` via `lockSessionRow`, re-read, at most one NestJS refresh, then save of the credentials and `access_token_expires_at` only. (US-01-15-web)
   UI code sees only `SessionView` (no credential field); credentials are read only through
   `getSessionCredentials` by `lib/api`.
-- Session or account state changes only in `app/api` route handlers, never in a Server Action.
+- Session or account state changes only in `app/api` route handlers, never in a Server Action. Exception: credential renewal (a `bff.session` row update only, no cookie, no delete) may run during a Server Component render (US-01-15-web).
   Server Actions are for harmless UI preferences only (e.g. `setLocaleCookie`). `setSidebarCookie` is the second such action. It writes the `sidebar_collapsed` cookie
   (`1`/`0`, `path=/`, `sameSite: 'lax'`, `secure` in production, 1 year, not HttpOnly) and
   ignores any value that is not a boolean. It lives in `features/app-shell`, the feature that
@@ -353,16 +350,9 @@ Settled in US-00-02-web (clarification C6, C7).
   (`lib/auth/same-origin.ts`): a missing, `null` or foreign `Origin` gets
   `403 { code: 'origin_not_allowed' }` and the handler does not run.
 - GET route handlers change no session or account state, with one exception:
-  `GET /api/session/clear` deletes the session row and cookie only when they already mean
-  "signed out": no valid BFF row, or a valid row whose credential NestJS refuses with
-  `401 session_invalid` (probed with `getAccount`, ADR-010 "BFF"). It never ends a session NestJS
-  accepts. Any other failure (5xx, network) sends the user to `/<locale>/dashboard` with nothing
-  deleted, so an outage cannot loop. No query flag ends a session. (US-00-04-web)
+  `GET /api/session/clear` makes one `getAccount()` probe: `session_missing` (no cookie) → `endSession()` → `/<locale>/login`; `session_invalid` / `session_expired` (NestJS, or a cookie without a valid row) → `endSession()` → `/<locale>/session-expired?reason=replaced|expired` plus `returnTo` when `internalReturnPath` accepts it; anything else (ok, 5xx, network, timeout) → `/<locale>/dashboard` with nothing deleted, so an outage cannot loop. It never ends a session NestJS accepts. No query flag ends a session. (US-00-04-web, US-01-15-web)
 - A protected page's Server Component first awaits `requireAccount(locale)` from
-  `@/features/auth`. It returns `{ fullName }` on success, and `null` for any failure other than
-  `session_invalid`, in which case the page still renders and the profile button is neutral. On
-  `session_invalid`, including no stored credentials, it redirects to
-  `/api/session/clear?locale=<locale>`, because Server Components cannot delete cookies. The
+  `@/features/auth`. It returns `{ fullName }` on success, and `null` for any other failure, in which case the page still renders and the profile button is neutral. On `session_invalid`, `session_expired` or `session_missing` it redirects to `/api/session/clear?locale=<locale>&returnTo=<x-return-to>` (`returnTo` omitted without the header, `headers()` read only on that branch), because Server Components cannot delete cookies. The
   NestJS read is wrapped in React `cache` (once per request render, never `use cache`), and the
   redirect stays outside `cache`. Pages no longer call `requireSession`. (US-00-04-web)
 - A BFF call to NestJS sends `X-Client-Ip` built from the rightmost `X-Forwarded-For` entry (`clientIpFrom` in `lib/api/client-ip.ts`), omitted when absent; a browser-sent `X-Client-Ip` is never forwarded, and the outgoing body is rebuilt from schema-parsed fields, never the raw body. (US-01-01-web, D-01-16)

@@ -5,12 +5,20 @@ import {
   deleteSessionByHash,
   findSessionByHash,
   insertSession,
-  updateSessionCredentials,
+  type SessionRow,
+  withLockedSession,
 } from '@/lib/db/session-repository';
-import { MAX_SESSION_SECONDS, SESSION_COOKIE } from './constants';
+import { COOKIE_GRACE_SECONDS, MAX_SESSION_SECONDS, SESSION_COOKIE } from './constants';
+import { needsRenewal } from './renewal';
 import { clearSessionCookie, setSessionCookie } from './session-cookie';
 import { hashSessionId, isWellFormedSessionId, newSessionId } from './session-id';
-import type { NewSession, SessionCredentials, SessionView } from './types';
+import type {
+  NewSession,
+  RenewedCredentials,
+  SessionCredentials,
+  SessionLookup,
+  SessionView,
+} from './types';
 
 type CookieJar = Awaited<ReturnType<typeof cookies>>;
 
@@ -20,12 +28,15 @@ function currentHash(store: CookieJar): string | null {
   return value && isWellFormedSessionId(value) ? hashSessionId(value) : null;
 }
 
+type RowLookup = { state: 'absent' } | { state: 'ended' } | { state: 'active'; row: SessionRow };
+
 /** The clock is read after the request-time reads: `new Date()` first would break Cache Components prerendering. */
-async function findValidRow(now?: Date) {
-  const hash = currentHash(await cookies());
-  if (!hash) return null;
-  const row = await findSessionByHash(hash);
-  return row && row.expiresAt > (now ?? new Date()) ? row : null;
+async function lookupRow(now?: Date): Promise<RowLookup> {
+  const store = await cookies();
+  if (!store.has(SESSION_COOKIE)) return { state: 'absent' };
+  const hash = currentHash(store);
+  const row = hash ? await findSessionByHash(hash) : null;
+  return row && row.expiresAt > (now ?? new Date()) ? { state: 'active', row } : { state: 'ended' };
 }
 
 /** The deadline is capped at 30 days (SES-02); a session shorter than 1 s is refused before any write. */
@@ -43,29 +54,58 @@ export async function createSession(input: NewSession, now: Date = new Date()): 
       userId: input.userId,
       accessToken: input.accessToken,
       refreshToken: input.refreshToken,
+      accessTokenExpiresAt: input.accessTokenExpiresAt,
       expiresAt: deadline,
     },
     currentHash(store) ?? undefined,
   );
-  setSessionCookie(store, id, maxAge);
+  setSessionCookie(store, id, maxAge + COOKIE_GRACE_SECONDS);
 }
 
 export async function getSession(now?: Date): Promise<SessionView | null> {
-  const row = await findValidRow(now);
-  return row && { userId: row.userId, expiresAt: row.expiresAt };
+  const lookup = await lookupRow(now);
+  return lookup.state === 'active'
+    ? { userId: lookup.row.userId, expiresAt: lookup.row.expiresAt }
+    : null;
 }
 
-export async function getSessionCredentials(now?: Date): Promise<SessionCredentials | null> {
-  const row = await findValidRow(now);
-  return row && { accessToken: row.accessToken, refreshToken: row.refreshToken };
+function credentialsOf(row: SessionRow): SessionCredentials {
+  return {
+    accessToken: row.accessToken,
+    refreshToken: row.refreshToken,
+    accessTokenExpiresAt: row.accessTokenExpiresAt,
+  };
 }
 
-export async function replaceSessionCredentials(
-  credentials: SessionCredentials,
-  now: Date = new Date(),
-): Promise<boolean> {
+export async function getSessionCredentials(now?: Date): Promise<SessionLookup> {
+  const lookup = await lookupRow(now);
+  return lookup.state === 'active'
+    ? { state: 'active', credentials: credentialsOf(lookup.row) }
+    : lookup;
+}
+
+/**
+ * Renews the credentials once per stale session: the row lock makes a concurrent caller wait and
+ * then read the renewed pair. `null` when the session has no valid row; a failure saves nothing.
+ */
+export async function renewSessionCredentials<F extends { ok: false }>(
+  renew: (refreshToken: string) => Promise<{ ok: true; data: RenewedCredentials } | F>,
+  now?: Date,
+): Promise<{ ok: true; data: SessionCredentials } | F | null> {
   const hash = currentHash(await cookies());
-  return hash ? updateSessionCredentials(hash, credentials, now) : false;
+  if (!hash) return null;
+
+  const at = now ?? new Date();
+  return withLockedSession(hash, at, async (row, save) => {
+    if (!row) return null;
+    if (!needsRenewal(row.accessTokenExpiresAt, at)) {
+      return { ok: true, data: credentialsOf(row) };
+    }
+    const renewed = await renew(row.refreshToken);
+    if (!renewed.ok) return renewed;
+    await save(renewed.data);
+    return { ok: true, data: renewed.data };
+  });
 }
 
 export async function endSession(): Promise<void> {

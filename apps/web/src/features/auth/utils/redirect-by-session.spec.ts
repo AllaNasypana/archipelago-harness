@@ -1,0 +1,40 @@
+// @vitest-environment node
+import { NextRequest } from 'next/server';
+import { redirectBySession } from './redirect-by-session';
+
+const request = (path: string, { cookie = true, headers = {} } = {}) =>
+  new NextRequest(`http://localhost:3000${path}`, {
+    headers: { ...(cookie ? { cookie: '__Host-session=x' } : {}), ...headers },
+  });
+
+describe('redirectBySession return path header', () => {
+  it('forwards the request path and query as x-return-to on a pass-through (AC-4)', () => {
+    const response = redirectBySession(request('/en/dashboard?tab=1'), 'en');
+
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+    expect(response.headers.get('x-middleware-request-x-return-to')).toBe('/en/dashboard?tab=1');
+    expect(response.headers.get('x-middleware-override-headers')?.split(',')).toContain(
+      'x-return-to',
+    );
+  });
+
+  it('overwrites an x-return-to header sent by the browser (AC-4)', () => {
+    const response = redirectBySession(
+      request('/en/dashboard', { headers: { 'x-return-to': '//evil' } }),
+      'en',
+    );
+
+    expect(response.headers.get('x-middleware-request-x-return-to')).toBe('/en/dashboard');
+  });
+
+  it.each([
+    ['a protected path without a cookie', '/en/dashboard', false],
+    ['an auth path with a cookie', '/en/login', true],
+  ])('keeps the redirect for %s, with no override header (AC-4)', (_name, path, cookie) => {
+    const response = redirectBySession(request(path, { cookie }), 'en');
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('x-middleware-override-headers')).toBeNull();
+    expect(response.headers.get('x-middleware-request-x-return-to')).toBeNull();
+  });
+});

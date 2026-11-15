@@ -1,20 +1,34 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { internalReturnPath, sessionExpiredPath } from '@/features/auth';
 import { defaultLocale, isLocale } from '@/features/i18n';
 import { getAccount } from '@/lib/api/get-account';
-import { endSession, getSession } from '@/lib/auth/session';
+import { endSession } from '@/lib/auth/session';
+import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
 
 /**
- * Ends the BFF session and sends the user to login, unless the session is still valid: a row
- * within its lifetime whose credential NestJS does not refuse goes back to the dashboard (ADR-010).
+ * Ends the BFF session where NestJS or the row says it is over, and sends the user to Login
+ * (no cookie) or Session Expired (with a reason and a safe return path). A session NestJS still
+ * accepts, or an outage, goes back to the dashboard with nothing deleted (ADR-010).
  */
 export async function GET(request: NextRequest) {
-  const requested = request.nextUrl.searchParams.get('locale');
+  const { searchParams } = request.nextUrl;
+  const requested = searchParams.get('locale');
   const locale = isLocale(requested) ? requested : defaultLocale;
+  const redirectTo = (path: string) => NextResponse.redirect(new URL(path, request.url), 307);
 
-  const account = (await getSession()) ? await getAccount() : null;
-  if (account && (account.ok || account.error.code !== 'session_invalid')) {
-    return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url), 307);
+  const account = await getAccount();
+  if (account.ok) return redirectTo(`/${locale}/dashboard`);
+
+  const { code } = account.error;
+  if (code === SESSION_MISSING_CODE) {
+    await endSession();
+    return redirectTo(`/${locale}/login`);
   }
-  await endSession();
-  return NextResponse.redirect(new URL(`/${locale}/login`, request.url), 307);
+  if (isSessionEndedCode(code)) {
+    await endSession();
+    return redirectTo(
+      sessionExpiredPath(locale, code, internalReturnPath(searchParams.get('returnTo'))),
+    );
+  }
+  return redirectTo(`/${locale}/dashboard`);
 }

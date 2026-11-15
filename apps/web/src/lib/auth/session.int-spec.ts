@@ -7,7 +7,7 @@ import {
   endSession,
   getSession,
   getSessionCredentials,
-  replaceSessionCredentials,
+  renewSessionCredentials,
 } from './session';
 
 const state = vi.hoisted(() => ({
@@ -20,11 +20,12 @@ const now = new Date('2026-11-13T10:00:00.000Z');
 const DAY = 86_400_000;
 const USER = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e5f';
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
-const input = (offsetMs: number, suffix = '') => ({
+const input = (offsetMs: number, suffix = '', accessAheadMs = 900_000) => ({
   userId: USER,
   accessToken: `ACCESS${suffix}`,
   refreshToken: `REFRESH${suffix}`,
   expiresAt: new Date(now.getTime() + offsetMs),
+  accessTokenExpiresAt: new Date(now.getTime() + accessAheadMs),
 });
 
 interface Row {
@@ -33,6 +34,7 @@ interface Row {
   access_token: string;
   refresh_token: string;
   expires_at: Date;
+  access_token_expires_at: Date | null;
   created_at: Date;
 }
 const rows = () =>
@@ -40,9 +42,13 @@ const rows = () =>
 const cookieValue = () => state.jar.setCalls.at(-1)?.[1] as string;
 
 /** Creates a session and returns its identifier, leaving a fresh jar that carries it. */
-async function sessionCookie(offsetMs = DAY, suffix = ''): Promise<string> {
+async function sessionCookie(
+  offsetMs = DAY,
+  suffix = '',
+  accessAheadMs = 900_000,
+): Promise<string> {
   state.jar = fakeCookies();
-  await createSession(input(offsetMs, suffix), now);
+  await createSession(input(offsetMs, suffix, accessAheadMs), now);
   const id = cookieValue();
   state.jar = fakeCookies({ [COOKIE]: id });
   return id;
@@ -95,7 +101,22 @@ describe('createSession (integration)', () => {
     expect(state.jar.setCalls).toHaveLength(0);
   });
 
-  it('has exactly the six spec columns (AC-1a)', async () => {
+  it('stores the access token expiry and an unchanged capped deadline (AC-7)', async () => {
+    await createSession(input(31 * DAY, '', 600_000), now);
+    const [row] = await rows();
+    expect(row?.access_token_expires_at).toEqual(new Date(now.getTime() + 600_000));
+    expect(row?.expires_at).toEqual(new Date(now.getTime() + 30 * DAY));
+  });
+
+  it('has a nullable access_token_expires_at column (AC-7, migration)', async () => {
+    const [column] = await getPrisma().$queryRawUnsafe<{ is_nullable: string }[]>(
+      `SELECT is_nullable FROM information_schema.columns
+       WHERE table_schema = 'bff' AND table_name = 'session' AND column_name = 'access_token_expires_at'`,
+    );
+    expect(column?.is_nullable).toBe('YES');
+  });
+
+  it('has exactly the seven columns, the new one nullable (AC-7, migration)', async () => {
     const columns = await getPrisma().$queryRawUnsafe<{ column_name: string }[]>(
       `SELECT column_name FROM information_schema.columns
        WHERE table_schema = 'bff' AND table_name = 'session' ORDER BY column_name`,
@@ -103,6 +124,7 @@ describe('createSession (integration)', () => {
 
     expect(columns.map((c) => c.column_name)).toEqual([
       'access_token',
+      'access_token_expires_at',
       'created_at',
       'expires_at',
       'id_hash',
@@ -112,48 +134,132 @@ describe('createSession (integration)', () => {
   });
 });
 
-describe('replaceSessionCredentials (integration)', () => {
-  it('changes only the two credentials of a valid session and writes no cookie (AC-1c)', async () => {
-    await sessionCookie(DAY, '-1');
-    const [before] = await rows();
+const newPair = (suffix = '-NEW') => ({
+  ok: true as const,
+  data: {
+    accessToken: `ACCESS${suffix}`,
+    refreshToken: `REFRESH${suffix}`,
+    accessTokenExpiresAt: new Date(now.getTime() + 900_000),
+  },
+});
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    const replaced = await replaceSessionCredentials(
-      { accessToken: 'ACCESS-2', refreshToken: 'REFRESH-2' },
-      now,
+describe('renewSessionCredentials (integration)', () => {
+  it.each([
+    ['an access expiry 10 s ahead', 10_000],
+    ['an access expiry 29 999 ms ahead', 29_999],
+  ])(
+    'renews with the stored refresh token and saves the pair and expiry for %s (AC-1, AC-7)',
+    async (_name, ahead) => {
+      await sessionCookie(DAY, '', ahead);
+      const [before] = await rows();
+      const renew = vi.fn(async () => newPair());
+
+      const result = await renewSessionCredentials(renew, now);
+
+      expect(renew).toHaveBeenCalledExactlyOnceWith('REFRESH');
+      expect(result).toEqual(newPair());
+      const [after] = await rows();
+      expect(after).toEqual({
+        ...before,
+        access_token: 'ACCESS-NEW',
+        refresh_token: 'REFRESH-NEW',
+        access_token_expires_at: new Date(now.getTime() + 900_000),
+      });
+      expect(after?.expires_at).toEqual(before?.expires_at);
+      expect(state.jar.setCalls).toHaveLength(0);
+    },
+  );
+
+  it('renews a row whose access expiry is null (AC-1, AC-7)', async () => {
+    await sessionCookie(DAY);
+    await getPrisma().$executeRawUnsafe(
+      'UPDATE "bff"."session" SET access_token_expires_at = NULL',
     );
+    const renew = vi.fn(async () => newPair());
 
-    const [after] = await rows();
-    expect(replaced).toBe(true);
-    expect(after).toEqual({ ...before, access_token: 'ACCESS-2', refresh_token: 'REFRESH-2' });
+    await renewSessionCredentials(renew, now);
+
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect((await rows())[0]?.access_token).toBe('ACCESS-NEW');
+  });
+
+  it('does not renew a row with 30 s or more left and returns its credentials (AC-1)', async () => {
+    await sessionCookie(DAY, '', 30_000);
+    const before = await rows();
+    const renew = vi.fn();
+
+    const result = await renewSessionCredentials(renew, now);
+
+    expect(renew).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ ok: true, data: { accessToken: 'ACCESS' } });
+    expect(await rows()).toEqual(before);
+  });
+
+  it('saves nothing when renew returns a failure and returns that failure (AC-3)', async () => {
+    await sessionCookie(DAY, '', 10_000);
+    const before = await rows();
+    const failure = { ok: false as const, status: 500, error: { code: 'unexpected' } };
+
+    expect(await renewSessionCredentials(async () => failure, now)).toBe(failure);
+    expect(await rows()).toEqual(before);
     expect(state.jar.setCalls).toHaveLength(0);
+  });
+
+  it('serializes two concurrent renewals: renew is called once and both get the new token (AC-6)', async () => {
+    await sessionCookie(DAY, '', 10_000);
+    const renew = vi.fn(async () => {
+      await sleep(100);
+      return newPair();
+    });
+
+    const [first, second] = await Promise.all([
+      renewSessionCredentials(renew, now),
+      renewSessionCredentials(renew, now),
+    ]);
+
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(first).toMatchObject({ ok: true, data: { accessToken: 'ACCESS-NEW' } });
+    expect(second).toMatchObject({ ok: true, data: { accessToken: 'ACCESS-NEW' } });
+    const [row] = await rows();
+    expect(row?.access_token).toBe('ACCESS-NEW');
+    expect(row?.refresh_token).toBe('REFRESH-NEW');
+    expect(row?.access_token_expires_at).toEqual(new Date(now.getTime() + 900_000));
+    expect(row?.expires_at).toEqual(new Date(now.getTime() + DAY));
+  });
+
+  it('returns null with no renew call and no write when the row was deleted before the locked re-read (AC-6)', async () => {
+    await sessionCookie(DAY, '', 10_000);
+    await getPrisma().$executeRawUnsafe('DELETE FROM "bff"."session"');
+    const renew = vi.fn();
+
+    expect(await renewSessionCredentials(renew, now)).toBeNull();
+    expect(renew).not.toHaveBeenCalled();
+    expect(await rows()).toHaveLength(0);
+  });
+
+  it('returns null with no renew call and no write when expires_at is at or before now (AC-6)', async () => {
+    await sessionCookie(DAY, '', 10_000);
+    const before = await rows();
+    const renew = vi.fn();
+
+    expect(await renewSessionCredentials(renew, new Date(now.getTime() + DAY))).toBeNull();
+    expect(renew).not.toHaveBeenCalled();
+    expect(await rows()).toEqual(before);
   });
 
   it.each([
     ['no cookie', () => ({})],
     ['a malformed cookie', () => ({ [COOKIE]: 'bad' })],
     ['an unknown hash', () => ({ [COOKIE]: 'U'.repeat(43) })],
-  ])('reports false for %s and writes nothing (AC-1c)', async (_name, cookies) => {
-    await sessionCookie();
+  ])('returns null for %s and writes nothing (AC-6)', async (_name, cookies) => {
+    await sessionCookie(DAY, '', 10_000);
     const before = await rows();
     state.jar = fakeCookies(cookies());
+    const renew = vi.fn();
 
-    expect(await replaceSessionCredentials({ accessToken: 'x', refreshToken: 'y' }, now)).toBe(
-      false,
-    );
-
-    expect(await rows()).toEqual(before);
-  });
-
-  it('reports false for an expired row (now = deadline) and leaves it unchanged (AC-1c)', async () => {
-    await sessionCookie(DAY);
-    const before = await rows();
-
-    const replaced = await replaceSessionCredentials(
-      { accessToken: 'x', refreshToken: 'y' },
-      new Date(now.getTime() + DAY),
-    );
-
-    expect(replaced).toBe(false);
+    expect(await renewSessionCredentials(renew, now)).toBeNull();
+    expect(renew).not.toHaveBeenCalled();
     expect(await rows()).toEqual(before);
   });
 });
@@ -168,8 +274,12 @@ describe('getSession (integration)', () => {
       expiresAt: new Date(now.getTime() + DAY),
     });
     expect(await getSessionCredentials(justBefore)).toEqual({
-      accessToken: 'ACCESS',
-      refreshToken: 'REFRESH',
+      state: 'active',
+      credentials: {
+        accessToken: 'ACCESS',
+        refreshToken: 'REFRESH',
+        accessTokenExpiresAt: new Date(now.getTime() + 900_000),
+      },
     });
   });
 
@@ -177,7 +287,7 @@ describe('getSession (integration)', () => {
     await sessionCookie(DAY);
 
     expect(await getSession(new Date(now.getTime() + DAY))).toBeNull();
-    expect(await getSessionCredentials(new Date(now.getTime() + DAY))).toBeNull();
+    expect(await getSessionCredentials(new Date(now.getTime() + DAY))).toEqual({ state: 'ended' });
   });
 
   it('returns null for an unknown hash and for a deleted row (AC-3a)', async () => {
@@ -188,6 +298,7 @@ describe('getSession (integration)', () => {
     await endSession();
     state.jar = fakeCookies({ [COOKIE]: id });
     expect(await getSession(now)).toBeNull();
+    expect(await getSessionCredentials(now)).toEqual({ state: 'ended' });
   });
 });
 

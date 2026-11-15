@@ -1,16 +1,16 @@
 // @vitest-environment node
-import { getSessionCredentials } from '@/lib/auth/session';
 import { getAccount } from './get-account';
+import { getLiveAccessToken } from './live-access-token';
 
-vi.mock('@/lib/auth/session', () => ({ getSessionCredentials: vi.fn() }));
+vi.mock('./live-access-token', () => ({ getLiveAccessToken: vi.fn() }));
 
-const credentials = vi.mocked(getSessionCredentials);
+const liveToken = vi.mocked(getLiveAccessToken);
 const fetchMock = vi.fn<typeof fetch>();
 const account = { fullName: 'Олена Петренко', email: 'o@example.com', emailVerified: true };
 
 beforeEach(() => {
   vi.stubEnv('API_BASE_URL', 'http://localhost:3001');
-  credentials.mockReset().mockResolvedValue({ accessToken: 'ACCESS', refreshToken: 'REFRESH' });
+  liveToken.mockReset().mockResolvedValue({ ok: true, data: 'ACCESS' });
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   vi.spyOn(console, 'log');
@@ -29,15 +29,52 @@ const reply = (body: unknown, status = 200) =>
 const unexpected = { ok: false, status: 500, error: { code: 'unexpected' } };
 
 describe('getAccount', () => {
-  it('returns session_invalid without calling the api when there are no credentials (AC-6)', async () => {
-    credentials.mockResolvedValue(null);
+  it.each([
+    ['session_missing', 'session_missing'],
+    ['session_expired', 'session_expired'],
+    ['session_invalid', 'session_invalid'],
+    ['unexpected', 'unexpected'],
+  ])(
+    'passes a %s token failure through without calling the api (AC-1, AC-5)',
+    async (_name, code) => {
+      const failure = {
+        ok: false as const,
+        status: code === 'unexpected' ? 500 : 401,
+        error: { code },
+      };
+      liveToken.mockResolvedValue(failure);
 
-    expect(await getAccount()).toEqual({
-      ok: false,
-      status: 401,
-      error: { code: 'session_invalid' },
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
+      expect(await getAccount()).toEqual(failure);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('sends the Bearer token of the one live-token call after a renewal (AC-1)', async () => {
+    liveToken.mockResolvedValue({ ok: true, data: 'NEW-ACCESS' });
+    reply(account);
+
+    await getAccount();
+
+    expect(liveToken).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer NEW-ACCESS');
+  });
+
+  it('aborts after 5000 ms: the fetch signal comes from AbortSignal.timeout(5000) (AC-3)', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    reply(account);
+
+    await getAccount();
+
+    expect(timeout).toHaveBeenCalledWith(5000);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.signal).toBe(timeout.mock.results[0]?.value);
+  });
+
+  it('returns unexpected for a TimeoutError (AC-3)', async () => {
+    fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
+
+    expect(await getAccount()).toMatchObject(unexpected);
   });
 
   it('sends one GET with the Bearer access token, no store, no client ip, no cookie, no body (AC-6)', async () => {
@@ -89,15 +126,16 @@ describe('getAccount', () => {
     expect(await getAccount()).toMatchObject(unexpected);
   });
 
-  it('maps a 401 session_invalid (AC-6)', async () => {
-    reply({ code: 'session_invalid' }, 401);
+  it.each(['session_invalid', 'session_expired'])(
+    'maps a 401 %s after a renewal and makes no second refresh or retry (AC-2)',
+    async (code) => {
+      reply({ code }, 401);
 
-    expect(await getAccount()).toEqual({
-      ok: false,
-      status: 401,
-      error: { code: 'session_invalid' },
-    });
-  });
+      expect(await getAccount()).toEqual({ ok: false, status: 401, error: { code } });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(liveToken).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it.each([
     ['401 invalid_credentials', 401, { code: 'invalid_credentials' }],

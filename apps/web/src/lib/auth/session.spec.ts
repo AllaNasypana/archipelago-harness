@@ -4,7 +4,7 @@ import {
   deleteSessionByHash,
   findSessionByHash,
   insertSession,
-  updateSessionCredentials,
+  withLockedSession,
 } from '@/lib/db/session-repository';
 import { fakeCookies } from '@/test/fake-cookies';
 import {
@@ -12,7 +12,7 @@ import {
   endSession,
   getSession,
   getSessionCredentials,
-  replaceSessionCredentials,
+  renewSessionCredentials,
   requireSession,
 } from './session';
 
@@ -29,7 +29,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/db/session-repository', () => ({
   insertSession: vi.fn(),
   findSessionByHash: vi.fn(),
-  updateSessionCredentials: vi.fn(),
+  withLockedSession: vi.fn(),
   deleteSessionByHash: vi.fn(),
 }));
 
@@ -44,33 +44,40 @@ const input = (offsetMs: number) => ({
   accessToken: 'ACCESS-credential',
   refreshToken: 'REFRESH-credential',
   expiresAt: new Date(now.getTime() + offsetMs),
+  accessTokenExpiresAt: ACCESS_EXPIRY,
 });
 const DAY = 86_400_000;
+const GRACE = 604_800;
+const ACCESS_EXPIRY = new Date(now.getTime() + 900_000);
 
 beforeEach(() => {
   state.jar = fakeCookies();
   vi.mocked(insertSession).mockReset();
   vi.mocked(findSessionByHash).mockReset();
-  vi.mocked(updateSessionCredentials).mockReset();
+  vi.mocked(withLockedSession).mockReset();
   vi.mocked(deleteSessionByHash).mockReset();
   vi.mocked(redirect).mockClear();
 });
 
 describe('createSession', () => {
   it.each([
-    ['10 days ahead is kept', 10 * DAY, 864_000, 10 * DAY],
-    ['31 days ahead is capped at 30 days', 31 * DAY, 2_592_000, 30 * DAY],
-    ['1500 ms ahead floors to 1 s', 1500, 1, 1500],
-    ['exactly 1000 ms ahead is accepted', 1000, 1, 1000],
-  ])('%s (AC-1a, AC-1b)', async (_name, offset, maxAge, storedOffset) => {
-    await createSession(input(offset), now);
+    ['1 day ahead is kept', DAY, 86_400 + GRACE, DAY],
+    ['10 days ahead is kept', 10 * DAY, 864_000 + GRACE, 10 * DAY],
+    ['31 days ahead is capped at 30 days', 31 * DAY, 2_592_000 + GRACE, 30 * DAY],
+    ['1500 ms ahead floors to 1 s', 1500, 1 + GRACE, 1500],
+    ['exactly 1000 ms ahead is accepted', 1000, 1 + GRACE, 1000],
+  ])(
+    'cookie Max-Age is the deadline seconds plus 604 800 (AC-7): %s',
+    async (_name, offset, maxAge, storedOffset) => {
+      await createSession(input(offset), now);
 
-    const [, , options] = state.jar.setCalls[0] ?? [];
-    expect(options).toEqual({ httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge });
-    expect(vi.mocked(insertSession).mock.calls[0]?.[0].expiresAt).toEqual(
-      new Date(now.getTime() + storedOffset),
-    );
-  });
+      const [, , options] = state.jar.setCalls[0] ?? [];
+      expect(options).toEqual({ httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge });
+      expect(vi.mocked(insertSession).mock.calls[0]?.[0].expiresAt).toEqual(
+        new Date(now.getTime() + storedOffset),
+      );
+    },
+  );
 
   it('writes one cookie whose value is the new identifier; the row stores only its hash (AC-1a)', async () => {
     await createSession(input(DAY), now);
@@ -86,6 +93,7 @@ describe('createSession', () => {
       accessToken: 'ACCESS-credential',
       refreshToken: 'REFRESH-credential',
       expiresAt: new Date(now.getTime() + DAY),
+      accessTokenExpiresAt: ACCESS_EXPIRY,
     });
     expect(JSON.stringify(vi.mocked(insertSession).mock.calls)).not.toContain(id as string);
   });
@@ -134,6 +142,7 @@ describe('getSession and getSessionCredentials', () => {
     accessToken: 'ACCESS-credential',
     refreshToken: 'REFRESH-credential',
     expiresAt: new Date(now.getTime() + offset),
+    accessTokenExpiresAt: ACCESS_EXPIRY,
     createdAt: now,
   });
 
@@ -152,8 +161,12 @@ describe('getSession and getSessionCredentials', () => {
     vi.mocked(findSessionByHash).mockResolvedValue(row(DAY));
 
     expect(await getSessionCredentials(now)).toEqual({
-      accessToken: 'ACCESS-credential',
-      refreshToken: 'REFRESH-credential',
+      state: 'active',
+      credentials: {
+        accessToken: 'ACCESS-credential',
+        refreshToken: 'REFRESH-credential',
+        accessTokenExpiresAt: ACCESS_EXPIRY,
+      },
     });
   });
 
@@ -165,28 +178,43 @@ describe('getSession and getSessionCredentials', () => {
     expect(written).not.toContain('REFRESH-credential');
   });
 
-  it.each([
-    ['no cookie', undefined],
-    ['an empty value', ''],
-    ['42 characters', 'A'.repeat(42)],
-    ['44 characters', 'A'.repeat(44)],
-    ['bad characters', `${'A'.repeat(42)}+`],
-  ])('returns null for %s without a database query (AC-3a)', async (_name, value) => {
-    state.jar = fakeCookies(value === undefined ? {} : { [COOKIE]: value });
-
+  it('returns absent for no cookie without a database query (AC-4)', async () => {
+    state.jar = fakeCookies();
     expect(await getSession(now)).toBeNull();
-    expect(await getSessionCredentials(now)).toBeNull();
+    expect(await getSessionCredentials(now)).toEqual({ state: 'absent' });
     expect(findSessionByHash).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['now equals the deadline', 0],
-    ['the deadline has passed', -1],
-  ])('returns null when %s (AC-3a)', async (_name, offset) => {
+    ['an empty value', ''],
+    ['42 characters', 'A'.repeat(42)],
+    ['44 characters', 'A'.repeat(44)],
+    ['bad characters', `${'A'.repeat(42)}+`],
+  ])('returns null / ended for %s without a database query (AC-4)', async (_name, value) => {
+    state.jar = fakeCookies({ [COOKIE]: value });
+    expect(await getSession(now)).toBeNull();
+    expect(await getSessionCredentials(now)).toEqual({ state: 'ended' });
+    expect(findSessionByHash).not.toHaveBeenCalled();
+  });
+
+  it('returns ended for a well-formed cookie with no row (AC-4)', async () => {
+    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
+    vi.mocked(findSessionByHash).mockResolvedValue(null);
+    expect(await getSession(now)).toBeNull();
+    expect(await getSessionCredentials(now)).toEqual({ state: 'ended' });
+  });
+
+  it.each([
+    ['now equals the deadline', 0, 'ended'],
+    ['the deadline has passed', -1, 'ended'],
+    ['one millisecond before the deadline', 1, 'active'],
+  ])('returns the lookup state when %s (AC-4)', async (_name, offset, expected) => {
     state.jar = fakeCookies({ [COOKIE]: OLD_ID });
     vi.mocked(findSessionByHash).mockResolvedValue(row(offset));
-
-    expect(await getSession(now)).toBeNull();
+    expect((await getSessionCredentials(now)).state).toBe(expected);
+    expect(await getSession(now)).toEqual(
+      expected === 'active' ? { userId: input(0).userId, expiresAt: row(offset).expiresAt } : null,
+    );
   });
 
   it('rejects when the repository rejects, writing no cookie (AC-3c)', async () => {
@@ -216,6 +244,7 @@ describe('requireSession', () => {
       userId: input(0).userId,
       accessToken: 'a',
       refreshToken: 'r',
+      accessTokenExpiresAt: null,
       expiresAt: new Date(Date.now() + DAY),
       createdAt: new Date(),
     });
@@ -227,14 +256,17 @@ describe('requireSession', () => {
   });
 });
 
-describe('replaceSessionCredentials and endSession wiring', () => {
-  it('replace reports false for a malformed cookie without touching the repository (AC-1c)', async () => {
-    state.jar = fakeCookies({ [COOKIE]: 'bad' });
+describe('renewSessionCredentials and endSession wiring', () => {
+  it.each([
+    ['no cookie', undefined],
+    ['a malformed cookie', 'bad'],
+  ])('renew returns null for %s without locking or renewing (AC-6)', async (_name, value) => {
+    state.jar = fakeCookies(value === undefined ? {} : { [COOKIE]: value });
+    const renew = vi.fn();
 
-    expect(await replaceSessionCredentials({ accessToken: 'a', refreshToken: 'r' }, now)).toBe(
-      false,
-    );
-    expect(updateSessionCredentials).not.toHaveBeenCalled();
+    expect(await renewSessionCredentials(renew, now)).toBeNull();
+    expect(renew).not.toHaveBeenCalled();
+    expect(withLockedSession).not.toHaveBeenCalled();
   });
 
   it('end clears the cookie even when the cookie is malformed and deletes nothing (AC-3b)', async () => {

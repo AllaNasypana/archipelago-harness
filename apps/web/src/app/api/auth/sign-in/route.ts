@@ -14,13 +14,24 @@ export const POST = withSameOrigin(async (request) => {
   if (!result.ok) return bffErrorResponse(result);
 
   try {
-    const { accessToken, refreshToken, sessionExpiresAt } = result.data;
+    const { accessToken, accessTokenExpiresAt, refreshToken, sessionExpiresAt } = result.data;
     const userId = subjectOf(accessToken);
     const expiresAt = new Date(sessionExpiresAt);
-    if (userId === null || Number.isNaN(expiresAt.getTime())) {
+    const accessExpiresAt = new Date(accessTokenExpiresAt);
+    if (
+      userId === null ||
+      Number.isNaN(expiresAt.getTime()) ||
+      Number.isNaN(accessExpiresAt.getTime())
+    ) {
       return bffErrorResponse(unexpectedFailure);
     }
-    await createSession({ userId, accessToken, refreshToken, expiresAt });
+    await createSession({
+      userId,
+      accessToken,
+      refreshToken,
+      accessTokenExpiresAt: accessExpiresAt,
+      expiresAt,
+    });
   } catch {
     return bffErrorResponse(unexpectedFailure);
   }

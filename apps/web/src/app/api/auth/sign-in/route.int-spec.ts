@@ -50,6 +50,12 @@ async function rows() {
     'SELECT user_id::text AS user_id, expires_at FROM "bff"."session"',
   );
 }
+/** Separate from `rows()` so only the tests of the new column depend on the migration. */
+async function accessExpiries() {
+  return getPrisma().$queryRawUnsafe<{ access_token_expires_at: Date | null }[]>(
+    'SELECT access_token_expires_at FROM "bff"."session"',
+  );
+}
 const outgoing = () => fetchMock.mock.calls[0] as [string, RequestInit];
 
 async function expectNothingWritten() {
@@ -89,6 +95,37 @@ describe('POST /api/auth/sign-in (integration)', () => {
       expect(name).toBe(COOKIE);
       expect(options).toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
     });
+
+    it('stores the NestJS access token expiry unchanged (AC-7)', async () => {
+      const body = apiOk();
+      apiReplies(body);
+
+      await call();
+
+      const [row] = await accessExpiries();
+      expect(row?.access_token_expires_at?.getTime()).toBe(
+        new Date(body.accessTokenExpiresAt).getTime(),
+      );
+    });
+
+    it.each([
+      ['14 days ahead', 14 * DAY_MS],
+      ['40 days ahead, capped at 30', 40 * DAY_MS],
+    ])(
+      'sets the cookie Max-Age to the row deadline seconds plus 604 800 for sessionExpiresAt %s (AC-7)',
+      async (_name, ahead) => {
+        apiReplies(apiOk({}, ahead));
+
+        await call();
+
+        const [row] = await rows();
+        const deadlineSeconds = Math.floor(((row?.expires_at.getTime() ?? 0) - Date.now()) / 1000);
+        const options = state.jar.setCalls[0]?.[2] as { maxAge: number };
+        expect(options.maxAge).toBeGreaterThanOrEqual(deadlineSeconds + 604_800);
+        expect(options.maxAge).toBeLessThanOrEqual(deadlineSeconds + 604_800 + 2);
+        expect(options.maxAge).toBeGreaterThan(Math.min(ahead, 30 * DAY_MS) / 1000 + 604_800 - 60);
+      },
+    );
 
     it('caps a 40-day sessionExpiresAt at 30 days (AC-2)', async () => {
       apiReplies(apiOk({}, 40 * DAY_MS));
@@ -164,6 +201,10 @@ describe('POST /api/auth/sign-in (integration)', () => {
       ['an api 400 without fieldErrors', () => apiReplies({ code: 'validation_failed' }, 400)],
       ['a rejected fetch', () => fetchMock.mockRejectedValue(new Error('network'))],
       ['a 200 missing refreshToken', () => apiReplies(apiOk({ refreshToken: undefined }))],
+      [
+        'an accessTokenExpiresAt that is not a date (AC-7)',
+        () => apiReplies(apiOk({ accessTokenExpiresAt: 'not-a-date' })),
+      ],
       ['a sessionExpiresAt that is not a date', () => apiReplies(apiOk({ sessionExpiresAt: 'x' }))],
       [
         'an access token without a string sub',

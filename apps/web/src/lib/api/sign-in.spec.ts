@@ -18,6 +18,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const reply = (body: unknown, status = 200) =>
@@ -99,6 +100,27 @@ describe('signIn', () => {
 
   it('returns unexpected for a non-JSON 200 (AC-6)', async () => {
     fetchMock.mockResolvedValue(new Response('<html>', { status: 200 }));
+
+    expect(await signIn(values, null)).toMatchObject({
+      ok: false,
+      status: 500,
+      error: { code: 'unexpected' },
+    });
+  });
+
+  it('aborts after 5000 ms: the fetch signal comes from AbortSignal.timeout(5000) (AC-3)', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    reply(ok);
+
+    await signIn(values, null);
+
+    expect(timeout).toHaveBeenCalledWith(5000);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.signal).toBe(timeout.mock.results[0]?.value);
+  });
+
+  it('returns unexpected for a TimeoutError (AC-3)', async () => {
+    fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
 
     expect(await signIn(values, null)).toMatchObject({
       ok: false,
