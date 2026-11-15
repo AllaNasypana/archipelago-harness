@@ -17,6 +17,10 @@ export type ApiError = {
     };
 };
 
+export type RefreshSessionRequestDto = {
+    refreshToken: string;
+};
+
 export type SignInRequestDto = {
     email: string;
     password: string;
@@ -46,6 +50,9 @@ export type GetAccountData = {
 };
 
 export type GetAccountErrors = {
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
     401: ApiError;
 };
 
@@ -56,6 +63,29 @@ export type GetAccountResponses = {
 };
 
 export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type RefreshSessionData = {
+    body: RefreshSessionRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/refresh';
+};
+
+export type RefreshSessionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the 30-day absolute or 7-day idle limit; `session_invalid` for an unknown, used, revoked or superseded refresh token.
+     */
+    401: ApiError;
+};
+
+export type RefreshSessionError = RefreshSessionErrors[keyof RefreshSessionErrors];
+
+export type RefreshSessionResponses = {
+    200: SignInResponseDto;
+};
+
+export type RefreshSessionResponse = RefreshSessionResponses[keyof RefreshSessionResponses];
 
 export type SignInData = {
     body: SignInRequestDto;

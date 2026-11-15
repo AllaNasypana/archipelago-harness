@@ -11,6 +11,7 @@ import { GetAccount } from './application/get-account.js';
 import { AuthenticateAccessToken } from './application/authenticate-access-token.js';
 import { PasswordHasher } from './application/password-hasher.js';
 import { RefreshTokenGenerator } from './application/refresh-token-generator.js';
+import { RefreshSession } from './application/refresh-session.js';
 import { SessionRepository } from './application/session-repository.js';
 import { SignIn } from './application/sign-in.js';
 import { ThrottleKeyHasher } from './application/throttle-key-hasher.js';
@@ -136,6 +137,18 @@ const IDENTITY_ENV = [
       useFactory: (
         ...deps: ConstructorParameters<typeof AuthenticateAccessToken>
       ) => new AuthenticateAccessToken(...deps),
+    },
+    {
+      provide: RefreshSession,
+      inject: [
+        UnitOfWork,
+        Clock,
+        SessionRepository,
+        AccessTokenIssuer,
+        RefreshTokenGenerator,
+      ],
+      useFactory: (...deps: ConstructorParameters<typeof RefreshSession>) =>
+        new RefreshSession(...deps),
     },
     {
       provide: GetAccount,

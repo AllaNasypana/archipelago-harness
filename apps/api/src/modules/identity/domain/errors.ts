@@ -17,6 +17,15 @@ export class SessionInvalidError extends Error {
   }
 }
 
+export class SessionExpiredError extends Error {
+  readonly code = 'session_expired';
+
+  constructor() {
+    super('Session expired');
+    this.name = 'SessionExpiredError';
+  }
+}
+
 export class ThrottledError extends Error {
   readonly code = 'rate_limited';
 

@@ -99,19 +99,23 @@ export async function insertSession(options: {
   generation: number;
   refreshTokenHash?: string;
   revokedAt?: Date | null;
+  createdAt?: Date;
+  absoluteExpiresAt?: Date;
+  lastActivityAt?: Date;
 }): Promise<string> {
-  const base = new Date('2026-01-01T00:00:00.000Z');
+  const base = options.createdAt ?? new Date('2026-01-01T00:00:00.000Z');
   const result = await db().query<{ id: string }>(
     `INSERT INTO app.auth_sessions
        (user_id, generation, refresh_token_hash, created_at, absolute_expires_at, last_activity_at, revoked_at)
-     VALUES ($1, $2, $3, $4, $5, $4, $6) RETURNING id`,
+     VALUES ($1, $2, $3, $4, $5, $7, $6) RETURNING id`,
     [
       options.userId,
       options.generation,
       options.refreshTokenHash ?? randomUUID().replaceAll('-', '').repeat(2),
       base,
-      new Date(base.getTime() + 30 * 86_400_000),
+      options.absoluteExpiresAt ?? new Date(base.getTime() + 30 * 86_400_000),
       options.revokedAt ?? null,
+      options.lastActivityAt ?? base,
     ],
   );
   return result.rows[0]!.id;

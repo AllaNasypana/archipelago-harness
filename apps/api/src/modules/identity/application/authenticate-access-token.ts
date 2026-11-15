@@ -1,6 +1,7 @@
 import type { Clock } from '../../../common/clock.js';
 import type { UnitOfWork } from '../../../common/unit-of-work.js';
-import { SessionInvalidError } from '../domain/errors.js';
+import { SessionExpiredError, SessionInvalidError } from '../domain/errors.js';
+import { sessionState } from '../domain/session-lifetime.js';
 import type { AccessTokenIssuer } from './access-token-issuer.js';
 import type { SessionRepository } from './session-repository.js';
 
@@ -18,13 +19,24 @@ export class AuthenticateAccessToken {
   ) {}
 
   async execute(token: string): Promise<AuthenticatedPrincipal> {
-    const claims = await this.tokens.verify(token, this.clock.now());
+    const now = this.clock.now();
+    const claims = await this.tokens.verify(token, now);
     if (!claims) throw new SessionInvalidError();
 
-    const current = await this.unitOfWork.run((tx) =>
-      this.sessions.isCurrent(claims, tx),
+    const session = await this.unitOfWork.run((tx) =>
+      this.sessions.findById(claims.sessionId, tx),
     );
-    if (!current) throw new SessionInvalidError();
+    if (
+      !session ||
+      session.userId !== claims.userId ||
+      session.generation !== claims.generation
+    ) {
+      throw new SessionInvalidError();
+    }
+
+    const state = sessionState(session, now);
+    if (state === 'invalid') throw new SessionInvalidError();
+    if (state === 'expired') throw new SessionExpiredError();
 
     return { userId: claims.userId, sessionId: claims.sessionId };
   }

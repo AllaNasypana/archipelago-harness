@@ -92,69 +92,158 @@ describe('PrismaSessionRepository', () => {
     expect(byId.get(othersOpen)).toBeNull();
   });
 
-  describe('isCurrent is true only while every condition holds (AC-1, AC-3, AC-8)', () => {
+  describe('reads a session snapshot (AC-1, AC-2, AC-5)', () => {
+    const CREATED = new Date('2026-02-01T00:00:00.000Z');
+    const ABSOLUTE = new Date('2026-03-03T00:00:00.000Z');
+    const LAST_ACTIVITY = new Date('2026-02-05T06:07:08.009Z');
+
     async function seed() {
       const user = await createUser({});
       await setSessionGeneration(user.id, 3);
-      const sessionId = await insertSession({ userId: user.id, generation: 3 });
-      const check = (reference: {
-        userId: string;
-        sessionId: string;
-        generation: number;
-      }) => app.unitOfWork.run((tx) => sessions.isCurrent(reference, tx));
-      return { user, sessionId, check };
+      const refreshTokenHash = sha();
+      const sessionId = await insertSession({
+        userId: user.id,
+        generation: 3,
+        refreshTokenHash,
+        createdAt: CREATED,
+        absoluteExpiresAt: ABSOLUTE,
+        lastActivityAt: LAST_ACTIVITY,
+      });
+      const byId = (id = sessionId) =>
+        app.unitOfWork.run((tx) => sessions.findById(id, tx));
+      const byHash = (hash = refreshTokenHash) =>
+        app.unitOfWork.run((tx) => sessions.findByRefreshTokenHash(hash, tx));
+      return { user, sessionId, refreshTokenHash, byId, byHash };
     }
 
-    it('is true for an open session of the current generation', async () => {
-      const { user, sessionId, check } = await seed();
+    it('returns the full snapshot of an open session, by id and by refresh token hash', async () => {
+      const { user, sessionId, byId, byHash } = await seed();
+      const expected = {
+        sessionId,
+        userId: user.id,
+        generation: 3,
+        userGeneration: 3,
+        revoked: false,
+        absoluteExpiresAt: ABSOLUTE,
+        lastActivityAt: LAST_ACTIVITY,
+      };
 
-      await expect(
-        check({ userId: user.id, sessionId, generation: 3 }),
-      ).resolves.toBe(true);
+      expect(await byId()).toEqual(expected);
+      expect(await byHash()).toEqual(expected);
+      const snapshot = (await byId())!;
+      expect(snapshot.absoluteExpiresAt).toBeInstanceOf(Date);
+      expect(snapshot.lastActivityAt).toBeInstanceOf(Date);
+      expect(typeof snapshot.revoked).toBe('boolean');
     });
 
-    it('is false once the session is revoked', async () => {
-      const { user, sessionId, check } = await seed();
+    it('reports revoked: true once the session is revoked', async () => {
+      const { user, byId, byHash } = await seed();
       await app.unitOfWork.run((tx) => sessions.revokeOpen(user.id, NOW, tx));
 
-      await expect(
-        check({ userId: user.id, sessionId, generation: 3 }),
-      ).resolves.toBe(false);
+      expect((await byId())?.revoked).toBe(true);
+      expect((await byHash())?.revoked).toBe(true);
     });
 
-    it('is false when the claimed generation differs from the row', async () => {
-      const { user, sessionId, check } = await seed();
-
-      await expect(
-        check({ userId: user.id, sessionId, generation: 2 }),
-      ).resolves.toBe(false);
-    });
-
-    it('is false once the user generation has advanced', async () => {
-      const { user, sessionId, check } = await seed();
+    it('reports the row generation, not a claimed one, and the advanced user generation', async () => {
+      const { user, byId } = await seed();
       await setSessionGeneration(user.id, 4);
 
-      await expect(
-        check({ userId: user.id, sessionId, generation: 3 }),
-      ).resolves.toBe(false);
+      expect(await byId()).toMatchObject({ generation: 3, userGeneration: 4 });
     });
 
-    it('is false for another user', async () => {
-      const { sessionId, check } = await seed();
-      const stranger = await createUser({});
-      await setSessionGeneration(stranger.id, 3);
+    it('returns null for an unknown session id and an unknown refresh token hash', async () => {
+      const { byId, byHash } = await seed();
 
-      await expect(
-        check({ userId: stranger.id, sessionId, generation: 3 }),
-      ).resolves.toBe(false);
+      expect(await byId(randomUUID())).toBeNull();
+      expect(await byHash(sha())).toBeNull();
+    });
+  });
+
+  describe('rotate (AC-1, AC-2)', () => {
+    const CREATED = new Date('2026-02-01T00:00:00.000Z');
+    const ABSOLUTE = new Date('2026-03-03T00:00:00.000Z');
+    const LAST_ACTIVITY = new Date('2026-02-05T00:00:00.000Z');
+
+    async function seed(options: { revokedAt?: Date } = {}) {
+      const user = await createUser({});
+      await setSessionGeneration(user.id, 3);
+      const currentHash = sha();
+      const sessionId = await insertSession({
+        userId: user.id,
+        generation: 3,
+        refreshTokenHash: currentHash,
+        createdAt: CREATED,
+        absoluteExpiresAt: ABSOLUTE,
+        lastActivityAt: LAST_ACTIVITY,
+        revokedAt: options.revokedAt,
+      });
+      const rotate = (hash: string, nextHash: string) =>
+        app.unitOfWork.run((tx) =>
+          sessions.rotate(
+            { sessionId, currentHash: hash, nextHash, now: NOW },
+            tx,
+          ),
+        );
+      return { user, sessionId, currentHash, rotate };
+    }
+
+    it('swaps the hash and restarts the idle clock, leaving the deadlines and generation alone', async () => {
+      const { user, currentHash, rotate } = await seed();
+      const nextHash = sha();
+
+      await expect(rotate(currentHash, nextHash)).resolves.toBe(true);
+
+      const [row] = await sessionRows(user.id);
+      expect(row).toMatchObject({
+        refresh_token_hash: nextHash,
+        last_activity_at: NOW,
+        absolute_expires_at: ABSOLUTE,
+        created_at: CREATED,
+        generation: 3,
+        revoked_at: null,
+      });
     });
 
-    it('is false for an unknown session id', async () => {
-      const { user, check } = await seed();
+    it('returns false and leaves the row unchanged for a wrong current hash', async () => {
+      const { user, currentHash, rotate } = await seed();
 
-      await expect(
-        check({ userId: user.id, sessionId: randomUUID(), generation: 3 }),
-      ).resolves.toBe(false);
+      await expect(rotate(sha(), sha())).resolves.toBe(false);
+
+      const [row] = await sessionRows(user.id);
+      expect(row).toMatchObject({
+        refresh_token_hash: currentHash,
+        last_activity_at: LAST_ACTIVITY,
+      });
+    });
+
+    it('returns false and leaves the row unchanged for a revoked session', async () => {
+      const revokedAt = new Date('2026-02-06T00:00:00.000Z');
+      const { user, currentHash, rotate } = await seed({ revokedAt });
+
+      await expect(rotate(currentHash, sha())).resolves.toBe(false);
+
+      const [row] = await sessionRows(user.id);
+      expect(row).toMatchObject({
+        refresh_token_hash: currentHash,
+        last_activity_at: LAST_ACTIVITY,
+        revoked_at: revokedAt,
+      });
+    });
+
+    it('lets exactly one of two concurrent rotations win, keeps its hash and does not revoke (C3)', async () => {
+      const { user, currentHash, rotate } = await seed();
+      const hashA = sha();
+      const hashB = sha();
+
+      const [a, b] = await Promise.all([
+        rotate(currentHash, hashA),
+        rotate(currentHash, hashB),
+      ]);
+
+      expect([a, b].filter(Boolean)).toHaveLength(1);
+      const [row] = await sessionRows(user.id);
+      expect(row!.refresh_token_hash).toBe(a ? hashA : hashB);
+      expect(row!.revoked_at).toBeNull();
     });
   });
 });

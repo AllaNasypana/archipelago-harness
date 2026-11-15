@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { ApiErrorException } from '../../../common/api-error.js';
+import { SessionExpiredError } from '../domain/errors.js';
 import {
   AuthenticateAccessToken,
   type AuthenticatedPrincipal,
@@ -14,7 +15,7 @@ const BEARER = /^bearer (\S+)$/i;
 
 export type PrincipalRequest = Request & { principal?: AuthenticatedPrincipal };
 
-/** Authenticates `Authorization: Bearer <jwt>`; any failure is `401 session_invalid` (ADR-010). */
+/** Authenticates `Authorization: Bearer <jwt>`: `401 session_expired` past a lifetime limit, else `401 session_invalid` (ADR-010, D-01-24). */
 @Injectable()
 export class SessionGuard implements CanActivate {
   constructor(private readonly authenticate: AuthenticateAccessToken) {}
@@ -26,8 +27,13 @@ export class SessionGuard implements CanActivate {
 
     try {
       request.principal = await this.authenticate.execute(token);
-    } catch {
-      throw new ApiErrorException(401, 'session_invalid');
+    } catch (error) {
+      throw new ApiErrorException(
+        401,
+        error instanceof SessionExpiredError
+          ? 'session_expired'
+          : 'session_invalid',
+      );
     }
     return true;
   }

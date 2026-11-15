@@ -1,6 +1,10 @@
 # ADR-010 — Session generation and revocation
 
 - **Status:** Accepted (2026-11-13)
+- **Amended in part (2026-11-15) by D-01-24 (US-01-04-api):** a session past its absolute or
+  idle limit is `401 session_expired` from the guard and refresh; the BFF treats it like
+  `session_invalid`. Refresh rotation relies on the invariant that every `sessionGeneration` bump
+  revokes the user's open sessions in the same transaction.
 - **Deciders:** project owner
 - **Related:** EPIC-01 §6.2, §6.3, §7.6, §9.1; BRD BR-003 (one session, 30-day absolute, 7-day
   idle, reset revokes all); SES-01, SES-04, SES-05; D-01-03; AGENTS.md §3.3–3.4 (BFF holds

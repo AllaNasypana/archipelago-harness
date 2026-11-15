@@ -30,7 +30,11 @@ export class AccountController {
       'Cache-Control': { schema: { type: 'string', enum: ['no-store'] } },
     },
   })
-  @ApiUnauthorizedResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
   async getAccount(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
   ): Promise<AccountResponseDto> {

@@ -41,6 +41,18 @@
         ],
         "type": "object"
       },
+      "RefreshSessionRequestDto": {
+        "properties": {
+          "refreshToken": {
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object"
+      },
       "SignInRequestDto": {
         "properties": {
           "email": {
@@ -136,7 +148,7 @@
                 }
               }
             },
-            "description": ""
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
           }
         },
         "security": [
@@ -147,6 +159,68 @@
         "summary": "",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "refreshSession",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshSessionRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the 30-day absolute or 7-day idle limit; `session_invalid` for an unknown, used, revoked or superseded refresh token."
+          }
+        },
+        "summary": "",
+        "tags": [
+          "auth"
         ]
       }
     },

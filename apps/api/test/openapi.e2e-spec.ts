@@ -74,6 +74,50 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(header?.required ?? false).toBe(false);
   });
 
+  it('describes POST /api/v1/auth/refresh as refreshSession with a no-store SignInResponseDto and ApiError failures, without security or X-Client-Ip (AC-1, AC-6)', () => {
+    const operation = document.paths['/api/v1/auth/refresh']?.post as
+      | (Operation & {
+          operationId?: string;
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('refreshSession');
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RefreshSessionRequestDto');
+    expect(schemaOf('200')).toBe('#/components/schemas/SignInResponseDto');
+    expect(operation?.responses['200']?.headers?.['Cache-Control']).toEqual({
+      schema: { type: 'string', enum: ['no-store'] },
+    });
+    expect(schemaOf('400')).toBe('#/components/schemas/ApiError');
+    expect(schemaOf('401')).toBe('#/components/schemas/ApiError');
+    expect(operation?.security ?? []).toEqual([]);
+    expect(
+      (operation?.parameters ?? []).some(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toBe(false);
+  });
+
+  it('defines RefreshSessionRequestDto with a required refreshToken of maxLength 1024 (AC-6)', () => {
+    const schema = document.components.schemas['RefreshSessionRequestDto'] as {
+      properties: Record<string, unknown>;
+      required: string[];
+    };
+
+    expect(schema.properties['refreshToken']).toMatchObject({
+      type: 'string',
+      maxLength: 1024,
+    });
+    expect(schema.required).toEqual(['refreshToken']);
+  });
+
   it('defines ApiError with a required code and string-array fieldErrors', () => {
     expect(document.components.schemas.ApiError).toMatchObject({
       type: 'object',

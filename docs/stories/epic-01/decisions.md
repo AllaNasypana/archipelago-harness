@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 16
-updated_at: 2026-11-15T08:03:14Z
+version: 17
+updated_at: 2026-11-15T08:30:47Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -191,3 +191,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** No onboarding state is stored. Welcome is offered only by the redirect after registration (US-01-03-web, REG-04) and after a Google sign-up that creates an account (US-01-11-web, GOOG-06); normal sign-in opens Dashboard (LOGIN-02) and no page, menu or link points to `/<locale>/welcome`. A direct visit to the URL still renders Welcome; it creates nothing and Skip for Now opens Dashboard.
 - **Source:** human, 2026-11-15, US-01-02-web CLARIFICATION Q1
 - **Affects:** US-01-02-web, US-01-03-web, US-01-11-web
+
+### D-01-24 — Expired vs ended sessions (SES-AC-08, UI-03)
+
+- **Status:** DECIDED
+- **Decision:** NestJS answers a session that reached its 30-day absolute or 7-day idle limit with `401 session_expired`, from refresh and from every protected operation; every other session failure (revoked, replaced by a newer sign-in, unknown, tampered or already-used refresh token) stays `401 session_invalid`. When a session is both expired and replaced, `session_invalid` wins. The BFF treats both codes as "session ended" (clear local session, Session Expired screen), and the Session Expired screen may word the two causes differently. ADR-008 is unchanged: it lets stories add codes.
+- **Source:** human, 2026-11-15, US-01-04-api CLARIFICATION Q1
+- **Affects:** US-01-04-api, US-01-05-api, US-01-15-web, every web story that calls a protected endpoint

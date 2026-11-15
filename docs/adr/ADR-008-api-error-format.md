@@ -60,7 +60,8 @@ default body (`{ statusCode, message, error }`, with `message` an English string
   redirect to login); `invalid_credentials` reaches the sign-in form as a form-level error. When
   accepted, web-patterns §7's "`401` → session ended" is narrowed to `code: 'session_invalid'`.
   The alternative was a non-401 status for a failed sign-in; it was not chosen because 401 is the
-  HTTP meaning of "authentication failed".
+  HTTP meaning of "authentication failed". _2026-11-15, D-01-24 (US-01-04-api):
+  `session_expired` (lifetime limit reached) also means "session ended"._
 
 ## Consequences
 

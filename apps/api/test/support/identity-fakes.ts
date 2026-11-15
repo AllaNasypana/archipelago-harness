@@ -27,7 +27,8 @@ import {
 import {
   SessionRepository,
   type NewSession,
-  type SessionReference,
+  type RotateRefreshToken,
+  type SessionSnapshot,
 } from '../../src/modules/identity/application/session-repository.js';
 
 /** Names of port calls in the order they happened; `uow.begin` / `uow.commit` bracket a transaction. */
@@ -85,8 +86,17 @@ export class FakeAccountRepository extends AccountRepository {
 export class FakeSessionRepository extends SessionRepository {
   readonly revoked: { userId: string; now: Date }[] = [];
   readonly created: NewSession[] = [];
-  readonly checked: SessionReference[] = [];
-  current = true;
+  /** What `findById` answers; `null` simulates an unknown session. */
+  snapshot: SessionSnapshot | null = null;
+  /** What `findByRefreshTokenHash` answers; defaults to `snapshot`. */
+  snapshotByHash: SessionSnapshot | null | undefined = undefined;
+  /** What `rotate` answers; `false` simulates a lost race. */
+  rotateResult = true;
+  /** Set to make every read reject (a repository failure). */
+  failure: Error | null = null;
+  readonly found: string[] = [];
+  readonly foundByHash: string[] = [];
+  readonly rotations: RotateRefreshToken[] = [];
 
   constructor(private readonly log: CallLog) {
     super();
@@ -104,10 +114,26 @@ export class FakeSessionRepository extends SessionRepository {
     return Promise.resolve('session-1');
   }
 
-  isCurrent(reference: SessionReference): Promise<boolean> {
-    this.log.push('isCurrent');
-    this.checked.push(reference);
-    return Promise.resolve(this.current);
+  findById(sessionId: string): Promise<SessionSnapshot | null> {
+    this.log.push('findById');
+    this.found.push(sessionId);
+    if (this.failure) return Promise.reject(this.failure);
+    return Promise.resolve(this.snapshot);
+  }
+
+  findByRefreshTokenHash(hash: string): Promise<SessionSnapshot | null> {
+    this.log.push('findByRefreshTokenHash');
+    this.foundByHash.push(hash);
+    if (this.failure) return Promise.reject(this.failure);
+    return Promise.resolve(
+      this.snapshotByHash === undefined ? this.snapshot : this.snapshotByHash,
+    );
+  }
+
+  rotate(command: RotateRefreshToken): Promise<boolean> {
+    this.log.push('rotate');
+    this.rotations.push(command);
+    return Promise.resolve(this.rotateResult);
   }
 }
 
@@ -137,6 +163,13 @@ export class FakeAccessTokenIssuer extends AccessTokenIssuer {
 }
 
 export class FakeRefreshTokenGenerator extends RefreshTokenGenerator {
+  readonly hashed: string[] = [];
+
+  hash(token: string): string {
+    this.hashed.push(token);
+    return `hash:${token}`;
+  }
+
   generate(): GeneratedRefreshToken {
     return { token: 'refresh-token', hash: 'refresh-hash' };
   }

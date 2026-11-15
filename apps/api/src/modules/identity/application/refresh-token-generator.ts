@@ -3,7 +3,8 @@ export interface GeneratedRefreshToken {
   hash: string;
 }
 
-// Port. Declaration only (US-01-01-api TEST_FIRST).
+// Port.
 export abstract class RefreshTokenGenerator {
   abstract generate(): GeneratedRefreshToken;
+  abstract hash(token: string): string;
 }

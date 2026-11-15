@@ -1,7 +1,7 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { ApiErrorException } from '../../../common/api-error.js';
 import type { AuthenticateAccessToken } from '../application/authenticate-access-token.js';
-import { SessionInvalidError } from '../domain/errors.js';
+import { SessionExpiredError, SessionInvalidError } from '../domain/errors.js';
 import { SessionGuard } from './session.guard.js';
 
 interface FakeRequest {
@@ -60,6 +60,23 @@ describe('SessionGuard', () => {
     await expectSessionInvalid(guard.canActivate(context));
 
     expect(execute).toHaveBeenCalledWith('tok');
+    expect(request.principal).toBeUndefined();
+  });
+
+  it('answers 401 session_expired when the use case reports an expired session and attaches no principal (AC-3, AC-4)', async () => {
+    const { execute, guard, request, context } = setup('Bearer tok');
+    execute.mockRejectedValue(new SessionExpiredError());
+
+    const error: unknown = await guard.canActivate(context).then(
+      () => undefined,
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ApiErrorException);
+    expect((error as ApiErrorException).getStatus()).toBe(401);
+    expect((error as ApiErrorException).getResponse()).toEqual({
+      code: 'session_expired',
+    });
     expect(request.principal).toBeUndefined();
   });
 

@@ -152,8 +152,12 @@ Settled in US-01-01-api.
   (`{ userId, sessionId }`). Both, and the `AuthenticatedPrincipal` type, come only from
   `modules/identity/contracts/`.
 - Inside `identity` itself, controllers import `SessionGuard` and `CurrentPrincipal` from `presentation/` directly; `contracts/` is for other modules (US-01-13-api).
-- Any guard failure is `401 session_invalid`. Authorization of the resource itself is still the
-  owning module's job.
+- A session past its 30-day absolute or 7-day idle limit is `401 session_expired`; any other guard
+  failure is `401 session_invalid`; invalid wins when both hold (D-01-24, US-01-04-api).
+  Authorization of the resource itself is still the owning module's job.
+- Session lifetime rules live in the pure `domain/session-lifetime.ts` `sessionState`, never in
+  SQL: the adapter reads the session row and the user's `sessionGeneration` with one statement
+  and filters by no limit (US-01-04-api).
 - An HTTP route that exists only for tests lives in `test/support/` and is never registered in
   `AppModule`.
 - Sign-in runs no password verify on a throttled (`429`) attempt; every admitted attempt still runs exactly one verify, against a dummy hash when there is nothing to check (BR-005).

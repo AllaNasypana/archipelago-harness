@@ -9,13 +9,24 @@ export interface NewSession {
   lastActivityAt: Date;
 }
 
-export interface SessionReference {
-  userId: string;
+export interface SessionSnapshot {
   sessionId: string;
+  userId: string;
   generation: number;
+  userGeneration: number;
+  revoked: boolean;
+  absoluteExpiresAt: Date;
+  lastActivityAt: Date;
 }
 
-// Port. Declaration only (US-01-01-api TEST_FIRST).
+export interface RotateRefreshToken {
+  sessionId: string;
+  currentHash: string;
+  nextHash: string;
+  now: Date;
+}
+
+// Port.
 export abstract class SessionRepository {
   abstract revokeOpen(
     userId: string,
@@ -23,8 +34,21 @@ export abstract class SessionRepository {
     tx: TransactionContext,
   ): Promise<void>;
   abstract create(session: NewSession, tx: TransactionContext): Promise<string>;
-  abstract isCurrent(
-    reference: SessionReference,
+  abstract findById(
+    sessionId: string,
+    tx: TransactionContext,
+  ): Promise<SessionSnapshot | null>;
+  abstract findByRefreshTokenHash(
+    hash: string,
+    tx: TransactionContext,
+  ): Promise<SessionSnapshot | null>;
+  /**
+   * Conditional on the current hash and an open row, so of two concurrent refreshes only one
+   * matches. It does not compare generations: every `sessionGeneration` bump must revoke the
+   * user's open sessions in the same transaction (ADR-010).
+   */
+  abstract rotate(
+    command: RotateRefreshToken,
     tx: TransactionContext,
   ): Promise<boolean>;
 }

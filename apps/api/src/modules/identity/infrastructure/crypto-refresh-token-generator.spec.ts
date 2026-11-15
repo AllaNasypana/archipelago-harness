@@ -18,6 +18,18 @@ describe('CryptoRefreshTokenGenerator', () => {
     expect(hash).toBe(createHash('sha256').update(token).digest('hex'));
   });
 
+  it('hashes a token with the same function that generate() stores (AC-1)', () => {
+    const { token, hash } = generator.generate();
+
+    expect(generator.hash(token)).toBe(hash);
+  });
+
+  it('hashes to the SHA-256 hex of the input (AC-1)', () => {
+    expect(generator.hash('abc')).toBe(
+      createHash('sha256').update('abc').digest('hex'),
+    );
+  });
+
   it('never repeats a token (AC-1)', () => {
     expect(generator.generate().token).not.toBe(generator.generate().token);
   });
