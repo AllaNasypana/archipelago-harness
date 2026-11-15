@@ -26,6 +26,7 @@ check code against this document; §8 is the file layout and §9 the style layou
   `features/auth/constants.ts`: `/`, `/login`, `/register`) → redirect to `/<locale>/login`;
   everything else is protected, so a new public page adds itself to the list;
 - session cookie on `/login` or `/register` (`AUTH_PATHS`) → redirect to `/<locale>/dashboard`.
+- `/session-expired` is in both `PUBLIC_PATHS` and `AUTH_PATHS`: it renders without a session cookie, and a request with one is sent to Dashboard with the query dropped. Every route into Session Expired must end the session (delete the cookie) first, or the user bounces to Dashboard. (US-01-04-web, C4, D-01-26)
 
 The session redirects live in `redirectBySession(request, locale)`
 (`features/auth/utils/redirect-by-session.ts`, exported from `@/features/auth`); `proxy.ts`
@@ -133,6 +134,7 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
 - Session-dependent shell parts (profile menu) are a nested Server Component in `<Suspense>`;
   do not `await` the session at the top of a layout.
 - Components that call `useSearchParams` sit inside `<Suspense>`.
+- A page that needs `searchParams` in a Client Component passes the unawaited promise into a `<Suspense>`-wrapped component that unwraps it with `use()` and parses it with a Zod schema using `.catch` (e.g. `session-expired/page.tsx`); the page itself never awaits it, so the static shell prerenders. (US-01-04-web)
 - Filter changes run in `useTransition`: the current list stays visible while the next one loads,
   `isPending` dims it. Server mutations use TanStack `useMutation`, not hand-written transitions.
 - Errors: `error.tsx` per segment where a failure must not break the whole page; `not-found.tsx`
@@ -356,6 +358,7 @@ Settled in US-00-02-web (clarification C6, C7).
   NestJS read is wrapped in React `cache` (once per request render, never `use cache`), and the
   redirect stays outside `cache`. Pages no longer call `requireSession`. (US-00-04-web)
 - A BFF call to NestJS sends `X-Client-Ip` built from the rightmost `X-Forwarded-For` entry (`clientIpFrom` in `lib/api/client-ip.ts`), omitted when absent; a browser-sent `X-Client-Ip` is never forwarded, and the outgoing body is rebuilt from schema-parsed fields, never the raw body. (US-01-01-web, D-01-16)
+- A post-sign-in return target is honoured only on Session Expired: `<SignInForm recovery={{ returnTo }} />` navigates to `recoveryDestination(returnTo, locale)` (internal path under a locale, no `\`, not an auth page, no nested `returnTo`; locale replaced by the current one; else Dashboard). Login renders `<SignInForm />`, never reads `searchParams`, and always opens Dashboard. (US-01-04-web, LOGIN-02, D-01-26)
 
 ## 12. Tests
 

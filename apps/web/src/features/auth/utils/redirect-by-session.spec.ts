@@ -38,3 +38,28 @@ describe('redirectBySession return path header', () => {
     expect(response.headers.get('x-middleware-request-x-return-to')).toBeNull();
   });
 });
+
+describe('redirectBySession on Session Expired (AC-6)', () => {
+  const path = '/en/session-expired?reason=replaced&returnTo=%2Fen%2Fgoals';
+
+  it('sends a request with a session cookie to the Dashboard and drops the query (AC-6)', () => {
+    const response = redirectBySession(request(path), 'en');
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('http://localhost:3000/en/dashboard');
+  });
+
+  it('keeps the locale of the redirect (AC-6)', () => {
+    const response = redirectBySession(request('/uk/session-expired'), 'uk');
+
+    expect(response.headers.get('location')).toBe('http://localhost:3000/uk/dashboard');
+  });
+
+  it('lets a request without a cookie through (AC-6)', () => {
+    const response = redirectBySession(request(path, { cookie: false }), 'en');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+    expect(response.headers.get('location')).toBeNull();
+  });
+});

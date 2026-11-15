@@ -31,3 +31,13 @@ describe('/welcome path classes', () => {
     expect(isAuthPath('/welcome')).toBe(false);
   });
 });
+
+describe('/session-expired path classes', () => {
+  it.each([
+    ['/session-expired', true],
+    ['/session-expired/x', false],
+  ])('%j is public and an auth path: %s (AC-6)', (path, expected) => {
+    expect(isPublicPath(path)).toBe(expected);
+    expect(isAuthPath(path)).toBe(expected);
+  });
+});

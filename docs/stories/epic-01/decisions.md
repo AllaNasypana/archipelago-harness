@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 19
-updated_at: 2026-11-15T09:48:08Z
+version: 20
+updated_at: 2026-11-15T19:13:47Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -205,3 +205,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** Every BFF call to NestJS (`apps/web` `lib/api`) has a 5 s timeout; a timeout, like a 5xx or a network failure, is an ordinary unexpected failure and never ends the session. When NestJS ends a session (D-01-24), a page redirects to `/<locale>/session-expired?reason=<expired|replaced>&returnTo=<internal path>`: `session_expired` → `expired`, `session_invalid` → `replaced`; a BFF route handler answers `401 { code }` and the client redirects the same way. The session cookie outlives the BFF session row by 7 days (`Max-Age` = 30-day cap + 7 days), so a request that carries the cookie but has no valid local session (missing, or past the 30-day cap) is also an ended session and goes to Session Expired with `reason=expired` (FR-003, UF-03). Only a request without the session cookie keeps the normal login redirect.
 - **Source:** human, 2026-11-14, US-00-04-web HUMAN_ACCEPTANCE F10 (timeout); human, 2026-11-15, US-01-15-web CLARIFICATION Q4 (reasons) and Q8 (30-day limit)
 - **Affects:** US-01-15-web, US-01-04-web, every web story that calls NestJS
+
+### D-01-26 — Session Recovery sign-in lives on Session Expired (LOGIN-02, UF-03)
+
+- **Status:** DECIDED
+- **Decision:** Re-authentication after an ended session happens on `/<locale>/session-expired` itself: **Log in with Email** reveals the email + password form there, and only that sign-in (and the Google flow started there, US-01-11-web) honors the validated `returnTo` (`internalReturnPath`, locale segment replaced by the current locale; otherwise Dashboard). `/<locale>/login` never reads `returnTo` and always opens Dashboard. `/session-expired` is a public and an auth path, like `/login`: a request with a session cookie is sent to Dashboard.
+- **Source:** human, 2026-11-15, US-01-04-web CLARIFICATION Q1, Q2, Q4
+- **Affects:** US-01-04-web, US-01-01-web (unchanged Login), US-01-11-web

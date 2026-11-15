@@ -48,4 +48,19 @@ describe('login page', () => {
   it('calls notFound() for an unknown locale (AC-1)', async () => {
     await expect(LoginPage(params('fr'))).rejects.toThrow('NEXT_NOT_FOUND');
   });
+
+  it('renders SignInForm without a recovery prop and never reads searchParams (AC-3)', async () => {
+    const props = { ...params('en') };
+    Object.defineProperty(props, 'searchParams', {
+      get() {
+        throw new Error('searchParams read');
+      },
+    });
+
+    const elements = collect(await LoginPage(props));
+
+    const form = elements.find((element) => element.type === SignInForm);
+    expect(form).toBeDefined();
+    expect(form?.props).not.toHaveProperty('recovery');
+  });
 });

@@ -6,13 +6,16 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useI18n } from '@/features/i18n';
+import type { SignInRecovery } from '../types';
 import { useSignInForm } from '../hooks/use-sign-in-form';
 
-export function SignInForm() {
+type SignInFormProps = { recovery?: SignInRecovery };
+
+export function SignInForm({ recovery }: SignInFormProps) {
   const { locale, messages } = useI18n();
   const { signIn } = messages.auth;
   const { register, fieldErrors, isLoading, isWaiting, submitLabel, submitName, onSubmit } =
-    useSignInForm();
+    useSignInForm({ recovery });
 
   return (
     <div className="flex flex-col gap-4">
@@ -48,12 +51,14 @@ export function SignInForm() {
       <Link href={`/${locale}/forgot-password`} className="link text-center text-sm">
         {signIn.forgotPassword}
       </Link>
-      <p className="flex flex-wrap justify-center gap-1 text-sm text-muted-foreground">
-        {signIn.noAccount}
-        <Link href={`/${locale}/register`} className="link">
-          {signIn.createAccount}
-        </Link>
-      </p>
+      {!recovery && (
+        <p className="flex flex-wrap justify-center gap-1 text-sm text-muted-foreground">
+          {signIn.noAccount}
+          <Link href={`/${locale}/register`} className="link">
+            {signIn.createAccount}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

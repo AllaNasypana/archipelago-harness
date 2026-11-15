@@ -1,4 +1,5 @@
 export { ShellProfile } from './components/shell-profile';
+export { SessionRecovery } from './components/session-recovery';
 export { SignInForm } from './components/sign-in-form';
 export { WelcomeFeature } from './components/welcome-feature';
 export { internalReturnPath } from './utils/internal-return-path';

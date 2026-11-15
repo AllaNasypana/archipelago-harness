@@ -8,7 +8,8 @@ import { useForm, type UseFormRegister } from 'react-hook-form';
 import { dismissErrorToast, showErrorToast, type ToastId } from '@/components/ui/error-toast';
 import { formatMessage, useI18n } from '@/features/i18n';
 import { signInSchema } from '../schemas/sign-in-schema';
-import type { SignInOutcome, SignInValues } from '../types';
+import type { SignInOutcome, SignInRecovery, SignInValues } from '../types';
+import { recoveryDestination } from '../utils/recovery-destination';
 import { errorText, toSignInFailure } from '../utils/sign-in-failure';
 import { toastOf } from '../utils/sign-in-toast';
 import { useRetryCountdown } from './use-retry-countdown';
@@ -32,7 +33,7 @@ async function postSignIn(values: SignInValues): Promise<SignInOutcome> {
   }
 }
 
-export function useSignInForm() {
+export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) {
   const { locale, messages } = useI18n();
   const router = useRouter();
   const countdown = useRetryCountdown();
@@ -55,6 +56,12 @@ export function useSignInForm() {
 
   useEffect(() => clearToast, []);
 
+  const isRecovery = recovery !== undefined;
+  useEffect(() => {
+    if (isRecovery) form.setFocus('email');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on mount
+  }, []);
+
   /** Editing a field removes its error; it is checked again on the next submit only (AC-7). */
   const register: UseFormRegister<SignInValues> = (name, options) => {
     const field = form.register(name, options);
@@ -71,7 +78,9 @@ export function useSignInForm() {
     const outcome = await mutation.mutateAsync(values);
     if (outcome.ok) {
       hasSucceeded.current = true;
-      router.replace(`/${locale}/dashboard`);
+      router.replace(
+        recovery ? recoveryDestination(recovery.returnTo, locale) : `/${locale}/dashboard`,
+      );
       return;
     }
 

@@ -5,7 +5,8 @@ import { getMessages, I18nProvider } from '@/features/i18n';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { useSignInForm } from './use-sign-in-form';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),
   dismissErrorToast: vi.fn(),
@@ -44,6 +45,7 @@ beforeEach(() => {
   showMock.mockReset();
   dismissMock.mockReset();
   fetchMock.mockReset();
+  replace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => {
@@ -332,5 +334,72 @@ describe('useSignInForm clears errors on edit (AC-7)', () => {
     await change(hook, 'password', 'x');
 
     expect(dismissMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useSignInForm recovery mode (AC-3, AC-5)', () => {
+  type Options = NonNullable<Parameters<typeof useSignInForm>[0]>;
+
+  async function renderRecovery(options?: Options) {
+    const hook = renderHook(() => useSignInForm(options), { wrapper });
+    await act(async () => {
+      await hook.result.current.register('email').onChange({
+        target: { name: 'email', value: 'a@b.c' },
+        type: 'change',
+      });
+      await hook.result.current.register('password').onChange({
+        target: { name: 'password', value: 'secret' },
+        type: 'change',
+      });
+    });
+    return hook;
+  }
+
+  it.each([
+    [
+      'a valid returnTo under another locale',
+      { recovery: { returnTo: '/uk/goals?x=1' } },
+      '/en/goals?x=1',
+    ],
+    ['an absent returnTo', { recovery: { returnTo: undefined } }, '/en/dashboard'],
+    ['a rejected returnTo', { recovery: { returnTo: '//evil.example' } }, '/en/dashboard'],
+    ['no recovery option (Login)', undefined, '/en/dashboard'],
+  ] as const)(
+    'goes to the right path after 204 with %s (AC-3, AC-4)',
+    async (_name, options, expected) => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+      const { result } = await renderRecovery(options);
+
+      await act(async () => {
+        await result.current.onSubmit();
+      });
+
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(replace).toHaveBeenCalledWith(expected);
+    },
+  );
+
+  it('does not navigate after a failed sign-in (AC-3)', async () => {
+    fetchMock.mockResolvedValue(unauthorized());
+    const { result } = await renderRecovery({ recovery: { returnTo: '/en/goals' } });
+
+    await act(async () => {
+      await result.current.onSubmit();
+    });
+
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('sends one request for two synchronous submits in one tick (AC-5)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderRecovery({ recovery: { returnTo: undefined } });
+
+    await act(async () => {
+      void result.current.onSubmit();
+      void result.current.onSubmit();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

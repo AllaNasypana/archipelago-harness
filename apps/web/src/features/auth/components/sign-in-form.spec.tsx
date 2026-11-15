@@ -589,3 +589,34 @@ describe('SignInForm validation and failures (AC-6)', () => {
     },
   );
 });
+
+describe('SignInForm recovery prop (AC-2)', () => {
+  function renderRecovery(recovery?: { returnTo: string | undefined }) {
+    const client = new QueryClient();
+    return render(
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <QueryClientProvider client={client}>
+          <SignInForm recovery={recovery} />
+        </QueryClientProvider>
+      </I18nProvider>,
+    );
+  }
+
+  it('hides the register line, keeps Forgot Password? and focuses Email (AC-2)', async () => {
+    renderRecovery({ returnTo: undefined });
+
+    expect(screen.queryByText("Don't have an account?")).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Create one' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Forgot Password?' })).toBeInTheDocument();
+    await waitFor(() => expect(emailInput()).toHaveFocus());
+  });
+
+  it('without recovery shows the register line and does not move focus to Email (AC-2)', async () => {
+    renderRecovery();
+
+    expect(screen.getByText("Don't have an account?")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create one' })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(emailInput()).not.toHaveFocus();
+  });
+});

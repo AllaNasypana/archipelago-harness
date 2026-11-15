@@ -38,6 +38,13 @@
       "rateLimitedTitle": "Too many sign-in attempts.",
       "rateLimitedWaitUnknown": "Please wait a moment before trying again."
     },
+    "sessionExpired": {
+      "pageTitle": "Session Expired · Archipelago",
+      "heading": "Session Expired",
+      "expired": "Your session has ended due to inactivity or the 30-day limit. Please sign in again to continue.",
+      "replaced": "Your session is no longer valid because you signed in on another device.",
+      "logInWithEmail": "Log in with Email"
+    },
     "welcome": {
       "pageTitle": "Welcome",
       "heading": "Welcome to Archipelago",
