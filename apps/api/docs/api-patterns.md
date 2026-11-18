@@ -161,6 +161,7 @@ Settled in US-01-01-api.
 - An HTTP route that exists only for tests lives in `test/support/` and is never registered in
   `AppModule`.
 - Sign-in runs no password verify on a throttled (`429`) attempt; every admitted attempt still runs exactly one verify, against a dummy hash when there is nothing to check (BR-005).
+- Ending one session is a conditional write: `SessionRepository.revoke({ sessionId, currentHash, now })` sets only `revokedAt` where the id, the current hash and `revokedAt IS NULL` all match, and returns `false` when a concurrent refresh or revoke won. The use case revokes only a session that `sessionState` calls `active`, so an expired row is never stamped. A revoked row is already `invalid`, so the guard and refresh need no change. Sign-out never bumps `sessionGeneration`; that is only for revoking every session (ADR-010, US-01-05-api).
 
 ## 9. Attempt throttling
 

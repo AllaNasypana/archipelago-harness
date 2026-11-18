@@ -26,6 +26,12 @@ export interface RotateRefreshToken {
   now: Date;
 }
 
+export interface RevokeSession {
+  sessionId: string;
+  currentHash: string;
+  now: Date;
+}
+
 // Port.
 export abstract class SessionRepository {
   abstract revokeOpen(
@@ -49,6 +55,14 @@ export abstract class SessionRepository {
    */
   abstract rotate(
     command: RotateRefreshToken,
+    tx: TransactionContext,
+  ): Promise<boolean>;
+  /**
+   * Conditional on the current hash and an open row; `false` when a concurrent refresh rotated the
+   * hash or the row is already revoked. Touches only `revokedAt`.
+   */
+  abstract revoke(
+    command: RevokeSession,
     tx: TransactionContext,
   ): Promise<boolean>;
 }

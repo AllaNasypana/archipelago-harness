@@ -1,7 +1,9 @@
+import { Logger } from '@nestjs/common';
 import { vi } from 'vitest';
 import { ApiErrorException } from '../../../common/api-error.js';
 import type { RefreshSession } from '../application/refresh-session.js';
 import type { SignIn } from '../application/sign-in.js';
+import type { SignOut } from '../application/sign-out.js';
 import { SessionExpiredError, SessionInvalidError } from '../domain/errors.js';
 import { AuthController } from './auth.controller.js';
 
@@ -10,6 +12,7 @@ function controllerWith(execute: RefreshSession['execute']) {
   const controller = new AuthController(
     {} as unknown as SignIn,
     { execute: spy } as unknown as RefreshSession,
+    {} as unknown as SignOut,
   );
   return { controller, execute: spy };
 }
@@ -80,5 +83,59 @@ describe('AuthController.refresh', () => {
     expect(await rejection(controller.refresh({ refreshToken: 'x' }))).toBe(
       failure,
     );
+  });
+});
+
+function signOutController(execute: SignOut['execute']) {
+  const spy = vi.fn(execute);
+  const controller = new AuthController(
+    {} as unknown as SignIn,
+    {} as unknown as RefreshSession,
+    { execute: spy } as unknown as SignOut,
+  );
+  return { controller, execute: spy };
+}
+
+describe('AuthController.signOut', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('passes the refresh token on and logs one line with exactly { userId } when a session was revoked (AC-6)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const { controller, execute } = signOutController(() =>
+      Promise.resolve({ userId: 'user-1' }),
+    );
+
+    await expect(
+      controller.signOut({ refreshToken: 'sent' }),
+    ).resolves.toBeUndefined();
+
+    expect(execute).toHaveBeenCalledExactlyOnceWith({ refreshToken: 'sent' });
+    expect(log).toHaveBeenCalledExactlyOnceWith('session signed out', {
+      userId: 'user-1',
+    });
+  });
+
+  it('resolves with nothing and writes no log line when nothing changed (AC-6)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const { controller } = signOutController(() => Promise.resolve(null));
+
+    await expect(
+      controller.signOut({ refreshToken: 'sent' }),
+    ).resolves.toBeUndefined();
+
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('rethrows a use case failure unchanged and logs nothing (AC-6)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const failure = new Error('database down');
+    const { controller } = signOutController(() => Promise.reject(failure));
+
+    expect(await rejection(controller.signOut({ refreshToken: 'x' }))).toBe(
+      failure,
+    );
+    expect(log).not.toHaveBeenCalled();
   });
 });

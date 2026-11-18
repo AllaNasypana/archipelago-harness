@@ -5,6 +5,7 @@ import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-
 import {
   SessionRepository,
   type NewSession,
+  type RevokeSession,
   type RotateRefreshToken,
   type SessionSnapshot,
 } from '../application/session-repository.js';
@@ -51,6 +52,17 @@ export class PrismaSessionRepository extends SessionRepository {
     const { count } = await prismaClientOf(tx).authSession.updateMany({
       where: { id: sessionId, refreshTokenHash: currentHash, revokedAt: null },
       data: { refreshTokenHash: nextHash, lastActivityAt: now },
+    });
+    return count === 1;
+  }
+
+  async revoke(
+    { sessionId, currentHash, now }: RevokeSession,
+    tx: TransactionContext,
+  ): Promise<boolean> {
+    const { count } = await prismaClientOf(tx).authSession.updateMany({
+      where: { id: sessionId, refreshTokenHash: currentHash, revokedAt: null },
+      data: { revokedAt: now },
     });
     return count === 1;
   }

@@ -10,6 +10,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiHeader,
+  ApiNoContentResponse,
   ApiOperation,
   ApiOkResponse,
   ApiTags,
@@ -19,6 +20,7 @@ import {
 import { ApiErrorBody, ApiErrorException } from '../../../common/api-error.js';
 import { RefreshSession } from '../application/refresh-session.js';
 import { SignIn } from '../application/sign-in.js';
+import { SignOut } from '../application/sign-out.js';
 import {
   InvalidCredentialsError,
   SessionExpiredError,
@@ -38,6 +40,7 @@ export class AuthController {
   constructor(
     private readonly signIn: SignIn,
     private readonly refreshSession: RefreshSession,
+    private readonly signOutSession: SignOut,
   ) {}
 
   @Post('sign-in')
@@ -136,5 +139,18 @@ export class AuthController {
       }
       throw error;
     }
+  }
+
+  @Post('sign-out')
+  @HttpCode(204)
+  @ApiOperation({ operationId: 'signOut' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  async signOut(@Body() body: RefreshSessionRequestDto): Promise<void> {
+    const result = await this.signOutSession.execute({
+      refreshToken: body.refreshToken,
+    });
+    if (result)
+      this.logger.log('session signed out', { userId: result.userId });
   }
 }

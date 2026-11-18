@@ -105,6 +105,35 @@ describe('OpenAPI document (e2e, F15)', () => {
     ).toBe(false);
   });
 
+  it('describes POST /api/v1/auth/sign-out as signOut with a RefreshSessionRequestDto body, an empty 204 and an ApiError 400, without 401, security or X-Client-Ip (US-01-05-api AC-1, AC-4)', () => {
+    const operation = document.paths['/api/v1/auth/sign-out']?.post as
+      | (Operation & {
+          operationId?: string;
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('signOut');
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RefreshSessionRequestDto');
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    expect(
+      operation?.responses['400']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/ApiError');
+    expect(operation?.responses['401']).toBeUndefined();
+    expect(operation?.security ?? []).toEqual([]);
+    expect(
+      (operation?.parameters ?? []).some(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toBe(false);
+  });
+
   it('defines RefreshSessionRequestDto with a required refreshToken of maxLength 1024 (AC-6)', () => {
     const schema = document.components.schemas['RefreshSessionRequestDto'] as {
       properties: Record<string, unknown>;

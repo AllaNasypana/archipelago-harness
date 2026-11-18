@@ -246,4 +246,114 @@ describe('PrismaSessionRepository', () => {
       expect(row!.revoked_at).toBeNull();
     });
   });
+
+  describe('revoke (AC-5)', () => {
+    const CREATED = new Date('2026-02-01T00:00:00.000Z');
+    const ABSOLUTE = new Date('2026-03-03T00:00:00.000Z');
+    const LAST_ACTIVITY = new Date('2026-02-05T00:00:00.000Z');
+
+    async function seed(options: { revokedAt?: Date } = {}) {
+      const user = await createUser({});
+      await setSessionGeneration(user.id, 3);
+      const currentHash = sha();
+      const sessionId = await insertSession({
+        userId: user.id,
+        generation: 3,
+        refreshTokenHash: currentHash,
+        createdAt: CREATED,
+        absoluteExpiresAt: ABSOLUTE,
+        lastActivityAt: LAST_ACTIVITY,
+        revokedAt: options.revokedAt,
+      });
+      const revoke = (hash: string) =>
+        app.unitOfWork.run((tx) =>
+          sessions.revoke({ sessionId, currentHash: hash, now: NOW }, tx),
+        );
+      const rotate = (hash: string, nextHash: string) =>
+        app.unitOfWork.run((tx) =>
+          sessions.rotate(
+            { sessionId, currentHash: hash, nextHash, now: NOW },
+            tx,
+          ),
+        );
+      return { user, sessionId, currentHash, revoke, rotate };
+    }
+
+    it('stamps revokedAt and touches nothing else on an open row with the right hash (AC-1, AC-5)', async () => {
+      const { user, currentHash, revoke } = await seed();
+
+      await expect(revoke(currentHash)).resolves.toBe(true);
+
+      const [row] = await sessionRows(user.id);
+      expect(row).toMatchObject({
+        revoked_at: NOW,
+        refresh_token_hash: currentHash,
+        last_activity_at: LAST_ACTIVITY,
+        absolute_expires_at: ABSOLUTE,
+        created_at: CREATED,
+        generation: 3,
+      });
+    });
+
+    it('returns false and leaves the row unchanged for a wrong hash, for example after a rotation (AC-5)', async () => {
+      const { user, currentHash, revoke, rotate } = await seed();
+      const nextHash = sha();
+      await rotate(currentHash, nextHash);
+
+      await expect(revoke(currentHash)).resolves.toBe(false);
+
+      const [row] = await sessionRows(user.id);
+      expect(row).toMatchObject({
+        refresh_token_hash: nextHash,
+        revoked_at: null,
+      });
+    });
+
+    it('returns false and keeps the original revokedAt on an already revoked row (AC-2, AC-5)', async () => {
+      const revokedAt = new Date('2026-02-06T00:00:00.000Z');
+      const { user, currentHash, revoke } = await seed({ revokedAt });
+
+      await expect(revoke(currentHash)).resolves.toBe(false);
+
+      const [row] = await sessionRows(user.id);
+      expect(row!.revoked_at).toEqual(revokedAt);
+    });
+
+    it('lets exactly one of a concurrent revoke and rotate win, never both (AC-5)', async () => {
+      const { user, currentHash, revoke, rotate } = await seed();
+      const nextHash = sha();
+
+      const [revoked, rotated] = await Promise.all([
+        revoke(currentHash),
+        rotate(currentHash, nextHash),
+      ]);
+
+      expect([revoked, rotated].filter(Boolean)).toHaveLength(1);
+      const [row] = await sessionRows(user.id);
+      if (revoked) {
+        expect(row).toMatchObject({
+          revoked_at: NOW,
+          refresh_token_hash: currentHash,
+        });
+      } else {
+        expect(row).toMatchObject({
+          revoked_at: null,
+          refresh_token_hash: nextHash,
+        });
+      }
+    });
+
+    it('lets exactly one of two concurrent revokes return true (AC-5)', async () => {
+      const { user, currentHash, revoke } = await seed();
+
+      const results = await Promise.all([
+        revoke(currentHash),
+        revoke(currentHash),
+      ]);
+
+      expect(results.filter(Boolean)).toHaveLength(1);
+      const [row] = await sessionRows(user.id);
+      expect(row!.revoked_at).toEqual(NOW);
+    });
+  });
 });

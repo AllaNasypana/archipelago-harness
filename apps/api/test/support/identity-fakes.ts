@@ -27,6 +27,7 @@ import {
 import {
   SessionRepository,
   type NewSession,
+  type RevokeSession,
   type RotateRefreshToken,
   type SessionSnapshot,
 } from '../../src/modules/identity/application/session-repository.js';
@@ -96,7 +97,10 @@ export class FakeSessionRepository extends SessionRepository {
   failure: Error | null = null;
   readonly found: string[] = [];
   readonly foundByHash: string[] = [];
+  /** What `revoke` answers; `false` simulates a lost race. */
+  revokeResult = true;
   readonly rotations: RotateRefreshToken[] = [];
+  readonly revocations: RevokeSession[] = [];
 
   constructor(private readonly log: CallLog) {
     super();
@@ -134,6 +138,12 @@ export class FakeSessionRepository extends SessionRepository {
     this.log.push('rotate');
     this.rotations.push(command);
     return Promise.resolve(this.rotateResult);
+  }
+
+  revoke(command: RevokeSession): Promise<boolean> {
+    this.log.push('revoke');
+    this.revocations.push(command);
+    return Promise.resolve(this.revokeResult);
   }
 }
 
