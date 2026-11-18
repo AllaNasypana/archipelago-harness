@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
+  deleteLockedSession,
   deleteSessionByHash,
   findSessionByHash,
   insertSession,
@@ -120,4 +121,15 @@ export async function requireSession(locale: string): Promise<SessionView> {
   const session = await getSession();
   if (!session) redirect(`/api/session/clear?locale=${locale}`);
   return session;
+}
+
+/** Returns the refresh token to revoke; the cookie is cleared even when the storage throws. */
+export async function signOutSession(): Promise<string | null> {
+  const store = await cookies();
+  try {
+    const hash = currentHash(store);
+    return hash ? await deleteLockedSession(hash) : null;
+  } finally {
+    clearSessionCookie(store);
+  }
 }

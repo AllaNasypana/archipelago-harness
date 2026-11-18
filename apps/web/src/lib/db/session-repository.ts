@@ -77,3 +77,20 @@ export async function withLockedSession<T>(
     { maxWait: 5_000, timeout: 15_000 },
   );
 }
+
+/**
+ * Deletes the row under the same lock `withLockedSession` takes, so a renewal in flight finishes
+ * first; returns the stored refresh token. No expiry filter: a lapsed row is deleted too.
+ */
+export async function deleteLockedSession(hash: string): Promise<string | null> {
+  return getPrisma().$transaction(
+    async (tx) => {
+      await lockSessionRow(tx, hash);
+      const row = await tx.session.findUnique({ where: { idHash: hash } });
+      if (!row) return null;
+      await tx.session.delete({ where: { idHash: hash } });
+      return row.refreshToken;
+    },
+    { maxWait: 5_000, timeout: 15_000 },
+  );
+}

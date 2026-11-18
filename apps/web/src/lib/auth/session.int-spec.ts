@@ -2,12 +2,14 @@
 import { createHash } from 'node:crypto';
 import { getPrisma } from '@/lib/db/prisma';
 import { fakeCookies } from '@/test/fake-cookies';
+import { getLiveAccessToken } from '@/lib/api/live-access-token';
 import {
   createSession,
   endSession,
   getSession,
   getSessionCredentials,
   renewSessionCredentials,
+  signOutSession,
 } from './session';
 
 const state = vi.hoisted(() => ({
@@ -329,6 +331,119 @@ describe('endSession (integration)', () => {
       expect(state.jar.setCalls).toEqual([
         [COOKIE, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 }],
       ]);
+      expect(await rows()).toEqual(before);
+    },
+  );
+});
+
+const CLEARING = [
+  COOKIE,
+  '',
+  { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 },
+];
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+describe('signOutSession (integration)', () => {
+  it('waits for an in-flight renewal and returns the rotated refresh token (AC-3)', async () => {
+    const id = await sessionCookie(DAY, '', 10_000);
+    const lockHeld = deferred();
+    const release = deferred();
+    const renew = vi.fn(async () => {
+      lockHeld.resolve();
+      await release.promise;
+      return newPair('-NEW');
+    });
+    const renewing = renewSessionCredentials(renew, now);
+    await lockHeld.promise;
+    state.jar = fakeCookies({ [COOKIE]: id });
+
+    let settled = false;
+    const signingOut = signOutSession().finally(() => {
+      settled = true;
+    });
+    signingOut.catch(() => undefined); // reported through `outcome` below
+    // Always release the lock, so a failing assertion cannot leave the transaction open.
+    const outcome = await (async () => {
+      try {
+        await sleep(300);
+        expect(settled).toBe(false);
+      } finally {
+        release.resolve();
+      }
+      return signingOut;
+    })().then(
+      (token) => ({ token }),
+      (error: unknown) => ({ error }),
+    );
+    await renewing;
+
+    expect(outcome).toEqual({ token: 'REFRESH-NEW' });
+    expect(await rows()).toHaveLength(0);
+    expect(state.jar.setCalls).toEqual([CLEARING]);
+  });
+
+  it('makes a renewal that was already in flight return null with no renew call (AC-3)', async () => {
+    const id = await sessionCookie(DAY, '', 10_000);
+
+    await signOutSession();
+    state.jar = fakeCookies({ [COOKIE]: id });
+    const renew = vi.fn();
+
+    expect(await renewSessionCredentials(renew, now)).toBeNull();
+    expect(renew).not.toHaveBeenCalled();
+  });
+
+  it('makes getLiveAccessToken answer session_expired without calling the api (AC-3)', async () => {
+    const id = await sessionCookie(DAY, '', 10_000);
+    await signOutSession();
+    state.jar = fakeCookies({ [COOKIE]: id });
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      expect(await getLiveAccessToken(now)).toEqual({
+        ok: false,
+        status: 401,
+        error: { code: 'session_expired' },
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('deletes a lapsed row too and returns its refresh token (AC-3)', async () => {
+    await sessionCookie(DAY);
+    await getPrisma().$executeRawUnsafe(
+      `UPDATE "bff"."session" SET expires_at = now() - interval '1 day'`,
+    );
+
+    expect(await signOutSession()).toBe('REFRESH');
+
+    expect(await rows()).toHaveLength(0);
+    expect(state.jar.setCalls).toEqual([CLEARING]);
+  });
+
+  it.each([
+    ['no cookie', () => ({})],
+    ['an unknown hash', () => ({ [COOKIE]: 'U'.repeat(43) })],
+  ])(
+    'with %s returns null, clears the cookie and leaves other rows (AC-3)',
+    async (_name, cookies) => {
+      await sessionCookie();
+      const before = await rows();
+      state.jar = fakeCookies(cookies());
+
+      expect(await signOutSession()).toBeNull();
+
+      expect(state.jar.setCalls).toEqual([CLEARING]);
       expect(await rows()).toEqual(before);
     },
   );

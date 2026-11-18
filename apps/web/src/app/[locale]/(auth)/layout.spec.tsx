@@ -1,5 +1,6 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { AuthLayout } from '@/components/layout/auth-layout';
+import { SignedOutListener } from '@/features/auth/components/signed-out-listener';
 import AuthRouteLayout from './layout';
 
 type Props = { children?: ReactNode; [key: string]: unknown };
@@ -23,5 +24,15 @@ describe('(auth) AuthRouteLayout', () => {
     const layout = findElement(tree, AuthLayout);
     expect(layout).toBeDefined();
     expect(layout?.props.children).toBe(child);
+  });
+
+  // Regression guard: passes before implementation, it is not a TEST_FIRST red test.
+  it('does not mount SignedOutListener: Auth pages do not listen (AC-6)', () => {
+    const tree = AuthRouteLayout({
+      children: <p>child</p>,
+      params: Promise.resolve({ locale: 'en' }),
+    });
+
+    expect(findElement(tree, SignedOutListener)).toBeUndefined();
   });
 });

@@ -21,6 +21,7 @@ const expected = {
       closeMenu: 'Close menu',
       profile: 'Profile',
       personalWorkspace: 'Personal Workspace',
+      logOut: 'Log out',
     },
     dashboard: {
       pageTitle: 'Dashboard · Archipelago',
@@ -48,6 +49,7 @@ const expected = {
       closeMenu: 'Закрити меню',
       profile: 'Профіль',
       personalWorkspace: 'Особистий робочий простір',
+      logOut: 'Вийти',
     },
     dashboard: {
       pageTitle: 'Дашборд · Archipelago',

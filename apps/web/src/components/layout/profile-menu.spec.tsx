@@ -10,9 +10,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/features/i18n/actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
 
 const FULL_NAME = 'Олена Петренко';
+const LOG_OUT = <button type="button">Log out</button>;
 
 function renderMenu(fullName: string | null, locale: 'en' | 'uk' = 'en') {
-  renderWithI18n(<ProfileMenu fullName={fullName} />, locale);
+  renderWithI18n(<ProfileMenu fullName={fullName} logOut={LOG_OUT} />, locale);
   return { user: userEvent.setup(), button: screen.getByRole('button') };
 }
 
@@ -124,15 +125,55 @@ describe('ProfileMenu with a known name', () => {
     expect(button).toHaveFocus();
   });
 
-  it('has no other items in the panel: no button, link or menuitem, no role menu (AC-4)', async () => {
+  it('has the slot as the only interactive item: one button, no link, no menuitem, no role menu (AC-1)', async () => {
     const { user, button } = renderMenu(FULL_NAME);
     await user.click(button);
 
     const panel = panelOf(button);
-    expect(within(panel).queryAllByRole('button')).toHaveLength(0);
+    expect(within(panel).getAllByRole('button')).toHaveLength(1);
+    expect(within(panel).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
     expect(within(panel).queryAllByRole('link')).toHaveLength(0);
     expect(within(panel).queryAllByRole('menuitem')).toHaveLength(0);
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('shows the header, then a divider, then the slot (AC-1)', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+    await user.click(button);
+
+    const [header, divider, slot, ...rest] = Array.from(panelOf(button).children);
+    expect(header).toHaveTextContent('Personal Workspace');
+    expect(divider).toHaveClass('border-t');
+    expect(divider).toBeEmptyDOMElement();
+    expect(slot).toBe(within(panelOf(button)).getByRole('button', { name: 'Log out' }));
+    expect(rest).toHaveLength(0);
+  });
+
+  it('moves focus from the profile button to the slot with Tab (AC-1)', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+    await user.click(button);
+
+    await user.tab();
+
+    expect(within(panelOf(button)).getByRole('button', { name: 'Log out' })).toHaveFocus();
+  });
+
+  it('closes on Escape from the slot, with focus back on the profile button (AC-1)', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+    await user.click(button);
+    await user.tab();
+
+    await user.keyboard('{Escape}');
+
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+  });
+
+  it('renders the slot when the name is unknown (AC-1)', async () => {
+    const { user, button } = renderMenu(null);
+    await user.click(button);
+
+    expect(within(panelOf(button)).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
   });
 
   it('shows the CircleUser icon instead of empty initials (AC-1)', () => {
@@ -159,21 +200,24 @@ describe('ProfileMenu without a name (AC-7)', () => {
   it.each([
     ['en', 'Personal Workspace'],
     ['uk', 'Особистий робочий простір'],
-  ] as const)('shows only %s → %s in the panel, without avatar or name (AC-7)', async (locale, text) => {
-    const { user, button } = renderMenu(null, locale);
+  ] as const)(
+    'shows only %s → %s in the panel, without avatar or name (AC-7)',
+    async (locale, text) => {
+      const { user, button } = renderMenu(null, locale);
 
-    await user.click(button);
+      await user.click(button);
 
-    const panel = panelOf(button);
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(panel.textContent?.trim()).toBe(text);
-    expect(panel.querySelector('svg')).toBeNull();
-  });
+      const panel = panelOf(button);
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(panel.textContent?.trim()).toBe(`${text}Log out`);
+      expect(panel.querySelector('svg')).toBeNull();
+    },
+  );
 });
 
 describe('ProfileMenu and Welcome', () => {
   it('has no link to /welcome, closed or open (AC-4)', async () => {
-    const { container } = renderWithI18n(<ProfileMenu fullName={FULL_NAME} />);
+    const { container } = renderWithI18n(<ProfileMenu fullName={FULL_NAME} logOut={LOG_OUT} />);
     const hrefs = () =>
       Array.from(container.ownerDocument.querySelectorAll('[href]')).map((node) =>
         node.getAttribute('href'),

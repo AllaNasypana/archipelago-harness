@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import {
+  deleteLockedSession,
   deleteSessionByHash,
   findSessionByHash,
   insertSession,
@@ -14,6 +15,7 @@ import {
   getSessionCredentials,
   renewSessionCredentials,
   requireSession,
+  signOutSession,
 } from './session';
 
 const state = vi.hoisted(() => ({
@@ -31,6 +33,7 @@ vi.mock('@/lib/db/session-repository', () => ({
   findSessionByHash: vi.fn(),
   withLockedSession: vi.fn(),
   deleteSessionByHash: vi.fn(),
+  deleteLockedSession: vi.fn(),
 }));
 
 const { redirect } = await import('next/navigation');
@@ -56,6 +59,7 @@ beforeEach(() => {
   vi.mocked(findSessionByHash).mockReset();
   vi.mocked(withLockedSession).mockReset();
   vi.mocked(deleteSessionByHash).mockReset();
+  vi.mocked(deleteLockedSession).mockReset();
   vi.mocked(redirect).mockClear();
 });
 
@@ -280,5 +284,57 @@ describe('renewSessionCredentials and endSession wiring', () => {
       '',
       { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 },
     ]);
+  });
+});
+
+describe('signOutSession', () => {
+  const clearing = [
+    COOKIE,
+    '',
+    { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 },
+  ];
+
+  it('deletes by the hash of the cookie value, returns the token and clears the cookie (AC-2)', async () => {
+    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
+    vi.mocked(deleteLockedSession).mockResolvedValue('THE-REFRESH');
+
+    expect(await signOutSession()).toBe('THE-REFRESH');
+
+    expect(deleteLockedSession).toHaveBeenCalledExactlyOnceWith(sha256(OLD_ID));
+    expect(state.jar.setCalls).toEqual([clearing]);
+  });
+
+  it('returns null and clears the cookie when no row was deleted (AC-2)', async () => {
+    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
+    vi.mocked(deleteLockedSession).mockResolvedValue(null);
+
+    expect(await signOutSession()).toBeNull();
+
+    expect(state.jar.setCalls).toEqual([clearing]);
+  });
+
+  it.each([
+    ['no cookie', undefined],
+    ['a malformed cookie', 'bad'],
+  ])(
+    'with %s calls no repository, returns null and clears the cookie (AC-4)',
+    async (_name, value) => {
+      state.jar = fakeCookies(value === undefined ? {} : { [COOKIE]: value });
+
+      expect(await signOutSession()).toBeNull();
+
+      expect(deleteLockedSession).not.toHaveBeenCalled();
+      expect(state.jar.setCalls).toEqual([clearing]);
+    },
+  );
+
+  it('clears the cookie and re-throws the same error when the repository rejects (AC-4)', async () => {
+    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
+    const failure = new Error('db down');
+    vi.mocked(deleteLockedSession).mockRejectedValue(failure);
+
+    await expect(signOutSession()).rejects.toBe(failure);
+
+    expect(state.jar.setCalls).toEqual([clearing]);
   });
 });

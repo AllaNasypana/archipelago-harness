@@ -27,6 +27,7 @@
       "pageTitle": "Вхід · Archipelago",
       "heading": "Вхід",
       "subtitle": "З поверненням до Archipelago.",
+      "signedOut": "Ви вийшли з системи.",
       "email": "Електронна пошта",
       "password": "Пароль",
       "submit": "Увійти",
@@ -84,7 +85,8 @@
     "menu": "Меню",
     "closeMenu": "Закрити меню",
     "profile": "Профіль",
-    "personalWorkspace": "Особистий робочий простір"
+    "personalWorkspace": "Особистий робочий простір",
+    "logOut": "Вийти"
   },
   "dashboard": {
     "pageTitle": "Дашборд · Archipelago",

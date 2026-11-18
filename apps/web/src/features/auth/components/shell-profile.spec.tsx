@@ -1,5 +1,6 @@
 import { ProfileMenu } from '@/components/layout/profile-menu';
 import { requireAccount } from '../utils/require-account';
+import { LogOutButton } from './log-out-button';
 import { ShellProfile } from './shell-profile';
 
 vi.mock('../utils/require-account', () => ({ requireAccount: vi.fn() }));
@@ -17,7 +18,10 @@ describe('ShellProfile', () => {
     const element = await ShellProfile({ locale: 'uk' });
 
     expect(element.type).toBe(ProfileMenu);
-    expect(element.props).toEqual({ fullName: 'Олена Петренко' });
+    expect(element.props).toEqual({
+      fullName: 'Олена Петренко',
+      logOut: expect.objectContaining({ type: LogOutButton }),
+    });
     expect(account).toHaveBeenCalledWith('uk');
   });
 
@@ -27,7 +31,10 @@ describe('ShellProfile', () => {
     const element = await ShellProfile({ locale: 'en' });
 
     expect(element.type).toBe(ProfileMenu);
-    expect(element.props).toEqual({ fullName: null });
+    expect(element.props).toEqual({
+      fullName: null,
+      logOut: expect.objectContaining({ type: LogOutButton }),
+    });
   });
 
   it('lets a redirect from requireAccount propagate (AC-6)', async () => {

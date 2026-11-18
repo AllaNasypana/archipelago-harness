@@ -1,5 +1,8 @@
+export { LogOutButton } from './components/log-out-button';
 export { ShellProfile } from './components/shell-profile';
 export { SessionRecovery } from './components/session-recovery';
+export { SignedOutListener } from './components/signed-out-listener';
+export { SignedOutNotice } from './components/signed-out-notice';
 export { SignInForm } from './components/sign-in-form';
 export { WelcomeFeature } from './components/welcome-feature';
 export { internalReturnPath } from './utils/internal-return-path';

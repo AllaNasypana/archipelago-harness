@@ -1,10 +1,11 @@
 'use client';
 
 import { ChevronDown, CircleUser } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useI18n } from '@/features/i18n';
 import { useProfileMenu } from '@/hooks/use-profile-menu';
 
-export type ProfileMenuProps = { fullName: string | null };
+export type ProfileMenuProps = { fullName: string | null; logOut: ReactNode };
 
 function Avatar({ initials }: { initials: string }) {
   return (
@@ -17,7 +18,7 @@ function Avatar({ initials }: { initials: string }) {
   );
 }
 
-export function ProfileMenu({ fullName }: ProfileMenuProps) {
+export function ProfileMenu({ fullName, logOut }: ProfileMenuProps) {
   const { locale, messages } = useI18n();
   const { appShell } = messages;
   const { isOpen, toggle, panelId, buttonRef, rootRef, handleKeyDown, initials } = useProfileMenu(
@@ -56,6 +57,8 @@ export function ProfileMenu({ fullName }: ProfileMenuProps) {
               <p className="text-sm text-muted-foreground">{appShell.personalWorkspace}</p>
             </div>
           </div>
+          <div className="my-2 border-t border-border" />
+          {logOut}
         </div>
       ) : null}
     </div>

@@ -12,6 +12,8 @@ export type SignInFailure =
 
 export type SignInOutcome = { ok: true } | ({ ok: false } & SignInFailure);
 
+export type LogOutOutcome = 'signed-out' | 'failed';
+
 export type SessionEndedCode = (typeof SESSION_ENDED_CODES)[number];
 
 /** Sign-in on Session Expired: where to go after success (`returnTo` may be absent). */

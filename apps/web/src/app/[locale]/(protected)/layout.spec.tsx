@@ -2,7 +2,7 @@ import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'rea
 import { AppShell } from '@/components/layout/app-shell';
 import { ProfileMenu } from '@/components/layout/profile-menu';
 import { readSidebarCollapsed, setSidebarCookie } from '@/features/app-shell';
-import { ShellProfile } from '@/features/auth';
+import { LogOutButton, ShellProfile, SignedOutListener } from '@/features/auth';
 import ProtectedLayout, { instant } from './layout';
 
 vi.mock('next/navigation', () => ({
@@ -14,7 +14,11 @@ vi.mock('@/features/app-shell', () => ({
   readSidebarCollapsed: vi.fn(),
   setSidebarCookie: vi.fn(),
 }));
-vi.mock('@/features/auth', () => ({ ShellProfile: () => null }));
+vi.mock('@/features/auth', () => ({
+  ShellProfile: () => null,
+  LogOutButton: () => null,
+  SignedOutListener: () => null,
+}));
 
 type Props = { children?: ReactNode; [key: string]: unknown };
 
@@ -55,11 +59,21 @@ describe('(protected) layout', () => {
     expect(shell?.props.onCollapsedChange).toBe(setSidebarCookie);
   });
 
-  it('returns AppShell with the children as its direct child, no Suspense around them (AC-6)', async () => {
-    const tree = await render('en');
+  it('returns AppShell with the children after SignedOutListener, no Suspense around them (AC-6)', async () => {
+    const tree = (await render('en')) as ReactElement<Props>;
 
-    expect(isValidElement(tree) && tree.type).toBe(AppShell);
-    expect((tree as ReactElement<Props>).props.children).toBe(child);
+    expect(tree.type).toBe(AppShell);
+    const [listener, page, ...rest] = [tree.props.children].flat() as ReactElement<Props>[];
+    expect(listener.type).toBe(SignedOutListener);
+    expect(page).toBe(child);
+    expect(rest).toHaveLength(0);
+  });
+
+  it('keeps SignedOutListener outside the profile Suspense (AC-6)', async () => {
+    const shell = findElement(await render('en'), AppShell);
+
+    const profile = shell?.props.profile as ReactElement<Props>;
+    expect(findElement(profile, SignedOutListener)).toBeUndefined();
   });
 
   it('streams only the profile: Suspense with a neutral ProfileMenu fallback around ShellProfile (AC-6, AC-7)', async () => {
@@ -69,7 +83,8 @@ describe('(protected) layout', () => {
     expect(profile.type).toBe(Suspense);
     const fallback = profile.props.fallback as ReactElement<Props>;
     expect(fallback.type).toBe(ProfileMenu);
-    expect(fallback.props).toEqual({ fullName: null });
+    expect(fallback.props.fullName).toBeNull();
+    expect((fallback.props.logOut as ReactElement).type).toBe(LogOutButton);
     const content = profile.props.children as ReactElement<Props>;
     expect(content.type).toBe(ShellProfile);
     expect(content.props.locale).toBe('uk');

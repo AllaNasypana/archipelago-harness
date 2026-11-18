@@ -27,6 +27,7 @@
       "pageTitle": "Sign In · Archipelago",
       "heading": "Sign In",
       "subtitle": "Welcome back to Archipelago.",
+      "signedOut": "You have been signed out.",
       "email": "Email",
       "password": "Password",
       "submit": "Sign In",
@@ -84,7 +85,8 @@
     "menu": "Menu",
     "closeMenu": "Close menu",
     "profile": "Profile",
-    "personalWorkspace": "Personal Workspace"
+    "personalWorkspace": "Personal Workspace",
+    "logOut": "Log out"
   },
   "dashboard": {
     "pageTitle": "Dashboard · Archipelago",
