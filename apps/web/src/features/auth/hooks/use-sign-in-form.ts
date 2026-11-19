@@ -5,13 +5,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegister } from 'react-hook-form';
-import { dismissErrorToast, showErrorToast, type ToastId } from '@/components/ui/error-toast';
 import { formatMessage, useI18n } from '@/features/i18n';
 import { signInSchema } from '../schemas/sign-in-schema';
 import type { SignInOutcome, SignInRecovery, SignInValues } from '../types';
 import { recoveryDestination } from '../utils/recovery-destination';
 import { errorText, toSignInFailure } from '../utils/sign-in-failure';
 import { toastOf } from '../utils/sign-in-toast';
+import { useErrorToast } from './use-error-toast';
 import { useRetryCountdown } from './use-retry-countdown';
 
 const nextMacrotask = () => new Promise<void>((resolve) => setTimeout(resolve));
@@ -37,7 +37,7 @@ export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) 
   const { locale, messages } = useI18n();
   const router = useRouter();
   const countdown = useRetryCountdown();
-  const toastId = useRef<ToastId | null>(null);
+  const errorToast = useErrorToast();
   const isLocked = useRef(false);
   const hasSucceeded = useRef(false);
   const mutation = useMutation({ mutationFn: postSignIn });
@@ -48,13 +48,6 @@ export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) 
   });
   const { errors } = form.formState;
   const { signIn } = messages.auth;
-
-  function clearToast() {
-    if (toastId.current !== null) dismissErrorToast(toastId.current);
-    toastId.current = null;
-  }
-
-  useEffect(() => clearToast, []);
 
   const isRecovery = recovery !== undefined;
   useEffect(() => {
@@ -105,9 +98,7 @@ export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) 
 
   function showToastOf(failure: Extract<SignInOutcome, { ok: false }>) {
     const content = toastOf(failure, messages);
-    if (!content) return;
-    clearToast();
-    toastId.current = showErrorToast(content);
+    if (content) errorToast.show(content);
   }
 
   /** The lock is set synchronously: a disabled button alone cannot stop two submits in one tick. */
@@ -115,7 +106,7 @@ export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) 
     event?.preventDefault();
     if (isLocked.current || hasSucceeded.current || countdown.remaining > 0) return;
     isLocked.current = true;
-    clearToast();
+    errorToast.clear();
     try {
       await form.handleSubmit(handleValid)();
     } finally {

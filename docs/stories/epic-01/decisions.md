@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 21
-updated_at: 2026-11-18T13:48:43Z
+version: 22
+updated_at: 2026-11-19T07:01:10Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -140,7 +140,8 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Status:** DECIDED
 - **Decision:** NestJS sees only the BFF, so on every rate-limited endpoint the BFF forwards the client IP (taken from Caddy's `X-Forwarded-For`) in one request header; NestJS keys its per-client limit on it and trusts it only because the API is private (AGENTS.md §3.5). A missing or malformed value falls into one shared "unknown" bucket. Header name and format are fixed in the US-01-12-api spec.
 - **Source:** human, 2026-11-13, US-01-12-api CLARIFICATION Q1
-- **Affects:** US-01-12-api, US-01-01-web, US-01-09-api, US-01-09-web, US-01-14-api, US-01-08-web, US-01-16-api, US-01-11-web
+- **Affects:** US-01-12-api, US-01-01-web, US-01-03-api, US-01-03-web, US-01-09-api, US-01-09-web, US-01-14-api, US-01-08-web, US-01-16-api, US-01-11-web
+- **Note (2026-11-19):** US-01-03-api and US-01-03-web added to Affects: registration is rate-limited per client (US-01-03-api AC-4), so the register call forwards `X-Client-Ip` (US-01-03-web CLARIFICATION Q8).
 
 ### D-01-17 — Where the Full Name is stored
 
@@ -219,3 +220,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** `app.workspaces` stores `kind` (`PERSONAL` only in MVP) and no name; the UI shows the localized label «Особистий робочий простір» / "Personal Workspace" (D-01-18). Registration creates one personal Workspace per user with an `OWNER` Membership (`app.memberships`). A workspace name arrives with shared workspaces (post-MVP).
 - **Source:** human, 2026-11-18, US-01-03-api CLARIFICATION Q5
 - **Affects:** US-01-03-api, US-01-16-api, every later story that reads the current workspace (EPIC-02…09)
+
+### D-01-28 — Placeholder Terms of Service and Privacy Policy pages
+
+- **Status:** DECIDED
+- **Decision:** Until the real documents exist (BRD §13, deferred, owner: user), US-01-03-web adds placeholder pages `/<locale>/terms` and `/<locale>/privacy`: public for everyone, signed in or not (`PUBLIC_PATHS`, not `AUTH_PATHS`), in the auth card layout, each with a title and one localized line saying the document is being prepared. Consent text links them and opens them in a new tab (`target="_blank" rel="noopener noreferrer"` with a visually hidden "opens in a new tab"), so a half-filled form is kept. The Google consent line (GOOG-03, US-01-11-web) links the same pages. Real content later replaces only the page body.
+- **Source:** human, 2026-11-19, US-01-03-web CLARIFICATION Q5, Q13
+- **Affects:** US-01-03-web, US-01-11-web

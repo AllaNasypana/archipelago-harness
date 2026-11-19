@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import Link from 'next/link';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { Field } from './field';
 import { Input } from './input';
@@ -114,5 +115,54 @@ describe('Field', () => {
     );
 
     expect(screen.getByLabelText('First').id).not.toBe(screen.getByLabelText('Second').id);
+  });
+
+  it('renders a ReactNode error, such as a link, inside the described-by paragraph (US-01-03-web AC-3)', () => {
+    render(
+      <Field
+        label="Email"
+        error={
+          <>
+            Taken. <Link href="/en/login">Sign in</Link>
+          </>
+        }
+      >
+        {(c) => <Input {...c} />}
+      </Field>,
+    );
+
+    const control = screen.getByLabelText('Email');
+    const link = screen.getByRole('link', { name: 'Sign in' });
+    const message = link.closest('p') as HTMLElement;
+    expect(message.tagName).toBe('P');
+    expect(message).toHaveClass('text-destructive');
+    expect(describedByIds(control)).toContain(message.id);
+    expect(control).toHaveAccessibleDescription('Taken. Sign in');
+  });
+
+  it('appends describedBy after the hint and error ids (US-01-03-web AC-1, AC-2)', () => {
+    render(
+      <Field label="Password" hint="A hint" error="Required" describedBy="checklist-id">
+        {(c) => <Input {...c} />}
+      </Field>,
+    );
+
+    expect(describedByIds(screen.getByLabelText('Password'))).toEqual([
+      screen.getByText('A hint').id,
+      screen.getByText('Required').id,
+      'checklist-id',
+    ]);
+  });
+
+  it('describedBy alone is the whole aria-describedby and sets no aria-invalid (US-01-03-web AC-1)', () => {
+    render(
+      <Field label="Password" describedBy="checklist-id">
+        {(c) => <Input {...c} />}
+      </Field>,
+    );
+
+    const control = screen.getByLabelText('Password');
+    expect(control).toHaveAttribute('aria-describedby', 'checklist-id');
+    expect(control).not.toHaveAttribute('aria-invalid');
   });
 });

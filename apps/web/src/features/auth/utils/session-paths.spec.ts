@@ -41,3 +41,18 @@ describe('/session-expired path classes', () => {
     expect(isAuthPath(path)).toBe(expected);
   });
 });
+
+describe('/terms and /privacy path classes (US-01-03-web AC-7)', () => {
+  it.each([
+    ['/terms', true],
+    ['/privacy', true],
+    ['/terms/x', false],
+    ['/privacy/x', false],
+  ])('%j is public: %s', (path, expected) => {
+    expect(isPublicPath(path)).toBe(expected);
+  });
+
+  it.each(['/terms', '/privacy'])('%j is not an auth path', (path) => {
+    expect(isAuthPath(path)).toBe(false);
+  });
+});

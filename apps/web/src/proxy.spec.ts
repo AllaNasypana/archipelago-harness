@@ -129,6 +129,37 @@ describe('proxy and /welcome', () => {
   );
 });
 
+describe('proxy and /terms, /privacy (US-01-03-web AC-7)', () => {
+  const session = '__Host-session=x';
+
+  it.each([['/en/terms'], ['/en/privacy'], ['/uk/terms'], ['/uk/privacy']])(
+    'passes %s through without a session cookie',
+    async (path) => {
+      const response = await run(path);
+
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    },
+  );
+
+  it.each([['/en/terms'], ['/en/privacy'], ['/uk/terms'], ['/uk/privacy']])(
+    'passes %s through with a session cookie, no redirect to Dashboard',
+    async (path) => {
+      const response = await run(path, session);
+
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    },
+  );
+
+  it('still redirects /en/register with a session cookie to the dashboard (US-01-03-web AC-1)', async () => {
+    const response = await run('/en/register', session);
+
+    expect(response.status).toBe(307);
+    expect(getRedirectUrl(response)).toBe(`${origin}/en/dashboard`);
+  });
+});
+
 describe('proxy matcher', () => {
   it('skips /api, /_next and files, and runs on page routes (AC-7)', () => {
     const paths = ['/api/v1/x', '/_next/static/a.js', '/favicon.ico', '/', '/login', '/en/login'];

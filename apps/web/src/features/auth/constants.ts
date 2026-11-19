@@ -1,7 +1,25 @@
-export const PUBLIC_PATHS = ['/', '/login', '/register', '/session-expired'] as const;
+export const PUBLIC_PATHS = [
+  '/',
+  '/login',
+  '/register',
+  '/session-expired',
+  '/terms',
+  '/privacy',
+] as const;
 export const AUTH_PATHS = ['/login', '/register', '/session-expired'] as const;
 /** Request header the proxy sets so a server render knows the path the browser asked for. */
 export const RETURN_TO_HEADER = 'x-return-to';
 /** Same-origin channel that tells the other tabs to leave the signed-in area. */
 export const SIGNED_OUT_CHANNEL = 'archipelago-session';
 export const SIGNED_OUT_MESSAGE = 'signed-out';
+/** The five form fields, in tab order; the BFF and the form report errors for these only. */
+export const REGISTER_FIELDS = [
+  'fullName',
+  'email',
+  'password',
+  'passwordConfirmation',
+  'acceptTerms',
+] as const;
+/** WHATWG `type=email` pattern, copied from the US-01-03-api spec "Request DTO" so both sides agree. */
+export const EMAIL_PATTERN =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;

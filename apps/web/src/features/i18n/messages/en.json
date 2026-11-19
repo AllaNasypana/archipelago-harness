@@ -39,6 +39,36 @@
       "rateLimitedTitle": "Too many sign-in attempts.",
       "rateLimitedWaitUnknown": "Please wait a moment before trying again."
     },
+    "register": {
+      "pageTitle": "Create Account · Archipelago",
+      "heading": "Create your account",
+      "subtitle": "Start your journey to a focused life",
+      "fullName": "Full name",
+      "email": "Email address",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "checklistLabel": "Password requirements",
+      "ruleLength": "8–128 characters",
+      "ruleUppercase": "An uppercase letter",
+      "ruleLowercase": "A lowercase letter",
+      "ruleDigit": "A digit (0–9)",
+      "ruleSpecial": "A special character, such as ! # ? or a space",
+      "ruleMet": "met",
+      "ruleNotMet": "not met",
+      "consentBefore": "I agree to the",
+      "consentTerms": "Terms of Service",
+      "consentBetween": "and",
+      "consentPrivacy": "Privacy Policy",
+      "opensInNewTab": "(opens in a new tab)",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "submitWaiting": "Create account ({seconds}s)",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "rateLimitedTitle": "Too many registration attempts.",
+      "rateLimitedWaitUnknown": "Please wait a moment before trying again.",
+      "sessionNotEstablished": "Your account was created, but we couldn't sign you in. Please sign in."
+    },
     "sessionExpired": {
       "pageTitle": "Session Expired · Archipelago",
       "heading": "Session Expired",
@@ -66,6 +96,17 @@
       },
       "skip": "Skip for Now"
     }
+  },
+  "legal": {
+    "terms": {
+      "pageTitle": "Terms of Service · Archipelago",
+      "heading": "Terms of Service"
+    },
+    "privacy": {
+      "pageTitle": "Privacy Policy · Archipelago",
+      "heading": "Privacy Policy"
+    },
+    "inPreparation": "This document is being prepared."
   },
   "appShell": {
     "nav": {
@@ -98,9 +139,16 @@
     "region": "Notifications"
   },
   "errors": {
+    "control_characters": "Remove line breaks, tabs and other control characters.",
+    "email_already_registered": "This email is already registered.",
+    "equals": "Accept the Terms of Service and Privacy Policy to continue.",
     "invalid_credentials": "Invalid email or password.",
+    "is_email": "Enter a valid email address.",
     "is_not_empty": "This field is required.",
+    "matches_password": "Passwords do not match.",
     "max_length": "This value is too long.",
+    "min_length": "This value is too short.",
+    "password_policy": "The password does not meet every requirement in the list.",
     "unexpected": "Something went wrong. Please try again."
   }
 }

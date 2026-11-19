@@ -1,11 +1,13 @@
 export { LogOutButton } from './components/log-out-button';
 export { ShellProfile } from './components/shell-profile';
+export { RegisterForm } from './components/register-form';
 export { SessionRecovery } from './components/session-recovery';
 export { SignedOutListener } from './components/signed-out-listener';
 export { SignedOutNotice } from './components/signed-out-notice';
 export { SignInForm } from './components/sign-in-form';
 export { WelcomeFeature } from './components/welcome-feature';
 export { internalReturnPath } from './utils/internal-return-path';
+export { parseRegisterBody } from './utils/parse-register-body';
 export { parseSignInBody } from './utils/parse-sign-in-body';
 export { redirectBySession } from './utils/redirect-by-session';
 export { requireAccount } from './utils/require-account';

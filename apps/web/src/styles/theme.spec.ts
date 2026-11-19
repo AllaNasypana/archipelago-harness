@@ -80,6 +80,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['destructive', 'card', 4.5],
     ['foreground', 'success-soft', 4.5],
     ['muted-foreground', 'card', 3],
+    ['success', 'card', 3],
     ['input', 'card', 3],
     ['accent-bright', 'card', 3],
     ['ring', 'card', 3],
