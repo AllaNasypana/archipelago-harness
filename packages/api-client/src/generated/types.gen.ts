@@ -21,6 +21,41 @@ export type RefreshSessionRequestDto = {
     refreshToken: string;
 };
 
+export type RegisterRequestDto = {
+    acceptTerms: true;
+    email: string;
+    fullName: string;
+    /**
+     * Language of the verification email; anything else is en.
+     */
+    locale?: 'en' | 'uk';
+    password: string;
+    /**
+     * Must equal `password` exactly.
+     */
+    passwordConfirmation: string;
+    /**
+     * IANA time zone; anything `Intl` does not accept as a name is stored as UTC.
+     */
+    timeZone?: string;
+};
+
+export type RegisterResponseDto = {
+    /**
+     * HS256 JWT
+     */
+    accessToken: string;
+    accessTokenExpiresAt: string;
+    /**
+     * Opaque; only its SHA-256 is stored
+     */
+    refreshToken: string;
+    /**
+     * Absolute session deadline
+     */
+    sessionExpiresAt: string;
+};
+
 export type SignInRequestDto = {
     email: string;
     password: string;
@@ -86,6 +121,39 @@ export type RefreshSessionResponses = {
 };
 
 export type RefreshSessionResponse = RefreshSessionResponses[keyof RefreshSessionResponses];
+
+export type RegisterData = {
+    body: RegisterRequestDto;
+    headers?: {
+        /**
+         * Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one "unknown" client bucket.
+         */
+        'X-Client-Ip'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/register';
+};
+
+export type RegisterErrors = {
+    400: ApiError;
+    /**
+     * `email_already_registered`.
+     */
+    409: ApiError;
+    /**
+     * Too many failed attempts; retry after the given seconds.
+     */
+    429: ApiError;
+};
+
+export type RegisterError = RegisterErrors[keyof RegisterErrors];
+
+export type RegisterResponses = {
+    201: RegisterResponseDto;
+};
+
+export type RegisterResponse = RegisterResponses[keyof RegisterResponses];
 
 export type SignInData = {
     body: SignInRequestDto;

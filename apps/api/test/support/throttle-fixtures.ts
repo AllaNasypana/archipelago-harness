@@ -21,11 +21,12 @@ export function throttleKeyHash(value: string): string {
 export async function counterRow(
   scope: 'account' | 'client',
   value: string,
+  policy = SIGN_IN_POLICY,
 ): Promise<CounterRow | undefined> {
   const result = await db().query<CounterRow>(
     `SELECT id, failure_count, last_failure_at, wait_until, expires_at
        FROM app.throttle_counters WHERE policy = $1 AND scope = $2 AND key_hash = $3`,
-    [SIGN_IN_POLICY, scope, throttleKeyHash(value)],
+    [policy, scope, throttleKeyHash(value)],
   );
   return result.rows[0];
 }

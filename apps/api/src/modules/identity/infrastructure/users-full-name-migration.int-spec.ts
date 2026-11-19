@@ -84,8 +84,8 @@ describe('users.full_name migration (D-01-17)', () => {
 
     await expect(
       db().query(
-        `INSERT INTO app.users (email, email_normalized, created_at, updated_at)
-         VALUES ('nofullname@test.archipelago.local', 'nofullname@test.archipelago.local', now(), now())`,
+        `INSERT INTO app.users (email, email_normalized, time_zone, created_at, updated_at)
+         VALUES ('nofullname@test.archipelago.local', 'nofullname@test.archipelago.local', 'UTC', now(), now())`,
       ),
     ).rejects.toMatchObject({ code: '23502' });
   });

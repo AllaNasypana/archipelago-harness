@@ -18,6 +18,8 @@ export interface UserRow {
   password_hash: string | null;
   email_verified_at: Date | null;
   session_generation: number;
+  time_zone: string;
+  terms_accepted_at: Date | null;
 }
 
 export interface SessionRow {
@@ -35,27 +37,48 @@ export function uniqueTestEmail(): string {
   return `u-${randomUUID()}@${TEST_EMAIL_DOMAIN}`;
 }
 
+/**
+ * Resolved once. Guarded only because TEST_FIRST of US-01-03-api runs before the migration adds
+ * `users.time_zone`; without it every suite that creates a user would fail on the missing column.
+ */
+let timeZoneColumn: Promise<boolean> | undefined;
+const hasTimeZoneColumn = (): Promise<boolean> =>
+  (timeZoneColumn ??= db()
+    .query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = 'app' AND table_name = 'users' AND column_name = 'time_zone'`,
+    )
+    .then((result) => result.rowCount === 1));
+
 export async function createUser(options: {
   email?: string;
   fullName?: string;
   passwordHash?: string | null;
   verified?: boolean;
+  timeZone?: string;
 }): Promise<{ id: string; email: string }> {
   const email = options.email ?? uniqueTestEmail();
+  const withTimeZone = await hasTimeZoneColumn();
   const result = await db().query<{ id: string }>(
-    `INSERT INTO app.users (email, email_normalized, full_name, password_hash, email_verified_at, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, now(), now()) RETURNING id`,
+    `INSERT INTO app.users (email, email_normalized, full_name, password_hash, email_verified_at, created_at, updated_at${withTimeZone ? ', time_zone' : ''})
+     VALUES ($1, $2, $3, $4, $5, now(), now()${withTimeZone ? ', $6' : ''}) RETURNING id`,
     [
       email,
       email.trim().toLowerCase(),
       options.fullName ?? 'Test User',
       options.passwordHash ?? null,
       options.verified === false ? null : new Date('2026-01-01T00:00:00.000Z'),
+      ...(withTimeZone ? [options.timeZone ?? 'UTC'] : []),
     ],
   );
   const id = result.rows[0]!.id;
   createdUserIds.add(id);
   return { id, email };
+}
+
+/** Registers a user that `/register` created, so `cleanIdentity()` removes it and its rows. */
+export function trackUser(id: string): void {
+  createdUserIds.add(id);
 }
 
 export async function userRow(id: string): Promise<UserRow> {
@@ -128,17 +151,48 @@ export async function revokeSession(id: string, at: Date): Promise<void> {
   );
 }
 
-/** Deletes only what this test file created: sessions first (FK RESTRICT), then users. */
+/**
+ * Deletes only what this test file created, children first (FKs are RESTRICT): registration
+ * outbox events, sessions, memberships, their workspaces, then users. The membership and
+ * workspace deletes are guarded because TEST_FIRST of US-01-03-api runs before the migration
+ * creates the tables; IMPLEMENTATION leaves them.
+ */
 export async function cleanIdentity(): Promise<void> {
   await clearThrottleCounters();
   const ids = [...createdUserIds];
   createdUserIds.clear();
   if (ids.length === 0) return;
   await db().query(
+    `DELETE FROM app.outbox_events
+      WHERE type = 'identity.user_registered' AND ids->>'userId' = ANY($1::text[])`,
+    [ids],
+  );
+  await db().query(
     'DELETE FROM app.auth_sessions WHERE user_id = ANY($1::uuid[])',
     [ids],
   );
+  if (await tableExists('memberships')) {
+    const memberships = await db().query<{ workspace_id: string }>(
+      'DELETE FROM app.memberships WHERE user_id = ANY($1::uuid[]) RETURNING workspace_id',
+      [ids],
+    );
+    const workspaceIds = memberships.rows.map((row) => row.workspace_id);
+    if (workspaceIds.length > 0) {
+      await db().query(
+        'DELETE FROM app.workspaces WHERE id = ANY($1::uuid[])',
+        [workspaceIds],
+      );
+    }
+  }
   await db().query('DELETE FROM app.users WHERE id = ANY($1::uuid[])', [ids]);
+}
+
+export async function tableExists(table: string): Promise<boolean> {
+  const result = await db().query<{ exists: boolean }>(
+    `SELECT to_regclass($1) IS NOT NULL AS exists`,
+    [`app.${table}`],
+  );
+  return result.rows[0]!.exists;
 }
 
 export async function closeIdentityDb(): Promise<void> {

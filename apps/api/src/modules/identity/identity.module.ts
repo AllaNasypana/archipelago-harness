@@ -4,6 +4,7 @@ import { Clock, SystemClock } from '../../common/clock.js';
 import { UnitOfWork } from '../../common/unit-of-work.js';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { AccessTokenIssuer } from './application/access-token-issuer.js';
+import { AccountRegistration } from './application/account-registration.js';
 import { AccountRepository } from './application/account-repository.js';
 import { AttemptCounterRepository } from './application/attempt-counter-repository.js';
 import { AttemptThrottle } from './application/attempt-throttle.js';
@@ -44,6 +45,10 @@ const IDENTITY_ENV = [
   'SIGN_IN_BASE_WAIT_SECONDS',
   'SIGN_IN_MAX_WAIT_SECONDS',
   'SIGN_IN_COUNTER_EXPIRY_SECONDS',
+  'REGISTRATION_CLIENT_FREE_FAILURES',
+  'REGISTRATION_BASE_WAIT_SECONDS',
+  'REGISTRATION_MAX_WAIT_SECONDS',
+  'REGISTRATION_COUNTER_EXPIRY_SECONDS',
 ] as const;
 
 /** Validates its configuration at startup; other modules use `SessionGuard` via `contracts/`. */
@@ -133,6 +138,39 @@ const IDENTITY_ENV = [
         ),
     },
     {
+      provide: AccountRegistration,
+      inject: [
+        Clock,
+        AccountRepository,
+        SessionRepository,
+        PasswordHasher,
+        AccessTokenIssuer,
+        RefreshTokenGenerator,
+        AttemptThrottle,
+        IDENTITY_CONFIG,
+      ],
+      useFactory: (
+        clock: Clock,
+        accounts: AccountRepository,
+        sessions: SessionRepository,
+        hasher: PasswordHasher,
+        tokens: AccessTokenIssuer,
+        refreshTokens: RefreshTokenGenerator,
+        throttle: AttemptThrottle,
+        config: IdentityConfig,
+      ) =>
+        new AccountRegistration(
+          clock,
+          accounts,
+          sessions,
+          hasher,
+          tokens,
+          refreshTokens,
+          throttle,
+          config.registrationThrottle,
+        ),
+    },
+    {
       provide: AuthenticateAccessToken,
       inject: [UnitOfWork, Clock, AccessTokenIssuer, SessionRepository],
       useFactory: (
@@ -165,6 +203,6 @@ const IDENTITY_ENV = [
     },
     SessionGuard,
   ],
-  exports: [SessionGuard, AuthenticateAccessToken],
+  exports: [SessionGuard, AuthenticateAccessToken, AccountRegistration],
 })
 export class IdentityModule {}

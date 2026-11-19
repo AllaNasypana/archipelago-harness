@@ -1,4 +1,5 @@
 import {
+  REGISTRATION_POLICY_NAME,
   SIGN_IN_POLICY_NAME,
   type ThrottlePolicy,
 } from '../domain/throttle-policy.js';
@@ -10,7 +11,8 @@ export interface IdentityConfig {
   jwtAccessTtlSeconds: number;
   passwordHash: { memoryKib: number; timeCost: number; parallelism: number };
   throttleKeySecret: string;
-  signInThrottle: ThrottlePolicy;
+  signInThrottle: ThrottlePolicy & Required<Pick<ThrottlePolicy, 'account'>>;
+  registrationThrottle: ThrottlePolicy;
 }
 
 /** Its message names the failed check, never a value. */
@@ -49,36 +51,70 @@ function requiredSecret(
   return secret;
 }
 
-function signInThrottle(
+/** Shared wait settings of one policy: `<prefix>_BASE_WAIT_SECONDS` ≤ `_MAX_WAIT_SECONDS` ≤ `_COUNTER_EXPIRY_SECONDS`. */
+function throttleWaits(
   env: Record<string, string | undefined>,
-): ThrottlePolicy {
-  const baseWaitSeconds = positiveInteger(env, 'SIGN_IN_BASE_WAIT_SECONDS', 30);
-  const maxWaitSeconds = positiveInteger(env, 'SIGN_IN_MAX_WAIT_SECONDS', 900);
+  prefix: string,
+) {
+  const baseWaitSeconds = positiveInteger(
+    env,
+    `${prefix}_BASE_WAIT_SECONDS`,
+    30,
+  );
+  const maxWaitSeconds = positiveInteger(
+    env,
+    `${prefix}_MAX_WAIT_SECONDS`,
+    900,
+  );
   const counterExpirySeconds = positiveInteger(
     env,
-    'SIGN_IN_COUNTER_EXPIRY_SECONDS',
+    `${prefix}_COUNTER_EXPIRY_SECONDS`,
     900,
   );
   if (baseWaitSeconds > maxWaitSeconds) {
     throw new IdentityConfigError(
-      'SIGN_IN_BASE_WAIT_SECONDS must not exceed SIGN_IN_MAX_WAIT_SECONDS',
+      `${prefix}_BASE_WAIT_SECONDS must not exceed ${prefix}_MAX_WAIT_SECONDS`,
     );
   }
   if (maxWaitSeconds > counterExpirySeconds) {
     throw new IdentityConfigError(
-      'SIGN_IN_MAX_WAIT_SECONDS must not exceed SIGN_IN_COUNTER_EXPIRY_SECONDS',
+      `${prefix}_MAX_WAIT_SECONDS must not exceed ${prefix}_COUNTER_EXPIRY_SECONDS`,
     );
   }
-  const shared = { baseWaitSeconds, maxWaitSeconds, counterExpirySeconds };
+  return { baseWaitSeconds, maxWaitSeconds, counterExpirySeconds };
+}
+
+function signInThrottle(
+  env: Record<string, string | undefined>,
+): IdentityConfig['signInThrottle'] {
+  const waits = throttleWaits(env, 'SIGN_IN');
   return {
     name: SIGN_IN_POLICY_NAME,
     account: {
       freeFailures: positiveInteger(env, 'SIGN_IN_ACCOUNT_FREE_FAILURES', 5),
-      ...shared,
+      ...waits,
     },
     client: {
       freeFailures: positiveInteger(env, 'SIGN_IN_CLIENT_FREE_FAILURES', 20),
-      ...shared,
+      ...waits,
+    },
+  };
+}
+
+/** Client scope only (C6): a constant account key would serialize every registration on one row. */
+function registrationThrottle(
+  env: Record<string, string | undefined>,
+): ThrottlePolicy {
+  const waits = throttleWaits(env, 'REGISTRATION');
+  return {
+    name: REGISTRATION_POLICY_NAME,
+    client: {
+      freeFailures: positiveInteger(
+        env,
+        'REGISTRATION_CLIENT_FREE_FAILURES',
+        10,
+      ),
+      ...waits,
     },
   };
 }
@@ -96,5 +132,6 @@ export function parseIdentityConfig(
     },
     throttleKeySecret: requiredSecret(env, 'THROTTLE_KEY_SECRET'),
     signInThrottle: signInThrottle(env),
+    registrationThrottle: registrationThrottle(env),
   };
 }

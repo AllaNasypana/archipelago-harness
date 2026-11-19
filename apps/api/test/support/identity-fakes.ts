@@ -12,6 +12,7 @@ import {
   type AccountCredentials,
   type AccountProfile,
   type AdvanceSessionGeneration,
+  type NewUser,
 } from '../../src/modules/identity/application/account-repository.js';
 import {
   AttemptCounterRepository,
@@ -55,12 +56,22 @@ export class FakeAccountRepository extends AccountRepository {
   nextGeneration: number | null = 5;
   readonly profileLookups: string[] = [];
   profiles: Record<string, AccountProfile> = {};
+  readonly inserted: { user: NewUser; tx: TransactionContext }[] = [];
+  /** What `insertUser` rejects with, when set (e.g. `EmailAlreadyRegisteredError`). */
+  insertFailure: Error | null = null;
 
   constructor(
     private readonly log: CallLog,
     private readonly credentials: Record<string, AccountCredentials> = {},
   ) {
     super();
+  }
+
+  insertUser(user: NewUser, tx: TransactionContext): Promise<string> {
+    this.log.push('insertUser');
+    this.inserted.push({ user, tx });
+    if (this.insertFailure) return Promise.reject(this.insertFailure);
+    return Promise.resolve('user-1');
   }
 
   findCredentials(emailNormalized: string): Promise<AccountCredentials | null> {

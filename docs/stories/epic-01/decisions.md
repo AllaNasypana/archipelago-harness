@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 20
-updated_at: 2026-11-15T19:13:47Z
+version: 21
+updated_at: 2026-11-18T13:48:43Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -100,10 +100,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 
 ### D-01-11 — Character semantics of the mirrored rules
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** BR-002, BR-006 and the email syntax must accept and reject identically in NestJS and Zod "including edge cases and Unicode semantics" (PWD-02, epic §7.11), but do not define them. Which characters count as uppercase, lowercase and special (e.g. Cyrillic letters, spaces, emoji)? Is length (8–128, 2–100) counted in Unicode code points or another unit? Which email forms are valid (e.g. non-ASCII local part or domain)?
-- **Decision:**
-- **Source:** backlog-sync, 2026-11-12 (gap in BR-002 / BR-006 / REG-AC-03)
+- **Decision:** Identical in NestJS and Zod: (1) every mirrored length is `string.length` in UTF-16 code units; (2) password 8–128, never trimmed or normalized, needs one `\p{Lu}`, one `\p{Ll}` (Cyrillic counts), one `[0-9]` and one character that is neither `\p{L}` nor `\p{N}` (punctuation, symbols, space, emoji), with the `u` flag; (3) email, after `trim()`, matches the WHATWG HTML5 `type=email` regex (ASCII only; non-ASCII addresses rejected) and is at most 254 units; (4) Full Name is `trim()`med, 2–100 units, with no `\p{Cc}` character; inner spaces and any script kept as typed.
+- **Source:** backlog-sync, 2026-11-12 (gap in BR-002 / BR-006 / REG-AC-03); human, 2026-11-18, US-01-03-api CLARIFICATION Q1–Q4
 - **Affects:** US-01-03-api, US-01-03-web, US-01-09-api, US-01-09-web, US-01-10-api, US-01-10-web
 
 ### D-01-12 — What an outbox event stores
@@ -212,3 +212,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** Re-authentication after an ended session happens on `/<locale>/session-expired` itself: **Log in with Email** reveals the email + password form there, and only that sign-in (and the Google flow started there, US-01-11-web) honors the validated `returnTo` (`internalReturnPath`, locale segment replaced by the current locale; otherwise Dashboard). `/<locale>/login` never reads `returnTo` and always opens Dashboard. `/session-expired` is a public and an auth path, like `/login`: a request with a session cookie is sent to Dashboard.
 - **Source:** human, 2026-11-15, US-01-04-web CLARIFICATION Q1, Q2, Q4
 - **Affects:** US-01-04-web, US-01-01-web (unchanged Login), US-01-11-web
+
+### D-01-27 — Personal Workspace has a kind, not a stored name
+
+- **Status:** DECIDED
+- **Decision:** `app.workspaces` stores `kind` (`PERSONAL` only in MVP) and no name; the UI shows the localized label «Особистий робочий простір» / "Personal Workspace" (D-01-18). Registration creates one personal Workspace per user with an `OWNER` Membership (`app.memberships`). A workspace name arrives with shared workspaces (post-MVP).
+- **Source:** human, 2026-11-18, US-01-03-api CLARIFICATION Q5
+- **Affects:** US-01-03-api, US-01-16-api, every later story that reads the current workspace (EPIC-02…09)

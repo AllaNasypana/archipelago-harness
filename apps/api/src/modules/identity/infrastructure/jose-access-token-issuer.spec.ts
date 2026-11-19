@@ -34,6 +34,13 @@ describe('JoseAccessTokenIssuer', () => {
     expect(expiresAt).toEqual(at(900));
   });
 
+  it('verifies a generation-0 token, the registration session (AC-1)', async () => {
+    const first = { ...claims, generation: 0 };
+    const { token } = await issuer.issue(first, NOW);
+
+    await expect(issuer.verify(token, at(10))).resolves.toEqual(first);
+  });
+
   it('verifies what it issued (AC-1, AC-8)', async () => {
     const { token } = await issuer.issue(claims, NOW);
 
@@ -100,7 +107,7 @@ describe('JoseAccessTokenIssuer', () => {
   it.each([
     ['a non-UUID sid', { sid: 'not-a-uuid' }],
     ['a non-UUID sub', { sub: 'not-a-uuid' }],
-    ['gen 0', { gen: 0 }],
+    ['a negative gen', { gen: -1 }],
     ['a fractional gen', { gen: 1.5 }],
     ['a string gen', { gen: '3' }],
     ['a missing sid', { sid: undefined }],

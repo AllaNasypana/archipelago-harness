@@ -47,17 +47,22 @@ model OutboxRecord {
 
 /// Account row of the identity module (BR-005, ADR-010). `passwordHash` is a PHC string; null means no password.
 /// `fullName`: added by US-01-13-api (D-01-17); written by US-01-03-api (BR-006) and US-01-16-api.
+/// `timeZone`: IANA name or the `UTC` fallback (REG-05). `termsAcceptedAt`: null only for rows older than registration (A1).
+/// `memberships` is a schema-only back-relation owned by `workspaces`; `identity` code never reads it.
 model User {
   id                String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
   email             String
   emailNormalized   String        @unique @map("email_normalized")
   fullName          String        @map("full_name")
+  timeZone          String        @map("time_zone")
+  termsAcceptedAt   DateTime?     @map("terms_accepted_at") @db.Timestamptz(3)
   passwordHash      String?       @map("password_hash")
   emailVerifiedAt   DateTime?     @map("email_verified_at") @db.Timestamptz(3)
   sessionGeneration Int           @default(0) @map("session_generation")
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   sessions          AuthSession[]
+  memberships       Membership[]
 
   @@map("users")
 }
@@ -93,4 +98,41 @@ model ThrottleCounter {
   @@unique([policy, scope, keyHash])
   @@index([policy, expiresAt])
   @@map("throttle_counters")
+}
+
+enum WorkspaceKind {
+  PERSONAL
+
+  @@map("workspace_kind")
+}
+
+enum MembershipRole {
+  OWNER
+
+  @@map("membership_role")
+}
+
+/// Owned by the workspaces module (D-01-27). No name column: the MVP has one personal Workspace per user (C5).
+model Workspace {
+  id          String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  kind        WorkspaceKind
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  memberships Membership[]
+
+  @@map("workspaces")
+}
+
+/// Owned by the workspaces module (D-01-27). `@@unique([userId])` encodes the MVP fact that a user belongs to exactly one Workspace (C5).
+model Membership {
+  id          String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId String         @map("workspace_id") @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  role        MembershipRole
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId])
+  @@index([workspaceId])
+  @@map("memberships")
 }

@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString } from 'class-validator';
-import { MaxUtf16Length } from './max-utf16-length.js';
+import { MaxUtf16Length } from '../../../common/utf16-length.js';
 
 const TRANSPORT_MAX_LENGTH = 1024;
 

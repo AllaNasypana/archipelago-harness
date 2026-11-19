@@ -47,7 +47,7 @@ export class JoseAccessTokenIssuer extends AccessTokenIssuer {
         !UUID.test(sid) ||
         typeof gen !== 'number' ||
         !Number.isInteger(gen) ||
-        gen < 1
+        gen < 0
       ) {
         return null;
       }

@@ -147,6 +147,91 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(schema.required).toEqual(['refreshToken']);
   });
 
+  it('describes POST /api/v1/auth/register as register: 201 RegisterResponseDto, 400, 409 and 429 ApiError with an integer Retry-After, an optional X-Client-Ip and no security (US-01-03-api AC-1, AC-3, AC-4)', () => {
+    const operation = document.paths['/api/v1/auth/register']?.post as
+      | (Operation & {
+          operationId?: string;
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('register');
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RegisterRequestDto');
+    expect(schemaOf('201')).toBe('#/components/schemas/RegisterResponseDto');
+    expect(schemaOf('400')).toBe('#/components/schemas/ApiError');
+    expect(schemaOf('409')).toBe('#/components/schemas/ApiError');
+    expect(schemaOf('429')).toBe('#/components/schemas/ApiError');
+    expect(
+      operation?.responses['429']?.headers?.['Retry-After']?.schema,
+    ).toMatchObject({ type: 'integer' });
+    const header = (operation?.parameters ?? []).find(
+      (parameter) =>
+        parameter.name === 'X-Client-Ip' && parameter.in === 'header',
+    );
+    expect(header).toBeDefined();
+    expect(header?.required ?? false).toBe(false);
+    expect(operation?.security ?? []).toEqual([]);
+  });
+
+  it('defines RegisterRequestDto with the five required fields and the documented bounds (US-01-03-api AC-2)', () => {
+    const schema = document.components.schemas['RegisterRequestDto'] as {
+      properties: Record<string, Record<string, unknown>>;
+      required: string[];
+    };
+
+    expect([...schema.required].sort()).toEqual([
+      'acceptTerms',
+      'email',
+      'fullName',
+      'password',
+      'passwordConfirmation',
+    ]);
+    expect(schema.properties['fullName']).toMatchObject({
+      type: 'string',
+      minLength: 2,
+      maxLength: 100,
+    });
+    expect(schema.properties['email']).toMatchObject({
+      type: 'string',
+      maxLength: 254,
+    });
+    expect(schema.properties['email']?.['pattern']).toEqual(expect.any(String));
+    expect(schema.properties['password']).toMatchObject({
+      type: 'string',
+      minLength: 8,
+      maxLength: 128,
+    });
+    expect(schema.properties['acceptTerms']).toMatchObject({
+      type: 'boolean',
+      enum: [true],
+    });
+    expect(schema.properties['timeZone']).toMatchObject({ type: 'string' });
+    expect(schema.properties['locale']).toMatchObject({
+      type: 'string',
+      enum: ['en', 'uk'],
+    });
+  });
+
+  it('defines RegisterResponseDto with the four sign-in credential fields (US-01-03-api AC-1)', () => {
+    const schema = document.components.schemas['RegisterResponseDto'] as {
+      required: string[];
+    };
+
+    expect([...schema.required].sort()).toEqual([
+      'accessToken',
+      'accessTokenExpiresAt',
+      'refreshToken',
+      'sessionExpiresAt',
+    ]);
+  });
+
   it('defines ApiError with a required code and string-array fieldErrors', () => {
     expect(document.components.schemas.ApiError).toMatchObject({
       type: 'object',

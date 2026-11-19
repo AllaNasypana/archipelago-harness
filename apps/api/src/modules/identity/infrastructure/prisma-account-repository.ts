@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
+import { EmailAlreadyRegisteredError } from '../domain/errors.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
 import {
@@ -6,10 +8,47 @@ import {
   type AccountCredentials,
   type AccountProfile,
   type AdvanceSessionGeneration,
+  type NewUser,
 } from '../application/account-repository.js';
+
+/** Under `@prisma/adapter-pg` the violated constraint is in `meta.driverAdapterError.cause`, not `meta.target`. */
+function isEmailNormalizedConflict(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  if (error.code !== 'P2002') return false;
+  const cause = (
+    error.meta as
+      { driverAdapterError?: { cause?: { constraint?: unknown } } } | undefined
+  )?.driverAdapterError?.cause;
+  const constraint = cause?.constraint as
+    { fields?: unknown; index?: unknown } | undefined;
+  return (
+    (Array.isArray(constraint?.fields) &&
+      constraint.fields.includes('email_normalized')) ||
+    constraint?.index === 'users_email_normalized_key'
+  );
+}
 
 @Injectable()
 export class PrismaAccountRepository extends AccountRepository {
+  /**
+   * No pre-check: the unique index on `email_normalized` is the only arbiter, so two racing
+   * registrations cannot both pass (Q9). Only that constraint maps to the domain error.
+   */
+  async insertUser(user: NewUser, tx: TransactionContext): Promise<string> {
+    try {
+      const { id } = await prismaClientOf(tx).user.create({
+        data: user,
+        select: { id: true },
+      });
+      return id;
+    } catch (error) {
+      if (isEmailNormalizedConflict(error)) {
+        throw new EmailAlreadyRegisteredError();
+      }
+      throw error;
+    }
+  }
+
   async findCredentials(
     emailNormalized: string,
     tx: TransactionContext,

@@ -5,7 +5,11 @@ import {
   PassThroughUnitOfWork,
   type CallLog,
 } from '../../../../test/support/identity-fakes.js';
-import { SIGN_IN_TEST_POLICY } from '../../../../test/support/throttle-policy.js';
+import {
+  clientKeysOnly,
+  REGISTRATION_TEST_POLICY,
+  SIGN_IN_TEST_POLICY,
+} from '../../../../test/support/throttle-policy.js';
 import type { CounterState } from '../domain/attempt-counter.js';
 import { ThrottledError } from '../domain/errors.js';
 import type { CounterKey } from './attempt-counter-repository.js';
@@ -296,5 +300,112 @@ describe('AttemptThrottle.release (AC-6, A2)', () => {
     counters.lockByIdFailures = 2;
 
     await expect(throttle.release(reservation)).resolves.toBeUndefined();
+  });
+});
+
+describe('AttemptThrottle with a client-only policy (US-01-03-api AC-4, C6)', () => {
+  const REGISTRATION_CLIENT_KEY: CounterKey = {
+    policy: 'registration',
+    scope: 'client',
+    keyHash: 'h:203.0.113.7',
+  };
+
+  it('hashes, locks and saves only the client key, in one transaction, then cleans up', async () => {
+    const { log, counters, keyHasher, throttle } = setup();
+
+    await throttle.reserve(
+      REGISTRATION_TEST_POLICY,
+      clientKeysOnly('203.0.113.7'),
+      NOW,
+    );
+
+    expect(keyHasher.inputs).toEqual(['203.0.113.7']);
+    expect(log).toEqual([
+      'uow.begin',
+      'counter.lockOrCreate',
+      'counter.save',
+      'uow.commit',
+      'uow.begin',
+      'counter.deleteExpired',
+      'uow.commit',
+    ]);
+    expect(counters.row(REGISTRATION_CLIENT_KEY)).toMatchObject({
+      failureCount: 1,
+    });
+    expect(counters.deleteExpiredCalls).toEqual([
+      { policy: 'registration', now: NOW, limit: 100 },
+    ]);
+  });
+
+  it('refuses on the client scope, writes nothing and skips the cleanup', async () => {
+    const { log, counters, throttle } = setup();
+    const before = counters.seed(
+      REGISTRATION_CLIENT_KEY,
+      state({ failureCount: 11, waitUntil: at(30_000) }),
+    );
+
+    await expect(
+      throttle.reserve(
+        REGISTRATION_TEST_POLICY,
+        clientKeysOnly('203.0.113.7'),
+        at(1_000),
+      ),
+    ).rejects.toMatchObject({
+      name: 'ThrottledError',
+      scope: 'client',
+      failureCount: 11,
+      retryAfterSeconds: 29,
+    });
+
+    expect(log).not.toContain('counter.save');
+    expect(log).not.toContain('counter.deleteExpired');
+    expect(counters.row(REGISTRATION_CLIENT_KEY)).toEqual(before);
+  });
+
+  it('clearAfterSuccess deletes no key and puts the client counter back as it was', async () => {
+    const { log, unitOfWork, counters, throttle } = setup();
+    const previous = state({
+      failureCount: 3,
+      lastFailureAt: at(-60_000),
+      waitUntil: at(-60_000),
+      expiresAt: at(840_000),
+    });
+    counters.seed(REGISTRATION_CLIENT_KEY, previous);
+    const reservation = await throttle.reserve(
+      REGISTRATION_TEST_POLICY,
+      clientKeysOnly('203.0.113.7'),
+      NOW,
+    );
+    log.length = 0;
+
+    await unitOfWork.run((tx) => throttle.clearAfterSuccess(reservation, tx));
+
+    expect(log).toEqual([
+      'uow.begin',
+      'counter.lockById',
+      'counter.save',
+      'uow.commit',
+    ]);
+    expect(counters.row(REGISTRATION_CLIENT_KEY)).toMatchObject(previous);
+  });
+
+  it('release touches only the client row, in one transaction', async () => {
+    const { log, counters, throttle } = setup();
+    const reservation = await throttle.reserve(
+      REGISTRATION_TEST_POLICY,
+      clientKeysOnly('203.0.113.7'),
+      NOW,
+    );
+    log.length = 0;
+
+    await throttle.release(reservation);
+
+    expect(log).toEqual([
+      'uow.begin',
+      'counter.lockById',
+      'counter.save',
+      'uow.commit',
+    ]);
+    expect(counters.row(REGISTRATION_CLIENT_KEY)).toMatchObject(state());
   });
 });

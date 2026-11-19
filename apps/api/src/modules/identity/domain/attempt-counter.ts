@@ -1,7 +1,8 @@
-import type {
-  ScopePolicy,
-  ThrottlePolicy,
-  ThrottleScope,
+import {
+  scopesOf,
+  type ScopePolicy,
+  type ThrottlePolicy,
+  type ThrottleScope,
 } from './throttle-policy.js';
 
 export interface CounterState {
@@ -79,15 +80,15 @@ export function release(
 
 /** Refuses while a live counter is in its wait; the longer remaining wait answers, `account` on a tie. */
 export function decide(
-  _policy: ThrottlePolicy,
-  states: Record<ThrottleScope, CounterState>,
+  policy: ThrottlePolicy,
+  states: Partial<Record<ThrottleScope, CounterState>>,
   now: Date,
 ): ThrottleDecision {
-  const scopes: ThrottleScope[] = ['account', 'client'];
   let refusal: ThrottleDecision = { admit: true };
   let longest = 0;
-  for (const scope of scopes) {
+  for (const scope of scopesOf(policy)) {
     const state = states[scope];
+    if (!state) continue;
     const remainingMs = state.waitUntil.getTime() - now.getTime();
     if (!isExpired(state, now) && remainingMs > longest) {
       longest = remainingMs;

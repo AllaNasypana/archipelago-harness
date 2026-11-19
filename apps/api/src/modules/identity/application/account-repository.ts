@@ -18,8 +18,21 @@ export interface AccountProfile {
   emailVerifiedAt: Date | null;
 }
 
+/** A new account row (US-01-03-api); `emailNormalized` is `normalizeEmail(email)`. */
+export interface NewUser {
+  email: string;
+  emailNormalized: string;
+  fullName: string;
+  passwordHash: string;
+  timeZone: string;
+  termsAcceptedAt: Date;
+}
+
 // Port. Declaration only (US-01-01-api TEST_FIRST).
 export abstract class AccountRepository {
+  /** Returns the new user's id; throws `EmailAlreadyRegisteredError` when the email is taken. */
+  abstract insertUser(user: NewUser, tx: TransactionContext): Promise<string>;
+
   abstract findCredentials(
     emailNormalized: string,
     tx: TransactionContext,

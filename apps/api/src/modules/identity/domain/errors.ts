@@ -38,3 +38,12 @@ export class ThrottledError extends Error {
     this.name = 'ThrottledError';
   }
 }
+
+export class EmailAlreadyRegisteredError extends Error {
+  readonly code = 'email_already_registered';
+
+  constructor() {
+    super('Email already registered');
+    this.name = 'EmailAlreadyRegisteredError';
+  }
+}

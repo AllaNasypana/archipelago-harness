@@ -42,6 +42,8 @@ async createUser(command: CreateUser, tx: TransactionContext) {
 }
 ```
 
+- A cross-module workflow is a module under `src/workflows/<name>/` that owns its controller, request/response DTOs and the use case class. It imports other modules only through their `contracts/` (its `*.module.ts` may import the module classes) and passes one `tx` to each contract call. Module contracts expose application services, never repositories (US-01-03-api, `workflows/registration`).
+
 ## 2. Configuration and startup
 
 - `ConfigModule.forRoot()` (`@nestjs/config`) in `AppModule` reads `apps/api/.env`.
@@ -75,6 +77,7 @@ async createUser(command: CreateUser, tx: TransactionContext) {
 - Filtered api commands skip turbo's `^build`. Run `pnpm --filter @archipelago/shared build`
   first when a test imports `@archipelago/shared/validation-vectors`.
 - `test:e2e` runs files serially (`fileParallelism: false`), like `test:int`. `cleanIdentity()` clears `app.throttle_counters`; sign-in tests send `uniqueClientIp()` as `X-Client-Ip` (or pass it as `clientKey`) so they do not share the `unknown` client bucket.
+- A test that makes the API create a user tracks it for cleanup (`userByEmailNormalized` or `trackUser`), so `cleanIdentity()` also removes its sessions, memberships, workspaces and outbox events; nothing it wrote may stay in `archipelago_test` (US-01-03-api).
 
 ## 4. Not decided yet
 
@@ -114,6 +117,7 @@ Settled in US-00-02-api. Code: `src/common/{outbox,email-sender,clock}.ts` (port
   described with `describeError` (`errorClass`, `errorCode`).
 - Allowlisted log fields added by US-01-12-api: `scope` (`account` | `client`), `failureCount`, `retryAfterSeconds`.
 - A required column added to a table that may hold rows is migrated in three statements: `ADD COLUMN` nullable, backfill `UPDATE`, `SET NOT NULL`; no default is kept unless the spec sets one. The backfill is proven by an int test that runs the committed `migration.sql` on a `TEMP` table (`SET LOCAL search_path TO pg_temp`) in a rolled-back transaction, plus an `information_schema` check of the real column (US-01-13-api).
+- A foreign key across module tables (e.g. `memberships.user_id` → `users`) is allowed in `schema.prisma`, `ON DELETE RESTRICT` unless the spec says otherwise; the back-relation field it forces on the other model is schema-only, and neither module's code reads the other's relation (US-01-03-api).
 
 ## 7. HTTP pipeline and errors
 
@@ -135,9 +139,7 @@ Settled in US-01-01-api. Code: `src/configure-app.ts`,
   `stopAtFirstError: false`, `validationError: { target: false, value: false }`. `fieldErrors`
   maps a dot-path property to snake_case constraint codes. A body that is not a JSON object is
   `400 validation_failed` without `fieldErrors`.
-- A length bound counts UTF-16 units (`string.length`) with `MaxUtf16Length`.
-  `class-validator`'s `@MaxLength` counts code points and is not used for bounds mirrored in
-  Zod.
+- A length bound counts UTF-16 units (`string.length`) with `MinUtf16Length` / `MaxUtf16Length` from `src/common/utf16-length.ts` (codes `min_length` / `max_length`; a non-string fails). `class-validator`'s `@MinLength` / `@MaxLength` count code points and are not used for bounds mirrored in Zod (US-01-03-api).
 - The OpenAPI document comes from the decorators. `pnpm --filter @archipelago/api openapi:generate`
   writes `packages/api-client/openapi.json` and regenerates `src/generated` (types only, never
   edited by hand). `test/openapi.e2e-spec.ts` fails on drift. A contract change commits both.
@@ -162,6 +164,7 @@ Settled in US-01-01-api.
   `AppModule`.
 - Sign-in runs no password verify on a throttled (`429`) attempt; every admitted attempt still runs exactly one verify, against a dummy hash when there is nothing to check (BR-005).
 - Ending one session is a conditional write: `SessionRepository.revoke({ sessionId, currentHash, now })` sets only `revokedAt` where the id, the current hash and `revokedAt IS NULL` all match, and returns `false` when a concurrent refresh or revoke won. The use case revokes only a session that `sessionState` calls `active`, so an expired row is never stamped. A revoked row is already `invalid`, so the guard and refresh need no change. Sign-out never bumps `sessionGeneration`; that is only for revoking every session (ADR-010, US-01-05-api).
+- A new user's first session carries `generation 0` (`users.session_generation` starts at 0, ADR-010), so `AccessTokenIssuer.verify` accepts any integer `gen >= 0`; revocation stays the guard's equality check against the session row and the user's current generation (US-01-03-api).
 
 ## 9. Attempt throttling
 
@@ -174,3 +177,4 @@ Settled in US-01-12-api. Code: `src/modules/identity/{domain/attempt-counter.ts,
 - Cleanup of expired rows is one `DELETE … FOR UPDATE SKIP LOCKED LIMIT 100` after the reserve commits; its error is swallowed.
 - The client key comes only from the BFF-set `X-Client-Ip` header via `clientKeyFrom` (IPv4 as is, IPv4-mapped → IPv4, other IPv6 → /64, anything else `unknown`). `req.ip` and `trust proxy` are not used.
 - `presentation/` maps `ThrottledError` to `429 rate_limited` with `Retry-After` and writes one `warn` line.
+- A policy may declare only the `client` scope (`ThrottlePolicy.account` is optional; `scopesOf(policy)` gives the scopes in lock order). `reserve`, `clearAfterSuccess` and `release` touch only declared scopes. Use it when no per-account key exists (registration, US-01-03-api); never use a constant account key, which serializes every request on one row.

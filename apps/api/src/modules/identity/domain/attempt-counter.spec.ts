@@ -1,6 +1,7 @@
 import {
   ACCOUNT_POLICY,
   CLIENT_POLICY,
+  REGISTRATION_TEST_POLICY,
   SIGN_IN_TEST_POLICY,
 } from '../../../../test/support/throttle-policy.js';
 import {
@@ -355,5 +356,42 @@ describe('decide (AC-1, AC-2, AC-7)', () => {
     decide(SIGN_IN_TEST_POLICY, wait, NOW);
 
     expect(wait).toEqual(copy);
+  });
+});
+
+describe('decide for a client-only policy (US-01-03-api AC-4, C6)', () => {
+  // The states argument carries only the scopes the policy declares (plan #10).
+  const clientOnly = (state: CounterState) =>
+    ({ client: state }) as unknown as Parameters<typeof decide>[1];
+
+  it('admits on a client state that is not waiting', () => {
+    expect(
+      decide(REGISTRATION_TEST_POLICY, clientOnly(counter()), NOW),
+    ).toEqual({ admit: true });
+  });
+
+  it('refuses on the client state alone, naming the client scope and the remaining wait', () => {
+    const decision = decide(
+      REGISTRATION_TEST_POLICY,
+      clientOnly(counter({ failureCount: 11, waitUntil: at(30_000) })),
+      at(1_000),
+    );
+
+    expect(decision).toEqual({
+      admit: false,
+      scope: 'client',
+      failureCount: 11,
+      retryAfterSeconds: 29,
+    });
+  });
+
+  it('admits again once the wait has passed', () => {
+    expect(
+      decide(
+        REGISTRATION_TEST_POLICY,
+        clientOnly(counter({ failureCount: 11, waitUntil: at(30_000) })),
+        at(30_000),
+      ),
+    ).toEqual({ admit: true });
   });
 });

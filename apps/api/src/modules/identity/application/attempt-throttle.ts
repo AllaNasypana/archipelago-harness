@@ -10,9 +10,10 @@ import {
   type CounterState,
 } from '../domain/attempt-counter.js';
 import { ThrottledError } from '../domain/errors.js';
-import type {
-  ThrottlePolicy,
-  ThrottleScope,
+import {
+  scopesOf,
+  type ThrottlePolicy,
+  type ThrottleScope,
 } from '../domain/throttle-policy.js';
 import type {
   AttemptCounterRepository,
@@ -21,7 +22,6 @@ import type {
 import type { ThrottleKeyHasher } from './throttle-key-hasher.js';
 
 const CLEANUP_BATCH = 100;
-const SCOPES: readonly ThrottleScope[] = ['account', 'client'];
 
 export interface ScopeReservation {
   id: string;
@@ -30,7 +30,7 @@ export interface ScopeReservation {
   reserved: CounterState;
 }
 
-export type Reservation = Record<ThrottleScope, ScopeReservation>;
+export type Reservation = Partial<Record<ThrottleScope, ScopeReservation>>;
 
 const stateOf = ({
   failureCount,
@@ -44,6 +44,12 @@ const stateOf = ({
   expiresAt,
 });
 
+function scopePolicy(policy: ThrottlePolicy, scope: ThrottleScope) {
+  const declared = policy[scope];
+  if (!declared) throw new Error(`Policy ${policy.name} has no ${scope} scope`);
+  return declared;
+}
+
 /** Failure throttle of one policy: reserve a failure before the check, release or clear it after (BR-005). */
 export class AttemptThrottle {
   constructor(
@@ -55,23 +61,26 @@ export class AttemptThrottle {
   /** Refuses with `ThrottledError` while a scope waits; otherwise counts the attempt as a failure. */
   async reserve(
     policy: ThrottlePolicy,
-    keys: Record<ThrottleScope, string>,
+    keys: Partial<Record<ThrottleScope, string>>,
     now: Date,
   ): Promise<Reservation> {
+    const scopes = scopesOf(policy);
     const reservation = await this.unitOfWork.run(async (tx) => {
-      const locked = {} as Record<
-        ThrottleScope,
-        { key: CounterKey; id: string; previous: CounterState }
-      >;
-      for (const scope of SCOPES) {
+      const locked: Partial<
+        Record<
+          ThrottleScope,
+          { key: CounterKey; id: string; previous: CounterState }
+        >
+      > = {};
+      for (const scope of scopes) {
         const key: CounterKey = {
           policy: policy.name,
           scope,
-          keyHash: this.keyHasher.hash(keys[scope]),
+          keyHash: this.keyHasher.hash(keys[scope] ?? ''),
         };
         const stored = await this.counters.lockOrCreate(
           key,
-          freshCounter(policy[scope], now),
+          freshCounter(scopePolicy(policy, scope), now),
           tx,
         );
         locked[scope] = { key, id: stored.id, previous: stateOf(stored) };
@@ -79,7 +88,9 @@ export class AttemptThrottle {
 
       const decision = decide(
         policy,
-        { account: locked.account.previous, client: locked.client.previous },
+        Object.fromEntries(
+          scopes.map((scope) => [scope, locked[scope]!.previous]),
+        ),
         now,
       );
       if (!decision.admit) {
@@ -90,10 +101,10 @@ export class AttemptThrottle {
         );
       }
 
-      const result = {} as Reservation;
-      for (const scope of SCOPES) {
-        const { id, key, previous } = locked[scope];
-        const reserved = reserve(policy[scope], previous, now);
+      const result: Reservation = {};
+      for (const scope of scopes) {
+        const { id, key, previous } = locked[scope]!;
+        const reserved = reserve(scopePolicy(policy, scope), previous, now);
         await this.counters.save(id, reserved, tx);
         result[scope] = { id, key, previous, reserved };
       }
@@ -109,16 +120,18 @@ export class AttemptThrottle {
     reservation: Reservation,
     tx: TransactionContext,
   ): Promise<void> {
-    await this.counters.deleteByKey(reservation.account.key, tx);
-    await this.releaseScope(reservation.client, tx);
+    if (reservation.account) {
+      await this.counters.deleteByKey(reservation.account.key, tx);
+    }
+    if (reservation.client) await this.releaseScope(reservation.client, tx);
   }
 
   /** Best effort after an unexpected error; it never throws. */
   async release(reservation: Reservation): Promise<void> {
-    for (const scope of SCOPES) {
+    for (const scopeReservation of Object.values(reservation)) {
       try {
         await this.unitOfWork.run((tx) =>
-          this.releaseScope(reservation[scope], tx),
+          this.releaseScope(scopeReservation, tx),
         );
       } catch {
         // The original error matters more; an unreleased failure expires with its counter.

@@ -7,6 +7,10 @@ const valid = {
   THROTTLE_KEY_SECRET: THROTTLE_SECRET,
 };
 
+/** `registrationThrottle` joins `IdentityConfig` in IMPLEMENTATION (US-01-03-api plan #16). */
+const registrationOf = (config: object): unknown =>
+  (config as { registrationThrottle?: unknown }).registrationThrottle;
+
 describe('parseIdentityConfig', () => {
   it('applies the defaults (AC-1)', () => {
     expect(parseIdentityConfig(valid)).toEqual({
@@ -24,6 +28,15 @@ describe('parseIdentityConfig', () => {
         },
         client: {
           freeFailures: 20,
+          baseWaitSeconds: 30,
+          maxWaitSeconds: 900,
+          counterExpirySeconds: 900,
+        },
+      },
+      registrationThrottle: {
+        name: 'registration',
+        client: {
+          freeFailures: 10,
           baseWaitSeconds: 30,
           maxWaitSeconds: 900,
           counterExpirySeconds: 900,
@@ -218,6 +231,112 @@ describe('parseIdentityConfig', () => {
         expect(message).not.toContain(secret);
         expect(message).not.toContain('901');
       }
+    });
+  });
+
+  describe('registration throttle (US-01-03-api AC-4, C6)', () => {
+    it('declares the client scope only and reads explicit values', () => {
+      const config = parseIdentityConfig({
+        ...valid,
+        REGISTRATION_CLIENT_FREE_FAILURES: '3',
+        REGISTRATION_BASE_WAIT_SECONDS: '10',
+        REGISTRATION_MAX_WAIT_SECONDS: '600',
+        REGISTRATION_COUNTER_EXPIRY_SECONDS: '700',
+      });
+
+      expect(registrationOf(config)).toEqual({
+        name: 'registration',
+        client: {
+          freeFailures: 3,
+          baseWaitSeconds: 10,
+          maxWaitSeconds: 600,
+          counterExpirySeconds: 700,
+        },
+      });
+      expect(registrationOf(config)).not.toHaveProperty('account');
+    });
+
+    it('does not change the sign-in policy when registration keys are set', () => {
+      const config = parseIdentityConfig({
+        ...valid,
+        REGISTRATION_CLIENT_FREE_FAILURES: '3',
+      });
+
+      expect(config.signInThrottle.client.freeFailures).toBe(20);
+      expect(config.signInThrottle.account.freeFailures).toBe(5);
+    });
+
+    it.each([
+      'REGISTRATION_CLIENT_FREE_FAILURES',
+      'REGISTRATION_BASE_WAIT_SECONDS',
+      'REGISTRATION_MAX_WAIT_SECONDS',
+      'REGISTRATION_COUNTER_EXPIRY_SECONDS',
+    ])('refuses a non-positive-integer %s', (key) => {
+      for (const value of ['0', '-1', '1.5', 'abc']) {
+        expect(() => parseIdentityConfig({ ...valid, [key]: value })).toThrow(
+          IdentityConfigError,
+        );
+      }
+    });
+
+    it('refuses a base wait above the max wait and accepts them equal', () => {
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          REGISTRATION_BASE_WAIT_SECONDS: '31',
+          REGISTRATION_MAX_WAIT_SECONDS: '30',
+        }),
+      ).toThrow(IdentityConfigError);
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          REGISTRATION_BASE_WAIT_SECONDS: '30',
+          REGISTRATION_MAX_WAIT_SECONDS: '30',
+        }),
+      ).not.toThrow();
+    });
+
+    it('refuses a max wait above the counter expiry and accepts them equal', () => {
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          REGISTRATION_MAX_WAIT_SECONDS: '901',
+          REGISTRATION_COUNTER_EXPIRY_SECONDS: '900',
+        }),
+      ).toThrow(IdentityConfigError);
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          REGISTRATION_MAX_WAIT_SECONDS: '900',
+          REGISTRATION_COUNTER_EXPIRY_SECONDS: '900',
+        }),
+      ).not.toThrow();
+    });
+
+    it('names the registration keys, not the sign-in keys, and never a value in the message', () => {
+      let message = '';
+      try {
+        parseIdentityConfig({ ...valid, REGISTRATION_MAX_WAIT_SECONDS: '901' });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message).toContain('REGISTRATION_MAX_WAIT_SECONDS');
+      expect(message).not.toContain('SIGN_IN');
+      expect(message).not.toContain('901');
+    });
+
+    it('keeps the sign-in messages byte-identical', () => {
+      let message = '';
+      try {
+        parseIdentityConfig({ ...valid, SIGN_IN_MAX_WAIT_SECONDS: '901' });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message).toBe(
+        'SIGN_IN_MAX_WAIT_SECONDS must not exceed SIGN_IN_COUNTER_EXPIRY_SECONDS',
+      );
     });
   });
 });
