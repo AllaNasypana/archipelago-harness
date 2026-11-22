@@ -134,6 +134,58 @@ describe('OpenAPI document (e2e, F15)', () => {
     ).toBe(false);
   });
 
+  it('describes POST /api/v1/auth/verify-email as verifyEmail with a VerifyEmailRequestDto body, an empty 204, and ApiError 400 and 422, without security, 401 or X-Client-Ip (US-01-06-api AC-4, AC-5)', () => {
+    const operation = document.paths['/api/v1/auth/verify-email']?.post as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('verifyEmail');
+    expect(operation?.tags).toEqual(['auth']);
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/VerifyEmailRequestDto');
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '422']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    expect(operation?.responses['401']).toBeUndefined();
+    expect(operation?.security ?? []).toEqual([]);
+    expect(
+      (operation?.parameters ?? []).some(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toBe(false);
+  });
+
+  it('publishes no GET verify-email operation (US-01-06-api AC-4)', () => {
+    expect(document.paths['/api/v1/auth/verify-email']?.post).toBeDefined();
+    expect(document.paths['/api/v1/auth/verify-email']?.get).toBeUndefined();
+  });
+
+  it('defines VerifyEmailRequestDto with a required token of maxLength 1024 (US-01-06-api AC-5)', () => {
+    const schema = document.components.schemas['VerifyEmailRequestDto'] as {
+      properties: Record<string, unknown>;
+      required: string[];
+    };
+
+    expect(schema.properties['token']).toMatchObject({
+      type: 'string',
+      maxLength: 1024,
+    });
+    expect(schema.required).toEqual(['token']);
+  });
+
   it('defines RefreshSessionRequestDto with a required refreshToken of maxLength 1024 (AC-6)', () => {
     const schema = document.components.schemas['RefreshSessionRequestDto'] as {
       properties: Record<string, unknown>;

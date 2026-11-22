@@ -4,7 +4,13 @@ import { ApiErrorException } from '../../../common/api-error.js';
 import type { RefreshSession } from '../application/refresh-session.js';
 import type { SignIn } from '../application/sign-in.js';
 import type { SignOut } from '../application/sign-out.js';
-import { SessionExpiredError, SessionInvalidError } from '../domain/errors.js';
+import type { VerifyEmail } from '../application/verify-email.js';
+import {
+  SessionExpiredError,
+  SessionInvalidError,
+  VerificationLinkExpiredError,
+  VerificationLinkInvalidError,
+} from '../domain/errors.js';
 import { AuthController } from './auth.controller.js';
 
 function controllerWith(execute: RefreshSession['execute']) {
@@ -13,6 +19,7 @@ function controllerWith(execute: RefreshSession['execute']) {
     {} as unknown as SignIn,
     { execute: spy } as unknown as RefreshSession,
     {} as unknown as SignOut,
+    {} as unknown as VerifyEmail,
   );
   return { controller, execute: spy };
 }
@@ -92,6 +99,7 @@ function signOutController(execute: SignOut['execute']) {
     {} as unknown as SignIn,
     {} as unknown as RefreshSession,
     { execute: spy } as unknown as SignOut,
+    {} as unknown as VerifyEmail,
   );
   return { controller, execute: spy };
 }
@@ -137,5 +145,79 @@ describe('AuthController.signOut', () => {
       failure,
     );
     expect(log).not.toHaveBeenCalled();
+  });
+});
+
+function verifyEmailController(execute: VerifyEmail['execute']) {
+  const spy = vi.fn(execute);
+  const controller = new AuthController(
+    {} as unknown as SignIn,
+    {} as unknown as RefreshSession,
+    {} as unknown as SignOut,
+    { execute: spy } as unknown as VerifyEmail,
+  );
+  return { controller, execute: spy };
+}
+
+describe('AuthController.verifyEmail', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('passes the token on and logs one line with exactly { userId } on success (AC-4)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const { controller, execute } = verifyEmailController(() =>
+      Promise.resolve({ userId: 'user-1' }),
+    );
+
+    await expect(
+      controller.verifyEmail({ token: 'sent-token' }),
+    ).resolves.toBeUndefined();
+
+    expect(execute).toHaveBeenCalledExactlyOnceWith({ token: 'sent-token' });
+    expect(log).toHaveBeenCalledExactlyOnceWith('email verified', {
+      userId: 'user-1',
+    });
+  });
+
+  it('maps VerificationLinkExpiredError to 422 verification_link_expired and logs nothing (AC-5)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const { controller } = verifyEmailController(() =>
+      Promise.reject(new VerificationLinkExpiredError()),
+    );
+
+    const error = await rejection(controller.verifyEmail({ token: 'x' }));
+
+    expect(error).toBeInstanceOf(ApiErrorException);
+    expect((error as ApiErrorException).getStatus()).toBe(422);
+    expect((error as ApiErrorException).getResponse()).toEqual({
+      code: 'verification_link_expired',
+    });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('maps VerificationLinkInvalidError to 422 verification_link_invalid and logs nothing (AC-5)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const { controller } = verifyEmailController(() =>
+      Promise.reject(new VerificationLinkInvalidError()),
+    );
+
+    const error = await rejection(controller.verifyEmail({ token: 'x' }));
+
+    expect(error).toBeInstanceOf(ApiErrorException);
+    expect((error as ApiErrorException).getStatus()).toBe(422);
+    expect((error as ApiErrorException).getResponse()).toEqual({
+      code: 'verification_link_invalid',
+    });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('rethrows any other error unchanged (AC-5)', async () => {
+    const failure = new Error('database down');
+    const { controller } = verifyEmailController(() => Promise.reject(failure));
+
+    expect(await rejection(controller.verifyEmail({ token: 'x' }))).toBe(
+      failure,
+    );
   });
 });

@@ -90,4 +90,15 @@ export class PrismaAccountRepository extends AccountRepository {
       RETURNING session_generation`;
     return rows[0]?.session_generation ?? null;
   }
+
+  async markEmailVerified(
+    userId: string,
+    now: Date,
+    tx: TransactionContext,
+  ): Promise<void> {
+    await prismaClientOf(tx).user.updateMany({
+      where: { id: userId, emailVerifiedAt: null },
+      data: { emailVerifiedAt: now },
+    });
+  }
 }

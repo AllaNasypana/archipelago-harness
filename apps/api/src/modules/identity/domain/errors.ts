@@ -47,3 +47,21 @@ export class EmailAlreadyRegisteredError extends Error {
     this.name = 'EmailAlreadyRegisteredError';
   }
 }
+
+export class VerificationLinkExpiredError extends Error {
+  readonly code = 'verification_link_expired';
+
+  constructor() {
+    super('Verification link expired');
+    this.name = 'VerificationLinkExpiredError';
+  }
+}
+
+export class VerificationLinkInvalidError extends Error {
+  readonly code = 'verification_link_invalid';
+
+  constructor() {
+    super('Verification link invalid');
+    this.name = 'VerificationLinkInvalidError';
+  }
+}

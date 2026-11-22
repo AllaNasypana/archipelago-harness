@@ -3,6 +3,10 @@ import {
   UnitOfWork,
 } from '../../src/common/unit-of-work.js';
 import {
+  EmailSender,
+  type EmailMessage,
+} from '../../src/common/email-sender.js';
+import {
   AccessTokenIssuer,
   type AccessTokenClaims,
   type IssuedAccessToken,
@@ -14,6 +18,15 @@ import {
   type AdvanceSessionGeneration,
   type NewUser,
 } from '../../src/modules/identity/application/account-repository.js';
+import {
+  EmailVerificationRepository,
+  type NewVerificationToken,
+  type StoredVerificationToken,
+} from '../../src/modules/identity/application/email-verification-repository.js';
+import {
+  EmailVerificationTokenGenerator,
+  type GeneratedVerificationToken,
+} from '../../src/modules/identity/application/email-verification-token-generator.js';
 import {
   AttemptCounterRepository,
   type CounterKey,
@@ -59,6 +72,7 @@ export class FakeAccountRepository extends AccountRepository {
   readonly inserted: { user: NewUser; tx: TransactionContext }[] = [];
   /** What `insertUser` rejects with, when set (e.g. `EmailAlreadyRegisteredError`). */
   insertFailure: Error | null = null;
+  readonly verified: { userId: string; now: Date }[] = [];
 
   constructor(
     private readonly log: CallLog,
@@ -84,6 +98,16 @@ export class FakeAccountRepository extends AccountRepository {
     this.log.push('findAccount');
     this.profileLookups.push(userId);
     return Promise.resolve(this.profiles[userId] ?? null);
+  }
+
+  markEmailVerified(
+    userId: string,
+    now: Date,
+    _tx: TransactionContext,
+  ): Promise<void> {
+    this.log.push('markEmailVerified');
+    this.verified.push({ userId, now });
+    return Promise.resolve();
   }
 
   advanceSessionGeneration(
@@ -278,5 +302,68 @@ export class FakeAttemptCounterRepository extends AttemptCounterRepository {
       return Promise.reject(new Error('deleteExpired failed'));
     }
     return Promise.resolve(0);
+  }
+}
+
+/** Scripted token store: `stored` is what `findForUpdate` answers; `consumeResult` false simulates a lost race. */
+export class FakeEmailVerificationRepository extends EmailVerificationRepository {
+  readonly issued: NewVerificationToken[] = [];
+  readonly lookups: string[] = [];
+  readonly consumed: { id: string; now: Date }[] = [];
+  stored: StoredVerificationToken | null = null;
+  consumeResult = true;
+
+  constructor(private readonly log: CallLog) {
+    super();
+  }
+
+  issue(token: NewVerificationToken, _tx: TransactionContext): Promise<void> {
+    this.log.push('issue');
+    this.issued.push(token);
+    return Promise.resolve();
+  }
+
+  findForUpdate(
+    tokenHash: string,
+    _tx: TransactionContext,
+  ): Promise<StoredVerificationToken | null> {
+    this.log.push('findForUpdate');
+    this.lookups.push(tokenHash);
+    return Promise.resolve(this.stored);
+  }
+
+  consume(id: string, now: Date, _tx: TransactionContext): Promise<boolean> {
+    this.log.push('consume');
+    this.consumed.push({ id, now });
+    return Promise.resolve(this.consumeResult);
+  }
+}
+
+export class FakeEmailVerificationTokenGenerator extends EmailVerificationTokenGenerator {
+  readonly hashed: string[] = [];
+
+  generate(): GeneratedVerificationToken {
+    return { token: 'token-1', hash: 'hash-1' };
+  }
+
+  hash(token: string): string {
+    this.hashed.push(token);
+    return `hash:${token}`;
+  }
+}
+
+/** Records every message; `failure` makes `send` reject. Its log entry is `send`. */
+export class RecordingEmailSender extends EmailSender {
+  readonly messages: EmailMessage[] = [];
+  failure: Error | null = null;
+
+  constructor(private readonly log: CallLog) {
+    super();
+  }
+
+  send(message: EmailMessage): Promise<void> {
+    this.log.push('send');
+    this.messages.push(message);
+    return this.failure ? Promise.reject(this.failure) : Promise.resolve();
   }
 }

@@ -4,6 +4,8 @@ import { Clock } from '../../src/common/clock.js';
 import { UnitOfWork } from '../../src/common/unit-of-work.js';
 import { AttemptCounterRepository } from '../../src/modules/identity/application/attempt-counter-repository.js';
 import { AccountRepository } from '../../src/modules/identity/application/account-repository.js';
+import { EmailVerificationRepository } from '../../src/modules/identity/application/email-verification-repository.js';
+import { VerifyEmail } from '../../src/modules/identity/application/verify-email.js';
 import { AuthenticateAccessToken } from '../../src/modules/identity/application/authenticate-access-token.js';
 import { PasswordHasher } from '../../src/modules/identity/application/password-hasher.js';
 import { SessionRepository } from '../../src/modules/identity/application/session-repository.js';
@@ -21,6 +23,9 @@ export interface IdentityTestApp {
   /** Looked up on access: the provider exists only after US-01-12-api IMPLEMENTATION. */
   readonly counters: AttemptCounterRepository;
   sessions: SessionRepository;
+  /** Looked up on access: the providers exist only after US-01-06-api IMPLEMENTATION. */
+  readonly verifyEmail: VerifyEmail;
+  readonly verifications: EmailVerificationRepository;
   signIn: SignIn;
   authenticate: AuthenticateAccessToken;
   close(): Promise<void>;
@@ -50,6 +55,12 @@ export async function compileIdentityTestModule(): Promise<IdentityTestApp> {
       return moduleRef.get(AttemptCounterRepository, { strict: false });
     },
     sessions: moduleRef.get(SessionRepository, { strict: false }),
+    get verifyEmail() {
+      return moduleRef.get(VerifyEmail, { strict: false });
+    },
+    get verifications() {
+      return moduleRef.get(EmailVerificationRepository, { strict: false });
+    },
     signIn: moduleRef.get(SignIn, { strict: false }),
     authenticate: moduleRef.get(AuthenticateAccessToken, { strict: false }),
     close: () => moduleRef.close(),

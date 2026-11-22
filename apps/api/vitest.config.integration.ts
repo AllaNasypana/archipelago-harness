@@ -21,6 +21,7 @@ export default defineConfig({
       THROTTLE_KEY_SECRET:
         process.env.THROTTLE_KEY_SECRET ??
         'test-only-throttle-secret-0123456789-abcdefgh',
+      WEB_BASE_URL: process.env.WEB_BASE_URL ?? 'http://localhost:3000',
     },
     globalSetup: ['./test/support/test-database.global-setup.ts'],
     setupFiles: ['dotenv/config', './test/support/test-database.setup.ts'],

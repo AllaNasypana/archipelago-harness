@@ -46,6 +46,8 @@ export interface CompileOptions {
   handlers?: (OutboxHandler | Type<OutboxHandler>)[];
   /** Wraps a real Unit of Work, so a test can make a later write fail. */
   wrapUnitOfWork?: (real: UnitOfWork) => UnitOfWork;
+  /** Extra modules (e.g. `IdentityModule`), so a real handler runs through the real outbox. */
+  imports?: Type<unknown>[];
 }
 
 /**
@@ -64,7 +66,12 @@ export async function compileOutboxTestModule(
 
   let prisma: PrismaService | undefined;
   const builder = Test.createTestingModule({
-    imports: [ConfigModule.forRoot(), EmailModule, OutboxModule],
+    imports: [
+      ConfigModule.forRoot(),
+      EmailModule,
+      OutboxModule,
+      ...(options.imports ?? []),
+    ],
     providers,
   })
     .overrideProvider(Clock)

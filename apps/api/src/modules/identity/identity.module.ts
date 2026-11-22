@@ -2,12 +2,19 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Clock, SystemClock } from '../../common/clock.js';
 import { UnitOfWork } from '../../common/unit-of-work.js';
+import { EmailSender } from '../../common/email-sender.js';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
+import { EmailModule } from '../../infrastructure/email/email.module.js';
 import { AccessTokenIssuer } from './application/access-token-issuer.js';
 import { AccountRegistration } from './application/account-registration.js';
 import { AccountRepository } from './application/account-repository.js';
 import { AttemptCounterRepository } from './application/attempt-counter-repository.js';
 import { AttemptThrottle } from './application/attempt-throttle.js';
+import { EmailVerificationRepository } from './application/email-verification-repository.js';
+import { EmailVerificationTokenGenerator } from './application/email-verification-token-generator.js';
+import { IssueVerificationEmail } from './application/issue-verification-email.js';
+import { UserRegisteredHandler } from './application/user-registered.handler.js';
+import { VerifyEmail } from './application/verify-email.js';
 import { GetAccount } from './application/get-account.js';
 import { AuthenticateAccessToken } from './application/authenticate-access-token.js';
 import { PasswordHasher } from './application/password-hasher.js';
@@ -18,6 +25,7 @@ import { SessionRepository } from './application/session-repository.js';
 import { SignIn } from './application/sign-in.js';
 import { ThrottleKeyHasher } from './application/throttle-key-hasher.js';
 import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher.js';
+import { CryptoEmailVerificationTokenGenerator } from './infrastructure/crypto-email-verification-token-generator.js';
 import { CryptoRefreshTokenGenerator } from './infrastructure/crypto-refresh-token-generator.js';
 import {
   IDENTITY_CONFIG,
@@ -28,6 +36,7 @@ import { HmacThrottleKeyHasher } from './infrastructure/hmac-throttle-key-hasher
 import { JoseAccessTokenIssuer } from './infrastructure/jose-access-token-issuer.js';
 import { PrismaAccountRepository } from './infrastructure/prisma-account-repository.js';
 import { PrismaAttemptCounterRepository } from './infrastructure/prisma-attempt-counter-repository.js';
+import { PrismaEmailVerificationRepository } from './infrastructure/prisma-email-verification-repository.js';
 import { PrismaSessionRepository } from './infrastructure/prisma-session-repository.js';
 import { AccountController } from './presentation/account.controller.js';
 import { AuthController } from './presentation/auth.controller.js';
@@ -40,6 +49,7 @@ const IDENTITY_ENV = [
   'PASSWORD_HASH_TIME_COST',
   'PASSWORD_HASH_PARALLELISM',
   'THROTTLE_KEY_SECRET',
+  'WEB_BASE_URL',
   'SIGN_IN_ACCOUNT_FREE_FAILURES',
   'SIGN_IN_CLIENT_FREE_FAILURES',
   'SIGN_IN_BASE_WAIT_SECONDS',
@@ -53,7 +63,7 @@ const IDENTITY_ENV = [
 
 /** Validates its configuration at startup; other modules use `SessionGuard` via `contracts/`. */
 @Module({
-  imports: [ConfigModule, DatabaseModule],
+  imports: [ConfigModule, DatabaseModule, EmailModule],
   controllers: [AuthController, AccountController],
   providers: [
     {
@@ -200,6 +210,62 @@ const IDENTITY_ENV = [
       inject: [UnitOfWork, AccountRepository],
       useFactory: (...deps: ConstructorParameters<typeof GetAccount>) =>
         new GetAccount(...deps),
+    },
+    {
+      provide: EmailVerificationTokenGenerator,
+      useClass: CryptoEmailVerificationTokenGenerator,
+    },
+    {
+      provide: EmailVerificationRepository,
+      useClass: PrismaEmailVerificationRepository,
+    },
+    {
+      provide: IssueVerificationEmail,
+      inject: [
+        UnitOfWork,
+        Clock,
+        AccountRepository,
+        EmailVerificationRepository,
+        EmailVerificationTokenGenerator,
+        EmailSender,
+        IDENTITY_CONFIG,
+      ],
+      useFactory: (
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        accounts: AccountRepository,
+        verifications: EmailVerificationRepository,
+        tokens: EmailVerificationTokenGenerator,
+        sender: EmailSender,
+        config: IdentityConfig,
+      ) =>
+        new IssueVerificationEmail(
+          unitOfWork,
+          clock,
+          accounts,
+          verifications,
+          tokens,
+          sender,
+          config.webBaseUrl,
+        ),
+    },
+    {
+      provide: UserRegisteredHandler,
+      inject: [IssueVerificationEmail],
+      useFactory: (issue: IssueVerificationEmail) =>
+        new UserRegisteredHandler(issue),
+    },
+    {
+      provide: VerifyEmail,
+      inject: [
+        UnitOfWork,
+        Clock,
+        EmailVerificationRepository,
+        AccountRepository,
+        EmailVerificationTokenGenerator,
+      ],
+      useFactory: (...deps: ConstructorParameters<typeof VerifyEmail>) =>
+        new VerifyEmail(...deps),
     },
     SessionGuard,
   ],

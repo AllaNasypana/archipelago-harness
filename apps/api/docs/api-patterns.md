@@ -44,6 +44,8 @@ async createUser(command: CreateUser, tx: TransactionContext) {
 
 - A cross-module workflow is a module under `src/workflows/<name>/` that owns its controller, request/response DTOs and the use case class. It imports other modules only through their `contracts/` (its `*.module.ts` may import the module classes) and passes one `tx` to each contract call. Module contracts expose application services, never repositories (US-01-03-api, `workflows/registration`).
 
+- A one-time emailed token (verification, reset) is 32 random bytes, base64url, stored only as its SHA-256 hex digest under a unique index. It is consumed in one transaction: `SELECT … WHERE token_hash = $1 FOR UPDATE`, then a pure domain decision (`valid | expired | invalid`, expiry exclusive, time from `Clock`), then a conditional `UPDATE … WHERE consumed_at IS NULL AND invalidated_at IS NULL`. Issuing a new token invalidates the user's unused ones in the same transaction (US-01-06-api).
+
 ## 2. Configuration and startup
 
 - `ConfigModule.forRoot()` (`@nestjs/config`) in `AppModule` reads `apps/api/.env`.
@@ -54,6 +56,8 @@ async createUser(command: CreateUser, tx: TransactionContext) {
   (AGENTS.md §7).
 - `main.ts` enables shutdown hooks so Prisma disconnects on `SIGTERM` / `SIGINT`.
 - The Prisma CLI config is `prisma.config.ts` (CLI default); the app does not read it.
+
+- Emailed links are built in `identity` from `WEB_BASE_URL` (an origin, `https` except `http://localhost`, parsed in `identity-config.ts`) with `new URL('/<locale>/<path>', webBaseUrl)` and `searchParams.set(...)`. The email module stays transport-only (US-01-06-api).
 
 ## 3. Test levels and files
 
@@ -107,6 +111,8 @@ Settled in US-00-02-api. Code: `src/common/{outbox,email-sender,clock}.ts` (port
   delivery is at-least-once, so handlers must tolerate a repeat.
 - Rule decisions read time from the `Clock` port, never `new Date()` (ADR-006); tests inject
   `FakeClock`.
+
+- An outbox handler's use case returns an outcome (`'sent' | 'skipped'`) and the handler logs it with a constant message and `{ userId }`. The email is sent after the use case's transaction commits, and a send error propagates unchanged so the outbox retries (US-01-06-api).
 
 ## 6. Persistence naming and logging
 

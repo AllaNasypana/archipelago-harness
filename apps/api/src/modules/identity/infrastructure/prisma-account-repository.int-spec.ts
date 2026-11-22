@@ -107,6 +107,39 @@ describe('PrismaAccountRepository', () => {
     });
   });
 
+  describe('markEmailVerified', () => {
+    const mark = (id: string, now: Date) =>
+      app.unitOfWork.run((tx) => accounts.markEmailVerified(id, now, tx));
+
+    it('sets a null email_verified_at to now (AC-4)', async () => {
+      const user = await createUser({ verified: false });
+      const now = new Date('2026-03-10T12:00:00.000Z');
+
+      await mark(user.id, now);
+
+      expect((await userRow(user.id)).email_verified_at).toEqual(now);
+    });
+
+    it('keeps an existing email_verified_at when called again with a later now (AC-4, AC-6)', async () => {
+      const user = await createUser({ verified: false });
+      const first = new Date('2026-03-10T12:00:00.000Z');
+      await mark(user.id, first);
+
+      await mark(user.id, new Date(first.getTime() + 60_000));
+
+      expect((await userRow(user.id)).email_verified_at).toEqual(first);
+    });
+
+    it('keeps the value of a user who was Verified from the start (AC-4)', async () => {
+      const user = await createUser({ verified: true });
+      const original = (await userRow(user.id)).email_verified_at;
+
+      await mark(user.id, new Date('2026-03-10T12:00:00.000Z'));
+
+      expect((await userRow(user.id)).email_verified_at).toEqual(original);
+    });
+  });
+
   describe('advanceSessionGeneration', () => {
     it('raises the generation by one and keeps the hash when no rehash is given (AC-1)', async () => {
       const user = await createUser({ passwordHash: 'old' });

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 22
-updated_at: 2026-11-19T07:01:10Z
+version: 24
+updated_at: 2026-11-19T14:22:11Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -227,3 +227,17 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** Until the real documents exist (BRD §13, deferred, owner: user), US-01-03-web adds placeholder pages `/<locale>/terms` and `/<locale>/privacy`: public for everyone, signed in or not (`PUBLIC_PATHS`, not `AUTH_PATHS`), in the auth card layout, each with a title and one localized line saying the document is being prepared. Consent text links them and opens them in a new tab (`target="_blank" rel="noopener noreferrer"` with a visually hidden "opens in a new tab"), so a half-filled form is kept. The Google consent line (GOOG-03, US-01-11-web) links the same pages. Real content later replaces only the page body.
 - **Source:** human, 2026-11-19, US-01-03-web CLARIFICATION Q5, Q13
 - **Affects:** US-01-03-web, US-01-11-web
+
+### D-01-29 — Verification link and the web origin
+
+- **Status:** DECIDED
+- **Decision:** The verification email links to `<WEB_BASE_URL>/<locale>/verify-email?token=<token>`. `WEB_BASE_URL` is a new required api setting (the web app's public origin), validated at startup; every emailed link the api builds starts from it. The verify page keeps the token out of referrers, third-party assets and analytics (epic §7.8).
+- **Source:** human, 2026-11-19, US-01-06-api CLARIFICATION Q1
+- **Affects:** US-01-06-api, US-01-06-web, US-01-09-api, US-01-14-api
+
+### D-01-30 — Verification outcomes and "Email Already Verified" (EV-06, EV-AC-11)
+
+- **Status:** DECIDED
+- **Decision:** The verify POST has three outcomes: success; `verification_link_expired` (an unused token at or after its expiry); `verification_link_invalid` (unknown or already used, one neutral code). The api never answers "already verified" for a token, so a link reveals nothing about its account. The verify result page shows **Email Already Verified** only to a signed-in user whose own account is Verified (known from the account read model); everyone else gets the neutral invalid/used state.
+- **Source:** human, 2026-11-19, US-01-06-api CLARIFICATION Q2
+- **Affects:** US-01-06-api, US-01-06-web

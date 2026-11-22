@@ -77,6 +77,10 @@ export type SignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type VerifyEmailRequestDto = {
+    token: string;
+};
+
 export type GetAccountData = {
     body?: never;
     path?: never;
@@ -203,3 +207,26 @@ export type SignOutResponses = {
 };
 
 export type SignOutResponse = SignOutResponses[keyof SignOutResponses];
+
+export type VerifyEmailData = {
+    body: VerifyEmailRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/verify-email';
+};
+
+export type VerifyEmailErrors = {
+    400: ApiError;
+    /**
+     * `verification_link_expired` for an unused token past its 24-hour life; `verification_link_invalid` for an unknown, used or superseded token.
+     */
+    422: ApiError;
+};
+
+export type VerifyEmailError = VerifyEmailErrors[keyof VerifyEmailErrors];
+
+export type VerifyEmailResponses = {
+    204: void;
+};
+
+export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];

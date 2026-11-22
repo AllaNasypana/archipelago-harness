@@ -48,4 +48,11 @@ export abstract class AccountRepository {
     userId: string,
     tx: TransactionContext,
   ): Promise<AccountProfile | null>;
+
+  /** Sets the value only where it is null, so a verified email is never overwritten (EV-AC-05). */
+  abstract markEmailVerified(
+    userId: string,
+    now: Date,
+    tx: TransactionContext,
+  ): Promise<void>;
 }

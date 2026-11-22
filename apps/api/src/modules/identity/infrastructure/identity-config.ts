@@ -11,6 +11,8 @@ export interface IdentityConfig {
   jwtAccessTtlSeconds: number;
   passwordHash: { memoryKib: number; timeCost: number; parallelism: number };
   throttleKeySecret: string;
+  /** Origin of every emailed link (D-01-29). */
+  webBaseUrl: string;
   signInThrottle: ThrottlePolicy & Required<Pick<ThrottlePolicy, 'account'>>;
   registrationThrottle: ThrottlePolicy;
 }
@@ -119,6 +121,37 @@ function registrationThrottle(
   };
 }
 
+function webBaseUrl(env: Record<string, string | undefined>): string {
+  const raw = env.WEB_BASE_URL;
+  if (!raw) throw new IdentityConfigError('WEB_BASE_URL is missing');
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new IdentityConfigError('WEB_BASE_URL is not a valid URL');
+  }
+  const secure =
+    url.protocol === 'https:' ||
+    (url.protocol === 'http:' && url.hostname === 'localhost');
+  if (!secure) {
+    throw new IdentityConfigError(
+      'WEB_BASE_URL must use https (http only for localhost)',
+    );
+  }
+  if (
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
+    throw new IdentityConfigError(
+      'WEB_BASE_URL must be an origin without path, query, fragment or credentials',
+    );
+  }
+  return url.origin;
+}
+
 export function parseIdentityConfig(
   env: Record<string, string | undefined>,
 ): IdentityConfig {
@@ -131,6 +164,7 @@ export function parseIdentityConfig(
       parallelism: positiveInteger(env, 'PASSWORD_HASH_PARALLELISM', 1),
     },
     throttleKeySecret: requiredSecret(env, 'THROTTLE_KEY_SECRET'),
+    webBaseUrl: webBaseUrl(env),
     signInThrottle: signInThrottle(env),
     registrationThrottle: registrationThrottle(env),
   };

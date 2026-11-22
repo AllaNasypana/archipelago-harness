@@ -19,11 +19,16 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** Polls every 100 ms for up to 5 s: delivery is not synchronous with `sendMail` resolving. */
+/**
+ * Polls every 100 ms for up to `waitMs` (default 5 s): delivery is not synchronous with `sendMail`
+ * resolving. Pass a short `waitMs` when asserting that no message arrives, so the full wait does
+ * not exceed the test timeout.
+ */
 export async function findMessagesTo(
   address: string,
+  { waitMs = 5_000 }: { waitMs?: number } = {},
 ): Promise<MailpitMessage[]> {
-  const deadline = Date.now() + 5_000;
+  const deadline = Date.now() + waitMs;
   for (;;) {
     const found = await getJson<{ messages: { ID: string }[] }>(
       `/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,

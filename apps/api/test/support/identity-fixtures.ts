@@ -144,6 +144,48 @@ export async function insertSession(options: {
   return result.rows[0]!.id;
 }
 
+export interface VerificationTokenRow {
+  id: string;
+  user_id: string;
+  token_hash: string;
+  expires_at: Date;
+  consumed_at: Date | null;
+  invalidated_at: Date | null;
+  created_at: Date;
+}
+
+export async function insertVerificationToken(options: {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  consumedAt?: Date | null;
+  invalidatedAt?: Date | null;
+}): Promise<string> {
+  const result = await db().query<{ id: string }>(
+    `INSERT INTO app.email_verification_tokens
+       (user_id, token_hash, expires_at, consumed_at, invalidated_at)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [
+      options.userId,
+      options.tokenHash,
+      options.expiresAt,
+      options.consumedAt ?? null,
+      options.invalidatedAt ?? null,
+    ],
+  );
+  return result.rows[0]!.id;
+}
+
+export async function verificationTokenRows(
+  userId: string,
+): Promise<VerificationTokenRow[]> {
+  const result = await db().query<VerificationTokenRow>(
+    'SELECT * FROM app.email_verification_tokens WHERE user_id = $1 ORDER BY created_at, id',
+    [userId],
+  );
+  return result.rows;
+}
+
 export async function revokeSession(id: string, at: Date): Promise<void> {
   await db().query(
     'UPDATE app.auth_sessions SET revoked_at = $2 WHERE id = $1',
@@ -171,6 +213,13 @@ export async function cleanIdentity(): Promise<void> {
     'DELETE FROM app.auth_sessions WHERE user_id = ANY($1::uuid[])',
     [ids],
   );
+  // Guarded only because TEST_FIRST of US-01-06-api runs before the migration creates the table.
+  if (await tableExists('email_verification_tokens')) {
+    await db().query(
+      'DELETE FROM app.email_verification_tokens WHERE user_id = ANY($1::uuid[])',
+      [ids],
+    );
+  }
   if (await tableExists('memberships')) {
     const memberships = await db().query<{ workspace_id: string }>(
       'DELETE FROM app.memberships WHERE user_id = ANY($1::uuid[]) RETURNING workspace_id',

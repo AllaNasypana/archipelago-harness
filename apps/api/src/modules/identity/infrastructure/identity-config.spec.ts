@@ -5,6 +5,7 @@ const THROTTLE_SECRET = 'b'.repeat(32);
 const valid = {
   JWT_ACCESS_SECRET: SECRET,
   THROTTLE_KEY_SECRET: THROTTLE_SECRET,
+  WEB_BASE_URL: 'https://app.example.com',
 };
 
 /** `registrationThrottle` joins `IdentityConfig` in IMPLEMENTATION (US-01-03-api plan #16). */
@@ -18,6 +19,7 @@ describe('parseIdentityConfig', () => {
       jwtAccessTtlSeconds: 900,
       passwordHash: { memoryKib: 19456, timeCost: 2, parallelism: 1 },
       throttleKeySecret: THROTTLE_SECRET,
+      webBaseUrl: 'https://app.example.com',
       signInThrottle: {
         name: 'sign_in',
         account: {
@@ -339,4 +341,69 @@ describe('parseIdentityConfig', () => {
       );
     });
   });
+
+  describe('WEB_BASE_URL (US-01-06-api AC-7)', () => {
+    const parse = (value: string | undefined) =>
+      parseIdentityConfig({ ...valid, WEB_BASE_URL: value });
+
+    it.each([
+      ['https://app.example.com', 'https://app.example.com'],
+      ['https://app.example.com/', 'https://app.example.com'],
+      ['http://localhost:3000', 'http://localhost:3000'],
+      ['http://localhost', 'http://localhost'],
+    ])('accepts %s and keeps only the origin (AC-7)', (value, origin) => {
+      expect((parse(value) as { webBaseUrl?: string }).webBaseUrl).toBe(origin);
+    });
+
+    const MISSING = 'WEB_BASE_URL is missing';
+    const INVALID = 'WEB_BASE_URL is not a valid URL';
+    const SCHEME = 'WEB_BASE_URL must use https (http only for localhost)';
+    const ORIGIN =
+      'WEB_BASE_URL must be an origin without path, query, fragment or credentials';
+
+    it.each([
+      ['undefined', undefined, MISSING],
+      ['an empty string', '', MISSING],
+      ['text that is not a URL', 'not a url', INVALID],
+      ['ftp://x', 'ftp://x', SCHEME],
+      ['http on a public host', 'http://app.example.com', SCHEME],
+      ['http on 127.0.0.1', 'http://127.0.0.1:3000', SCHEME],
+      ['a path', 'https://app.example.com/web', ORIGIN],
+      ['a query', 'https://app.example.com?x=1', ORIGIN],
+      ['a fragment', 'https://app.example.com#f', ORIGIN],
+      ['credentials', 'https://u:p@app.example.com', ORIGIN],
+    ])('refuses %s with its own message (AC-7)', (_name, value, message) => {
+      expect(() => parse(value)).toThrow(IdentityConfigError);
+      expect(errorOf(() => parse(value)).message).toBe(message);
+    });
+
+    it.each([
+      'not a url',
+      'ftp://x',
+      'http://app.example.com',
+      'https://app.example.com/secret-path',
+      'https://user:hunter2@app.example.com',
+    ])('never puts the value or a cause in the error (AC-7): %s', (value) => {
+      let caught: unknown;
+      try {
+        parse(value);
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeInstanceOf(IdentityConfigError);
+      expect((caught as Error).message).not.toContain(value);
+      expect((caught as Error).message).not.toContain('hunter2');
+      expect((caught as Error).cause).toBeUndefined();
+    });
+  });
 });
+
+function errorOf(attempt: () => unknown): Error {
+  try {
+    attempt();
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error('expected a throw');
+}

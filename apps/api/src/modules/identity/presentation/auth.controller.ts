@@ -16,21 +16,26 @@ import {
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { ApiErrorBody, ApiErrorException } from '../../../common/api-error.js';
 import { RefreshSession } from '../application/refresh-session.js';
 import { SignIn } from '../application/sign-in.js';
 import { SignOut } from '../application/sign-out.js';
+import { VerifyEmail } from '../application/verify-email.js';
 import {
   InvalidCredentialsError,
   SessionExpiredError,
   SessionInvalidError,
   ThrottledError,
+  VerificationLinkExpiredError,
+  VerificationLinkInvalidError,
 } from '../domain/errors.js';
 import { clientKeyFrom } from './client-key.js';
 import { RefreshSessionRequestDto } from './refresh-session.request.dto.js';
 import { SignInRequestDto } from './sign-in.request.dto.js';
 import { SignInResponseDto } from './sign-in.response.dto.js';
+import { VerifyEmailRequestDto } from './verify-email.request.dto.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -41,6 +46,7 @@ export class AuthController {
     private readonly signIn: SignIn,
     private readonly refreshSession: RefreshSession,
     private readonly signOutSession: SignOut,
+    private readonly verifyEmailUseCase: VerifyEmail,
   ) {}
 
   @Post('sign-in')
@@ -152,5 +158,32 @@ export class AuthController {
     });
     if (result)
       this.logger.log('session signed out', { userId: result.userId });
+  }
+
+  @Post('verify-email')
+  @HttpCode(204)
+  @ApiOperation({ operationId: 'verifyEmail' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`verification_link_expired` for an unused token past its 24-hour life; `verification_link_invalid` for an unknown, used or superseded token.',
+  })
+  async verifyEmail(@Body() body: VerifyEmailRequestDto): Promise<void> {
+    try {
+      const { userId } = await this.verifyEmailUseCase.execute({
+        token: body.token,
+      });
+      this.logger.log('email verified', { userId });
+    } catch (error) {
+      if (
+        error instanceof VerificationLinkExpiredError ||
+        error instanceof VerificationLinkInvalidError
+      ) {
+        throw new ApiErrorException(422, error.code);
+      }
+      throw error;
+    }
   }
 }
