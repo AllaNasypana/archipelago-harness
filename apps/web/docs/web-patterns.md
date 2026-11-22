@@ -22,7 +22,7 @@ check code against this document; §8 is the file layout and §9 the style layou
 
 - no locale prefix → redirect to the same path under `/<cookie locale or en>` (D-01-10); this
   runs first, and the redirects below work on the locale-stripped path and keep the prefix;
-- no session cookie on a page outside the public allowlist (`PUBLIC_PATHS` in `features/auth/constants.ts`: `/`, `/login`, `/register`, `/session-expired`, `/terms`, `/privacy`; non-auth public pages live in the `(public)` route group, which renders them in `AuthLayout` and leaves them out of `AUTH_PATHS` (US-01-03-web, D-01-28)) → redirect to `/<locale>/login`;
+- no session cookie on a page outside the public allowlist (`PUBLIC_PATHS` in `features/auth/constants.ts`: `/`, `/login`, `/register`, `/session-expired`, `/terms`, `/privacy`, `/verify-email`; non-auth public pages live in the `(public)` route group, which renders them in `AuthLayout` and leaves them out of `AUTH_PATHS` (US-01-03-web, D-01-28)) → redirect to `/<locale>/login`;
   everything else is protected, so a new public page adds itself to the list;
 - session cookie on `/login` or `/register` (`AUTH_PATHS`) → redirect to `/<locale>/dashboard`.
 - `/session-expired` is in both `PUBLIC_PATHS` and `AUTH_PATHS`: it renders without a session cookie, and a request with one is sent to Dashboard with the query dropped. Every route into Session Expired must end the session (delete the cookie) first, or the user bounces to Dashboard. (US-01-04-web, C4, D-01-26)
@@ -42,6 +42,7 @@ Rules:
 - Do not put auth checks in `layout.tsx`: layouts do not re-render on navigation and do not stop
   child segments from rendering.
 - Limit the `matcher` to page routes; exclude `api`, `_next/*` and static files.
+- Per-page security response headers live in `next.config.ts` `headers()` (e.g. `Referrer-Policy: no-referrer` for `/:locale/verify-email`), tested in `apps/web/next.config.spec.ts` (included in the unit Vitest config). (US-01-06-web)
 
 Docs: `01-getting-started/16-proxy.md`, `02-guides/authentication.md` ("Optimistic checks with
 Proxy", "Layouts and auth checks").
@@ -280,6 +281,7 @@ the home below; it is never copied.
   `buttonVariants` lives in the directive-free `src/components/ui/button-variants.ts`, so both
   `Button` (`'use client'`) and Server Components use it; never copy its classes onto a `Link`.
   (US-01-02-web)
+- A round state icon above a page heading uses `.status-icon` (`components.css`: size, centring, `rounded-full`, no color); the caller adds the token pair with `cn()`, e.g. `cn('status-icon', 'bg-success-soft text-success')`. A decorative state icon is `aria-hidden` and the heading text names the state, so its pair is not asserted in `theme.spec.ts` (WCAG 1.4.11). (US-01-06-web)
 
 ## 10. Localization
 
@@ -360,6 +362,7 @@ Settled in US-00-02-web (clarification C6, C7).
   redirect stays outside `cache`. Pages no longer call `requireSession`. (US-00-04-web)
 - A BFF call to NestJS sends `X-Client-Ip` built from the rightmost `X-Forwarded-For` entry (`clientIpFrom` in `lib/api/client-ip.ts`), omitted when absent; a browser-sent `X-Client-Ip` is never forwarded, and the outgoing body is rebuilt from schema-parsed fields, never the raw body. (US-01-01-web, D-01-16)
 - A post-sign-in return target is honoured only on Session Expired: `<SignInForm recovery={{ returnTo }} />` navigates to `recoveryDestination(returnTo, locale)` (internal path under a locale, no `\`, not an auth page, no nested `returnTo`; locale replaced by the current one; else Dashboard). Login renders `<SignInForm />`, never reads `returnTo`, and always opens Dashboard; it reads only the `signed-out` flag (`loginQuerySchema`, `z.literal('1')` with `.catch`) through a Suspense-wrapped `SignedOutNotice` that unwraps the unawaited `searchParams` (§6). (US-01-05-web, C2) (US-01-04-web, LOGIN-02, D-01-26)
+- A public page that adapts to the visitor but must never redirect (Verify Email) reads the viewer with a server-only helper that calls `getAccount()` and maps every failure to signed out (`readVerifyViewer`: no `requireAccount`, no `redirect`, no `endSession`, no `headers()`, never throws). It runs in a Suspense-wrapped async Server Component and passes only display booleans to the client. (US-01-06-web, C8)
 
 ## 12. Tests
 

@@ -76,6 +76,38 @@
       "replaced": "Your session is no longer valid because you signed in on another device.",
       "logInWithEmail": "Log in with Email"
     },
+    "verifyEmail": {
+      "pageTitle": "Verify Email · Archipelago",
+      "ready": {
+        "heading": "Verify Your Email",
+        "text": "To confirm your email address and keep your account secure, select the button below."
+      },
+      "verify": "Verify Email",
+      "verifying": "Verifying…",
+      "verified": {
+        "heading": "Email Verified",
+        "text": "Your email address has been verified."
+      },
+      "alreadyVerified": {
+        "heading": "Email Already Verified",
+        "text": "This email address has already been verified."
+      },
+      "expired": {
+        "heading": "Verification Link Expired",
+        "text": "This link has expired. You can request a new verification link on your Account page."
+      },
+      "invalid": {
+        "heading": "Invalid Verification Link",
+        "text": "This verification link is invalid or has already been used. You can request a new one on your Account page."
+      },
+      "serverError": {
+        "heading": "We Couldn't Verify Your Email",
+        "text": "Something went wrong on our side. Please try again."
+      },
+      "tryAgain": "Try Again",
+      "continueToApp": "Continue to App",
+      "goToLogin": "Go to Login"
+    },
     "welcome": {
       "pageTitle": "Welcome",
       "heading": "Welcome to Archipelago",

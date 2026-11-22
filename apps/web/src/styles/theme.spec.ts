@@ -72,6 +72,8 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     expect(token('ring')).toBe('#c2410c');
   });
 
+  // Not listed: the decorative state icons (aria-hidden, the heading names the state) on
+  // success-soft (2.99:1) and warning-soft (2.97:1); WCAG 1.4.11 exempts them (US-01-06-web).
   it.each([
     ['primary-foreground', 'primary', 4.5],
     ['primary', 'card', 4.5],

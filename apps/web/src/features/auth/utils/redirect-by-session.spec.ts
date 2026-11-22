@@ -63,3 +63,21 @@ describe('redirectBySession on Session Expired (AC-6)', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 });
+
+describe('redirectBySession on Verify Email (US-01-06-web AC-1)', () => {
+  it.each([
+    ['en', true],
+    ['en', false],
+    ['uk', true],
+    ['uk', false],
+  ])('passes /%s/verify-email?token=x through with cookie=%s (AC-1)', (locale, cookie) => {
+    const response = redirectBySession(
+      request(`/${locale}/verify-email?token=x`, { cookie }),
+      locale,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+    expect(response.headers.get('location')).toBeNull();
+  });
+});

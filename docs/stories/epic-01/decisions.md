@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 24
-updated_at: 2026-11-19T14:22:11Z
+version: 25
+updated_at: 2026-11-22T14:15:16Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -241,3 +241,4 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** The verify POST has three outcomes: success; `verification_link_expired` (an unused token at or after its expiry); `verification_link_invalid` (unknown or already used, one neutral code). The api never answers "already verified" for a token, so a link reveals nothing about its account. The verify result page shows **Email Already Verified** only to a signed-in user whose own account is Verified (known from the account read model); everyone else gets the neutral invalid/used state.
 - **Source:** human, 2026-11-19, US-01-06-api CLARIFICATION Q2
 - **Affects:** US-01-06-api, US-01-06-web
+- **Note (2026-11-22):** `verification_link_invalid` also covers a superseded (invalidated) token, whatever its expiry (BR-004: a new token invalidates prior unused ones), as specified in US-01-06-api and approved at its HUMAN_SPEC_APPROVAL on 2026-11-19; the verify page shows the neutral invalid/used state for it (US-01-06-web CLARIFICATION Q9).

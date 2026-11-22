@@ -21,7 +21,7 @@ export default async function SessionExpiredPage({
   return (
     <>
       <div className="text-center">
-        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <div className="status-icon bg-primary-soft text-primary">
           <Lock className="size-8" aria-hidden />
         </div>
         <h1 className="page-title">{auth.sessionExpired.heading}</h1>

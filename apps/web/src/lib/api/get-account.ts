@@ -7,16 +7,16 @@ import type { Result } from './types';
 
 const ACCOUNT_PATH = '/api/v1/account' satisfies GetAccountData['url'];
 
-function hasFullName(body: unknown): body is Pick<AccountResponseDto, 'fullName'> {
-  return (
-    typeof body === 'object' &&
-    body !== null &&
-    typeof (body as Record<string, unknown>).fullName === 'string'
-  );
+function isAccountBody(
+  body: unknown,
+): body is Pick<AccountResponseDto, 'fullName' | 'emailVerified'> {
+  if (typeof body !== 'object' || body === null) return false;
+  const { fullName, emailVerified } = body as Record<string, unknown>;
+  return typeof fullName === 'string' && typeof emailVerified === 'boolean';
 }
 
 /** One authenticated call to NestJS; never throws, never retries, never logs (AGENTS.md §7). */
-export async function getAccount(): Promise<Result<{ fullName: string }>> {
+export async function getAccount(): Promise<Result<{ fullName: string; emailVerified: boolean }>> {
   try {
     const token = await getLiveAccessToken();
     if (!token.ok) return token;
@@ -38,7 +38,9 @@ export async function getAccount(): Promise<Result<{ fullName: string }>> {
     }
 
     const body: unknown = await response.json();
-    return hasFullName(body) ? { ok: true, data: { fullName: body.fullName } } : unexpectedFailure;
+    return isAccountBody(body)
+      ? { ok: true, data: { fullName: body.fullName, emailVerified: body.emailVerified } }
+      : unexpectedFailure;
   } catch {
     return unexpectedFailure;
   }

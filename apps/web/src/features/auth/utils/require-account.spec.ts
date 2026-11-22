@@ -27,7 +27,10 @@ const returnTo = (value: string | null) =>
 
 describe('requireAccount', () => {
   it('returns the fullName of an ok result (AC-6)', async () => {
-    account.mockResolvedValue({ ok: true, data: { fullName: 'Олена Петренко' } });
+    account.mockResolvedValue({
+      ok: true,
+      data: { fullName: 'Олена Петренко', emailVerified: true },
+    });
 
     expect(await requireAccount('uk')).toEqual({ fullName: 'Олена Петренко' });
     expect(redirect).not.toHaveBeenCalled();

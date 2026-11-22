@@ -103,11 +103,37 @@ describe('getAccount', () => {
     expect(JSON.stringify([...new Headers(init.headers).entries()])).not.toContain('REFRESH');
   });
 
-  it('returns only fullName from a 200 (AC-1)', async () => {
+  it('returns only fullName and emailVerified from a 200, never the email (AC-1)', async () => {
     reply(account);
 
-    expect(await getAccount()).toEqual({ ok: true, data: { fullName: 'Олена Петренко' } });
+    expect(await getAccount()).toEqual({
+      ok: true,
+      data: { fullName: 'Олена Петренко', emailVerified: true },
+    });
   });
+
+  it('returns emailVerified false as is (US-01-06-web AC-5)', async () => {
+    reply({ ...account, emailVerified: false });
+
+    expect(await getAccount()).toEqual({
+      ok: true,
+      data: { fullName: 'Олена Петренко', emailVerified: false },
+    });
+  });
+
+  it.each([
+    ['is missing', undefined],
+    ['is null', null],
+    ['is a string', 'true'],
+    ['is a number', 1],
+  ])(
+    'returns unexpected for a 200 whose emailVerified %s (US-01-06-web AC-4)',
+    async (_name, value) => {
+      reply({ fullName: 'Олена Петренко', email: 'o@example.com', emailVerified: value });
+
+      expect(await getAccount()).toMatchObject(unexpected);
+    },
+  );
 
   it.each([
     ['is missing', {}],

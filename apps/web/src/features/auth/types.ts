@@ -3,6 +3,7 @@ import type { SESSION_ENDED_CODES } from '@/lib/utils/session-ended';
 import type { REGISTER_FIELDS } from './constants';
 import type { registerRequestSchema, registerSchema } from './schemas/register-schema';
 import type { signInSchema } from './schemas/sign-in-schema';
+import type { verifyEmailQuerySchema } from './schemas/verify-email-query-schema';
 
 export type SignInValues = z.infer<typeof signInSchema>;
 
@@ -47,3 +48,11 @@ export type SessionEndedCode = (typeof SESSION_ENDED_CODES)[number];
 
 /** Sign-in on Session Expired: where to go after success (`returnTo` may be absent). */
 export type SignInRecovery = { returnTo: string | undefined };
+
+/** Display data only: no token or credential reaches the client (web-patterns §5). */
+export type VerifyViewer = { isSignedIn: boolean; isEmailVerified: boolean };
+export type VerifyOutcome = 'verified' | 'expired' | 'invalid' | 'server_error';
+export type VerifyEmailView =
+  'ready' | 'verified' | 'already_verified' | 'expired' | 'invalid' | 'server_error';
+export type VerifyEmailAction = 'verify' | 'retry' | 'continue' | 'login';
+export type VerifyEmailQuery = z.infer<typeof verifyEmailQuerySchema>;

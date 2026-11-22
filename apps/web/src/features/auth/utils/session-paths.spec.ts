@@ -56,3 +56,17 @@ describe('/terms and /privacy path classes (US-01-03-web AC-7)', () => {
     expect(isAuthPath(path)).toBe(false);
   });
 });
+
+describe('/verify-email path classes (US-01-06-web AC-1)', () => {
+  it.each([
+    ['/verify-email', true],
+    ['/verify-email/x', false],
+    ['/Verify-Email', false],
+  ])('%j is public: %s', (path, expected) => {
+    expect(isPublicPath(path)).toBe(expected);
+  });
+
+  it('is not an auth path, so a session cookie does not redirect it (AC-1)', () => {
+    expect(isAuthPath('/verify-email')).toBe(false);
+  });
+});

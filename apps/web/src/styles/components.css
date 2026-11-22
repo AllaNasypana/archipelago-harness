@@ -22,6 +22,11 @@
     @apply rounded-lg border border-border bg-card p-5 text-card-foreground;
   }
 
+  /* Round state icon above a page heading; the caller adds the color pair. */
+  .status-icon {
+    @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full;
+  }
+
   .section-title {
     @apply text-base font-semibold text-foreground;
   }
