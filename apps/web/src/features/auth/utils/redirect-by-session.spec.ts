@@ -81,3 +81,26 @@ describe('redirectBySession on Verify Email (US-01-06-web AC-1)', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 });
+
+describe('redirectBySession on Forgot Password (US-01-09-web AC-7)', () => {
+  it.each([
+    ['en', '/en/forgot-password?email=x', '/en/dashboard'],
+    ['uk', '/uk/forgot-password', '/uk/dashboard'],
+  ])('sends %s with a session cookie to the Dashboard and drops the query', (locale, path, to) => {
+    const response = redirectBySession(request(path), locale);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(`http://localhost:3000${to}`);
+  });
+
+  it.each(['en', 'uk'])('lets a request without a cookie through in %s', (locale) => {
+    const response = redirectBySession(
+      request(`/${locale}/forgot-password`, { cookie: false }),
+      locale,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+    expect(response.headers.get('location')).toBeNull();
+  });
+});

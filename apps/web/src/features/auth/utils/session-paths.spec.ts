@@ -70,3 +70,14 @@ describe('/verify-email path classes (US-01-06-web AC-1)', () => {
     expect(isAuthPath('/verify-email')).toBe(false);
   });
 });
+
+describe('/forgot-password path classes (US-01-09-web AC-7)', () => {
+  it.each([
+    ['/forgot-password', true],
+    ['/forgot-password/x', false],
+    ['/Forgot-Password', false],
+  ])('%j is public and an auth path: %s', (path, expected) => {
+    expect(isPublicPath(path)).toBe(expected);
+    expect(isAuthPath(path)).toBe(expected);
+  });
+});

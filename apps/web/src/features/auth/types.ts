@@ -2,6 +2,10 @@ import type { z } from 'zod';
 import type { SESSION_ENDED_CODES } from '@/lib/utils/session-ended';
 import type { REGISTER_FIELDS } from './constants';
 import type { registerRequestSchema, registerSchema } from './schemas/register-schema';
+import type {
+  forgotPasswordSchema,
+  passwordResetBodySchema,
+} from './schemas/forgot-password-schema';
 import type { signInSchema } from './schemas/sign-in-schema';
 import type { verifyEmailQuerySchema } from './schemas/verify-email-query-schema';
 
@@ -63,3 +67,15 @@ export type VerifyEmailView =
   'ready' | 'verified' | 'already_verified' | 'expired' | 'invalid' | 'server_error';
 export type VerifyEmailAction = 'verify' | 'retry' | 'continue' | 'login' | 'account';
 export type VerifyEmailQuery = z.infer<typeof verifyEmailQuerySchema>;
+
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+
+/** The BFF request body after validation (AC-7). */
+export type PasswordResetBody = z.infer<typeof passwordResetBodySchema>;
+
+export type PasswordResetFailure =
+  | { kind: 'rate_limited'; seconds: number | null }
+  | { kind: 'validation_failed'; fieldErrors: { email?: string[] } }
+  | { kind: 'unexpected' };
+
+export type PasswordResetOutcome = { ok: true } | ({ ok: false } & PasswordResetFailure);

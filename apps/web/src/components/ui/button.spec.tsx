@@ -114,4 +114,53 @@ describe('Button', () => {
       'text-foreground',
     );
   });
+  describe('keepFocus (US-01-09-web AC-4, AC-5)', () => {
+    it.each([
+      ['disabled', { disabled: true }],
+      ['isLoading', { isLoading: true }],
+    ])('uses aria-disabled instead of the native disabled for %s', (_name, props) => {
+      renderWithI18n(
+        <Button keepFocus {...props}>
+          Save
+        </Button>,
+      );
+
+      const button = screen.getByRole('button');
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).not.toBeDisabled();
+    });
+
+    it('still receives focus while aria-disabled', async () => {
+      const user = userEvent.setup();
+      renderWithI18n(
+        <Button keepFocus disabled>
+          Save
+        </Button>,
+      );
+
+      await user.tab();
+
+      expect(screen.getByRole('button')).toHaveFocus();
+    });
+
+    it('keeps aria-busy, the spinner and the sr-only text for isLoading', () => {
+      const { container } = renderWithI18n(
+        <Button keepFocus isLoading>
+          Save
+        </Button>,
+      );
+
+      expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'true');
+      expect(container.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+      expect(screen.getByText('Loading…')).toHaveClass('sr-only');
+    });
+
+    it('is enabled without aria-disabled when neither disabled nor loading', () => {
+      renderWithI18n(<Button keepFocus>Save</Button>);
+
+      const button = screen.getByRole('button');
+      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute('aria-disabled');
+    });
+  });
 });

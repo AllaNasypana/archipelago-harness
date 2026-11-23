@@ -39,6 +39,26 @@
       "rateLimitedTitle": "Too many sign-in attempts.",
       "rateLimitedWaitUnknown": "Please wait a moment before trying again."
     },
+    "forgotPassword": {
+      "pageTitle": "Forgot Password · Archipelago",
+      "heading": "Forgot Password",
+      "subtitle": "Enter your email and we'll send you a link to reset your password.",
+      "email": "Email",
+      "submit": "Send Reset Link",
+      "submitting": "Sending Reset Link…",
+      "submitWaiting": "Send Reset Link ({seconds}s)",
+      "backToLogin": "Back to Login",
+      "rateLimitedTitle": "Too many reset requests.",
+      "rateLimitedWaitUnknown": "Please wait a moment before trying again.",
+      "inbox": {
+        "heading": "Check Your Inbox",
+        "text": "If an account exists for {email}, we've sent a reset link. It expires in 30 minutes.",
+        "resend": "Resend",
+        "resendWaiting": "Resend ({seconds}s)",
+        "resendSent": "We sent a new link.",
+        "differentEmail": "Use a different email"
+      }
+    },
     "register": {
       "pageTitle": "Create Account · Archipelago",
       "heading": "Create your account",

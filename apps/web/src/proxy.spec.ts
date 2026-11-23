@@ -160,6 +160,28 @@ describe('proxy and /terms, /privacy (US-01-03-web AC-7)', () => {
   });
 });
 
+describe('proxy and /forgot-password (US-01-09-web AC-7)', () => {
+  it.each([['/en/forgot-password'], ['/uk/forgot-password']])(
+    'passes %s through without a session cookie',
+    async (path) => {
+      const response = await run(path);
+
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    },
+  );
+
+  it.each([
+    ['/en/forgot-password', '/en/dashboard'],
+    ['/uk/forgot-password', '/uk/dashboard'],
+  ])('redirects %s with a session cookie to %s', async (path, target) => {
+    const response = await run(path, '__Host-session=x');
+
+    expect(response.status).toBe(307);
+    expect(getRedirectUrl(response)).toBe(`${origin}${target}`);
+  });
+});
+
 describe('proxy matcher', () => {
   it('skips /api, /_next and files, and runs on page routes (AC-7)', () => {
     const paths = ['/api/v1/x', '/_next/static/a.js', '/favicon.ico', '/', '/login', '/en/login'];

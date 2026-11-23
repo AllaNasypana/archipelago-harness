@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { EMAIL_PATTERN } from '../constants';
 import { meetsPasswordPolicy } from '../utils/password-checks';
+import { emailField } from './email-field';
 
 /**
  * Messages are api error codes, so `errors.<code>` is the one text lookup. Zod's `min`/`max` count
@@ -13,11 +13,7 @@ const registerFieldsSchema = z.object({
     .refine((value) => value.length >= 2, 'min_length')
     .refine((value) => value.length <= 100, 'max_length')
     .refine((value) => !/\p{Cc}/u.test(value), 'control_characters'),
-  email: z
-    .string({ error: 'is_string' })
-    .trim()
-    .refine((value) => EMAIL_PATTERN.test(value), 'is_email')
-    .refine((value) => value.length <= 254, 'max_length'),
+  email: emailField,
   password: z
     .string({ error: 'is_string' })
     .refine((value) => value.length >= 8, 'min_length')
