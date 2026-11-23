@@ -59,6 +59,21 @@ describe('parseIdentityConfig', () => {
           counterExpirySeconds: 3600,
         },
       },
+      passwordResetThrottle: {
+        name: 'password_reset',
+        account: {
+          freeFailures: 5,
+          baseWaitSeconds: 900,
+          maxWaitSeconds: 3600,
+          counterExpirySeconds: 3600,
+        },
+        client: {
+          freeFailures: 20,
+          baseWaitSeconds: 900,
+          maxWaitSeconds: 3600,
+          counterExpirySeconds: 3600,
+        },
+      },
     });
   });
 
@@ -473,6 +488,136 @@ describe('parseIdentityConfig', () => {
       );
 
       expect(error.message).not.toContain('7777');
+    });
+  });
+
+  describe('password reset throttle (US-01-09-api AC-6)', () => {
+    const resetOf = (config: object): unknown =>
+      (config as { passwordResetThrottle?: unknown }).passwordResetThrottle;
+
+    it('reads explicit values for both scopes (AC-6)', () => {
+      const config = parseIdentityConfig({
+        ...valid,
+        RESET_ACCOUNT_FREE_FAILURES: '3',
+        RESET_CLIENT_FREE_FAILURES: '10',
+        RESET_BASE_WAIT_SECONDS: '10',
+        RESET_MAX_WAIT_SECONDS: '600',
+        RESET_COUNTER_EXPIRY_SECONDS: '700',
+      });
+
+      expect(resetOf(config)).toEqual({
+        name: 'password_reset',
+        account: {
+          freeFailures: 3,
+          baseWaitSeconds: 10,
+          maxWaitSeconds: 600,
+          counterExpirySeconds: 700,
+        },
+        client: {
+          freeFailures: 10,
+          baseWaitSeconds: 10,
+          maxWaitSeconds: 600,
+          counterExpirySeconds: 700,
+        },
+      });
+    });
+
+    it('leaves the sign-in, registration and resend policies unchanged when RESET keys are set (AC-6)', () => {
+      const defaults = parseIdentityConfig(valid);
+      const config = parseIdentityConfig({
+        ...valid,
+        RESET_ACCOUNT_FREE_FAILURES: '3',
+        RESET_BASE_WAIT_SECONDS: '10',
+        RESET_MAX_WAIT_SECONDS: '600',
+        RESET_COUNTER_EXPIRY_SECONDS: '700',
+      });
+
+      expect(resetOf(config)).toMatchObject({
+        account: { freeFailures: 3, counterExpirySeconds: 700 },
+      });
+      expect(config.signInThrottle).toEqual(defaults.signInThrottle);
+      expect(registrationOf(config)).toEqual(registrationOf(defaults));
+      expect(config.verificationResendThrottle).toEqual(
+        defaults.verificationResendThrottle,
+      );
+    });
+
+    it.each([
+      'RESET_ACCOUNT_FREE_FAILURES',
+      'RESET_CLIENT_FREE_FAILURES',
+      'RESET_BASE_WAIT_SECONDS',
+      'RESET_MAX_WAIT_SECONDS',
+      'RESET_COUNTER_EXPIRY_SECONDS',
+    ])(
+      'refuses a non-positive-integer %s, naming only the variable (AC-6)',
+      (key) => {
+        for (const value of ['0', '-1', '1.5', 'abc']) {
+          const error = errorOf(() =>
+            parseIdentityConfig({ ...valid, [key]: value }),
+          );
+          expect(error).toBeInstanceOf(IdentityConfigError);
+          expect(error.message).toBe(`${key} must be a positive integer`);
+        }
+      },
+    );
+
+    it('refuses a base wait above the max wait and a max wait above the expiry, and accepts them equal (AC-6)', () => {
+      expect(
+        errorOf(() =>
+          parseIdentityConfig({
+            ...valid,
+            RESET_BASE_WAIT_SECONDS: '3601',
+            RESET_MAX_WAIT_SECONDS: '3600',
+          }),
+        ).message,
+      ).toBe('RESET_BASE_WAIT_SECONDS must not exceed RESET_MAX_WAIT_SECONDS');
+      expect(
+        errorOf(() =>
+          parseIdentityConfig({
+            ...valid,
+            RESET_MAX_WAIT_SECONDS: '3601',
+            RESET_COUNTER_EXPIRY_SECONDS: '3600',
+          }),
+        ).message,
+      ).toBe(
+        'RESET_MAX_WAIT_SECONDS must not exceed RESET_COUNTER_EXPIRY_SECONDS',
+      );
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          RESET_BASE_WAIT_SECONDS: '3600',
+          RESET_MAX_WAIT_SECONDS: '3600',
+          RESET_COUNTER_EXPIRY_SECONDS: '3600',
+        }),
+      ).not.toThrow();
+    });
+
+    it('refuses a counter expiry below 60 s because the cooldown lives in the counter, naming the variable and no value (AC-5, AC-6)', () => {
+      const error = errorOf(() =>
+        parseIdentityConfig({
+          ...valid,
+          RESET_BASE_WAIT_SECONDS: '1',
+          RESET_MAX_WAIT_SECONDS: '1',
+          RESET_COUNTER_EXPIRY_SECONDS: '59',
+        }),
+      );
+
+      expect(error).toBeInstanceOf(IdentityConfigError);
+      expect(error.message).toContain('RESET_COUNTER_EXPIRY_SECONDS');
+      expect(error.message).not.toContain('59');
+    });
+
+    it('accepts a counter expiry of exactly 60 s (AC-5, AC-6)', () => {
+      const config = parseIdentityConfig({
+        ...valid,
+        RESET_BASE_WAIT_SECONDS: '1',
+        RESET_MAX_WAIT_SECONDS: '1',
+        RESET_COUNTER_EXPIRY_SECONDS: '60',
+      });
+
+      expect(resetOf(config)).toMatchObject({
+        account: { counterExpirySeconds: 60 },
+      });
     });
   });
 

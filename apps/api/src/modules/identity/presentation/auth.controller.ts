@@ -19,12 +19,14 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { ApiErrorBody, ApiErrorException } from '../../../common/api-error.js';
+import { RequestPasswordReset } from '../application/request-password-reset.js';
 import { RefreshSession } from '../application/refresh-session.js';
 import { SignIn } from '../application/sign-in.js';
 import { SignOut } from '../application/sign-out.js';
 import { VerifyEmail } from '../application/verify-email.js';
 import {
   InvalidCredentialsError,
+  PasswordResetCooldownError,
   SessionExpiredError,
   SessionInvalidError,
   ThrottledError,
@@ -33,6 +35,7 @@ import {
 } from '../domain/errors.js';
 import { clientKeyFrom } from './client-key.js';
 import { RefreshSessionRequestDto } from './refresh-session.request.dto.js';
+import { RequestPasswordResetDto } from './request-password-reset.request.dto.js';
 import { SignInRequestDto } from './sign-in.request.dto.js';
 import { SignInResponseDto } from './sign-in.response.dto.js';
 import { VerifyEmailRequestDto } from './verify-email.request.dto.js';
@@ -47,6 +50,7 @@ export class AuthController {
     private readonly refreshSession: RefreshSession,
     private readonly signOutSession: SignOut,
     private readonly verifyEmailUseCase: VerifyEmail,
+    private readonly requestPasswordResetUseCase: RequestPasswordReset,
   ) {}
 
   @Post('sign-in')
@@ -182,6 +186,58 @@ export class AuthController {
         error instanceof VerificationLinkInvalidError
       ) {
         throw new ApiErrorException(422, error.code);
+      }
+      throw error;
+    }
+  }
+
+  @Post('password-reset')
+  @HttpCode(204)
+  @ApiOperation({ operationId: 'requestPasswordReset' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiHeader({
+    name: 'X-Client-Ip',
+    required: false,
+    description:
+      'Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one "unknown" client bucket.',
+  })
+  @ApiTooManyRequestsResponse({
+    type: ApiErrorBody,
+    description:
+      'Same address requested again within 60 seconds, or too many requests; identical for known and unknown addresses.',
+    headers: {
+      'Retry-After': {
+        description: 'Seconds to wait before the next request.',
+        schema: { type: 'integer', minimum: 1 },
+      },
+    },
+  })
+  async requestPasswordReset(
+    @Body() body: RequestPasswordResetDto,
+    @Headers('x-client-ip') clientIp?: string,
+  ): Promise<void> {
+    try {
+      await this.requestPasswordResetUseCase.execute({
+        email: body.email,
+        clientKey: clientKeyFrom(clientIp),
+        locale: body.locale,
+      });
+    } catch (error) {
+      if (error instanceof PasswordResetCooldownError) {
+        throw new ApiErrorException(429, error.code, undefined, {
+          'Retry-After': String(error.retryAfterSeconds),
+        });
+      }
+      if (error instanceof ThrottledError) {
+        this.logger.warn('password reset throttled', {
+          scope: error.scope,
+          failureCount: error.failureCount,
+          retryAfterSeconds: error.retryAfterSeconds,
+        });
+        throw new ApiErrorException(429, 'rate_limited', undefined, {
+          'Retry-After': String(error.retryAfterSeconds),
+        });
       }
       throw error;
     }

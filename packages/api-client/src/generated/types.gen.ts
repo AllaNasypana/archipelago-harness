@@ -56,6 +56,14 @@ export type RegisterResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type RequestPasswordResetDto = {
+    email: string;
+    /**
+     * Language of the reset email; anything else is en.
+     */
+    locale?: 'en' | 'uk';
+};
+
 export type RequestVerificationEmailDto = {
     /**
      * Language of the verification email; anything else is en.
@@ -146,6 +154,35 @@ export type RequestVerificationEmailResponses = {
 };
 
 export type RequestVerificationEmailResponse = RequestVerificationEmailResponses[keyof RequestVerificationEmailResponses];
+
+export type RequestPasswordResetData = {
+    body: RequestPasswordResetDto;
+    headers?: {
+        /**
+         * Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one "unknown" client bucket.
+         */
+        'X-Client-Ip'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/password-reset';
+};
+
+export type RequestPasswordResetErrors = {
+    400: ApiError;
+    /**
+     * Same address requested again within 60 seconds, or too many requests; identical for known and unknown addresses.
+     */
+    429: ApiError;
+};
+
+export type RequestPasswordResetError = RequestPasswordResetErrors[keyof RequestPasswordResetErrors];
+
+export type RequestPasswordResetResponses = {
+    204: void;
+};
+
+export type RequestPasswordResetResponse = RequestPasswordResetResponses[keyof RequestPasswordResetResponses];
 
 export type RefreshSessionData = {
     body: RefreshSessionRequestDto;

@@ -83,3 +83,12 @@ export class VerificationEmailCooldownError extends Error {
     this.name = 'VerificationEmailCooldownError';
   }
 }
+
+export class PasswordResetCooldownError extends Error {
+  readonly code = 'rate_limited';
+
+  constructor(readonly retryAfterSeconds: number) {
+    super('Password reset cooldown');
+    this.name = 'PasswordResetCooldownError';
+  }
+}

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 27
-updated_at: 2026-11-23T09:05:00Z
+version: 28
+updated_at: 2026-11-23T12:13:55Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -256,3 +256,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** The 60-second resend cooldown counts from the last accepted request for a verification email — registration or an accepted resend — not from token creation (tokens are issued at dispatch, D-01-12). The time is stored on the user in the same transaction as the outbox event and read under the `users` row lock, so two quick requests never produce two emails and a resend within 60 s of registration is refused.
 - **Source:** human, 2026-11-23, US-01-14-api CLARIFICATION Q1
 - **Affects:** US-01-14-api, US-01-08-web
+
+### D-01-33 — Forgot Password refusals and eligibility (RESET-01, RESET-AC-04, BR-005, UF-06)
+
+- **Status:** DECIDED
+- **Decision:** The 60-second cooldown and the `password_reset` throttle refuse visibly with `429 rate_limited` and `Retry-After`. Both are keyed on the normalized email (HMAC), never on the user row, so a known and an unknown email are refused alike; the cooldown counts from the last accepted request for that email. Every existing account, Verified or Unverified, is eligible for the reset email; every other answer is the same `204`.
+- **Source:** human, 2026-11-23, US-01-09-api CLARIFICATION Q1, Q2
+- **Affects:** US-01-09-api, US-01-09-web

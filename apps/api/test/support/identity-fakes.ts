@@ -26,6 +26,10 @@ import {
   type StoredVerificationToken,
 } from '../../src/modules/identity/application/email-verification-repository.js';
 import {
+  PasswordResetTokenRepository,
+  type NewPasswordResetToken,
+} from '../../src/modules/identity/application/password-reset-token-repository.js';
+import {
   EmailVerificationTokenGenerator,
   type GeneratedVerificationToken,
 } from '../../src/modules/identity/application/email-verification-token-generator.js';
@@ -364,6 +368,21 @@ export class FakeEmailVerificationRepository extends EmailVerificationRepository
     this.log.push('consume');
     this.consumed.push({ id, now });
     return Promise.resolve(this.consumeResult);
+  }
+}
+
+/** Records `issue` calls; its log entry is `issue`, like the verification repository. */
+export class FakePasswordResetTokenRepository extends PasswordResetTokenRepository {
+  readonly issued: NewPasswordResetToken[] = [];
+
+  constructor(private readonly log: CallLog) {
+    super();
+  }
+
+  issue(token: NewPasswordResetToken, _tx: TransactionContext): Promise<void> {
+    this.log.push('issue');
+    this.issued.push(token);
+    return Promise.resolve();
   }
 }
 

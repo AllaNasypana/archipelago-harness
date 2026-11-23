@@ -1,4 +1,5 @@
 import type { OutboxLocale } from '../../../common/outbox.js';
+import { escapeHtml } from './escape-html.js';
 
 export interface VerificationEmail {
   subject: string;
@@ -45,17 +46,6 @@ const COPY: Record<OutboxLocale, Copy> = {
       'Якщо ви не створювали обліковий запис Archipelago, просто проігноруйте цей лист — нічого не зміниться. Не пересилайте це посилання: будь-хто, у кого воно є, зможе підтвердити цю адресу.',
   },
 };
-
-const HTML_ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-const escapeHtml = (value: string): string =>
-  value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]!);
 
 export function verificationLink(
   webBaseUrl: string,

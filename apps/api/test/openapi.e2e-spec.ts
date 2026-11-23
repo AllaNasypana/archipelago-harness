@@ -319,6 +319,41 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(operation?.security?.some((entry) => 'bearer' in entry)).toBe(true);
   });
 
+  it('describes POST /api/v1/auth/password-reset as requestPasswordReset with a RequestPasswordResetDto body, an empty 204, ApiError 400 and 429 with an integer Retry-After, an optional X-Client-Ip and no security (US-01-09-api AC-1, AC-6, AC-7)', () => {
+    const operation = document.paths['/api/v1/auth/password-reset']?.post as
+      | (Operation & {
+          operationId?: string;
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('requestPasswordReset');
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RequestPasswordResetDto');
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '429']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    expect(
+      operation?.responses['429']?.headers?.['Retry-After']?.schema,
+    ).toMatchObject({ type: 'integer', minimum: 1 });
+    const header = (operation?.parameters ?? []).find(
+      (parameter) =>
+        parameter.name === 'X-Client-Ip' && parameter.in === 'header',
+    );
+    expect(header).toBeDefined();
+    expect(header?.required ?? false).toBe(false);
+    expect(operation?.security ?? []).toEqual([]);
+  });
+
   it('describes POST /api/v1/account/verification-email as requestVerificationEmail with bearer security, an optional locale body, an empty 204 and ApiError 400, 401, 409 and 429 (US-01-14-api AC-1 to AC-5)', () => {
     const operation = document.paths['/api/v1/account/verification-email']
       ?.post as

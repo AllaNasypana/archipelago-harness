@@ -65,6 +65,7 @@ model User {
   sessions                     AuthSession[]
   memberships                  Membership[]
   emailVerificationTokens      EmailVerificationToken[]
+  passwordResetTokens          PasswordResetToken[]
 
   @@map("users")
 }
@@ -82,6 +83,21 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@map("email_verification_tokens")
+}
+
+/// One-time password-reset token (BR-004, RESET-02). Only the SHA-256 hex digest is stored.
+model PasswordResetToken {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  tokenHash     String    @unique @map("token_hash") @db.Char(64)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(3)
+  invalidatedAt DateTime? @map("invalidated_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 /// Server-side session; the JWT `sid` is its id, the refresh token is stored only as a SHA-256 hex digest.

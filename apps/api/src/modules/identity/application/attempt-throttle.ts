@@ -124,6 +124,22 @@ export class AttemptThrottle {
     return result;
   }
 
+  /** Reads one scope's counter under its row lock, creating a fresh row when none exists. */
+  async lockCounter(
+    policy: ThrottlePolicy,
+    scope: ThrottleScope,
+    key: string,
+    now: Date,
+    tx: TransactionContext,
+  ): Promise<CounterState> {
+    const stored = await this.counters.lockOrCreate(
+      { policy: policy.name, scope, keyHash: this.keyHasher.hash(key) },
+      freshCounter(scopePolicy(policy, scope), now),
+      tx,
+    );
+    return stateOf(stored);
+  }
+
   /** Success: the account counter goes away, the client keeps its earlier failures (C3). */
   async clearAfterSuccess(
     reservation: Reservation,

@@ -1,4 +1,6 @@
+import { RESEND_COOLDOWN_SECONDS } from '../domain/verification-resend.js';
 import {
+  PASSWORD_RESET_POLICY_NAME,
   REGISTRATION_POLICY_NAME,
   SIGN_IN_POLICY_NAME,
   VERIFICATION_RESEND_POLICY_NAME,
@@ -17,6 +19,8 @@ export interface IdentityConfig {
   signInThrottle: ThrottlePolicy & Required<Pick<ThrottlePolicy, 'account'>>;
   registrationThrottle: ThrottlePolicy;
   verificationResendThrottle: ThrottlePolicy &
+    Required<Pick<ThrottlePolicy, 'account'>>;
+  passwordResetThrottle: ThrottlePolicy &
     Required<Pick<ThrottlePolicy, 'account'>>;
 }
 
@@ -147,6 +151,36 @@ function verificationResendThrottle(
   };
 }
 
+/**
+ * Every accepted request counts and is never cleared; the account counter doubles as the 60 s
+ * cooldown (D-01-33), so it must outlive it.
+ */
+function passwordResetThrottle(
+  env: Record<string, string | undefined>,
+): IdentityConfig['passwordResetThrottle'] {
+  const waits = throttleWaits(env, 'RESET', {
+    base: 900,
+    max: 3600,
+    expiry: 3600,
+  });
+  if (waits.counterExpirySeconds < RESEND_COOLDOWN_SECONDS) {
+    throw new IdentityConfigError(
+      `RESET_COUNTER_EXPIRY_SECONDS must be at least ${RESEND_COOLDOWN_SECONDS} (password reset cooldown)`,
+    );
+  }
+  return {
+    name: PASSWORD_RESET_POLICY_NAME,
+    account: {
+      freeFailures: positiveInteger(env, 'RESET_ACCOUNT_FREE_FAILURES', 5),
+      ...waits,
+    },
+    client: {
+      freeFailures: positiveInteger(env, 'RESET_CLIENT_FREE_FAILURES', 20),
+      ...waits,
+    },
+  };
+}
+
 function webBaseUrl(env: Record<string, string | undefined>): string {
   const raw = env.WEB_BASE_URL;
   if (!raw) throw new IdentityConfigError('WEB_BASE_URL is missing');
@@ -194,5 +228,6 @@ export function parseIdentityConfig(
     signInThrottle: signInThrottle(env),
     registrationThrottle: registrationThrottle(env),
     verificationResendThrottle: verificationResendThrottle(env),
+    passwordResetThrottle: passwordResetThrottle(env),
   };
 }

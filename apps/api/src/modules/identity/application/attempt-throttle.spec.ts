@@ -7,6 +7,7 @@ import {
 } from '../../../../test/support/identity-fakes.js';
 import {
   clientKeysOnly,
+  PASSWORD_RESET_TEST_POLICY,
   REGISTRATION_TEST_POLICY,
   SIGN_IN_TEST_POLICY,
 } from '../../../../test/support/throttle-policy.js';
@@ -465,5 +466,97 @@ describe('AttemptThrottle.reserveInTransaction (US-01-14-api AC-3, F4)', () => {
 
     expect(log).not.toContain('counter.save');
     expect(counters.row(ACCOUNT_KEY)).toEqual(before);
+  });
+});
+
+describe('AttemptThrottle.lockCounter (US-01-09-api AC-5, AC-6)', () => {
+  const tx = { kind: 'transaction' } as const;
+  const RESET_ACCOUNT_KEY: CounterKey = {
+    policy: 'password_reset',
+    scope: 'account',
+    keyHash: 'h:user@example.com',
+  };
+
+  it('creates a missing row from a fresh counter of the scope policy and returns its state (AC-6)', async () => {
+    const { counters, throttle } = setup();
+
+    const result = await throttle.lockCounter(
+      PASSWORD_RESET_TEST_POLICY,
+      'account',
+      'user@example.com',
+      NOW,
+      tx,
+    );
+
+    expect(result).toEqual({
+      failureCount: 0,
+      lastFailureAt: NOW,
+      waitUntil: NOW,
+      expiresAt: at(3_600_000),
+    });
+    expect(counters.row(RESET_ACCOUNT_KEY)).toMatchObject({ failureCount: 0 });
+  });
+
+  it('returns an existing stored counter as it is, with only the state fields (AC-5)', async () => {
+    const { counters, throttle } = setup();
+    const stored = state({
+      failureCount: 3,
+      lastFailureAt: at(-10_000),
+      waitUntil: at(-10_000),
+      expiresAt: at(3_000_000),
+    });
+    counters.seed(RESET_ACCOUNT_KEY, stored);
+
+    const result = await throttle.lockCounter(
+      PASSWORD_RESET_TEST_POLICY,
+      'account',
+      'user@example.com',
+      NOW,
+      tx,
+    );
+
+    expect(result).toEqual(stored);
+    expect(Object.keys(result).sort()).toEqual([
+      'expiresAt',
+      'failureCount',
+      'lastFailureAt',
+      'waitUntil',
+    ]);
+  });
+
+  it('locks the row under the policy name, the scope and the hashed key, and writes nothing else (AC-6)', async () => {
+    const { log, counters, keyHasher, throttle } = setup();
+
+    await throttle.lockCounter(
+      PASSWORD_RESET_TEST_POLICY,
+      'client',
+      '203.0.113.7',
+      NOW,
+      tx,
+    );
+
+    expect(keyHasher.inputs).toEqual(['203.0.113.7']);
+    expect(
+      counters.row({
+        policy: 'password_reset',
+        scope: 'client',
+        keyHash: 'h:203.0.113.7',
+      }),
+    ).toBeDefined();
+    expect(log).toEqual(['counter.lockOrCreate']);
+  });
+
+  it('throws for a scope the policy does not declare (AC-6)', async () => {
+    const { throttle } = setup();
+
+    await expect(
+      throttle.lockCounter(
+        REGISTRATION_TEST_POLICY,
+        'account',
+        'user@example.com',
+        NOW,
+        tx,
+      ),
+    ).rejects.toThrow(/no account scope/);
   });
 });

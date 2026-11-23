@@ -53,3 +53,20 @@ export const VERIFICATION_RESEND_TEST_POLICY: ThrottlePolicy = {
     counterExpirySeconds: 3600,
   },
 };
+
+/** The `password_reset` policy with the defaults of US-01-09-api: 5 / 20 free, 900 s base, 3600 s cap and expiry. */
+export const PASSWORD_RESET_TEST_POLICY: ThrottlePolicy = {
+  name: 'password_reset',
+  account: {
+    freeFailures: 5,
+    baseWaitSeconds: 900,
+    maxWaitSeconds: 3600,
+    counterExpirySeconds: 3600,
+  },
+  client: {
+    freeFailures: 20,
+    baseWaitSeconds: 900,
+    maxWaitSeconds: 3600,
+    counterExpirySeconds: 3600,
+  },
+};

@@ -130,6 +130,27 @@
         ],
         "type": "object"
       },
+      "RequestPasswordResetDto": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$",
+            "type": "string"
+          },
+          "locale": {
+            "description": "Language of the reset email; anything else is en.",
+            "enum": [
+              "en",
+              "uk"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
       "RequestVerificationEmailDto": {
         "properties": {
           "locale": {
@@ -350,6 +371,70 @@
         "summary": "",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/auth/password-reset": {
+      "post": {
+        "operationId": "requestPasswordReset",
+        "parameters": [
+          {
+            "description": "Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one \"unknown\" client bucket.",
+            "in": "header",
+            "name": "X-Client-Ip",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPasswordResetDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Same address requested again within 60 seconds, or too many requests; identical for known and unknown addresses.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "auth"
         ]
       }
     },

@@ -14,6 +14,10 @@ import { AttemptCounterRepository } from './application/attempt-counter-reposito
 import { AttemptThrottle } from './application/attempt-throttle.js';
 import { EmailVerificationRepository } from './application/email-verification-repository.js';
 import { EmailVerificationTokenGenerator } from './application/email-verification-token-generator.js';
+import { IssuePasswordResetEmail } from './application/issue-password-reset-email.js';
+import { PasswordResetRequestedHandler } from './application/password-reset-requested.handler.js';
+import { PasswordResetTokenRepository } from './application/password-reset-token-repository.js';
+import { RequestPasswordReset } from './application/request-password-reset.js';
 import { IssueVerificationEmail } from './application/issue-verification-email.js';
 import { RequestVerificationEmail } from './application/request-verification-email.js';
 import { UserRegisteredHandler } from './application/user-registered.handler.js';
@@ -41,6 +45,7 @@ import { JoseAccessTokenIssuer } from './infrastructure/jose-access-token-issuer
 import { PrismaAccountRepository } from './infrastructure/prisma-account-repository.js';
 import { PrismaAttemptCounterRepository } from './infrastructure/prisma-attempt-counter-repository.js';
 import { PrismaEmailVerificationRepository } from './infrastructure/prisma-email-verification-repository.js';
+import { PrismaPasswordResetTokenRepository } from './infrastructure/prisma-password-reset-token-repository.js';
 import { PrismaSessionRepository } from './infrastructure/prisma-session-repository.js';
 import { AccountController } from './presentation/account.controller.js';
 import { AuthController } from './presentation/auth.controller.js';
@@ -68,6 +73,11 @@ const IDENTITY_ENV = [
   'RESEND_BASE_WAIT_SECONDS',
   'RESEND_MAX_WAIT_SECONDS',
   'RESEND_COUNTER_EXPIRY_SECONDS',
+  'RESET_ACCOUNT_FREE_FAILURES',
+  'RESET_CLIENT_FREE_FAILURES',
+  'RESET_BASE_WAIT_SECONDS',
+  'RESET_MAX_WAIT_SECONDS',
+  'RESET_COUNTER_EXPIRY_SECONDS',
 ] as const;
 
 /** Validates its configuration at startup; other modules use `SessionGuard` via `contracts/`. */
@@ -308,6 +318,73 @@ const IDENTITY_ENV = [
       ],
       useFactory: (...deps: ConstructorParameters<typeof VerifyEmail>) =>
         new VerifyEmail(...deps),
+    },
+    {
+      provide: PasswordResetTokenRepository,
+      useClass: PrismaPasswordResetTokenRepository,
+    },
+    {
+      provide: RequestPasswordReset,
+      inject: [
+        UnitOfWork,
+        Clock,
+        AccountRepository,
+        AttemptThrottle,
+        Outbox,
+        IDENTITY_CONFIG,
+      ],
+      useFactory: (
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        accounts: AccountRepository,
+        throttle: AttemptThrottle,
+        outbox: Outbox,
+        config: IdentityConfig,
+      ) =>
+        new RequestPasswordReset(
+          unitOfWork,
+          clock,
+          accounts,
+          throttle,
+          outbox,
+          config.passwordResetThrottle,
+        ),
+    },
+    {
+      provide: IssuePasswordResetEmail,
+      inject: [
+        UnitOfWork,
+        Clock,
+        AccountRepository,
+        PasswordResetTokenRepository,
+        EmailVerificationTokenGenerator,
+        EmailSender,
+        IDENTITY_CONFIG,
+      ],
+      useFactory: (
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        accounts: AccountRepository,
+        resets: PasswordResetTokenRepository,
+        tokens: EmailVerificationTokenGenerator,
+        sender: EmailSender,
+        config: IdentityConfig,
+      ) =>
+        new IssuePasswordResetEmail(
+          unitOfWork,
+          clock,
+          accounts,
+          resets,
+          tokens,
+          sender,
+          config.webBaseUrl,
+        ),
+    },
+    {
+      provide: PasswordResetRequestedHandler,
+      inject: [IssuePasswordResetEmail],
+      useFactory: (issue: IssuePasswordResetEmail) =>
+        new PasswordResetRequestedHandler(issue),
     },
     SessionGuard,
   ],

@@ -228,6 +228,69 @@ export async function verificationEventRows(
   return result.rows;
 }
 
+export interface PasswordResetTokenRow {
+  id: string;
+  user_id: string;
+  token_hash: string;
+  expires_at: Date;
+  consumed_at: Date | null;
+  invalidated_at: Date | null;
+  created_at: Date;
+}
+
+export async function insertPasswordResetToken(options: {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  consumedAt?: Date | null;
+  invalidatedAt?: Date | null;
+}): Promise<string> {
+  const result = await db().query<{ id: string }>(
+    `INSERT INTO app.password_reset_tokens
+       (user_id, token_hash, expires_at, consumed_at, invalidated_at)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [
+      options.userId,
+      options.tokenHash,
+      options.expiresAt,
+      options.consumedAt ?? null,
+      options.invalidatedAt ?? null,
+    ],
+  );
+  return result.rows[0]!.id;
+}
+
+export async function passwordResetTokenRows(
+  userId: string,
+): Promise<PasswordResetTokenRow[]> {
+  const result = await db().query<PasswordResetTokenRow>(
+    'SELECT * FROM app.password_reset_tokens WHERE user_id = $1 ORDER BY created_at, id',
+    [userId],
+  );
+  return result.rows;
+}
+
+/** The `identity.password_reset_requested` events of one user. */
+export async function passwordResetEventRows(
+  userId: string,
+): Promise<VerificationEventRow[]> {
+  const result = await db().query<VerificationEventRow>(
+    `SELECT id, type, ids, locale, status FROM app.outbox_events
+      WHERE type = 'identity.password_reset_requested' AND ids->>'userId' = $1
+      ORDER BY created_at, id`,
+    [userId],
+  );
+  return result.rows;
+}
+
+/** All `identity.password_reset_requested` events, to compare counts for an unknown email. */
+export async function passwordResetEventCount(): Promise<number> {
+  const result = await db().query<{ n: string }>(
+    `SELECT count(*) AS n FROM app.outbox_events WHERE type = 'identity.password_reset_requested'`,
+  );
+  return Number(result.rows[0]!.n);
+}
+
 export async function revokeSession(id: string, at: Date): Promise<void> {
   await db().query(
     'UPDATE app.auth_sessions SET revoked_at = $2 WHERE id = $1',
@@ -248,7 +311,7 @@ export async function cleanIdentity(): Promise<void> {
   if (ids.length === 0) return;
   await db().query(
     `DELETE FROM app.outbox_events
-      WHERE type IN ('identity.user_registered', 'identity.verification_email_requested')
+      WHERE type IN ('identity.user_registered', 'identity.verification_email_requested', 'identity.password_reset_requested')
         AND ids->>'userId' = ANY($1::text[])`,
     [ids],
   );
@@ -260,6 +323,13 @@ export async function cleanIdentity(): Promise<void> {
   if (await tableExists('email_verification_tokens')) {
     await db().query(
       'DELETE FROM app.email_verification_tokens WHERE user_id = ANY($1::uuid[])',
+      [ids],
+    );
+  }
+  // Guarded only because TEST_FIRST of US-01-09-api runs before the migration creates the table.
+  if (await tableExists('password_reset_tokens')) {
+    await db().query(
+      'DELETE FROM app.password_reset_tokens WHERE user_id = ANY($1::uuid[])',
       [ids],
     );
   }

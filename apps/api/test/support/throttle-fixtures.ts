@@ -3,6 +3,7 @@ import { db } from './identity-fixtures.js';
 
 export const SIGN_IN_POLICY = 'sign_in';
 export const VERIFICATION_RESEND_POLICY = 'verification_resend';
+export const PASSWORD_RESET_POLICY = 'password_reset';
 
 export interface CounterRow {
   id: string;
