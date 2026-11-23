@@ -1,6 +1,6 @@
 # ADR-002 — Continue with Google (OIDC through the BFF)
 
-- **Status:** Proposed (2026-11-10) — needs owner approval before US-01-11-api/web specs are approved
+- **Status:** Accepted (2026-11-23) — approved by the owner in US-01-16-api CLARIFICATION (C1); open options settled there (C2, C6)
 - **Deciders:** project owner
 - **Related:** EPIC-01 §3.8 (GOOG-01–08), BRD BR-033, FR-047, D18–D21; AGENTS.md §3.2–3.5, §3.12
 
