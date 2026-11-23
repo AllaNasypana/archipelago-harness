@@ -6,12 +6,16 @@ import { JsonLogger } from '../../src/infrastructure/logging/json-logger.js';
 import { OutboxPoller } from '../../src/infrastructure/outbox/outbox-poller.js';
 import { AccountRepository } from '../../src/modules/identity/application/account-repository.js';
 import { PasswordHasher } from '../../src/modules/identity/application/password-hasher.js';
+import { ExternalIdentityRepository } from '../../src/modules/identity/application/external-identity-repository.js';
+import { GoogleIdentityProvider } from '../../src/modules/identity/application/google-identity-provider.js';
 import { RefreshTokenGenerator } from '../../src/modules/identity/application/refresh-token-generator.js';
 import { SessionRepository } from '../../src/modules/identity/application/session-repository.js';
 import { WorkspaceRepository } from '../../src/modules/workspaces/application/workspace-repository.js';
+import { ContinueWithGoogle } from '../../src/workflows/registration/continue-with-google.js';
 import { RegisterAccount } from '../../src/workflows/registration/register-account.js';
 import { RegistrationModule } from '../../src/workflows/registration/registration.module.js';
 import { FakeClock } from './fake-clock.js';
+import { FakeGoogleIdentityProvider } from './fake-google-identity-provider.js';
 import { FakePasswordHasher } from './fake-password-hasher.js';
 
 /** Test-only replacements for the ports the registration write steps go through (AC-5). */
@@ -21,6 +25,9 @@ export interface RegistrationOverrides {
   workspaces?: WorkspaceRepository;
   outbox?: Outbox;
   refreshTokens?: RefreshTokenGenerator;
+  /** US-01-16-api: replaces the fake Google port the module always uses. */
+  google?: GoogleIdentityProvider;
+  externalIdentities?: ExternalIdentityRepository;
 }
 
 export interface RegistrationTestApp {
@@ -28,6 +35,10 @@ export interface RegistrationTestApp {
   clock: FakeClock;
   hasher: FakePasswordHasher;
   registerAccount: RegisterAccount;
+  /** The Google port every test module uses, so no int test reaches Google (ADR-002). */
+  google: GoogleIdentityProvider;
+  /** Looked up on access: the provider exists only after US-01-16-api IMPLEMENTATION. */
+  readonly continueWithGoogle: ContinueWithGoogle;
   close(): Promise<void>;
 }
 
@@ -66,6 +77,13 @@ export async function compileRegistrationTestModule(
       .overrideProvider(RefreshTokenGenerator)
       .useValue(override.refreshTokens);
   }
+  const google = override.google ?? new FakeGoogleIdentityProvider();
+  builder.overrideProvider(GoogleIdentityProvider).useValue(google);
+  if (override.externalIdentities) {
+    builder
+      .overrideProvider(ExternalIdentityRepository)
+      .useValue(override.externalIdentities);
+  }
   if (override.outbox)
     builder.overrideProvider(Outbox).useValue(override.outbox);
 
@@ -77,6 +95,10 @@ export async function compileRegistrationTestModule(
     clock,
     hasher,
     registerAccount: moduleRef.get(RegisterAccount, { strict: false }),
+    google,
+    get continueWithGoogle() {
+      return moduleRef.get(ContinueWithGoogle, { strict: false });
+    },
     close: () => moduleRef.close(),
   };
 }

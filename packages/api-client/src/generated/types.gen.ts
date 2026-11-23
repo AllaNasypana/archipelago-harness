@@ -23,6 +23,49 @@ export type ConfirmPasswordResetRequestDto = {
     token: string;
 };
 
+export type GoogleSignInRequestDto = {
+    /**
+     * Authorization code from Google; opaque.
+     */
+    code: string;
+    /**
+     * PKCE `code_verifier` (RFC 7636 §4.1).
+     */
+    codeVerifier: string;
+    /**
+     * Language of the outbox event; anything else is en.
+     */
+    locale?: 'en' | 'uk';
+    /**
+     * The nonce the BFF sent to Google; must equal the ID token `nonce`.
+     */
+    nonce: string;
+    /**
+     * IANA time zone for a new account; anything `Intl` does not accept as a name is stored as UTC.
+     */
+    timeZone?: string;
+};
+
+export type GoogleSignInResponseDto = {
+    /**
+     * HS256 JWT
+     */
+    accessToken: string;
+    accessTokenExpiresAt: string;
+    /**
+     * `true` only when this call created the account.
+     */
+    isNewAccount: boolean;
+    /**
+     * Opaque; only its SHA-256 is stored
+     */
+    refreshToken: string;
+    /**
+     * Absolute session deadline
+     */
+    sessionExpiresAt: string;
+};
+
 export type RefreshSessionRequestDto = {
     refreshToken: string;
 };
@@ -160,6 +203,39 @@ export type RequestVerificationEmailResponses = {
 };
 
 export type RequestVerificationEmailResponse = RequestVerificationEmailResponses[keyof RequestVerificationEmailResponses];
+
+export type SignInWithGoogleData = {
+    body: GoogleSignInRequestDto;
+    headers?: {
+        /**
+         * Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one "unknown" client bucket.
+         */
+        'X-Client-Ip'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/google/sign-in';
+};
+
+export type SignInWithGoogleErrors = {
+    400: ApiError;
+    /**
+     * `google_sign_in_failed`.
+     */
+    401: ApiError;
+    /**
+     * Too many failed attempts; retry after the given seconds.
+     */
+    429: ApiError;
+};
+
+export type SignInWithGoogleError = SignInWithGoogleErrors[keyof SignInWithGoogleErrors];
+
+export type SignInWithGoogleResponses = {
+    200: GoogleSignInResponseDto;
+};
+
+export type SignInWithGoogleResponse = SignInWithGoogleResponses[keyof SignInWithGoogleResponses];
 
 export type RequestPasswordResetData = {
     body: RequestPasswordResetDto;

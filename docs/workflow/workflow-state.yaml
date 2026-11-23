@@ -15,13 +15,13 @@ attempt: 1
 last_result:
   stage: HUMAN_ACCEPTANCE
   verdict: HUMAN_APPROVED
-  recorded_at: 2026-11-23T18:39:18Z
+  recorded_at: 2026-11-23T20:25:46Z
   artifacts:
-    - { type: review, path: docs/stories/epic-01/US-01-10-web/review.md, version: 2 }
+    - { type: review, path: docs/stories/epic-01/US-01-16-api/review.md, version: 1 }
   loop_back_key: null
   blocking_issues: []
-  comment: null
+  comment: "F1 приймаю; F9 і F10 виправити в уточненні US-01-17-api"
 pending_human_gate: null
 blocking_issues: []
 non_blocking_findings: 0
-updated_at: 2026-11-23T18:39:18Z
+updated_at: 2026-11-23T20:25:46Z

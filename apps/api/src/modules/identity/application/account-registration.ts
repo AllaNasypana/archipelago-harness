@@ -93,6 +93,7 @@ export class AccountRegistration {
         emailNormalized: normalizeEmail(details.email),
         fullName: details.fullName,
         passwordHash: pending.passwordHash,
+        emailVerifiedAt: null,
         timeZone: resolveTimeZone(details.timeZone),
         termsAcceptedAt: details.termsAcceptedAt,
         verificationEmailRequestedAt: details.termsAcceptedAt,

@@ -7,6 +7,7 @@ import {
   closeIdentityDb,
   createUser,
   db,
+  insertExternalIdentity,
   insertVerificationToken,
   verificationTokenRows,
 } from '../../../../test/support/identity-fixtures.js';
@@ -249,6 +250,28 @@ describe('UserRegisteredHandler through the outbox (integration)', () => {
       expect(skipped).toHaveLength(1);
       expect(skipped[0]).toMatchObject({ level: 'log', userId: user.id });
       expect(customFields(skipped[0]!)).toEqual(['userId']);
+      expect(logs.raw()).not.toContain(user.email);
+    });
+
+    it('delivers the event for a Google-created account (Verified, no password, linked identity) without a token or an email (US-01-16-api AC-2, GOOG-03)', async () => {
+      const user = await createUser({ verified: true, passwordHash: null });
+      await insertExternalIdentity({
+        userId: user.id,
+        subject: `sub-${randomUUID()}`,
+        emailAtLink: user.email,
+      });
+      await register(user.id, 'uk');
+      logs.clear();
+
+      await app.processor.processDueEvents();
+
+      expect((await rowForUser(user.id)).status).toBe('DELIVERED');
+      expect(await verificationTokenRows(user.id)).toEqual([]);
+      expect(await findMessagesTo(user.email, { waitMs: 1_000 })).toEqual([]);
+      const skipped = lines('verification email skipped');
+      expect(skipped).toHaveLength(1);
+      expect(skipped[0]).toMatchObject({ level: 'log', userId: user.id });
+      expect(lines('verification email sent')).toEqual([]);
       expect(logs.raw()).not.toContain(user.email);
     });
 

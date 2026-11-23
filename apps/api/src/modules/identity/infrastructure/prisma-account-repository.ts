@@ -93,6 +93,23 @@ export class PrismaAccountRepository extends AccountRepository {
     return rows[0]?.session_generation ?? null;
   }
 
+  async advanceSessionGenerationOf(
+    userId: string,
+    tx: TransactionContext,
+  ): Promise<number> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { session_generation: number }[]
+    >`
+      UPDATE app.users
+      SET session_generation = session_generation + 1,
+          updated_at = now()
+      WHERE id = ${userId}::uuid
+      RETURNING session_generation`;
+    const row = rows[0];
+    if (!row) throw new Error('user row missing');
+    return row.session_generation;
+  }
+
   async markEmailVerified(
     userId: string,
     now: Date,

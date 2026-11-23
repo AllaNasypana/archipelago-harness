@@ -2,10 +2,16 @@ import { IdentityConfigError, parseIdentityConfig } from './identity-config.js';
 
 const SECRET = 'a'.repeat(32);
 const THROTTLE_SECRET = 'b'.repeat(32);
+const GOOGLE_CLIENT_ID = 'client-id.apps.googleusercontent.com';
+const GOOGLE_CLIENT_SECRET = 'GOCSPX-placeholder-secret';
+const GOOGLE_REDIRECT_URI = 'https://app.example.com/api/auth/google/callback';
 const valid = {
   JWT_ACCESS_SECRET: SECRET,
   THROTTLE_KEY_SECRET: THROTTLE_SECRET,
   WEB_BASE_URL: 'https://app.example.com',
+  GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET,
+  GOOGLE_REDIRECT_URI,
 };
 
 /** `registrationThrottle` joins `IdentityConfig` in IMPLEMENTATION (US-01-03-api plan #16). */
@@ -20,6 +26,20 @@ describe('parseIdentityConfig', () => {
       passwordHash: { memoryKib: 19456, timeCost: 2, parallelism: 1 },
       throttleKeySecret: THROTTLE_SECRET,
       webBaseUrl: 'https://app.example.com',
+      google: {
+        clientId: GOOGLE_CLIENT_ID,
+        clientSecret: GOOGLE_CLIENT_SECRET,
+        redirectUri: GOOGLE_REDIRECT_URI,
+      },
+      googleSignInThrottle: {
+        name: 'google_sign_in',
+        client: {
+          freeFailures: 10,
+          baseWaitSeconds: 30,
+          maxWaitSeconds: 900,
+          counterExpirySeconds: 900,
+        },
+      },
       signInThrottle: {
         name: 'sign_in',
         account: {
@@ -674,6 +694,223 @@ describe('parseIdentityConfig', () => {
       expect((caught as Error).message).not.toContain(value);
       expect((caught as Error).message).not.toContain('hunter2');
       expect((caught as Error).cause).toBeUndefined();
+    });
+  });
+});
+
+describe('Google sign-in configuration (US-01-16-api AC-7, C5, C6)', () => {
+  const googleOf = (config: object): unknown =>
+    (config as { google?: unknown }).google;
+  const throttleOf = (config: object): unknown =>
+    (config as { googleSignInThrottle?: unknown }).googleSignInThrottle;
+  const withoutKey = (key: string): Record<string, string> => {
+    const { [key]: _removed, ...rest } = valid as Record<string, string>;
+    return rest;
+  };
+
+  it.each(['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'])(
+    'refuses a missing or empty %s and names only that variable (AC-7)',
+    (key) => {
+      for (const env of [withoutKey(key), { ...valid, [key]: '' }]) {
+        const error = errorOf(() => parseIdentityConfig(env));
+
+        expect(error).toBeInstanceOf(IdentityConfigError);
+        expect(error.message).toContain(key);
+        for (const other of [
+          'GOOGLE_CLIENT_ID',
+          'GOOGLE_CLIENT_SECRET',
+          'GOOGLE_REDIRECT_URI',
+        ].filter((name) => name !== key)) {
+          expect(error.message).not.toContain(other);
+        }
+      }
+    },
+  );
+
+  it('reads the three values as given (AC-7)', () => {
+    expect(googleOf(parseIdentityConfig(valid))).toEqual({
+      clientId: GOOGLE_CLIENT_ID,
+      clientSecret: GOOGLE_CLIENT_SECRET,
+      redirectUri: GOOGLE_REDIRECT_URI,
+    });
+  });
+
+  it('accepts a secret shorter than 32 bytes: Google issues it (AC-7)', () => {
+    expect(
+      googleOf(parseIdentityConfig({ ...valid, GOOGLE_CLIENT_SECRET: 'x' })),
+    ).toMatchObject({ clientSecret: 'x' });
+  });
+
+  it('never puts the client ID or secret in an error message (AC-7, AGENTS.md §7)', () => {
+    const error = errorOf(() =>
+      parseIdentityConfig({ ...valid, GOOGLE_REDIRECT_URI: 'not a url' }),
+    );
+
+    expect(error.message).toContain('GOOGLE_REDIRECT_URI');
+    expect(error.message).not.toContain(GOOGLE_CLIENT_ID);
+    expect(error.message).not.toContain(GOOGLE_CLIENT_SECRET);
+  });
+
+  describe('GOOGLE_REDIRECT_URI', () => {
+    const parse = (value: string) =>
+      parseIdentityConfig({ ...valid, GOOGLE_REDIRECT_URI: value });
+
+    it.each([
+      'http://localhost:3000/api/auth/google/callback',
+      'http://localhost/cb',
+      'https://app.example.com/api/auth/google/callback',
+      'https://localhost:3000/cb',
+    ])('accepts %s (AC-7)', (value) => {
+      expect(googleOf(parse(value))).toMatchObject({ redirectUri: value });
+    });
+
+    it.each([
+      'https://app.example.com/api/auth/google/callback?next=%2Fa&x=1',
+      'https://app.example.com/cb?',
+      'https://App.Example.com:443/Callback/',
+    ])(
+      'keeps the raw string and never re-serializes it: %s (AC-7)',
+      (value) => {
+        expect(googleOf(parse(value))).toMatchObject({ redirectUri: value });
+      },
+    );
+
+    it.each([
+      ['not a URL', 'not a url'],
+      ['a scheme only', 'ftp:'],
+      ['a relative path', '/api/auth/google/callback'],
+      ['another scheme', 'ftp://app.example.com/cb'],
+      ['a script scheme', 'javascript:alert(1)'],
+      ['plain http on another host', 'http://app.example.com/cb'],
+      ['plain http on a loopback address', 'http://127.0.0.1:3000/cb'],
+      ['credentials', 'https://user:hunter2@app.example.com/cb'],
+      ['a user name only', 'https://user@app.example.com/cb'],
+      ['a fragment', 'https://app.example.com/cb#frag'],
+    ])('refuses %s without echoing the value (AC-7)', (_name, value) => {
+      const error = errorOf(() => parse(value));
+
+      expect(error).toBeInstanceOf(IdentityConfigError);
+      expect(error.message).toContain('GOOGLE_REDIRECT_URI');
+      expect(error.message).not.toContain(value);
+      expect(error.message).not.toContain('hunter2');
+      expect(error.cause).toBeUndefined();
+    });
+  });
+
+  describe('google_sign_in throttle', () => {
+    it('declares the client scope only, with the registration defaults (AC-7)', () => {
+      const policy = throttleOf(parseIdentityConfig(valid));
+
+      expect(policy).toEqual({
+        name: 'google_sign_in',
+        client: {
+          freeFailures: 10,
+          baseWaitSeconds: 30,
+          maxWaitSeconds: 900,
+          counterExpirySeconds: 900,
+        },
+      });
+      expect(policy).not.toHaveProperty('account');
+    });
+
+    it('reads explicit values (AC-7)', () => {
+      const config = parseIdentityConfig({
+        ...valid,
+        GOOGLE_SIGN_IN_CLIENT_FREE_FAILURES: '3',
+        GOOGLE_SIGN_IN_BASE_WAIT_SECONDS: '10',
+        GOOGLE_SIGN_IN_MAX_WAIT_SECONDS: '600',
+        GOOGLE_SIGN_IN_COUNTER_EXPIRY_SECONDS: '700',
+      });
+
+      expect(throttleOf(config)).toEqual({
+        name: 'google_sign_in',
+        client: {
+          freeFailures: 3,
+          baseWaitSeconds: 10,
+          maxWaitSeconds: 600,
+          counterExpirySeconds: 700,
+        },
+      });
+    });
+
+    it('leaves the sign-in and registration policies alone when its keys are set (AC-7)', () => {
+      const config = parseIdentityConfig({
+        ...valid,
+        GOOGLE_SIGN_IN_CLIENT_FREE_FAILURES: '3',
+        GOOGLE_SIGN_IN_BASE_WAIT_SECONDS: '10',
+      });
+
+      expect(throttleOf(config)).toMatchObject({
+        client: { freeFailures: 3, baseWaitSeconds: 10 },
+      });
+      expect(config.signInThrottle.client.freeFailures).toBe(20);
+      expect(config.signInThrottle.client.baseWaitSeconds).toBe(30);
+      expect(
+        (
+          config as {
+            registrationThrottle: { client: { freeFailures: number } };
+          }
+        ).registrationThrottle.client.freeFailures,
+      ).toBe(10);
+    });
+
+    it.each([
+      'GOOGLE_SIGN_IN_CLIENT_FREE_FAILURES',
+      'GOOGLE_SIGN_IN_BASE_WAIT_SECONDS',
+      'GOOGLE_SIGN_IN_MAX_WAIT_SECONDS',
+      'GOOGLE_SIGN_IN_COUNTER_EXPIRY_SECONDS',
+    ])('refuses a non-positive-integer %s and names it (AC-7)', (key) => {
+      for (const value of ['0', '-1', '1.5', 'abc']) {
+        const error = errorOf(() =>
+          parseIdentityConfig({ ...valid, [key]: value }),
+        );
+
+        expect(error).toBeInstanceOf(IdentityConfigError);
+        expect(error.message).toContain(key);
+        expect(error.message).not.toContain(value);
+      }
+    });
+
+    it('refuses a base wait above the max wait and accepts them equal (AC-7)', () => {
+      const message = errorOf(() =>
+        parseIdentityConfig({
+          ...valid,
+          GOOGLE_SIGN_IN_BASE_WAIT_SECONDS: '31',
+          GOOGLE_SIGN_IN_MAX_WAIT_SECONDS: '30',
+        }),
+      ).message;
+
+      expect(message).toBe(
+        'GOOGLE_SIGN_IN_BASE_WAIT_SECONDS must not exceed GOOGLE_SIGN_IN_MAX_WAIT_SECONDS',
+      );
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          GOOGLE_SIGN_IN_BASE_WAIT_SECONDS: '30',
+          GOOGLE_SIGN_IN_MAX_WAIT_SECONDS: '30',
+        }),
+      ).not.toThrow();
+    });
+
+    it('refuses a max wait above the counter expiry and accepts them equal (AC-7)', () => {
+      const message = errorOf(() =>
+        parseIdentityConfig({
+          ...valid,
+          GOOGLE_SIGN_IN_MAX_WAIT_SECONDS: '901',
+          GOOGLE_SIGN_IN_COUNTER_EXPIRY_SECONDS: '900',
+        }),
+      ).message;
+
+      expect(message).toBe(
+        'GOOGLE_SIGN_IN_MAX_WAIT_SECONDS must not exceed GOOGLE_SIGN_IN_COUNTER_EXPIRY_SECONDS',
+      );
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          GOOGLE_SIGN_IN_MAX_WAIT_SECONDS: '900',
+          GOOGLE_SIGN_IN_COUNTER_EXPIRY_SECONDS: '900',
+        }),
+      ).not.toThrow();
     });
   });
 });

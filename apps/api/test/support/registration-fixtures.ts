@@ -105,6 +105,7 @@ export interface RowCounts {
   outbox_events: number;
   auth_sessions: number;
   throttle_counters: number;
+  external_identities: number;
 }
 
 /**
@@ -127,5 +128,7 @@ export async function rowCounts(): Promise<RowCounts> {
     outbox_events: await count('outbox_events'),
     auth_sessions: await count('auth_sessions'),
     throttle_counters: await count('throttle_counters'),
+    // 0 until the migration of US-01-16-api exists (`count` skips a missing table).
+    external_identities: await count('external_identities'),
   };
 }

@@ -110,3 +110,21 @@ export class PasswordResetCooldownError extends Error {
     this.name = 'PasswordResetCooldownError';
   }
 }
+
+/** Why a Google sign-in was refused; used for the log line only, never in the response (US-01-16-api). */
+export type GoogleSignInFailureReason =
+  | 'exchange_failed'
+  | 'id_token_invalid'
+  | 'nonce_mismatch'
+  | 'email_unverified'
+  | 'email_unusable'
+  | 'account_exists';
+
+export class GoogleSignInFailedError extends Error {
+  readonly code = 'google_sign_in_failed';
+
+  constructor(readonly reason: GoogleSignInFailureReason) {
+    super('Google sign-in failed');
+    this.name = 'GoogleSignInFailedError';
+  }
+}

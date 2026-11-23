@@ -18,6 +18,7 @@ export const SIGN_IN_POLICY_NAME = 'sign_in';
 export const REGISTRATION_POLICY_NAME = 'registration';
 export const VERIFICATION_RESEND_POLICY_NAME = 'verification_resend';
 export const PASSWORD_RESET_POLICY_NAME = 'password_reset';
+export const GOOGLE_SIGN_IN_POLICY_NAME = 'google_sign_in';
 
 /** The scopes a policy declares, `account` first: the lock order of api-patterns §9. */
 export function scopesOf(policy: ThrottlePolicy): ThrottleScope[] {

@@ -22,6 +22,11 @@ import {
   type VerificationRequestState,
 } from '../../src/modules/identity/application/account-repository.js';
 import {
+  ExternalIdentityRepository,
+  type IdentityProvider,
+  type NewExternalIdentity,
+} from '../../src/modules/identity/application/external-identity-repository.js';
+import {
   EmailVerificationRepository,
   type NewVerificationToken,
   type StoredVerificationToken,
@@ -154,6 +159,19 @@ export class FakeAccountRepository extends AccountRepository {
     this.log.push('resetPassword');
     this.resets.push(command);
     return Promise.resolve(this.resetEmail);
+  }
+
+  /** What `advanceSessionGenerationOf` answers (US-01-16-api). */
+  nextOwnGeneration = 7;
+  readonly ownAdvances: { userId: string; tx: TransactionContext }[] = [];
+
+  advanceSessionGenerationOf(
+    userId: string,
+    tx: TransactionContext,
+  ): Promise<number> {
+    this.log.push('advanceOf');
+    this.ownAdvances.push({ userId, tx });
+    return Promise.resolve(this.nextOwnGeneration);
   }
 
   advanceSessionGeneration(
@@ -475,5 +493,42 @@ export class FakeOutbox extends Outbox {
     this.log.push('enqueue');
     this.events.push({ event, tx });
     return Promise.resolve();
+  }
+}
+
+/** Subject -> user id; `insertFailure` makes `insert` reject (e.g. `GoogleSignInFailedError('account_exists')`). */
+export class FakeExternalIdentityRepository extends ExternalIdentityRepository {
+  readonly known = new Map<string, string>();
+  readonly lookups: {
+    provider: IdentityProvider;
+    subject: string;
+    tx: TransactionContext;
+  }[] = [];
+  readonly inserted: {
+    identity: NewExternalIdentity;
+    tx: TransactionContext;
+  }[] = [];
+  insertFailure: Error | null = null;
+
+  constructor(private readonly log: CallLog) {
+    super();
+  }
+
+  findUserIdBySubject(
+    provider: IdentityProvider,
+    subject: string,
+    tx: TransactionContext,
+  ): Promise<string | null> {
+    this.log.push('findUserIdBySubject');
+    this.lookups.push({ provider, subject, tx });
+    return Promise.resolve(this.known.get(subject) ?? null);
+  }
+
+  insert(identity: NewExternalIdentity, tx: TransactionContext): Promise<void> {
+    this.log.push('insertIdentity');
+    this.inserted.push({ identity, tx });
+    return this.insertFailure
+      ? Promise.reject(this.insertFailure)
+      : Promise.resolve();
   }
 }

@@ -63,6 +63,80 @@
         ],
         "type": "object"
       },
+      "GoogleSignInRequestDto": {
+        "properties": {
+          "code": {
+            "description": "Authorization code from Google; opaque.",
+            "maxLength": 2048,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7E]+$",
+            "type": "string"
+          },
+          "codeVerifier": {
+            "description": "PKCE `code_verifier` (RFC 7636 §4.1).",
+            "maxLength": 128,
+            "minLength": 43,
+            "pattern": "^[A-Za-z0-9\\-._~]{43,128}$",
+            "type": "string"
+          },
+          "locale": {
+            "description": "Language of the outbox event; anything else is en.",
+            "enum": [
+              "en",
+              "uk"
+            ],
+            "type": "string"
+          },
+          "nonce": {
+            "description": "The nonce the BFF sent to Google; must equal the ID token `nonce`.",
+            "pattern": "^[A-Za-z0-9\\-._~]{22,128}$",
+            "type": "string"
+          },
+          "timeZone": {
+            "description": "IANA time zone for a new account; anything `Intl` does not accept as a name is stored as UTC.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "codeVerifier",
+          "nonce"
+        ],
+        "type": "object"
+      },
+      "GoogleSignInResponseDto": {
+        "properties": {
+          "accessToken": {
+            "description": "HS256 JWT",
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "isNewAccount": {
+            "description": "`true` only when this call created the account.",
+            "type": "boolean"
+          },
+          "refreshToken": {
+            "description": "Opaque; only its SHA-256 is stored",
+            "type": "string"
+          },
+          "sessionExpiresAt": {
+            "description": "Absolute session deadline",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "sessionExpiresAt",
+          "isNewAccount"
+        ],
+        "type": "object"
+      },
       "RefreshSessionRequestDto": {
         "properties": {
           "refreshToken": {
@@ -393,6 +467,87 @@
         "summary": "",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/auth/google/sign-in": {
+      "post": {
+        "operationId": "signInWithGoogle",
+        "parameters": [
+          {
+            "description": "Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one \"unknown\" client bucket.",
+            "in": "header",
+            "name": "X-Client-Ip",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleSignInResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`google_sign_in_failed`."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too many failed attempts; retry after the given seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next attempt.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "auth"
         ]
       }
     },

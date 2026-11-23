@@ -9,6 +9,9 @@ import { EmailModule } from '../../infrastructure/email/email.module.js';
 import { OutboxModule } from '../../infrastructure/outbox/outbox.module.js';
 import { AccessTokenIssuer } from './application/access-token-issuer.js';
 import { AccountRegistration } from './application/account-registration.js';
+import { ExternalIdentityRepository } from './application/external-identity-repository.js';
+import { GoogleIdentityProvider } from './application/google-identity-provider.js';
+import { GoogleSignIn } from './application/google-sign-in.js';
 import { AccountRepository } from './application/account-repository.js';
 import { AttemptCounterRepository } from './application/attempt-counter-repository.js';
 import { AttemptThrottle } from './application/attempt-throttle.js';
@@ -43,6 +46,11 @@ import {
 } from './infrastructure/identity-config.js';
 import { HmacThrottleKeyHasher } from './infrastructure/hmac-throttle-key-hasher.js';
 import { JoseAccessTokenIssuer } from './infrastructure/jose-access-token-issuer.js';
+import {
+  GoogleOidcIdentityProvider,
+  createGoogleJwks,
+} from './infrastructure/google-oidc-identity-provider.js';
+import { PrismaExternalIdentityRepository } from './infrastructure/prisma-external-identity-repository.js';
 import { PrismaAccountRepository } from './infrastructure/prisma-account-repository.js';
 import { PrismaAttemptCounterRepository } from './infrastructure/prisma-attempt-counter-repository.js';
 import { PrismaEmailVerificationRepository } from './infrastructure/prisma-email-verification-repository.js';
@@ -79,6 +87,13 @@ const IDENTITY_ENV = [
   'RESET_BASE_WAIT_SECONDS',
   'RESET_MAX_WAIT_SECONDS',
   'RESET_COUNTER_EXPIRY_SECONDS',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'GOOGLE_REDIRECT_URI',
+  'GOOGLE_SIGN_IN_CLIENT_FREE_FAILURES',
+  'GOOGLE_SIGN_IN_BASE_WAIT_SECONDS',
+  'GOOGLE_SIGN_IN_MAX_WAIT_SECONDS',
+  'GOOGLE_SIGN_IN_COUNTER_EXPIRY_SECONDS',
 ] as const;
 
 /** Validates its configuration at startup; other modules use `SessionGuard` via `contracts/`. */
@@ -198,6 +213,57 @@ const IDENTITY_ENV = [
           refreshTokens,
           throttle,
           config.registrationThrottle,
+        ),
+    },
+    {
+      provide: ExternalIdentityRepository,
+      useClass: PrismaExternalIdentityRepository,
+    },
+    {
+      provide: GoogleIdentityProvider,
+      inject: [IDENTITY_CONFIG, Clock],
+      useFactory: ({ google }: IdentityConfig, clock: Clock) =>
+        new GoogleOidcIdentityProvider(
+          google,
+          clock,
+          fetch,
+          createGoogleJwks(),
+        ),
+    },
+    {
+      provide: GoogleSignIn,
+      inject: [
+        Clock,
+        AccountRepository,
+        ExternalIdentityRepository,
+        SessionRepository,
+        GoogleIdentityProvider,
+        AccessTokenIssuer,
+        RefreshTokenGenerator,
+        AttemptThrottle,
+        IDENTITY_CONFIG,
+      ],
+      useFactory: (
+        clock: Clock,
+        accounts: AccountRepository,
+        identities: ExternalIdentityRepository,
+        sessions: SessionRepository,
+        provider: GoogleIdentityProvider,
+        tokens: AccessTokenIssuer,
+        refreshTokens: RefreshTokenGenerator,
+        throttle: AttemptThrottle,
+        config: IdentityConfig,
+      ) =>
+        new GoogleSignIn(
+          clock,
+          accounts,
+          identities,
+          sessions,
+          provider,
+          tokens,
+          refreshTokens,
+          throttle,
+          config.googleSignInThrottle,
         ),
     },
     {
@@ -425,6 +491,11 @@ const IDENTITY_ENV = [
     },
     SessionGuard,
   ],
-  exports: [SessionGuard, AuthenticateAccessToken, AccountRegistration],
+  exports: [
+    SessionGuard,
+    AuthenticateAccessToken,
+    AccountRegistration,
+    GoogleSignIn,
+  ],
 })
 export class IdentityModule {}

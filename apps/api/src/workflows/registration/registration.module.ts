@@ -5,14 +5,19 @@ import { Outbox } from '../../common/outbox.js';
 import { UnitOfWork } from '../../common/unit-of-work.js';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { OutboxModule } from '../../infrastructure/outbox/outbox.module.js';
-import { AccountRegistration } from '../../modules/identity/contracts/index.js';
+import {
+  AccountRegistration,
+  GoogleSignIn,
+} from '../../modules/identity/contracts/index.js';
 import { IdentityModule } from '../../modules/identity/identity.module.js';
 import { PersonalWorkspaces } from '../../modules/workspaces/contracts/index.js';
 import { WorkspacesModule } from '../../modules/workspaces/workspaces.module.js';
+import { ContinueWithGoogle } from './continue-with-google.js';
+import { GoogleSignInController } from './google-sign-in.controller.js';
 import { RegisterAccount } from './register-account.js';
 import { RegistrationController } from './registration.controller.js';
 
-/** Owns `POST /auth/register`: a workflow reaches modules only through their `contracts/`. */
+/** Owns `POST /auth/register` and `POST /auth/google/sign-in`: a workflow reaches modules only through their `contracts/`. */
 @Module({
   imports: [
     ConfigModule,
@@ -21,7 +26,7 @@ import { RegistrationController } from './registration.controller.js';
     IdentityModule,
     WorkspacesModule,
   ],
-  controllers: [RegistrationController],
+  controllers: [RegistrationController, GoogleSignInController],
   providers: [
     { provide: Clock, useClass: SystemClock },
     {
@@ -35,6 +40,12 @@ import { RegistrationController } from './registration.controller.js';
       ],
       useFactory: (...deps: ConstructorParameters<typeof RegisterAccount>) =>
         new RegisterAccount(...deps),
+    },
+    {
+      provide: ContinueWithGoogle,
+      inject: [UnitOfWork, Clock, GoogleSignIn, PersonalWorkspaces, Outbox],
+      useFactory: (...deps: ConstructorParameters<typeof ContinueWithGoogle>) =>
+        new ContinueWithGoogle(...deps),
     },
   ],
 })

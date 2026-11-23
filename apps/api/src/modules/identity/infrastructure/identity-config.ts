@@ -1,5 +1,6 @@
 import { RESEND_COOLDOWN_SECONDS } from '../domain/verification-resend.js';
 import {
+  GOOGLE_SIGN_IN_POLICY_NAME,
   PASSWORD_RESET_POLICY_NAME,
   REGISTRATION_POLICY_NAME,
   SIGN_IN_POLICY_NAME,
@@ -22,6 +23,9 @@ export interface IdentityConfig {
     Required<Pick<ThrottlePolicy, 'account'>>;
   passwordResetThrottle: ThrottlePolicy &
     Required<Pick<ThrottlePolicy, 'account'>>;
+  /** Google OAuth client; `redirectUri` is sent to Google exactly as configured (ADR-002 §2). */
+  google: { clientId: string; clientSecret: string; redirectUri: string };
+  googleSignInThrottle: ThrottlePolicy;
 }
 
 /** Its message names the failed check, never a value. */
@@ -181,6 +185,57 @@ function passwordResetThrottle(
   };
 }
 
+/** Client scope only, like registration: the endpoint has no account before it knows the `sub`. */
+function googleSignInThrottle(
+  env: Record<string, string | undefined>,
+): ThrottlePolicy {
+  return {
+    name: GOOGLE_SIGN_IN_POLICY_NAME,
+    client: {
+      freeFailures: positiveInteger(
+        env,
+        'GOOGLE_SIGN_IN_CLIENT_FREE_FAILURES',
+        10,
+      ),
+      ...throttleWaits(env, 'GOOGLE_SIGN_IN'),
+    },
+  };
+}
+
+function requiredValue(
+  env: Record<string, string | undefined>,
+  name: string,
+): string {
+  const value = env[name];
+  if (!value) throw new IdentityConfigError(`${name} is missing`);
+  return value;
+}
+
+/** The raw string is kept: Google compares `redirect_uri` byte for byte. */
+function googleRedirectUri(env: Record<string, string | undefined>): string {
+  const raw = requiredValue(env, 'GOOGLE_REDIRECT_URI');
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new IdentityConfigError('GOOGLE_REDIRECT_URI is not a valid URL');
+  }
+  const secure =
+    url.protocol === 'https:' ||
+    (url.protocol === 'http:' && url.hostname === 'localhost');
+  if (!secure) {
+    throw new IdentityConfigError(
+      'GOOGLE_REDIRECT_URI must use https (http only for localhost)',
+    );
+  }
+  if (url.username || url.password || url.hash || raw.includes('#')) {
+    throw new IdentityConfigError(
+      'GOOGLE_REDIRECT_URI must not contain credentials or a fragment',
+    );
+  }
+  return raw;
+}
+
 function webBaseUrl(env: Record<string, string | undefined>): string {
   const raw = env.WEB_BASE_URL;
   if (!raw) throw new IdentityConfigError('WEB_BASE_URL is missing');
@@ -229,5 +284,11 @@ export function parseIdentityConfig(
     registrationThrottle: registrationThrottle(env),
     verificationResendThrottle: verificationResendThrottle(env),
     passwordResetThrottle: passwordResetThrottle(env),
+    google: {
+      clientId: requiredValue(env, 'GOOGLE_CLIENT_ID'),
+      clientSecret: requiredValue(env, 'GOOGLE_CLIENT_SECRET'),
+      redirectUri: googleRedirectUri(env),
+    },
+    googleSignInThrottle: googleSignInThrottle(env),
   };
 }

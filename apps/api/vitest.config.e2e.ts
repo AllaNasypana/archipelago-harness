@@ -22,6 +22,15 @@ export default defineConfig({
         process.env.THROTTLE_KEY_SECRET ??
         'test-only-throttle-secret-0123456789-abcdefgh',
       WEB_BASE_URL: process.env.WEB_BASE_URL ?? 'http://localhost:3000',
+      // Test-only Google values (US-01-16-api); the tests never reach Google.
+      GOOGLE_CLIENT_ID:
+        process.env.GOOGLE_CLIENT_ID ??
+        'test-client-id.apps.googleusercontent.com',
+      GOOGLE_CLIENT_SECRET:
+        process.env.GOOGLE_CLIENT_SECRET ?? 'test-only-google-secret',
+      GOOGLE_REDIRECT_URI:
+        process.env.GOOGLE_REDIRECT_URI ??
+        'http://localhost:3000/api/auth/google/callback',
     },
     globalSetup: ['./test/support/test-database.global-setup.ts'],
     setupFiles: ['dotenv/config', './test/support/test-database.setup.ts'],

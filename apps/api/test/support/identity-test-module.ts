@@ -6,6 +6,7 @@ import { UnitOfWork } from '../../src/common/unit-of-work.js';
 import { OutboxPoller } from '../../src/infrastructure/outbox/outbox-poller.js';
 import { AttemptCounterRepository } from '../../src/modules/identity/application/attempt-counter-repository.js';
 import { AccountRepository } from '../../src/modules/identity/application/account-repository.js';
+import { ExternalIdentityRepository } from '../../src/modules/identity/application/external-identity-repository.js';
 import { EmailVerificationRepository } from '../../src/modules/identity/application/email-verification-repository.js';
 import { RequestVerificationEmail } from '../../src/modules/identity/application/request-verification-email.js';
 import { RequestPasswordReset } from '../../src/modules/identity/application/request-password-reset.js';
@@ -38,6 +39,8 @@ export interface IdentityTestApp {
   readonly requestPasswordReset: RequestPasswordReset;
   /** Looked up on access: the provider exists only after US-01-10-api IMPLEMENTATION. */
   readonly confirmPasswordReset: ConfirmPasswordReset;
+  /** Looked up on access: the provider exists only after US-01-16-api IMPLEMENTATION. */
+  readonly externalIdentities: ExternalIdentityRepository;
   signIn: SignIn;
   authenticate: AuthenticateAccessToken;
   close(): Promise<void>;
@@ -86,6 +89,9 @@ export async function compileIdentityTestModule(): Promise<IdentityTestApp> {
     },
     get confirmPasswordReset() {
       return moduleRef.get(ConfirmPasswordReset, { strict: false });
+    },
+    get externalIdentities() {
+      return moduleRef.get(ExternalIdentityRepository, { strict: false });
     },
     signIn: moduleRef.get(SignIn, { strict: false }),
     authenticate: moduleRef.get(AuthenticateAccessToken, { strict: false }),

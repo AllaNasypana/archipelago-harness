@@ -10,7 +10,13 @@ export {
   type RegistrationDetails,
 } from '../application/account-registration.js';
 export {
+  GoogleSignIn,
+  type PendingGoogleSignIn,
+  type SignedInAccount,
+} from '../application/google-sign-in.js';
+export {
   EmailAlreadyRegisteredError,
+  GoogleSignInFailedError,
   ThrottledError,
 } from '../domain/errors.js';
 export { clientKeyFrom } from '../presentation/client-key.js';

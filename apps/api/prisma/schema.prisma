@@ -45,7 +45,7 @@ model OutboxRecord {
   @@map("outbox_events")
 }
 
-/// Account row of the identity module (BR-005, ADR-010). `passwordHash` is a PHC string; null means no password.
+/// Account row of the identity module (BR-005, ADR-010). `passwordHash` is a PHC string; null means no password (a Google-only account, US-01-16-api).
 /// `fullName`: added by US-01-13-api (D-01-17); written by US-01-03-api (BR-006) and US-01-16-api.
 /// `timeZone`: IANA name or the `UTC` fallback (REG-05). `termsAcceptedAt`: null only for rows older than registration (A1).
 /// `memberships` is a schema-only back-relation owned by `workspaces`; `identity` code never reads it.
@@ -66,8 +66,30 @@ model User {
   memberships                  Membership[]
   emailVerificationTokens      EmailVerificationToken[]
   passwordResetTokens          PasswordResetToken[]
+  externalIdentities           ExternalIdentity[]
 
   @@map("users")
+}
+
+enum IdentityProvider {
+  GOOGLE
+
+  @@map("identity_provider")
+}
+
+/// A linked external sign-in (BR-033, ADR-002 §4). No provider token is ever stored (GOOG-AC-10).
+model ExternalIdentity {
+  id          String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  provider    IdentityProvider
+  subject     String           @db.VarChar(255)
+  emailAtLink String           @map("email_at_link")
+  linkedAt    DateTime         @map("linked_at") @db.Timestamptz(3)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@map("external_identities")
 }
 
 /// One-time email-verification token (BR-004, EV-02). Only the SHA-256 hex digest of the token is stored.

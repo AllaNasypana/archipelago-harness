@@ -154,6 +154,7 @@ describe('AccountRegistration.create (AC-1, AC-6)', () => {
       emailNormalized: 'ada@example.com',
       fullName: 'Ada Lovelace',
       passwordHash: `fake$${PASSWORD}`,
+      emailVerifiedAt: null,
       timeZone: 'Europe/Kyiv',
       termsAcceptedAt: NOW,
       verificationEmailRequestedAt: NOW,

@@ -36,11 +36,17 @@ export interface NewUser {
   email: string;
   emailNormalized: string;
   fullName: string;
-  passwordHash: string;
+  /** `null` for a Google-only account (US-01-16-api). */
+  passwordHash: string | null;
+  /** `null` for registration; Google creates a Verified account (US-01-16-api). */
+  emailVerifiedAt: Date | null;
   timeZone: string;
   termsAcceptedAt: Date;
-  /** Anchor of the resend cooldown; registration counts as the first request (D-01-32). */
-  verificationEmailRequestedAt: Date;
+  /**
+   * Anchor of the resend cooldown; registration counts as the first request (D-01-32).
+   * `null` for Google, where no verification email was requested.
+   */
+  verificationEmailRequestedAt: Date | null;
 }
 
 // Port. Declaration only (US-01-01-api TEST_FIRST).
@@ -58,6 +64,12 @@ export abstract class AccountRepository {
     command: AdvanceSessionGeneration,
     tx: TransactionContext,
   ): Promise<number | null>;
+
+  /** Bumps `session_generation` unconditionally, locking the user row; returns the new value (US-01-16-api). */
+  abstract advanceSessionGenerationOf(
+    userId: string,
+    tx: TransactionContext,
+  ): Promise<number>;
 
   abstract findAccount(
     userId: string,

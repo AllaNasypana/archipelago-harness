@@ -291,6 +291,47 @@ export async function passwordResetEventCount(): Promise<number> {
   return Number(result.rows[0]!.n);
 }
 
+export interface ExternalIdentityRow {
+  id: string;
+  user_id: string;
+  provider: string;
+  subject: string;
+  email_at_link: string;
+  linked_at: Date;
+}
+
+/** Raw SQL: the table exists only after US-01-16-api IMPLEMENTATION. */
+export async function insertExternalIdentity(options: {
+  userId: string;
+  subject: string;
+  provider?: 'GOOGLE';
+  emailAtLink?: string;
+  linkedAt?: Date;
+}): Promise<string> {
+  const result = await db().query<{ id: string }>(
+    `INSERT INTO app.external_identities (user_id, provider, subject, email_at_link, linked_at)
+     VALUES ($1, $2::app.identity_provider, $3, $4, $5) RETURNING id`,
+    [
+      options.userId,
+      options.provider ?? 'GOOGLE',
+      options.subject,
+      options.emailAtLink ?? uniqueTestEmail(),
+      options.linkedAt ?? new Date('2026-01-01T00:00:00.000Z'),
+    ],
+  );
+  return result.rows[0]!.id;
+}
+
+export async function externalIdentitiesOf(
+  userId: string,
+): Promise<ExternalIdentityRow[]> {
+  const result = await db().query<ExternalIdentityRow>(
+    'SELECT * FROM app.external_identities WHERE user_id = $1 ORDER BY linked_at, id',
+    [userId],
+  );
+  return result.rows;
+}
+
 export async function revokeSession(id: string, at: Date): Promise<void> {
   await db().query(
     'UPDATE app.auth_sessions SET revoked_at = $2 WHERE id = $1',
@@ -319,6 +360,13 @@ export async function cleanIdentity(): Promise<void> {
     'DELETE FROM app.auth_sessions WHERE user_id = ANY($1::uuid[])',
     [ids],
   );
+  // Guarded only because TEST_FIRST of US-01-16-api runs before the migration creates the table.
+  if (await tableExists('external_identities')) {
+    await db().query(
+      'DELETE FROM app.external_identities WHERE user_id = ANY($1::uuid[])',
+      [ids],
+    );
+  }
   // Guarded only because TEST_FIRST of US-01-06-api runs before the migration creates the table.
   if (await tableExists('email_verification_tokens')) {
     await db().query(

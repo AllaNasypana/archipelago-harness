@@ -70,3 +70,9 @@ export const PASSWORD_RESET_TEST_POLICY: ThrottlePolicy = {
     counterExpirySeconds: 3600,
   },
 };
+
+/** The `google_sign_in` policy of US-01-16-api: client scope only, 10 free failures, 30 s base, 900 s cap and expiry. */
+export const GOOGLE_SIGN_IN_TEST_POLICY: ThrottlePolicy = {
+  name: 'google_sign_in',
+  client: REGISTRATION_CLIENT_POLICY,
+};

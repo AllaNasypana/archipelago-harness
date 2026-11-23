@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { AccountRepository } from '../application/account-repository.js';
 import {
@@ -244,6 +245,56 @@ describe('PrismaAccountRepository', () => {
         if (!committed) await changer.query('ROLLBACK');
         changer.release();
       }
+    });
+  });
+
+  describe('advanceSessionGenerationOf (US-01-16-api AC-1, ADR-010)', () => {
+    const advanceOf = (userId: string) =>
+      app.unitOfWork.run((tx) =>
+        accounts.advanceSessionGenerationOf(userId, tx),
+      );
+
+    it('raises the generation by one each time and returns the new value, leaving the hash alone (AC-1)', async () => {
+      const user = await createUser({ passwordHash: 'old' });
+
+      await expect(advanceOf(user.id)).resolves.toBe(1);
+      await expect(advanceOf(user.id)).resolves.toBe(2);
+
+      expect(await userRow(user.id)).toMatchObject({
+        session_generation: 2,
+        password_hash: 'old',
+      });
+    });
+
+    it('also bumps a password-less account (AC-1, GOOG-06)', async () => {
+      const user = await createUser({ passwordHash: null });
+      await setSessionGeneration(user.id, 4);
+
+      await expect(advanceOf(user.id)).resolves.toBe(5);
+
+      expect(await userRow(user.id)).toMatchObject({
+        session_generation: 5,
+        password_hash: null,
+      });
+    });
+
+    it('gives two concurrent bumps two different values (AC-1)', async () => {
+      const user = await createUser({ passwordHash: null });
+
+      const generations = await Promise.all([
+        advanceOf(user.id),
+        advanceOf(user.id),
+      ]);
+
+      expect([...generations].sort((a, b) => a - b)).toEqual([1, 2]);
+      expect((await userRow(user.id)).session_generation).toBe(2);
+    });
+
+    it('rejects an unknown user instead of answering a generation (AC-1)', async () => {
+      const user = await createUser({ passwordHash: null });
+      await expect(advanceOf(user.id)).resolves.toBe(1);
+
+      await expect(advanceOf(randomUUID())).rejects.toBeInstanceOf(Error);
     });
   });
 
