@@ -85,9 +85,37 @@ describe('UnverifiedBanner content (AC-1, AC-4)', () => {
         'type',
         'button',
       );
-      expect(section.queryAllByRole('link')).toEqual([]);
+      expect(section.getAllByRole('link')).toHaveLength(1);
     },
   );
+
+  it.each([
+    ['en', 'Go to Account', '/en/account'],
+    ['uk', 'Перейти до акаунта', '/uk/account'],
+  ] as const)(
+    'has a text link to Account under the text in %s and keeps the dismiss button (US-01-08-web AC-5)',
+    (locale, name, href) => {
+      renderBanner(locale);
+
+      const section = within(banner(locale) as HTMLElement);
+      const link = section.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveClass('link');
+      expect(section.getByText(TEXTS[locale].text).compareDocumentPosition(link)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(section.getByRole('button', { name: TEXTS[locale].dismiss })).toBeInTheDocument();
+    },
+  );
+
+  it('sends no request when the Account link is followed (US-01-08-web AC-5)', async () => {
+    const user = userEvent.setup();
+    renderBanner();
+
+    await user.click(screen.getByRole('link', { name: 'Go to Account' }));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it('hides both icons from assistive technology (AC-4)', () => {
     renderBanner();
@@ -167,11 +195,14 @@ describe('UnverifiedBanner dismiss (AC-2)', () => {
 });
 
 describe('UnverifiedBanner keyboard and focus (AC-4)', () => {
-  it('reaches the dismiss button with one Tab (AC-4)', async () => {
+  it('reaches the Account link with the first Tab and the dismiss button with the second (AC-4, US-01-08-web AC-5)', async () => {
+    const user = userEvent.setup();
     renderBanner();
 
-    await userEvent.setup().tab();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Go to Account' })).toHaveFocus();
 
+    await user.tab();
     expect(dismissButton()).toHaveFocus();
   });
 
@@ -183,6 +214,8 @@ describe('UnverifiedBanner keyboard and focus (AC-4)', () => {
     const user = userEvent.setup();
     renderBanner();
     await user.tab();
+    await user.tab();
+    expect(dismissButton()).toHaveFocus();
 
     await user.keyboard(key);
 
@@ -195,6 +228,8 @@ describe('UnverifiedBanner keyboard and focus (AC-4)', () => {
     const user = userEvent.setup();
     renderBanner();
     await user.tab();
+    await user.tab();
+    expect(dismissButton()).toHaveFocus();
     await user.keyboard('{Enter}');
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();

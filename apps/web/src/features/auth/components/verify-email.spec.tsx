@@ -24,6 +24,7 @@ const TEXT = {
     tryAgain: 'Try Again',
     continue: 'Continue to App',
     login: 'Go to Login',
+    account: 'Go to Account',
   },
   uk: {
     ready: 'Підтвердьте електронну адресу',
@@ -37,6 +38,7 @@ const TEXT = {
     tryAgain: 'Спробувати ще раз',
     continue: 'Перейти до застосунку',
     login: 'Перейти до входу',
+    account: 'Перейти до акаунта',
   },
 } as const;
 const ACCOUNT_LINE = {
@@ -148,14 +150,16 @@ describe('VerifyEmail missing token (AC-2)', () => {
     },
   );
 
-  it('shows Invalid with Continue to App for a signed-in unverified visitor (AC-2)', async () => {
+  it('shows Invalid with Go to Account for a signed-in unverified visitor (US-01-08-web AC-5)', async () => {
     await renderVerify({ query: {}, viewer: unverified });
 
     await heading(TEXT.en.invalid);
-    expect(screen.getByRole('link', { name: TEXT.en.continue })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: TEXT.en.account })).toHaveAttribute(
       'href',
-      '/en/dashboard',
+      '/en/account',
     );
+    expect(screen.queryByRole('link', { name: TEXT.en.continue })).toBeNull();
+    expect(actions()).toHaveLength(1);
     expect(screen.getByText(new RegExp(ACCOUNT_LINE.en))).toBeInTheDocument();
   });
 
@@ -254,7 +258,7 @@ describe('VerifyEmail expired and invalid (AC-5)', () => {
   describe.each(rows)('%s', (_name, code, title) => {
     it.each([
       ['signed out', signedOut, title, TEXT.en.login, '/en/login', true],
-      ['signed in unverified', unverified, title, TEXT.en.continue, '/en/dashboard', true],
+      ['signed in unverified', unverified, title, TEXT.en.account, '/en/account', true],
       [
         'signed in verified',
         verified,
@@ -263,20 +267,55 @@ describe('VerifyEmail expired and invalid (AC-5)', () => {
         '/en/dashboard',
         false,
       ],
-    ])('%s (AC-5)', async (_n, viewer, expectedHeading, label, href, hasAccountLine) => {
-      fetchMock.mockResolvedValue(answer(422, { code }));
-      const user = await renderVerify({ viewer });
+    ])(
+      '%s (AC-5, US-01-08-web AC-5)',
+      async (_n, viewer, expectedHeading, label, href, hasAccountLine) => {
+        fetchMock.mockResolvedValue(answer(422, { code }));
+        const user = await renderVerify({ viewer });
 
-      await user.click(await verifyButton());
+        await user.click(await verifyButton());
 
-      const h1 = await heading(expectedHeading);
-      expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
-      expect(actions()).toHaveLength(1);
-      expect(Boolean(screen.queryByText(new RegExp(ACCOUNT_LINE.en)))).toBe(hasAccountLine);
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
-      expect(screen.queryByText(/resend|send new link|request a new link/i)).toBeNull();
-      await waitFor(() => expect(h1).toHaveFocus());
-    });
+        const h1 = await heading(expectedHeading);
+        expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
+        expect(actions()).toHaveLength(1);
+        expect(Boolean(screen.queryByText(new RegExp(ACCOUNT_LINE.en)))).toBe(hasAccountLine);
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.queryByText(/resend|send new link|request a new link/i)).toBeNull();
+        await waitFor(() => expect(h1).toHaveFocus());
+      },
+    );
+  });
+});
+
+describe('VerifyEmail Go to Account in Ukrainian (US-01-08-web AC-5)', () => {
+  it.each([
+    ['expired', 'verification_link_expired'],
+    ['invalid', 'verification_link_invalid'],
+  ])('links a signed-in unverified viewer to /uk/account for %s', async (_name, code) => {
+    fetchMock.mockResolvedValue(answer(422, { code }));
+    const user = await renderVerify({ viewer: unverified, locale: 'uk' });
+
+    await user.click(await verifyButton('uk'));
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(await screen.findByRole('link', { name: TEXT.uk.account })).toHaveAttribute(
+      'href',
+      '/uk/account',
+    );
+    expect(actions()).toHaveLength(1);
+  });
+
+  it('keeps Go to Login for a signed-out viewer in the invalid state (US-01-08-web AC-5)', async () => {
+    fetchMock.mockResolvedValue(answer(422, { code: 'verification_link_invalid' }));
+    const user = await renderVerify({ viewer: signedOut, locale: 'uk' });
+
+    await user.click(await verifyButton('uk'));
+
+    expect(await screen.findByRole('link', { name: TEXT.uk.login })).toHaveAttribute(
+      'href',
+      '/uk/login',
+    );
+    expect(screen.queryByRole('link', { name: TEXT.uk.account })).toBeNull();
   });
 });
 

@@ -30,6 +30,12 @@ const VIEWS = {
   },
 } as const satisfies Record<VerifyEmailView, { Icon: unknown; tone: string; messageKey: string }>;
 
+const ACTION_LINKS = {
+  continue: ['dashboard', 'continueToApp'],
+  login: ['login', 'goToLogin'],
+  account: ['account', 'goToAccount'],
+} as const;
+
 export function VerifyEmail({ query, viewer }: VerifyEmailProps) {
   const { locale, messages } = useI18n();
   const { verifyEmail: text } = messages.auth;
@@ -52,11 +58,8 @@ export function VerifyEmail({ query, viewer }: VerifyEmailProps) {
           {isPending ? text.verifying : action === 'verify' ? text.verify : text.tryAgain}
         </Button>
       ) : (
-        <ButtonLink
-          className="w-full"
-          href={`/${locale}/${action === 'continue' ? 'dashboard' : 'login'}`}
-        >
-          {action === 'continue' ? text.continueToApp : text.goToLogin}
+        <ButtonLink className="w-full" href={`/${locale}/${ACTION_LINKS[action][0]}`}>
+          {text[ACTION_LINKS[action][1]]}
         </ButtonLink>
       )}
     </>

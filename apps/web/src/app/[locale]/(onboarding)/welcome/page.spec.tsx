@@ -50,7 +50,9 @@ async function renderPage(locale: string) {
 }
 
 beforeEach(() => {
-  account.mockReset().mockResolvedValue({ fullName: 'Олена Петренко', emailVerified: true });
+  account
+    .mockReset()
+    .mockResolvedValue({ fullName: 'Олена Петренко', email: 'o@example.com', emailVerified: true });
 });
 
 describe.each(LOCALES)('welcome page in %s', (locale) => {
@@ -156,7 +158,11 @@ describe('welcome page requireAccount handling', () => {
   });
 
   it('does not build any markup before requireAccount has resolved (AC-5)', async () => {
-    let release: (value: { fullName: string; emailVerified: boolean }) => void = () => {};
+    let release: (value: {
+      fullName: string;
+      email: string;
+      emailVerified: boolean;
+    }) => void = () => {};
     account.mockReturnValue(new Promise((resolve) => (release = resolve)));
 
     const rendering = WelcomePage(params('en'));
@@ -166,7 +172,7 @@ describe('welcome page requireAccount handling', () => {
 
     expect(account).toHaveBeenCalled();
     expect(settled).not.toHaveBeenCalled();
-    release({ fullName: 'A', emailVerified: true });
+    release({ fullName: 'A', email: 'a@b.c', emailVerified: true });
     render(await rendering);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   });

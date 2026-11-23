@@ -23,7 +23,7 @@ describe('verifyEmailView', () => {
 
   it.each([
     ['signed out', signedOut, 'invalid', 'login'],
-    ['signed in unverified', unverified, 'invalid', 'continue'],
+    ['signed in unverified', unverified, 'invalid', 'account'],
     ['signed in verified', verified, 'already_verified', 'continue'],
   ])('treats a missing token with no outcome as invalid, %s (AC-2)', (_n, viewer, view, action) => {
     expect(verifyEmailView(undefined, undefined, viewer)).toEqual({ view, action });
@@ -40,9 +40,9 @@ describe('verifyEmailView', () => {
   describe.each(['expired', 'invalid'] as const)('outcome %s', (outcome) => {
     it.each([
       ['signed out', signedOut, outcome, 'login'],
-      ['signed in unverified', unverified, outcome, 'continue'],
+      ['signed in unverified', unverified, outcome, 'account'],
       ['signed in verified', verified, 'already_verified', 'continue'],
-    ])('%s (AC-5)', (_n, viewer, view, action) => {
+    ])('%s (US-01-08-web AC-5)', (_n, viewer, view, action) => {
       expect(verifyEmailView(TOKEN, outcome, viewer)).toEqual({ view, action });
     });
   });

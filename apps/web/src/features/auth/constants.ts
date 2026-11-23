@@ -24,3 +24,7 @@ export const REGISTER_FIELDS = [
 /** WHATWG `type=email` pattern, copied from the US-01-03-api spec "Request DTO" so both sides agree. */
 export const EMAIL_PATTERN =
   /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+/** BR-004: the wait the countdown starts from after an accepted resend. */
+export const RESEND_COOLDOWN_SECONDS = 60;
+/** The Email card heading: the focus target after `409`, found again once the page is refreshed. */
+export const ACCOUNT_EMAIL_HEADING_ID = 'account-email-heading';

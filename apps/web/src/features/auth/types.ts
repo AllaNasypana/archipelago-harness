@@ -42,6 +42,13 @@ export type SignInFailure =
 
 export type SignInOutcome = { ok: true } | ({ ok: false } & SignInFailure);
 
+export type ResendOutcome =
+  | { kind: 'sent' }
+  | { kind: 'already_verified' }
+  | { kind: 'rate_limited'; seconds: number | null }
+  | { kind: 'session_ended' }
+  | { kind: 'unexpected' };
+
 export type LogOutOutcome = 'signed-out' | 'failed';
 
 export type SessionEndedCode = (typeof SESSION_ENDED_CODES)[number];
@@ -54,5 +61,5 @@ export type VerifyViewer = { isSignedIn: boolean; isEmailVerified: boolean };
 export type VerifyOutcome = 'verified' | 'expired' | 'invalid' | 'server_error';
 export type VerifyEmailView =
   'ready' | 'verified' | 'already_verified' | 'expired' | 'invalid' | 'server_error';
-export type VerifyEmailAction = 'verify' | 'retry' | 'continue' | 'login';
+export type VerifyEmailAction = 'verify' | 'retry' | 'continue' | 'login' | 'account';
 export type VerifyEmailQuery = z.infer<typeof verifyEmailQuerySchema>;

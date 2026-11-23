@@ -103,12 +103,12 @@ describe('getAccount', () => {
     expect(JSON.stringify([...new Headers(init.headers).entries()])).not.toContain('REFRESH');
   });
 
-  it('returns only fullName and emailVerified from a 200, never the email (AC-1)', async () => {
-    reply(account);
+  it('returns exactly fullName, email and emailVerified from a 200 and drops extra fields (AC-1)', async () => {
+    reply({ ...account, userId: 'u-1', extra: 'dropped' });
 
     expect(await getAccount()).toEqual({
       ok: true,
-      data: { fullName: 'Олена Петренко', emailVerified: true },
+      data: { fullName: 'Олена Петренко', email: 'o@example.com', emailVerified: true },
     });
   });
 
@@ -117,8 +117,19 @@ describe('getAccount', () => {
 
     expect(await getAccount()).toEqual({
       ok: true,
-      data: { fullName: 'Олена Петренко', emailVerified: false },
+      data: { fullName: 'Олена Петренко', email: 'o@example.com', emailVerified: false },
     });
+  });
+
+  it.each([
+    ['is missing', undefined],
+    ['is null', null],
+    ['is a number', 42],
+    ['is an object', { address: 'o@example.com' }],
+  ])('returns unexpected for a 200 whose email %s (AC-1)', async (_name, value) => {
+    reply({ fullName: 'Олена Петренко', email: value, emailVerified: true });
+
+    expect(await getAccount()).toMatchObject(unexpected);
   });
 
   it.each([

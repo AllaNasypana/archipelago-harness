@@ -13,7 +13,7 @@ vi.mock('./unverified-banner', () => ({ UnverifiedBanner: () => null }));
 
 const NAME = 'unverified_banner_dismissed';
 const account = vi.mocked(requireAccount);
-const unverified = { fullName: 'Олена Петренко', emailVerified: false };
+const unverified = { fullName: 'Олена Петренко', email: 'o@example.com', emailVerified: false };
 
 beforeEach(() => {
   state.jar = fakeCookies();
@@ -53,7 +53,7 @@ describe('UnverifiedBannerGate', () => {
     ['absent', {}],
     ['present', { [NAME]: '1' }],
   ])('renders nothing for a Verified user with the cookie %s (AC-3)', async (_name, jar) => {
-    account.mockResolvedValue({ fullName: 'A', emailVerified: true });
+    account.mockResolvedValue({ fullName: 'A', email: 'a@b.c', emailVerified: true });
     state.jar = fakeCookies(jar);
 
     expect(await UnverifiedBannerGate({ locale: 'en' })).toBeNull();

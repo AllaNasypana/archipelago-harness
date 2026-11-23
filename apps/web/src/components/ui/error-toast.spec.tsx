@@ -85,6 +85,7 @@ describe('ErrorToast', () => {
   it.each([
     ['destructive', 'border-destructive'],
     ['warning', 'border-warning'],
+    ['info', 'border-info'],
   ] as const)('uses the %s tone border without relying on color alone (AC-4)', (tone, border) => {
     const { container } = renderWithI18n(
       <ErrorToast tone={tone} title="Message" onDismiss={vi.fn()} />,
@@ -93,6 +94,46 @@ describe('ErrorToast', () => {
     expect(container.querySelector(`.${border}`)).not.toBeNull();
     expect(container.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getByText('Message')).toBeInTheDocument();
+  });
+});
+
+describe('ErrorToast info tone (US-01-08-web AC-2)', () => {
+  it('uses the info surface and a decorative info-coloured icon with the title text', () => {
+    const { container } = renderWithI18n(
+      <ErrorToast tone="info" title="Your email is already verified." onDismiss={vi.fn()} />,
+    );
+
+    expect(container.querySelector('.bg-info-soft')).not.toBeNull();
+    expect(container.querySelector('.border-info')).not.toBeNull();
+    const icons = [...container.querySelectorAll('svg[aria-hidden="true"].text-info')];
+    expect(icons).toHaveLength(1);
+    expect(screen.getByText('Your email is already verified.')).toBeInTheDocument();
+    expect(container.querySelector('.text-destructive')).toBeNull();
+  });
+
+  it('keeps the destructive and warning icons and colours unchanged (guards the tone map)', () => {
+    const destructive = renderWithI18n(
+      <ErrorToast tone="destructive" title="Oops" onDismiss={vi.fn()} />,
+    );
+    expect(destructive.container.querySelector('.border-destructive.bg-card')).not.toBeNull();
+    expect(destructive.container.querySelector('svg.text-warning, svg.text-info')).toBeNull();
+    destructive.unmount();
+
+    const warning = renderWithI18n(<ErrorToast tone="warning" title="Wait" onDismiss={vi.fn()} />);
+    expect(warning.container.querySelector('.border-warning.bg-warning-soft')).not.toBeNull();
+    expect(warning.container.querySelector('svg.text-warning')).not.toBeNull();
+  });
+
+  it('is shown through showErrorToast and stays until closed', async () => {
+    renderToaster();
+
+    act(() => {
+      showErrorToast({ tone: 'info', title: 'Notice' });
+    });
+
+    expect(await within(region()).findByText('Notice')).toBeInTheDocument();
+    expect(region().querySelector('.border-info.bg-info-soft')).not.toBeNull();
+    expect(toast.getToasts()).toHaveLength(1);
   });
 });
 

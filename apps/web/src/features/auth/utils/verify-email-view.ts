@@ -15,5 +15,5 @@ export function verifyEmailView(
   if (viewer.isSignedIn && viewer.isEmailVerified) {
     return { view: 'already_verified', action: 'continue' };
   }
-  return { view: result, action: byViewer };
+  return { view: result, action: viewer.isSignedIn ? 'account' : 'login' };
 }

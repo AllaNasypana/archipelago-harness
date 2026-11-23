@@ -23,7 +23,9 @@ const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 const account = vi.mocked(requireAccount);
 
 beforeEach(() => {
-  account.mockReset().mockResolvedValue({ fullName: 'Олена Петренко', emailVerified: true });
+  account
+    .mockReset()
+    .mockResolvedValue({ fullName: 'Олена Петренко', email: 'o@example.com', emailVerified: true });
 });
 
 describe('dashboard page', () => {
@@ -69,9 +71,9 @@ describe('dashboard page', () => {
   });
 
   it('keeps the banner decision out of the page: no branch on the account (AC-3)', async () => {
-    account.mockResolvedValue({ fullName: 'A', emailVerified: false });
+    account.mockResolvedValue({ fullName: 'A', email: 'a@b.c', emailVerified: false });
     const unverified = collect(await DashboardPage(params('en'))).map((element) => element.type);
-    account.mockResolvedValue({ fullName: 'A', emailVerified: true });
+    account.mockResolvedValue({ fullName: 'A', email: 'a@b.c', emailVerified: true });
     const verified = collect(await DashboardPage(params('en'))).map((element) => element.type);
 
     expect(unverified).toEqual(verified);
@@ -123,7 +125,11 @@ describe('dashboard page', () => {
   });
 
   it('does not build any markup before requireAccount has resolved (AC-6)', async () => {
-    let release: (value: { fullName: string; emailVerified: boolean }) => void = () => {};
+    let release: (value: {
+      fullName: string;
+      email: string;
+      emailVerified: boolean;
+    }) => void = () => {};
     account.mockReturnValue(new Promise((resolve) => (release = resolve)));
 
     const rendering = DashboardPage(params('en'));
@@ -133,7 +139,7 @@ describe('dashboard page', () => {
 
     expect(account).toHaveBeenCalled();
     expect(settled).not.toHaveBeenCalled();
-    release({ fullName: 'A', emailVerified: true });
+    release({ fullName: 'A', email: 'a@b.c', emailVerified: true });
     expect(collect(await rendering).some((element) => element.type === 'h1')).toBe(true);
   });
 });

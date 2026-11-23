@@ -25,7 +25,10 @@ describe('readVerifyViewer', () => {
   it.each([true, false])(
     'is signed in with emailVerified %s (AC-4, AC-5)',
     async (emailVerified) => {
-      account.mockResolvedValue({ ok: true, data: { fullName: 'Ada', emailVerified } });
+      account.mockResolvedValue({
+        ok: true,
+        data: { fullName: 'Ada', email: 'ada@example.com', emailVerified },
+      });
 
       expect(await readVerifyViewer()).toEqual({
         isSignedIn: true,

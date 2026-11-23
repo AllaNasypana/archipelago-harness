@@ -1,3 +1,4 @@
+export { AccountEmail } from './components/account-email';
 export { LogOutButton } from './components/log-out-button';
 export { ShellProfile } from './components/shell-profile';
 export { RegisterForm } from './components/register-form';
@@ -11,6 +12,7 @@ export { UnverifiedBannerGate } from './components/unverified-banner-gate';
 export { WelcomeFeature } from './components/welcome-feature';
 export { internalReturnPath } from './utils/internal-return-path';
 export { parseRegisterBody } from './utils/parse-register-body';
+export { parseResendVerificationBody } from './utils/parse-resend-verification-body';
 export { parseSignInBody } from './utils/parse-sign-in-body';
 export { parseVerifyEmailBody } from './utils/parse-verify-email-body';
 export { redirectBySession } from './utils/redirect-by-session';

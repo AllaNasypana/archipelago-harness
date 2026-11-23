@@ -1,20 +1,25 @@
 'use client';
 
-import { CircleAlert, Clock, X } from 'lucide-react';
+import { CircleAlert, Clock, Info, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
 
 export type ErrorToastContent = {
-  tone: 'destructive' | 'warning';
+  tone: 'destructive' | 'warning' | 'info';
   title: string;
   description?: string;
 };
 export type ToastId = string | number;
 
-const toneClasses = {
-  destructive: 'border-destructive bg-card text-destructive',
-  warning: 'border-warning bg-warning-soft text-foreground',
+const TONES = {
+  destructive: { Icon: CircleAlert, box: 'border-destructive bg-card text-destructive', icon: '' },
+  warning: {
+    Icon: Clock,
+    box: 'border-warning bg-warning-soft text-foreground',
+    icon: 'text-warning',
+  },
+  info: { Icon: Info, box: 'border-info bg-info-soft text-foreground', icon: 'text-info' },
 };
 
 export function ErrorToast({
@@ -24,19 +29,16 @@ export function ErrorToast({
   onDismiss,
 }: ErrorToastContent & { onDismiss: () => void }) {
   const { messages } = useI18n();
-  const Icon = tone === 'warning' ? Clock : CircleAlert;
+  const { Icon, box, icon } = TONES[tone];
 
   return (
     <div
       className={cn(
         'flex w-[min(calc(100vw-2rem),24rem)] items-start gap-2 rounded-md border p-3 text-sm shadow-sm',
-        toneClasses[tone],
+        box,
       )}
     >
-      <Icon
-        aria-hidden="true"
-        className={cn('size-4 shrink-0', tone === 'warning' && 'text-warning')}
-      />
+      <Icon aria-hidden="true" className={cn('size-4 shrink-0', icon)} />
       <div className="min-w-0 flex-1">
         <p className="font-medium">{title}</p>
         {description ? <p>{description}</p> : null}

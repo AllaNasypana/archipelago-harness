@@ -27,14 +27,18 @@ const returnTo = (value: string | null) =>
 
 describe('requireAccount', () => {
   it.each([[true], [false]])(
-    'returns the fullName and emailVerified %s of an ok result (AC-1, AC-3, AC-6)',
+    'returns the fullName, email and emailVerified %s of an ok result (AC-1, AC-3, AC-6)',
     async (emailVerified) => {
       account.mockResolvedValue({
         ok: true,
-        data: { fullName: 'Олена Петренко', emailVerified },
+        data: { fullName: 'Олена Петренко', email: 'o@example.com', emailVerified },
       });
 
-      expect(await requireAccount('uk')).toEqual({ fullName: 'Олена Петренко', emailVerified });
+      expect(await requireAccount('uk')).toEqual({
+        fullName: 'Олена Петренко',
+        email: 'o@example.com',
+        emailVerified,
+      });
       expect(redirect).not.toHaveBeenCalled();
     },
   );

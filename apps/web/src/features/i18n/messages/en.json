@@ -79,7 +79,8 @@
     "unverifiedBanner": {
       "title": "Verify your email",
       "text": "Confirm your email address to keep your account secure.",
-      "dismiss": "Dismiss reminder"
+      "dismiss": "Dismiss reminder",
+      "goToAccount": "Go to Account"
     },
     "verifyEmail": {
       "pageTitle": "Verify Email · Archipelago",
@@ -111,7 +112,8 @@
       },
       "tryAgain": "Try Again",
       "continueToApp": "Continue to App",
-      "goToLogin": "Go to Login"
+      "goToLogin": "Go to Login",
+      "goToAccount": "Go to Account"
     },
     "welcome": {
       "pageTitle": "Welcome",
@@ -170,6 +172,28 @@
     "pageTitle": "Dashboard · Archipelago",
     "heading": "Dashboard",
     "placeholder": "Your alignment overview will appear here."
+  },
+  "account": {
+    "pageTitle": "Account · Archipelago",
+    "heading": "Account",
+    "subtitle": "Your sign-in email and its verification status.",
+    "email": {
+      "title": "Email",
+      "verified": "Verified",
+      "unverified": "Unverified",
+      "verifiedText": "Your email address is confirmed.",
+      "unverifiedText": "Verify your email address to keep your account secure.",
+      "loadError": "We couldn't load your email status. Reload the page to try again."
+    },
+    "resend": {
+      "label": "Resend verification email",
+      "waiting": "Resend verification email ({seconds}s)",
+      "hint": "You can resend in 60 seconds.",
+      "sent": "A new verification link is on its way to {email}.",
+      "rateLimitedTitle": "Please wait before requesting another email.",
+      "rateLimitedWaitUnknown": "Please wait a moment before trying again.",
+      "alreadyVerified": "Your email is already verified."
+    }
   },
   "toast": {
     "dismiss": "Close",

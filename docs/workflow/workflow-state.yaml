@@ -15,13 +15,13 @@ attempt: 1
 last_result:
   stage: HUMAN_ACCEPTANCE
   verdict: HUMAN_APPROVED
-  recorded_at: 2026-11-23T08:56:40Z
+  recorded_at: 2026-11-23T12:01:40Z
   artifacts:
-    - { type: review, path: docs/stories/epic-01/US-01-14-api/review.md, version: 1 }
+    - { type: review, path: docs/stories/epic-01/US-01-08-web/review.md, version: 2 }
   loop_back_key: null
   blocking_issues: []
-  comment: null
+  comment: "README.md line goes to a separate commit"
 pending_human_gate: null
 blocking_issues: []
 non_blocking_findings: 0
-updated_at: 2026-11-23T08:56:40Z
+updated_at: 2026-11-23T12:01:40Z
