@@ -18,9 +18,13 @@ async function clearRoute(locale: Locale): Promise<string> {
 }
 
 /** The signed-in account, `null` when it could not be read, or a redirect when the session is gone. */
-export async function requireAccount(locale: Locale): Promise<{ fullName: string } | null> {
+export async function requireAccount(
+  locale: Locale,
+): Promise<{ fullName: string; emailVerified: boolean } | null> {
   const result = await readAccount();
-  if (result.ok) return { fullName: result.data.fullName };
+  if (result.ok) {
+    return { fullName: result.data.fullName, emailVerified: result.data.emailVerified };
+  }
   const { code } = result.error;
   if (isSessionEndedCode(code) || code === SESSION_MISSING_CODE) redirect(await clearRoute(locale));
   return null;

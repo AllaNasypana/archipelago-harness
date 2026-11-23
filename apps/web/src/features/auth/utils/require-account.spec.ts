@@ -26,15 +26,18 @@ const returnTo = (value: string | null) =>
     .mockResolvedValue(new Headers(value === null ? {} : { 'x-return-to': value }) as never);
 
 describe('requireAccount', () => {
-  it('returns the fullName of an ok result (AC-6)', async () => {
-    account.mockResolvedValue({
-      ok: true,
-      data: { fullName: 'Олена Петренко', emailVerified: true },
-    });
+  it.each([[true], [false]])(
+    'returns the fullName and emailVerified %s of an ok result (AC-1, AC-3, AC-6)',
+    async (emailVerified) => {
+      account.mockResolvedValue({
+        ok: true,
+        data: { fullName: 'Олена Петренко', emailVerified },
+      });
 
-    expect(await requireAccount('uk')).toEqual({ fullName: 'Олена Петренко' });
-    expect(redirect).not.toHaveBeenCalled();
-  });
+      expect(await requireAccount('uk')).toEqual({ fullName: 'Олена Петренко', emailVerified });
+      expect(redirect).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ['uk', 'session_invalid'],

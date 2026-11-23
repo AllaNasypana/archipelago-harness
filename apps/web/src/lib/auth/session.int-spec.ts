@@ -8,6 +8,7 @@ import {
   endSession,
   getSession,
   getSessionCredentials,
+  getSessionState,
   renewSessionCredentials,
   signOutSession,
 } from './session';
@@ -41,7 +42,7 @@ interface Row {
 }
 const rows = () =>
   getPrisma().$queryRawUnsafe<Row[]>('SELECT * FROM "bff"."session" ORDER BY created_at');
-const cookieValue = () => state.jar.setCalls.at(-1)?.[1] as string;
+const cookieValue = () => state.jar.setCalls.find(([name]) => name === COOKIE)?.[1] as string;
 
 /** Creates a session and returns its identifier, leaving a fresh jar that carries it. */
 async function sessionCookie(
@@ -447,4 +448,102 @@ describe('signOutSession (integration)', () => {
       expect(await rows()).toEqual(before);
     },
   );
+});
+
+describe('dismissal cookie and session state (integration)', () => {
+  const BANNER = 'unverified_banner_dismissed';
+  const bannerClear = [
+    BANNER,
+    '',
+    { httpOnly: true, secure: false, sameSite: 'lax', path: '/', maxAge: 0 },
+  ];
+  const withBanner = (jar: Record<string, string> = {}) => fakeCookies({ [BANNER]: '1', ...jar });
+
+  it('createSession stores the row, writes the session cookie, then expires the dismissal (AC-5)', async () => {
+    state.jar = withBanner();
+
+    await createSession(input(DAY), now);
+
+    expect(await rows()).toHaveLength(1);
+    expect(state.jar.setCalls).toEqual([
+      [COOKIE, cookieValue(), expect.objectContaining({ httpOnly: true, secure: true })],
+      bannerClear,
+    ]);
+  });
+
+  it('createSession without a dismissal cookie writes only the session cookie (AC-5)', async () => {
+    await createSession(input(DAY), now);
+
+    expect(state.jar.setCalls).toHaveLength(1);
+    expect(state.jar.setCalls[0]?.[0]).toBe(COOKIE);
+  });
+
+  it('endSession deletes the row, expires the dismissal, then the session cookie (AC-5)', async () => {
+    const id = await sessionCookie();
+    state.jar = withBanner({ [COOKIE]: id });
+
+    await endSession();
+
+    expect(await rows()).toHaveLength(0);
+    expect(state.jar.setCalls).toEqual([bannerClear, CLEARING]);
+  });
+
+  it('endSession without a dismissal cookie writes only the session clear (AC-5)', async () => {
+    const id = await sessionCookie();
+    state.jar = fakeCookies({ [COOKIE]: id });
+
+    await endSession();
+
+    expect(state.jar.setCalls).toEqual([CLEARING]);
+  });
+
+  it('signOutSession deletes the row, expires the dismissal, then the session cookie (AC-5)', async () => {
+    const id = await sessionCookie();
+    state.jar = withBanner({ [COOKIE]: id });
+
+    expect(await signOutSession()).toBe('REFRESH');
+
+    expect(await rows()).toHaveLength(0);
+    expect(state.jar.setCalls).toEqual([bannerClear, CLEARING]);
+  });
+
+  it('signOutSession without a dismissal cookie writes only the session clear (AC-5)', async () => {
+    const id = await sessionCookie();
+    state.jar = fakeCookies({ [COOKIE]: id });
+
+    await signOutSession();
+
+    expect(state.jar.setCalls).toEqual([CLEARING]);
+  });
+
+  it('getSessionState is absent without a session cookie (AC-6)', async () => {
+    expect(await getSessionState(now)).toBe('absent');
+  });
+
+  it('getSessionState is active for a live row and ended for a lapsed one (AC-6)', async () => {
+    await sessionCookie(DAY);
+
+    expect(await getSessionState(new Date(now.getTime() + DAY - 1))).toBe('active');
+    expect(await getSessionState(new Date(now.getTime() + DAY))).toBe('ended');
+  });
+
+  it('getSessionState is ended for a deleted row and an unknown hash (AC-6)', async () => {
+    const id = await sessionCookie();
+    await endSession();
+    state.jar = fakeCookies({ [COOKIE]: id });
+    expect(await getSessionState(now)).toBe('ended');
+
+    state.jar = fakeCookies({ [COOKIE]: 'U'.repeat(43) });
+    expect(await getSessionState(now)).toBe('ended');
+  });
+
+  it('getSessionState writes nothing and changes no row (AC-6)', async () => {
+    await sessionCookie(DAY);
+    const before = await rows();
+
+    await getSessionState(now);
+
+    expect(state.jar.setCalls).toEqual([]);
+    expect(await rows()).toEqual(before);
+  });
 });

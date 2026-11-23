@@ -76,6 +76,11 @@
       "replaced": "Your session is no longer valid because you signed in on another device.",
       "logInWithEmail": "Log in with Email"
     },
+    "unverifiedBanner": {
+      "title": "Verify your email",
+      "text": "Confirm your email address to keep your account secure.",
+      "dismiss": "Dismiss reminder"
+    },
     "verifyEmail": {
       "pageTitle": "Verify Email · Archipelago",
       "ready": {

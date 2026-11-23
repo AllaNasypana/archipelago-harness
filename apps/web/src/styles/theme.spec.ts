@@ -78,6 +78,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['primary-foreground', 'primary', 4.5],
     ['primary', 'card', 4.5],
     ['primary', 'primary-soft', 4.5],
+    ['foreground', 'primary-soft', 4.5],
     ['primary', 'background', 4.5],
     ['destructive', 'card', 4.5],
     ['foreground', 'success-soft', 4.5],

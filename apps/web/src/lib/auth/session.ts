@@ -11,6 +11,7 @@ import {
 } from '@/lib/db/session-repository';
 import { COOKIE_GRACE_SECONDS, MAX_SESSION_SECONDS, SESSION_COOKIE } from './constants';
 import { needsRenewal } from './renewal';
+import { clearBannerDismissed } from './unverified-banner-cookie';
 import { clearSessionCookie, setSessionCookie } from './session-cookie';
 import { hashSessionId, isWellFormedSessionId, newSessionId } from './session-id';
 import type {
@@ -61,6 +62,7 @@ export async function createSession(input: NewSession, now: Date = new Date()): 
     currentHash(store) ?? undefined,
   );
   setSessionCookie(store, id, maxAge + COOKIE_GRACE_SECONDS);
+  clearBannerDismissed(store);
 }
 
 export async function getSession(now?: Date): Promise<SessionView | null> {
@@ -113,6 +115,7 @@ export async function endSession(): Promise<void> {
   const store = await cookies();
   const hash = currentHash(store);
   if (hash) await deleteSessionByHash(hash);
+  clearBannerDismissed(store);
   clearSessionCookie(store);
 }
 
@@ -130,6 +133,12 @@ export async function signOutSession(): Promise<string | null> {
     const hash = currentHash(store);
     return hash ? await deleteLockedSession(hash) : null;
   } finally {
+    clearBannerDismissed(store);
     clearSessionCookie(store);
   }
+}
+
+/** The state only, for routes that need no credential: no row and no token leave this file. */
+export async function getSessionState(now?: Date): Promise<'absent' | 'ended' | 'active'> {
+  return (await lookupRow(now)).state;
 }

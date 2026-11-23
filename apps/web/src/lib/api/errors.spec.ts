@@ -1,5 +1,11 @@
 // @vitest-environment node
-import { apiFailure, bffErrorResponse, unexpectedFailure } from './errors';
+import {
+  apiFailure,
+  bffErrorResponse,
+  sessionExpiredFailure,
+  sessionMissingFailure,
+  unexpectedFailure,
+} from './errors';
 
 const options = {
   expected: [
@@ -93,5 +99,23 @@ describe('bffErrorResponse', () => {
     });
 
     expect(response.headers.get('retry-after')).toBe('30');
+  });
+});
+
+describe('session failures (AC-6)', () => {
+  it('maps a missing session cookie to 401 session_missing', () => {
+    expect(sessionMissingFailure).toEqual({
+      ok: false,
+      status: 401,
+      error: { code: 'session_missing' },
+    });
+  });
+
+  it('maps a lapsed or deleted session row to 401 session_expired', () => {
+    expect(sessionExpiredFailure).toEqual({
+      ok: false,
+      status: 401,
+      error: { code: 'session_expired' },
+    });
   });
 });

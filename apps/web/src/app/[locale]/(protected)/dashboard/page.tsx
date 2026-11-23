@@ -1,4 +1,4 @@
-import { requireAccount } from '@/features/auth';
+import { requireAccount, UnverifiedBannerGate } from '@/features/auth';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
 type DashboardPageProps = { params: Promise<{ locale: string }> };
@@ -14,8 +14,11 @@ export default async function DashboardPage({ params }: DashboardPageProps) {
 
   return (
     <>
-      <h1 className="page-title">{dashboard.heading}</h1>
+      <h1 className="page-title" tabIndex={-1}>
+        {dashboard.heading}
+      </h1>
       <p className="page-subtitle">{dashboard.placeholder}</p>
+      <UnverifiedBannerGate locale={locale} />
     </>
   );
 }

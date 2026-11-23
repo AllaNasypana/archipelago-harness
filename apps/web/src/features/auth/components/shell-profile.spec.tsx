@@ -13,7 +13,7 @@ beforeEach(() => {
 
 describe('ShellProfile', () => {
   it('renders ProfileMenu with the account Full Name (AC-1)', async () => {
-    account.mockResolvedValue({ fullName: 'Олена Петренко' });
+    account.mockResolvedValue({ fullName: 'Олена Петренко', emailVerified: true });
 
     const element = await ShellProfile({ locale: 'uk' });
 

@@ -13,6 +13,7 @@ import {
   endSession,
   getSession,
   getSessionCredentials,
+  getSessionState,
   renewSessionCredentials,
   requireSession,
   signOutSession,
@@ -336,5 +337,181 @@ describe('signOutSession', () => {
     await expect(signOutSession()).rejects.toBe(failure);
 
     expect(state.jar.setCalls).toEqual([clearing]);
+  });
+});
+
+describe('dismissal cookie lifecycle (AC-5, AC-6)', () => {
+  const BANNER = 'unverified_banner_dismissed';
+  const bannerClear = [
+    BANNER,
+    '',
+    { httpOnly: true, secure: false, sameSite: 'lax', path: '/', maxAge: 0 },
+  ];
+  const sessionClear = [
+    COOKIE,
+    '',
+    { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 },
+  ];
+  const withBanner = (extra: Record<string, string> = {}) =>
+    fakeCookies({ [BANNER]: '1', ...extra });
+
+  it('createSession writes the session cookie, then expires a present dismissal cookie (AC-5)', async () => {
+    state.jar = withBanner();
+
+    await createSession(input(DAY), now);
+
+    expect(state.jar.setCalls).toEqual([
+      [
+        COOKIE,
+        expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+        { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 86_400 + GRACE },
+      ],
+      bannerClear,
+    ]);
+  });
+
+  it('createSession writes no cookie at all when the insert rejects (AC-5)', async () => {
+    state.jar = withBanner({ [COOKIE]: OLD_ID });
+    vi.mocked(insertSession).mockRejectedValue(new Error('db down'));
+
+    await expect(createSession(input(DAY), now)).rejects.toThrow('db down');
+
+    expect(state.jar.setCalls).toEqual([]);
+  });
+
+  it('createSession writes no cookie when the deadline is refused, dismissal present (AC-5)', async () => {
+    state.jar = withBanner();
+
+    await expect(createSession(input(500), now)).rejects.toThrow();
+
+    expect(state.jar.setCalls).toEqual([]);
+  });
+
+  it('endSession expires the dismissal cookie, then the session cookie (AC-5)', async () => {
+    state.jar = withBanner({ [COOKIE]: OLD_ID });
+
+    await endSession();
+
+    expect(deleteSessionByHash).toHaveBeenCalledExactlyOnceWith(sha256(OLD_ID));
+    expect(state.jar.setCalls).toEqual([bannerClear, sessionClear]);
+  });
+
+  it('endSession with no session cookie still expires both (AC-5)', async () => {
+    state.jar = withBanner();
+
+    await endSession();
+
+    expect(deleteSessionByHash).not.toHaveBeenCalled();
+    expect(state.jar.setCalls).toEqual([bannerClear, sessionClear]);
+  });
+
+  it('endSession writes nothing when the row delete rejects: the session keeps its dismissal (AC-5)', async () => {
+    state.jar = withBanner({ [COOKIE]: OLD_ID });
+    const failure = new Error('db down');
+    vi.mocked(deleteSessionByHash).mockRejectedValue(failure);
+
+    await expect(endSession()).rejects.toBe(failure);
+
+    expect(state.jar.setCalls).toEqual([]);
+  });
+
+  it('signOutSession expires the dismissal cookie, then the session cookie (AC-5)', async () => {
+    state.jar = withBanner({ [COOKIE]: OLD_ID });
+    vi.mocked(deleteLockedSession).mockResolvedValue('THE-REFRESH');
+
+    expect(await signOutSession()).toBe('THE-REFRESH');
+
+    expect(state.jar.setCalls).toEqual([bannerClear, sessionClear]);
+  });
+
+  it('signOutSession expires both cookies and rethrows when the repository rejects (AC-5)', async () => {
+    state.jar = withBanner({ [COOKIE]: OLD_ID });
+    const failure = new Error('db down');
+    vi.mocked(deleteLockedSession).mockRejectedValue(failure);
+
+    await expect(signOutSession()).rejects.toBe(failure);
+
+    expect(state.jar.setCalls).toEqual([bannerClear, sessionClear]);
+  });
+
+  it('signOutSession with no session cookie still expires both (AC-5)', async () => {
+    state.jar = withBanner();
+
+    expect(await signOutSession()).toBeNull();
+
+    expect(state.jar.setCalls).toEqual([bannerClear, sessionClear]);
+  });
+
+  it('writes the dismissal clear nowhere else: getSession and renew leave the jar untouched (AC-5)', async () => {
+    state.jar = withBanner({ [COOKIE]: OLD_ID });
+    vi.mocked(findSessionByHash).mockResolvedValue(null);
+
+    await getSession(now);
+    await getSessionCredentials(now);
+    await getSessionState(now);
+
+    expect(state.jar.setCalls).toEqual([]);
+  });
+});
+
+describe('getSessionState (AC-6)', () => {
+  const row = (offset: number) => ({
+    idHash: sha256(OLD_ID),
+    userId: input(0).userId,
+    accessToken: 'ACCESS-credential',
+    refreshToken: 'REFRESH-credential',
+    expiresAt: new Date(now.getTime() + offset),
+    accessTokenExpiresAt: ACCESS_EXPIRY,
+    createdAt: now,
+  });
+
+  it('is absent without a session cookie and makes no database call', async () => {
+    expect(await getSessionState(now)).toBe('absent');
+    expect(findSessionByHash).not.toHaveBeenCalled();
+  });
+
+  it('is ended for a malformed cookie without a database call', async () => {
+    state.jar = fakeCookies({ [COOKIE]: 'bad' });
+
+    expect(await getSessionState(now)).toBe('ended');
+    expect(findSessionByHash).not.toHaveBeenCalled();
+  });
+
+  it('is ended for a well-formed cookie with no row', async () => {
+    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
+    vi.mocked(findSessionByHash).mockResolvedValue(null);
+
+    expect(await getSessionState(now)).toBe('ended');
+    expect(findSessionByHash).toHaveBeenCalledWith(sha256(OLD_ID));
+  });
+
+  it.each([
+    ['now equals the deadline', 0, 'ended'],
+    ['the deadline has passed', -1, 'ended'],
+    ['one millisecond before the deadline', 1, 'active'],
+  ])('is the lookup state when %s', async (_name, offset, expected) => {
+    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
+    vi.mocked(findSessionByHash).mockResolvedValue(row(offset));
+
+    expect(await getSessionState(now)).toBe(expected);
+  });
+
+  it('returns only the state string, never the row or a credential', async () => {
+    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
+    vi.mocked(findSessionByHash).mockResolvedValue(row(DAY));
+
+    const result = await getSessionState(now);
+
+    expect(typeof result).toBe('string');
+    expect(JSON.stringify(result)).not.toContain('credential');
+  });
+
+  it('rejects when the repository rejects, writing no cookie', async () => {
+    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
+    const failure = new Error('db down');
+    vi.mocked(findSessionByHash).mockRejectedValue(failure);
+
+    await expect(getSessionState(now)).rejects.toBe(failure);
+    expect(state.jar.setCalls).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ export { SignedOutNotice } from './components/signed-out-notice';
 export { SignInForm } from './components/sign-in-form';
 export { VerifyEmailFallback } from './components/verify-email-fallback';
 export { VerifyEmailGate } from './components/verify-email-gate';
+export { UnverifiedBannerGate } from './components/unverified-banner-gate';
 export { WelcomeFeature } from './components/welcome-feature';
 export { internalReturnPath } from './utils/internal-return-path';
 export { parseRegisterBody } from './utils/parse-register-body';

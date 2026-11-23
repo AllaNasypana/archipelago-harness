@@ -1,5 +1,5 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { requireAccount } from '@/features/auth';
+import { requireAccount, UnverifiedBannerGate } from '@/features/auth';
 import DashboardPage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -7,7 +7,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('NEXT_NOT_FOUND');
   },
 }));
-vi.mock('@/features/auth', () => ({ requireAccount: vi.fn() }));
+vi.mock('@/features/auth', () => ({ requireAccount: vi.fn(), UnverifiedBannerGate: () => null }));
 
 type Props = { children?: ReactNode };
 
@@ -23,7 +23,7 @@ const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 const account = vi.mocked(requireAccount);
 
 beforeEach(() => {
-  account.mockReset().mockResolvedValue({ fullName: 'Олена Петренко' });
+  account.mockReset().mockResolvedValue({ fullName: 'Олена Петренко', emailVerified: true });
 });
 
 describe('dashboard page', () => {
@@ -45,6 +45,37 @@ describe('dashboard page', () => {
       );
     },
   );
+
+  it.each([['en'], ['uk']])(
+    'renders the banner gate once with the locale %s, after the subtitle (AC-1, AC-3)',
+    async (locale) => {
+      const elements = collect(await DashboardPage(params(locale)));
+
+      const gates = elements.filter((element) => element.type === UnverifiedBannerGate);
+      expect(gates).toHaveLength(1);
+      expect(gates[0]?.props).toEqual({ locale });
+      const order = elements.map((element) => element.type);
+      expect(order.indexOf(UnverifiedBannerGate)).toBeGreaterThan(order.indexOf('p'));
+      expect(order.at(-1)).toBe(UnverifiedBannerGate);
+    },
+  );
+
+  it('makes the h1 programmatically focusable for the focus after dismiss (AC-4)', async () => {
+    const elements = collect(await DashboardPage(params('en')));
+
+    expect(elements.find((element) => element.type === 'h1')?.props).toMatchObject({
+      tabIndex: -1,
+    });
+  });
+
+  it('keeps the banner decision out of the page: no branch on the account (AC-3)', async () => {
+    account.mockResolvedValue({ fullName: 'A', emailVerified: false });
+    const unverified = collect(await DashboardPage(params('en'))).map((element) => element.type);
+    account.mockResolvedValue({ fullName: 'A', emailVerified: true });
+    const verified = collect(await DashboardPage(params('en'))).map((element) => element.type);
+
+    expect(unverified).toEqual(verified);
+  });
 
   it('uses the page title and subtitle classes (AC-5)', async () => {
     const elements = collect(await DashboardPage(params('en')));
@@ -92,7 +123,7 @@ describe('dashboard page', () => {
   });
 
   it('does not build any markup before requireAccount has resolved (AC-6)', async () => {
-    let release: (value: { fullName: string }) => void = () => {};
+    let release: (value: { fullName: string; emailVerified: boolean }) => void = () => {};
     account.mockReturnValue(new Promise((resolve) => (release = resolve)));
 
     const rendering = DashboardPage(params('en'));
@@ -102,7 +133,7 @@ describe('dashboard page', () => {
 
     expect(account).toHaveBeenCalled();
     expect(settled).not.toHaveBeenCalled();
-    release({ fullName: 'A' });
+    release({ fullName: 'A', emailVerified: true });
     expect(collect(await rendering).some((element) => element.type === 'h1')).toBe(true);
   });
 });

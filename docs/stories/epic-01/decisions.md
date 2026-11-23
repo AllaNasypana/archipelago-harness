@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 25
-updated_at: 2026-11-22T14:15:16Z
+version: 26
+updated_at: 2026-11-22T20:55:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -242,3 +242,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Source:** human, 2026-11-19, US-01-06-api CLARIFICATION Q2
 - **Affects:** US-01-06-api, US-01-06-web
 - **Note (2026-11-22):** `verification_link_invalid` also covers a superseded (invalidated) token, whatever its expiry (BR-004: a new token invalidates prior unused ones), as specified in US-01-06-api and approved at its HUMAN_SPEC_APPROVAL on 2026-11-19; the verify page shows the neutral invalid/used state for it (US-01-06-web CLARIFICATION Q9).
+
+### D-01-31 — "Current session" for the dismissed Unverified banner (EV-05, EV-AC-08, UI-12)
+
+- **Status:** DECIDED
+- **Decision:** Dismissing the Dashboard Unverified banner lasts for the browser session: it is kept in a cookie without `Max-Age`/`Expires`, set by a same-origin BFF route and read on the server, and deleted when the BFF session ends (sign-out and every `endSession()`). A browser restart, a sign-out or a new sign-in counts as a new session and shows the banner again. Nothing is stored in the `bff` session record.
+- **Source:** human, 2026-11-22, US-01-07-web CLARIFICATION Q2
+- **Affects:** US-01-07-web

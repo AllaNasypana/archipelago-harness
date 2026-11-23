@@ -1,5 +1,5 @@
 import 'server-only';
-import { isSessionEndedCode } from '@/lib/utils/session-ended';
+import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
 import type { ApiFailure } from './types';
 
 type FailureOptions = {
@@ -13,6 +13,18 @@ export const unexpectedFailure: ApiFailure = {
   ok: false,
   status: 500,
   error: { code: 'unexpected' },
+};
+
+export const sessionMissingFailure: ApiFailure = {
+  ok: false,
+  status: 401,
+  error: { code: SESSION_MISSING_CODE },
+};
+
+export const sessionExpiredFailure: ApiFailure = {
+  ok: false,
+  status: 401,
+  error: { code: 'session_expired' },
 };
 
 async function readJson(response: Response): Promise<Record<string, unknown> | null> {

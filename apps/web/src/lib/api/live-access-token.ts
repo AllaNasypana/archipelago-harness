@@ -1,21 +1,9 @@
 import 'server-only';
 import { needsRenewal } from '@/lib/auth/renewal';
 import { getSessionCredentials, renewSessionCredentials } from '@/lib/auth/session';
-import { SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
-import { unexpectedFailure } from './errors';
+import { sessionExpiredFailure, sessionMissingFailure, unexpectedFailure } from './errors';
 import { refreshSession } from './refresh-session';
 import type { Result } from './types';
-
-const sessionMissing: Result<never> = {
-  ok: false,
-  status: 401,
-  error: { code: SESSION_MISSING_CODE },
-};
-const localSessionExpired: Result<never> = {
-  ok: false,
-  status: 401,
-  error: { code: 'session_expired' },
-};
 
 /**
  * The one credential source for authenticated NestJS calls: renews the access token when it is
@@ -23,8 +11,8 @@ const localSessionExpired: Result<never> = {
  */
 export async function getLiveAccessToken(now?: Date): Promise<Result<string>> {
   const lookup = await getSessionCredentials(now);
-  if (lookup.state === 'absent') return sessionMissing;
-  if (lookup.state === 'ended') return localSessionExpired;
+  if (lookup.state === 'absent') return sessionMissingFailure;
+  if (lookup.state === 'ended') return sessionExpiredFailure;
 
   const { credentials } = lookup;
   // Read the clock only after the cookie read: a prerender rejects `new Date()` before dynamic data.
@@ -35,7 +23,7 @@ export async function getLiveAccessToken(now?: Date): Promise<Result<string>> {
 
   try {
     const renewed = await renewSessionCredentials(refreshSession, at);
-    if (renewed === null) return localSessionExpired;
+    if (renewed === null) return sessionExpiredFailure;
     return renewed.ok ? { ok: true, data: renewed.data.accessToken } : renewed;
   } catch {
     return unexpectedFailure;
