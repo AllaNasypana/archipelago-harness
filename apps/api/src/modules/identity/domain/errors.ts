@@ -65,3 +65,21 @@ export class VerificationLinkInvalidError extends Error {
     this.name = 'VerificationLinkInvalidError';
   }
 }
+
+export class EmailAlreadyVerifiedError extends Error {
+  readonly code = 'email_already_verified';
+
+  constructor() {
+    super('Email already verified');
+    this.name = 'EmailAlreadyVerifiedError';
+  }
+}
+
+export class VerificationEmailCooldownError extends Error {
+  readonly code = 'rate_limited';
+
+  constructor(readonly retryAfterSeconds: number) {
+    super('Verification email cooldown');
+    this.name = 'VerificationEmailCooldownError';
+  }
+}

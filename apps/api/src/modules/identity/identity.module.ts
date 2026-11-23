@@ -3,8 +3,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Clock, SystemClock } from '../../common/clock.js';
 import { UnitOfWork } from '../../common/unit-of-work.js';
 import { EmailSender } from '../../common/email-sender.js';
+import { Outbox } from '../../common/outbox.js';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { EmailModule } from '../../infrastructure/email/email.module.js';
+import { OutboxModule } from '../../infrastructure/outbox/outbox.module.js';
 import { AccessTokenIssuer } from './application/access-token-issuer.js';
 import { AccountRegistration } from './application/account-registration.js';
 import { AccountRepository } from './application/account-repository.js';
@@ -13,7 +15,9 @@ import { AttemptThrottle } from './application/attempt-throttle.js';
 import { EmailVerificationRepository } from './application/email-verification-repository.js';
 import { EmailVerificationTokenGenerator } from './application/email-verification-token-generator.js';
 import { IssueVerificationEmail } from './application/issue-verification-email.js';
+import { RequestVerificationEmail } from './application/request-verification-email.js';
 import { UserRegisteredHandler } from './application/user-registered.handler.js';
+import { VerificationEmailRequestedHandler } from './application/verification-email-requested.handler.js';
 import { VerifyEmail } from './application/verify-email.js';
 import { GetAccount } from './application/get-account.js';
 import { AuthenticateAccessToken } from './application/authenticate-access-token.js';
@@ -59,11 +63,16 @@ const IDENTITY_ENV = [
   'REGISTRATION_BASE_WAIT_SECONDS',
   'REGISTRATION_MAX_WAIT_SECONDS',
   'REGISTRATION_COUNTER_EXPIRY_SECONDS',
+  'RESEND_ACCOUNT_FREE_FAILURES',
+  'RESEND_CLIENT_FREE_FAILURES',
+  'RESEND_BASE_WAIT_SECONDS',
+  'RESEND_MAX_WAIT_SECONDS',
+  'RESEND_COUNTER_EXPIRY_SECONDS',
 ] as const;
 
 /** Validates its configuration at startup; other modules use `SessionGuard` via `contracts/`. */
 @Module({
-  imports: [ConfigModule, DatabaseModule, EmailModule],
+  imports: [ConfigModule, DatabaseModule, EmailModule, OutboxModule],
   controllers: [AuthController, AccountController],
   providers: [
     {
@@ -254,6 +263,39 @@ const IDENTITY_ENV = [
       inject: [IssueVerificationEmail],
       useFactory: (issue: IssueVerificationEmail) =>
         new UserRegisteredHandler(issue),
+    },
+    {
+      provide: VerificationEmailRequestedHandler,
+      inject: [IssueVerificationEmail],
+      useFactory: (issue: IssueVerificationEmail) =>
+        new VerificationEmailRequestedHandler(issue),
+    },
+    {
+      provide: RequestVerificationEmail,
+      inject: [
+        UnitOfWork,
+        Clock,
+        AccountRepository,
+        AttemptThrottle,
+        Outbox,
+        IDENTITY_CONFIG,
+      ],
+      useFactory: (
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        accounts: AccountRepository,
+        throttle: AttemptThrottle,
+        outbox: Outbox,
+        config: IdentityConfig,
+      ) =>
+        new RequestVerificationEmail(
+          unitOfWork,
+          clock,
+          accounts,
+          throttle,
+          outbox,
+          config.verificationResendThrottle,
+        ),
     },
     {
       provide: VerifyEmail,

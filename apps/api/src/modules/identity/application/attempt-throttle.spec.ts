@@ -409,3 +409,61 @@ describe('AttemptThrottle with a client-only policy (US-01-03-api AC-4, C6)', ()
     expect(counters.row(REGISTRATION_CLIENT_KEY)).toMatchObject(state());
   });
 });
+
+describe('AttemptThrottle.reserveInTransaction (US-01-14-api AC-3, F4)', () => {
+  const TX = { kind: 'transaction' } as const;
+
+  it('uses the given transaction: it opens none of its own and runs no cleanup', async () => {
+    const { log, counters, throttle } = setup();
+
+    await throttle.reserveInTransaction(SIGN_IN_TEST_POLICY, KEYS, NOW, TX);
+
+    expect(log).toEqual([
+      'counter.lockOrCreate',
+      'counter.lockOrCreate',
+      'counter.save',
+      'counter.save',
+    ]);
+    expect(counters.deleteExpiredCalls).toEqual([]);
+  });
+
+  it('reserves one failure per scope with the same decision curve as reserve', async () => {
+    const { counters, throttle } = setup();
+    counters.seed(ACCOUNT_KEY, state({ failureCount: 5 }));
+    counters.seed(CLIENT_KEY, state({ failureCount: 20 }));
+
+    const reservation = await throttle.reserveInTransaction(
+      SIGN_IN_TEST_POLICY,
+      KEYS,
+      at(10_000),
+      TX,
+    );
+
+    expect(counters.row(ACCOUNT_KEY)).toMatchObject({
+      failureCount: 6,
+      waitUntil: at(40_000),
+    });
+    expect(counters.row(CLIENT_KEY)).toMatchObject({ failureCount: 21 });
+    expect(reservation.account?.reserved.failureCount).toBe(6);
+    expect(reservation.client?.reserved.failureCount).toBe(21);
+  });
+
+  it('refuses with ThrottledError and saves nothing while a scope waits', async () => {
+    const { log, counters, throttle } = setup();
+    const before = counters.seed(
+      ACCOUNT_KEY,
+      state({ failureCount: 6, waitUntil: at(30_000) }),
+    );
+
+    await expect(
+      throttle.reserveInTransaction(SIGN_IN_TEST_POLICY, KEYS, at(1_000), TX),
+    ).rejects.toMatchObject({
+      name: 'ThrottledError',
+      scope: 'account',
+      retryAfterSeconds: 29,
+    });
+
+    expect(log).not.toContain('counter.save');
+    expect(counters.row(ACCOUNT_KEY)).toEqual(before);
+  });
+});

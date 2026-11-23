@@ -1,10 +1,13 @@
 import { ConfigModule } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Clock } from '../../src/common/clock.js';
+import { Outbox } from '../../src/common/outbox.js';
 import { UnitOfWork } from '../../src/common/unit-of-work.js';
+import { OutboxPoller } from '../../src/infrastructure/outbox/outbox-poller.js';
 import { AttemptCounterRepository } from '../../src/modules/identity/application/attempt-counter-repository.js';
 import { AccountRepository } from '../../src/modules/identity/application/account-repository.js';
 import { EmailVerificationRepository } from '../../src/modules/identity/application/email-verification-repository.js';
+import { RequestVerificationEmail } from '../../src/modules/identity/application/request-verification-email.js';
 import { VerifyEmail } from '../../src/modules/identity/application/verify-email.js';
 import { AuthenticateAccessToken } from '../../src/modules/identity/application/authenticate-access-token.js';
 import { PasswordHasher } from '../../src/modules/identity/application/password-hasher.js';
@@ -26,6 +29,9 @@ export interface IdentityTestApp {
   /** Looked up on access: the providers exist only after US-01-06-api IMPLEMENTATION. */
   readonly verifyEmail: VerifyEmail;
   readonly verifications: EmailVerificationRepository;
+  /** Looked up on access: the providers exist only after US-01-14-api IMPLEMENTATION. */
+  readonly requestVerificationEmail: RequestVerificationEmail;
+  readonly outbox: Outbox;
   signIn: SignIn;
   authenticate: AuthenticateAccessToken;
   close(): Promise<void>;
@@ -42,6 +48,8 @@ export async function compileIdentityTestModule(): Promise<IdentityTestApp> {
     .useValue(clock)
     .overrideProvider(PasswordHasher)
     .useValue(hasher)
+    .overrideProvider(OutboxPoller)
+    .useValue({})
     .compile();
   await moduleRef.init();
 
@@ -60,6 +68,12 @@ export async function compileIdentityTestModule(): Promise<IdentityTestApp> {
     },
     get verifications() {
       return moduleRef.get(EmailVerificationRepository, { strict: false });
+    },
+    get requestVerificationEmail() {
+      return moduleRef.get(RequestVerificationEmail, { strict: false });
+    },
+    get outbox() {
+      return moduleRef.get(Outbox, { strict: false });
     },
     signIn: moduleRef.get(SignIn, { strict: false }),
     authenticate: moduleRef.get(AuthenticateAccessToken, { strict: false }),

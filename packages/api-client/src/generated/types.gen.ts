@@ -56,6 +56,13 @@ export type RegisterResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type RequestVerificationEmailDto = {
+    /**
+     * Language of the verification email; anything else is en.
+     */
+    locale?: 'en' | 'uk';
+};
+
 export type SignInRequestDto = {
     email: string;
     password: string;
@@ -102,6 +109,43 @@ export type GetAccountResponses = {
 };
 
 export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
+export type RequestVerificationEmailData = {
+    body: RequestVerificationEmailDto;
+    headers?: {
+        /**
+         * Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one "unknown" client bucket.
+         */
+        'X-Client-Ip'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/verification-email';
+};
+
+export type RequestVerificationEmailErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `email_already_verified`.
+     */
+    409: ApiError;
+    /**
+     * Resend cooldown or throttle wait; retry after the given seconds.
+     */
+    429: ApiError;
+};
+
+export type RequestVerificationEmailError = RequestVerificationEmailErrors[keyof RequestVerificationEmailErrors];
+
+export type RequestVerificationEmailResponses = {
+    204: void;
+};
+
+export type RequestVerificationEmailResponse = RequestVerificationEmailResponses[keyof RequestVerificationEmailResponses];
 
 export type RefreshSessionData = {
     body: RefreshSessionRequestDto;

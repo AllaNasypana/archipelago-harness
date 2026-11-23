@@ -95,6 +95,7 @@ export class AccountRegistration {
         passwordHash: pending.passwordHash,
         timeZone: resolveTimeZone(details.timeZone),
         termsAcceptedAt: details.termsAcceptedAt,
+        verificationEmailRequestedAt: details.termsAcceptedAt,
       },
       tx,
     );

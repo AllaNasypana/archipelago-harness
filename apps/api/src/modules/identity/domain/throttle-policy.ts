@@ -16,6 +16,7 @@ export interface ThrottlePolicy {
 
 export const SIGN_IN_POLICY_NAME = 'sign_in';
 export const REGISTRATION_POLICY_NAME = 'registration';
+export const VERIFICATION_RESEND_POLICY_NAME = 'verification_resend';
 
 /** The scopes a policy declares, `account` first: the lock order of api-patterns §9. */
 export function scopesOf(policy: ThrottlePolicy): ThrottleScope[] {

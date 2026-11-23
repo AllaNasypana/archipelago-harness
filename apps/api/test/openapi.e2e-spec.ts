@@ -319,6 +319,62 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(operation?.security?.some((entry) => 'bearer' in entry)).toBe(true);
   });
 
+  it('describes POST /api/v1/account/verification-email as requestVerificationEmail with bearer security, an optional locale body, an empty 204 and ApiError 400, 401, 409 and 429 (US-01-14-api AC-1 to AC-5)', () => {
+    const operation = document.paths['/api/v1/account/verification-email']
+      ?.post as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: Record<string, unknown>[];
+          requestBody?: {
+            required?: boolean;
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('requestVerificationEmail');
+    expect(operation?.tags).toEqual(['account']);
+    expect(operation?.security?.some((entry) => 'bearer' in entry)).toBe(true);
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RequestVerificationEmailDto');
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '401', '409', '429']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    expect(
+      operation?.responses['429']?.headers?.['Retry-After']?.schema,
+    ).toMatchObject({
+      type: 'integer',
+      minimum: 1,
+    });
+    expect(
+      (operation?.parameters ?? []).find(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toMatchObject({ in: 'header', required: false });
+  });
+
+  it('defines RequestVerificationEmailDto with an optional en/uk locale only (US-01-14-api AC-1, AC-4)', () => {
+    const schema = document.components.schemas[
+      'RequestVerificationEmailDto'
+    ] as
+      | {
+          properties?: Record<string, { enum?: string[] }>;
+          required?: string[];
+        }
+      | undefined;
+
+    expect(Object.keys(schema?.properties ?? {})).toEqual(['locale']);
+    expect(schema?.properties?.['locale']?.enum).toEqual(['en', 'uk']);
+    expect(schema?.required ?? []).toEqual([]);
+  });
+
   it('defines AccountResponseDto with exactly fullName, email and emailVerified, all required (US-01-13-api AC-1)', () => {
     expect(document.components.schemas['AccountResponseDto']).toMatchObject({
       type: 'object',

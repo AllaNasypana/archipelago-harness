@@ -9,6 +9,7 @@ import {
   type AccountProfile,
   type AdvanceSessionGeneration,
   type NewUser,
+  type VerificationRequestState,
 } from '../application/account-repository.js';
 
 /** Under `@prisma/adapter-pg` the violated constraint is in `meta.driverAdapterError.cause`, not `meta.target`. */
@@ -99,6 +100,35 @@ export class PrismaAccountRepository extends AccountRepository {
     await prismaClientOf(tx).user.updateMany({
       where: { id: userId, emailVerifiedAt: null },
       data: { emailVerifiedAt: now },
+    });
+  }
+
+  async lockVerificationRequest(
+    userId: string,
+    tx: TransactionContext,
+  ): Promise<VerificationRequestState | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      {
+        email_verified_at: Date | null;
+        verification_email_requested_at: Date | null;
+      }[]
+    >`SELECT email_verified_at, verification_email_requested_at FROM app.users WHERE id = ${userId}::uuid FOR UPDATE`;
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      emailVerifiedAt: row.email_verified_at,
+      verificationEmailRequestedAt: row.verification_email_requested_at,
+    };
+  }
+
+  async recordVerificationEmailRequest(
+    userId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<void> {
+    await prismaClientOf(tx).user.update({
+      where: { id: userId },
+      data: { verificationEmailRequestedAt: at },
     });
   }
 }

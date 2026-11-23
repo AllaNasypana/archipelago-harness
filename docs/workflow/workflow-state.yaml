@@ -10,10 +10,18 @@ epic:
 story: null
 status: IDLE
 current_stage: null
-previous_stage: null
+previous_stage: HUMAN_ACCEPTANCE
 attempt: 1
-last_result: null
+last_result:
+  stage: HUMAN_ACCEPTANCE
+  verdict: HUMAN_APPROVED
+  recorded_at: 2026-11-23T08:56:40Z
+  artifacts:
+    - { type: review, path: docs/stories/epic-01/US-01-14-api/review.md, version: 1 }
+  loop_back_key: null
+  blocking_issues: []
+  comment: null
 pending_human_gate: null
 blocking_issues: []
 non_blocking_findings: 0
-updated_at: 2026-11-23T06:17:43Z
+updated_at: 2026-11-23T08:56:40Z

@@ -1,6 +1,7 @@
 import {
   REGISTRATION_POLICY_NAME,
   SIGN_IN_POLICY_NAME,
+  VERIFICATION_RESEND_POLICY_NAME,
   type ThrottlePolicy,
 } from '../domain/throttle-policy.js';
 
@@ -15,6 +16,8 @@ export interface IdentityConfig {
   webBaseUrl: string;
   signInThrottle: ThrottlePolicy & Required<Pick<ThrottlePolicy, 'account'>>;
   registrationThrottle: ThrottlePolicy;
+  verificationResendThrottle: ThrottlePolicy &
+    Required<Pick<ThrottlePolicy, 'account'>>;
 }
 
 /** Its message names the failed check, never a value. */
@@ -57,21 +60,22 @@ function requiredSecret(
 function throttleWaits(
   env: Record<string, string | undefined>,
   prefix: string,
+  defaults = { base: 30, max: 900, expiry: 900 },
 ) {
   const baseWaitSeconds = positiveInteger(
     env,
     `${prefix}_BASE_WAIT_SECONDS`,
-    30,
+    defaults.base,
   );
   const maxWaitSeconds = positiveInteger(
     env,
     `${prefix}_MAX_WAIT_SECONDS`,
-    900,
+    defaults.max,
   );
   const counterExpirySeconds = positiveInteger(
     env,
     `${prefix}_COUNTER_EXPIRY_SECONDS`,
-    900,
+    defaults.expiry,
   );
   if (baseWaitSeconds > maxWaitSeconds) {
     throw new IdentityConfigError(
@@ -116,6 +120,28 @@ function registrationThrottle(
         'REGISTRATION_CLIENT_FREE_FAILURES',
         10,
       ),
+      ...waits,
+    },
+  };
+}
+
+/** Every accepted resend counts and is never cleared (D-01-32); the waits start at 15 minutes. */
+function verificationResendThrottle(
+  env: Record<string, string | undefined>,
+): IdentityConfig['verificationResendThrottle'] {
+  const waits = throttleWaits(env, 'RESEND', {
+    base: 900,
+    max: 3600,
+    expiry: 3600,
+  });
+  return {
+    name: VERIFICATION_RESEND_POLICY_NAME,
+    account: {
+      freeFailures: positiveInteger(env, 'RESEND_ACCOUNT_FREE_FAILURES', 5),
+      ...waits,
+    },
+    client: {
+      freeFailures: positiveInteger(env, 'RESEND_CLIENT_FREE_FAILURES', 20),
       ...waits,
     },
   };
@@ -167,5 +193,6 @@ export function parseIdentityConfig(
     webBaseUrl: webBaseUrl(env),
     signInThrottle: signInThrottle(env),
     registrationThrottle: registrationThrottle(env),
+    verificationResendThrottle: verificationResendThrottle(env),
   };
 }

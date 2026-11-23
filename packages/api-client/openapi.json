@@ -130,6 +130,19 @@
         ],
         "type": "object"
       },
+      "RequestVerificationEmailDto": {
+        "properties": {
+          "locale": {
+            "description": "Language of the verification email; anything else is en.",
+            "enum": [
+              "en",
+              "uk"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SignInRequestDto": {
         "properties": {
           "email": {
@@ -238,6 +251,95 @@
               }
             },
             "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/account/verification-email": {
+      "post": {
+        "operationId": "requestVerificationEmail",
+        "parameters": [
+          {
+            "description": "Network origin of the end user, set by the trusted BFF; a missing or invalid value shares one \"unknown\" client bucket.",
+            "in": "header",
+            "name": "X-Client-Ip",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestVerificationEmailDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`email_already_verified`."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resend cooldown or throttle wait; retry after the given seconds.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next attempt.",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "security": [

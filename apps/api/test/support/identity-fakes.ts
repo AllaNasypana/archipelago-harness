@@ -2,6 +2,7 @@ import {
   type TransactionContext,
   UnitOfWork,
 } from '../../src/common/unit-of-work.js';
+import { Outbox, type NewOutboxEvent } from '../../src/common/outbox.js';
 import {
   EmailSender,
   type EmailMessage,
@@ -17,6 +18,7 @@ import {
   type AccountProfile,
   type AdvanceSessionGeneration,
   type NewUser,
+  type VerificationRequestState,
 } from '../../src/modules/identity/application/account-repository.js';
 import {
   EmailVerificationRepository,
@@ -73,6 +75,12 @@ export class FakeAccountRepository extends AccountRepository {
   /** What `insertUser` rejects with, when set (e.g. `EmailAlreadyRegisteredError`). */
   insertFailure: Error | null = null;
   readonly verified: { userId: string; now: Date }[] = [];
+  /** What `lockVerificationRequest` answers per user id; a missing id is an unknown user (US-01-14-api). */
+  verificationStates: Record<string, VerificationRequestState> = {};
+  readonly locked: string[] = [];
+  readonly recordedRequests: { userId: string; at: Date }[] = [];
+  /** Runs inside `lockVerificationRequest`, after the lock is held (e.g. to advance the clock). */
+  onLock: (() => void) | null = null;
 
   constructor(
     private readonly log: CallLog,
@@ -107,6 +115,26 @@ export class FakeAccountRepository extends AccountRepository {
   ): Promise<void> {
     this.log.push('markEmailVerified');
     this.verified.push({ userId, now });
+    return Promise.resolve();
+  }
+
+  lockVerificationRequest(
+    userId: string,
+    _tx: TransactionContext,
+  ): Promise<VerificationRequestState | null> {
+    this.log.push('lockVerificationRequest');
+    this.locked.push(userId);
+    this.onLock?.();
+    return Promise.resolve(this.verificationStates[userId] ?? null);
+  }
+
+  recordVerificationEmailRequest(
+    userId: string,
+    at: Date,
+    _tx: TransactionContext,
+  ): Promise<void> {
+    this.log.push('recordVerificationEmailRequest');
+    this.recordedRequests.push({ userId, at });
     return Promise.resolve();
   }
 
@@ -365,5 +393,20 @@ export class RecordingEmailSender extends EmailSender {
     this.log.push('send');
     this.messages.push(message);
     return this.failure ? Promise.reject(this.failure) : Promise.resolve();
+  }
+}
+
+/** Records every enqueued event; its log entry is `enqueue`. */
+export class FakeOutbox extends Outbox {
+  readonly events: { event: NewOutboxEvent; tx: TransactionContext }[] = [];
+
+  constructor(private readonly log: CallLog) {
+    super();
+  }
+
+  enqueue(event: NewOutboxEvent, tx: TransactionContext): Promise<void> {
+    this.log.push('enqueue');
+    this.events.push({ event, tx });
+    return Promise.resolve();
   }
 }

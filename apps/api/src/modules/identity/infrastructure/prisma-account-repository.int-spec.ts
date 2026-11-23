@@ -10,7 +10,9 @@ import {
   createUser,
   db,
   setSessionGeneration,
+  setVerificationEmailRequestedAt,
   userRow,
+  verificationEmailRequestedAt,
 } from '../../../../test/support/identity-fixtures.js';
 
 describe('PrismaAccountRepository', () => {
@@ -242,6 +244,113 @@ describe('PrismaAccountRepository', () => {
         if (!committed) await changer.query('ROLLBACK');
         changer.release();
       }
+    });
+  });
+
+  describe('verification request state (US-01-14-api AC-1, AC-2, AC-7)', () => {
+    const lock = (id: string) =>
+      app.unitOfWork.run((tx) => accounts.lockVerificationRequest(id, tx));
+
+    it('lockVerificationRequest returns both columns (AC-1, AC-2)', async () => {
+      const requestedAt = new Date('2026-03-10T12:00:00.123Z');
+      const unverified = await createUser({ verified: false });
+      const verified = await createUser({ verified: true });
+      await setVerificationEmailRequestedAt(unverified.id, requestedAt);
+
+      await expect(lock(unverified.id)).resolves.toEqual({
+        emailVerifiedAt: null,
+        verificationEmailRequestedAt: requestedAt,
+      });
+      await expect(lock(verified.id)).resolves.toEqual({
+        emailVerifiedAt: new Date('2026-01-01T00:00:00.000Z'),
+        verificationEmailRequestedAt: null,
+      });
+    });
+
+    it('lockVerificationRequest answers null for an unknown id (AC-4)', async () => {
+      await expect(
+        lock('00000000-0000-4000-8000-000000000000'),
+      ).resolves.toBeNull();
+    });
+
+    it('lockVerificationRequest waits for a transaction that holds the row (AC-7)', async () => {
+      const user = await createUser({ verified: false });
+      const holder = await db().connect();
+      let committed = false;
+      try {
+        await holder.query('BEGIN');
+        await holder.query('SELECT 1 FROM app.users WHERE id = $1 FOR UPDATE', [
+          user.id,
+        ]);
+        const { rows } = await holder.query<{ pid: number }>(
+          'SELECT pg_backend_pid() AS pid',
+        );
+        const holderPid = rows[0]!.pid;
+
+        let settled = false;
+        const attempt = lock(user.id);
+        void attempt.then(
+          () => (settled = true),
+          () => (settled = true),
+        );
+
+        let waiting = false;
+        for (let poll = 0; poll < 100 && !settled && !waiting; poll += 1) {
+          const result = await db().query(
+            `SELECT 1 FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> $1`,
+            [holderPid],
+          );
+          waiting = result.rowCount === 1;
+          if (!waiting) await sleep(50);
+        }
+        expect(
+          waiting,
+          'lockVerificationRequest must block on the row lock',
+        ).toBe(true);
+
+        await holder.query('COMMIT');
+        committed = true;
+
+        await expect(attempt).resolves.toMatchObject({ emailVerifiedAt: null });
+      } finally {
+        if (!committed) await holder.query('ROLLBACK');
+        holder.release();
+      }
+    });
+
+    it('recordVerificationEmailRequest stores the instant with millisecond precision (AC-1)', async () => {
+      const user = await createUser({ verified: false });
+      const at = new Date('2026-03-10T12:00:00.123Z');
+
+      await app.unitOfWork.run((tx) =>
+        accounts.recordVerificationEmailRequest(user.id, at, tx),
+      );
+
+      expect(await verificationEmailRequestedAt(user.id)).toEqual(at);
+    });
+
+    it('adds verification_email_requested_at as a nullable timestamptz(3) without a default (migration, A2)', async () => {
+      const result = await db().query<{
+        data_type: string;
+        datetime_precision: number;
+        is_nullable: string;
+        column_default: string | null;
+      }>(
+        `SELECT data_type, datetime_precision, is_nullable, column_default
+           FROM information_schema.columns
+          WHERE table_schema = 'app' AND table_name = 'users'
+            AND column_name = 'verification_email_requested_at'`,
+      );
+
+      expect(result.rows).toEqual([
+        {
+          data_type: 'timestamp with time zone',
+          datetime_precision: 3,
+          is_nullable: 'YES',
+          column_default: null,
+        },
+      ]);
     });
   });
 });

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 26
-updated_at: 2026-11-22T20:55:00Z
+version: 27
+updated_at: 2026-11-23T09:05:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -249,3 +249,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** Dismissing the Dashboard Unverified banner lasts for the browser session: it is kept in a cookie without `Max-Age`/`Expires`, set by a same-origin BFF route and read on the server, and deleted when the BFF session ends (sign-out and every `endSession()`). A browser restart, a sign-out or a new sign-in counts as a new session and shows the banner again. Nothing is stored in the `bff` session record.
 - **Source:** human, 2026-11-22, US-01-07-web CLARIFICATION Q2
 - **Affects:** US-01-07-web
+
+### D-01-32 — What the verification-email cooldown counts from (EV-04, EV-AC-06, BR-004)
+
+- **Status:** DECIDED
+- **Decision:** The 60-second resend cooldown counts from the last accepted request for a verification email — registration or an accepted resend — not from token creation (tokens are issued at dispatch, D-01-12). The time is stored on the user in the same transaction as the outbox event and read under the `users` row lock, so two quick requests never produce two emails and a resend within 60 s of registration is refused.
+- **Source:** human, 2026-11-23, US-01-14-api CLARIFICATION Q1
+- **Affects:** US-01-14-api, US-01-08-web

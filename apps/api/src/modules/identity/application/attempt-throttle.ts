@@ -64,55 +64,64 @@ export class AttemptThrottle {
     keys: Partial<Record<ThrottleScope, string>>,
     now: Date,
   ): Promise<Reservation> {
-    const scopes = scopesOf(policy);
-    const reservation = await this.unitOfWork.run(async (tx) => {
-      const locked: Partial<
-        Record<
-          ThrottleScope,
-          { key: CounterKey; id: string; previous: CounterState }
-        >
-      > = {};
-      for (const scope of scopes) {
-        const key: CounterKey = {
-          policy: policy.name,
-          scope,
-          keyHash: this.keyHasher.hash(keys[scope] ?? ''),
-        };
-        const stored = await this.counters.lockOrCreate(
-          key,
-          freshCounter(scopePolicy(policy, scope), now),
-          tx,
-        );
-        locked[scope] = { key, id: stored.id, previous: stateOf(stored) };
-      }
-
-      const decision = decide(
-        policy,
-        Object.fromEntries(
-          scopes.map((scope) => [scope, locked[scope]!.previous]),
-        ),
-        now,
-      );
-      if (!decision.admit) {
-        throw new ThrottledError(
-          decision.scope,
-          decision.failureCount,
-          decision.retryAfterSeconds,
-        );
-      }
-
-      const result: Reservation = {};
-      for (const scope of scopes) {
-        const { id, key, previous } = locked[scope]!;
-        const reserved = reserve(scopePolicy(policy, scope), previous, now);
-        await this.counters.save(id, reserved, tx);
-        result[scope] = { id, key, previous, reserved };
-      }
-      return result;
-    });
-
+    const reservation = await this.unitOfWork.run((tx) =>
+      this.reserveInTransaction(policy, keys, now, tx),
+    );
     await this.deleteExpired(policy.name, now);
     return reservation;
+  }
+
+  /** `reserve` inside the caller's transaction: a refusal or a later rollback discards it; no cleanup runs. */
+  async reserveInTransaction(
+    policy: ThrottlePolicy,
+    keys: Partial<Record<ThrottleScope, string>>,
+    now: Date,
+    tx: TransactionContext,
+  ): Promise<Reservation> {
+    const scopes = scopesOf(policy);
+    const locked: Partial<
+      Record<
+        ThrottleScope,
+        { key: CounterKey; id: string; previous: CounterState }
+      >
+    > = {};
+    for (const scope of scopes) {
+      const key: CounterKey = {
+        policy: policy.name,
+        scope,
+        keyHash: this.keyHasher.hash(keys[scope] ?? ''),
+      };
+      const stored = await this.counters.lockOrCreate(
+        key,
+        freshCounter(scopePolicy(policy, scope), now),
+        tx,
+      );
+      locked[scope] = { key, id: stored.id, previous: stateOf(stored) };
+    }
+
+    const decision = decide(
+      policy,
+      Object.fromEntries(
+        scopes.map((scope) => [scope, locked[scope]!.previous]),
+      ),
+      now,
+    );
+    if (!decision.admit) {
+      throw new ThrottledError(
+        decision.scope,
+        decision.failureCount,
+        decision.retryAfterSeconds,
+      );
+    }
+
+    const result: Reservation = {};
+    for (const scope of scopes) {
+      const { id, key, previous } = locked[scope]!;
+      const reserved = reserve(scopePolicy(policy, scope), previous, now);
+      await this.counters.save(id, reserved, tx);
+      result[scope] = { id, key, previous, reserved };
+    }
+    return result;
   }
 
   /** Success: the account counter goes away, the client keeps its earlier failures (C3). */
@@ -152,7 +161,8 @@ export class AttemptThrottle {
     );
   }
 
-  private async deleteExpired(policy: string, now: Date): Promise<void> {
+  /** Best effort housekeeping in its own transaction; it never throws. */
+  async deleteExpired(policy: string, now: Date): Promise<void> {
     try {
       await this.unitOfWork.run((tx) =>
         this.counters.deleteExpired(policy, now, CLEANUP_BATCH, tx),

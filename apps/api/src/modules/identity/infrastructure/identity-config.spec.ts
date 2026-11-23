@@ -44,6 +44,21 @@ describe('parseIdentityConfig', () => {
           counterExpirySeconds: 900,
         },
       },
+      verificationResendThrottle: {
+        name: 'verification_resend',
+        account: {
+          freeFailures: 5,
+          baseWaitSeconds: 900,
+          maxWaitSeconds: 3600,
+          counterExpirySeconds: 3600,
+        },
+        client: {
+          freeFailures: 20,
+          baseWaitSeconds: 900,
+          maxWaitSeconds: 3600,
+          counterExpirySeconds: 3600,
+        },
+      },
     });
   });
 
@@ -339,6 +354,125 @@ describe('parseIdentityConfig', () => {
       expect(message).toBe(
         'SIGN_IN_MAX_WAIT_SECONDS must not exceed SIGN_IN_COUNTER_EXPIRY_SECONDS',
       );
+    });
+  });
+
+  describe('verification resend throttle (US-01-14-api AC-3, C2)', () => {
+    const resendOf = (config: object): unknown =>
+      (config as { verificationResendThrottle?: unknown })
+        .verificationResendThrottle;
+
+    it('reads explicit values for both scopes', () => {
+      const config = parseIdentityConfig({
+        ...valid,
+        RESEND_ACCOUNT_FREE_FAILURES: '3',
+        RESEND_CLIENT_FREE_FAILURES: '10',
+        RESEND_BASE_WAIT_SECONDS: '10',
+        RESEND_MAX_WAIT_SECONDS: '600',
+        RESEND_COUNTER_EXPIRY_SECONDS: '700',
+      });
+
+      expect(resendOf(config)).toEqual({
+        name: 'verification_resend',
+        account: {
+          freeFailures: 3,
+          baseWaitSeconds: 10,
+          maxWaitSeconds: 600,
+          counterExpirySeconds: 700,
+        },
+        client: {
+          freeFailures: 10,
+          baseWaitSeconds: 10,
+          maxWaitSeconds: 600,
+          counterExpirySeconds: 700,
+        },
+      });
+    });
+
+    it('leaves the sign-in and registration defaults at 30/900/900 when resend keys are set', () => {
+      const config = parseIdentityConfig({
+        ...valid,
+        RESEND_BASE_WAIT_SECONDS: '10',
+        RESEND_MAX_WAIT_SECONDS: '20',
+        RESEND_COUNTER_EXPIRY_SECONDS: '30',
+      });
+
+      expect(config.signInThrottle.account).toMatchObject({
+        baseWaitSeconds: 30,
+        maxWaitSeconds: 900,
+        counterExpirySeconds: 900,
+      });
+      expect(registrationOf(config)).toMatchObject({
+        client: {
+          baseWaitSeconds: 30,
+          maxWaitSeconds: 900,
+          counterExpirySeconds: 900,
+        },
+      });
+    });
+
+    it.each([
+      'RESEND_ACCOUNT_FREE_FAILURES',
+      'RESEND_CLIENT_FREE_FAILURES',
+      'RESEND_BASE_WAIT_SECONDS',
+      'RESEND_MAX_WAIT_SECONDS',
+      'RESEND_COUNTER_EXPIRY_SECONDS',
+    ])('refuses a non-positive-integer %s, naming only the variable', (key) => {
+      for (const value of ['0', '-1', '1.5', 'abc']) {
+        const error = errorOf(() =>
+          parseIdentityConfig({ ...valid, [key]: value }),
+        );
+        expect(error).toBeInstanceOf(IdentityConfigError);
+        expect(error.message).toBe(`${key} must be a positive integer`);
+      }
+    });
+
+    it('refuses a base wait above the max wait and accepts them equal', () => {
+      const error = errorOf(() =>
+        parseIdentityConfig({
+          ...valid,
+          RESEND_BASE_WAIT_SECONDS: '3601',
+          RESEND_MAX_WAIT_SECONDS: '3600',
+        }),
+      );
+      expect(error.message).toBe(
+        'RESEND_BASE_WAIT_SECONDS must not exceed RESEND_MAX_WAIT_SECONDS',
+      );
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          RESEND_BASE_WAIT_SECONDS: '3600',
+          RESEND_MAX_WAIT_SECONDS: '3600',
+        }),
+      ).not.toThrow();
+    });
+
+    it('refuses a max wait above the counter expiry and accepts them equal', () => {
+      const error = errorOf(() =>
+        parseIdentityConfig({
+          ...valid,
+          RESEND_MAX_WAIT_SECONDS: '3601',
+          RESEND_COUNTER_EXPIRY_SECONDS: '3600',
+        }),
+      );
+      expect(error.message).toBe(
+        'RESEND_MAX_WAIT_SECONDS must not exceed RESEND_COUNTER_EXPIRY_SECONDS',
+      );
+      expect(() =>
+        parseIdentityConfig({
+          ...valid,
+          RESEND_MAX_WAIT_SECONDS: '3600',
+          RESEND_COUNTER_EXPIRY_SECONDS: '3600',
+        }),
+      ).not.toThrow();
+    });
+
+    it('never puts a value in the error message', () => {
+      const error = errorOf(() =>
+        parseIdentityConfig({ ...valid, RESEND_MAX_WAIT_SECONDS: '7777' }),
+      );
+
+      expect(error.message).not.toContain('7777');
     });
   });
 

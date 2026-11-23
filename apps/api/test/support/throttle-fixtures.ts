@@ -2,6 +2,7 @@ import { createHmac, randomInt } from 'node:crypto';
 import { db } from './identity-fixtures.js';
 
 export const SIGN_IN_POLICY = 'sign_in';
+export const VERIFICATION_RESEND_POLICY = 'verification_resend';
 
 export interface CounterRow {
   id: string;

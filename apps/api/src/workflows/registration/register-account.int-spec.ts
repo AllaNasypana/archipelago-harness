@@ -15,6 +15,7 @@ import {
   closeIdentityDb,
   sessionRows,
   uniqueTestEmail,
+  verificationEmailRequestedAt,
 } from '../../../test/support/identity-fixtures.js';
 import {
   membershipsOf,
@@ -95,6 +96,10 @@ describe('RegisterAccount (int, US-01-03-api)', () => {
         time_zone: 'Europe/Kyiv',
       });
       expect(user.terms_accepted_at).toEqual(START);
+      expect(
+        await verificationEmailRequestedAt(user.id),
+        'registration starts the resend cooldown (US-01-14-api AC-2, D-01-32)',
+      ).toEqual(START);
       expect(user.password_hash).toBe(`fake$${REGISTRATION_PASSWORD}`);
       expect(user.password_hash).not.toBe(REGISTRATION_PASSWORD);
 

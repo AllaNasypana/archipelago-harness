@@ -186,6 +186,48 @@ export async function verificationTokenRows(
   return result.rows;
 }
 
+/** Raw SQL: the column exists only after US-01-14-api IMPLEMENTATION, and `createUser` stays unchanged. */
+export async function setVerificationEmailRequestedAt(
+  userId: string,
+  at: Date | null,
+): Promise<void> {
+  await db().query(
+    'UPDATE app.users SET verification_email_requested_at = $2 WHERE id = $1',
+    [userId, at],
+  );
+}
+
+export async function verificationEmailRequestedAt(
+  userId: string,
+): Promise<Date | null> {
+  const result = await db().query<{ at: Date | null }>(
+    'SELECT verification_email_requested_at AS at FROM app.users WHERE id = $1',
+    [userId],
+  );
+  return result.rows[0]!.at;
+}
+
+export interface VerificationEventRow {
+  id: string;
+  type: string;
+  ids: Record<string, string>;
+  locale: string;
+  status: string;
+}
+
+/** The `identity.verification_email_requested` events of one user. */
+export async function verificationEventRows(
+  userId: string,
+): Promise<VerificationEventRow[]> {
+  const result = await db().query<VerificationEventRow>(
+    `SELECT id, type, ids, locale, status FROM app.outbox_events
+      WHERE type = 'identity.verification_email_requested' AND ids->>'userId' = $1
+      ORDER BY created_at, id`,
+    [userId],
+  );
+  return result.rows;
+}
+
 export async function revokeSession(id: string, at: Date): Promise<void> {
   await db().query(
     'UPDATE app.auth_sessions SET revoked_at = $2 WHERE id = $1',
@@ -206,7 +248,8 @@ export async function cleanIdentity(): Promise<void> {
   if (ids.length === 0) return;
   await db().query(
     `DELETE FROM app.outbox_events
-      WHERE type = 'identity.user_registered' AND ids->>'userId' = ANY($1::text[])`,
+      WHERE type IN ('identity.user_registered', 'identity.verification_email_requested')
+        AND ids->>'userId' = ANY($1::text[])`,
     [ids],
   );
   await db().query(

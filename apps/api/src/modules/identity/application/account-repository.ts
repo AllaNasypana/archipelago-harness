@@ -18,6 +18,12 @@ export interface AccountProfile {
   emailVerifiedAt: Date | null;
 }
 
+/** What the resend use case reads under the row lock (US-01-14-api). */
+export interface VerificationRequestState {
+  emailVerifiedAt: Date | null;
+  verificationEmailRequestedAt: Date | null;
+}
+
 /** A new account row (US-01-03-api); `emailNormalized` is `normalizeEmail(email)`. */
 export interface NewUser {
   email: string;
@@ -26,6 +32,8 @@ export interface NewUser {
   passwordHash: string;
   timeZone: string;
   termsAcceptedAt: Date;
+  /** Anchor of the resend cooldown; registration counts as the first request (D-01-32). */
+  verificationEmailRequestedAt: Date;
 }
 
 // Port. Declaration only (US-01-01-api TEST_FIRST).
@@ -53,6 +61,18 @@ export abstract class AccountRepository {
   abstract markEmailVerified(
     userId: string,
     now: Date,
+    tx: TransactionContext,
+  ): Promise<void>;
+
+  /** Locks the user row (`FOR UPDATE`) and reads its verification state; `null` for an unknown id. */
+  abstract lockVerificationRequest(
+    userId: string,
+    tx: TransactionContext,
+  ): Promise<VerificationRequestState | null>;
+
+  abstract recordVerificationEmailRequest(
+    userId: string,
+    at: Date,
     tx: TransactionContext,
   ): Promise<void>;
 }

@@ -36,3 +36,20 @@ export const REGISTRATION_TEST_POLICY = {
 /** A `reserve` keys argument with the client key only (the type requires both until plan #12). */
 export const clientKeysOnly = (client: string) =>
   ({ client }) as unknown as { account: string; client: string };
+
+/** The `verification_resend` policy with the defaults of US-01-14-api: 5 / 20 free, 900 s base, 3600 s cap and expiry. */
+export const VERIFICATION_RESEND_TEST_POLICY: ThrottlePolicy = {
+  name: 'verification_resend',
+  account: {
+    freeFailures: 5,
+    baseWaitSeconds: 900,
+    maxWaitSeconds: 3600,
+    counterExpirySeconds: 3600,
+  },
+  client: {
+    freeFailures: 20,
+    baseWaitSeconds: 900,
+    maxWaitSeconds: 3600,
+    counterExpirySeconds: 3600,
+  },
+};

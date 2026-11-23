@@ -156,8 +156,27 @@ describe('AccountRegistration.create (AC-1, AC-6)', () => {
       passwordHash: `fake$${PASSWORD}`,
       timeZone: 'Europe/Kyiv',
       termsAcceptedAt: NOW,
+      verificationEmailRequestedAt: NOW,
     });
     expect(user.passwordHash).not.toBe(PASSWORD);
+  });
+
+  it('starts the resend cooldown at the registration instant: verificationEmailRequestedAt equals termsAcceptedAt (US-01-14-api AC-2, D-01-32)', async () => {
+    const { accounts, registration } = setup();
+    const pending = await registration.begin({
+      clientKey: CLIENT,
+      password: PASSWORD,
+    });
+
+    await registration.create(
+      pending,
+      { ...DETAILS, termsAcceptedAt: at(5_000) },
+      TX,
+    );
+
+    const { user } = accounts.inserted[0]!;
+    expect(user.verificationEmailRequestedAt).toEqual(at(5_000));
+    expect(user.verificationEmailRequestedAt).toEqual(user.termsAcceptedAt);
   });
 
   it.each([
