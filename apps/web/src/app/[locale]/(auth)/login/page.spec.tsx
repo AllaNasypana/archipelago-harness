@@ -1,5 +1,5 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
-import { SignedOutNotice } from '@/features/auth/components/signed-out-notice';
+import { LoginNotice } from '@/features/auth/components/login-notice';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
 import LoginPage, { generateMetadata } from './page';
 
@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@/features/auth/components/sign-in-form', () => ({ SignInForm: () => null }));
-vi.mock('@/features/auth/components/signed-out-notice', () => ({ SignedOutNotice: () => null }));
+vi.mock('@/features/auth/components/login-notice', () => ({ LoginNotice: () => null }));
 
 type Props = { children?: ReactNode; className?: string; fallback?: ReactNode; query?: unknown };
 
@@ -67,14 +67,14 @@ describe('login page', () => {
     expect(form?.props).not.toHaveProperty('recovery');
   });
 
-  it('passes the searchParams promise unawaited to SignedOutNotice inside Suspense with a null fallback (AC-7)', async () => {
+  it('passes the searchParams promise unawaited to LoginNotice inside Suspense with a null fallback (AC-7)', async () => {
     const query = new Promise<Record<string, string | string[] | undefined>>(() => {});
 
     const elements = collect(await LoginPage(params('en', query)));
 
     const suspense = elements.find((element) => element.type === Suspense);
     expect(suspense?.props.fallback).toBeNull();
-    const notice = elements.find((element) => element.type === SignedOutNotice);
+    const notice = elements.find((element) => element.type === LoginNotice);
     expect(notice?.props.query).toBe(query);
     expect([suspense?.props.children].flat()).toContain(notice);
   });
@@ -84,7 +84,7 @@ describe('login page', () => {
 
     const index = (type: unknown) => elements.findIndex((element) => element.type === type);
     const subtitle = elements.findIndex((element) => element.type === 'p');
-    expect(index(SignedOutNotice)).toBeGreaterThan(subtitle);
-    expect(index(SignedOutNotice)).toBeLessThan(index(SignInForm));
+    expect(index(LoginNotice)).toBeGreaterThan(subtitle);
+    expect(index(LoginNotice)).toBeLessThan(index(SignInForm));
   });
 });

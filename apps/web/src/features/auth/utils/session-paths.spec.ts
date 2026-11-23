@@ -81,3 +81,16 @@ describe('/forgot-password path classes (US-01-09-web AC-7)', () => {
     expect(isAuthPath(path)).toBe(expected);
   });
 });
+
+describe('/reset-password path classes (US-01-10-web AC-5)', () => {
+  it('is public at exactly /reset-password (AC-5)', () => {
+    expect(isPublicPath('/reset-password')).toBe(true);
+    expect(isPublicPath('/reset-password/x')).toBe(false);
+    expect(isPublicPath('/Reset-Password')).toBe(false);
+  });
+
+  it('is public but not an auth path, so a session cookie does not redirect it (AC-5)', () => {
+    expect(isPublicPath('/reset-password')).toBe(true);
+    expect(isAuthPath('/reset-password')).toBe(false);
+  });
+});

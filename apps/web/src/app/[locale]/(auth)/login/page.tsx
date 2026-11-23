@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { SignedOutNotice, SignInForm } from '@/features/auth';
+import { LoginNotice, SignInForm } from '@/features/auth';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
 type LoginPageProps = {
@@ -21,7 +21,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
         <p className="page-subtitle">{auth.signIn.subtitle}</p>
       </div>
       <Suspense fallback={null}>
-        <SignedOutNotice query={searchParams} />
+        <LoginNotice query={searchParams} />
       </Suspense>
       <SignInForm />
     </>

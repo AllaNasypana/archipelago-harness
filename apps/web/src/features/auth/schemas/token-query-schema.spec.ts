@@ -1,8 +1,8 @@
-import { verifyEmailQuerySchema } from './verify-email-query-schema';
+import { tokenQuerySchema } from './token-query-schema';
 
-const parse = (token: unknown) => verifyEmailQuerySchema.parse({ token }).token;
+const parse = (token: unknown) => tokenQuerySchema.parse({ token }).token;
 
-describe('verifyEmailQuerySchema', () => {
+describe('tokenQuerySchema', () => {
   it.each([
     ['a 43-char base64url token with - and _', `${'a-_'.repeat(14)}ab_`],
     ['one character', 'x'],
@@ -25,11 +25,11 @@ describe('verifyEmailQuerySchema', () => {
   });
 
   it('accepts an empty query (AC-2)', () => {
-    expect(verifyEmailQuerySchema.parse({}).token).toBeUndefined();
+    expect(tokenQuerySchema.parse({}).token).toBeUndefined();
   });
 
   it('strips other keys (AC-7)', () => {
-    expect(verifyEmailQuerySchema.parse({ token: 'a', returnTo: '/en/goals' })).toEqual({
+    expect(tokenQuerySchema.parse({ token: 'a', returnTo: '/en/goals' })).toEqual({
       token: 'a',
     });
   });

@@ -1,13 +1,18 @@
 import type { z } from 'zod';
 import type { SESSION_ENDED_CODES } from '@/lib/utils/session-ended';
+import type { BffError } from '@/types/bff-error';
 import type { REGISTER_FIELDS } from './constants';
+import type {
+  confirmPasswordResetBodySchema,
+  confirmPasswordResetSchema,
+} from './schemas/confirm-password-reset-schema';
 import type { registerRequestSchema, registerSchema } from './schemas/register-schema';
 import type {
   forgotPasswordSchema,
   passwordResetBodySchema,
 } from './schemas/forgot-password-schema';
 import type { signInSchema } from './schemas/sign-in-schema';
-import type { verifyEmailQuerySchema } from './schemas/verify-email-query-schema';
+import type { tokenQuerySchema } from './schemas/token-query-schema';
 
 export type SignInValues = z.infer<typeof signInSchema>;
 
@@ -66,7 +71,7 @@ export type VerifyOutcome = 'verified' | 'expired' | 'invalid' | 'server_error';
 export type VerifyEmailView =
   'ready' | 'verified' | 'already_verified' | 'expired' | 'invalid' | 'server_error';
 export type VerifyEmailAction = 'verify' | 'retry' | 'continue' | 'login' | 'account';
-export type VerifyEmailQuery = z.infer<typeof verifyEmailQuerySchema>;
+export type TokenQuery = z.infer<typeof tokenQuerySchema>;
 
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 
@@ -79,3 +84,35 @@ export type PasswordResetFailure =
   | { kind: 'unexpected' };
 
 export type PasswordResetOutcome = { ok: true } | ({ ok: false } & PasswordResetFailure);
+
+export type ConfirmPasswordResetValues = z.infer<typeof confirmPasswordResetSchema>;
+
+/** The BFF request body after validation (AC-6). */
+export type ConfirmPasswordResetBody = z.output<typeof confirmPasswordResetBodySchema>;
+
+export type ConfirmPasswordResetFieldErrors = Partial<
+  Record<'password' | 'passwordConfirmation', string[]>
+>;
+
+export type ConfirmPasswordResetFailure =
+  | { kind: 'field_errors'; fieldErrors: ConfirmPasswordResetFieldErrors }
+  | { kind: 'link_expired' }
+  | { kind: 'link_invalid' }
+  | { kind: 'unexpected' };
+
+export type ConfirmPasswordResetLinkFailure = Extract<
+  ConfirmPasswordResetFailure['kind'],
+  'link_expired' | 'link_invalid'
+>;
+
+export type ConfirmPasswordResetOutcome =
+  { ok: true } | ({ ok: false } & ConfirmPasswordResetFailure);
+
+export type ConfirmPasswordResetParse =
+  | { ok: true; data: ConfirmPasswordResetBody }
+  | { ok: false; kind: 'link_invalid' }
+  | { ok: false; kind: 'validation_failed'; error: BffError };
+
+export type ResetPasswordView = 'form' | 'expired' | 'invalid';
+
+export type LoginNoticeKind = 'password-updated' | 'signed-out';

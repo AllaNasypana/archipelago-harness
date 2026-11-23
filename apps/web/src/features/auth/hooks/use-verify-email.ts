@@ -3,7 +3,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/features/i18n';
-import { verifyEmailQuerySchema } from '../schemas/verify-email-query-schema';
+import { tokenQuerySchema } from '../schemas/token-query-schema';
 import type { VerifyOutcome, VerifyViewer } from '../types';
 import { verifyEmailView } from '../utils/verify-email-view';
 import { verifyOutcome } from '../utils/verify-outcome';
@@ -28,7 +28,7 @@ export function useVerifyEmail(
   viewer: VerifyViewer,
 ) {
   const { locale } = useI18n();
-  const { token } = verifyEmailQuerySchema.parse(use(query));
+  const { token } = tokenQuerySchema.parse(use(query));
   const mutation = useMutation({ mutationFn: postVerifyEmail });
   const isLocked = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);

@@ -28,6 +28,7 @@
       "heading": "Sign In",
       "subtitle": "Welcome back to Archipelago.",
       "signedOut": "You have been signed out.",
+      "passwordUpdated": "Your password has been updated. Sign in with your new password.",
       "email": "Email",
       "password": "Password",
       "submit": "Sign In",
@@ -58,6 +59,24 @@
         "resendSent": "We sent a new link.",
         "differentEmail": "Use a different email"
       }
+    },
+    "resetPassword": {
+      "pageTitle": "Reset Password · Archipelago",
+      "heading": "Reset Password",
+      "subtitle": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "submit": "Update Password",
+      "submitting": "Updating…",
+      "expired": {
+        "heading": "Reset Link Expired",
+        "text": "The link is only valid for 30 minutes. Request a new one to continue."
+      },
+      "invalid": {
+        "heading": "Invalid Reset Link",
+        "text": "This link is invalid or has already been used. Request a new one to continue."
+      },
+      "requestNewLink": "Request New Link"
     },
     "register": {
       "pageTitle": "Create Account · Archipelago",

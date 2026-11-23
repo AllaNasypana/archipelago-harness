@@ -200,3 +200,27 @@ describe('proxy matcher', () => {
     });
   });
 });
+
+describe('proxy and /reset-password (US-01-10-web AC-5)', () => {
+  it.each([['/en/reset-password?token=x'], ['/uk/reset-password']])(
+    'passes %s through with and without a session cookie',
+    async (path) => {
+      const withoutCookie = await run(path);
+      const withCookie = await run(path, '__Host-session=x');
+
+      for (const response of [withoutCookie, withCookie]) {
+        expect(getRedirectUrl(response)).toBeNull();
+        expect(response.headers.get('x-middleware-next')).toBe('1');
+      }
+    },
+  );
+
+  it('keeps the query when a locale-less /reset-password gets the default locale (AC-5)', async () => {
+    const response = await run('/reset-password?token=x');
+    const followed = await run('/en/reset-password?token=x');
+
+    expect(getRedirectUrl(response)).toBe(`${origin}/en/reset-password?token=x`);
+    expect(getRedirectUrl(followed)).toBeNull();
+    expect(followed.headers.get('x-middleware-next')).toBe('1');
+  });
+});

@@ -104,3 +104,38 @@ describe('redirectBySession on Forgot Password (US-01-09-web AC-7)', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 });
+
+describe('redirectBySession on Reset Password (US-01-10-web AC-5)', () => {
+  it.each([
+    ['en', '/en/reset-password?token=x'],
+    ['uk', '/uk/reset-password'],
+  ])('passes %s through with and without a session cookie', (locale, path) => {
+    const results = [true, false].map((cookie) => {
+      const response = redirectBySession(request(path, { cookie }), locale);
+      return [
+        response.status,
+        response.headers.get('x-middleware-next'),
+        response.headers.get('location'),
+      ];
+    });
+
+    expect(results).toEqual([
+      [200, '1', null],
+      [200, '1', null],
+    ]);
+  });
+
+  it('forwards the path and query as x-return-to on the forwarded request (AC-5)', () => {
+    const response = redirectBySession(
+      request('/en/reset-password?token=x', { cookie: false }),
+      'en',
+    );
+
+    expect(response.headers.get('x-middleware-override-headers')?.split(',')).toContain(
+      'x-return-to',
+    );
+    expect(response.headers.get('x-middleware-request-x-return-to')).toBe(
+      '/en/reset-password?token=x',
+    );
+  });
+});

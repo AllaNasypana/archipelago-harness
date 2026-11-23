@@ -2,15 +2,16 @@
 
 import { CircleCheck } from 'lucide-react';
 import { useI18n } from '@/features/i18n';
-import { useSignedOutNotice } from '../hooks/use-signed-out-notice';
+import { useLoginNotice } from '../hooks/use-login-notice';
 
-export type SignedOutNoticeProps = {
+export type LoginNoticeProps = {
   query: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export function SignedOutNotice({ query }: SignedOutNoticeProps) {
+export function LoginNotice({ query }: LoginNoticeProps) {
   const { messages } = useI18n();
-  if (!useSignedOutNotice(query)) return null;
+  const kind = useLoginNotice(query);
+  if (!kind) return null;
 
   return (
     <div
@@ -18,7 +19,9 @@ export function SignedOutNotice({ query }: SignedOutNoticeProps) {
       className="flex items-center gap-2 rounded-md bg-success-soft p-3 text-sm text-foreground"
     >
       <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
-      {messages.auth.signIn.signedOut}
+      {kind === 'password-updated'
+        ? messages.auth.signIn.passwordUpdated
+        : messages.auth.signIn.signedOut}
     </div>
   );
 }
