@@ -353,4 +353,65 @@ describe('PrismaAccountRepository', () => {
       ]);
     });
   });
+
+  describe('resetPassword (US-01-10-api AC-1, AC-2, AC-3)', () => {
+    const NOW = new Date('2026-03-10T12:00:00.000Z');
+    const reset = (userId: string, passwordHash = 'new-hash') =>
+      app.unitOfWork.run((tx) =>
+        accounts.resetPassword({ userId, passwordHash, now: NOW }, tx),
+      );
+
+    it('replaces the hash, raises session_generation by 1 and returns the normalized email (AC-1, AC-2)', async () => {
+      const user = await createUser({
+        email: 'Mixed.Case@Test.Archipelago.Local',
+        passwordHash: 'old-hash',
+      });
+      const before = await userRow(user.id);
+
+      await expect(reset(user.id)).resolves.toBe(
+        'mixed.case@test.archipelago.local',
+      );
+
+      const after = await userRow(user.id);
+      expect(after.password_hash).toBe('new-hash');
+      expect(after.session_generation).toBe(before.session_generation + 1);
+    });
+
+    it('sets a null email_verified_at to now and keeps an existing one (AC-3)', async () => {
+      const unverified = await createUser({
+        passwordHash: 'old-hash',
+        verified: false,
+      });
+      const verified = await createUser({
+        passwordHash: 'old-hash',
+        verified: true,
+      });
+      const original = (await userRow(verified.id)).email_verified_at;
+
+      await reset(unverified.id);
+      await reset(verified.id);
+
+      expect((await userRow(unverified.id)).email_verified_at).toEqual(NOW);
+      expect((await userRow(verified.id)).email_verified_at).toEqual(original);
+    });
+
+    it('stores a hash even when the old password_hash was NULL (RESET-05)', async () => {
+      const user = await createUser({ passwordHash: null });
+
+      await reset(user.id);
+
+      expect((await userRow(user.id)).password_hash).toBe('new-hash');
+    });
+
+    it('throws for an unknown id and changes nothing (D3)', async () => {
+      const user = await createUser({ passwordHash: 'old-hash' });
+      const before = await userRow(user.id);
+
+      await expect(
+        reset('00000000-0000-4000-8000-000000000000'),
+      ).rejects.toThrow();
+
+      expect(await userRow(user.id)).toEqual(before);
+    });
+  });
 });

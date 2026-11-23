@@ -17,6 +17,7 @@ import { EmailVerificationTokenGenerator } from './application/email-verificatio
 import { IssuePasswordResetEmail } from './application/issue-password-reset-email.js';
 import { PasswordResetRequestedHandler } from './application/password-reset-requested.handler.js';
 import { PasswordResetTokenRepository } from './application/password-reset-token-repository.js';
+import { ConfirmPasswordReset } from './application/confirm-password-reset.js';
 import { RequestPasswordReset } from './application/request-password-reset.js';
 import { IssueVerificationEmail } from './application/issue-verification-email.js';
 import { RequestVerificationEmail } from './application/request-verification-email.js';
@@ -348,6 +349,42 @@ const IDENTITY_ENV = [
           throttle,
           outbox,
           config.passwordResetThrottle,
+        ),
+    },
+    {
+      provide: ConfirmPasswordReset,
+      inject: [
+        UnitOfWork,
+        Clock,
+        PasswordResetTokenRepository,
+        AccountRepository,
+        SessionRepository,
+        PasswordHasher,
+        EmailVerificationTokenGenerator,
+        AttemptThrottle,
+        IDENTITY_CONFIG,
+      ],
+      useFactory: (
+        unitOfWork: UnitOfWork,
+        clock: Clock,
+        resets: PasswordResetTokenRepository,
+        accounts: AccountRepository,
+        sessions: SessionRepository,
+        hasher: PasswordHasher,
+        tokens: EmailVerificationTokenGenerator,
+        throttle: AttemptThrottle,
+        config: IdentityConfig,
+      ) =>
+        new ConfirmPasswordReset(
+          unitOfWork,
+          clock,
+          resets,
+          accounts,
+          sessions,
+          hasher,
+          tokens,
+          throttle,
+          config.signInThrottle,
         ),
     },
     {

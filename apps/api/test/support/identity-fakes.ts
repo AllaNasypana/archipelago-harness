@@ -18,6 +18,7 @@ import {
   type AccountProfile,
   type AdvanceSessionGeneration,
   type NewUser,
+  type ResetPassword,
   type VerificationRequestState,
 } from '../../src/modules/identity/application/account-repository.js';
 import {
@@ -28,6 +29,7 @@ import {
 import {
   PasswordResetTokenRepository,
   type NewPasswordResetToken,
+  type StoredPasswordResetToken,
 } from '../../src/modules/identity/application/password-reset-token-repository.js';
 import {
   EmailVerificationTokenGenerator,
@@ -83,6 +85,9 @@ export class FakeAccountRepository extends AccountRepository {
   verificationStates: Record<string, VerificationRequestState> = {};
   readonly locked: string[] = [];
   readonly recordedRequests: { userId: string; at: Date }[] = [];
+  readonly resets: ResetPassword[] = [];
+  /** What `resetPassword` answers: the account's normalized email (US-01-10-api). */
+  resetEmail = 'user@example.com';
   /** Runs inside `lockVerificationRequest`, after the lock is held (e.g. to advance the clock). */
   onLock: (() => void) | null = null;
 
@@ -140,6 +145,15 @@ export class FakeAccountRepository extends AccountRepository {
     this.log.push('recordVerificationEmailRequest');
     this.recordedRequests.push({ userId, at });
     return Promise.resolve();
+  }
+
+  resetPassword(
+    command: ResetPassword,
+    _tx: TransactionContext,
+  ): Promise<string> {
+    this.log.push('resetPassword');
+    this.resets.push(command);
+    return Promise.resolve(this.resetEmail);
   }
 
   advanceSessionGeneration(
@@ -371,9 +385,19 @@ export class FakeEmailVerificationRepository extends EmailVerificationRepository
   }
 }
 
-/** Records `issue` calls; its log entry is `issue`, like the verification repository. */
+/**
+ * Records `issue` calls (log entry `issue`). `find` (the unlocked pre-check) and `findForUpdate`
+ * take separate scripted answers, `found` and `stored`, so a test can show a valid row to the
+ * pre-check and a consumed one under the lock (US-01-10-api).
+ */
 export class FakePasswordResetTokenRepository extends PasswordResetTokenRepository {
   readonly issued: NewPasswordResetToken[] = [];
+  readonly lookups: string[] = [];
+  readonly lockedLookups: string[] = [];
+  readonly consumed: { id: string; now: Date }[] = [];
+  found: StoredPasswordResetToken | null = null;
+  stored: StoredPasswordResetToken | null = null;
+  consumeResult = true;
 
   constructor(private readonly log: CallLog) {
     super();
@@ -383,6 +407,30 @@ export class FakePasswordResetTokenRepository extends PasswordResetTokenReposito
     this.log.push('issue');
     this.issued.push(token);
     return Promise.resolve();
+  }
+
+  find(
+    tokenHash: string,
+    _tx: TransactionContext,
+  ): Promise<StoredPasswordResetToken | null> {
+    this.log.push('find');
+    this.lookups.push(tokenHash);
+    return Promise.resolve(this.found);
+  }
+
+  findForUpdate(
+    tokenHash: string,
+    _tx: TransactionContext,
+  ): Promise<StoredPasswordResetToken | null> {
+    this.log.push('findForUpdate');
+    this.lockedLookups.push(tokenHash);
+    return Promise.resolve(this.stored);
+  }
+
+  consume(id: string, now: Date, _tx: TransactionContext): Promise<boolean> {
+    this.log.push('consume');
+    this.consumed.push({ id, now });
+    return Promise.resolve(this.consumeResult);
   }
 }
 

@@ -66,6 +66,24 @@ export class VerificationLinkInvalidError extends Error {
   }
 }
 
+export class PasswordResetLinkExpiredError extends Error {
+  readonly code = 'password_reset_link_expired';
+
+  constructor() {
+    super('Password reset link expired');
+    this.name = 'PasswordResetLinkExpiredError';
+  }
+}
+
+export class PasswordResetLinkInvalidError extends Error {
+  readonly code = 'password_reset_link_invalid';
+
+  constructor() {
+    super('Password reset link invalid');
+    this.name = 'PasswordResetLinkInvalidError';
+  }
+}
+
 export class EmailAlreadyVerifiedError extends Error {
   readonly code = 'email_already_verified';
 

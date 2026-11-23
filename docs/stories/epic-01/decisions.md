@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 28
-updated_at: 2026-11-23T12:13:55Z
+version: 29
+updated_at: 2026-11-23T15:07:58Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -263,3 +263,10 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** The 60-second cooldown and the `password_reset` throttle refuse visibly with `429 rate_limited` and `Retry-After`. Both are keyed on the normalized email (HMAC), never on the user row, so a known and an unknown email are refused alike; the cooldown counts from the last accepted request for that email. Every existing account, Verified or Unverified, is eligible for the reset email; every other answer is the same `204`.
 - **Source:** human, 2026-11-23, US-01-09-api CLARIFICATION Q1, Q2
 - **Affects:** US-01-09-api, US-01-09-web
+
+### D-01-34 — Side effects of a completed password reset (RESET-03, BR-004, NFR-008)
+
+- **Status:** DECIDED
+- **Decision:** In the same transaction that consumes the reset token and stores the new password, a successful reset also (1) sets `email_verified_at = now` when the account is Unverified — the link reached that inbox, the same proof a verification link gives; and (2) deletes the `sign_in` throttle's `account` counter for the account's normalized email, so the user is not left waiting on Login (the `client` counter is kept). The completion endpoint has no throttle of its own.
+- **Source:** human, 2026-11-23, US-01-10-api CLARIFICATION Q1–Q3
+- **Affects:** US-01-10-api, US-01-10-web

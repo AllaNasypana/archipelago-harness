@@ -19,6 +19,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { ApiErrorBody, ApiErrorException } from '../../../common/api-error.js';
+import { ConfirmPasswordReset } from '../application/confirm-password-reset.js';
 import { RequestPasswordReset } from '../application/request-password-reset.js';
 import { RefreshSession } from '../application/refresh-session.js';
 import { SignIn } from '../application/sign-in.js';
@@ -27,6 +28,8 @@ import { VerifyEmail } from '../application/verify-email.js';
 import {
   InvalidCredentialsError,
   PasswordResetCooldownError,
+  PasswordResetLinkExpiredError,
+  PasswordResetLinkInvalidError,
   SessionExpiredError,
   SessionInvalidError,
   ThrottledError,
@@ -34,6 +37,7 @@ import {
   VerificationLinkInvalidError,
 } from '../domain/errors.js';
 import { clientKeyFrom } from './client-key.js';
+import { ConfirmPasswordResetRequestDto } from './confirm-password-reset.request.dto.js';
 import { RefreshSessionRequestDto } from './refresh-session.request.dto.js';
 import { RequestPasswordResetDto } from './request-password-reset.request.dto.js';
 import { SignInRequestDto } from './sign-in.request.dto.js';
@@ -51,6 +55,7 @@ export class AuthController {
     private readonly signOutSession: SignOut,
     private readonly verifyEmailUseCase: VerifyEmail,
     private readonly requestPasswordResetUseCase: RequestPasswordReset,
+    private readonly confirmPasswordResetUseCase: ConfirmPasswordReset,
   ) {}
 
   @Post('sign-in')
@@ -238,6 +243,36 @@ export class AuthController {
         throw new ApiErrorException(429, 'rate_limited', undefined, {
           'Retry-After': String(error.retryAfterSeconds),
         });
+      }
+      throw error;
+    }
+  }
+
+  @Post('password-reset/confirm')
+  @HttpCode(204)
+  @ApiOperation({ operationId: 'confirmPasswordReset' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`password_reset_link_expired` for an unused token past its 30-minute life; `password_reset_link_invalid` for an unknown, used or superseded token.',
+  })
+  async confirmPasswordReset(
+    @Body() body: ConfirmPasswordResetRequestDto,
+  ): Promise<void> {
+    try {
+      const { userId } = await this.confirmPasswordResetUseCase.execute({
+        token: body.token,
+        password: body.password,
+      });
+      this.logger.log('password reset completed', { userId });
+    } catch (error) {
+      if (
+        error instanceof PasswordResetLinkExpiredError ||
+        error instanceof PasswordResetLinkInvalidError
+      ) {
+        throw new ApiErrorException(422, error.code);
       }
       throw error;
     }

@@ -9,6 +9,7 @@ import {
   type AccountProfile,
   type AdvanceSessionGeneration,
   type NewUser,
+  type ResetPassword,
   type VerificationRequestState,
 } from '../application/account-repository.js';
 
@@ -101,6 +102,26 @@ export class PrismaAccountRepository extends AccountRepository {
       where: { id: userId, emailVerifiedAt: null },
       data: { emailVerifiedAt: now },
     });
+  }
+
+  /** One statement: it locks the row, so the hash, generation and verification change together. */
+  async resetPassword(
+    { userId, passwordHash, now }: ResetPassword,
+    tx: TransactionContext,
+  ): Promise<string> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { email_normalized: string }[]
+    >`
+      UPDATE app.users
+      SET password_hash = ${passwordHash},
+          session_generation = session_generation + 1,
+          email_verified_at = COALESCE(email_verified_at, ${now}),
+          updated_at = now()
+      WHERE id = ${userId}::uuid
+      RETURNING email_normalized`;
+    const row = rows[0];
+    if (!row) throw new Error('user row missing');
+    return row.email_normalized;
   }
 
   async lockVerificationRequest(

@@ -1,6 +1,7 @@
 import type { CounterState } from './attempt-counter.js';
 import {
   passwordResetCooldown,
+  passwordResetOutcome,
   resetTokenExpiresAt,
   RESET_TOKEN_TTL_SECONDS,
 } from './password-reset.js';
@@ -71,5 +72,48 @@ describe('passwordResetCooldown (AC-5, BR-004, D-01-33)', () => {
         START,
       ),
     ).toEqual({ admit: true });
+  });
+});
+
+describe('passwordResetOutcome (US-01-10-api AC-4, BR-004)', () => {
+  const EXPIRES = new Date(START.getTime() + 1_800_000);
+  const PAST = new Date(START.getTime() - 1);
+  const row = (overrides: {
+    expiresAt?: Date;
+    consumedAt?: Date | null;
+    invalidatedAt?: Date | null;
+  }) => ({
+    expiresAt: EXPIRES,
+    consumedAt: null,
+    invalidatedAt: null,
+    ...overrides,
+  });
+
+  it('is invalid for an unknown token (AC-4)', () => {
+    expect(passwordResetOutcome(null, START)).toBe('invalid');
+  });
+
+  it.each([
+    ['1 ms before expiry', new Date(EXPIRES.getTime() - 1), 'valid'],
+    ['exactly at expiry (exclusive boundary)', EXPIRES, 'expired'],
+    ['1 ms after expiry', new Date(EXPIRES.getTime() + 1), 'expired'],
+  ] as const)(
+    'an unused token %s is evaluated as %s (AC-4)',
+    (_note, now, expected) => {
+      expect(passwordResetOutcome(row({}), now)).toBe(expected);
+    },
+  );
+
+  it.each([
+    ['consumed with a future expiry', { consumedAt: PAST }],
+    ['consumed with a past expiry', { consumedAt: PAST, expiresAt: PAST }],
+    ['superseded with a future expiry', { invalidatedAt: PAST }],
+    [
+      'superseded with a past expiry, not expired',
+      { invalidatedAt: PAST, expiresAt: PAST },
+    ],
+    ['consumed and superseded', { consumedAt: PAST, invalidatedAt: PAST }],
+  ])('is invalid for a token %s (AC-4)', (_note, overrides) => {
+    expect(passwordResetOutcome(row(overrides), START)).toBe('invalid');
   });
 });

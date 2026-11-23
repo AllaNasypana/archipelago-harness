@@ -443,6 +443,60 @@ describe('OpenAPI document (e2e, F15)', () => {
     ).toEqual([]);
   });
 
+  it('describes POST /api/v1/auth/password-reset/confirm as confirmPasswordReset with an empty 204 and ApiError 400 and 422, without security, 401, 429 or X-Client-Ip (US-01-10-api AC-1, AC-4, AC-5)', () => {
+    const operation = document.paths['/api/v1/auth/password-reset/confirm']
+      ?.post as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('confirmPasswordReset');
+    expect(operation?.tags).toEqual(['auth']);
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '422']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    expect(operation?.responses['401']).toBeUndefined();
+    expect(operation?.responses['429']).toBeUndefined();
+    expect(operation?.security ?? []).toEqual([]);
+    expect(
+      (operation?.parameters ?? []).some(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toBe(false);
+  });
+
+  it('defines ConfirmPasswordResetRequestDto with required token, password and passwordConfirmation and their length limits (US-01-10-api AC-5)', () => {
+    const schema = document.components.schemas[
+      'ConfirmPasswordResetRequestDto'
+    ] as { properties: Record<string, unknown>; required: string[] };
+
+    expect(schema.properties['token']).toMatchObject({
+      type: 'string',
+      maxLength: 1024,
+    });
+    expect(schema.properties['password']).toMatchObject({
+      type: 'string',
+      minLength: 8,
+      maxLength: 128,
+    });
+    expect(schema.properties['passwordConfirmation']).toMatchObject({
+      type: 'string',
+    });
+    expect([...schema.required].sort()).toEqual([
+      'password',
+      'passwordConfirmation',
+      'token',
+    ]);
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

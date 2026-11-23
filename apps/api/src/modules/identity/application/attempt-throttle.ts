@@ -151,6 +151,19 @@ export class AttemptThrottle {
     if (reservation.client) await this.releaseScope(reservation.client, tx);
   }
 
+  /** Deletes one scope's counter row of `policy` (a missing row is a no-op). */
+  clearCounter(
+    policy: ThrottlePolicy,
+    scope: ThrottleScope,
+    key: string,
+    tx: TransactionContext,
+  ): Promise<void> {
+    return this.counters.deleteByKey(
+      { policy: policy.name, scope, keyHash: this.keyHasher.hash(key) },
+      tx,
+    );
+  }
+
   /** Best effort after an unexpected error; it never throws. */
   async release(reservation: Reservation): Promise<void> {
     for (const scopeReservation of Object.values(reservation)) {

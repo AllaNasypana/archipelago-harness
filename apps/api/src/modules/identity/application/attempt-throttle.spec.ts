@@ -560,3 +560,59 @@ describe('AttemptThrottle.lockCounter (US-01-09-api AC-5, AC-6)', () => {
     ).rejects.toThrow(/no account scope/);
   });
 });
+
+describe('AttemptThrottle.clearCounter (US-01-10-api AC-3)', () => {
+  const seedAll = (counters: ReturnType<typeof setup>['counters']) => {
+    counters.seed(ACCOUNT_KEY, state({ failureCount: 3 }));
+    counters.seed(CLIENT_KEY, state({ failureCount: 2 }));
+    counters.seed(
+      { ...ACCOUNT_KEY, keyHash: 'h:other@example.com' },
+      state({ failureCount: 1 }),
+    );
+    counters.seed(
+      { ...ACCOUNT_KEY, policy: 'password_reset' },
+      state({ failureCount: 4 }),
+    );
+  };
+
+  it('deletes only the counter of that policy, scope and hashed key (AC-3)', async () => {
+    const { counters, keyHasher, unitOfWork, throttle } = setup();
+    seedAll(counters);
+
+    await unitOfWork.run((tx) =>
+      throttle.clearCounter(
+        SIGN_IN_TEST_POLICY,
+        'account',
+        'user@example.com',
+        tx,
+      ),
+    );
+
+    expect(keyHasher.inputs).toEqual(['user@example.com']);
+    expect(counters.row(ACCOUNT_KEY)).toBeUndefined();
+    expect(counters.row(CLIENT_KEY)).toBeDefined();
+    expect(
+      counters.row({ ...ACCOUNT_KEY, keyHash: 'h:other@example.com' }),
+    ).toBeDefined();
+    expect(
+      counters.row({ ...ACCOUNT_KEY, policy: 'password_reset' }),
+    ).toBeDefined();
+  });
+
+  it('does nothing and does not fail when the row is missing (AC-3)', async () => {
+    const { counters, unitOfWork, throttle } = setup();
+
+    await expect(
+      unitOfWork.run((tx) =>
+        throttle.clearCounter(
+          SIGN_IN_TEST_POLICY,
+          'account',
+          'nobody@example.com',
+          tx,
+        ),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(counters.row(ACCOUNT_KEY)).toBeUndefined();
+  });
+});

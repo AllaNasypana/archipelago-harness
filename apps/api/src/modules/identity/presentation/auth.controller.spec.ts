@@ -5,20 +5,26 @@ import type { RefreshSession } from '../application/refresh-session.js';
 import type { SignIn } from '../application/sign-in.js';
 import type { RequestPasswordReset } from '../application/request-password-reset.js';
 import type { SignOut } from '../application/sign-out.js';
+import type { ConfirmPasswordReset } from '../application/confirm-password-reset.js';
 import type { VerifyEmail } from '../application/verify-email.js';
 import {
   SessionExpiredError,
   PasswordResetCooldownError,
   SessionInvalidError,
   ThrottledError,
+  PasswordResetLinkExpiredError,
+  PasswordResetLinkInvalidError,
   VerificationLinkExpiredError,
   VerificationLinkInvalidError,
 } from '../domain/errors.js';
 import { AuthController } from './auth.controller.js';
 import { clientKeyFrom } from './client-key.js';
 
+const noConfirm = {} as unknown as ConfirmPasswordReset;
+
 /**
- * `RequestPasswordReset` becomes the 5th constructor parameter in IMPLEMENTATION (US-01-09-api
+ * `ConfirmPasswordReset` becomes the 6th constructor parameter in IMPLEMENTATION (US-01-10-api
+ * plan #10); until then the extra argument is ignored. `RequestPasswordReset` becomes the 5th constructor parameter in IMPLEMENTATION (US-01-09-api
  * plan #18); until then the spread is cast so the helpers already pass it.
  */
 const controllerOf = (...args: unknown[]) =>
@@ -32,6 +38,7 @@ function controllerWith(execute: RefreshSession['execute']) {
     {} as unknown as SignOut,
     {} as unknown as VerifyEmail,
     {} as unknown as RequestPasswordReset,
+    noConfirm,
   );
   return { controller, execute: spy };
 }
@@ -113,6 +120,7 @@ function signOutController(execute: SignOut['execute']) {
     { execute: spy } as unknown as SignOut,
     {} as unknown as VerifyEmail,
     {} as unknown as RequestPasswordReset,
+    noConfirm,
   );
   return { controller, execute: spy };
 }
@@ -169,6 +177,7 @@ function verifyEmailController(execute: VerifyEmail['execute']) {
     {} as unknown as SignOut,
     { execute: spy } as unknown as VerifyEmail,
     {} as unknown as RequestPasswordReset,
+    noConfirm,
   );
   return { controller, execute: spy };
 }
@@ -244,6 +253,7 @@ function passwordResetController(execute: RequestPasswordReset['execute']) {
     {} as unknown as SignOut,
     {} as unknown as VerifyEmail,
     { execute: spy } as unknown as RequestPasswordReset,
+    noConfirm,
   );
   return { controller, execute: spy };
 }
@@ -354,5 +364,94 @@ describe('AuthController.requestPasswordReset (US-01-09-api AC-1, AC-5, AC-6)', 
         controller.requestPasswordReset({ email: 'ada@example.com' }),
       ),
     ).toBe(failure);
+  });
+});
+
+function confirmController(execute: ConfirmPasswordReset['execute']) {
+  const spy = vi.fn(execute);
+  const controller = controllerOf(
+    {} as unknown as SignIn,
+    {} as unknown as RefreshSession,
+    {} as unknown as SignOut,
+    {} as unknown as VerifyEmail,
+    {} as unknown as RequestPasswordReset,
+    { execute: spy } as unknown as ConfirmPasswordReset,
+  ) as unknown as {
+    confirmPasswordReset(body: {
+      token: string;
+      password: string;
+      passwordConfirmation: string;
+    }): Promise<void>;
+  };
+  return { controller, execute: spy };
+}
+
+describe('AuthController.confirmPasswordReset (US-01-10-api AC-1, AC-4, AC-7)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const body = {
+    token: 'sent-token',
+    password: 'Abcdef1!',
+    passwordConfirmation: 'Abcdef1!',
+  };
+
+  it('passes only the token and the password on and logs one line with exactly { userId } (AC-1, AC-7)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const { controller, execute } = confirmController(() =>
+      Promise.resolve({ userId: 'user-1' }),
+    );
+
+    await expect(
+      controller.confirmPasswordReset(body),
+    ).resolves.toBeUndefined();
+
+    expect(execute).toHaveBeenCalledExactlyOnceWith({
+      token: 'sent-token',
+      password: 'Abcdef1!',
+    });
+    expect(log).toHaveBeenCalledExactlyOnceWith('password reset completed', {
+      userId: 'user-1',
+    });
+  });
+
+  it.each([
+    {
+      name: 'PasswordResetLinkExpiredError',
+      make: () => new PasswordResetLinkExpiredError(),
+      code: 'password_reset_link_expired',
+    },
+    {
+      name: 'PasswordResetLinkInvalidError',
+      make: () => new PasswordResetLinkInvalidError(),
+      code: 'password_reset_link_invalid',
+    },
+  ])(
+    'maps $name to 422 $code and logs nothing (AC-4, AC-7)',
+    async ({ make, code }) => {
+      const log = vi
+        .spyOn(Logger.prototype, 'log')
+        .mockImplementation(() => {});
+      const { controller } = confirmController(() => Promise.reject(make()));
+
+      const error = await rejection(controller.confirmPasswordReset(body));
+
+      expect(error).toBeInstanceOf(ApiErrorException);
+      expect((error as ApiErrorException).getStatus()).toBe(422);
+      expect((error as ApiErrorException).getResponse()).toEqual({ code });
+      expect(log).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rethrows any other error unchanged and logs nothing (AC-7)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const failure = new Error('database down');
+    const { controller } = confirmController(() => Promise.reject(failure));
+
+    expect(await rejection(controller.confirmPasswordReset(body))).toBe(
+      failure,
+    );
+    expect(log).not.toHaveBeenCalled();
   });
 });

@@ -24,6 +24,13 @@ export interface VerificationRequestState {
   verificationEmailRequestedAt: Date | null;
 }
 
+/** Command of the password reset (US-01-10-api). */
+export interface ResetPassword {
+  userId: string;
+  passwordHash: string;
+  now: Date;
+}
+
 /** A new account row (US-01-03-api); `emailNormalized` is `normalizeEmail(email)`. */
 export interface NewUser {
   email: string;
@@ -75,4 +82,13 @@ export abstract class AccountRepository {
     at: Date,
     tx: TransactionContext,
   ): Promise<void>;
+
+  /**
+   * Stores the new hash unconditionally (RESET-05), bumps `sessionGeneration`, sets `emailVerifiedAt`
+   * only where it is null, and locks the user row. Returns the account's `emailNormalized`.
+   */
+  abstract resetPassword(
+    command: ResetPassword,
+    tx: TransactionContext,
+  ): Promise<string>;
 }

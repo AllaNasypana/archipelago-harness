@@ -41,6 +41,28 @@
         ],
         "type": "object"
       },
+      "ConfirmPasswordResetRequestDto": {
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "passwordConfirmation": {
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password",
+          "passwordConfirmation"
+        ],
+        "type": "object"
+      },
       "RefreshSessionRequestDto": {
         "properties": {
           "refreshToken": {
@@ -430,6 +452,51 @@
                 }
               }
             }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "operationId": "confirmPasswordReset",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPasswordResetRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`password_reset_link_expired` for an unused token past its 30-minute life; `password_reset_link_invalid` for an unknown, used or superseded token."
           }
         },
         "summary": "",

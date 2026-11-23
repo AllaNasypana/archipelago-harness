@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
   compileIdentityTestModule,
   type IdentityTestApp,
@@ -7,6 +8,7 @@ import {
   cleanIdentity,
   closeIdentityDb,
   createUser,
+  db,
   insertPasswordResetToken,
   passwordResetTokenRows,
 } from '../../../../test/support/identity-fixtures.js';
@@ -108,4 +110,136 @@ describe('PrismaPasswordResetTokenRepository (US-01-09-api AC-3, AC-4)', () => {
 
     expect(await passwordResetTokenRows(user.id)).toEqual([before]);
   });
+});
+
+describe('PrismaPasswordResetTokenRepository lookups and consume (US-01-10-api AC-1, AC-4, AC-6)', () => {
+  let app: IdentityTestApp;
+  let tokens: PasswordResetTokenRepository;
+
+  const find = (tokenHash: string) =>
+    app.unitOfWork.run((tx) => tokens.find(tokenHash, tx));
+  const findForUpdate = (tokenHash: string) =>
+    app.unitOfWork.run((tx) => tokens.findForUpdate(tokenHash, tx));
+  const consume = (id: string, now = NOW) =>
+    app.unitOfWork.run((tx) => tokens.consume(id, now, tx));
+
+  beforeEach(async () => {
+    app = await compileIdentityTestModule();
+    tokens = app.moduleRef.get(PasswordResetTokenRepository, {
+      strict: false,
+    });
+  });
+
+  afterEach(async () => {
+    await cleanIdentity();
+    await app?.close();
+  });
+
+  afterAll(closeIdentityDb);
+
+  it.each([
+    ['find', find],
+    ['findForUpdate', findForUpdate],
+  ])(
+    '%s returns the mapped row for a known hash and null otherwise (AC-1)',
+    async (_name, read) => {
+      const user = await createUser({});
+      const tokenHash = hashOf();
+      const id = await insertPasswordResetToken({
+        userId: user.id,
+        tokenHash,
+        expiresAt: EXPIRES,
+        invalidatedAt: EARLIER,
+      });
+
+      await expect(read(tokenHash)).resolves.toEqual({
+        id,
+        userId: user.id,
+        expiresAt: EXPIRES,
+        consumedAt: null,
+        invalidatedAt: EARLIER,
+      });
+      await expect(read(hashOf())).resolves.toBeNull();
+    },
+  );
+
+  it('findForUpdate blocks a second transaction until the first commits (AC-6)', async () => {
+    const user = await createUser({});
+    const tokenHash = hashOf();
+    await insertPasswordResetToken({
+      userId: user.id,
+      tokenHash,
+      expiresAt: EXPIRES,
+    });
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const holding = new Promise<void>((resolve) => (locked = resolve));
+    const first = app.unitOfWork.run(async (tx) => {
+      try {
+        await tokens.findForUpdate(tokenHash, tx);
+        locked();
+        await hold;
+      } finally {
+        locked();
+      }
+    });
+    await holding;
+
+    let settled = false;
+    const second = findForUpdate(tokenHash).finally(() => (settled = true));
+    let waiting = false;
+    for (let poll = 0; poll < 100 && !settled && !waiting; poll += 1) {
+      const result = await db().query(
+        `SELECT 1 FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+      );
+      waiting = (result.rowCount ?? 0) >= 1;
+      if (!waiting) await sleep(50);
+    }
+    expect(waiting, 'findForUpdate must block on the row lock').toBe(true);
+
+    release();
+    await first;
+    await expect(second).resolves.toMatchObject({ userId: user.id });
+  });
+
+  it('consume answers true once and stamps consumed_at with now (AC-1, AC-6)', async () => {
+    const user = await createUser({});
+    const id = await insertPasswordResetToken({
+      userId: user.id,
+      tokenHash: hashOf(),
+      expiresAt: EXPIRES,
+    });
+
+    await expect(consume(id)).resolves.toBe(true);
+    await expect(consume(id, new Date(NOW.getTime() + 1000))).resolves.toBe(
+      false,
+    );
+
+    expect((await passwordResetTokenRows(user.id))[0]!.consumed_at).toEqual(
+      NOW,
+    );
+  });
+
+  it.each([
+    ['consumed', { consumedAt: EARLIER }],
+    ['invalidated', { invalidatedAt: EARLIER }],
+  ])(
+    'consume answers false for a %s row and leaves it unchanged (AC-4, AC-6)',
+    async (_name, flag) => {
+      const user = await createUser({});
+      const id = await insertPasswordResetToken({
+        userId: user.id,
+        tokenHash: hashOf(),
+        expiresAt: EXPIRES,
+        ...flag,
+      });
+      const [before] = await passwordResetTokenRows(user.id);
+
+      await expect(consume(id)).resolves.toBe(false);
+
+      expect(await passwordResetTokenRows(user.id)).toEqual([before]);
+    },
+  );
 });

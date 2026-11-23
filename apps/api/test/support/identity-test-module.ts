@@ -9,6 +9,7 @@ import { AccountRepository } from '../../src/modules/identity/application/accoun
 import { EmailVerificationRepository } from '../../src/modules/identity/application/email-verification-repository.js';
 import { RequestVerificationEmail } from '../../src/modules/identity/application/request-verification-email.js';
 import { RequestPasswordReset } from '../../src/modules/identity/application/request-password-reset.js';
+import { ConfirmPasswordReset } from '../../src/modules/identity/application/confirm-password-reset.js';
 import { VerifyEmail } from '../../src/modules/identity/application/verify-email.js';
 import { AuthenticateAccessToken } from '../../src/modules/identity/application/authenticate-access-token.js';
 import { PasswordHasher } from '../../src/modules/identity/application/password-hasher.js';
@@ -35,6 +36,8 @@ export interface IdentityTestApp {
   readonly outbox: Outbox;
   /** Looked up on access: the provider exists only after US-01-09-api IMPLEMENTATION. */
   readonly requestPasswordReset: RequestPasswordReset;
+  /** Looked up on access: the provider exists only after US-01-10-api IMPLEMENTATION. */
+  readonly confirmPasswordReset: ConfirmPasswordReset;
   signIn: SignIn;
   authenticate: AuthenticateAccessToken;
   close(): Promise<void>;
@@ -80,6 +83,9 @@ export async function compileIdentityTestModule(): Promise<IdentityTestApp> {
     },
     get requestPasswordReset() {
       return moduleRef.get(RequestPasswordReset, { strict: false });
+    },
+    get confirmPasswordReset() {
+      return moduleRef.get(ConfirmPasswordReset, { strict: false });
     },
     signIn: moduleRef.get(SignIn, { strict: false }),
     authenticate: moduleRef.get(AuthenticateAccessToken, { strict: false }),

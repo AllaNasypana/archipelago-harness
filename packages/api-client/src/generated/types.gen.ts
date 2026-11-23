@@ -17,6 +17,12 @@ export type ApiError = {
     };
 };
 
+export type ConfirmPasswordResetRequestDto = {
+    password: string;
+    passwordConfirmation: string;
+    token: string;
+};
+
 export type RefreshSessionRequestDto = {
     refreshToken: string;
 };
@@ -183,6 +189,29 @@ export type RequestPasswordResetResponses = {
 };
 
 export type RequestPasswordResetResponse = RequestPasswordResetResponses[keyof RequestPasswordResetResponses];
+
+export type ConfirmPasswordResetData = {
+    body: ConfirmPasswordResetRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/password-reset/confirm';
+};
+
+export type ConfirmPasswordResetErrors = {
+    400: ApiError;
+    /**
+     * `password_reset_link_expired` for an unused token past its 30-minute life; `password_reset_link_invalid` for an unknown, used or superseded token.
+     */
+    422: ApiError;
+};
+
+export type ConfirmPasswordResetError = ConfirmPasswordResetErrors[keyof ConfirmPasswordResetErrors];
+
+export type ConfirmPasswordResetResponses = {
+    204: void;
+};
+
+export type ConfirmPasswordResetResponse = ConfirmPasswordResetResponses[keyof ConfirmPasswordResetResponses];
 
 export type RefreshSessionData = {
     body: RefreshSessionRequestDto;
