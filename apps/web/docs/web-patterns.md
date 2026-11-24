@@ -127,6 +127,9 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
     the sidebar cookie outside `<Suspense>` and render the stored state with no flash. It awaits
     only that cookie, never the session. The profile part is `ShellProfile` in its own
     `<Suspense>` with a neutral `ProfileMenu` fallback. (US-00-04-web)
+  - Every page under `(protected)` and `(onboarding)` that awaits `requireAccount(locale)` before
+    any markup also sets `export const instant = false`: the layout's `false` does not exempt its
+    pages from instant-navigation validation, and blocking on the verdict is intended here.
 - `(onboarding)` (Welcome now, the EPIC-06 steps later) wraps pages in `AuthLayout` (no
   sidebar) and follows the `(protected)` rule: no `loading.tsx`, no `<Suspense>` around
   `children`, `export const instant = false` on its layout, and every page awaits

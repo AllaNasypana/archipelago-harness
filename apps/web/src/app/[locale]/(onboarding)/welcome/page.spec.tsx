@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireAccount } from '@/features/auth';
-import WelcomePage, { generateMetadata } from './page';
+import WelcomePage, { generateMetadata, instant } from './page';
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -185,5 +185,11 @@ describe('welcome page requireAccount handling', () => {
       imports.some((line) => line.includes('requireAccount') || source.includes('requireAccount')),
     ).toBe(true);
     expect(imports.filter((line) => /verif/i.test(line))).toEqual([]);
+  });
+});
+
+describe('WelcomePage instant navigation', () => {
+  it('opts out of instant-navigation validation because it awaits requireAccount first', () => {
+    expect(instant).toBe(false);
   });
 });

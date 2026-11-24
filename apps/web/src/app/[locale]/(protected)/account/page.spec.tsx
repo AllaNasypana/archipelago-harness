@@ -1,6 +1,6 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { AccountEmail, requireAccount } from '@/features/auth';
-import AccountPage, { generateMetadata } from './page';
+import AccountPage, { generateMetadata, instant } from './page';
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -110,5 +110,11 @@ describe('account page', () => {
 
   it('calls notFound() for an unknown locale (AC-1)', async () => {
     await expect(AccountPage(params('fr'))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+});
+
+describe('AccountPage instant navigation', () => {
+  it('opts out of instant-navigation validation because it awaits requireAccount first', () => {
+    expect(instant).toBe(false);
   });
 });

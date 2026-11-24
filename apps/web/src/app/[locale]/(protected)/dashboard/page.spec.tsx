@@ -1,6 +1,6 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { requireAccount, UnverifiedBannerGate } from '@/features/auth';
-import DashboardPage, { generateMetadata } from './page';
+import DashboardPage, { generateMetadata, instant } from './page';
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -141,5 +141,11 @@ describe('dashboard page', () => {
     expect(settled).not.toHaveBeenCalled();
     release({ fullName: 'A', email: 'a@b.c', emailVerified: true });
     expect(collect(await rendering).some((element) => element.type === 'h1')).toBe(true);
+  });
+});
+
+describe('DashboardPage instant navigation', () => {
+  it('opts out of instant-navigation validation because it awaits requireAccount first', () => {
+    expect(instant).toBe(false);
   });
 });
