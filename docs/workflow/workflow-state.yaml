@@ -3,25 +3,25 @@
 version: 2
 epic:
   id: EPIC-01
-  status: IN_DELIVERY
+  status: DONE
   backlog: docs/stories/epic-01/backlog.md
   branch: epic/01-authentication-user-onboarding
   activated_at: 2026-11-12T11:43:54Z
 story: null
 status: IDLE
 current_stage: null
-previous_stage: null
+previous_stage: HUMAN_EPIC_ACCEPTANCE
 attempt: 1
 last_result:
-  stage: HUMAN_ACCEPTANCE
-  verdict: HUMAN_APPROVED
-  recorded_at: 2026-11-24T10:03:21Z
+  stage: HUMAN_EPIC_ACCEPTANCE
+  verdict: EPIC_ACCEPTED
+  recorded_at: 2026-11-24T20:19:25Z
   artifacts:
-    - { type: review, path: docs/stories/epic-01/US-01-11-web/review.md, version: 1 }
+    - { type: epic_review, path: docs/stories/epic-01/epic-review.md, version: 4 }
   loop_back_key: null
   blocking_issues: []
   comment: null
 pending_human_gate: null
 blocking_issues: []
 non_blocking_findings: 0
-updated_at: 2026-11-24T10:03:21Z
+updated_at: 2026-11-24T20:19:25Z

@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-01
-version: 4
+version: 9
 status: APPROVED
-updated_at: 2026-11-14T22:14:58Z
+updated_at: 2026-11-24T20:13:11Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-01_Authentication_and_User_Onboarding.md, commit: db980bbea522 }
@@ -11,21 +11,21 @@ inputs:
   - { path: docs/product/Archipelago_PRD_v1.2.md, commit: db980bbea522 }
   - { path: docs/design/README.md, commit: db980bbea522 }
   - { path: docs/adr/ADR-001-web-testing.md, commit: db980bbea522 }
-  - { path: docs/adr/ADR-002-google-sign-in.md, commit: e9c4b124a4ff }
+  - { path: docs/adr/ADR-002-google-sign-in.md, commit: e7e72ecfe7d7 }
   - { path: docs/adr/ADR-003-react-compiler.md, commit: db980bbea522 }
   - { path: docs/adr/ADR-004-shared-validation-vectors.md, commit: 5c0a4d0d2b9d }
   - { path: docs/adr/ADR-005-id-strategy.md, commit: 70980302ed3d }
   - { path: docs/adr/ADR-006-date-time-handling.md, commit: 70980302ed3d }
   - { path: docs/adr/ADR-007-logging-format.md, commit: 70980302ed3d }
-  - { path: docs/adr/ADR-008-api-error-format.md, commit: d62ca60c074a }
+  - { path: docs/adr/ADR-008-api-error-format.md, commit: 67528c7c4569 }
   - { path: docs/adr/ADR-009-password-hashing.md, commit: d62ca60c074a }
-  - { path: docs/adr/ADR-010-session-generation.md, commit: d62ca60c074a }
-  - { path: AGENTS.md, commit: 045b378da44d }
+  - { path: docs/adr/ADR-010-session-generation.md, commit: 67528c7c4569 }
+  - { path: AGENTS.md, commit: fb914d2224d7 }
   - { path: apps/api/AGENTS.md, commit: 0fd0c70ac820 }
-  - { path: apps/api/docs/api-patterns.md, commit: 1963cf3db0b5 }
-  - { path: apps/web/AGENTS.md, commit: e417318873ab }
-  - { path: apps/web/docs/web-patterns.md, commit: 2fc2c7af086a }
-  - { path: docs/stories/epic-01/decisions.md, version: 13 }
+  - { path: apps/api/docs/api-patterns.md, commit: fb914d2224d7 }
+  - { path: apps/web/AGENTS.md, commit: 925726dc4316 }
+  - { path: apps/web/docs/web-patterns.md, commit: 363a001507e7 }
+  - { path: docs/stories/epic-01/decisions.md, version: 30 }
 feedback:
   - {
       at: 2026-11-12T11:43:54Z,
@@ -37,51 +37,76 @@ feedback:
       from: BACKLOG_AMEND,
       comment: "Add a web story for form refinements. Styles: primary accent #FF5A00 for borders, focus, icons, active nav item and large text, #c2410c kept for button fills under white text (supersedes D-01-14, option a); input focus-visible = 2px border coloured by state, no box-shadow; password Show/Hide button without its own hover and focus ring, the field shows the 2px border via focus-within; small shadow on form buttons; hover style on links. Errors: form-level and unexpected server errors shown as persistent toasts (sonner, dismissed by the user), field errors stay under fields; 429 also toasts but the countdown stays on the disabled button; a field's error indicator clears as soon as the user edits that field, re-validated on next submit; invalid forms send nothing (already true). Email syntax check deferred to the registration/reset forms once D-01-11 is decided.",
     }
+  - {
+      at: 2026-11-24T10:33:14Z,
+      from: BACKLOG_AMEND,
+      comment: 'Оновити backlog.md лише для EPIC_REVIEW: актуальні inputs (decisions v29, ADR, patterns), лічильники, Open questions (D-01-11/21 закриті, ADR-002 Accepted, ADR для множини не потрібен); без нових історій. Передати в майбутні епіки: F5 Edge BroadcastChannel (follow-up US-01-05-web), F6 правило журналу Caddy для /api/auth/google/callback, перехід захищених сторінок на Suspense замість instant = false.',
+    }
+  - {
+      at: 2026-11-24T15:40:38Z,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: 'Оновити лише pin web-patterns.md до d7e44db; EPIC-02 підтверджую; D-01-36 лишити',
+    }
+  - {
+      at: 2026-11-24T17:23:48Z,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: 'Оновити лише pins до fb914d2; більше нічого не змінювати',
+    }
+  - {
+      at: 2026-11-24T19:38:45Z,
+      from: HUMAN_EPIC_ACCEPTANCE,
+      comment: 'Оновити лише pins до 363a001; більше нічого не змінювати',
+    }
+  - {
+      at: 2026-11-24T20:12:42Z,
+      from: HUMAN_EPIC_ACCEPTANCE,
+      comment: 'Повторити рецензію на 381e013',
+    }
 ---
 
 # EPIC-01 Authentication and User Onboarding — Backlog
 
 31 stories: 7 foundation (`US-00`, folder `epic-00/`) and 24 epic stories; 14 `api`, 17 `web`;
-10 `DONE`, 20 `READY`, 1 `PROPOSED` (US-00-05-web, `risk: normal`, added by this amendment).
+all 31 `DONE`, none `DROPPED`; the epic is in `EPIC_REVIEW`.
 Table order is the delivery order. The onboarding steps (Project → Goal → Weekly Focus) and the Dashboard after
 onboarding are not in this backlog: they are carried by EPIC-06 and EPIC-07 (D-01-01, D-01-02).
-ADR-005…010 are now accepted; ADR-002 is still `Proposed` and blocks US-01-16-api (Open questions).
+ADR-001…010 are all `Accepted`; `decisions.md` has no `OPEN` entry (D-01-01…37 are `DECIDED`).
 
 ## Stories
 
-| ID                                               | Layer | Title                                   | Depends on   | Risk   | BRD refs                                       | Epic refs                                  | ACs | Status   |
-| ------------------------------------------------ | ----- | --------------------------------------- | ------------ | ------ | ---------------------------------------------- | ------------------------------------------ | --- | -------- |
-| [US-00-01-api](../epic-00/US-00-01-api/story.md) | api   | Database access and Unit of Work        | —            | high   | BR-001, NFR-003                                | REG-03, §6.1                               | 3   | DONE     |
-| [US-00-01-web](../epic-00/US-00-01-web/story.md) | web   | Localization setup                      | —            | high   | NFR-005                                        | UI-AC-05                                   | 4   | DONE     |
-| [US-00-02-api](../epic-00/US-00-02-api/story.md) | api   | Transactional outbox and email delivery | —            | high   | BR-001, NFR-004                                | REG-03, EV-01, EV-AC-01, §7.10             | 5   | DONE     |
-| [US-00-02-web](../epic-00/US-00-02-web/story.md) | web   | BFF session store and cookie            | —            | high   | NFR-001, NFR-004                               | SES-05, SES-AC-04, §7.1                    | 5   | DONE     |
-| [US-00-03-web](../epic-00/US-00-03-web/story.md) | web   | Auth layout and form fields             | —            | normal | NFR-005, NFR-006, NFR-007                      | UI-AC-01…04, UI-AC-06                      | 5   | DONE     |
-| [US-01-01-api](US-01-01-api/story.md)            | api   | Sign in with email and password         | —            | high   | FR-002, BR-003, BR-005, NFR-004                | LOGIN-AC-02, 07, 08, SES-AC-08, 11         | 5   | DONE     |
-| [US-01-12-api](US-01-12-api/story.md)            | api   | Throttle sign-in attempts               | —            | high   | FR-002, BR-005, NFR-004, NFR-008               | LOGIN-AC-05, 06                            | 4   | DONE     |
-| [US-01-13-api](US-01-13-api/story.md)            | api   | Get the signed-in account               | —            | high   | FR-045, FR-005, NFR-002                        | EV-AC-02, 09, SES-AC-08                    | 4   | DONE     |
-| [US-00-04-web](../epic-00/US-00-04-web/story.md) | web   | App shell                               | US-01-13-api | high   | FR-045, NFR-005, NFR-007                       | §8 shared visual language, UF-04 step 1    | 5   | DONE     |
-| [US-01-01-web](US-01-01-web/story.md)            | web   | Sign-in page                            | US-01-12-api | high   | FR-002, NFR-006                                | LOGIN-AC-01…05, UI-02                      | 5   | DONE     |
-| [US-00-05-web](../epic-00/US-00-05-web/story.md) | web   | Refine form styles and error toasts     | —            | normal | NFR-005, NFR-007, FR-002                       | UI-AC-01…04, LOGIN-AC-02, 05, UI-02        | 5   | DONE     |
-| [US-01-04-api](US-01-04-api/story.md)            | api   | Session refresh and lifetime            | —            | high   | FR-003, BR-003                                 | SES-AC-01…03, 08                           | 4   | DONE     |
-| [US-01-15-web](US-01-15-web/story.md)            | web   | Renew and end sessions in the BFF       | US-01-04-api | high   | FR-003, NFR-001                                | SES-AC-03, 08, UF-03                       | 4   | DONE     |
-| [US-01-04-web](US-01-04-web/story.md)            | web   | Session Expired and recovery            | US-01-04-api | high   | FR-003                                         | SES-AC-09…11, UI-03                        | 5   | DONE     |
-| [US-01-05-api](US-01-05-api/story.md)            | api   | Sign out                                | —            | high   | FR-004, BR-003                                 | SES-AC-05                                  | 2   | DONE     |
-| [US-01-05-web](US-01-05-web/story.md)            | web   | Log out from the profile menu           | US-01-05-api | high   | FR-004, FR-045                                 | SES-AC-05…07, UI-04, UF-04                 | 4   | DONE     |
-| [US-01-02-web](US-01-02-web/story.md)            | web   | Welcome screen                          | —            | normal | FR-007                                         | ONB-AC-04…06, 18…20, 23, 29, UI-AC-06, 07  | 4   | DONE     |
-| [US-01-03-api](US-01-03-api/story.md)            | api   | Register an account                     | —            | high   | FR-001, BR-001, 002, 005, 006, NFR-003         | REG-AC-02…07, 09, 10, ONB-AC-01, 02        | 5   | DONE     |
-| [US-01-03-web](US-01-03-web/story.md)            | web   | Registration page                       | US-01-03-api | high   | FR-001, BR-002, BR-006                         | REG-AC-01…06, 08, 10, ONB-AC-01, 03, UI-01 | 5   | DONE     |
-| [US-01-06-api](US-01-06-api/story.md)            | api   | Verify email                            | —            | high   | FR-005, BR-004, NFR-003, NFR-004               | EV-AC-01, 03…05, 11, UI-14                 | 5   | DONE     |
-| [US-01-06-web](US-01-06-web/story.md)            | web   | Verify email pages                      | US-01-06-api | high   | FR-005                                         | EV-AC-04, 10…12, UI-10, UI-11              | 5   | DONE     |
-| [US-01-07-web](US-01-07-web/story.md)            | web   | Unverified banner on Dashboard          | US-01-13-api | high   | FR-005, NFR-005                                | EV-AC-08, UI-12                            | 4   | DONE     |
-| [US-01-14-api](US-01-14-api/story.md)            | api   | Resend the verification email           | —            | high   | FR-005, BR-004, NFR-008                        | EV-AC-06, 07, 12                           | 5   | DONE     |
-| [US-01-08-web](US-01-08-web/story.md)            | web   | Email status on the Account page        | US-01-14-api | high   | FR-005, FR-011, NFR-005                        | EV-AC-06, 09, UI-13                        | 4   | DONE     |
-| [US-01-09-api](US-01-09-api/story.md)            | api   | Request a password reset                | —            | high   | FR-006, BR-004, BR-005, NFR-004, 008           | RESET-AC-01…04                             | 5   | DONE     |
-| [US-01-09-web](US-01-09-web/story.md)            | web   | Forgot password and Check your inbox    | US-01-09-api | normal | FR-006                                         | RESET-AC-01, 04, 11, UI-06, UI-07          | 4   | DONE     |
-| [US-01-10-api](US-01-10-api/story.md)            | api   | Reset the password                      | —            | high   | FR-006, BR-002, BR-003, BR-004, NFR-003        | RESET-AC-02, 05…10, SES-AC-12              | 5   | DONE     |
-| [US-01-10-web](US-01-10-web/story.md)            | web   | Reset password form and result          | US-01-10-api | high   | FR-006, BR-002                                 | RESET-AC-05, 09, 11, UI-08, UI-09          | 4   | DONE     |
-| [US-01-16-api](US-01-16-api/story.md)            | api   | Sign in or register with Google         | —            | high   | FR-047, BR-033, BR-001, BR-003, NFR-001, 004   | GOOG-AC-02…04, 08…10                       | 5   | DONE     |
-| [US-01-17-api](US-01-17-api/story.md)            | api   | Link Google to an existing account      | —            | high   | FR-047, FR-002, FR-006, BR-033, BR-003, BR-005 | GOOG-AC-05…07, 11, 12                      | 5   | DONE     |
-| [US-01-11-web](US-01-11-web/story.md)            | web   | Continue with Google buttons and flow   | US-01-16-api | high   | FR-047, NFR-001, NFR-004, NFR-006              | GOOG-AC-01, 04, 08, 10, UI-19, UF-08       | 5   | DONE     |
+| ID                                               | Layer | Title                                   | Depends on   | Risk   | BRD refs                                       | Epic refs                                  | ACs | Status |
+| ------------------------------------------------ | ----- | --------------------------------------- | ------------ | ------ | ---------------------------------------------- | ------------------------------------------ | --- | ------ |
+| [US-00-01-api](../epic-00/US-00-01-api/story.md) | api   | Database access and Unit of Work        | —            | high   | BR-001, NFR-003                                | REG-03, §6.1                               | 3   | DONE   |
+| [US-00-01-web](../epic-00/US-00-01-web/story.md) | web   | Localization setup                      | —            | high   | NFR-005                                        | UI-AC-05                                   | 4   | DONE   |
+| [US-00-02-api](../epic-00/US-00-02-api/story.md) | api   | Transactional outbox and email delivery | —            | high   | BR-001, NFR-004                                | REG-03, EV-01, EV-AC-01, §7.10             | 5   | DONE   |
+| [US-00-02-web](../epic-00/US-00-02-web/story.md) | web   | BFF session store and cookie            | —            | high   | NFR-001, NFR-004                               | SES-05, SES-AC-04, §7.1                    | 5   | DONE   |
+| [US-00-03-web](../epic-00/US-00-03-web/story.md) | web   | Auth layout and form fields             | —            | normal | NFR-005, NFR-006, NFR-007                      | UI-AC-01…04, UI-AC-06                      | 5   | DONE   |
+| [US-01-01-api](US-01-01-api/story.md)            | api   | Sign in with email and password         | —            | high   | FR-002, BR-003, BR-005, NFR-004                | LOGIN-AC-02, 07, 08, SES-AC-08, 11         | 5   | DONE   |
+| [US-01-12-api](US-01-12-api/story.md)            | api   | Throttle sign-in attempts               | —            | high   | FR-002, BR-005, NFR-004, NFR-008               | LOGIN-AC-05, 06                            | 4   | DONE   |
+| [US-01-13-api](US-01-13-api/story.md)            | api   | Get the signed-in account               | —            | high   | FR-045, FR-005, NFR-002                        | EV-AC-02, 09, SES-AC-08                    | 4   | DONE   |
+| [US-00-04-web](../epic-00/US-00-04-web/story.md) | web   | App shell                               | US-01-13-api | high   | FR-045, NFR-005, NFR-007                       | §8 shared visual language, UF-04 step 1    | 5   | DONE   |
+| [US-01-01-web](US-01-01-web/story.md)            | web   | Sign-in page                            | US-01-12-api | high   | FR-002, NFR-006                                | LOGIN-AC-01…05, UI-02                      | 5   | DONE   |
+| [US-00-05-web](../epic-00/US-00-05-web/story.md) | web   | Refine form styles and error toasts     | —            | normal | NFR-005, NFR-007, FR-002                       | UI-AC-01…04, LOGIN-AC-02, 05, UI-02        | 5   | DONE   |
+| [US-01-04-api](US-01-04-api/story.md)            | api   | Session refresh and lifetime            | —            | high   | FR-003, BR-003                                 | SES-AC-01…03, 08                           | 4   | DONE   |
+| [US-01-15-web](US-01-15-web/story.md)            | web   | Renew and end sessions in the BFF       | US-01-04-api | high   | FR-003, NFR-001                                | SES-AC-03, 08, UF-03                       | 4   | DONE   |
+| [US-01-04-web](US-01-04-web/story.md)            | web   | Session Expired and recovery            | US-01-04-api | high   | FR-003                                         | SES-AC-09…11, UI-03                        | 5   | DONE   |
+| [US-01-05-api](US-01-05-api/story.md)            | api   | Sign out                                | —            | high   | FR-004, BR-003                                 | SES-AC-05                                  | 2   | DONE   |
+| [US-01-05-web](US-01-05-web/story.md)            | web   | Log out from the profile menu           | US-01-05-api | high   | FR-004, FR-045                                 | SES-AC-05…07, UI-04, UF-04                 | 4   | DONE   |
+| [US-01-02-web](US-01-02-web/story.md)            | web   | Welcome screen                          | —            | normal | FR-007                                         | ONB-AC-04…06, 18…20, 23, 29, UI-AC-06, 07  | 4   | DONE   |
+| [US-01-03-api](US-01-03-api/story.md)            | api   | Register an account                     | —            | high   | FR-001, BR-001, 002, 005, 006, NFR-003         | REG-AC-02…07, 09, 10, ONB-AC-01, 02        | 5   | DONE   |
+| [US-01-03-web](US-01-03-web/story.md)            | web   | Registration page                       | US-01-03-api | high   | FR-001, BR-002, BR-006                         | REG-AC-01…06, 08, 10, ONB-AC-01, 03, UI-01 | 5   | DONE   |
+| [US-01-06-api](US-01-06-api/story.md)            | api   | Verify email                            | —            | high   | FR-005, BR-004, NFR-003, NFR-004               | EV-AC-01, 03…05, 11, UI-14                 | 5   | DONE   |
+| [US-01-06-web](US-01-06-web/story.md)            | web   | Verify email pages                      | US-01-06-api | high   | FR-005                                         | EV-AC-04, 10…12, UI-10, UI-11              | 5   | DONE   |
+| [US-01-07-web](US-01-07-web/story.md)            | web   | Unverified banner on Dashboard          | US-01-13-api | high   | FR-005, NFR-005                                | EV-AC-08, UI-12                            | 4   | DONE   |
+| [US-01-14-api](US-01-14-api/story.md)            | api   | Resend the verification email           | —            | high   | FR-005, BR-004, NFR-008                        | EV-AC-06, 07, 12                           | 5   | DONE   |
+| [US-01-08-web](US-01-08-web/story.md)            | web   | Email status on the Account page        | US-01-14-api | high   | FR-005, FR-011, NFR-005                        | EV-AC-06, 09, UI-13                        | 4   | DONE   |
+| [US-01-09-api](US-01-09-api/story.md)            | api   | Request a password reset                | —            | high   | FR-006, BR-004, BR-005, NFR-004, 008           | RESET-AC-01…04                             | 5   | DONE   |
+| [US-01-09-web](US-01-09-web/story.md)            | web   | Forgot password and Check your inbox    | US-01-09-api | normal | FR-006                                         | RESET-AC-01, 04, 11, UI-06, UI-07          | 4   | DONE   |
+| [US-01-10-api](US-01-10-api/story.md)            | api   | Reset the password                      | —            | high   | FR-006, BR-002, BR-003, BR-004, NFR-003        | RESET-AC-02, 05…10, SES-AC-12              | 5   | DONE   |
+| [US-01-10-web](US-01-10-web/story.md)            | web   | Reset password form and result          | US-01-10-api | high   | FR-006, BR-002                                 | RESET-AC-05, 09, 11, UI-08, UI-09          | 4   | DONE   |
+| [US-01-16-api](US-01-16-api/story.md)            | api   | Sign in or register with Google         | —            | high   | FR-047, BR-033, BR-001, BR-003, NFR-001, 004   | GOOG-AC-02…04, 08…10                       | 5   | DONE   |
+| [US-01-17-api](US-01-17-api/story.md)            | api   | Link Google to an existing account      | —            | high   | FR-047, FR-002, FR-006, BR-033, BR-003, BR-005 | GOOG-AC-05…07, 11, 12                      | 5   | DONE   |
+| [US-01-11-web](US-01-11-web/story.md)            | web   | Continue with Google buttons and flow   | US-01-16-api | high   | FR-047, NFR-001, NFR-004, NFR-006              | GOOG-AC-01, 04, 08, 10, UI-19, UF-08       | 5   | DONE   |
 
 - **Order.** Sign-in comes before registration so credential issuance and the protected-operation
   check exist when registration signs the user in (REG-04). The account read (US-01-13-api) comes
@@ -196,11 +221,14 @@ Requirements outside §5 that need an explicit home:
   has one; `epic-00` has none).
 - **Out of EPIC-01** (applied above, owned by the receiving backlogs):
 
-| Decision | Hands off to    | What this backlog does                                                                      |
-| -------- | --------------- | ------------------------------------------------------------------------------------------- |
-| D-01-01  | EPIC-06         | ONB-AC-04 (button), 07…22, 24, UI-AC-08, UI-15…17 deferred; Welcome ships Skip for Now only |
-| D-01-02  | EPIC-07         | ONB-AC-25…28, UI-18 deferred; US-00-04-web ships a placeholder Dashboard                    |
-| D-01-09  | EPIC-02, 03, 06 | constraint on their create forms only; no EPIC-01 story                                     |
+| Decision | Hands off to    | What this backlog does                                                                       |
+| -------- | --------------- | -------------------------------------------------------------------------------------------- |
+| D-01-01  | EPIC-06         | ONB-AC-04 (button), 07…22, 24, UI-AC-08, UI-15…17 deferred; Welcome ships Skip for Now only  |
+| D-01-02  | EPIC-07         | ONB-AC-25…28, UI-18 deferred; US-00-04-web ships a placeholder Dashboard                     |
+| D-01-09  | EPIC-02, 03, 06 | constraint on their create forms only; no EPIC-01 story                                      |
+| D-01-35  | EPIC-02         | v5: server-only auth entry for `proxy.ts` and route handlers (epic-review F5); no story here |
+| D-01-36  | deployment work | v5: Caddy access log omits the Google callback query (F6); no epic exists yet to receive it  |
+| D-01-37  | EPIC-02         | v5: protected pages move from `instant = false` to Suspense session reads; no story here     |
 
 ## Open questions
 
@@ -209,24 +237,27 @@ Nothing blocks slicing. Each item below blocks the named story at the stage give
 **Needs an ADR** (api-patterns §4, web-patterns §10, AGENTS.md §5, §7) — the first story that needs
 it is `BLOCKED` until the ADR is accepted:
 
-| Convention / decision                           | First story needing it | Later users                                               | Status (v4)      |
-| ----------------------------------------------- | ---------------------- | --------------------------------------------------------- | ---------------- |
-| ID strategy                                     | US-00-02-api           | every api story adding a table                            | ADR-005 Accepted |
-| Date/time handling (storage, expiry, transport) | US-00-02-api           | US-01-01/04/06/09/10/14-api (deadlines, token expiry)     | ADR-006 Accepted |
-| Logging format                                  | US-00-02-api           | US-01-12-api (abuse telemetry), every api story           | ADR-007 Accepted |
-| API error format                                | US-01-01-api           | every api endpoint; mapped once in `lib/api` (web §7)     | ADR-008 Accepted |
-| Password hashing algorithm and parameters       | US-01-01-api           | US-01-03-api, US-01-10-api (AGENTS.md §7, epic §7.2)      | ADR-009 Accepted |
-| Session versioning / generation (epic §6.3)     | US-01-01-api           | US-01-04/05/10/16/17-api (D-01-03)                        | ADR-010 Accepted |
-| Pagination                                      | none in EPIC-01        | —                                                         | not needed       |
-| Locale-aware plural/number formatting           | US-01-08-web           | US-01-09-web — only if a wait is shown as counted seconds | open             |
+| Convention / decision                           | First story needing it | Later users                                           | Status (v5)      |
+| ----------------------------------------------- | ---------------------- | ----------------------------------------------------- | ---------------- |
+| ID strategy                                     | US-00-02-api           | every api story adding a table                        | ADR-005 Accepted |
+| Date/time handling (storage, expiry, transport) | US-00-02-api           | US-01-01/04/06/09/10/14-api (deadlines, token expiry) | ADR-006 Accepted |
+| Logging format                                  | US-00-02-api           | US-01-12-api (abuse telemetry), every api story       | ADR-007 Accepted |
+| API error format                                | US-01-01-api           | every api endpoint; mapped once in `lib/api` (web §7) | ADR-008 Accepted |
+| Password hashing algorithm and parameters       | US-01-01-api           | US-01-03-api, US-01-10-api (AGENTS.md §7, epic §7.2)  | ADR-009 Accepted |
+| Session versioning / generation (epic §6.3)     | US-01-01-api           | US-01-04/05/10/16/17-api (D-01-03)                    | ADR-010 Accepted |
+| Pagination                                      | none in EPIC-01        | —                                                     | not needed       |
+| Locale-aware plural/number formatting           | none in EPIC-01        | —                                                     | not needed       |
 
-- **ADR-002 is `Proposed`:** accept it before the US-01-16-api specification is approved
-  (D-01-08); US-01-17-api and US-01-11-web follow it.
-- **OPEN product decision:** D-01-11 — character semantics of the mirrored rules (BR-002, BR-006,
-  email syntax). Blocks US-01-03-api at CLARIFICATION; see [decisions.md](decisions.md).
-- **OPEN product decision (v4):** D-01-21 — `#FF5A00` is below 3:1 on the page canvas, the
-  active-nav soft fill and muted fills (2.83–2.94:1, NFR-005). Blocks US-00-05-web at
-  CLARIFICATION; see [decisions.md](decisions.md).
+- **Plural formatting (v5): no ADR needed in EPIC-01.** Every `uk` countdown is worded without a
+  plural form ("{seconds} с", web-patterns §10, US-01-01-web), so no story formats plurals. A
+  later story that needs locale-aware date, number or plural formatting still proposes the ADR
+  (web-patterns §10, "Not decided yet").
+- **ADR-002 is `Accepted` (v5)** and was followed by US-01-16-api, US-01-17-api and US-01-11-web
+  (D-01-08).
+- **D-01-11 is `DECIDED` (v5)** — character semantics of the mirrored rules (human, 2026-11-18,
+  US-01-03-api CLARIFICATION); see [decisions.md](decisions.md).
+- **D-01-21 is `DECIDED` (v5)** — `#FF5A00` only on white surfaces, `#c2410c` elsewhere (human,
+  2026-11-15, US-00-05-web CLARIFICATION); see [decisions.md](decisions.md).
 - **No ADR needed for `sonner` (v4):** AGENTS.md §3.12 and §9 require an ADR for boundaries,
   module or data ownership, deployment and major components; a UI library falls under §5
   ("demonstrated need"), as `lucide-react` did in US-00-03-web. The need is D-01-20.
@@ -235,6 +266,44 @@ it is `BLOCKED` until the ADR is accepted:
   Account page. The epic wins; US-01-08-web uses `/account` (D-01-06). The owner may fix the PRD.
 - **PRD scope check:** no story slices a PRD §4 Excluded / Later item (no social login other than
   Google, no Remember Me, MFA, avatar or admin UI).
+
+## Feedback addressed (v6)
+
+Comment of 2026-11-24T15:40:38Z (HUMAN_BACKLOG_APPROVAL):
+
+| Request                            | What changed                                                                                    |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Re-pin only `web-patterns.md`      | `apps/web/docs/web-patterns.md` pinned at `d7e44dbd3dc6`; every other pin re-checked, unchanged |
+| EPIC-02 confirmed                  | D-01-35 and D-01-37 keep **Hands off to** EPIC-02, now confirmed by the owner                   |
+| Keep D-01-36                       | Unchanged: hands off to deployment/infrastructure work, epic to be named later                  |
+| Nothing else (implied: no stories) | No row, story or count changed; `decisions.md` stays v30                                        |
+
+## Amendment (v5)
+
+- **Refresh only, for EPIC_REVIEW** (epic-review v1 F1). No story added, changed or dropped; every
+  row and every `story.md` is unchanged.
+- **Refreshed:** `inputs` (ADR-002, ADR-008, ADR-010, api-patterns, web-patterns,
+  `decisions.md` v30), the header counts (31 `DONE`), the "Needs an ADR" table and Open
+  questions.
+- **Decisions:** `decisions.md` v30 adds D-01-35, D-01-36 and D-01-37, each with **Hands off
+  to**, so a later backlog finds them (epic-review F5, F6 and the Suspense follow-up); listed
+  under Carried over.
+- **Drop on approval:** none.
+
+## Feedback addressed (v5)
+
+Comment of 2026-11-24T10:33:14Z (BACKLOG_AMEND):
+
+| Request                                                    | What changed                                                                         |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Current inputs (decisions, ADR, patterns)                  | `inputs` re-pinned to the latest commits; `decisions.md` pinned at v30 (v29 + below) |
+| Counters                                                   | Header: 31 stories, all `DONE`                                                       |
+| Open questions: D-01-11 / D-01-21 closed, ADR-002 Accepted | Open questions rewritten; both decisions `DECIDED`, ADR-002 `Accepted`               |
+| No ADR for plurals                                         | Plural row "not needed"; note cites web-patterns §10 ("{seconds} с")                 |
+| No new stories                                             | None added; Drop on approval: none                                                   |
+| F5 Edge `BroadcastChannel` (US-01-05-web follow-up)        | D-01-35, Hands off to EPIC-02                                                        |
+| F6 Caddy log rule for `/api/auth/google/callback`          | D-01-36, Hands off to the deployment/infrastructure work (no epic yet)               |
+| Protected pages to Suspense instead of `instant = false`   | D-01-37, Hands off to EPIC-02                                                        |
 
 ## Amendment (v4)
 

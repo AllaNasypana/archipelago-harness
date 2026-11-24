@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 29
-updated_at: 2026-11-23T15:07:58Z
+version: 30
+updated_at: 2026-11-24T10:45:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -14,6 +14,11 @@ feedback:
       at: 2026-11-14T22:11:29Z,
       from: BACKLOG_AMEND,
       comment: "Add a web story for form refinements. Styles: primary accent #FF5A00 for borders, focus, icons, active nav item and large text, #c2410c kept for button fills under white text (supersedes D-01-14, option a); input focus-visible = 2px border coloured by state, no box-shadow; password Show/Hide button without its own hover and focus ring, the field shows the 2px border via focus-within; small shadow on form buttons; hover style on links. Errors: form-level and unexpected server errors shown as persistent toasts (sonner, dismissed by the user), field errors stay under fields; 429 also toasts but the countdown stays on the disabled button; a field's error indicator clears as soon as the user edits that field, re-validated on next submit; invalid forms send nothing (already true). Email syntax check deferred to the registration/reset forms once D-01-11 is decided.",
+    }
+  - {
+      at: 2026-11-24T10:33:14Z,
+      from: BACKLOG_AMEND,
+      comment: 'Оновити backlog.md лише для EPIC_REVIEW: актуальні inputs (decisions v29, ADR, patterns), лічильники, Open questions (D-01-11/21 закриті, ADR-002 Accepted, ADR для множини не потрібен); без нових історій. Передати в майбутні епіки: F5 Edge BroadcastChannel (follow-up US-01-05-web), F6 правило журналу Caddy для /api/auth/google/callback, перехід захищених сторінок на Suspense замість instant = false.',
     }
 ---
 
@@ -270,3 +275,27 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** In the same transaction that consumes the reset token and stores the new password, a successful reset also (1) sets `email_verified_at = now` when the account is Unverified — the link reached that inbox, the same proof a verification link gives; and (2) deletes the `sign_in` throttle's `account` counter for the account's normalized email, so the user is not left waiting on Login (the `client` counter is kept). The completion endpoint has no throttle of its own.
 - **Source:** human, 2026-11-23, US-01-10-api CLARIFICATION Q1–Q3
 - **Affects:** US-01-10-api, US-01-10-web
+
+### D-01-35 — Server-only auth entry for `proxy.ts` and route handlers (epic-review F5)
+
+- **Status:** DECIDED
+- **Decision:** Carried to a small web story in the receiving epic. `apps/web/src/proxy.ts` and the BFF route handlers import the `@/features/auth` barrel, which also re-exports client components; `next build` therefore prints 2 Turbopack warnings about `BroadcastChannel` in the Edge Runtime (`use-signed-out-listener.ts`, `use-log-out.ts`). Proxy runs on Node.js and the build passes, so EPIC-01 accepts the warning. The receiving story gives `proxy.ts` and the route handlers an entry point that pulls no client code, before more client components join the barrel; how is settled at its SPECIFICATION / PLANNING.
+- **Source:** human, 2026-11-24, EPIC_REVIEW (epic-review v1 F5); deferred by US-01-05-web plan D9 and review F3
+- **Affects:** US-01-05-web (origin; unchanged), the receiving web story
+- **Hands off to:** EPIC-02 (the next epic with web pages; chosen by backlog-sync, the human confirms at the backlog gate)
+
+### D-01-36 — Production access log omits the Google callback query (epic-review F6)
+
+- **Status:** DECIDED
+- **Decision:** The production reverse proxy (Caddy) access log must not record the query string of `/api/auth/google/callback`, because it carries the Google `code` and `state` (NFR-004, epic §7.13). Next.js cannot enforce or test this; it belongs in the production deployment configuration and its runbook, and is checked before the first production deploy.
+- **Source:** human, 2026-11-24, EPIC_REVIEW (epic-review v1 F6); US-01-11-web spec-review F8
+- **Affects:** US-01-11-web (origin; unchanged), production deployment
+- **Hands off to:** the deployment/infrastructure work — no epic for it exists yet (EPIC-01…08 are product epics); the owner names the epic or runbook that receives it
+
+### D-01-37 — Protected pages move from `instant = false` to Suspense-streamed session reads
+
+- **Status:** DECIDED
+- **Decision:** Today every `(protected)` and `(onboarding)` page awaits `requireAccount(locale)` before any markup and sets `export const instant = false` (web-patterns §6), so a navigation blocks on the session. The receiving epic moves these pages to reading the session inside `<Suspense>` so navigation can be instant, keeping the server-side redirect on an ended session (web-patterns §2, D-01-25); the web-patterns §6 rule is updated in that story. How is settled at its SPECIFICATION / PLANNING.
+- **Source:** human, 2026-11-24, EPIC_REVIEW (epic-review v1 follow-up)
+- **Affects:** `apps/web` pages under `(protected)` and `(onboarding)` (Dashboard, Account, Welcome); every later protected page
+- **Hands off to:** EPIC-02 (the next epic with web pages; chosen by backlog-sync, the human confirms at the backlog gate)
