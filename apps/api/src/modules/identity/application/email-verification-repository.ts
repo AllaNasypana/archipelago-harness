@@ -20,6 +20,13 @@ export abstract class EmailVerificationRepository {
     tx: TransactionContext,
   ): Promise<void>;
 
+  /** Sets `invalidatedAt = now` on the user's tokens that are neither consumed nor invalidated. */
+  abstract invalidateUnused(
+    userId: string,
+    now: Date,
+    tx: TransactionContext,
+  ): Promise<void>;
+
   /** Locks the row until the transaction ends, so concurrent verifies queue behind it. */
   abstract findForUpdate(
     tokenHash: string,

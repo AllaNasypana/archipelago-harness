@@ -17,6 +17,8 @@ import {
   type AccountCredentials,
   type AccountProfile,
   type AdvanceSessionGeneration,
+  type ApplyGoogleLink,
+  type LinkTarget,
   type NewUser,
   type ResetPassword,
   type VerificationRequestState,
@@ -172,6 +174,32 @@ export class FakeAccountRepository extends AccountRepository {
     this.log.push('advanceOf');
     this.ownAdvances.push({ userId, tx });
     return Promise.resolve(this.nextOwnGeneration);
+  }
+
+  /** What `lockLinkTarget` answers per normalized email; a missing key is "no account" (US-01-17-api). */
+  linkTargets: Record<string, LinkTarget> = {};
+  readonly linkLocks: string[] = [];
+  readonly googleLinks: { command: ApplyGoogleLink; tx: TransactionContext }[] =
+    [];
+  /** What `applyGoogleLink` answers: the new session generation. */
+  nextLinkGeneration = 9;
+
+  lockLinkTarget(
+    emailNormalized: string,
+    _tx: TransactionContext,
+  ): Promise<LinkTarget | null> {
+    this.log.push('lockLinkTarget');
+    this.linkLocks.push(emailNormalized);
+    return Promise.resolve(this.linkTargets[emailNormalized] ?? null);
+  }
+
+  applyGoogleLink(
+    command: ApplyGoogleLink,
+    tx: TransactionContext,
+  ): Promise<number> {
+    this.log.push('applyGoogleLink');
+    this.googleLinks.push({ command, tx });
+    return Promise.resolve(this.nextLinkGeneration);
   }
 
   advanceSessionGeneration(
@@ -387,6 +415,19 @@ export class FakeEmailVerificationRepository extends EmailVerificationRepository
     return Promise.resolve();
   }
 
+  /** US-01-17-api. Not called by `issue` here: an extra log entry would break the call-order tests. */
+  readonly invalidations: { userId: string; now: Date }[] = [];
+
+  invalidateUnused(
+    userId: string,
+    now: Date,
+    _tx: TransactionContext,
+  ): Promise<void> {
+    this.log.push('invalidateUnused');
+    this.invalidations.push({ userId, now });
+    return Promise.resolve();
+  }
+
   findForUpdate(
     tokenHash: string,
     _tx: TransactionContext,
@@ -496,7 +537,7 @@ export class FakeOutbox extends Outbox {
   }
 }
 
-/** Subject -> user id; `insertFailure` makes `insert` reject (e.g. `GoogleSignInFailedError('account_exists')`). */
+/** Subject -> user id; `insertFailure` makes `insert` reject (`GoogleSignInFailedError('account_exists')` or `'already_linked'`). */
 export class FakeExternalIdentityRepository extends ExternalIdentityRepository {
   readonly known = new Map<string, string>();
   readonly lookups: {

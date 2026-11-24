@@ -4,6 +4,9 @@ import { PrismaOutbox } from '../../infrastructure/outbox/prisma-outbox.js';
 import type { Outbox } from '../../common/outbox.js';
 import type { AccountRepository } from '../../modules/identity/application/account-repository.js';
 import type { ExternalIdentityRepository } from '../../modules/identity/application/external-identity-repository.js';
+import { PrismaAccountRepository } from '../../modules/identity/infrastructure/prisma-account-repository.js';
+import { PrismaEmailVerificationRepository } from '../../modules/identity/infrastructure/prisma-email-verification-repository.js';
+import { PrismaSessionRepository } from '../../modules/identity/infrastructure/prisma-session-repository.js';
 import type { SessionRepository } from '../../modules/identity/application/session-repository.js';
 import { GoogleSignInFailedError } from '../../modules/identity/contracts/index.js';
 import type { WorkspaceRepository } from '../../modules/workspaces/application/workspace-repository.js';
@@ -22,10 +25,12 @@ import {
   externalIdentitiesOf,
   insertExternalIdentity,
   insertSession,
+  insertVerificationToken,
   sessionRows,
   trackUser,
   uniqueTestEmail,
   userRow,
+  verificationTokenRows,
 } from '../../../test/support/identity-fixtures.js';
 import {
   membershipsOf,
@@ -81,7 +86,29 @@ const withoutCounters = (
   return rest;
 };
 
-describe('ContinueWithGoogle (int, US-01-16-api)', () => {
+/** An Unverified password account with an open session and one unused verification token. */
+async function unverifiedTarget() {
+  const user = await createUser({ passwordHash: 'fake$pw', verified: false });
+  await insertSession({ userId: user.id, generation: 0 });
+  await insertVerificationToken({
+    userId: user.id,
+    tokenHash: randomUUID().replaceAll('-', '').repeat(2),
+    expiresAt: new Date(START.getTime() + 86_400_000),
+  });
+  return user;
+}
+
+/** The target's user row, tokens, sessions and identities, to prove a refusal changed nothing. */
+async function snapshotOf(userId: string) {
+  return {
+    user: await userRow(userId),
+    tokens: await verificationTokenRows(userId),
+    sessions: await sessionRows(userId),
+    identities: await externalIdentitiesOf(userId),
+  };
+}
+
+describe('ContinueWithGoogle (int, US-01-16-api, US-01-17-api)', () => {
   let app: RegistrationTestApp;
   let google: FakeGoogleIdentityProvider;
 
@@ -190,6 +217,135 @@ describe('ContinueWithGoogle (int, US-01-16-api)', () => {
       expect(result.userId).toBe(mine.user.id);
       expect((await userRow(other.user.id)).session_generation).toBe(0);
       expect((await sessionRows(other.user.id))[0]!.revoked_at).toBeNull();
+    });
+  });
+
+  describe('US-01-17-api AC-1 an unknown sub whose verified email matches an account links it', () => {
+    async function verifiedTarget() {
+      const user = await createUser({ passwordHash: 'fake$pw' });
+      const open = await insertSession({ userId: user.id, generation: 0 });
+      const tokenExpires = new Date(START.getTime() + 86_400_000);
+      const hash = () => randomUUID().replaceAll('-', '').repeat(2);
+      const unusedA = await insertVerificationToken({
+        userId: user.id,
+        tokenHash: hash(),
+        expiresAt: tokenExpires,
+      });
+      const unusedB = await insertVerificationToken({
+        userId: user.id,
+        tokenHash: hash(),
+        expiresAt: tokenExpires,
+      });
+      const consumedAt = new Date(START.getTime() - 3_600_000);
+      const consumed = await insertVerificationToken({
+        userId: user.id,
+        tokenHash: hash(),
+        expiresAt: tokenExpires,
+        consumedAt,
+      });
+      return { user, open, unusedA, unusedB, consumed, consumedAt };
+    }
+
+    it('links a Verified account: one identity, generation +1, tokens invalidated, old session revoked, one new session, nothing else written (AC-1)', async () => {
+      const target = await verifiedTarget();
+      const subject = `sub-${randomUUID()}`;
+      const googleEmail = `  ${target.user.email.toUpperCase()}  `;
+      google.claims = googleClaims({ sub: subject, email: googleEmail });
+      const before = await userRow(target.user.id);
+      const counts = await rowCounts();
+
+      const result = await app.continueWithGoogle.execute(command());
+
+      expect(result).toMatchObject({
+        userId: target.user.id,
+        isNewAccount: false,
+      });
+      const identities = await externalIdentitiesOf(target.user.id);
+      expect(identities).toHaveLength(1);
+      expect(identities[0]).toMatchObject({
+        provider: 'GOOGLE',
+        subject,
+        email_at_link: googleEmail.trim(),
+      });
+      expect(identities[0]!.linked_at).toEqual(START);
+      const after = await userRow(target.user.id);
+      expect(after.session_generation).toBe(before.session_generation + 1);
+      expect(after.email_verified_at).toEqual(before.email_verified_at);
+      expect(after).toMatchObject({
+        email: before.email,
+        email_normalized: before.email_normalized,
+        full_name: before.full_name,
+        time_zone: before.time_zone,
+      });
+      const tokens = await verificationTokenRows(target.user.id);
+      const token = (id: string) => tokens.find((row) => row.id === id)!;
+      expect(token(target.unusedA).invalidated_at).toEqual(START);
+      expect(token(target.unusedB).invalidated_at).toEqual(START);
+      expect(token(target.consumed).invalidated_at).toBeNull();
+      expect(token(target.consumed).consumed_at).toEqual(target.consumedAt);
+      const sessions = await sessionRows(target.user.id);
+      expect(sessions).toHaveLength(2);
+      expect(
+        sessions.find((row) => row.id === target.open)!.revoked_at,
+      ).toEqual(START);
+      const added = sessions.find((row) => row.id !== target.open)!;
+      expect(added).toMatchObject({
+        generation: after.session_generation,
+        revoked_at: null,
+        refresh_token_hash: sha256(result.credentials.refreshToken),
+      });
+      const afterCounts = await rowCounts();
+      expect(withoutCounters(afterCounts)).toEqual({
+        ...withoutCounters(counts),
+        auth_sessions: counts.auth_sessions + 1,
+        external_identities: counts.external_identities + 1,
+      });
+    });
+
+    it('does not raise the client counter made by earlier failures (AC-1)', async () => {
+      const target = await verifiedTarget();
+      const clientKey = uniqueClientIp();
+      await insertCounter({
+        policy: GOOGLE_POLICY,
+        scope: 'client',
+        value: clientKey,
+        failureCount: 3,
+        lastFailureAt: new Date(START.getTime() - 60_000),
+        waitUntil: new Date(START.getTime() - 60_000),
+        expiresAt: new Date(START.getTime() + 840_000),
+      });
+      google.claims = googleClaims({ email: target.user.email });
+
+      const result = await app.continueWithGoogle.execute(
+        command({ clientKey }),
+      );
+
+      expect(result.isNewAccount).toBe(false);
+      expect(
+        (await counterRow('client', clientKey, GOOGLE_POLICY))?.failure_count,
+      ).toBe(3);
+    });
+
+    it('links an Unverified account: the email becomes verified and the password is removed (AC-2)', async () => {
+      const target = await unverifiedTarget();
+      google.claims = googleClaims({ email: target.email });
+
+      const result = await app.continueWithGoogle.execute(command());
+
+      expect(result).toMatchObject({ userId: target.id, isNewAccount: false });
+      const after = await userRow(target.id);
+      expect(after.password_hash).toBeNull();
+      expect(after.email_verified_at).toEqual(START);
+      expect(await externalIdentitiesOf(target.id)).toHaveLength(1);
+    });
+
+    it('keeps the password of a Verified account (AC-2)', async () => {
+      const target = await verifiedTarget();
+      google.claims = googleClaims({ email: target.user.email });
+
+      await app.continueWithGoogle.execute(command());
+
+      expect((await userRow(target.user.id)).password_hash).toBe('fake$pw');
     });
   });
 
@@ -332,30 +488,103 @@ describe('ContinueWithGoogle (int, US-01-16-api)', () => {
   });
 
   describe('AC-3 nothing is created, linked or revoked when the sign-in is refused', () => {
-    it('refuses an unknown sub whose email (other case) belongs to a password account, and leaves that account untouched (AC-3)', async () => {
-      const existing = await createUser({ passwordHash: 'fake$pw' });
-      await insertSession({ userId: existing.id, generation: 0 });
-      google.claims = googleClaims({ email: existing.email.toUpperCase() });
+    it('refuses email_verified false for an account that matches the email and leaves it untouched (AC-4)', async () => {
+      const target = await unverifiedTarget();
+      google.claims = googleClaims({
+        email: target.email,
+        email_verified: false,
+      });
       const clientKey = uniqueClientIp();
-      const before = await rowCounts();
-      const userBefore = await userRow(existing.id);
+      const before = await snapshotOf(target.id);
+      const counts = await rowCounts();
 
       const error = await rejection(
         app.continueWithGoogle.execute(command({ clientKey })),
       );
 
       expect(error).toBeInstanceOf(GoogleSignInFailedError);
-      expect(error).toMatchObject({ reason: 'account_exists' });
+      expect(error).toMatchObject({ reason: 'email_unverified' });
       expect(withoutCounters(await rowCounts())).toEqual(
-        withoutCounters(before),
+        withoutCounters(counts),
       );
-      expect(await userRow(existing.id)).toEqual(userBefore);
-      const sessions = await sessionRows(existing.id);
-      expect(sessions).toHaveLength(1);
-      expect(sessions[0]!.revoked_at).toBeNull();
+      expect(await snapshotOf(target.id)).toEqual(before);
       expect(
         (await counterRow('client', clientKey, GOOGLE_POLICY))?.failure_count,
       ).toBe(1);
+    });
+
+    it('refuses an account already linked to another sub with already_linked and leaves it untouched (AC-4)', async () => {
+      const target = await createUser({ passwordHash: 'fake$pw' });
+      await insertExternalIdentity({
+        userId: target.id,
+        subject: `sub-${randomUUID()}`,
+      });
+      await insertSession({ userId: target.id, generation: 0 });
+      await insertVerificationToken({
+        userId: target.id,
+        tokenHash: randomUUID().replaceAll('-', '').repeat(2),
+        expiresAt: new Date(START.getTime() + 86_400_000),
+      });
+      google.claims = googleClaims({ email: target.email.toUpperCase() });
+      const clientKey = uniqueClientIp();
+      const before = await snapshotOf(target.id);
+      const counts = await rowCounts();
+
+      const error = await rejection(
+        app.continueWithGoogle.execute(command({ clientKey })),
+      );
+
+      expect(error).toBeInstanceOf(GoogleSignInFailedError);
+      expect(error).toMatchObject({ reason: 'already_linked' });
+      expect(withoutCounters(await rowCounts())).toEqual(
+        withoutCounters(counts),
+      );
+      expect(await snapshotOf(target.id)).toEqual(before);
+      expect(
+        (await counterRow('client', clientKey, GOOGLE_POLICY))?.failure_count,
+      ).toBe(1);
+    });
+
+    describe('AC-3 a sub that is already linked ignores the claims', () => {
+      it.each([
+        ['another account email', 'other'],
+        ['email_verified false and a fresh email', 'unverified'],
+      ])(
+        'signs in the linked account when the claims carry %s (AC-3, GOOG-AC-11)',
+        async (_name, kind) => {
+          const a = await createUser({ passwordHash: 'fake$pw' });
+          const b = await createUser({ passwordHash: 'fake$pw' });
+          await insertSession({ userId: b.id, generation: 0 });
+          const subject = `sub-${randomUUID()}`;
+          google.claims = googleClaims({ sub: subject, email: a.email });
+          const linked = await app.continueWithGoogle.execute(command());
+          expect(linked).toMatchObject({ userId: a.id, isNewAccount: false });
+          const identityBefore = await externalIdentitiesOf(a.id);
+          const bBefore = await snapshotOf(b.id);
+          const counts = await rowCounts();
+          google.claims =
+            kind === 'other'
+              ? googleClaims({ sub: subject, email: b.email })
+              : googleClaims({
+                  sub: subject,
+                  email: uniqueTestEmail(),
+                  email_verified: false,
+                });
+
+          const result = await app.continueWithGoogle.execute(command());
+
+          expect(result).toMatchObject({ userId: a.id, isNewAccount: false });
+          expect(withoutCounters(await rowCounts())).toEqual({
+            ...withoutCounters(counts),
+            auth_sessions: counts.auth_sessions + 1,
+          });
+          expect((await userRow(a.id)).email).toBe(a.email);
+          expect((await userRow(b.id)).email).toBe(b.email);
+          expect(await snapshotOf(b.id)).toEqual(bBefore);
+          expect(await externalIdentitiesOf(a.id)).toEqual(identityBefore);
+          expect(await externalIdentitiesOf(b.id)).toEqual([]);
+        },
+      );
     });
 
     it.each([
@@ -427,7 +656,6 @@ describe('ContinueWithGoogle (int, US-01-16-api)', () => {
       for (const outcome of settled) {
         if (outcome.status === 'rejected') {
           expect(outcome.reason).toBeInstanceOf(GoogleSignInFailedError);
-          expect(outcome.reason).toMatchObject({ reason: 'account_exists' });
         }
       }
       const fulfilled = settled.flatMap((outcome) =>
@@ -443,6 +671,62 @@ describe('ContinueWithGoogle (int, US-01-16-api)', () => {
       const later = await app.continueWithGoogle.execute(command());
 
       expect(later).toMatchObject({ userId: user.id, isNewAccount: false });
+    });
+  });
+
+  describe('US-01-17-api AC-5 concurrent first calls for one existing account', () => {
+    /** Two calls for one account; Google answers each with the next sub, the email is the account's. */
+    async function race(subjects: [string, string]) {
+      const target = await createUser({ passwordHash: 'fake$pw' });
+      const users = (await rowCounts()).users;
+      let next = 0;
+      google.claims = () =>
+        googleClaims({ sub: subjects[next++ % 2], email: target.email });
+      const settled = await Promise.allSettled([
+        app.continueWithGoogle.execute(command()),
+        app.continueWithGoogle.execute(command()),
+      ]);
+      return { target, settled, users };
+    }
+
+    async function expectOneLink(outcome: Awaited<ReturnType<typeof race>>) {
+      const { target, settled, users } = outcome;
+      for (const result of settled) {
+        if (result.status === 'rejected') {
+          expect(result.reason).toBeInstanceOf(GoogleSignInFailedError);
+        }
+      }
+      const fulfilled = settled.flatMap((result) =>
+        result.status === 'fulfilled' ? [result.value] : [],
+      );
+      expect(fulfilled.length).toBeGreaterThanOrEqual(1);
+      for (const result of fulfilled) {
+        expect(result).toMatchObject({
+          userId: target.id,
+          isNewAccount: false,
+        });
+      }
+      expect(await externalIdentitiesOf(target.id)).toHaveLength(1);
+      expect((await rowCounts()).users).toBe(users);
+      expect(await workspacesOf(target.id)).toEqual([]);
+      expect(await registeredEventsOf(target.id)).toEqual([]);
+    }
+
+    it('the same new sub twice leaves one identity, never a 500 and no new account (AC-5)', async () => {
+      const sub = `sub-${randomUUID()}`;
+      await expectOneLink(await race([sub, sub]));
+    });
+
+    it('two different new subs leave exactly one identity, and the loser is a refusal (AC-5)', async () => {
+      const outcome = await race([
+        `sub-${randomUUID()}`,
+        `sub-${randomUUID()}`,
+      ]);
+
+      await expectOneLink(outcome);
+      expect(
+        outcome.settled.filter((result) => result.status === 'rejected'),
+      ).toHaveLength(1);
     });
   });
 
@@ -485,6 +769,96 @@ describe('ContinueWithGoogle (int, US-01-16-api)', () => {
   });
 });
 
+describe('ContinueWithGoogle link all-or-nothing (int, US-01-17-api AC-1)', () => {
+  const failure = new Error('link step failed');
+  const rejectWith = () => Promise.reject(failure);
+  const LINK_FAILING_STEPS: [string, () => RegistrationOverrides][] = [
+    [
+      'applyGoogleLink',
+      () => ({
+        accounts: Object.assign(new PrismaAccountRepository(), {
+          applyGoogleLink: rejectWith,
+        }),
+      }),
+    ],
+    [
+      'invalidateUnused',
+      () => ({
+        emailVerifications: Object.assign(
+          new PrismaEmailVerificationRepository(),
+          { invalidateUnused: rejectWith },
+        ),
+      }),
+    ],
+    [
+      'revokeOpen',
+      () => ({
+        sessions: Object.assign(new PrismaSessionRepository(), {
+          revokeOpen: rejectWith,
+        }),
+      }),
+    ],
+    [
+      'sessions.create',
+      () => ({
+        sessions: Object.assign(new PrismaSessionRepository(), {
+          create: rejectWith,
+        }),
+      }),
+    ],
+  ];
+
+  afterEach(cleanIdentity);
+  afterAll(closeIdentityDb);
+
+  it.each(LINK_FAILING_STEPS)(
+    'rolls the link back, rethrows the same error and gives the reservation back when %s fails (AC-1)',
+    async (_step, overrides) => {
+      const app = await compileRegistrationTestModule({
+        override: overrides(),
+      });
+      try {
+        const target = await unverifiedTarget();
+        (app.google as FakeGoogleIdentityProvider).claims = googleClaims({
+          email: target.email,
+        });
+        const clientKey = uniqueClientIp();
+        await insertCounter({
+          policy: GOOGLE_POLICY,
+          scope: 'client',
+          value: clientKey,
+          failureCount: 3,
+          lastFailureAt: new Date(START.getTime() - 60_000),
+          waitUntil: new Date(START.getTime() - 60_000),
+          expiresAt: new Date(START.getTime() + 840_000),
+        });
+        const counterBefore = await counterRow(
+          'client',
+          clientKey,
+          GOOGLE_POLICY,
+        );
+        const before = await snapshotOf(target.id);
+        const counts = await rowCounts();
+
+        const error = await rejection(
+          app.continueWithGoogle.execute(command({ clientKey })),
+        );
+
+        expect(error).toBe(failure);
+        expect(await snapshotOf(target.id)).toEqual(before);
+        expect(withoutCounters(await rowCounts())).toEqual(
+          withoutCounters(counts),
+        );
+        expect(await counterRow('client', clientKey, GOOGLE_POLICY)).toEqual(
+          counterBefore,
+        );
+      } finally {
+        await app.close();
+      }
+    },
+  );
+});
+
 describe('ContinueWithGoogle all-or-nothing (int, AC-2, AC-5)', () => {
   const failure = new Error('write step failed');
   const FAILING_STEPS: [string, (now: () => Date) => RegistrationOverrides][] =
@@ -493,6 +867,7 @@ describe('ContinueWithGoogle all-or-nothing (int, AC-2, AC-5)', () => {
         'user',
         () => ({
           accounts: {
+            lockLinkTarget: () => Promise.resolve(null),
             insertUser: () => Promise.reject(failure),
           } as unknown as AccountRepository,
         }),

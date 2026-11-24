@@ -6,6 +6,7 @@ import { JsonLogger } from '../../src/infrastructure/logging/json-logger.js';
 import { OutboxPoller } from '../../src/infrastructure/outbox/outbox-poller.js';
 import { AccountRepository } from '../../src/modules/identity/application/account-repository.js';
 import { PasswordHasher } from '../../src/modules/identity/application/password-hasher.js';
+import { EmailVerificationRepository } from '../../src/modules/identity/application/email-verification-repository.js';
 import { ExternalIdentityRepository } from '../../src/modules/identity/application/external-identity-repository.js';
 import { GoogleIdentityProvider } from '../../src/modules/identity/application/google-identity-provider.js';
 import { RefreshTokenGenerator } from '../../src/modules/identity/application/refresh-token-generator.js';
@@ -28,6 +29,8 @@ export interface RegistrationOverrides {
   /** US-01-16-api: replaces the fake Google port the module always uses. */
   google?: GoogleIdentityProvider;
   externalIdentities?: ExternalIdentityRepository;
+  /** US-01-17-api: lets a link test fail `invalidateUnused`. */
+  emailVerifications?: EmailVerificationRepository;
 }
 
 export interface RegistrationTestApp {
@@ -83,6 +86,11 @@ export async function compileRegistrationTestModule(
     builder
       .overrideProvider(ExternalIdentityRepository)
       .useValue(override.externalIdentities);
+  }
+  if (override.emailVerifications) {
+    builder
+      .overrideProvider(EmailVerificationRepository)
+      .useValue(override.emailVerifications);
   }
   if (override.outbox)
     builder.overrideProvider(Outbox).useValue(override.outbox);

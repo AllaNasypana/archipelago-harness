@@ -465,4 +465,153 @@ describe('PrismaAccountRepository', () => {
       expect(await userRow(user.id)).toEqual(before);
     });
   });
+
+  describe('Google link (US-01-17-api AC-1, AC-2)', () => {
+    const LINK_NOW = new Date('2026-04-01T08:00:00.000Z');
+    const lockTarget = (emailNormalized: string) =>
+      app.unitOfWork.run((tx) => accounts.lockLinkTarget(emailNormalized, tx));
+    const applyLink = (
+      userId: string,
+      removePassword: boolean,
+      now = LINK_NOW,
+    ) =>
+      app.unitOfWork.run((tx) =>
+        accounts.applyGoogleLink({ userId, removePassword, now }, tx),
+      );
+
+    it('lockLinkTarget finds the account by its normalized email and returns the verification date (AC-1)', async () => {
+      const user = await createUser({
+        email: 'Mixed.Link@Test.Archipelago.Local',
+        passwordHash: 'hash',
+      });
+
+      await expect(
+        lockTarget('mixed.link@test.archipelago.local'),
+      ).resolves.toEqual({
+        userId: user.id,
+        emailVerifiedAt: new Date('2026-01-01T00:00:00.000Z'),
+      });
+    });
+
+    it('lockLinkTarget returns a null verification date for an Unverified account (AC-2)', async () => {
+      const user = await createUser({ verified: false, passwordHash: 'hash' });
+
+      await expect(
+        lockTarget((await userRow(user.id)).email_normalized),
+      ).resolves.toEqual({ userId: user.id, emailVerifiedAt: null });
+    });
+
+    it('lockLinkTarget answers null for an unknown email (AC-1)', async () => {
+      await expect(
+        lockTarget('nobody-at-all@test.archipelago.local'),
+      ).resolves.toBeNull();
+    });
+
+    it('lockLinkTarget waits for a transaction that holds the row (AC-1, NFR-003)', async () => {
+      const user = await createUser({ passwordHash: 'hash' });
+      const normalized = (await userRow(user.id)).email_normalized;
+      const holder = await db().connect();
+      let committed = false;
+      try {
+        await holder.query('BEGIN');
+        await holder.query('SELECT 1 FROM app.users WHERE id = $1 FOR UPDATE', [
+          user.id,
+        ]);
+        const { rows } = await holder.query<{ pid: number }>(
+          'SELECT pg_backend_pid() AS pid',
+        );
+        const holderPid = rows[0]!.pid;
+
+        let settled = false;
+        const attempt = lockTarget(normalized);
+        void attempt.then(
+          () => (settled = true),
+          () => (settled = true),
+        );
+
+        let waiting = false;
+        for (let poll = 0; poll < 100 && !settled && !waiting; poll += 1) {
+          const result = await db().query(
+            `SELECT 1 FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> $1`,
+            [holderPid],
+          );
+          waiting = result.rowCount === 1;
+          if (!waiting) await sleep(50);
+        }
+        expect(waiting, 'lockLinkTarget must block on the row lock').toBe(true);
+
+        await holder.query('COMMIT');
+        committed = true;
+
+        await expect(attempt).resolves.toMatchObject({ userId: user.id });
+      } finally {
+        if (!committed) await holder.query('ROLLBACK');
+        holder.release();
+      }
+    });
+
+    it('applyGoogleLink sets a null email_verified_at to now and keeps a set one (AC-1, AC-2)', async () => {
+      const unverified = await createUser({ verified: false });
+      const verified = await createUser({ verified: true });
+      const original = (await userRow(verified.id)).email_verified_at;
+
+      await applyLink(unverified.id, false);
+      await applyLink(verified.id, false);
+
+      expect((await userRow(unverified.id)).email_verified_at).toEqual(
+        LINK_NOW,
+      );
+      expect((await userRow(verified.id)).email_verified_at).toEqual(original);
+    });
+
+    it('applyGoogleLink bumps session_generation by one and returns the new value (AC-1)', async () => {
+      const user = await createUser({ passwordHash: 'hash' });
+      await setSessionGeneration(user.id, 4);
+
+      await expect(applyLink(user.id, false)).resolves.toBe(5);
+
+      expect((await userRow(user.id)).session_generation).toBe(5);
+    });
+
+    it('applyGoogleLink with removePassword true makes password_hash NULL, with false keeps it (AC-2)', async () => {
+      const removed = await createUser({ passwordHash: 'hash-a' });
+      const kept = await createUser({ passwordHash: 'hash-b' });
+
+      await applyLink(removed.id, true);
+      await applyLink(kept.id, false);
+
+      expect((await userRow(removed.id)).password_hash).toBeNull();
+      expect((await userRow(kept.id)).password_hash).toBe('hash-b');
+    });
+
+    it('applyGoogleLink leaves the email, name and time zone alone (AC-1)', async () => {
+      const user = await createUser({
+        passwordHash: 'hash',
+        fullName: 'Stored Name',
+        timeZone: 'Europe/Kyiv',
+      });
+      const before = await userRow(user.id);
+
+      await applyLink(user.id, true);
+
+      expect(await userRow(user.id)).toMatchObject({
+        email: before.email,
+        email_normalized: before.email_normalized,
+        full_name: 'Stored Name',
+        time_zone: 'Europe/Kyiv',
+      });
+    });
+
+    it('applyGoogleLink throws for an unknown id and changes nothing (AC-1)', async () => {
+      const user = await createUser({ passwordHash: 'hash' });
+      const before = await userRow(user.id);
+
+      await expect(
+        applyLink('00000000-0000-4000-8000-000000000000', true),
+      ).rejects.toThrow();
+
+      expect(await userRow(user.id)).toEqual(before);
+    });
+  });
 });

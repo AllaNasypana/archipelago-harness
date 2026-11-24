@@ -10,7 +10,11 @@ import {
 import { GoogleSignInFailedError } from '../domain/errors.js';
 
 /** Under `@prisma/adapter-pg` the violated constraint is in `meta.driverAdapterError.cause`, not `meta.target`. */
-function isProviderSubjectConflict(error: unknown): boolean {
+function violatesUniqueIndex(
+  error: unknown,
+  fields: string[],
+  index: string,
+): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
   if (error.code !== 'P2002') return false;
   const cause = (
@@ -21,9 +25,10 @@ function isProviderSubjectConflict(error: unknown): boolean {
     { fields?: unknown; index?: unknown } | undefined;
   return (
     (Array.isArray(constraint?.fields) &&
-      constraint.fields.includes('provider') &&
-      constraint.fields.includes('subject')) ||
-    constraint?.index === 'external_identities_provider_subject_key'
+      fields.every((field) =>
+        (constraint.fields as unknown[]).includes(field),
+      )) ||
+    constraint?.index === index
   );
 }
 
@@ -41,7 +46,7 @@ export class PrismaExternalIdentityRepository extends ExternalIdentityRepository
     return row?.userId ?? null;
   }
 
-  /** The unique index is the only arbiter of two racing first sign-ins (AC-4). */
+  /** The unique indexes are the only arbiters of racing first sign-ins: `account_exists` on the `sub`, `already_linked` on the account (AC-4, AC-5). */
   async insert(
     identity: NewExternalIdentity,
     tx: TransactionContext,
@@ -49,8 +54,23 @@ export class PrismaExternalIdentityRepository extends ExternalIdentityRepository
     try {
       await prismaClientOf(tx).externalIdentity.create({ data: identity });
     } catch (error) {
-      if (isProviderSubjectConflict(error)) {
+      if (
+        violatesUniqueIndex(
+          error,
+          ['provider', 'subject'],
+          'external_identities_provider_subject_key',
+        )
+      ) {
         throw new GoogleSignInFailedError('account_exists');
+      }
+      if (
+        violatesUniqueIndex(
+          error,
+          ['user_id', 'provider'],
+          'external_identities_user_id_provider_key',
+        )
+      ) {
+        throw new GoogleSignInFailedError('already_linked');
       }
       throw error;
     }

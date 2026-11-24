@@ -10,6 +10,7 @@ import {
   FakeAccessTokenIssuer,
   FakeAccountRepository,
   FakeAttemptCounterRepository,
+  FakeEmailVerificationRepository,
   FakeExternalIdentityRepository,
   FakeRefreshTokenGenerator,
   FakeSessionRepository,
@@ -57,6 +58,7 @@ function setup() {
   const accounts = new FakeAccountRepository(log);
   const identities = new FakeExternalIdentityRepository(log);
   const sessions = new FakeSessionRepository(log);
+  const verifications = new FakeEmailVerificationRepository(log);
   const provider = new FakeGoogleIdentityProvider();
   const tokens = new FakeAccessTokenIssuer(log);
   const counters = new FakeAttemptCounterRepository(log);
@@ -66,6 +68,7 @@ function setup() {
     accounts,
     identities,
     sessions,
+    verifications,
     provider,
     tokens,
     new FakeRefreshTokenGenerator(),
@@ -77,6 +80,7 @@ function setup() {
     accounts,
     identities,
     sessions,
+    verifications,
     provider,
     tokens,
     counters,
@@ -260,6 +264,190 @@ describe('GoogleSignIn.signInKnown (AC-1, AC-5, GOOG-05, GOOG-06, ADR-010)', () 
   });
 });
 
+describe('GoogleSignIn.link (US-01-17-api AC-1, AC-2, AC-4, ADR-002 §3, ADR-010)', () => {
+  const SUB = 'link-sub';
+  const EMAIL = 'ada@example.com';
+  const VERIFIED_AT = new Date('2025-12-01T00:00:00.000Z');
+
+  async function pendingFor(
+    s: ReturnType<typeof setup>,
+    overrides: Parameters<typeof googleClaims>[0] = {},
+  ) {
+    s.provider.claims = googleClaims({
+      sub: SUB,
+      email: '  Ada@Example.COM ',
+      ...overrides,
+    });
+    const pending = await s.google.begin(BEGIN);
+    s.log.length = 0;
+    return pending;
+  }
+
+  it('answers null when no account has the email, and only looks it up by the normalized email (AC-1)', async () => {
+    const s = setup();
+    const pending = await pendingFor(s);
+
+    const result = await s.google.link(pending, NOW, TX);
+
+    expect(result).toBeNull();
+    expect(s.log).toEqual(['lockLinkTarget']);
+    expect(s.accounts.linkLocks).toEqual([EMAIL]);
+    expect(s.identities.inserted).toEqual([]);
+    expect(s.sessions.created).toEqual([]);
+    expect(s.counters.row(CLIENT_KEY)).toMatchObject({ failureCount: 1 });
+  });
+
+  it('links in order: lock, identity, account update, token invalidation, session revoke, session create, throttle clear (AC-1)', async () => {
+    const s = setup();
+    s.accounts.linkTargets[EMAIL] = {
+      userId: 'user-9',
+      emailVerifiedAt: VERIFIED_AT,
+    };
+    const pending = await pendingFor(s);
+
+    await s.google.link(pending, NOW, TX);
+
+    expect(s.log).toEqual([
+      'lockLinkTarget',
+      'insertIdentity',
+      'applyGoogleLink',
+      'invalidateUnused',
+      'revokeOpen',
+      'create',
+      'counter.lockById',
+      'counter.save',
+    ]);
+  });
+
+  it('stores the identity with the trimmed Google email (case kept), the sub and now, and passes one tx and one now everywhere (AC-1)', async () => {
+    const s = setup();
+    s.accounts.linkTargets[EMAIL] = {
+      userId: 'user-9',
+      emailVerifiedAt: VERIFIED_AT,
+    };
+    const pending = await pendingFor(s);
+
+    await s.google.link(pending, NOW, TX);
+
+    expect(s.identities.inserted).toEqual([
+      {
+        identity: {
+          userId: 'user-9',
+          provider: 'GOOGLE',
+          subject: SUB,
+          emailAtLink: 'Ada@Example.COM',
+          linkedAt: NOW,
+        },
+        tx: TX,
+      },
+    ]);
+    expect(s.accounts.googleLinks).toEqual([
+      {
+        command: { userId: 'user-9', removePassword: false, now: NOW },
+        tx: TX,
+      },
+    ]);
+    expect(s.verifications.invalidations).toEqual([
+      { userId: 'user-9', now: NOW },
+    ]);
+    expect(s.sessions.revoked).toEqual([{ userId: 'user-9', now: NOW }]);
+  });
+
+  it('starts the session with the generation applyGoogleLink returned and clears the throttle without raising it (AC-1)', async () => {
+    const s = setup();
+    s.accounts.linkTargets[EMAIL] = {
+      userId: 'user-9',
+      emailVerifiedAt: VERIFIED_AT,
+    };
+    s.accounts.nextLinkGeneration = 4;
+    const pending = await pendingFor(s);
+
+    const result = await s.google.link(pending, NOW, TX);
+
+    expect(s.sessions.created).toEqual([
+      {
+        userId: 'user-9',
+        generation: 4,
+        refreshTokenHash: 'refresh-hash',
+        ...newSessionTimes(NOW),
+      },
+    ]);
+    expect(result).toEqual({
+      userId: 'user-9',
+      session: {
+        sessionId: 'session-1',
+        generation: 4,
+        refreshToken: 'refresh-token',
+        times: newSessionTimes(NOW),
+      },
+    });
+    expect(s.counters.row(CLIENT_KEY)).toMatchObject({ failureCount: 0 });
+  });
+
+  it.each([
+    [null, true, 'an Unverified account loses its password (AC-2)'],
+    [VERIFIED_AT, false, 'a Verified account keeps its password (AC-2)'],
+  ])(
+    'with emailVerifiedAt %j removePassword is %j: %s',
+    async (emailVerifiedAt, removePassword, _why) => {
+      const s = setup();
+      s.accounts.linkTargets[EMAIL] = { userId: 'user-9', emailVerifiedAt };
+      const pending = await pendingFor(s);
+
+      await s.google.link(pending, NOW, TX);
+
+      expect(s.accounts.googleLinks).toHaveLength(1);
+      expect(s.accounts.googleLinks[0]!.command.removePassword).toBe(
+        removePassword,
+      );
+    },
+  );
+
+  it.each([
+    ['email_unverified', { email_verified: false }],
+    ['email_unverified', { email_verified: 'true' }],
+    ['email_unusable', { email: undefined }],
+    ['email_unusable', { email: 'not an email' }],
+  ] as const)(
+    'refuses with %s before the account is looked up or anything is written (AC-4)',
+    async (reason, overrides) => {
+      const s = setup();
+      s.accounts.linkTargets[EMAIL] = {
+        userId: 'user-9',
+        emailVerifiedAt: VERIFIED_AT,
+      };
+      const pending = await pendingFor(s, overrides);
+
+      await expectRefusal(s.google.link(pending, NOW, TX), reason);
+
+      expect(s.log).toEqual([]);
+      expect(s.identities.inserted).toEqual([]);
+      expect(s.sessions.created).toEqual([]);
+      expect(s.counters.row(CLIENT_KEY)).toMatchObject({ failureCount: 1 });
+    },
+  );
+
+  it('passes an already_linked refusal through and writes nothing after the identity insert (AC-4)', async () => {
+    const s = setup();
+    s.accounts.linkTargets[EMAIL] = {
+      userId: 'user-9',
+      emailVerifiedAt: VERIFIED_AT,
+    };
+    const taken = new GoogleSignInFailedError('already_linked');
+    s.identities.insertFailure = taken;
+    const pending = await pendingFor(s);
+
+    const error = await rejection(s.google.link(pending, NOW, TX));
+
+    expect(error).toBe(taken);
+    expect(s.accounts.googleLinks).toEqual([]);
+    expect(s.verifications.invalidations).toEqual([]);
+    expect(s.sessions.revoked).toEqual([]);
+    expect(s.sessions.created).toEqual([]);
+    expect(s.counters.row(CLIENT_KEY)).toMatchObject({ failureCount: 1 });
+  });
+});
+
 describe('GoogleSignIn.create (AC-2, AC-3, AC-5)', () => {
   async function pendingFor(
     s: ReturnType<typeof setup>,
@@ -373,7 +561,7 @@ describe('GoogleSignIn.create (AC-2, AC-3, AC-5)', () => {
     });
   });
 
-  it('maps a taken email to account_exists, keeps the counted failure and writes nothing else (AC-3, AC-5)', async () => {
+  it('maps the registration race on the email (insert conflict) to account_exists, keeps the counted failure and writes nothing else (AC-3, AC-5)', async () => {
     const s = setup();
     s.accounts.insertFailure = new EmailAlreadyRegisteredError();
     const pending = await pendingFor(s);

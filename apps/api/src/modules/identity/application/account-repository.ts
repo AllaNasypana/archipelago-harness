@@ -31,6 +31,19 @@ export interface ResetPassword {
   now: Date;
 }
 
+/** What the Google link reads under the row lock (US-01-17-api). */
+export interface LinkTarget {
+  userId: string;
+  emailVerifiedAt: Date | null;
+}
+
+/** Command of the Google link (US-01-17-api). */
+export interface ApplyGoogleLink {
+  userId: string;
+  removePassword: boolean;
+  now: Date;
+}
+
 /** A new account row (US-01-03-api); `emailNormalized` is `normalizeEmail(email)`. */
 export interface NewUser {
   email: string;
@@ -103,4 +116,16 @@ export abstract class AccountRepository {
     command: ResetPassword,
     tx: TransactionContext,
   ): Promise<string>;
+
+  /** Locks the user row (`FOR UPDATE`) found by its normalized email; `null` when none (US-01-17-api). */
+  abstract lockLinkTarget(
+    emailNormalized: string,
+    tx: TransactionContext,
+  ): Promise<LinkTarget | null>;
+
+  /** One statement: verifies the email, optionally removes the password, bumps the generation; returns it. */
+  abstract applyGoogleLink(
+    command: ApplyGoogleLink,
+    tx: TransactionContext,
+  ): Promise<number>;
 }

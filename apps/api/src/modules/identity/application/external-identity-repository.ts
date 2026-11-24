@@ -18,7 +18,7 @@ export abstract class ExternalIdentityRepository {
     tx: TransactionContext,
   ): Promise<string | null>;
 
-  /** Throws `GoogleSignInFailedError('account_exists')` on a `(provider, subject)` unique violation. */
+  /** Throws `GoogleSignInFailedError`: `account_exists` on a `(provider, subject)` unique violation, `already_linked` on a `(user_id, provider)` one. */
   abstract insert(
     identity: NewExternalIdentity,
     tx: TransactionContext,

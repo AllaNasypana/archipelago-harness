@@ -8,6 +8,8 @@ import {
   type AccountCredentials,
   type AccountProfile,
   type AdvanceSessionGeneration,
+  type ApplyGoogleLink,
+  type LinkTarget,
   type NewUser,
   type ResetPassword,
   type VerificationRequestState,
@@ -139,6 +141,38 @@ export class PrismaAccountRepository extends AccountRepository {
     const row = rows[0];
     if (!row) throw new Error('user row missing');
     return row.email_normalized;
+  }
+
+  /** Raw SQL because Prisma has no `FOR UPDATE`; the lock serializes concurrent links of one account. */
+  async lockLinkTarget(
+    emailNormalized: string,
+    tx: TransactionContext,
+  ): Promise<LinkTarget | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; email_verified_at: Date | null }[]
+    >`SELECT id, email_verified_at FROM app.users WHERE email_normalized = ${emailNormalized} FOR UPDATE`;
+    const row = rows[0];
+    if (!row) return null;
+    return { userId: row.id, emailVerifiedAt: row.email_verified_at };
+  }
+
+  async applyGoogleLink(
+    { userId, removePassword, now }: ApplyGoogleLink,
+    tx: TransactionContext,
+  ): Promise<number> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { session_generation: number }[]
+    >`
+      UPDATE app.users
+      SET email_verified_at = COALESCE(email_verified_at, ${now}),
+          password_hash = CASE WHEN ${removePassword} THEN NULL ELSE password_hash END,
+          session_generation = session_generation + 1,
+          updated_at = now()
+      WHERE id = ${userId}::uuid
+      RETURNING session_generation`;
+    const row = rows[0];
+    if (!row) throw new Error('user row missing');
+    return row.session_generation;
   }
 
   async lockVerificationRequest(

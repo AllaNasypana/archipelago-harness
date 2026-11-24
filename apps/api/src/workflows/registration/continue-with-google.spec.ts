@@ -42,6 +42,15 @@ const CREATED: SignedInAccount = {
     times,
   },
 };
+const LINKED: SignedInAccount = {
+  userId: 'user-linked',
+  session: {
+    sessionId: 'session-3',
+    generation: 9,
+    refreshToken: 'refresh-linked',
+    times,
+  },
+};
 const CREDENTIALS: RegistrationCredentials = {
   accessToken: 'access',
   accessTokenExpiresAt: new Date('2026-01-01T00:15:00.000Z'),
@@ -86,6 +95,16 @@ function setup() {
         _tx: TransactionContext,
       ): Promise<SignedInAccount | null> => {
         log.push('signInKnown');
+        return Promise.resolve(null);
+      },
+    ),
+    link: vi.fn(
+      (
+        _pending: PendingGoogleSignIn,
+        _now: Date,
+        _tx: TransactionContext,
+      ): Promise<SignedInAccount | null> => {
+        log.push('link');
         return Promise.resolve(null);
       },
     ),
@@ -142,6 +161,7 @@ describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
       'begin',
       'uow.begin',
       'signInKnown',
+      'link',
       'create',
       'createPersonal',
       'enqueue',
@@ -168,6 +188,7 @@ describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
       'issueCredentials',
     ]);
     expect(google.create).not.toHaveBeenCalled();
+    expect(google.link).not.toHaveBeenCalled();
     expect(result).toEqual({
       userId: 'user-known',
       isNewAccount: false,
@@ -275,13 +296,14 @@ describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
     expect(google.abandon).not.toHaveBeenCalled();
   });
 
-  it.each(['signInKnown', 'create', 'createPersonal', 'enqueue'])(
+  it.each(['signInKnown', 'link', 'create', 'createPersonal', 'enqueue'])(
     'abandons the reservation once and rethrows the same error when %s fails (AC-5)',
     async (step) => {
       const { google, workspaces, outbox, workflow } = setup();
       const failure = new Error(`${step} failed`);
       if (step === 'signInKnown')
         google.signInKnown.mockRejectedValueOnce(failure);
+      if (step === 'link') google.link.mockRejectedValueOnce(failure);
       if (step === 'create') google.create.mockRejectedValueOnce(failure);
       if (step === 'createPersonal') {
         workspaces.createPersonal.mockRejectedValueOnce(failure);
@@ -293,6 +315,75 @@ describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
       expect(google.abandon).toHaveBeenCalledExactlyOnceWith(PENDING);
     },
   );
+
+  describe('the link branch (US-01-17-api AC-1)', () => {
+    it('links an existing account: begin, then one transaction with the lookup and the link, then the credentials after commit; no workspace, no event (AC-1)', async () => {
+      const { log, google, workspaces, outbox, workflow } = setup();
+      google.link.mockImplementationOnce(() => {
+        log.push('link');
+        return Promise.resolve(LINKED);
+      });
+
+      const result = await workflow.execute(COMMAND);
+
+      expect(log).toEqual([
+        'begin',
+        'uow.begin',
+        'signInKnown',
+        'link',
+        'uow.commit',
+        'issueCredentials',
+      ]);
+      expect(google.create).not.toHaveBeenCalled();
+      expect(workspaces.createPersonal).not.toHaveBeenCalled();
+      expect(outbox.events).toEqual([]);
+      expect(result).toEqual({
+        userId: 'user-linked',
+        isNewAccount: false,
+        credentials: CREDENTIALS,
+      });
+      expect(google.issueCredentials).toHaveBeenCalledExactlyOnceWith(
+        LINKED,
+        NOW,
+      );
+    });
+
+    it('gives link the same pending sign-in, instant and transaction as the lookup (AC-1)', async () => {
+      const { google, workflow } = setup();
+      google.link.mockResolvedValueOnce(LINKED);
+
+      await workflow.execute(COMMAND);
+
+      const [knownPending, knownNow, tx] = google.signInKnown.mock.calls[0]!;
+      const [linkPending, linkNow, linkTx] = google.link.mock.calls[0]!;
+      expect(linkPending).toBe(knownPending);
+      expect(linkNow).toEqual(knownNow);
+      expect(linkNow).toEqual(NOW);
+      expect(linkTx).toBe(tx);
+    });
+
+    it('falls through to create when link answers null (AC-1)', async () => {
+      const { log, google, workflow } = setup();
+
+      await workflow.execute(COMMAND);
+
+      expect(log).toContain('link');
+      expect(google.create).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the reservation when link refuses with already_linked (AC-4)', async () => {
+      const { log, google, workspaces, workflow } = setup();
+      const refusal = new GoogleSignInFailedError('already_linked');
+      google.link.mockRejectedValueOnce(refusal);
+
+      await expect(workflow.execute(COMMAND)).rejects.toBe(refusal);
+
+      expect(google.abandon).not.toHaveBeenCalled();
+      expect(google.create).not.toHaveBeenCalled();
+      expect(workspaces.createPersonal).not.toHaveBeenCalled();
+      expect(log).not.toContain('issueCredentials');
+    });
+  });
 
   it('keeps the reservation when the transaction fails with a GoogleSignInFailedError (AC-3, AC-5)', async () => {
     const { log, google, workspaces, workflow } = setup();

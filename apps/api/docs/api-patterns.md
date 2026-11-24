@@ -73,6 +73,7 @@ async createUser(command: CreateUser, tx: TransactionContext) {
 - `pnpm test` stays database-free; anything that needs PostgreSQL is `int` or `e2e`.
 - Atomicity across modules is proven in an integration test with test-only fixtures (fake module
   adapters, test-created tables), not with production models.
+- An all-or-nothing integration test of a single-module step injects the failure into the **real** Prisma adapter, replacing only the failing method (`Object.assign(new PrismaXRepository(), { method: () => Promise.reject(failure) })`), so the earlier steps really write and the rollback is proven; it asserts the same error is rethrown, the touched rows deep-equal their snapshot and the throttle counter equals its pre-call value (US-01-17-api).
 - Mirrored validation rules iterate the shared vector sets (ADR-004).
 - `test:int` and `test:e2e` run against `archipelago_test`, derived from `DATABASE_URL` (path
   only) in the vitest configs; `globalSetup` creates and migrates it and a per-worker setup file

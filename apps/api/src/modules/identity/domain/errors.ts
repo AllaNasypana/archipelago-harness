@@ -118,7 +118,8 @@ export type GoogleSignInFailureReason =
   | 'nonce_mismatch'
   | 'email_unverified'
   | 'email_unusable'
-  | 'account_exists';
+  | 'account_exists'
+  | 'already_linked';
 
 export class GoogleSignInFailedError extends Error {
   readonly code = 'google_sign_in_failed';

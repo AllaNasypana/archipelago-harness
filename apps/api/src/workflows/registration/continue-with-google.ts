@@ -19,7 +19,7 @@ export interface ContinueWithGoogleCommand {
 }
 
 /**
- * "Continue with Google" as one use case (GOOG-01): a known `sub` signs in; an unknown one creates
+ * "Continue with Google" as one use case (GOOG-01): a known `sub` signs in; an unknown one whose verified email matches an account links it (GOOG-04); otherwise it creates
  * user, identity, session, personal Workspace, OWNER Membership and the outbox event in one
  * transaction (AGENTS.md §3.9). Google is called before it, never inside it.
  */
@@ -51,6 +51,9 @@ export class ContinueWithGoogle {
       outcome = await this.unitOfWork.run(async (tx) => {
         const known = await this.google.signInKnown(pending, now, tx);
         if (known) return { account: known, isNewAccount: false };
+
+        const linked = await this.google.link(pending, now, tx);
+        if (linked) return { account: linked, isNewAccount: false };
 
         const account = await this.google.create(
           pending,

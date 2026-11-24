@@ -21,13 +21,20 @@ export class PrismaEmailVerificationRepository extends EmailVerificationReposito
     { userId, tokenHash, expiresAt, now }: NewVerificationToken,
     tx: TransactionContext,
   ): Promise<void> {
-    const client = prismaClientOf(tx);
-    await client.emailVerificationToken.updateMany({
+    await this.invalidateUnused(userId, now, tx);
+    await prismaClientOf(tx).emailVerificationToken.create({
+      data: { userId, tokenHash, expiresAt },
+    });
+  }
+
+  async invalidateUnused(
+    userId: string,
+    now: Date,
+    tx: TransactionContext,
+  ): Promise<void> {
+    await prismaClientOf(tx).emailVerificationToken.updateMany({
       where: { userId, consumedAt: null, invalidatedAt: null },
       data: { invalidatedAt: now },
-    });
-    await client.emailVerificationToken.create({
-      data: { userId, tokenHash, expiresAt },
     });
   }
 

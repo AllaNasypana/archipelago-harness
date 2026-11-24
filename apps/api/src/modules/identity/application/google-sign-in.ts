@@ -21,6 +21,7 @@ import type { AccessTokenIssuer } from './access-token-issuer.js';
 import type { RegistrationCredentials } from './account-registration.js';
 import type { AccountRepository } from './account-repository.js';
 import type { Reservation, AttemptThrottle } from './attempt-throttle.js';
+import type { EmailVerificationRepository } from './email-verification-repository.js';
 import type { ExternalIdentityRepository } from './external-identity-repository.js';
 import type { GoogleIdentityProvider } from './google-identity-provider.js';
 import type { RefreshTokenGenerator } from './refresh-token-generator.js';
@@ -44,7 +45,7 @@ export interface SignedInAccount {
 }
 
 /**
- * The identity steps of "Continue with Google". The workflow runs `signInKnown` / `create` inside
+ * The identity steps of "Continue with Google". The workflow runs `signInKnown` / `link` / `create` inside
  * its Unit of Work (AGENTS.md §3.9); `begin` and `issueCredentials` run outside it.
  */
 export class GoogleSignIn {
@@ -53,6 +54,7 @@ export class GoogleSignIn {
     private readonly accounts: AccountRepository,
     private readonly identities: ExternalIdentityRepository,
     private readonly sessions: SessionRepository,
+    private readonly verifications: EmailVerificationRepository,
     private readonly provider: GoogleIdentityProvider,
     private readonly tokens: AccessTokenIssuer,
     private readonly refreshTokens: RefreshTokenGenerator,
@@ -107,6 +109,41 @@ export class GoogleSignIn {
       userId,
       tx,
     );
+    await this.sessions.revokeOpen(userId, now, tx);
+    return this.startSession(pending, userId, generation, now, tx);
+  }
+
+  /**
+   * Links the unknown `sub` to the account whose email matches the verified Google email (GOOG-04).
+   * `null` when no account matches. The row lock and the two unique indexes arbitrate races.
+   */
+  async link(
+    pending: PendingGoogleSignIn,
+    now: Date,
+    tx: TransactionContext,
+  ): Promise<SignedInAccount | null> {
+    const email = creatableEmail(pending.claims);
+    const target = await this.accounts.lockLinkTarget(
+      normalizeEmail(email),
+      tx,
+    );
+    if (target === null) return null;
+    const { userId } = target;
+    await this.identities.insert(
+      {
+        userId,
+        provider: 'GOOGLE',
+        subject: pending.subject,
+        emailAtLink: email,
+        linkedAt: now,
+      },
+      tx,
+    );
+    const generation = await this.accounts.applyGoogleLink(
+      { userId, removePassword: target.emailVerifiedAt === null, now },
+      tx,
+    );
+    await this.verifications.invalidateUnused(userId, now, tx);
     await this.sessions.revokeOpen(userId, now, tx);
     return this.startSession(pending, userId, generation, now, tx);
   }

@@ -101,7 +101,7 @@ describe('PrismaExternalIdentityRepository (US-01-16-api)', () => {
       await expect(find(subject)).resolves.toBe(first.id);
     });
 
-    it('rethrows the one-identity-per-account violation unchanged, not as account_exists (AC-4)', async () => {
+    it('refuses a second GOOGLE identity for the same user with already_linked and keeps one row (AC-4)', async () => {
       const user = await createUser({ passwordHash: null });
       await insert(user.id, `sub-${randomUUID()}`);
 
@@ -110,9 +110,8 @@ describe('PrismaExternalIdentityRepository (US-01-16-api)', () => {
         (caught: unknown) => caught,
       );
 
-      expect(error).toBeInstanceOf(Error);
-      expect(error).not.toBeInstanceOf(GoogleSignInFailedError);
-      expect(error).toMatchObject({ code: 'P2002' });
+      expect(error).toBeInstanceOf(GoogleSignInFailedError);
+      expect(error).toMatchObject({ reason: 'already_linked' });
       expect(await externalIdentitiesOf(user.id)).toHaveLength(1);
     });
 

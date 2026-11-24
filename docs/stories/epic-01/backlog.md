@@ -80,7 +80,7 @@ ADR-005…010 are now accepted; ADR-002 is still `Proposed` and blocks US-01-16-
 | [US-01-10-api](US-01-10-api/story.md)            | api   | Reset the password                      | —            | high   | FR-006, BR-002, BR-003, BR-004, NFR-003        | RESET-AC-02, 05…10, SES-AC-12              | 5   | DONE     |
 | [US-01-10-web](US-01-10-web/story.md)            | web   | Reset password form and result          | US-01-10-api | high   | FR-006, BR-002                                 | RESET-AC-05, 09, 11, UI-08, UI-09          | 4   | DONE     |
 | [US-01-16-api](US-01-16-api/story.md)            | api   | Sign in or register with Google         | —            | high   | FR-047, BR-033, BR-001, BR-003, NFR-001, 004   | GOOG-AC-02…04, 08…10                       | 5   | DONE     |
-| [US-01-17-api](US-01-17-api/story.md)            | api   | Link Google to an existing account      | —            | high   | FR-047, FR-002, FR-006, BR-033, BR-003, BR-005 | GOOG-AC-05…07, 11, 12                      | 5   | READY    |
+| [US-01-17-api](US-01-17-api/story.md)            | api   | Link Google to an existing account      | —            | high   | FR-047, FR-002, FR-006, BR-033, BR-003, BR-005 | GOOG-AC-05…07, 11, 12                      | 5   | DONE     |
 | [US-01-11-web](US-01-11-web/story.md)            | web   | Continue with Google buttons and flow   | US-01-16-api | high   | FR-047, NFR-001, NFR-004, NFR-006              | GOOG-AC-01, 04, 08, 10, UI-19, UF-08       | 5   | READY    |
 
 - **Order.** Sign-in comes before registration so credential issuance and the protected-operation

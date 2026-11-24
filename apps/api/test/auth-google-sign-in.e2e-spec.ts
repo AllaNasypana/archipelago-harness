@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { GoogleSignInFailedError } from '../src/modules/identity/contracts/index.js';
@@ -209,9 +210,23 @@ describe('POST /api/v1/auth/google/sign-in (e2e, US-01-16-api)', () => {
         },
       ],
       [
-        'an account with the email exists',
+        'email_verified is false and the email matches an account',
         async () => {
-          google.claims = googleClaims({ email: await existingEmail() });
+          google.claims = googleClaims({
+            email: await existingEmail(),
+            email_verified: false,
+          });
+        },
+      ],
+      [
+        'the matching account is already linked to another sub',
+        async () => {
+          const existing = await createUser({ passwordHash: 'fake$pw' });
+          await insertExternalIdentity({
+            userId: existing.id,
+            subject: `sub-${randomUUID()}`,
+          });
+          google.claims = googleClaims({ email: existing.email.toUpperCase() });
         },
       ],
     ];

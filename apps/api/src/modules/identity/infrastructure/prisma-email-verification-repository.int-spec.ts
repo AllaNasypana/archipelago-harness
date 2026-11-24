@@ -217,4 +217,82 @@ describe('PrismaEmailVerificationRepository', () => {
       expect((await verificationTokenRows(user.id))[0]!.consumed_at).toBeNull();
     });
   });
+
+  describe('invalidateUnused (US-01-17-api AC-1)', () => {
+    const invalidateUnused = (userId: string, now = NOW) =>
+      app.unitOfWork.run((tx) =>
+        verifications.invalidateUnused(userId, now, tx),
+      );
+    const LATER = new Date(NOW.getTime() + 1000);
+
+    it('stamps invalidated_at on the unused rows only, leaving consumed and already invalidated rows as they were (AC-1)', async () => {
+      const user = await createUser({ verified: false });
+      const unusedA = await insertVerificationToken({
+        userId: user.id,
+        tokenHash: hashOf(),
+        expiresAt: EXPIRES,
+      });
+      const unusedB = await insertVerificationToken({
+        userId: user.id,
+        tokenHash: hashOf(),
+        expiresAt: EXPIRES,
+      });
+      const consumed = await insertVerificationToken({
+        userId: user.id,
+        tokenHash: hashOf(),
+        expiresAt: EXPIRES,
+        consumedAt: new Date(NOW.getTime() - 5000),
+      });
+      const invalidated = await insertVerificationToken({
+        userId: user.id,
+        tokenHash: hashOf(),
+        expiresAt: EXPIRES,
+        invalidatedAt: new Date(NOW.getTime() - 9000),
+      });
+
+      await invalidateUnused(user.id, LATER);
+
+      const rows = await verificationTokenRows(user.id);
+      const byId = (id: string) => rows.find((row) => row.id === id)!;
+      expect(byId(unusedA).invalidated_at).toEqual(LATER);
+      expect(byId(unusedB).invalidated_at).toEqual(LATER);
+      expect(byId(unusedA).consumed_at).toBeNull();
+      expect(byId(consumed).invalidated_at).toBeNull();
+      expect(byId(consumed).consumed_at).toEqual(
+        new Date(NOW.getTime() - 5000),
+      );
+      expect(byId(invalidated).invalidated_at).toEqual(
+        new Date(NOW.getTime() - 9000),
+      );
+    });
+
+    it("never touches another user's rows (AC-1)", async () => {
+      const mine = await createUser({ verified: false });
+      const other = await createUser({ verified: false });
+      await insertVerificationToken({
+        userId: mine.id,
+        tokenHash: hashOf(),
+        expiresAt: EXPIRES,
+      });
+      await insertVerificationToken({
+        userId: other.id,
+        tokenHash: hashOf(),
+        expiresAt: EXPIRES,
+      });
+
+      await invalidateUnused(mine.id);
+
+      expect(
+        (await verificationTokenRows(other.id))[0]!.invalidated_at,
+      ).toBeNull();
+    });
+
+    it('is a no-op for a user with no tokens (AC-1)', async () => {
+      const user = await createUser({ verified: false });
+
+      await expect(invalidateUnused(user.id)).resolves.toBeUndefined();
+
+      expect(await verificationTokenRows(user.id)).toEqual([]);
+    });
+  });
 });
