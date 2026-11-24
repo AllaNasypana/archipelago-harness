@@ -1,7 +1,9 @@
 'use client';
 
 import { LogOut } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { useI18n } from '@/features/i18n';
+import { cn } from '@/lib/utils/cn';
 import { useLogOut } from '../hooks/use-log-out';
 
 /** `aria-disabled`, not `disabled`: the button keeps focus while the request is pending. */
@@ -15,7 +17,7 @@ export function LogOutButton() {
       onClick={handleLogOut}
       aria-disabled={isPending ? 'true' : undefined}
       aria-busy={isPending ? 'true' : undefined}
-      className="focus-ring flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-destructive underline-offset-4 hover:underline aria-disabled:opacity-50"
+      className={cn(buttonVariants({ variant: 'danger' }), 'w-full justify-start px-2')}
     >
       <LogOut aria-hidden="true" className="size-4" />
       {messages.appShell.logOut}

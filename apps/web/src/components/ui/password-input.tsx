@@ -19,7 +19,7 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<'inpu
         type="button"
         aria-label={isVisible ? messages.fields.hidePassword : messages.fields.showPassword}
         onClick={toggle}
-        className="absolute inset-y-0 right-0 size-10 text-muted-foreground outline-none"
+        className="absolute inset-y-0 right-0 size-10 cursor-pointer text-muted-foreground outline-none"
       >
         <Icon aria-hidden="true" className="mx-auto size-4" />
       </button>

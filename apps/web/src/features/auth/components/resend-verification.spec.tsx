@@ -159,7 +159,7 @@ describe('ResendVerification pending (AC-2)', () => {
   it('keeps the disabled look and swallows the pointer through the class list (a11y 10a)', () => {
     renderResend();
 
-    expect(button()).toHaveClass('aria-disabled:opacity-50', 'aria-disabled:pointer-events-none');
+    expect(button()).toHaveClass('aria-disabled:opacity-60', 'aria-disabled:pointer-events-none');
   });
 
   it('sends one request for a second click and for Enter while pending', async () => {

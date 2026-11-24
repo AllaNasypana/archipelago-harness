@@ -20,17 +20,21 @@
 
   --primary: #c2410c; /* orange accent, darkened for WCAG AA 4.5:1 with white (D-01-14): primary actions, active nav */
   --primary-foreground: #ffffff;
+  --primary-hover: #9a3412; /* primary fill under the pointer */
+  --primary-active: #7c2d12; /* primary fill and link text while pressed */
   --primary-soft: #fff1ea; /* active nav item, selected tab, accent badge */
 
   --secondary: #f3f4f6;
   --secondary-foreground: #111827;
   --muted: #f3f4f6;
   --muted-foreground: #6b7280;
+  --pressed: #e5e7eb; /* neutral control while pressed; hover is --muted */
   --accent-bright: #ff5a00; /* brand orange for the logo mark and the field focus border; never text */
   --accent: #fff1ea;
   --accent-foreground: #c2410c;
 
   --destructive: #dc2626;
+  --destructive-active: #b91c1c; /* destructive text while pressed */
   --success: #16a34a;
   --success-soft: #eaf7ee;
   --warning: #d97706;
@@ -54,15 +58,19 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
   --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-pressed: var(--pressed);
   --color-accent-bright: var(--accent-bright);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-active: var(--destructive-active);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);

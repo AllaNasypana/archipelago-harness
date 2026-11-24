@@ -23,10 +23,7 @@ export function ResendVerification({ email }: ResendVerificationProps) {
         aria-busy={isPending ? 'true' : undefined}
         aria-describedby={hintId}
         aria-label={isWaiting ? resend.label : undefined}
-        className={cn(
-          buttonVariants(),
-          'w-full sm:w-auto aria-disabled:pointer-events-none aria-disabled:opacity-50',
-        )}
+        className={cn(buttonVariants(), 'w-full sm:w-auto')}
       >
         {isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : null}
         {isWaiting ? formatMessage(resend.waiting, { seconds }) : resend.label}

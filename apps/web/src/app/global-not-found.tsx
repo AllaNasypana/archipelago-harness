@@ -15,7 +15,7 @@ export default function GlobalNotFound() {
       <body className="min-h-full flex flex-col">
         <main className="mx-auto w-full max-w-3xl p-6">
           <h1 className="page-title">{notFound.title}</h1>
-          <Link href={`/${defaultLocale}`} className="mt-4 inline-block underline">
+          <Link href={`/${defaultLocale}`} className="link mt-4 inline-block">
             {notFound.backHome}
           </Link>
         </main>

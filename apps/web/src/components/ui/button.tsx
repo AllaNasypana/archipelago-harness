@@ -25,11 +25,7 @@ export function Button({
 
   return (
     <button
-      className={cn(
-        buttonVariants({ variant, size }),
-        keepFocus && 'aria-disabled:pointer-events-none aria-disabled:opacity-50',
-        className,
-      )}
+      className={cn(buttonVariants({ variant, size }), className)}
       {...props}
       disabled={keepFocus ? undefined : isDisabled}
       aria-disabled={keepFocus && isDisabled ? 'true' : undefined}

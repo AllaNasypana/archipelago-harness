@@ -91,6 +91,14 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['ring', 'card', 3],
     ['ring', 'background', 3],
     ['ring', 'primary-soft', 3],
+    // Interaction states (web-patterns §9a).
+    ['primary-foreground', 'primary-hover', 4.5],
+    ['primary-foreground', 'primary-active', 4.5],
+    ['primary-active', 'card', 4.5],
+    ['primary-active', 'background', 4.5],
+    ['foreground', 'muted', 4.5],
+    ['foreground', 'pressed', 4.5],
+    ['destructive-active', 'card', 4.5],
   ] as const)('%s on %s reaches %s:1 (AC-1)', (foreground, background, threshold) => {
     expect(contrastRatio(token(foreground), token(background))).toBeGreaterThanOrEqual(threshold);
   });

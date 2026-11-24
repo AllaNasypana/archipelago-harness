@@ -4,6 +4,7 @@ import { CircleAlert, Clock, Info, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
+import { buttonVariants } from './button-variants';
 
 export type ErrorToastContent = {
   tone: 'destructive' | 'warning' | 'info';
@@ -49,7 +50,7 @@ export function ErrorToast({
         type="button"
         aria-label={messages.toast.dismiss}
         onClick={onDismiss}
-        className="focus-ring -m-1 rounded-sm p-1"
+        className={cn(buttonVariants({ variant: 'ghost', size: 'iconSm' }), '-m-1')}
       >
         <X aria-hidden="true" className="size-4" />
       </button>

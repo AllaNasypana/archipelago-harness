@@ -21,10 +21,10 @@ function NavList({ items, isCollapsed, onNavigate, labelledBy }: NavListProps) {
             aria-current={isActive ? 'page' : undefined}
             onClick={onNavigate}
             className={cn(
-              'focus-ring flex items-center gap-3 rounded-md px-3 py-2 text-sm',
+              'focus-ring flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
               isActive
                 ? 'bg-primary-soft text-primary font-medium'
-                : 'text-foreground hover:bg-muted',
+                : 'text-foreground hover:bg-muted active:bg-pressed',
             )}
           >
             <Icon aria-hidden="true" className="size-5 shrink-0" />

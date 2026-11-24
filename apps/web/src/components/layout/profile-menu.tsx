@@ -2,6 +2,7 @@
 
 import { ChevronDown, CircleUser } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/features/i18n';
 import { useProfileMenu } from '@/hooks/use-profile-menu';
 
@@ -28,21 +29,22 @@ export function ProfileMenu({ fullName, logOut }: ProfileMenuProps) {
 
   return (
     <div ref={rootRef} onKeyDown={handleKeyDown} className="relative">
-      <button
+      <Button
         ref={buttonRef}
         type="button"
+        variant="ghost"
         aria-expanded={isOpen}
         aria-controls={panelId}
         aria-label={fullName === null ? appShell.profile : undefined}
         onClick={toggle}
-        className="focus-ring flex items-center gap-2 rounded-md p-1 hover:bg-muted"
+        className="px-1"
       >
         <Avatar initials={initials} />
         {fullName !== null ? (
           <span className="sr-only text-sm font-medium md:not-sr-only">{fullName}</span>
         ) : null}
         <ChevronDown aria-hidden="true" className="hidden size-4 md:block" />
-      </button>
+      </Button>
       {isOpen ? (
         <div
           id={panelId}

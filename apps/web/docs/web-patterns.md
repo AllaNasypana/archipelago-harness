@@ -283,7 +283,7 @@ the home below; it is never copied.
 ```css
 /* styles/utilities.css */
 @utility focus-ring {
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
 }
 ```
 
@@ -298,6 +298,57 @@ the home below; it is never copied.
   `Button` (`'use client'`) and Server Components use it; never copy its classes onto a `Link`. Exception: a control that starts a GET with side effects (the Google start route writes a row and sets a cookie) is a `<button type="button">` that calls `window.location.assign(...)`, never a `Link` or `ButtonLink`, so it is never prefetched or navigated client-side. (US-01-11-web)
   (US-01-02-web)
 - A round state icon above a page heading uses `.status-icon` (`components.css`: size, centring, `rounded-full`, no color); the caller adds the token pair with `cn()`, e.g. `cn('status-icon', 'bg-success-soft text-success')`. A decorative state icon is `aria-hidden` and the heading text names the state, so its pair is not asserted in `theme.spec.ts` (WCAG 1.4.11). (US-01-06-web)
+
+## 9a. Interactive elements
+
+Every interactive element follows the shared design system and reaches WCAG 2.2 AA. Its states
+come from one place; a component never invents its own.
+
+| Element                       | Home of its states                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Button, icon button, toggle   | `buttonVariants` (`components/ui/button-variants.ts`): `Button`, `ButtonLink`, or `cn(buttonVariants({ … }), …)` on a raw `<button>` that cannot be `Button` |
+| Text link, link-styled button | the `link` utility                                                                                                                                           |
+| Text field                    | `Input` / `PasswordInput` (`field-focus`)                                                                                                                    |
+| Navigation item               | `components/layout/sidebar-nav.tsx`                                                                                                                          |
+
+`buttonVariants`: `variant` is `default` (primary fill), `outline`, `ghost` or `danger`
+(destructive text action); `size` is `default` (40px), `sm` (32px), `icon` (36px) or `iconSm`
+(24px, only inside a compact surface such as a toast). A new look is a new variant there, never
+classes on one button.
+
+States, the same for every element of a kind:
+
+| State    | Rule                                                                                                                                                                                                            |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hover    | Color only. Fill: `--primary-hover`. Neutral surface: `--muted`. Text link and `danger`: underline.                                                                                                             |
+| Pressed  | Color only. Fill: `--primary-active`. Neutral surface: `--pressed`. Link: `--primary-active`; `danger`: `--destructive-active`.                                                                                 |
+| Focus    | `focus-ring` on `:focus-visible` (2px `--ring`, 2px offset); fields use `field-focus`. Never `outline-none` without a replacement; `focus-ring` uses `outline-hidden`, so forced-colors mode still shows focus. |
+| Disabled | `disabled` and `aria-disabled="true"` look the same: 60% opacity, no pointer events. `aria-disabled` (`Button keepFocus`) is used when the control must keep focus; its handler ignores the click.              |
+| Loading  | `Button isLoading`: spinner, `aria-busy`, the visually hidden `common.loading`, disabled; the label stays, so the width does not change.                                                                        |
+
+- No layout shift: hover, pressed and focus never change size, border width, font weight, padding
+  or position. Only color, background, underline, ring and shadow may change. (`field-focus`
+  thickens the border and gives the pixel back in padding, so text does not move.)
+- Colors are semantic tokens (`theme.css`) through Tailwind utilities: no hex, `rgb()`, arbitrary
+  color values (`bg-[#…]`) or opacity tricks (`hover:opacity-80`) for states. A new state color is
+  a new token with its contrast pair in `src/styles/theme.spec.ts`.
+- Contrast (WCAG 1.4.3, 1.4.11): text 4.5:1 and control borders, icons and focus rings 3:1, in
+  every state. `muted-foreground` and `destructive` text do not reach 4.5:1 on `--muted` or
+  `--pressed`; that is why `ghost` switches its text to `foreground` on hover and `danger` has no
+  hover surface. Disabled controls are exempt.
+- Target size (WCAG 2.5.8): at least 24×24 CSS px; standard controls are 32–40px. A checkbox or
+  radio is always paired with a `<label htmlFor>`.
+- Semantics: an action is a `<button type="button">`, navigation is a link (`Link`,
+  `ButtonLink`); never a clickable `div` or `span`. An icon-only control has an accessible name
+  (`aria-label` or `sr-only` text) and its icon is `aria-hidden`. State is exposed with
+  `aria-pressed`, `aria-expanded`, `aria-current`, `aria-busy`, `aria-invalid`, never by color
+  alone (WCAG 1.4.1).
+- Keyboard (WCAG 2.1.1, 2.4.3, 2.4.11): everything works with Tab, Enter and Space, in visual
+  order; a menu, dialog or tooltip closes on Escape and returns focus to its trigger; focus is
+  never hidden behind a sticky header or panel.
+- Motion: state changes use `transition-colors` only; nothing animates size or position.
+- Exception: the Show/Hide control inside `PasswordInput` has no hover or ring of its own; the
+  field border shows its focus (US-00-05-web AC-2).
 
 ## 10. Localization
 

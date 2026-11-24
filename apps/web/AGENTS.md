@@ -88,6 +88,7 @@ Every reused style has one home (details: [`web-patterns.md` §9](docs/web-patte
 - Small combinable utilities (`focus-ring`, ...) — `@utility` in `src/styles/utilities.css`.
 - Non-interactive markup patterns (`.card`, `.page-title`, `.badge-*`) — `src/styles/components.css`.
 - Interactive elements with variants — React components in `src/components/ui` (variants via `cva`).
+- Interaction states (hover, pressed, focus-visible, disabled, loading) come only from `buttonVariants`, the `link` utility and the field primitives, use semantic tokens, never shift layout, and meet WCAG 2.2 AA ([`web-patterns.md` §9a](docs/web-patterns.md#9a-interactive-elements)).
 - One-off styles — Tailwind classes in the component's JSX.
 - No `style={{}}`, CSS Modules, `!important` or copied class strings. Conditional classes go through `cn()` (`src/lib/utils/cn.ts`, `clsx` + `tailwind-merge`) once it exists.
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib/utils/cn';
 import { useLocaleToggle } from '../hooks/use-locale-toggle';
 
 export function LocaleToggle() {
@@ -14,9 +16,10 @@ export function LocaleToggle() {
           lang={option.locale}
           aria-pressed={option.isActive}
           onClick={() => handleSelect(option.locale)}
-          className={`focus-ring rounded-sm px-2 py-1 ${
-            option.isActive ? 'font-semibold underline' : 'text-muted-foreground'
-          }`}
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'sm' }),
+            option.isActive ? 'font-semibold underline' : 'text-muted-foreground',
+          )}
         >
           {option.label}
         </button>
