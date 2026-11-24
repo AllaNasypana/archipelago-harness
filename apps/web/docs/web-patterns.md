@@ -304,12 +304,13 @@ the home below; it is never copied.
 Every interactive element follows the shared design system and reaches WCAG 2.2 AA. Its states
 come from one place; a component never invents its own.
 
-| Element                       | Home of its states                                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Button, icon button, toggle   | `buttonVariants` (`components/ui/button-variants.ts`): `Button`, `ButtonLink`, or `cn(buttonVariants({ … }), …)` on a raw `<button>` that cannot be `Button` |
-| Text link, link-styled button | the `link` utility                                                                                                                                           |
-| Text field                    | `Input` / `PasswordInput` (`field-focus`)                                                                                                                    |
-| Navigation item               | `components/layout/sidebar-nav.tsx`                                                                                                                          |
+| Element                        | Home of its states                                                                                                                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button, icon button, toggle    | `buttonVariants` (`components/ui/button-variants.ts`): `Button`, `ButtonLink`, or `cn(buttonVariants({ … }), …)` on a raw `<button>` that cannot be `Button`                                                                                |
+| Text link, link-styled button  | the `link` utility                                                                                                                                                                                                                          |
+| Text field                     | `Input` / `PasswordInput` (`field-focus`)                                                                                                                                                                                                   |
+| Navigation item                | `components/layout/sidebar-nav.tsx`                                                                                                                                                                                                         |
+| Header brand (logo + app name) | `BrandLink` (`components/layout/brand-link.tsx`): one `Link` to `/<locale>/dashboard` with the `ghost` variant; its name starts with the visible app name (WCAG 2.5.3). Only the signed-in shell uses it; auth pages show the plain `Logo`. |
 
 `buttonVariants`: `variant` is `default` (primary fill), `outline`, `ghost` or `danger`
 (destructive text action); `size` is `default` (40px), `sm` (32px), `icon` (36px) or `iconSm`

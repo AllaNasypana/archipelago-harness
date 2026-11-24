@@ -1,0 +1,42 @@
+import { screen } from '@testing-library/react';
+import { renderWithI18n } from '@/test/render-with-i18n';
+import { BrandLink } from './brand-link';
+
+describe('BrandLink', () => {
+  it.each([
+    ['en', 'Archipelago, Dashboard', '/en/dashboard'],
+    ['uk', 'Archipelago, Дашборд', '/uk/dashboard'],
+  ] as const)('in %s is one link named %s to %s', (locale, name, href) => {
+    renderWithI18n(<BrandLink />, locale);
+
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName(name);
+    expect(links[0]).toHaveAttribute('href', href);
+  });
+
+  it('starts its name with the visible app name (WCAG 2.5.3)', () => {
+    renderWithI18n(<BrandLink />);
+
+    expect(screen.getByRole('link').textContent?.startsWith('Archipelago')).toBe(true);
+  });
+
+  it('wraps the logo mark, which stays decorative', () => {
+    renderWithI18n(<BrandLink />);
+
+    expect(screen.getByRole('link').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('takes its states from the shared ghost variant with a focus ring', () => {
+    renderWithI18n(<BrandLink />);
+
+    const link = screen.getByRole('link');
+    expect(link).toHaveClass(
+      'focus-ring',
+      'hover:bg-muted',
+      'active:bg-pressed',
+      'transition-colors',
+    );
+    expect(link.className).not.toMatch(/hover:(text-(xl|lg|sm)|font-|p[xy]?-|border-\d|scale)/);
+  });
+});

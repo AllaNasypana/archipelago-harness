@@ -37,6 +37,15 @@ describe('AppHeader', () => {
   });
 
   it.each([
+    ['en', 'Archipelago, Dashboard', '/en/dashboard'],
+    ['uk', 'Archipelago, Дашборд', '/uk/dashboard'],
+  ] as const)('makes the brand one link to the Dashboard in %s', (locale, name, href) => {
+    renderHeader(locale);
+
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+  });
+
+  it.each([
     ['en', 'Menu'],
     ['uk', 'Меню'],
   ] as const)('has a Menu button named %s → %s that starts collapsed (AC-3)', (locale, name) => {
