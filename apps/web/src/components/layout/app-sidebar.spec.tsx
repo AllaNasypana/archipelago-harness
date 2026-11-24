@@ -8,7 +8,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-function renderSidebar(collapsed: boolean, onCollapsedChange = vi.fn().mockResolvedValue(undefined)) {
+function renderSidebar(
+  collapsed: boolean,
+  onCollapsedChange = vi.fn().mockResolvedValue(undefined),
+) {
   renderWithI18n(<AppSidebar collapsed={collapsed} onCollapsedChange={onCollapsedChange} />);
   return { user: userEvent.setup(), onCollapsedChange };
 }

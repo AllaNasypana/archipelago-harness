@@ -1,2 +1,5 @@
 packages/api-client/openapi.json
 packages/api-client/src/generated
+# Third-party agent skills, kept as published
+apps/*/.agents/
+apps/web/next-env.d.ts

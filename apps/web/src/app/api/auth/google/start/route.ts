@@ -9,10 +9,7 @@ import { beginGoogleFlow } from '@/lib/auth/google-flow';
  */
 export async function GET(request: NextRequest) {
   const query = googleStartQuerySchema.parse(Object.fromEntries(request.nextUrl.searchParams));
-  // `internalReturnPath` folds `\` into `/`; the browser would read it the same way, so refuse it as `recoveryDestination` does.
-  const returnTo = query.returnTo?.includes('\\')
-    ? undefined
-    : (internalReturnPath(query.returnTo ?? null) ?? undefined);
+  const returnTo = internalReturnPath(query.returnTo ?? null) ?? undefined;
 
   const googleUrl = await beginGoogleFlow({
     origin: query.from,
@@ -21,7 +18,7 @@ export async function GET(request: NextRequest) {
     reason: query.reason,
     returnTo,
   });
-  if (googleUrl !== null) return NextResponse.redirect(googleUrl, 302);
+  if (googleUrl !== null) return redirectTo(googleUrl);
 
   const failure = googleFailurePath(
     {
@@ -33,5 +30,13 @@ export async function GET(request: NextRequest) {
     'failed',
     query.locale,
   );
-  return NextResponse.redirect(new URL(failure, request.url), 302);
+  return redirectTo(new URL(failure, request.url));
+}
+
+/** The redirect to Google carries `state` and `nonce`, so it is never cached or sent as a referrer. */
+function redirectTo(url: string | URL): NextResponse {
+  const response = NextResponse.redirect(url, 302);
+  response.headers.set('Cache-Control', 'no-store');
+  response.headers.set('Referrer-Policy', 'no-referrer');
+  return response;
 }

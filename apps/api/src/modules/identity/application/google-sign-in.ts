@@ -129,16 +129,7 @@ export class GoogleSignIn {
     );
     if (target === null) return null;
     const { userId } = target;
-    await this.identities.insert(
-      {
-        userId,
-        provider: 'GOOGLE',
-        subject: pending.subject,
-        emailAtLink: email,
-        linkedAt: now,
-      },
-      tx,
-    );
+    await this.insertIdentity(pending, userId, email, now, tx);
     const generation = await this.accounts.applyGoogleLink(
       { userId, removePassword: target.emailVerifiedAt === null, now },
       tx,
@@ -175,16 +166,7 @@ export class GoogleSignIn {
       }
       throw error;
     }
-    await this.identities.insert(
-      {
-        userId,
-        provider: 'GOOGLE',
-        subject: pending.subject,
-        emailAtLink: email,
-        linkedAt: now,
-      },
-      tx,
-    );
+    await this.insertIdentity(pending, userId, email, now, tx);
     return this.startSession(pending, userId, 0, now, tx);
   }
 
@@ -207,6 +189,25 @@ export class GoogleSignIn {
   /** Best effort: gives the reservation back after an unexpected failure. */
   abandon(pending: PendingGoogleSignIn): Promise<void> {
     return this.throttle.release(pending.reservation);
+  }
+
+  private insertIdentity(
+    pending: PendingGoogleSignIn,
+    userId: string,
+    email: string,
+    now: Date,
+    tx: TransactionContext,
+  ): Promise<void> {
+    return this.identities.insert(
+      {
+        userId,
+        provider: 'GOOGLE',
+        subject: pending.subject,
+        emailAtLink: email,
+        linkedAt: now,
+      },
+      tx,
+    );
   }
 
   /** The success gives back its own reservation; earlier failures stay counted (AC-5). */

@@ -5,35 +5,17 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
-import { formatMessage, useI18n, type Locale } from '@/features/i18n';
+import { formatMessage, useI18n } from '@/features/i18n';
 import { REGISTER_FIELDS } from '../constants';
+import { postRegister } from '../requests/post-register';
 import { registerSchema } from '../schemas/register-schema';
-import type { RegisterFormInput, RegisterOutcome, RegisterValues } from '../types';
-import { browserTimeZone } from '../utils/browser-time-zone';
+import type { RegisterFormInput, RegisterValues } from '../types';
 import { passwordChecks } from '../utils/password-checks';
-import { toRegisterFailure } from '../utils/register-failure';
 import { registerToastOf } from '../utils/register-toast';
 import { errorText } from '../utils/sign-in-failure';
+import { nextMacrotask } from '../utils/next-macrotask';
 import { useErrorToast } from './use-error-toast';
 import { useRetryCountdown } from './use-retry-countdown';
-
-const nextMacrotask = () => new Promise<void>((resolve) => setTimeout(resolve));
-
-/** Returns failures as values, so `mutateAsync` never rejects. */
-async function postRegister(body: RegisterValues & { locale: Locale }): Promise<RegisterOutcome> {
-  try {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...body, timeZone: browserTimeZone() }),
-    });
-    if (response.status === 204) return { ok: true };
-    const json: unknown = await response.json().catch(() => null);
-    return { ok: false, ...toRegisterFailure(json, response.headers.get('Retry-After')) };
-  } catch {
-    return { ok: false, kind: 'unexpected' };
-  }
-}
 
 export function useRegisterForm() {
   const { locale, messages } = useI18n();

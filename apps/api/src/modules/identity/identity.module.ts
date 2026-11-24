@@ -1,9 +1,14 @@
-import { Module } from '@nestjs/common';
+import {
+  Module,
+  type FactoryProvider,
+  type InjectionToken,
+} from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Clock, SystemClock } from '../../common/clock.js';
 import { UnitOfWork } from '../../common/unit-of-work.js';
 import { EmailSender } from '../../common/email-sender.js';
 import { Outbox } from '../../common/outbox.js';
+import { provide } from '../../common/provide.js';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { EmailModule } from '../../infrastructure/email/email.module.js';
 import { OutboxModule } from '../../infrastructure/outbox/outbox.module.js';
@@ -96,6 +101,22 @@ const IDENTITY_ENV = [
   'GOOGLE_SIGN_IN_COUNTER_EXPIRY_SECONDS',
 ] as const;
 
+/** As `provide`, with a part of the identity configuration as the last constructor argument. */
+function provideWithConfig<Args extends unknown[], Setting, T>(
+  type: new (...args: [...Args, Setting]) => T,
+  inject: InjectionToken[],
+  select: (config: IdentityConfig) => Setting,
+): FactoryProvider<T> {
+  return {
+    provide: type,
+    inject: [...inject, IDENTITY_CONFIG],
+    useFactory: (...deps: unknown[]) => {
+      const config = deps.pop() as IdentityConfig;
+      return new type(...(deps as Args), select(config));
+    },
+  };
+}
+
 /** Validates its configuration at startup; other modules use `SessionGuard` via `contracts/`. */
 @Module({
   imports: [ConfigModule, DatabaseModule, EmailModule, OutboxModule],
@@ -140,15 +161,14 @@ const IDENTITY_ENV = [
       provide: AttemptCounterRepository,
       useClass: PrismaAttemptCounterRepository,
     },
-    {
-      provide: AttemptThrottle,
-      inject: [UnitOfWork, AttemptCounterRepository, ThrottleKeyHasher],
-      useFactory: (...deps: ConstructorParameters<typeof AttemptThrottle>) =>
-        new AttemptThrottle(...deps),
-    },
-    {
-      provide: SignIn,
-      inject: [
+    provide(AttemptThrottle, [
+      UnitOfWork,
+      AttemptCounterRepository,
+      ThrottleKeyHasher,
+    ]),
+    provideWithConfig(
+      SignIn,
+      [
         UnitOfWork,
         Clock,
         AccountRepository,
@@ -157,34 +177,12 @@ const IDENTITY_ENV = [
         AccessTokenIssuer,
         RefreshTokenGenerator,
         AttemptThrottle,
-        IDENTITY_CONFIG,
       ],
-      useFactory: (
-        unitOfWork: UnitOfWork,
-        clock: Clock,
-        accounts: AccountRepository,
-        sessions: SessionRepository,
-        hasher: PasswordHasher,
-        tokens: AccessTokenIssuer,
-        refreshTokens: RefreshTokenGenerator,
-        throttle: AttemptThrottle,
-        config: IdentityConfig,
-      ) =>
-        new SignIn(
-          unitOfWork,
-          clock,
-          accounts,
-          sessions,
-          hasher,
-          tokens,
-          refreshTokens,
-          throttle,
-          config.signInThrottle,
-        ),
-    },
-    {
-      provide: AccountRegistration,
-      inject: [
+      (config) => config.signInThrottle,
+    ),
+    provideWithConfig(
+      AccountRegistration,
+      [
         Clock,
         AccountRepository,
         SessionRepository,
@@ -192,29 +190,9 @@ const IDENTITY_ENV = [
         AccessTokenIssuer,
         RefreshTokenGenerator,
         AttemptThrottle,
-        IDENTITY_CONFIG,
       ],
-      useFactory: (
-        clock: Clock,
-        accounts: AccountRepository,
-        sessions: SessionRepository,
-        hasher: PasswordHasher,
-        tokens: AccessTokenIssuer,
-        refreshTokens: RefreshTokenGenerator,
-        throttle: AttemptThrottle,
-        config: IdentityConfig,
-      ) =>
-        new AccountRegistration(
-          clock,
-          accounts,
-          sessions,
-          hasher,
-          tokens,
-          refreshTokens,
-          throttle,
-          config.registrationThrottle,
-        ),
-    },
+      (config) => config.registrationThrottle,
+    ),
     {
       provide: ExternalIdentityRepository,
       useClass: PrismaExternalIdentityRepository,
@@ -230,9 +208,9 @@ const IDENTITY_ENV = [
           createGoogleJwks(),
         ),
     },
-    {
-      provide: GoogleSignIn,
-      inject: [
+    provideWithConfig(
+      GoogleSignIn,
+      [
         Clock,
         AccountRepository,
         ExternalIdentityRepository,
@@ -242,64 +220,29 @@ const IDENTITY_ENV = [
         AccessTokenIssuer,
         RefreshTokenGenerator,
         AttemptThrottle,
-        IDENTITY_CONFIG,
       ],
-      useFactory: (
-        clock: Clock,
-        accounts: AccountRepository,
-        identities: ExternalIdentityRepository,
-        sessions: SessionRepository,
-        verifications: EmailVerificationRepository,
-        provider: GoogleIdentityProvider,
-        tokens: AccessTokenIssuer,
-        refreshTokens: RefreshTokenGenerator,
-        throttle: AttemptThrottle,
-        config: IdentityConfig,
-      ) =>
-        new GoogleSignIn(
-          clock,
-          accounts,
-          identities,
-          sessions,
-          verifications,
-          provider,
-          tokens,
-          refreshTokens,
-          throttle,
-          config.googleSignInThrottle,
-        ),
-    },
-    {
-      provide: AuthenticateAccessToken,
-      inject: [UnitOfWork, Clock, AccessTokenIssuer, SessionRepository],
-      useFactory: (
-        ...deps: ConstructorParameters<typeof AuthenticateAccessToken>
-      ) => new AuthenticateAccessToken(...deps),
-    },
-    {
-      provide: RefreshSession,
-      inject: [
-        UnitOfWork,
-        Clock,
-        SessionRepository,
-        AccessTokenIssuer,
-        RefreshTokenGenerator,
-      ],
-      useFactory: (...deps: ConstructorParameters<typeof RefreshSession>) =>
-        new RefreshSession(...deps),
-    },
-    {
-      provide: SignOut,
-      inject: [UnitOfWork, Clock, SessionRepository, RefreshTokenGenerator],
-      useFactory: (...deps: ConstructorParameters<typeof SignOut>) =>
-        new SignOut(...deps),
-    },
-    {
-      provide: GetAccount,
-      inject: [UnitOfWork, AccountRepository],
-      useFactory: (...deps: ConstructorParameters<typeof GetAccount>) =>
-        new GetAccount(...deps),
-    },
+      (config) => config.googleSignInThrottle,
+    ),
+    provide(AuthenticateAccessToken, [
+      UnitOfWork,
+      Clock,
+      AccessTokenIssuer,
+      SessionRepository,
+    ]),
+    provide(RefreshSession, [
+      UnitOfWork,
+      Clock,
+      SessionRepository,
+      AccessTokenIssuer,
+      RefreshTokenGenerator,
+    ]),
+    provide(SignOut, [
+      UnitOfWork,
+      Clock,
+      SessionRepository,
+      RefreshTokenGenerator,
+    ]),
+    provide(GetAccount, [UnitOfWork, AccountRepository]),
     {
       provide: EmailVerificationTokenGenerator,
       useClass: CryptoEmailVerificationTokenGenerator,
@@ -308,121 +251,44 @@ const IDENTITY_ENV = [
       provide: EmailVerificationRepository,
       useClass: PrismaEmailVerificationRepository,
     },
-    {
-      provide: IssueVerificationEmail,
-      inject: [
+    provideWithConfig(
+      IssueVerificationEmail,
+      [
         UnitOfWork,
         Clock,
         AccountRepository,
         EmailVerificationRepository,
         EmailVerificationTokenGenerator,
         EmailSender,
-        IDENTITY_CONFIG,
       ],
-      useFactory: (
-        unitOfWork: UnitOfWork,
-        clock: Clock,
-        accounts: AccountRepository,
-        verifications: EmailVerificationRepository,
-        tokens: EmailVerificationTokenGenerator,
-        sender: EmailSender,
-        config: IdentityConfig,
-      ) =>
-        new IssueVerificationEmail(
-          unitOfWork,
-          clock,
-          accounts,
-          verifications,
-          tokens,
-          sender,
-          config.webBaseUrl,
-        ),
-    },
-    {
-      provide: UserRegisteredHandler,
-      inject: [IssueVerificationEmail],
-      useFactory: (issue: IssueVerificationEmail) =>
-        new UserRegisteredHandler(issue),
-    },
-    {
-      provide: VerificationEmailRequestedHandler,
-      inject: [IssueVerificationEmail],
-      useFactory: (issue: IssueVerificationEmail) =>
-        new VerificationEmailRequestedHandler(issue),
-    },
-    {
-      provide: RequestVerificationEmail,
-      inject: [
-        UnitOfWork,
-        Clock,
-        AccountRepository,
-        AttemptThrottle,
-        Outbox,
-        IDENTITY_CONFIG,
-      ],
-      useFactory: (
-        unitOfWork: UnitOfWork,
-        clock: Clock,
-        accounts: AccountRepository,
-        throttle: AttemptThrottle,
-        outbox: Outbox,
-        config: IdentityConfig,
-      ) =>
-        new RequestVerificationEmail(
-          unitOfWork,
-          clock,
-          accounts,
-          throttle,
-          outbox,
-          config.verificationResendThrottle,
-        ),
-    },
-    {
-      provide: VerifyEmail,
-      inject: [
-        UnitOfWork,
-        Clock,
-        EmailVerificationRepository,
-        AccountRepository,
-        EmailVerificationTokenGenerator,
-      ],
-      useFactory: (...deps: ConstructorParameters<typeof VerifyEmail>) =>
-        new VerifyEmail(...deps),
-    },
+      (config) => config.webBaseUrl,
+    ),
+    provide(UserRegisteredHandler, [IssueVerificationEmail]),
+    provide(VerificationEmailRequestedHandler, [IssueVerificationEmail]),
+    provideWithConfig(
+      RequestVerificationEmail,
+      [UnitOfWork, Clock, AccountRepository, AttemptThrottle, Outbox],
+      (config) => config.verificationResendThrottle,
+    ),
+    provide(VerifyEmail, [
+      UnitOfWork,
+      Clock,
+      EmailVerificationRepository,
+      AccountRepository,
+      EmailVerificationTokenGenerator,
+    ]),
     {
       provide: PasswordResetTokenRepository,
       useClass: PrismaPasswordResetTokenRepository,
     },
-    {
-      provide: RequestPasswordReset,
-      inject: [
-        UnitOfWork,
-        Clock,
-        AccountRepository,
-        AttemptThrottle,
-        Outbox,
-        IDENTITY_CONFIG,
-      ],
-      useFactory: (
-        unitOfWork: UnitOfWork,
-        clock: Clock,
-        accounts: AccountRepository,
-        throttle: AttemptThrottle,
-        outbox: Outbox,
-        config: IdentityConfig,
-      ) =>
-        new RequestPasswordReset(
-          unitOfWork,
-          clock,
-          accounts,
-          throttle,
-          outbox,
-          config.passwordResetThrottle,
-        ),
-    },
-    {
-      provide: ConfirmPasswordReset,
-      inject: [
+    provideWithConfig(
+      RequestPasswordReset,
+      [UnitOfWork, Clock, AccountRepository, AttemptThrottle, Outbox],
+      (config) => config.passwordResetThrottle,
+    ),
+    provideWithConfig(
+      ConfirmPasswordReset,
+      [
         UnitOfWork,
         Clock,
         PasswordResetTokenRepository,
@@ -431,67 +297,22 @@ const IDENTITY_ENV = [
         PasswordHasher,
         EmailVerificationTokenGenerator,
         AttemptThrottle,
-        IDENTITY_CONFIG,
       ],
-      useFactory: (
-        unitOfWork: UnitOfWork,
-        clock: Clock,
-        resets: PasswordResetTokenRepository,
-        accounts: AccountRepository,
-        sessions: SessionRepository,
-        hasher: PasswordHasher,
-        tokens: EmailVerificationTokenGenerator,
-        throttle: AttemptThrottle,
-        config: IdentityConfig,
-      ) =>
-        new ConfirmPasswordReset(
-          unitOfWork,
-          clock,
-          resets,
-          accounts,
-          sessions,
-          hasher,
-          tokens,
-          throttle,
-          config.signInThrottle,
-        ),
-    },
-    {
-      provide: IssuePasswordResetEmail,
-      inject: [
+      (config) => config.signInThrottle,
+    ),
+    provideWithConfig(
+      IssuePasswordResetEmail,
+      [
         UnitOfWork,
         Clock,
         AccountRepository,
         PasswordResetTokenRepository,
         EmailVerificationTokenGenerator,
         EmailSender,
-        IDENTITY_CONFIG,
       ],
-      useFactory: (
-        unitOfWork: UnitOfWork,
-        clock: Clock,
-        accounts: AccountRepository,
-        resets: PasswordResetTokenRepository,
-        tokens: EmailVerificationTokenGenerator,
-        sender: EmailSender,
-        config: IdentityConfig,
-      ) =>
-        new IssuePasswordResetEmail(
-          unitOfWork,
-          clock,
-          accounts,
-          resets,
-          tokens,
-          sender,
-          config.webBaseUrl,
-        ),
-    },
-    {
-      provide: PasswordResetRequestedHandler,
-      inject: [IssuePasswordResetEmail],
-      useFactory: (issue: IssuePasswordResetEmail) =>
-        new PasswordResetRequestedHandler(issue),
-    },
+      (config) => config.webBaseUrl,
+    ),
+    provide(PasswordResetRequestedHandler, [IssuePasswordResetEmail]),
     SessionGuard,
   ],
   exports: [

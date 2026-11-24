@@ -6,34 +6,12 @@ import { useId, useRef, useState } from 'react';
 import { showErrorToast } from '@/components/ui/error-toast';
 import { useI18n } from '@/features/i18n';
 import { ACCOUNT_EMAIL_HEADING_ID, RESEND_COOLDOWN_SECONDS } from '../constants';
-import type { Locale } from '@/features/i18n';
+import { postResendVerification } from '../requests/post-resend-verification';
 import type { ResendOutcome } from '../types';
-import { toResendOutcome, toResendToast } from '../utils/resend-outcome';
+import { toResendToast } from '../utils/resend-outcome';
 import { useErrorToast } from './use-error-toast';
 import { useRetryCountdown } from './use-retry-countdown';
 import { useSessionEndedRedirect } from './use-session-ended-redirect';
-
-/** Returns failures as values, so `mutateAsync` never rejects. */
-async function postResend(
-  locale: Locale,
-  redirectIfEnded: (body: unknown) => boolean,
-): Promise<ResendOutcome> {
-  try {
-    const response = await fetch('/api/account/verification-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ locale }),
-    });
-    if (response.status === 204) return { kind: 'sent' };
-    const body: unknown = await response.json().catch(() => null);
-    if (response.status === 401) {
-      return redirectIfEnded(body) ? { kind: 'session_ended' } : { kind: 'unexpected' };
-    }
-    return toResendOutcome(body, response.headers.get('Retry-After'));
-  } catch {
-    return { kind: 'unexpected' };
-  }
-}
 
 export function useResendVerification() {
   const { locale, messages } = useI18n();
@@ -44,7 +22,9 @@ export function useResendVerification() {
   const isLocked = useRef(false);
   const [hasSent, setHasSent] = useState(false);
   const hintId = useId();
-  const mutation = useMutation({ mutationFn: () => postResend(locale, redirectIfEnded) });
+  const mutation = useMutation({
+    mutationFn: () => postResendVerification(locale, redirectIfEnded),
+  });
 
   /** The refreshed page drops this component, so the notice bypasses `useErrorToast` (it dismisses on unmount). */
   function handleAlreadyVerified(outcome: ResendOutcome) {

@@ -6,16 +6,11 @@ import type { ComponentProps } from 'react';
 import { useI18n } from '@/features/i18n';
 import { Button } from './button';
 import { cn } from '@/lib/utils/cn';
+import { focusFirstControl } from '@/lib/utils/focus-first-control';
 
 export const Sheet = Dialog.Root;
 export const SheetTrigger = Dialog.Trigger;
 export const SheetTitle = Dialog.Title;
-
-/** Radix skips links when it picks the first control to focus; the first link is the right target here. */
-function focusFirstControl(event: Event) {
-  event.preventDefault();
-  (event.currentTarget as HTMLElement).querySelector<HTMLElement>('a[href], button')?.focus();
-}
 
 /** Left-side modal panel. Radix provides the focus trap, Escape, outside click and focus return. */
 export function SheetContent({

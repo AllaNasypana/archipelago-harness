@@ -1,7 +1,4 @@
-import type { Locale } from '@/features/i18n';
-import type { GoogleSignInOrigin } from '../types';
-
-type GoogleStartPathInput = GoogleSignInOrigin & { locale: Locale; timeZone?: string };
+import type { GoogleStartQuery } from '../types';
 
 export function googleStartPath({
   from,
@@ -9,7 +6,7 @@ export function googleStartPath({
   timeZone,
   reason,
   returnTo,
-}: GoogleStartPathInput): string {
+}: GoogleStartQuery): string {
   const params = new URLSearchParams({ from, locale });
   if (timeZone !== undefined) params.set('timeZone', timeZone);
   if (reason !== undefined) params.set('reason', reason);

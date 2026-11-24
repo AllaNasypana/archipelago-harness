@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useI18n } from '@/features/i18n';
 import { RESEND_COOLDOWN_SECONDS } from '../constants';
 import { toPasswordResetToast } from '../utils/password-reset-outcome';
@@ -17,10 +18,9 @@ export function useCheckInbox(email: string) {
   const { forgotPassword } = messages.auth;
 
   /** The first request was just sent, so Resend starts waiting (BR-004). */
-  useEffect(() => {
+  useMountEffect(() => {
     countdown.start(RESEND_COOLDOWN_SECONDS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on mount
-  }, []);
+  });
 
   /** The lock is set synchronously: an `aria-disabled` button alone cannot stop two clicks in one tick. */
   async function handleResend() {

@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
-import { postPasswordReset, usePasswordResetRequest } from './use-password-reset-request';
+import { postPasswordReset } from '../requests/post-password-reset';
+import { usePasswordResetRequest } from './use-password-reset-request';
 
 const fetchMock = vi.fn<typeof fetch>();
 

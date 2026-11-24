@@ -4,19 +4,14 @@ import { useI18n } from '@/features/i18n';
 import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
 import { internalReturnPath } from '../utils/internal-return-path';
 import { sessionExpiredPath } from '../utils/session-expired-path';
-
-function codeOf(body: unknown): unknown {
-  return typeof body === 'object' && body !== null
-    ? (body as Record<string, unknown>).code
-    : undefined;
-}
+import { bffErrorCode } from '../utils/bff-error-code';
 
 /** Returns a handler: `true` when the BFF body says the session is gone and the page was replaced. */
 export function useSessionEndedRedirect(): (body: unknown) => boolean {
   const { locale } = useI18n();
 
   return (body) => {
-    const code = codeOf(body);
+    const code = bffErrorCode(body);
     if (isSessionEndedCode(code)) {
       const { pathname, search } = window.location;
       window.location.replace(

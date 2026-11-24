@@ -14,16 +14,19 @@ describe('setSidebarCookie', () => {
   it.each([
     [true, '1'],
     [false, '0'],
-  ])('sets sidebar_collapsed for %s to %s for a year on the whole site, SameSite=Lax (AC-2)', async (collapsed, value) => {
-    await setSidebarCookie(collapsed);
+  ])(
+    'sets sidebar_collapsed for %s to %s for a year on the whole site, SameSite=Lax (AC-2)',
+    async (collapsed, value) => {
+      await setSidebarCookie(collapsed);
 
-    expect(set).toHaveBeenCalledOnce();
-    expect(set).toHaveBeenCalledWith(
-      'sidebar_collapsed',
-      value,
-      expect.objectContaining({ path: '/', sameSite: 'lax', maxAge: 31_536_000 }),
-    );
-  });
+      expect(set).toHaveBeenCalledOnce();
+      expect(set).toHaveBeenCalledWith(
+        'sidebar_collapsed',
+        value,
+        expect.objectContaining({ path: '/', sameSite: 'lax', maxAge: 31_536_000 }),
+      );
+    },
+  );
 
   it('is not HttpOnly: it is a harmless UI preference (AC-2)', async () => {
     await setSidebarCookie(true);

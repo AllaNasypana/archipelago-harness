@@ -188,18 +188,29 @@ features/<feature>/
 ├── components/         # UI only (+ <Component>Props next to the component)
 ├── hooks/              # use-<name>.ts: client state, effects, handlers with side effects
 ├── utils/              # pure functions; server helpers such as resolveLocale(params)
+├── requests/           # post-<name>.ts: one browser → BFF call, failures returned as values
 ├── actions/            # Server Functions ('use server')
 └── schemas/            # Zod schemas (§4)
 ```
 
-| File                     | Contains                                                                                       | Does not contain                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `page.tsx`, `layout.tsx` | `await params`, one feature helper call, feature components, static markup with message texts  | branching, data mapping, `if (…) notFound()` inline |
-| component (`.tsx`)       | markup, one hook call (plus context hooks), `<Component>Props`, trivial inline handlers, `map` | `useState`/`useEffect`, async handlers, navigation  |
-| hook (`use-*.ts`)        | state, effects, router, Server Function / query / mutation calls; returns a small typed API    | JSX                                                 |
-| util (`utils/*.ts`)      | pure functions, tested without rendering (ADR-001)                                             | React hooks                                         |
-| `types.ts`               | types and interfaces of the feature                                                            | runtime code                                        |
+| File                      | Contains                                                                                                        | Does not contain                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `page.tsx`, `layout.tsx`  | `await params`, one feature helper call, feature components, static markup with message texts                   | branching, data mapping, `if (…) notFound()` inline |
+| component (`.tsx`)        | markup, one hook call (plus context hooks), `<Component>Props`, trivial inline handlers, `map`                  | `useState`/`useEffect`, async handlers, navigation  |
+| hook (`use-*.ts`)         | state, effects, router, Server Function / query / mutation calls; returns a small typed API                     | JSX                                                 |
+| util (`utils/*.ts`)       | pure functions, tested without rendering (ADR-001)                                                              | React hooks                                         |
+| request (`requests/*.ts`) | one `fetch` to a same-origin BFF route, mapped to the feature's `<Name>Outcome` type; never rejects, never logs | React hooks, state, navigation                      |
+| `types.ts`                | types and interfaces of the feature                                                                             | runtime code                                        |
 
+- A hook or component file declares only its hook or component (plus `<Component>Props` and
+  constants). Every other function lives in a file named by its role: a pure or browser helper in
+  `utils/` (e.g. `nextMacrotask`, `bffErrorCode`, `session-channel.ts`), a BFF call in `requests/`
+  (e.g. `postSignIn`), and the hook imports it. A helper for `components/ui`, `components/layout`
+  or `src/hooks` lives in `src/lib/utils/` (e.g. `focusFirstControl`, `runQuietly`). Exception:
+  the imperative API of a `components/ui` primitive that renders it (`showErrorToast`,
+  `dismissErrorToast`) stays in its file.
+- An effect that must run once after the first render uses `useMountEffect` (`src/hooks`); no
+  hook disables `react-hooks/exhaustive-deps` itself.
 - Shared code: a hook, type or util used by ≥2 features moves to `src/hooks/`, `src/types/` or
   `src/lib/utils/` — not before.
 - `components/ui` and `components/layout` hold generic primitives and import no feature, with
@@ -361,7 +372,8 @@ Settled in US-00-02-web (clarification C6, C7).
   `403 { code: 'origin_not_allowed' }` and the handler does not run.
 - Logout is `POST /api/auth/sign-out` (`withSameOrigin`): `signOutSession()` locks the `bff.session` row (`deleteLockedSession`, the same lock as `withLockedSession`, no expiry filter), reads its refresh token and deletes it in one transaction; the cookie is cleared in a `finally` on every path; only after the commit does `lib/api/sign-out.ts` revoke the token at NestJS. A storage error answers `500 { code: 'unexpected' }` without calling NestJS; every NestJS outcome answers `204`. The client treats `204` and any `5xx` as signed out, and any other status or a network error as a failure (toast, retry allowed). (US-01-05-web, C1, C4, C7)
 - Password reset confirm is `POST /api/auth/password-reset/confirm` (`withSameOrigin`): a missing or malformed token answers `422 password_reset_link_invalid` without a NestJS call, and a NestJS `400` with a `token` field error maps to the same code. On NestJS `204` it ends the local session the Logout way (`signOutSession()` deletes the row and clears the cookies, then `lib/api/sign-out.ts` revokes the refresh token best-effort) and answers `204` whatever the revoke or a storage error does, because the password is already reset. A failed confirm never touches the session. The client then opens `/<locale>/login?password-updated=1` (`passwordUpdatedPath`). (US-01-10-web, AC-2, AC-7)
-- Cross-tab sign-out: the tab that signs out posts `SIGNED_OUT_MESSAGE` on `BroadcastChannel(SIGNED_OUT_CHANNEL)` (`features/auth/constants.ts`) and replaces itself with `/<locale>/login?signed-out=1` (`signedOutPath`). `(protected)` and `(onboarding)` layouts render `<SignedOutListener />`; auth pages do not listen. A tab that misses the message is refused on its next protected request (`session_missing`). (US-01-05-web, C3)
+- Cross-tab messages go through `features/auth/utils/session-channel.ts` (`broadcastSignedOut`, `broadcastEmailVerified`, `onSessionMessage`) on `BroadcastChannel(SESSION_CHANNEL)`; no hook opens the channel itself. Email verified: the verifying tab posts `EMAIL_VERIFIED_MESSAGE`, the Unverified banner listens (`useEmailVerifiedRefresh`) and calls `router.refresh()`, and the BFF route calls `revalidatePath('/[locale]/(protected)/dashboard', 'page')`, which alone only affects the next visit.
+- Cross-tab sign-out: the tab that signs out posts `SIGNED_OUT_MESSAGE` (`features/auth/constants.ts`) and replaces itself with `/<locale>/login?signed-out=1` (`signedOutPath`). `(protected)` and `(onboarding)` layouts render `<SignedOutListener />`; auth pages do not listen. A tab that misses the message is refused on its next protected request (`session_missing`). (US-01-05-web, C3)
 - GET route handlers change no session or account state, with two exceptions:
   `GET /api/session/clear` makes one `getAccount()` probe: `session_missing` (no cookie) → `endSession()` → `/<locale>/login`; `session_invalid` / `session_expired` (NestJS, or a cookie without a valid row) → `endSession()` → `/<locale>/session-expired?reason=replaced|expired` plus `returnTo` when `internalReturnPath` accepts it; anything else (ok, 5xx, network, timeout) → `/<locale>/dashboard` with nothing deleted, so an outage cannot loop. It never ends a session NestJS accepts. No query flag ends a session. (US-00-04-web, US-01-15-web) `GET /api/auth/google/callback` is the second exception: Google returns with a top-level cross-site GET (ADR-002 §2), so `withSameOrigin` cannot apply. It is defended by a constant-time `state` check against a single-use `bff.google_auth_flow` row, which `takeGoogleFlow` deletes and reads in one `DELETE … RETURNING`, behind the `__Host-google-flow` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, `Max-Age` 600, cleared on every callback path). `GET /api/auth/google/start` writes only that row and its cookie, purges expired rows first, and changes no session or account state. Every callback response is a `302` with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, and the handler logs nothing. (US-01-11-web)
 - A protected page's Server Component first awaits `requireAccount(locale)` from
@@ -372,6 +384,9 @@ Settled in US-00-02-web (clarification C6, C7).
 - A BFF call to NestJS sends `X-Client-Ip` built from the rightmost `X-Forwarded-For` entry (`clientIpFrom` in `lib/api/client-ip.ts`), omitted when absent; a browser-sent `X-Client-Ip` is never forwarded, and the outgoing body is rebuilt from schema-parsed fields, never the raw body. (US-01-01-web, D-01-16)
 - A post-sign-in return target is honoured only on Session Expired: `<SignInForm recovery={{ returnTo }} />` navigates to `recoveryDestination(returnTo, locale)` (internal path under a locale, no `\`, not an auth page, no nested `returnTo`; locale replaced by the current one; else Dashboard). Login renders `<SignInForm />`, never reads `returnTo`, and always opens Dashboard; it reads only the `signed-out` and `password-updated` flags (`loginQuerySchema`, each `z.literal('1')` with `.catch`) through a Suspense-wrapped `LoginNotice` that unwraps the unawaited `searchParams` (§6) and shows at most one notice, `password-updated` first (US-01-10-web). (US-01-05-web, C2) (US-01-04-web, LOGIN-02, D-01-26)
 - A public page that adapts to the visitor but must never redirect (Verify Email) reads the viewer with a server-only helper that calls `getAccount()` and maps every failure to signed out (`readVerifyViewer`: no `requireAccount`, no `redirect`, no `endSession`, no `headers()`, never throws). It runs in a Suspense-wrapped async Server Component and passes only display booleans to the client. (US-01-06-web, C8)
+
+- `internalReturnPath` is the one place that validates a `returnTo`: it refuses any value with a `\` (browsers read it as `/`), so callers add no check of their own.
+- A redirect that carries one-time flow values (the Google start redirect with `state` and `nonce`, the callback) is sent with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 
 ## 12. Tests
 

@@ -12,9 +12,10 @@ export const PUBLIC_PATHS = [
 export const AUTH_PATHS = ['/login', '/register', '/session-expired', '/forgot-password'] as const;
 /** Request header the proxy sets so a server render knows the path the browser asked for. */
 export const RETURN_TO_HEADER = 'x-return-to';
-/** Same-origin channel that tells the other tabs to leave the signed-in area. */
-export const SIGNED_OUT_CHANNEL = 'archipelago-session';
+/** Same-origin channel between the tabs of one browser; `SessionMessage` lists what it carries. */
+export const SESSION_CHANNEL = 'archipelago-session';
 export const SIGNED_OUT_MESSAGE = 'signed-out';
+export const EMAIL_VERIFIED_MESSAGE = 'email-verified';
 /** The five form fields, in tab order; the BFF and the form report errors for these only. */
 export const REGISTER_FIELDS = [
   'fullName',
@@ -32,3 +33,6 @@ export const RESEND_COOLDOWN_SECONDS = 60;
 export const ACCOUNT_EMAIL_HEADING_ID = 'account-email-heading';
 /** The Google button's id: the focus target after the Google alert is dismissed. */
 export const GOOGLE_BUTTON_ID = 'google-sign-in-button';
+
+/** The pages that can start a Google flow; `GoogleFlowOrigin` is derived from this list. */
+export const GOOGLE_FLOW_ORIGINS = ['login', 'register', 'session-expired'] as const;

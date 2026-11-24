@@ -3,23 +3,9 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '@/features/i18n';
+import { postDismissUnverifiedBanner } from '../requests/post-dismiss-unverified-banner';
 import { useErrorToast } from './use-error-toast';
 import { useSessionEndedRedirect } from './use-session-ended-redirect';
-
-type DismissOutcome = 'dismissed' | 'session-ended' | 'failed';
-
-/** Never rejects: a failed request, a throw and an unreadable answer are all `failed` (§10a). */
-async function postDismiss(redirectIfEnded: (body: unknown) => boolean): Promise<DismissOutcome> {
-  try {
-    const response = await fetch('/api/auth/dismiss-unverified-banner', { method: 'POST' });
-    if (response.status === 204) return 'dismissed';
-    if (response.status !== 401) return 'failed';
-    const body: unknown = await response.json();
-    return redirectIfEnded(body) ? 'session-ended' : 'failed';
-  } catch {
-    return 'failed';
-  }
-}
 
 /** Hides at once and posts once; a failed request brings the banner back with a toast and focus. */
 export function useUnverifiedBanner() {
@@ -31,7 +17,7 @@ export function useUnverifiedBanner() {
   const isLocked = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const mutation = useMutation({ mutationFn: () => postDismiss(redirectIfEnded) });
+  const mutation = useMutation({ mutationFn: () => postDismissUnverifiedBanner(redirectIfEnded) });
 
   useEffect(() => {
     if (isDismissed || !shouldFocusButton.current) return;

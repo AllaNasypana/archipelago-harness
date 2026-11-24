@@ -15,6 +15,7 @@ describe('internalReturnPath', () => {
     ['an empty string', ''],
     ['a protocol-relative URL', '//evil.com'],
     ['a backslash after the slash', '/\\evil.com'],
+    ['a backslash inside the path', '/en/dashboard\\x'],
     ['an absolute URL', 'https://x'],
     ['a javascript: URL', 'javascript:alert(1)'],
     ['an unknown locale', '/fr/x'],

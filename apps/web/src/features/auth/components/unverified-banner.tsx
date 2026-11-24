@@ -4,10 +4,12 @@ import { Mail, X } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/features/i18n';
+import { useEmailVerifiedRefresh } from '../hooks/use-email-verified-refresh';
 import { useUnverifiedBanner } from '../hooks/use-unverified-banner';
 
 export function UnverifiedBanner() {
   const { locale, messages } = useI18n();
+  useEmailVerifiedRefresh();
   const { isDismissed, dismiss, buttonRef, titleId } = useUnverifiedBanner();
   const { title, text, goToAccount, dismiss: dismissLabel } = messages.auth.unverifiedBanner;
 

@@ -4,26 +4,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { dismissErrorToast, showErrorToast, type ToastId } from '@/components/ui/error-toast';
 import { useI18n } from '@/features/i18n';
-import { SIGNED_OUT_CHANNEL, SIGNED_OUT_MESSAGE } from '../constants';
-import type { LogOutOutcome } from '../types';
+import { postSignOut } from '../requests/post-sign-out';
 import { signedOutPath } from '../utils/signed-out-path';
-
-/** The session is gone after `204` and after a server error (the BFF clears the cookie first); never rejects. */
-async function postSignOut(): Promise<LogOutOutcome> {
-  try {
-    const response = await fetch('/api/auth/sign-out', { method: 'POST' });
-    return response.status === 204 || response.status >= 500 ? 'signed-out' : 'failed';
-  } catch {
-    return 'failed';
-  }
-}
-
-function broadcastSignedOut() {
-  if (typeof BroadcastChannel === 'undefined') return;
-  const channel = new BroadcastChannel(SIGNED_OUT_CHANNEL);
-  channel.postMessage(SIGNED_OUT_MESSAGE);
-  channel.close();
-}
+import { broadcastSignedOut } from '../utils/session-channel';
 
 export function useLogOut() {
   const { locale, messages } = useI18n();

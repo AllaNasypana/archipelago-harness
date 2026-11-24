@@ -230,6 +230,43 @@ describe('VerifyEmail pressing Verify Email (AC-3)', () => {
   });
 });
 
+describe('VerifyEmail tells the other tabs', () => {
+  const postMessage = vi.fn();
+  const close = vi.fn();
+  class FakeChannel {
+    constructor(readonly name: string) {}
+    postMessage = postMessage;
+    close = close;
+  }
+
+  beforeEach(() => {
+    postMessage.mockReset();
+    close.mockReset();
+    vi.stubGlobal('BroadcastChannel', FakeChannel);
+  });
+
+  it('broadcasts email-verified once after a successful verification', async () => {
+    fetchMock.mockResolvedValue(answer(204));
+    const user = await renderVerify();
+
+    await user.click(await verifyButton());
+
+    await screen.findByRole('heading', { name: TEXT.en.verified });
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith('email-verified');
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('broadcasts nothing when the link is refused', async () => {
+    fetchMock.mockResolvedValue(answer(422, { code: 'verification_link_expired' }));
+    const user = await renderVerify();
+
+    await user.click(await verifyButton());
+
+    await screen.findByRole('heading', { name: TEXT.en.expired });
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+});
+
 describe('VerifyEmail verified (AC-4)', () => {
   it.each([
     ['signed out', signedOut, TEXT.en.login, '/en/login'],

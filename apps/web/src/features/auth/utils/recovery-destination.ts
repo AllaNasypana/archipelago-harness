@@ -5,9 +5,7 @@ import { isAuthPath } from './session-paths';
 /** Where to go after signing in on Session Expired; any rejected `returnTo` leads to Dashboard. */
 export function recoveryDestination(returnTo: string | undefined, locale: Locale): string {
   const dashboard = `/${locale}/dashboard`;
-  if (returnTo === undefined || returnTo.includes('\\')) return dashboard;
-
-  const path = internalReturnPath(returnTo);
+  const path = internalReturnPath(returnTo ?? null);
   if (path === null) return dashboard;
 
   const queryStart = path.indexOf('?');

@@ -26,6 +26,8 @@ describe('GET /api/auth/google/start (unit)', () => {
 
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe(GOOGLE_URL);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
   });
 
   it('hands the parsed query to beginGoogleFlow (AC-2)', async () => {

@@ -64,11 +64,11 @@ apps/web/
 
 A pattern is used only when it removes real complexity.
 
-- **Feature-based architecture:** code for a feature lives in `features/<feature>/` (components, hooks, schemas, queries); `app/` routes only compose features. Shared code moves to `components/`, `hooks/`, `types/` or `lib/` only after a second feature needs it. Features do not import each other's internals: `app/`, `proxy.ts` and other features import a feature only through its `index.ts`.
+- **Feature-based architecture:** code for a feature lives in `features/<feature>/` (components, hooks, schemas, requests); `app/` routes only compose features. Shared code moves to `components/`, `hooks/`, `types/` or `lib/` only after a second feature needs it. Features do not import each other's internals: `app/`, `proxy.ts` and other features import a feature only through its `index.ts`.
 - **File roles** (details and example: [`web-patterns.md` §8](docs/web-patterns.md#8-file-roles)):
   - UI files (`page.tsx`, `layout.tsx`, components) contain only UI: markup, the hook call, trivial inline handlers (`onClick={() => onSelect(id)}`), conditional rendering, `map`.
   - State, effects, handlers with side effects (async, navigation, mutations) and derived values beyond one expression live in a hook (`hooks/use-<name>.ts`).
-  - Pure helpers live in `utils/`; Server Functions (`'use server'`) in `actions/`; Zod schemas in `schemas/`; constants in `constants.ts`.
+  - Pure helpers live in `utils/`; browser → BFF calls in `requests/`; a hook or component file declares no other function; Server Functions (`'use server'`) in `actions/`; Zod schemas in `schemas/`; constants in `constants.ts`.
   - Types and interfaces live in the feature's `types.ts`; only a component's own `<Component>Props` stays next to it. A type used by ≥2 features moves to `src/types/<name>.ts`.
   - `page.tsx` / `layout.tsx` only compose: `await params`, one call to a feature helper (which calls `notFound()` / `redirect()` itself), render feature components or static markup with message texts.
   - Subfolders are created only when they have a file.

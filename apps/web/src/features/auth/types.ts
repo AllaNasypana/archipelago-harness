@@ -2,7 +2,12 @@ import type { z } from 'zod';
 import type { Locale } from '@/features/i18n';
 import type { SESSION_ENDED_CODES } from '@/lib/utils/session-ended';
 import type { BffError } from '@/types/bff-error';
-import type { REGISTER_FIELDS } from './constants';
+import type {
+  EMAIL_VERIFIED_MESSAGE,
+  GOOGLE_FLOW_ORIGINS,
+  REGISTER_FIELDS,
+  SIGNED_OUT_MESSAGE,
+} from './constants';
 import type {
   confirmPasswordResetBodySchema,
   confirmPasswordResetSchema,
@@ -60,6 +65,8 @@ export type ResendOutcome =
   | { kind: 'unexpected' };
 
 export type LogOutOutcome = 'signed-out' | 'failed';
+export type DismissOutcome = 'dismissed' | 'session-ended' | 'failed';
+export type SessionMessage = typeof SIGNED_OUT_MESSAGE | typeof EMAIL_VERIFIED_MESSAGE;
 
 export type SessionEndedCode = (typeof SESSION_ENDED_CODES)[number];
 
@@ -118,7 +125,7 @@ export type ResetPasswordView = 'form' | 'expired' | 'invalid';
 
 export type LoginNoticeKind = 'password-updated' | 'signed-out';
 
-export type GoogleFlowOrigin = 'login' | 'register' | 'session-expired';
+export type GoogleFlowOrigin = (typeof GOOGLE_FLOW_ORIGINS)[number];
 export type GoogleErrorKind = 'failed' | 'rate-limited';
 export type GoogleFlowReason = 'expired' | 'replaced';
 
@@ -130,8 +137,16 @@ export type GoogleFlowContext = {
   returnTo?: string;
 };
 
-/** The parsed `GET /api/auth/google/start` query. */
+/** The `GET /api/auth/google/start` query: built by `googleStartPath`, parsed by `googleStartQuerySchema`. */
 export type GoogleStartQuery = GoogleFlowContext & { timeZone?: string };
+
+/** The part of the stored flow row the callback destinations need: plain strings, narrowed there. */
+export type GoogleFlowDestinationInput = {
+  origin: string;
+  locale: string;
+  reason: string | null;
+  returnTo: string | null;
+};
 
 /** The Google button's props: what the start route needs besides the browser's locale and time zone. */
 export type GoogleSignInOrigin = Pick<GoogleFlowContext, 'from' | 'reason' | 'returnTo'>;

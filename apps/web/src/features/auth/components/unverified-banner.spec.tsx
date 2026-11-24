@@ -6,6 +6,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { UnverifiedBanner } from './unverified-banner';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 const original = window.location;
 const replace = vi.fn();
 const fetchMock = vi.fn<typeof fetch>();

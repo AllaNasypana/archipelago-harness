@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { revalidatePath } from 'next/cache';
 import { invalidLink, verifyEmail } from '@/lib/api/verify-email';
 import { POST } from './route';
 
@@ -7,6 +8,8 @@ vi.mock('@/lib/api/verify-email', async (importOriginal) => ({
   verifyEmail: vi.fn(),
 }));
 
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+
 const APP_ORIGIN = 'http://localhost:3000';
 const TOKEN = 'tok-SECRET_123';
 const adapter = vi.mocked(verifyEmail);
@@ -14,6 +17,7 @@ const adapter = vi.mocked(verifyEmail);
 beforeEach(() => {
   vi.stubEnv('APP_ORIGIN', APP_ORIGIN);
   adapter.mockReset();
+  vi.mocked(revalidatePath).mockReset();
   vi.spyOn(console, 'log');
   vi.spyOn(console, 'info');
   vi.spyOn(console, 'warn');
@@ -89,6 +93,29 @@ describe('verify-email route answers (AC-4, AC-5, AC-6)', () => {
 
     expect(response.status).toBe(204);
     expect(await response.text()).toBe('');
+  });
+
+  it('marks the Dashboard for revalidation after a successful verification', async () => {
+    adapter.mockResolvedValue(ok);
+
+    await post({ token: TOKEN });
+
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith(
+      '/[locale]/(protected)/dashboard',
+      'page',
+    );
+  });
+
+  it('revalidates nothing when the verification fails', async () => {
+    adapter.mockResolvedValue({
+      ok: false,
+      status: 422,
+      error: { code: 'verification_link_expired' },
+    });
+
+    await post({ token: TOKEN });
+
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it.each([

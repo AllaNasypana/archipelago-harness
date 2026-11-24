@@ -3,35 +3,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, type BaseSyntheticEvent } from 'react';
+import { useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegister } from 'react-hook-form';
+import { useMountEffect } from '@/hooks/use-mount-effect';
 import { formatMessage, useI18n } from '@/features/i18n';
+import { postSignIn } from '../requests/post-sign-in';
 import { signInSchema } from '../schemas/sign-in-schema';
 import type { SignInOutcome, SignInRecovery, SignInValues } from '../types';
 import { recoveryDestination } from '../utils/recovery-destination';
-import { errorText, toSignInFailure } from '../utils/sign-in-failure';
+import { errorText } from '../utils/sign-in-failure';
 import { toastOf } from '../utils/sign-in-toast';
+import { nextMacrotask } from '../utils/next-macrotask';
 import { useErrorToast } from './use-error-toast';
 import { useRetryCountdown } from './use-retry-countdown';
-
-const nextMacrotask = () => new Promise<void>((resolve) => setTimeout(resolve));
-
-/** Returns failures as values, so `mutateAsync` never rejects. */
-async function postSignIn(values: SignInValues): Promise<SignInOutcome> {
-  try {
-    const response = await fetch('/api/auth/sign-in', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
-    });
-    if (response.status === 204) return { ok: true };
-    const body: unknown = await response.json().catch(() => null);
-    const retryAfter = response.headers.get('Retry-After');
-    return { ok: false, ...toSignInFailure(response.status, body, retryAfter) };
-  } catch {
-    return { ok: false, kind: 'unexpected' };
-  }
-}
 
 export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) {
   const { locale, messages } = useI18n();
@@ -50,10 +34,9 @@ export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) 
   const { signIn } = messages.auth;
 
   const isRecovery = recovery !== undefined;
-  useEffect(() => {
+  useMountEffect(() => {
     if (isRecovery) form.setFocus('email');
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on mount
-  }, []);
+  });
 
   /** Editing a field removes its error; it is checked again on the next submit only (AC-7). */
   const register: UseFormRegister<SignInValues> = (name, options) => {

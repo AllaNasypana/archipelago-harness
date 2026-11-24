@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Clock, SystemClock } from '../../common/clock.js';
 import { Outbox } from '../../common/outbox.js';
+import { provide } from '../../common/provide.js';
 import { UnitOfWork } from '../../common/unit-of-work.js';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { OutboxModule } from '../../infrastructure/outbox/outbox.module.js';
@@ -29,24 +30,20 @@ import { RegistrationController } from './registration.controller.js';
   controllers: [RegistrationController, GoogleSignInController],
   providers: [
     { provide: Clock, useClass: SystemClock },
-    {
-      provide: RegisterAccount,
-      inject: [
-        UnitOfWork,
-        Clock,
-        AccountRegistration,
-        PersonalWorkspaces,
-        Outbox,
-      ],
-      useFactory: (...deps: ConstructorParameters<typeof RegisterAccount>) =>
-        new RegisterAccount(...deps),
-    },
-    {
-      provide: ContinueWithGoogle,
-      inject: [UnitOfWork, Clock, GoogleSignIn, PersonalWorkspaces, Outbox],
-      useFactory: (...deps: ConstructorParameters<typeof ContinueWithGoogle>) =>
-        new ContinueWithGoogle(...deps),
-    },
+    provide(RegisterAccount, [
+      UnitOfWork,
+      Clock,
+      AccountRegistration,
+      PersonalWorkspaces,
+      Outbox,
+    ]),
+    provide(ContinueWithGoogle, [
+      UnitOfWork,
+      Clock,
+      GoogleSignIn,
+      PersonalWorkspaces,
+      Outbox,
+    ]),
   ],
 })
 export class RegistrationModule {}

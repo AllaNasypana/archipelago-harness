@@ -129,7 +129,9 @@ describe('NavDrawer', () => {
     await user.click(menuButton('Меню'));
 
     expect(dialog('Меню')).toBeInTheDocument();
-    expect(within(dialog('Меню')).getByRole('button', { name: 'Закрити меню' })).toBeInTheDocument();
+    expect(
+      within(dialog('Меню')).getByRole('button', { name: 'Закрити меню' }),
+    ).toBeInTheDocument();
     expect(
       within(dialog('Меню')).getByRole('navigation', { name: 'Основна навігація' }),
     ).toBeInTheDocument();

@@ -3,25 +3,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/features/i18n';
+import { postVerifyEmail } from '../requests/post-verify-email';
 import { tokenQuerySchema } from '../schemas/token-query-schema';
 import type { VerifyOutcome, VerifyViewer } from '../types';
 import { verifyEmailView } from '../utils/verify-email-view';
-import { verifyOutcome } from '../utils/verify-outcome';
-
-/** One same-origin POST; never rejects and never logs, so the token stays out of every log. */
-async function postVerifyEmail(token: string): Promise<VerifyOutcome> {
-  try {
-    const response = await fetch('/api/auth/verify-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
-    });
-    const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
-    return verifyOutcome(response.status, body);
-  } catch {
-    return 'server_error';
-  }
-}
+import { broadcastEmailVerified } from '../utils/session-channel';
 
 export function useVerifyEmail(
   query: Promise<Record<string, string | string[] | undefined>>,
@@ -52,6 +38,7 @@ export function useVerifyEmail(
       isLocked.current = false;
       return;
     }
+    if (outcome === 'verified') broadcastEmailVerified();
     window.history.replaceState(null, '', `/${locale}/verify-email`);
   }
 

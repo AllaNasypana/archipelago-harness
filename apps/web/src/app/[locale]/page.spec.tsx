@@ -16,7 +16,9 @@ describe('[locale] home page', () => {
   it('renders Ukrainian text under /uk (AC-2)', async () => {
     await renderHome('uk');
 
-    expect(screen.getByRole('heading', { name: 'Налаштування робочого простору' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Налаштування робочого простору' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('У процесі')).toBeInTheDocument();
   });
 });
