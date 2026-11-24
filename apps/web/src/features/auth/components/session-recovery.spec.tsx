@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense } from 'react';
 import { toast } from 'sonner';
@@ -86,16 +86,25 @@ describe('SessionRecovery reason text (AC-1)', () => {
   );
 });
 
+const GOOGLE_BUTTON = { en: 'Continue with Google', uk: 'Продовжити з Google' };
+const googleButton = (locale: Locale = 'en') =>
+  screen.getByRole('button', { name: GOOGLE_BUTTON[locale] });
+
 describe('SessionRecovery initial state (AC-2)', () => {
+  // US-01-11-web AC-1: Google is now the first control; it has no consent line and no link.
   it.each([['en'], ['uk']] as const)(
-    'offers only the Log in with Email button in %s, no link, no Google (AC-2)',
+    'offers the Google button, then only the Log in with Email button in %s, no link, no consent line (AC-2, US-01-11-web AC-1)',
     async (locale) => {
       await renderRecovery({}, locale);
 
-      expect(await openButton(locale)).toBeInTheDocument();
-      expect(screen.getAllByRole('button')).toHaveLength(1);
+      const email = await openButton(locale);
+      expect(googleButton(locale)).toBeInTheDocument();
+      expect(screen.getAllByRole('button')).toHaveLength(2);
       expect(screen.queryAllByRole('link')).toHaveLength(0);
-      expect(screen.queryByText(/google/i)).toBeNull();
+      expect(screen.queryByText(/By continuing with Google|Продовжуючи з Google/)).toBeNull();
+      expect(
+        googleButton(locale).compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     },
   );
 
@@ -120,7 +129,10 @@ describe('SessionRecovery initial state (AC-2)', () => {
     await renderRecovery();
     await openButton();
 
+    // Tab order: Google button, then Log in with Email (US-01-11-web AC-1).
     await user.tab();
+    await user.tab();
+    expect(screen.getByRole('button', { name: OPEN_BUTTON.en })).toHaveFocus();
     await user.keyboard('{Enter}');
 
     expect(screen.queryByRole('button', { name: OPEN_BUTTON.en })).toBeNull();
@@ -178,5 +190,88 @@ describe('SessionRecovery submit lock (AC-5)', () => {
 
     await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(screen.getByRole('button', { name: /Signing In…/ })).toBeDisabled();
+  });
+});
+
+describe('SessionRecovery Continue with Google (US-01-11-web AC-1, AC-2, AC-4, AC-5)', () => {
+  const assign = vi.fn();
+  const startUrl = () => new URL(String(assign.mock.calls[0]?.[0]), 'http://internal.invalid');
+
+  beforeEach(() => {
+    assign.mockReset();
+    window.history.replaceState(null, '', '/en/session-expired');
+    vi.stubGlobal('location', { ...window.location, assign });
+  });
+
+  it('starts the flow from Session Expired with its reason and returnTo, and disables Log in with Email (AC-2)', async () => {
+    const user = userEvent.setup();
+    await renderRecovery({ reason: 'replaced', returnTo: '/en/goals?x=1' });
+
+    await user.click(googleButton());
+
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(startUrl().pathname).toBe('/api/auth/google/start');
+    expect(Object.fromEntries(startUrl().searchParams)).toMatchObject({
+      from: 'session-expired',
+      locale: 'en',
+      reason: 'replaced',
+      returnTo: '/en/goals?x=1',
+    });
+    expect(await screen.findByRole('button', { name: OPEN_BUTTON.en })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Signing in with Google…/ })).toBeDisabled();
+  });
+
+  it('disables the opened sign-in form while redirecting and keeps its typed values (AC-2)', async () => {
+    const user = userEvent.setup();
+    await renderRecovery();
+    await user.click(await openButton());
+    await user.type(emailInput(), 'a@b.c');
+
+    await user.click(googleButton());
+
+    expect(screen.getByRole('button', { name: 'Sign In' })).toBeDisabled();
+    expect(emailInput()).toHaveValue('a@b.c');
+  });
+
+  it('shows the failed alert above the Google button, keeps the reason text and closes the email path (AC-4)', async () => {
+    await renderRecovery({ reason: 'replaced', 'google-error': 'failed' });
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent("Couldn't sign in with Google. Try again or use your email.");
+    expect(
+      alert.compareDocumentPosition(googleButton()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText(REPLACED.en)).toBeInTheDocument();
+    expect(await openButton()).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Email' })).toBeNull();
+  });
+
+  it('shows the rate-limited alert without a number (AC-5)', async () => {
+    await renderRecovery({ 'google-error': 'rate-limited' });
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Too many sign-in attempts.');
+    expect(alert).toHaveTextContent('Please wait a moment before trying again.');
+    expect(alert.textContent).not.toMatch(/\d/);
+  });
+
+  it('dismisses the alert with focus on the Google button and keeps the URL parameters (AC-4)', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(
+      null,
+      '',
+      '/en/session-expired?reason=replaced&returnTo=%2Fen%2Fgoals&google-error=failed',
+    );
+    await renderRecovery({ reason: 'replaced', returnTo: '/en/goals', 'google-error': 'failed' });
+
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Close' }));
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(googleButton()).toHaveFocus();
+    // `location` is stubbed with a snapshot in beforeEach; `document.URL` reads the live URL.
+    expect(Object.fromEntries(new URL(document.URL).searchParams)).toEqual({
+      reason: 'replaced',
+      returnTo: '/en/goals',
+    });
   });
 });

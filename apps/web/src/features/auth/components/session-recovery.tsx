@@ -3,6 +3,8 @@
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/features/i18n';
 import { useSessionRecovery } from '../hooks/use-session-recovery';
+import { GoogleSignIn } from './google-sign-in';
+import { GoogleSignInAlert } from './google-sign-in-alert';
 import { SignInForm } from './sign-in-form';
 
 export type SessionRecoveryProps = {
@@ -17,13 +19,16 @@ export function SessionRecovery({ query }: SessionRecoveryProps) {
   return (
     <>
       <p className="page-subtitle text-center">{sessionExpired[reason]}</p>
-      {isFormOpen ? (
-        <SignInForm recovery={{ returnTo }} />
-      ) : (
-        <Button className="w-full" onClick={openForm}>
-          {sessionExpired.logInWithEmail}
-        </Button>
-      )}
+      <GoogleSignInAlert query={query} />
+      <GoogleSignIn from="session-expired" reason={reason} returnTo={returnTo}>
+        {isFormOpen ? (
+          <SignInForm recovery={{ returnTo }} />
+        ) : (
+          <Button className="w-full" onClick={openForm}>
+            {sessionExpired.logInWithEmail}
+          </Button>
+        )}
+      </GoogleSignIn>
     </>
   );
 }

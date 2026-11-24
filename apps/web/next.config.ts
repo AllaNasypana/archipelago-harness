@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // The dev server logs request URLs; the callback's query holds the Google `code` and `state`
+  // (US-01-11-web AC-6). Development only: Next.js logs no request URLs in production.
+  logging: {
+    incomingRequests: { ignore: [/\/api\/auth\/google\/callback/] },
+  },
   turbopack: {
     rules: {
       '*.css': {

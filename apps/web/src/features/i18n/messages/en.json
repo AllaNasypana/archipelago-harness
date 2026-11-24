@@ -40,6 +40,13 @@
       "rateLimitedTitle": "Too many sign-in attempts.",
       "rateLimitedWaitUnknown": "Please wait a moment before trying again."
     },
+    "google": {
+      "continue": "Continue with Google",
+      "redirecting": "Signing in with Google…",
+      "or": "or",
+      "consentBefore": "By continuing with Google, you agree to the",
+      "failed": "Couldn't sign in with Google. Try again or use your email."
+    },
     "forgotPassword": {
       "pageTitle": "Forgot Password · Archipelago",
       "heading": "Forgot Password",

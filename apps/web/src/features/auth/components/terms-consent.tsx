@@ -1,23 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useId, type ComponentProps } from 'react';
 import { useI18n } from '@/features/i18n';
-
-type NewTabLinkProps = { href: string; children: string };
+import { NewTabLink } from './new-tab-link';
 
 type TermsConsentProps = ComponentProps<'input'> & { error?: string };
-
-function NewTabLink({ href, children }: NewTabLinkProps) {
-  const { messages } = useI18n();
-
-  return (
-    <Link href={href} target="_blank" rel="noopener noreferrer" className="link">
-      {children}
-      <span className="sr-only"> {messages.auth.register.opensInNewTab}</span>
-    </Link>
-  );
-}
 
 export function TermsConsent({ error, ...checkbox }: TermsConsentProps) {
   const { locale, messages } = useI18n();

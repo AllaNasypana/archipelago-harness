@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { Locale } from '@/features/i18n';
 import type { SESSION_ENDED_CODES } from '@/lib/utils/session-ended';
 import type { BffError } from '@/types/bff-error';
 import type { REGISTER_FIELDS } from './constants';
@@ -116,3 +117,21 @@ export type ConfirmPasswordResetParse =
 export type ResetPasswordView = 'form' | 'expired' | 'invalid';
 
 export type LoginNoticeKind = 'password-updated' | 'signed-out';
+
+export type GoogleFlowOrigin = 'login' | 'register' | 'session-expired';
+export type GoogleErrorKind = 'failed' | 'rate-limited';
+export type GoogleFlowReason = 'expired' | 'replaced';
+
+/** Where a Google flow started, and what the page needs back (reason and returnTo: Session Expired only). */
+export type GoogleFlowContext = {
+  from: GoogleFlowOrigin;
+  locale: Locale;
+  reason?: GoogleFlowReason;
+  returnTo?: string;
+};
+
+/** The parsed `GET /api/auth/google/start` query. */
+export type GoogleStartQuery = GoogleFlowContext & { timeZone?: string };
+
+/** The Google button's props: what the start route needs besides the browser's locale and time zone. */
+export type GoogleSignInOrigin = Pick<GoogleFlowContext, 'from' | 'reason' | 'returnTo'>;

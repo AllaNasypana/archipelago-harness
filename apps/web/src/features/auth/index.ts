@@ -1,4 +1,6 @@
 export { AccountEmail } from './components/account-email';
+export { GoogleSignIn } from './components/google-sign-in';
+export { GoogleSignInAlert } from './components/google-sign-in-alert';
 export { ForgotPassword } from './components/forgot-password';
 export { LogOutButton } from './components/log-out-button';
 export { ShellProfile } from './components/shell-profile';
@@ -12,6 +14,8 @@ export { VerifyEmailFallback } from './components/verify-email-fallback';
 export { VerifyEmailGate } from './components/verify-email-gate';
 export { UnverifiedBannerGate } from './components/unverified-banner-gate';
 export { WelcomeFeature } from './components/welcome-feature';
+export { googleStartQuerySchema } from './schemas/google-start-query-schema';
+export { googleFailurePath, googleSuccessPath } from './utils/google-callback-destination';
 export { internalReturnPath } from './utils/internal-return-path';
 export { parseConfirmPasswordResetBody } from './utils/parse-confirm-password-reset-body';
 export { parsePasswordResetBody } from './utils/parse-password-reset-body';

@@ -30,3 +30,5 @@ export const EMAIL_PATTERN =
 export const RESEND_COOLDOWN_SECONDS = 60;
 /** The Email card heading: the focus target after `409`, found again once the page is refreshed. */
 export const ACCOUNT_EMAIL_HEADING_ID = 'account-email-heading';
+/** The Google button's id: the focus target after the Google alert is dismissed. */
+export const GOOGLE_BUTTON_ID = 'google-sign-in-button';

@@ -27,7 +27,8 @@ export function ErrorToast({
   title,
   description,
   onDismiss,
-}: ErrorToastContent & { onDismiss: () => void }) {
+  className,
+}: ErrorToastContent & { onDismiss: () => void; className?: string }) {
   const { messages } = useI18n();
   const { Icon, box, icon } = TONES[tone];
 
@@ -36,6 +37,7 @@ export function ErrorToast({
       className={cn(
         'flex w-[min(calc(100vw-2rem),24rem)] items-start gap-2 rounded-md border p-3 text-sm shadow-sm',
         box,
+        className,
       )}
     >
       <Icon aria-hidden="true" className={cn('size-4 shrink-0', icon)} />

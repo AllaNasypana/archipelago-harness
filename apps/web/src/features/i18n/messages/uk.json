@@ -40,6 +40,13 @@
       "rateLimitedTitle": "Забагато спроб входу.",
       "rateLimitedWaitUnknown": "Зачекайте трохи і спробуйте знову."
     },
+    "google": {
+      "continue": "Продовжити з Google",
+      "redirecting": "Вхід через Google…",
+      "or": "або",
+      "consentBefore": "Продовжуючи з Google, ви погоджуєтеся з",
+      "failed": "Не вдалося увійти через Google. Спробуйте ще раз або скористайтеся електронною поштою."
+    },
     "forgotPassword": {
       "pageTitle": "Відновлення пароля · Archipelago",
       "heading": "Забули пароль",

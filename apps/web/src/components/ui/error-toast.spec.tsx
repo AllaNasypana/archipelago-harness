@@ -97,6 +97,27 @@ describe('ErrorToast', () => {
   });
 });
 
+describe('ErrorToast className (US-01-11-web AC-4, AC-5)', () => {
+  const WIDTH = 'w-[min(calc(100vw-2rem),24rem)]';
+  const box = (container: HTMLElement) =>
+    container.querySelector('.border-destructive') as HTMLElement;
+
+  it('merges className last so w-full replaces the fixed toast width; without it the box renders as before (AC-4)', () => {
+    const withClass = renderWithI18n(
+      <ErrorToast tone="destructive" title="Oops" className="w-full" onDismiss={vi.fn()} />,
+    );
+    expect(box(withClass.container)).toHaveClass('w-full', 'border-destructive', 'rounded-md');
+    expect(box(withClass.container)).not.toHaveClass(WIDTH);
+    withClass.unmount();
+
+    const without = renderWithI18n(
+      <ErrorToast tone="destructive" title="Oops" onDismiss={vi.fn()} />,
+    );
+    expect(box(without.container)).toHaveClass(WIDTH);
+    expect(box(without.container)).not.toHaveClass('w-full');
+  });
+});
+
 describe('ErrorToast info tone (US-01-08-web AC-2)', () => {
   it('uses the info surface and a decorative info-coloured icon with the title text', () => {
     const { container } = renderWithI18n(

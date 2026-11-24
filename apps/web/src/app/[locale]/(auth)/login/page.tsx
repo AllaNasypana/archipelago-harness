@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { LoginNotice, SignInForm } from '@/features/auth';
+import { GoogleSignIn, GoogleSignInAlert, LoginNotice, SignInForm } from '@/features/auth';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
 type LoginPageProps = {
@@ -23,7 +23,12 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
       <Suspense fallback={null}>
         <LoginNotice query={searchParams} />
       </Suspense>
-      <SignInForm />
+      <Suspense fallback={null}>
+        <GoogleSignInAlert query={searchParams} />
+      </Suspense>
+      <GoogleSignIn from="login">
+        <SignInForm />
+      </GoogleSignIn>
     </>
   );
 }

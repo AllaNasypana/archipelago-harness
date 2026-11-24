@@ -1,4 +1,6 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
+import { GoogleSignIn } from '@/features/auth/components/google-sign-in';
+import { GoogleSignInAlert } from '@/features/auth/components/google-sign-in-alert';
 import { LoginNotice } from '@/features/auth/components/login-notice';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
 import LoginPage, { generateMetadata } from './page';
@@ -10,8 +12,18 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/features/auth/components/sign-in-form', () => ({ SignInForm: () => null }));
 vi.mock('@/features/auth/components/login-notice', () => ({ LoginNotice: () => null }));
+vi.mock('@/features/auth/components/google-sign-in', () => ({ GoogleSignIn: () => null }));
+vi.mock('@/features/auth/components/google-sign-in-alert', () => ({
+  GoogleSignInAlert: () => null,
+}));
 
-type Props = { children?: ReactNode; className?: string; fallback?: ReactNode; query?: unknown };
+type Props = {
+  children?: ReactNode;
+  className?: string;
+  fallback?: ReactNode;
+  query?: unknown;
+  from?: string;
+};
 
 function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
   if (!isValidElement<Props>(node)) return found;
@@ -86,5 +98,36 @@ describe('login page', () => {
     const subtitle = elements.findIndex((element) => element.type === 'p');
     expect(index(LoginNotice)).toBeGreaterThan(subtitle);
     expect(index(LoginNotice)).toBeLessThan(index(SignInForm));
+  });
+
+  it('wraps SignInForm in the Google sign-in for Login, with no reason or returnTo (US-01-11-web AC-1)', async () => {
+    const elements = collect(
+      await LoginPage(params('en', Promise.resolve({ returnTo: '/en/goals' }))),
+    );
+
+    const google = elements.find((element) => element.type === GoogleSignIn);
+    expect(google?.props.from).toBe('login');
+    expect(google?.props).not.toHaveProperty('reason');
+    expect(google?.props).not.toHaveProperty('returnTo');
+    expect(collect(google).some((element) => element.type === SignInForm)).toBe(true);
+  });
+
+  it('puts the Google alert in Suspense with the unawaited searchParams, after the notice and before the Google button (US-01-11-web AC-1, AC-4)', async () => {
+    const query = new Promise<Record<string, string | string[] | undefined>>(() => {});
+
+    const elements = collect(await LoginPage(params('en', query)));
+
+    const alert = elements.find((element) => element.type === GoogleSignInAlert);
+    expect(alert?.props.query).toBe(query);
+    const suspense = elements.find(
+      (element) =>
+        element.type === Suspense &&
+        collect(element).some((inner) => inner.type === GoogleSignInAlert),
+    );
+    expect(suspense?.props.fallback).toBeNull();
+    const index = (type: unknown) => elements.findIndex((element) => element.type === type);
+    expect(index(LoginNotice)).toBeLessThan(index(GoogleSignInAlert));
+    expect(index(GoogleSignInAlert)).toBeLessThan(index(GoogleSignIn));
+    expect(index(GoogleSignIn)).toBeLessThan(index(SignInForm));
   });
 });

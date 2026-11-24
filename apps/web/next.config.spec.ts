@@ -28,4 +28,15 @@ describe('next.config headers (US-01-06-web AC-7)', () => {
     expect(nextConfig.reactCompiler).toBe(true);
     expect(nextConfig.cacheComponents).toBe(true);
   });
+
+  it('keeps the Google callback query out of the dev request log (US-01-11-web AC-6)', () => {
+    const incoming = nextConfig.logging && nextConfig.logging.incomingRequests;
+    const ignore = typeof incoming === 'object' ? (incoming.ignore ?? []) : [];
+
+    expect(ignore.some((pattern) => pattern.test('/api/auth/google/callback?code=x&state=y'))).toBe(
+      true,
+    );
+    expect(ignore.some((pattern) => pattern.test('/api/auth/google/start?from=login'))).toBe(false);
+    expect(ignore.some((pattern) => pattern.test('/en/login'))).toBe(false);
+  });
 });
