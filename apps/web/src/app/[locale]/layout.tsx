@@ -1,4 +1,12 @@
-import { getLocaleMetadata, getMessages, I18nProvider, locales, resolveLocale } from '@/features/i18n';
+import {
+  getLocaleMetadata,
+  getMessages,
+  I18nProvider,
+  locales,
+  resolveLocale,
+} from '@/features/i18n';
+import { Toaster } from '@/components/ui/toaster';
+import { QueryProvider } from '@/providers/query-provider';
 import { fontVariables } from '../fonts';
 import '../globals.css';
 
@@ -17,7 +25,8 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
     <html lang={locale} className={`${fontVariables} h-full`}>
       <body className="min-h-full flex flex-col">
         <I18nProvider locale={locale} messages={getMessages(locale)}>
-          {children}
+          <QueryProvider>{children}</QueryProvider>
+          <Toaster />
         </I18nProvider>
       </body>
     </html>

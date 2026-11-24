@@ -1,7 +1,8 @@
 /*
  * Design tokens — the single source of colors, radii and fonts.
  * Light theme only (no dark mode in MVP). Values follow the reference mockups in
- * docs/design/mockups/general/: white/gray surfaces, one orange accent.
+ * docs/design/mockups/general/: white/gray surfaces, two oranges: --primary (text and fills, AA-safe)
+ * and --accent-bright (logo mark and field focus border, decorative).
  *
  * Names match shadcn/ui, so generated components pick them up unchanged.
  * Use the Tailwind utilities (bg-primary, text-muted-foreground, border-border, ...),
@@ -17,18 +18,23 @@
   --popover: #ffffff;
   --popover-foreground: #111827;
 
-  --primary: #f15a24; /* orange accent: primary actions, active nav */
+  --primary: #c2410c; /* orange accent, darkened for WCAG AA 4.5:1 with white (D-01-14): primary actions, active nav */
   --primary-foreground: #ffffff;
+  --primary-hover: #9a3412; /* primary fill under the pointer */
+  --primary-active: #7c2d12; /* primary fill and link text while pressed */
   --primary-soft: #fff1ea; /* active nav item, selected tab, accent badge */
 
   --secondary: #f3f4f6;
   --secondary-foreground: #111827;
   --muted: #f3f4f6;
   --muted-foreground: #6b7280;
+  --pressed: #e5e7eb; /* neutral control while pressed; hover is --muted */
+  --accent-bright: #ff5a00; /* brand orange for the logo mark and the field focus border; never text */
   --accent: #fff1ea;
   --accent-foreground: #c2410c;
 
   --destructive: #dc2626;
+  --destructive-active: #b91c1c; /* destructive text while pressed */
   --success: #16a34a;
   --success-soft: #eaf7ee;
   --warning: #d97706;
@@ -37,8 +43,8 @@
   --info-soft: #eef4ff;
 
   --border: #e5e7eb;
-  --input: #d1d5db;
-  --ring: #f15a24;
+  --input: #868e96;
+  --ring: #c2410c; /* one ring color on every surface, follows --primary */
 
   --radius: 0.75rem;
 }
@@ -52,14 +58,19 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
   --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-pressed: var(--pressed);
+  --color-accent-bright: var(--accent-bright);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-active: var(--destructive-active);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);

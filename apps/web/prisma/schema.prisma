@@ -1,0 +1,39 @@
+// BFF-owned schema `bff` only (AGENTS.md §3.4); never model `app` tables here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Session {
+  idHash               String    @id @map("id_hash") @db.Char(64)
+  userId               String    @map("user_id") @db.Uuid
+  accessToken          String    @map("access_token")
+  refreshToken         String    @map("refresh_token")
+  accessTokenExpiresAt DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  expiresAt            DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("session")
+}
+
+model GoogleAuthFlow {
+  idHash       String   @id @map("id_hash") @db.Char(64)
+  state        String
+  nonce        String
+  codeVerifier String   @map("code_verifier")
+  origin       String // login | register | session-expired (checked in code)
+  locale       String // en | uk
+  reason       String? // expired | replaced, session-expired only
+  returnTo     String?  @map("return_to")
+  timeZone     String?  @map("time_zone")
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("google_auth_flow")
+}

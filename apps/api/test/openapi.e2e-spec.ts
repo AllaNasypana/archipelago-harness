@@ -1,0 +1,510 @@
+import { readFileSync } from 'node:fs';
+import type { INestApplication } from '@nestjs/common';
+import { buildOpenApiDocument } from '../src/openapi.js';
+import { createE2eApp } from './support/e2e-app.js';
+import { FakePasswordHasher } from './support/fake-password-hasher.js';
+
+interface Operation {
+  parameters?: { name: string; in: string; required?: boolean }[];
+  responses: Record<
+    string,
+    {
+      content?: Record<string, { schema?: { $ref?: string } }>;
+      headers?: Record<
+        string,
+        { schema?: { type?: string; minimum?: number } }
+      >;
+    }
+  >;
+}
+interface Document {
+  paths: Record<string, Record<string, Operation>>;
+  components: { schemas: Record<string, unknown> };
+}
+
+describe('OpenAPI document (e2e, F15)', () => {
+  let app: INestApplication;
+  let document: Document;
+
+  beforeAll(async () => {
+    app = await createE2eApp({
+      hasher: new FakePasswordHasher(),
+      extraImports: [],
+    });
+    document = JSON.parse(
+      JSON.stringify(buildOpenApiDocument(app)),
+    ) as Document;
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const schemaRef = (status: string): string | undefined =>
+    document.paths['/api/v1/auth/sign-in']?.post?.responses[status]?.content?.[
+      'application/json'
+    ]?.schema?.$ref;
+
+  it('describes sign-in: 200 SignInResponseDto, 400 and 401 ApiError', () => {
+    expect(document.paths['/api/v1/auth/sign-in']?.post).toBeDefined();
+    expect(schemaRef('200')).toBe('#/components/schemas/SignInResponseDto');
+    expect(schemaRef('400')).toBe('#/components/schemas/ApiError');
+    expect(schemaRef('401')).toBe('#/components/schemas/ApiError');
+  });
+
+  it('describes the sign-in 429 as ApiError with an integer Retry-After header (US-01-12-api AC-1)', () => {
+    const response =
+      document.paths['/api/v1/auth/sign-in']?.post?.responses['429'];
+
+    expect(schemaRef('429')).toBe('#/components/schemas/ApiError');
+    expect(response?.headers?.['Retry-After']?.schema).toMatchObject({
+      type: 'integer',
+    });
+  });
+
+  it('describes sign-in with an optional X-Client-Ip header parameter (US-01-12-api AC-2)', () => {
+    const parameters =
+      document.paths['/api/v1/auth/sign-in']?.post?.parameters ?? [];
+
+    const header = parameters.find(
+      (parameter) =>
+        parameter.name === 'X-Client-Ip' && parameter.in === 'header',
+    );
+    expect(header).toBeDefined();
+    expect(header?.required ?? false).toBe(false);
+  });
+
+  it('describes POST /api/v1/auth/refresh as refreshSession with a no-store SignInResponseDto and ApiError failures, without security or X-Client-Ip (AC-1, AC-6)', () => {
+    const operation = document.paths['/api/v1/auth/refresh']?.post as
+      | (Operation & {
+          operationId?: string;
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('refreshSession');
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RefreshSessionRequestDto');
+    expect(schemaOf('200')).toBe('#/components/schemas/SignInResponseDto');
+    expect(operation?.responses['200']?.headers?.['Cache-Control']).toEqual({
+      schema: { type: 'string', enum: ['no-store'] },
+    });
+    expect(schemaOf('400')).toBe('#/components/schemas/ApiError');
+    expect(schemaOf('401')).toBe('#/components/schemas/ApiError');
+    expect(operation?.security ?? []).toEqual([]);
+    expect(
+      (operation?.parameters ?? []).some(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toBe(false);
+  });
+
+  it('describes POST /api/v1/auth/sign-out as signOut with a RefreshSessionRequestDto body, an empty 204 and an ApiError 400, without 401, security or X-Client-Ip (US-01-05-api AC-1, AC-4)', () => {
+    const operation = document.paths['/api/v1/auth/sign-out']?.post as
+      | (Operation & {
+          operationId?: string;
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('signOut');
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RefreshSessionRequestDto');
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    expect(
+      operation?.responses['400']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/ApiError');
+    expect(operation?.responses['401']).toBeUndefined();
+    expect(operation?.security ?? []).toEqual([]);
+    expect(
+      (operation?.parameters ?? []).some(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toBe(false);
+  });
+
+  it('describes POST /api/v1/auth/verify-email as verifyEmail with a VerifyEmailRequestDto body, an empty 204, and ApiError 400 and 422, without security, 401 or X-Client-Ip (US-01-06-api AC-4, AC-5)', () => {
+    const operation = document.paths['/api/v1/auth/verify-email']?.post as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('verifyEmail');
+    expect(operation?.tags).toEqual(['auth']);
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/VerifyEmailRequestDto');
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '422']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    expect(operation?.responses['401']).toBeUndefined();
+    expect(operation?.security ?? []).toEqual([]);
+    expect(
+      (operation?.parameters ?? []).some(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toBe(false);
+  });
+
+  it('publishes no GET verify-email operation (US-01-06-api AC-4)', () => {
+    expect(document.paths['/api/v1/auth/verify-email']?.post).toBeDefined();
+    expect(document.paths['/api/v1/auth/verify-email']?.get).toBeUndefined();
+  });
+
+  it('defines VerifyEmailRequestDto with a required token of maxLength 1024 (US-01-06-api AC-5)', () => {
+    const schema = document.components.schemas['VerifyEmailRequestDto'] as {
+      properties: Record<string, unknown>;
+      required: string[];
+    };
+
+    expect(schema.properties['token']).toMatchObject({
+      type: 'string',
+      maxLength: 1024,
+    });
+    expect(schema.required).toEqual(['token']);
+  });
+
+  it('defines RefreshSessionRequestDto with a required refreshToken of maxLength 1024 (AC-6)', () => {
+    const schema = document.components.schemas['RefreshSessionRequestDto'] as {
+      properties: Record<string, unknown>;
+      required: string[];
+    };
+
+    expect(schema.properties['refreshToken']).toMatchObject({
+      type: 'string',
+      maxLength: 1024,
+    });
+    expect(schema.required).toEqual(['refreshToken']);
+  });
+
+  it('describes POST /api/v1/auth/register as register: 201 RegisterResponseDto, 400, 409 and 429 ApiError with an integer Retry-After, an optional X-Client-Ip and no security (US-01-03-api AC-1, AC-3, AC-4)', () => {
+    const operation = document.paths['/api/v1/auth/register']?.post as
+      | (Operation & {
+          operationId?: string;
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('register');
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RegisterRequestDto');
+    expect(schemaOf('201')).toBe('#/components/schemas/RegisterResponseDto');
+    expect(schemaOf('400')).toBe('#/components/schemas/ApiError');
+    expect(schemaOf('409')).toBe('#/components/schemas/ApiError');
+    expect(schemaOf('429')).toBe('#/components/schemas/ApiError');
+    expect(
+      operation?.responses['429']?.headers?.['Retry-After']?.schema,
+    ).toMatchObject({ type: 'integer' });
+    const header = (operation?.parameters ?? []).find(
+      (parameter) =>
+        parameter.name === 'X-Client-Ip' && parameter.in === 'header',
+    );
+    expect(header).toBeDefined();
+    expect(header?.required ?? false).toBe(false);
+    expect(operation?.security ?? []).toEqual([]);
+  });
+
+  it('defines RegisterRequestDto with the five required fields and the documented bounds (US-01-03-api AC-2)', () => {
+    const schema = document.components.schemas['RegisterRequestDto'] as {
+      properties: Record<string, Record<string, unknown>>;
+      required: string[];
+    };
+
+    expect([...schema.required].sort()).toEqual([
+      'acceptTerms',
+      'email',
+      'fullName',
+      'password',
+      'passwordConfirmation',
+    ]);
+    expect(schema.properties['fullName']).toMatchObject({
+      type: 'string',
+      minLength: 2,
+      maxLength: 100,
+    });
+    expect(schema.properties['email']).toMatchObject({
+      type: 'string',
+      maxLength: 254,
+    });
+    expect(schema.properties['email']?.['pattern']).toEqual(expect.any(String));
+    expect(schema.properties['password']).toMatchObject({
+      type: 'string',
+      minLength: 8,
+      maxLength: 128,
+    });
+    expect(schema.properties['acceptTerms']).toMatchObject({
+      type: 'boolean',
+      enum: [true],
+    });
+    expect(schema.properties['timeZone']).toMatchObject({ type: 'string' });
+    expect(schema.properties['locale']).toMatchObject({
+      type: 'string',
+      enum: ['en', 'uk'],
+    });
+  });
+
+  it('defines RegisterResponseDto with the four sign-in credential fields (US-01-03-api AC-1)', () => {
+    const schema = document.components.schemas['RegisterResponseDto'] as {
+      required: string[];
+    };
+
+    expect([...schema.required].sort()).toEqual([
+      'accessToken',
+      'accessTokenExpiresAt',
+      'refreshToken',
+      'sessionExpiresAt',
+    ]);
+  });
+
+  it('defines ApiError with a required code and string-array fieldErrors', () => {
+    expect(document.components.schemas.ApiError).toMatchObject({
+      type: 'object',
+      required: ['code'],
+      properties: {
+        code: { type: 'string' },
+        fieldErrors: {
+          type: 'object',
+          additionalProperties: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    });
+  });
+
+  it('describes GET /api/v1/account as getAccount with a no-store 200, 401 ApiError and bearer security (US-01-13-api AC-1)', () => {
+    const operation = document.paths['/api/v1/account']?.get as
+      | (Operation & {
+          operationId?: string;
+          security?: Record<string, unknown>[];
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('getAccount');
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/AccountResponseDto');
+    expect(operation?.responses['200']?.headers?.['Cache-Control']).toEqual({
+      schema: { type: 'string', enum: ['no-store'] },
+    });
+    expect(
+      operation?.responses['401']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/ApiError');
+    expect(operation?.security?.some((entry) => 'bearer' in entry)).toBe(true);
+  });
+
+  it('describes POST /api/v1/auth/password-reset as requestPasswordReset with a RequestPasswordResetDto body, an empty 204, ApiError 400 and 429 with an integer Retry-After, an optional X-Client-Ip and no security (US-01-09-api AC-1, AC-6, AC-7)', () => {
+    const operation = document.paths['/api/v1/auth/password-reset']?.post as
+      | (Operation & {
+          operationId?: string;
+          security?: unknown[];
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('requestPasswordReset');
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RequestPasswordResetDto');
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '429']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    expect(
+      operation?.responses['429']?.headers?.['Retry-After']?.schema,
+    ).toMatchObject({ type: 'integer', minimum: 1 });
+    const header = (operation?.parameters ?? []).find(
+      (parameter) =>
+        parameter.name === 'X-Client-Ip' && parameter.in === 'header',
+    );
+    expect(header).toBeDefined();
+    expect(header?.required ?? false).toBe(false);
+    expect(operation?.security ?? []).toEqual([]);
+  });
+
+  it('describes POST /api/v1/account/verification-email as requestVerificationEmail with bearer security, an optional locale body, an empty 204 and ApiError 400, 401, 409 and 429 (US-01-14-api AC-1 to AC-5)', () => {
+    const operation = document.paths['/api/v1/account/verification-email']
+      ?.post as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: Record<string, unknown>[];
+          requestBody?: {
+            required?: boolean;
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('requestVerificationEmail');
+    expect(operation?.tags).toEqual(['account']);
+    expect(operation?.security?.some((entry) => 'bearer' in entry)).toBe(true);
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/RequestVerificationEmailDto');
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '401', '409', '429']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    expect(
+      operation?.responses['429']?.headers?.['Retry-After']?.schema,
+    ).toMatchObject({
+      type: 'integer',
+      minimum: 1,
+    });
+    expect(
+      (operation?.parameters ?? []).find(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toMatchObject({ in: 'header', required: false });
+  });
+
+  it('defines RequestVerificationEmailDto with an optional en/uk locale only (US-01-14-api AC-1, AC-4)', () => {
+    const schema = document.components.schemas[
+      'RequestVerificationEmailDto'
+    ] as
+      | {
+          properties?: Record<string, { enum?: string[] }>;
+          required?: string[];
+        }
+      | undefined;
+
+    expect(Object.keys(schema?.properties ?? {})).toEqual(['locale']);
+    expect(schema?.properties?.['locale']?.enum).toEqual(['en', 'uk']);
+    expect(schema?.required ?? []).toEqual([]);
+  });
+
+  it('defines AccountResponseDto with exactly fullName, email and emailVerified, all required (US-01-13-api AC-1)', () => {
+    expect(document.components.schemas['AccountResponseDto']).toMatchObject({
+      type: 'object',
+      properties: {
+        fullName: { type: 'string' },
+        email: { type: 'string' },
+        emailVerified: { type: 'boolean' },
+      },
+    });
+    const schema = document.components.schemas['AccountResponseDto'] as {
+      properties: Record<string, unknown>;
+      required: string[];
+    };
+    expect(Object.keys(schema.properties).sort()).toEqual([
+      'email',
+      'emailVerified',
+      'fullName',
+    ]);
+    expect([...schema.required].sort()).toEqual([
+      'email',
+      'emailVerified',
+      'fullName',
+    ]);
+  });
+
+  it('publishes no test-only route', () => {
+    expect(
+      Object.keys(document.paths).filter((path) =>
+        path.startsWith('/api/v1/test'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('describes POST /api/v1/auth/password-reset/confirm as confirmPasswordReset with an empty 204 and ApiError 400 and 422, without security, 401, 429 or X-Client-Ip (US-01-10-api AC-1, AC-4, AC-5)', () => {
+    const operation = document.paths['/api/v1/auth/password-reset/confirm']
+      ?.post as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('confirmPasswordReset');
+    expect(operation?.tags).toEqual(['auth']);
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '422']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    expect(operation?.responses['401']).toBeUndefined();
+    expect(operation?.responses['429']).toBeUndefined();
+    expect(operation?.security ?? []).toEqual([]);
+    expect(
+      (operation?.parameters ?? []).some(
+        (parameter) => parameter.name === 'X-Client-Ip',
+      ),
+    ).toBe(false);
+  });
+
+  it('defines ConfirmPasswordResetRequestDto with required token, password and passwordConfirmation and their length limits (US-01-10-api AC-5)', () => {
+    const schema = document.components.schemas[
+      'ConfirmPasswordResetRequestDto'
+    ] as { properties: Record<string, unknown>; required: string[] };
+
+    expect(schema.properties['token']).toMatchObject({
+      type: 'string',
+      maxLength: 1024,
+    });
+    expect(schema.properties['password']).toMatchObject({
+      type: 'string',
+      minLength: 8,
+      maxLength: 128,
+    });
+    expect(schema.properties['passwordConfirmation']).toMatchObject({
+      type: 'string',
+    });
+    expect([...schema.required].sort()).toEqual([
+      'password',
+      'passwordConfirmation',
+      'token',
+    ]);
+  });
+
+  it('equals the committed packages/api-client/openapi.json (drift check)', () => {
+    const committed: unknown = JSON.parse(
+      readFileSync(
+        new URL('../../../packages/api-client/openapi.json', import.meta.url),
+        'utf8',
+      ),
+    );
+
+    expect(document).toEqual(committed);
+  });
+});

@@ -219,7 +219,7 @@ model, so the split can be tuned after an epic from where loop-backs actually ha
 | `SPEC_REVIEW`    | `changes_required` / `clarification_gap`                                | `SPECIFICATION` / `CLARIFICATION`                              |
 | `PLANNING`       | `specification_gap`                                                     | `SPECIFICATION`                                                |
 | `TEST_FIRST`     | `plan_gap` / `specification_gap`                                        | `PLANNING` / `SPECIFICATION`                                   |
-| `IMPLEMENTATION` | `partial` / `plan_gap`                                                  | `IMPLEMENTATION` / `PLANNING`                                  |
+| `IMPLEMENTATION` | `partial` / `test_gap` / `plan_gap`                                     | `IMPLEMENTATION` / `TEST_FIRST` / `PLANNING`                   |
 | `REVIEW`         | `implementation_issues` / `test_gap` / `plan_gap` / `specification_gap` | `IMPLEMENTATION` / `TEST_FIRST` / `PLANNING` / `SPECIFICATION` |
 | Any human gate   | `/so:reject [stage] <comment>`                                          | `on_reject` or a listed `reject_targets` stage                 |
 

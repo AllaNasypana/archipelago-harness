@@ -64,11 +64,11 @@ apps/web/
 
 A pattern is used only when it removes real complexity.
 
-- **Feature-based architecture:** code for a feature lives in `features/<feature>/` (components, hooks, schemas, queries); `app/` routes only compose features. Shared code moves to `components/`, `hooks/`, `types/` or `lib/` only after a second feature needs it. Features do not import each other's internals: `app/`, `proxy.ts` and other features import a feature only through its `index.ts`.
+- **Feature-based architecture:** code for a feature lives in `features/<feature>/` (components, hooks, schemas, requests); `app/` routes only compose features. Shared code moves to `components/`, `hooks/`, `types/` or `lib/` only after a second feature needs it. Features do not import each other's internals: `app/`, `proxy.ts` and other features import a feature only through its `index.ts`.
 - **File roles** (details and example: [`web-patterns.md` §8](docs/web-patterns.md#8-file-roles)):
   - UI files (`page.tsx`, `layout.tsx`, components) contain only UI: markup, the hook call, trivial inline handlers (`onClick={() => onSelect(id)}`), conditional rendering, `map`.
   - State, effects, handlers with side effects (async, navigation, mutations) and derived values beyond one expression live in a hook (`hooks/use-<name>.ts`).
-  - Pure helpers live in `utils/`; Server Functions (`'use server'`) in `actions/`; Zod schemas in `schemas/`; constants in `constants.ts`.
+  - Pure helpers live in `utils/`; browser → BFF calls in `requests/`; a hook or component file declares no other function; Server Functions (`'use server'`) in `actions/`; Zod schemas in `schemas/`; constants in `constants.ts`.
   - Types and interfaces live in the feature's `types.ts`; only a component's own `<Component>Props` stays next to it. A type used by ≥2 features moves to `src/types/<name>.ts`.
   - `page.tsx` / `layout.tsx` only compose: `await params`, one call to a feature helper (which calls `notFound()` / `redirect()` itself), render feature components or static markup with message texts.
   - Subfolders are created only when they have a file.
@@ -88,6 +88,7 @@ Every reused style has one home (details: [`web-patterns.md` §9](docs/web-patte
 - Small combinable utilities (`focus-ring`, ...) — `@utility` in `src/styles/utilities.css`.
 - Non-interactive markup patterns (`.card`, `.page-title`, `.badge-*`) — `src/styles/components.css`.
 - Interactive elements with variants — React components in `src/components/ui` (variants via `cva`).
+- Interaction states (hover, pressed, focus-visible, disabled, loading) come only from `buttonVariants`, the `link` utility and the field primitives, use semantic tokens, never shift layout, and meet WCAG 2.2 AA ([`web-patterns.md` §9a](docs/web-patterns.md#9a-interactive-elements)).
 - One-off styles — Tailwind classes in the component's JSX.
 - No `style={{}}`, CSS Modules, `!important` or copied class strings. Conditional classes go through `cn()` (`src/lib/utils/cn.ts`, `clsx` + `tailwind-merge`) once it exists.
 

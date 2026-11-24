@@ -71,6 +71,7 @@ pnpm install
 # 2. Create local env files and replace the placeholder passwords
 cp .env.example .env
 cp apps/api/.env.example apps/api/.env   # use APP_DB_PASSWORD from the root .env
+# Existing apps/api/.env: add THROTTLE_KEY_SECRET (openssl rand -base64 48) or the API refuses to start.
 
 # 3. Start PostgreSQL + Mailpit (waits until healthy)
 pnpm db:up

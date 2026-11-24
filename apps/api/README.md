@@ -48,6 +48,8 @@ Rules in short:
 
 ```bash
 cp .env.example .env          # set APP_DB_PASSWORD from the root .env
+# Existing .env: add THROTTLE_KEY_SECRET (openssl rand -base64 48) or the API refuses to start.
+# Existing .env: add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI (placeholders from .env.example) or the API refuses to start.
 pnpm prisma:generate
 pnpm exec prisma migrate dev  # once models exist
 ```

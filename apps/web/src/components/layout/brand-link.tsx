@@ -1,0 +1,22 @@
+'use client';
+
+import Link from 'next/link';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { useI18n } from '@/features/i18n';
+import { cn } from '@/lib/utils/cn';
+import { Logo } from './logo';
+
+/** The header brand: one link to the Dashboard in the current locale (signed-in shell only). */
+export function BrandLink() {
+  const { locale, messages } = useI18n();
+
+  return (
+    <Link
+      href={`/${locale}/dashboard`}
+      className={cn(buttonVariants({ variant: 'ghost' }), 'px-2 text-xl font-semibold')}
+    >
+      <Logo />
+      <span className="sr-only">, {messages.appShell.nav.dashboard}</span>
+    </Link>
+  );
+}

@@ -5,9 +5,12 @@ describe('swapLocale', () => {
     ['/en', 'uk', '/uk'],
     ['/en/login', 'uk', '/uk/login'],
     ['/uk/a/b', 'en', '/en/a/b'],
-  ] as const)('swaps %s to %s, keeping the rest of the path (AC-2)', (pathname, locale, expected) => {
-    expect(swapLocale(pathname, locale)).toBe(expected);
-  });
+  ] as const)(
+    'swaps %s to %s, keeping the rest of the path (AC-2)',
+    (pathname, locale, expected) => {
+      expect(swapLocale(pathname, locale)).toBe(expected);
+    },
+  );
 });
 
 describe('localeFromCookie', () => {

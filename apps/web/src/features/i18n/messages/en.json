@@ -1,7 +1,12 @@
 {
   "common": {
     "appName": "Archipelago",
-    "appDescription": "Align invested time with your chosen priorities."
+    "appDescription": "Align invested time with your chosen priorities.",
+    "loading": "Loading…"
+  },
+  "fields": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "home": {
     "tagline": "Choose Focus → Invest Time → Reflect → Adjust",
@@ -16,5 +21,241 @@
   "notFound": {
     "title": "Page not found",
     "backHome": "Go to home page"
+  },
+  "auth": {
+    "signIn": {
+      "pageTitle": "Sign In · Archipelago",
+      "heading": "Sign In",
+      "subtitle": "Welcome back to Archipelago.",
+      "signedOut": "You have been signed out.",
+      "passwordUpdated": "Your password has been updated. Sign in with your new password.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign In",
+      "submitting": "Signing In…",
+      "submitWaiting": "Sign In ({seconds}s)",
+      "forgotPassword": "Forgot Password?",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Create one",
+      "rateLimitedTitle": "Too many sign-in attempts.",
+      "rateLimitedWaitUnknown": "Please wait a moment before trying again."
+    },
+    "google": {
+      "continue": "Continue with Google",
+      "redirecting": "Signing in with Google…",
+      "or": "or",
+      "consentBefore": "By continuing with Google, you agree to the",
+      "failed": "Couldn't sign in with Google. Try again or use your email."
+    },
+    "forgotPassword": {
+      "pageTitle": "Forgot Password · Archipelago",
+      "heading": "Forgot Password",
+      "subtitle": "Enter your email and we'll send you a link to reset your password.",
+      "email": "Email",
+      "submit": "Send Reset Link",
+      "submitting": "Sending Reset Link…",
+      "submitWaiting": "Send Reset Link ({seconds}s)",
+      "backToLogin": "Back to Login",
+      "rateLimitedTitle": "Too many reset requests.",
+      "rateLimitedWaitUnknown": "Please wait a moment before trying again.",
+      "inbox": {
+        "heading": "Check Your Inbox",
+        "text": "If an account exists for {email}, we've sent a reset link. It expires in 30 minutes.",
+        "resend": "Resend",
+        "resendWaiting": "Resend ({seconds}s)",
+        "resendSent": "We sent a new link.",
+        "differentEmail": "Use a different email"
+      }
+    },
+    "resetPassword": {
+      "pageTitle": "Reset Password · Archipelago",
+      "heading": "Reset Password",
+      "subtitle": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "submit": "Update Password",
+      "submitting": "Updating…",
+      "expired": {
+        "heading": "Reset Link Expired",
+        "text": "The link is only valid for 30 minutes. Request a new one to continue."
+      },
+      "invalid": {
+        "heading": "Invalid Reset Link",
+        "text": "This link is invalid or has already been used. Request a new one to continue."
+      },
+      "requestNewLink": "Request New Link"
+    },
+    "register": {
+      "pageTitle": "Create Account · Archipelago",
+      "heading": "Create your account",
+      "subtitle": "Start your journey to a focused life",
+      "fullName": "Full name",
+      "email": "Email address",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "checklistLabel": "Password requirements",
+      "ruleLength": "8–128 characters",
+      "ruleUppercase": "An uppercase letter",
+      "ruleLowercase": "A lowercase letter",
+      "ruleDigit": "A digit (0–9)",
+      "ruleSpecial": "A special character, such as ! # ? or a space",
+      "ruleMet": "met",
+      "ruleNotMet": "not met",
+      "consentBefore": "I agree to the",
+      "consentTerms": "Terms of Service",
+      "consentBetween": "and",
+      "consentPrivacy": "Privacy Policy",
+      "opensInNewTab": "(opens in a new tab)",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "submitWaiting": "Create account ({seconds}s)",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "rateLimitedTitle": "Too many registration attempts.",
+      "rateLimitedWaitUnknown": "Please wait a moment before trying again.",
+      "sessionNotEstablished": "Your account was created, but we couldn't sign you in. Please sign in."
+    },
+    "sessionExpired": {
+      "pageTitle": "Session Expired · Archipelago",
+      "heading": "Session Expired",
+      "expired": "Your session has ended due to inactivity or the 30-day limit. Please sign in again to continue.",
+      "replaced": "Your session is no longer valid because you signed in on another device.",
+      "logInWithEmail": "Log in with Email"
+    },
+    "unverifiedBanner": {
+      "title": "Verify your email",
+      "text": "Confirm your email address to keep your account secure.",
+      "dismiss": "Dismiss reminder",
+      "goToAccount": "Go to Account"
+    },
+    "verifyEmail": {
+      "pageTitle": "Verify Email · Archipelago",
+      "ready": {
+        "heading": "Verify Your Email",
+        "text": "To confirm your email address and keep your account secure, select the button below."
+      },
+      "verify": "Verify Email",
+      "verifying": "Verifying…",
+      "verified": {
+        "heading": "Email Verified",
+        "text": "Your email address has been verified."
+      },
+      "alreadyVerified": {
+        "heading": "Email Already Verified",
+        "text": "This email address has already been verified."
+      },
+      "expired": {
+        "heading": "Verification Link Expired",
+        "text": "This link has expired. You can request a new verification link on your Account page."
+      },
+      "invalid": {
+        "heading": "Invalid Verification Link",
+        "text": "This verification link is invalid or has already been used. You can request a new one on your Account page."
+      },
+      "serverError": {
+        "heading": "We Couldn't Verify Your Email",
+        "text": "Something went wrong on our side. Please try again."
+      },
+      "tryAgain": "Try Again",
+      "continueToApp": "Continue to App",
+      "goToLogin": "Go to Login",
+      "goToAccount": "Go to Account"
+    },
+    "welcome": {
+      "pageTitle": "Welcome",
+      "heading": "Welcome to Archipelago",
+      "subtitle": "A simple space to focus on what truly matters, make progress, and keep your long-term goals in view.",
+      "features": {
+        "projects": {
+          "title": "Turn your priorities into projects",
+          "description": "Choose what really matters right now."
+        },
+        "goals": {
+          "title": "Set meaningful goals",
+          "description": "Break big ambitions into clear steps."
+        },
+        "focus": {
+          "title": "Keep a weekly focus",
+          "description": "Stay aligned and make consistent progress."
+        }
+      },
+      "skip": "Skip for Now"
+    }
+  },
+  "legal": {
+    "terms": {
+      "pageTitle": "Terms of Service · Archipelago",
+      "heading": "Terms of Service"
+    },
+    "privacy": {
+      "pageTitle": "Privacy Policy · Archipelago",
+      "heading": "Privacy Policy"
+    },
+    "inPreparation": "This document is being prepared."
+  },
+  "appShell": {
+    "nav": {
+      "dashboard": "Dashboard",
+      "projects": "Projects",
+      "goals": "Goals",
+      "contributions": "Contributions",
+      "weeklyFocus": "Weekly Focus",
+      "reflection": "Reflection",
+      "workspace": "Workspace",
+      "settings": "Settings",
+      "account": "Account",
+      "label": "Main navigation"
+    },
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "profile": "Profile",
+    "personalWorkspace": "Personal Workspace",
+    "logOut": "Log out"
+  },
+  "dashboard": {
+    "pageTitle": "Dashboard · Archipelago",
+    "heading": "Dashboard",
+    "placeholder": "Your alignment overview will appear here."
+  },
+  "account": {
+    "pageTitle": "Account · Archipelago",
+    "heading": "Account",
+    "subtitle": "Your sign-in email and its verification status.",
+    "email": {
+      "title": "Email",
+      "verified": "Verified",
+      "unverified": "Unverified",
+      "verifiedText": "Your email address is confirmed.",
+      "unverifiedText": "Verify your email address to keep your account secure.",
+      "loadError": "We couldn't load your email status. Reload the page to try again."
+    },
+    "resend": {
+      "label": "Resend verification email",
+      "waiting": "Resend verification email ({seconds}s)",
+      "hint": "You can resend in 60 seconds.",
+      "sent": "A new verification link is on its way to {email}.",
+      "rateLimitedTitle": "Please wait before requesting another email.",
+      "rateLimitedWaitUnknown": "Please wait a moment before trying again.",
+      "alreadyVerified": "Your email is already verified."
+    }
+  },
+  "toast": {
+    "dismiss": "Close",
+    "region": "Notifications"
+  },
+  "errors": {
+    "control_characters": "Remove line breaks, tabs and other control characters.",
+    "email_already_registered": "This email is already registered.",
+    "equals": "Accept the Terms of Service and Privacy Policy to continue.",
+    "invalid_credentials": "Invalid email or password.",
+    "is_email": "Enter a valid email address.",
+    "is_not_empty": "This field is required.",
+    "matches_password": "Passwords do not match.",
+    "max_length": "This value is too long.",
+    "min_length": "This value is too short.",
+    "password_policy": "The password does not meet every requirement in the list.",
+    "unexpected": "Something went wrong. Please try again."
   }
 }

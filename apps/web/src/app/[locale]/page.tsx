@@ -1,6 +1,5 @@
 import { getMessages, resolveLocale } from '@/features/i18n';
 
-
 export default async function Home({ params }: PageProps<'/[locale]'>) {
   const { common, home } = getMessages(await resolveLocale(params));
 

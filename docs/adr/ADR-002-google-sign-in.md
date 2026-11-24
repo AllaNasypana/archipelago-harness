@@ -1,6 +1,6 @@
 # ADR-002 — Continue with Google (OIDC through the BFF)
 
-- **Status:** Proposed (2026-11-10) — needs owner approval before US-01-11-api/web specs are approved
+- **Status:** Accepted (2026-11-23) — approved by the owner in US-01-16-api CLARIFICATION (C1); open options settled there (C2, C6)
 - **Deciders:** project owner
 - **Related:** EPIC-01 §3.8 (GOOG-01–08), BRD BR-033, FR-047, D18–D21; AGENTS.md §3.2–3.5, §3.12
 
@@ -24,8 +24,8 @@ boundary: an external identity provider now takes part in sign-in. AGENTS.md req
      `returnTo`, in a short-lived (≤ 10 min), HttpOnly, Secure, `SameSite=Lax` flow cookie
      (encrypted or bound to a server-side record). Then it redirects to Google.
    - `GET /api/auth/google/callback` — checks `state` against the flow cookie, deletes the
-     cookie, and sends `code`, `codeVerifier`, `nonce`, `redirectUri`, timezone and locale to
-     NestJS. It then creates the BFF session from the returned credentials exactly like Login or
+     cookie, and sends `code`, `codeVerifier`, `nonce`, timezone and locale to NestJS (no redirect URI:
+     NestJS holds its own, §7). It then creates the BFF session from the returned credentials exactly like Login or
      Register. A new account goes to `/welcome`, an existing one to `/dashboard` or the
      revalidated `returnTo`. On any error it redirects to the start page with an error flag.
      It never logs `code` or the query string.
@@ -33,7 +33,8 @@ boundary: an external identity provider now takes part in sign-in. AGENTS.md req
    - holds the client secret;
    - exchanges the code with Google;
    - validates the ID token: signature via Google JWKS, `iss`, `aud` = client id, `exp`, `nonce`;
-   - requires `email_verified`;
+   - requires `email_verified` before creating or linking an account; a Google identity already
+     linked by `sub` signs in whatever it says (BR-033, GOOG-05);
    - resolves the account per BR-033 (`sub` → email link → create through
      `workflows/registration` in one Unit of Work);
    - applies single-session revocation and returns the normal credentials plus
@@ -46,25 +47,29 @@ boundary: an external identity provider now takes part in sign-in. AGENTS.md req
      `linked_at`), unique `(provider, subject)` and unique `(user_id, provider)`;
    - `users.password_hash` becomes nullable;
    - the consent timestamp is stored for both registration paths.
-5. **Outbox:** the `UserRegistered` event carries `emailVerified`. The dispatcher sends a
-   verification email only when it is `false`.
+5. **Outbox:** the `UserRegistered` event is unchanged. Its handler already sends no
+   verification email to a Verified account, so a Google-created account gets none.
 6. **Deletion re-auth (D21):** `intent=reauth` returns a one-time re-auth proof from NestJS. The
    proof is valid only for the same `sub`, with `auth_time` at most 5 minutes old. The delete
    endpoint requires it for Google-only accounts.
 7. **Configuration:**
-   - NestJS: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`;
-   - BFF: `GOOGLE_CLIENT_ID`, `GOOGLE_REDIRECT_URI`;
+   - NestJS: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, all required at
+     startup (fail fast); NestJS uses its own redirect URI in the code exchange;
+   - BFF: `GOOGLE_CLIENT_ID`, `GOOGLE_REDIRECT_URI` (the same value as NestJS);
    - an exact redirect URI per environment, registered in Google Cloud.
 
    Secrets live only in environment configuration, never in the repository.
 
-## Options left open (decide in US-01-11-api CLARIFICATION / SPECIFICATION)
+## Options settled at acceptance (US-01-16-api CLARIFICATION, 2026-11-23)
 
-- **OIDC library:** `openid-client` in NestJS (full OIDC including discovery and JWKS), or
-  `google-auth-library` (`OAuth2Client.getToken` + `verifyIdToken`). `openid-client` is
-  recommended because it is provider-agnostic and handles PKCE/nonce.
-- **Flow state:** encrypted cookie only, or a cookie that points to a `bff` schema record.
-- **Endpoint names and DTOs:** finalized in OpenAPI.
+- **OIDC library (C2):** no new dependency. The code exchange is one `fetch` POST to Google's
+  token endpoint; the ID token is verified with `jose` (already in `apps/api`) against Google's
+  JWKS, behind an `identity` port with a fake provider in tests. `openid-client` and
+  `google-auth-library` were not chosen (AGENTS.md §5: add dependencies only on demonstrated
+  need).
+- **Redirect URI (C6):** NestJS configuration, never taken from the request (§2, §7).
+- **Still open:** flow state (encrypted cookie only, or a cookie that points to a `bff` schema
+  record) is decided in US-01-11-web; endpoint names and DTOs are finalized in OpenAPI.
 
 ## Alternatives rejected
 

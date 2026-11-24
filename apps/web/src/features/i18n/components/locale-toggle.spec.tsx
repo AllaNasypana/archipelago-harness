@@ -7,8 +7,9 @@ import { setLocaleCookie } from '../actions/set-locale-cookie';
 
 const push = vi.fn();
 
+let pathname = '/en/login';
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/en/login',
+  usePathname: () => pathname,
   useRouter: () => ({ push }),
 }));
 
@@ -16,8 +17,8 @@ vi.mock('../actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
 
 const setCookie = vi.mocked(setLocaleCookie);
 
-function renderToggle() {
-  window.history.replaceState({}, '', '/en/login?returnTo=x');
+function renderToggle(url = '/en/login?returnTo=x') {
+  window.history.replaceState({}, '', url);
   render(
     <I18nProvider locale="en" messages={en}>
       <LocaleToggle />
@@ -31,6 +32,7 @@ function renderToggle() {
 }
 
 beforeEach(() => {
+  pathname = '/en/login';
   push.mockReset();
   setCookie.mockReset().mockResolvedValue(undefined);
 });
@@ -99,5 +101,18 @@ describe('LocaleToggle', () => {
 
     expect(setCookie).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it('keeps reason and returnTo when switching on Session Expired (AC-1)', async () => {
+    pathname = '/en/session-expired';
+    const { user, uk } = renderToggle('/en/session-expired?reason=replaced&returnTo=%2Fen%2Fgoals');
+
+    await user.click(uk);
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(
+        '/uk/session-expired?reason=replaced&returnTo=%2Fen%2Fgoals',
+      ),
+    );
   });
 });

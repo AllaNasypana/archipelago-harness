@@ -346,6 +346,7 @@ story_stages:
       packages/api-client when an api story changes an endpoint.
     loop_back:
       partial: IMPLEMENTATION
+      test_gap: TEST_FIRST # a test in tests.md is wrong (not the code)
       plan_gap: PLANNING
 
   REVIEW:

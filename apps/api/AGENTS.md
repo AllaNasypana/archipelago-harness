@@ -33,7 +33,7 @@ apps/api/
 │   ├── infrastructure/
 │   │   ├── database/           # Prisma + Unit of Work implementation
 │   │   ├── outbox/             # Persistence / processing adapters
-│   │   └── email/              # Email port + SMTP adapter (Mailpit locally)
+│   │   └── email/              # SMTP adapter of the EmailSender port (Mailpit locally)
 │   └── common/                 # Technical cross-cutting concerns only
 ├── prisma/                    # app schema/migrations only
 └── ...                        # NestJS, testing, and toolchain configurations

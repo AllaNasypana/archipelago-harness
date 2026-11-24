@@ -56,7 +56,11 @@ describe('getMessages', () => {
 
 describe('message files', () => {
   it('flattens nested keys to dotted paths (AC-5)', () => {
-    expect(messageKeys({ a: { b: 'x', c: { d: 'y' } }, e: 'z' }).sort()).toEqual(['a.b', 'a.c.d', 'e']);
+    expect(messageKeys({ a: { b: 'x', c: { d: 'y' } }, e: 'z' }).sort()).toEqual([
+      'a.b',
+      'a.c.d',
+      'e',
+    ]);
   });
 
   it('detects a key present in only one object, in both directions (AC-5)', () => {
@@ -68,6 +72,28 @@ describe('message files', () => {
 
   it('en and uk have the same keys (AC-5)', () => {
     expect(messageKeys(en)).not.toHaveLength(0);
-    expect({ onlyInEn: onlyIn(en, uk), onlyInUk: onlyIn(uk, en) }).toEqual({ onlyInEn: [], onlyInUk: [] });
+    expect({ onlyInEn: onlyIn(en, uk), onlyInUk: onlyIn(uk, en) }).toEqual({
+      onlyInEn: [],
+      onlyInUk: [],
+    });
   });
+
+  it.each([['common.loading'], ['fields.showPassword'], ['fields.hidePassword']])(
+    '%s is real, non-empty text that differs between en and uk (AC-7)',
+    (key) => {
+      const read = (messages: object) =>
+        key
+          .split('.')
+          .reduce<unknown>(
+            (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+            messages,
+          );
+
+      expect(read(en)).toEqual(expect.any(String));
+      expect(read(en)).not.toBe('');
+      expect(read(uk)).toEqual(expect.any(String));
+      expect(read(uk)).not.toBe('');
+      expect(read(uk)).not.toBe(read(en));
+    },
+  );
 });

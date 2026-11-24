@@ -1,5 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { I18nProvider } from '@/features/i18n';
+import { Toaster } from '@/components/ui/toaster';
+import { QueryProvider } from '@/providers/query-provider';
 import RootLayout from './layout';
 
 vi.mock('next/font/google', () => ({
@@ -19,15 +21,18 @@ function renderLayout(locale: string) {
   return RootLayout({ params: Promise.resolve({ locale }), children: <p>child</p> });
 }
 
+/** Depth-first search through an element or an array of sibling elements. */
 function findElement(node: ReactNode, type: unknown): ReactElement<Props> | undefined {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findElement(child, type);
+      if (found) return found;
+    }
+    return undefined;
+  }
   if (!isValidElement<Props>(node)) return undefined;
   if (node.type === type) return node;
-  const children = [node.props.children].flat();
-  for (const child of children) {
-    const found = findElement(child, type);
-    if (found) return found;
-  }
-  return undefined;
+  return findElement([node.props.children].flat(), type);
 }
 
 describe('[locale] RootLayout', () => {
@@ -46,7 +51,31 @@ describe('[locale] RootLayout', () => {
     });
   });
 
-  it.each([['fr'], ['EN'], ['favicon.ico']])('calls notFound() for locale %j (AC-7)', async (locale) => {
-    await expect(renderLayout(locale)).rejects.toThrow('NEXT_NOT_FOUND');
+  it('wraps the children in a QueryProvider inside the i18n Provider (AC-2)', async () => {
+    const provider = findElement(await renderLayout('en'), I18nProvider);
+    const query = findElement(provider?.props.children, QueryProvider);
+
+    expect(query).toBeDefined();
+    expect(findElement(query?.props.children, 'p')).toBeDefined();
   });
+
+  it('mounts one Toaster after the QueryProvider inside the i18n Provider (US-00-05-web AC-4, AC-5)', async () => {
+    const provider = findElement(await renderLayout('en'), I18nProvider);
+    const children = [provider?.props.children].flat();
+
+    const toasters = children.filter((child) => isValidElement(child) && child.type === Toaster);
+    expect(toasters).toHaveLength(1);
+    const queryIndex = children.findIndex(
+      (child) => isValidElement(child) && child.type === QueryProvider,
+    );
+    expect(queryIndex).toBeGreaterThanOrEqual(0);
+    expect(children.indexOf(toasters[0])).toBeGreaterThan(queryIndex);
+  });
+
+  it.each([['fr'], ['EN'], ['favicon.ico']])(
+    'calls notFound() for locale %j (AC-7)',
+    async (locale) => {
+      await expect(renderLayout(locale)).rejects.toThrow('NEXT_NOT_FOUND');
+    },
+  );
 });

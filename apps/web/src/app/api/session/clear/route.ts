@@ -1,0 +1,34 @@
+import { type NextRequest, NextResponse } from 'next/server';
+import { internalReturnPath, sessionExpiredPath } from '@/features/auth';
+import { defaultLocale, isLocale } from '@/features/i18n';
+import { getAccount } from '@/lib/api/get-account';
+import { endSession } from '@/lib/auth/session';
+import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
+
+/**
+ * Ends the BFF session where NestJS or the row says it is over, and sends the user to Login
+ * (no cookie) or Session Expired (with a reason and a safe return path). A session NestJS still
+ * accepts, or an outage, goes back to the dashboard with nothing deleted (ADR-010).
+ */
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
+  const requested = searchParams.get('locale');
+  const locale = isLocale(requested) ? requested : defaultLocale;
+  const redirectTo = (path: string) => NextResponse.redirect(new URL(path, request.url), 307);
+
+  const account = await getAccount();
+  if (account.ok) return redirectTo(`/${locale}/dashboard`);
+
+  const { code } = account.error;
+  if (code === SESSION_MISSING_CODE) {
+    await endSession();
+    return redirectTo(`/${locale}/login`);
+  }
+  if (isSessionEndedCode(code)) {
+    await endSession();
+    return redirectTo(
+      sessionExpiredPath(locale, code, internalReturnPath(searchParams.get('returnTo'))),
+    );
+  }
+  return redirectTo(`/${locale}/dashboard`);
+}
