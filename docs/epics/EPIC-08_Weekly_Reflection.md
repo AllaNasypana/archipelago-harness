@@ -319,7 +319,7 @@ The following are implementation-level recommendations rather than additional ap
 - Preserve accessibility: keyboard-operable confirmation dialog, error/status announcements, visible disabled states, and clear focus management.
 - The precise autosave debounce, exact backend DTOs, lock strategy, and tie-break ordering are technical-design details, not new product decisions.
 - **Finalized-state checks already exist when this epic starts.** Contributions (EPIC-04), Progress Events (EPIC-05) and Weekly Plans (EPIC-06) are delivered earlier and check "week finalized" through the `weeks` module introduced for EPIC-04 (ADR-014). This epic adds the Reflection, its Draft and the finalization workflow (`workflows/week-finalization/`: Reflection and week state in one Unit of Work); the draft `revision` is the `version` of ADR-012; it does not retrofit checks into the other modules. Its review verifies each of those mutations against a really finalized week (§7.2, WR-AC-39, WR-AC-40).
-- Draft revisions use the project-wide stale-write representation, and finalization the project-wide idempotency convention (same §4), not a Reflection-only variant.
+- Draft revisions use the project-wide `version` (ADR-012). Finalization follows ADR-016 §4: a repeat on an already finalized week returns the finalized status with no further effect (D23, WR-AC-30); the web never retries it automatically and re-reads the week status after an unclear failure before offering **Retry Finalization** (§7.2, §7.3).
 - Dashboard **Review Week** (EPIC-07 decision 28, AD-AC-09) and the Finalized status of the previous week (EPIC-07 state 10) are completed in this epic.
 
 ## 13. Final Acceptance Checklist
@@ -350,4 +350,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Defined "first week of app use" | A2 |
 | Mockup "History" tab declared out of scope | A7 |
 | 2026-11-10: account-deletion exception; mobile release gate | D6, BR-029, D9 (NFR-006) |
+| 2026-11-25: finalization idempotency tied to ADR-016 | BRD D30 |
 | 2026-11-25: Week contract, shared concurrency/idempotency conventions and the EPIC-07 links completed here stated. No business rule changed | `api-patterns.md` §4 |

@@ -313,6 +313,7 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 - Do not mutate finalized Reflection snapshots or plan versions when open-week Contributions change.
 - Expose typed contracts for Contribution mutations, filter parameters, and validation errors.
 - **Week contract (prerequisite).** This is the first epic that needs a week's identity, its fixed timezone and its finalized state (§4), and it is delivered before EPIC-08. ADR-014 gives them to a new `weeks` module, introduced no later than the first api story of this epic (earlier if EPIC-03's Overdue indicator takes its first slice): the timezone of a week is fixed when the week starts (BR-018, D22) and every mutation asserts "week open" through the module's contract inside its own transaction. Until EPIC-08 adds the Finalize action no week is finalized, but every Contribution mutation is written against that contract from the start, so EPIC-08 adds no check to this module.
+- **Repeated save.** Create Contribution carries a client-generated `requestId`; a repeat after an unclear failure returns the Contribution already created and never adds a second one (BRD NFR-003, D30; ADR-016 §3). Two deliberate identical entries stay possible: each opened dialog has its own `requestId`. A repeated delete of an entry that is already gone is shown as done.
 - **Goal lifecycle history** comes from the Goals module contract (EPIC-03 §7); this module does not read Goal tables. Only the Goal's own state is checked historically; the Project must be Active now and no Project archive history is needed (BR-014, D23).
 
 ## 12. QA Checklist
@@ -372,5 +373,6 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Default list range = current week, 25 rows per page; question 1 closed | D15 (Q16) |
 | Delete dialog must mention Progress Events (mockup copy insufficient) | S14 review |
 | 2026-11-10: mobile release gate for Add Contribution | D9 (NFR-006) |
+| 2026-11-25: repeated Create Contribution is idempotent by `requestId` | BRD D30, ADR-016 |
 | 2026-11-25: Q-04-1 and Q-04-2 answered (Goal-only historical check; edit/delete for a Completed Goal); `weeks` module, cursor pagination and week timezone referenced | BRD D22–D24, ADR-013, ADR-014 |
 | 2026-11-25: UUID IDs and locale prefix noted; pagination ADR and Week contract named as prerequisites; Goal lifecycle history sourced from the Goals contract; product questions Q-04-1, Q-04-2 raised. No business rule changed | ADR-005, `api-patterns.md` §4, BR-014 |

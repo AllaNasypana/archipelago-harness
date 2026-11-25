@@ -648,7 +648,8 @@ erDiagram
 
 ### NFR-003 — Integrity under concurrency
 - **Requirement:** Name uniqueness, progress updates, plan versions, reflection drafts and finalization are safe under concurrent requests; stale writes are rejected, never silently overwritten; finalized history cannot be modified by a race.
-- **Source:** S2 PRJ-AC-038; S4 CON-AC-41; S5 PRG-AC-36; S6 §4.3; S8 §7.2
+- **Requirement (cont., D30):** Repeating an action after an unclear failure never applies it twice: a repeated save creates no duplicate Contribution, and repeating Archive, Restore, Complete, Reopen or Finalize on an item already in that state succeeds without any further effect. The application never repeats a change on its own; the user sees the current state and decides.
+- **Source:** S2 PRJ-AC-038; S4 CON-AC-41; S5 PRG-AC-36; S6 §4.3; S8 §7.2; Q31/D30
 
 ### NFR-004 — Privacy in diagnostics
 - **Requirement:** Passwords, tokens (including Google codes and ID tokens), session IDs and reflection text never appear in logs or analytics.
@@ -824,7 +825,7 @@ erDiagram
 
 ## 14. Open and deferred questions
 
-All questions Q1–Q30 answered (Q10 unused; Q23a–Q30 are the 2026-11-25 revision). Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
+All questions Q1–Q31 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision). Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
 
 ## Appendix A. Interview log
 
@@ -1077,12 +1078,21 @@ All questions Q1–Q30 answered (Q10 unused; Q23a–Q30 are the 2026-11-25 revis
 - **Answer:** Recommended options accepted.
 - **Decision:** D29 — Inner whitespace is collapsed in the stored name; names equal up to case, Unicode composition (NFC) and apostrophe variant are duplicates. Mechanism: ADR-015. Affects BR-007, BR-008, EPIC-02, EPIC-03.
 
+### Q31 [nfr] — Repeated actions after an unclear failure
+- **Status:** answered
+- **Round:** 6
+- **Question:** A save can succeed while the user sees a timeout and presses the button again. What must a repeat do, and may the application repeat by itself?
+- **Recommended:** a repeat never applies twice; a repeated state change is a success; no automatic repeat.
+- **Answer:** Recommended options accepted.
+- **Decision:** D30 — No duplicate Contribution on a repeated save; a repeated Archive / Restore / Complete / Reopen / Finalize succeeds without further effect; no automatic repeat of a change. Mechanism: ADR-016. Affects NFR-003, BR-029, EPIC-02…EPIC-08.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3 | 2026-11-25 | Q31/D30: repeated actions after an unclear failure (NFR-003; ADR-016) |
 | 1.3 | 2026-11-25 | Q30/D29: stored form and comparison of Project and Goal names (BR-007, BR-008; ADR-015) |
 | 1.3 | 2026-11-25 | Post-delivery revision Q23a–Q29/D22–D28: week timezone fixed at week start (BR-018); historical check reads only the Goal, edit/delete for a Completed Goal (BR-014); FR-048 security notification emails; 30-day retention of expired authentication records (NFR-011); EPIC-09 epic document, EPIC-10, EPIC-11 (§3.1, §8.2); header logo links to the Dashboard (FR-045) |
 | 0.1 | 2026-11-09 | Skeleton: source register (S1–S14), 32 candidate BRs, 45 candidate FRs, 11 NFRs, 20 conflicts, 7 assumptions, 18 questions |

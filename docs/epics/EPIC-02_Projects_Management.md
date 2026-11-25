@@ -315,7 +315,7 @@ These paths are **proposals**, not approved implementation contracts. The public
 1. ~~Archived Project names reserved?~~ — resolved: yes (PRJ-BR-009, D10).
 2. ~~Exact Unicode case-folding/normalization semantics and database constraint implementation~~ — resolved: ADR-015 (BRD D29).
 3. Exact NestJS REST endpoints, request/response DTOs, pagination and filter parameter names.
-4. Error codes, optimistic concurrency handling and idempotency policy for mutations.
+4. ~~Error codes, optimistic concurrency handling and idempotency policy for mutations~~ — resolved: ADR-008, ADR-012, ADR-016. A repeated Archive or Restore of a Project already in that state succeeds without change (BRD D30).
 5. Historical Priority snapshots/plan-version representation and cross-module contract details.
 6. ~~Default filter on `/projects`~~ — resolved: Active (PRJ-BR-004, D14).
 7. Specific handling of archive operations racing with in-flight Contribution/Progress requests.
@@ -349,5 +349,6 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 |---|---|
 | Archived Project names stay reserved; open decision 1 closed | D10 (Q11) |
 | Active is the default filter; open decision 6 closed | D14 (Q15) |
+| 2026-11-25: §13.4 closed — repeated transitions succeed, no automatic retry | BRD D30, ADR-016 |
 | 2026-11-25: name storage and comparison settled (inner spaces, case, NFC, apostrophes); §13.2 closed | BRD D29, ADR-015 |
 | 2026-11-25: route structure aligned with `[locale]/(protected)` and UUID IDs; §8 stale "archived names" note closed; operation matrix completed from BR-011 and C10; EPIC-01 carry-overs and mobile gate listed; project-wide conventions referenced. No business rule changed | D-01-09/10/35/37, ADR-005, BR-011, C10, NFR-006 |

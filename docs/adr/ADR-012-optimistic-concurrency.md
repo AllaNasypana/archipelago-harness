@@ -46,8 +46,10 @@ and the BFF and the web hooks would handle four variants.
   when none exists), EPIC-08 `revision` is the draft's `version`.
 - **State transitions without a payload** (archive, restore, complete, reopen) do not take
   `version`. Their conditional write checks the state they start from (`WHERE … AND archived_at IS
-  NULL`) and increments `version`. A transition from the wrong state is a `409` with the
-  resource's own code (for example `project_already_archived`), named in that story's spec.
+  NULL`) and increments `version`. A transition whose target state is already reached is a
+  success with the current resource and no change; one that is not allowed from the current state
+  is a `409` with the resource's own code, named in that story's spec (ADR-016 §4; amended
+  2026-11-25).
 - **Uniqueness** races (two creates of the same name) are not this mechanism: the unique index
   decides, and the loser gets the resource's `409 …_name_taken` code.
 - **Web.** A `409 stale_write` never auto-retries. The hook invalidates the resource's query, the
@@ -63,4 +65,4 @@ and the BFF and the web hooks would handle four variants.
 - The Finalize confirmation of EPIC-08 (D32: invalidated by any relevant change) needs more than
   one resource's `version`; its token is designed in that epic on top of these versions and the
   week lock of ADR-014.
-- Idempotency of a retried request is a separate open convention (api-patterns §4).
+- Idempotency of a repeated request: ADR-016.
