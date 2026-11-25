@@ -112,14 +112,11 @@ accepted, its rule gets a section in this file.
 | Week                   | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)                     | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation      | EPIC-04, first api story    |
 | Unique names           | [ADR-015](../../../docs/adr/ADR-015-unique-name-comparison.md)           | Stored NFC with inner whitespace collapsed; `name_key` (lower case, apostrophes unified) + unique index; `409 …_name_taken` | EPIC-02, Create Project     |
 | Repeated mutations     | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md)             | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success | EPIC-02 Archive; EPIC-04    |
+| Date library           | [ADR-017](../../../docs/adr/ADR-017-date-library.md)                     | `temporal-polyfill`, imported only by the domain of `weeks`; no `Temporal` type crosses a contract        | The story that creates `weeks` |
 
-Still open (AGENTS.md §5). Each is decided once — by an ADR, or by a decision promoted to this
-file — never per story. The first story that needs one is `BLOCKED` until it is settled; the epic
-backlog's Open questions name that story.
-
-| Open convention                                                                                          | First needed by                                | Why it is one decision                                                                   |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| The date library for timezone arithmetic                                                                 | The story that creates `weeks` (ADR-014)       | ADR-006 leaves it to the first story that needs it; only `weeks` uses it                 |
+No project-wide convention is open at the moment. A new one (AGENTS.md §5) is decided once — by an
+ADR, or by a decision promoted to this file — never per story; the first story that needs it is
+`BLOCKED` until it is settled.
 
 ## 5. Outbox and email
 

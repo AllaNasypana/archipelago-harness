@@ -101,8 +101,8 @@ The browser and the BFF never compute week boundaries or "today". They send loca
 
 ## Consequences
 
-- Timezone arithmetic lives in one module. The date library ADR-006 left open is chosen in the
-  plan of the story that creates `weeks`, and no other module needs it.
+- Timezone arithmetic lives in one module. The date library ADR-006 left open is
+  `temporal-polyfill` (ADR-017), imported only by this module's domain.
 - EPIC-04's backlog starts with the `weeks` story; EPIC-03's Overdue indicator, which needs
   "today" earlier, either depends on a first slice of this module or is ordered after it — the
   backlog decides.

@@ -40,7 +40,8 @@ hard to test.
 - **Database "now"**: a column default `now()` is allowed for audit timestamps (`created_at`,
   `updated_at`); rule decisions (expiry, eligibility) use the `Clock`.
 - No date library is added now. The first story that needs timezone arithmetic (EPIC-06 week
-  boundaries) chooses one in its plan.
+  boundaries) chooses one in its plan. _2026-11-25: decided by ADR-017 — `temporal-polyfill`,
+  only inside the `weeks` module (ADR-014)._
 - `apps/web` formats instants for display in the user's locale and timezone; it sends and
   receives the wire formats above.
 
