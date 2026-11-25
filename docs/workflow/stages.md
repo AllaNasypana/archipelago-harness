@@ -99,14 +99,15 @@ then `--no-ff` into `dev` and push at epic acceptance. Only the orchestrator tou
 
 ## Files
 
-| File                                                | Holds                                                                 |
-| --------------------------------------------------- | --------------------------------------------------------------------- |
-| `stage-map.yaml`                                    | Stages, inputs, loop-backs, gates, models, limits, write paths        |
-| `artifact-paths.yaml`                               | Where each artifact lives and who writes it                           |
-| `stage-contract.md`                                 | What every stage Skill does the same way (the one file a stage reads) |
-| `artifact-schema.md`, `artifact-lifecycle.md`       | Front matter; statuses, staleness, verdicts                           |
-| `state-schema.md`                                   | `workflow-state.yaml`, `history.jsonl`, the script's commands         |
-| `.claude/skills/`, `.claude/agents/stage-runner.md` | The stage Skills and the subagent that runs them                      |
+| File                                                       | Holds                                                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `stage-map.yaml`                                           | Stages, inputs, loop-backs, gates, models, limits, write paths                                                                          |
+| `artifact-paths.yaml`                                      | Where each artifact lives and who writes it                                                                                             |
+| `stage-contract.md`                                        | What every stage Skill does the same way (the one file a stage reads)                                                                   |
+| `artifact-schema.md`, `artifact-lifecycle.md`              | Front matter; statuses, staleness, verdicts                                                                                             |
+| `state-schema.md`                                          | `workflow-state.yaml`, `history.jsonl`, the script's commands                                                                           |
+| `.claude/skills/`, `.claude/agents/stage-runner.md`        | The stage Skills and the subagent that runs them                                                                                        |
+| `.claude/hooks/log-tool.mjs`, `scripts/harness-report.mjs` | Telemetry: every tool call is logged to `.harness/tool-log.jsonl` (not committed); the report shows what each stage read and its tokens |
 
 ## Decisions
 

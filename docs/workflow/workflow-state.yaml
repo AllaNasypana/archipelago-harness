@@ -1,5 +1,5 @@
 # Execution state of the delivery workflow. Schema: docs/workflow/state-schema.md
-# Writer: story-orchestrator ONLY. Stage Skills never write this file.
+# Writer: scripts/harness.mjs ONLY (called by story-orchestrator). Never edit by hand.
 version: 2
 epic:
   id: EPIC-01
