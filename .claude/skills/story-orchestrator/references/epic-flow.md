@@ -2,7 +2,8 @@
 
 Activate an epic on its own branch, or amend its approved backlog, and run `BACKLOG_SYNC`; close
 the epic with `EPIC_REVIEW` and `HUMAN_EPIC_ACCEPTANCE`, which merge it into `dev`. Git names and
-rules: `stage-map.yaml` → `git`.
+rules: `stage-map.yaml` → `git` (read that block only). State and history are written with
+`node scripts/harness.mjs record …`, never by hand; `--patch` takes the JSON shown below.
 
 ## Preconditions
 
@@ -23,33 +24,38 @@ rules: `stage-map.yaml` → `git`.
 ## Steps
 
 1. Activate or reopen: `git switch -c epic/<nn>-<slug> dev` (slug rule in `stage-map.yaml` →
-   `git.slug`). Set `epic: {id, status: BACKLOG, backlog: <backlog path>, branch, activated_at}`,
-   `story: null`, `current_stage: BACKLOG_SYNC`, `status: IN_PROGRESS`. Append `EPIC_ACTIVATED`
-   (note: the branch). The state change is committed with the first story.
-2. **Reuse.** If `backlog.md` already exists with `status: DRAFT` and no feedback was given
-   (e.g. a migrated backlog), do not run the Skill: treat it as `BACKLOG_SYNC` `PASS` with that
-   file as output.
-   If it exists `APPROVED` and no feedback was given, the epic was approved before: set
-   `epic.status: IN_DELIVERY`, `current_stage: null`, `status: IDLE`, report the `READY`
-   stories, and stop.
-3. Otherwise invoke `backlog-sync` — mode `new`; `revise` with the feedback on a `DRAFT` backlog;
-   `amend` with the feedback on an `APPROVED` one — and apply its envelope (SKILL.md). An amend
-   records `BACKLOG_AMEND` (note: the feedback) instead of `EPIC_ACTIVATED` and keeps
-   `activated_at`.
-4. On `PASS` enter `HUMAN_BACKLOG_APPROVAL` (`human-gates.md`): the human reviews `backlog.md` and
-   the story files.
+   `git.slug`). Then
+
+   ```bash
+   node scripts/harness.mjs record marker --verdict EPIC_ACTIVATED --to BACKLOG_SYNC \
+     --note "<branch>" --patch '{"epic":{"id":"EPIC-<nn>","status":"BACKLOG","backlog":"docs/stories/epic-<nn>/backlog.md","branch":"<branch>","activated_at":"<now, UTC ISO-8601>"},"story":null,"current_stage":"BACKLOG_SYNC","status":"IN_PROGRESS","attempt":1,"last_result":null,"pending_human_gate":null,"blocking_issues":[]}'
+   ```
+
+   The state change is committed with the first story.
+
+2. **Already approved.** If `backlog.md` exists `APPROVED` and no feedback was given, the epic
+   was approved before: use `"status":"IN_DELIVERY"` for the epic, `"current_stage":null` and
+   `"status":"IDLE"` in the patch above, report the `READY` stories, and stop.
+3. Otherwise run one step (`SKILL.md` → "One step"): `resolve` reuses a current `DRAFT` backlog
+   (e.g. a migrated one) or runs `backlog-sync` — mode `new`; `revise` with the feedback on a
+   `DRAFT` backlog; `amend` with the feedback on an `APPROVED` one. An amend records
+   `record marker --verdict BACKLOG_AMEND --to BACKLOG_SYNC --note "<feedback>" --patch
+'{"epic":{"status":"BACKLOG"},"current_stage":"BACKLOG_SYNC","status":"IN_PROGRESS","attempt":1}'`
+   instead of `EPIC_ACTIVATED` and keeps `activated_at`; pass the feedback to the Skill.
+4. A recorded `PASS` enters `HUMAN_BACKLOG_APPROVAL` (`human-gates.md`): the human reviews
+   `backlog.md` and the story files.
 
 ## Approving the backlog
 
-Handled by `/so:approve` (`human-gates.md`), with these effects:
+`record approve` sets the backlog `APPROVED`, every `PROPOSED` story `READY`, the epic
+`IN_DELIVERY` and the state `IDLE`, with one `BACKLOG_APPROVED` event. You then:
 
-- `backlog.md` and every story it lists with `PROPOSED` → backlog `status: APPROVED`, those
-  stories `READY` in the Status column. Stories under **Amendment → Drop on approval** →
-  `DROPPED`, with the reason in a note under the table.
-- `epic.status: IN_DELIVERY`, `current_stage: null`, `status: IDLE`. The approval is one history
-  event with verdict `BACKLOG_APPROVED` (instead of `HUMAN_APPROVED`).
-- Recommend the first story: the earliest `READY` story in table order whose `depends_on` is
-  `DONE` or empty.
+- set stories under **Amendment → Drop on approval** to `DROPPED` in the Status column, with the
+  reason in a note under the table, and record `record marker --verdict DROPPED --note
+"<StoryId>: <reason>"` for each;
+- if every story is now `DONE` or `DROPPED` (an amend that added none), start the epic review
+  (below); otherwise recommend the first story: the earliest `READY` one in table order whose
+  `depends_on` is `DONE` or empty.
 
 Rejection (`/so:reject <feedback>`) goes back to `BACKLOG_SYNC`; the next `/so:next` runs
 `backlog-sync` in `revise` mode with that feedback (`amend` again if the backlog was approved
@@ -57,10 +63,19 @@ before this round).
 
 ## Parking a blocked story
 
-Before an amend, a `BLOCKED` active story is parked: set it `READY` in `backlog.md`, append
-`{"verdict":"PARKED","note":"<blocking issue>",...}`, and reset the story as `state-schema.md`
-rule 8 does, without `DONE`. Its artifacts stay; a later `/so:start` begins at `CLARIFICATION`
-and reuses whatever is still current. Its uncommitted code and tests in `apps/` or `packages/`
+Before an amend, a `BLOCKED` active story is parked: set it `READY` in the backlog's Status
+column and record
+
+```bash
+node scripts/harness.mjs record marker --verdict PARKED --note "<blocking issue>" \
+  --patch '{"story":null,"current_stage":null,"status":"IDLE","attempt":1,"last_result":null,"pending_human_gate":null,"blocking_issues":[],"non_blocking_findings":0}'
+```
+
+A story is **dropped** the same way, only on the human's explicit instruction with a reason:
+`DROPPED` in the Status column, the reason in a note under the table, verdict `DROPPED`.
+
+A parked story's artifacts stay; a later `/so:start` begins at `CONTEXT` and reuses whatever is
+still current. Its uncommitted code and tests in `apps/` or `packages/`
 would block the next `/so:start` (clean tree): ask the human to stash them
 (`git stash push -u -m "<StoryId> parked" -- apps packages`) and put the stash name in the
 `PARKED` note; never stash or discard yourself.
@@ -79,41 +94,49 @@ backlog was approved, keeping delivered work.
 4. `history.jsonl` may start fresh (the old one stays in Git; name its commit in the first note):
    `EPIC_ACTIVATED` to `HUMAN_BACKLOG_APPROVAL`, then `HUMAN_REJECTED` to `BACKLOG_SYNC` with the
    human's re-slice feedback as `note`. This is the one exception to append-only.
-5. State: `epic.status: BACKLOG`, `epic.branch` (create the branch as in Steps 1 if there is
-   none), `current_stage: BACKLOG_SYNC`, `status: IN_PROGRESS`,
-   `last_result` = that rejection with the feedback as `comment`. The next `/so:run` runs
-   `backlog-sync` in `revise` mode.
+5. State, through `record marker --verdict EPIC_RESTARTED --to BACKLOG_SYNC --note "<feedback>"`
+   with a patch: `epic.status: BACKLOG`, `epic.branch` (create the branch as in Steps 1 if there
+   is none), `current_stage: BACKLOG_SYNC`, `status: IN_PROGRESS`. The next `/so:run` runs
+   `backlog-sync` in `revise` mode with that feedback.
 
 ## Epic review
 
-When `DONE` is reached for a story and every story in the backlog is `DONE` or `DROPPED` (after
-that story's commit): set `epic.status: REVIEW`, `current_stage: EPIC_REVIEW`,
-`status: IN_PROGRESS`, and append `EPIC_REVIEW_STARTED`. `/so:run` (or `/so:next`) runs
-`epic-reviewer` in a fresh subagent like any automated stage; `PASS` enters
-`HUMAN_EPIC_ACCEPTANCE`. `CHANGES_REQUIRED` + `backlog_gap` goes to `BACKLOG_SYNC` in `amend`
-mode with the blocking issues as feedback: `epic.status: BACKLOG`, the new stories are delivered
-as usual on the same branch, and the epic comes back here when they are `DONE`.
+When a story's approval reports `epic_complete` (every story `DONE` or `DROPPED`), after that
+story's commit:
+
+```bash
+node scripts/harness.mjs record marker --verdict EPIC_REVIEW_STARTED --to EPIC_REVIEW \
+  --patch '{"epic":{"status":"REVIEW"},"current_stage":"EPIC_REVIEW","status":"IN_PROGRESS","attempt":1}'
+```
+
+`/so:run` (or `/so:next`) then runs `epic-reviewer` like any automated stage; a recorded `PASS`
+enters `HUMAN_EPIC_ACCEPTANCE`. `CHANGES_REQUIRED` + `backlog_gap` goes to `BACKLOG_SYNC` in
+`amend` mode with the blocking issues as feedback: the new stories are delivered as usual on the
+same branch, and the epic comes back here when they are `DONE`. An `epic-review.md` written
+before `HEAD` moved is stale and the review runs again.
 
 ## Accepting the epic — `/so:approve` at `HUMAN_EPIC_ACCEPTANCE`
 
-Refuse unless the tree is clean, the current branch is `epic.branch`, `epic-review.md` has
-`verdict: PASS`, and `git rev-parse --short=12 HEAD` equals its `reviewed_commit`. Then, in
-order; stop at the first failure and report the exact command left for the human:
+Refuse unless nothing outside `docs/stories` and `docs/workflow` is uncommitted, the current
+branch is `epic.branch`, `epic-review.md` has `verdict: PASS`, and `git rev-parse --short=12
+HEAD` equals its `reviewed_commit`. Then, in order; stop at the first failure and report the exact
+command left for the human:
 
 1. **Pre-check, nothing changed yet.** `git fetch origin`. If `origin/dev` exists and `dev` is
    behind it, it must fast-forward (`git merge-base --is-ancestor dev origin/dev`); diverged →
    stop. `git merge-tree --write-tree <origin/dev or dev> HEAD` must report no conflict; a
    conflict → `status: BLOCKED` ("merge conflict with dev"), stop: the human resolves it on the
    epic branch, then `/so:run` re-runs `EPIC_REVIEW`.
-2. **Close the epic on its branch.** `epic-review.md` → `status: APPROVED`; `epic.status: DONE`,
-   `current_stage: null`, `status: IDLE`, `pending_human_gate: null`; append `EPIC_ACCEPTED`
-   (note: the comment) and `EPIC_DONE`. Commit: `git add -A -- docs/stories docs/workflow`,
-   message `chore(harness): accept <EPIC-nn>` (`git.epic_accept_commit`).
+2. **Close the epic on its branch.** `node scripts/harness.mjs record approve --comment
+"<comment>"` (the review `APPROVED`, the epic `DONE`, `EPIC_ACCEPTED` and `EPIC_DONE`).
+   Commit: `git add -A -- docs/stories docs/workflow`, message `chore(harness): accept <EPIC-nn>`
+   (`git.epic_accept_commit`).
 3. **Merge.** `git switch dev`; if `origin/dev` moved, `git merge --ff-only origin/dev`; then
    `git merge --no-ff epic/<nn>-<slug>` with the subject and body from `git.epic_merge`. No
    commit is ever made on `dev` itself; the merge commit is the only new one there.
 4. **Push.** `git push origin dev` (`-u` the first time). The approval is the human's
-   authorization for this push. A rejected push → stop; never force.
+   authorization for this push; `.claude/settings.json` still asks them to confirm the command.
+   A rejected push → stop; never force.
 5. **Clean up.** `git branch -d epic/<nn>-<slug>` (safe delete: it is merged).
 
 If step 3 or later fails, the epic is `DONE` on its branch but not merged: report it with the

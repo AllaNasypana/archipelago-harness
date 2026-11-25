@@ -1,0 +1,33 @@
+# 10. Localization
+
+Settled in EPIC-01 (D-01-10, US-00-01-web). Code: `src/features/i18n`, imported through its
+`index.ts`.
+
+**Locale in the URL.** Every UI route lives under `app/[locale]/` (`/en/...`, `/uk/...`). Links,
+redirects and `returnTo` keep the current prefix. BFF route handlers under `app/api` are not
+localized.
+
+| Situation                   | Behavior                                                                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| URL without a locale prefix | `proxy.ts` redirects (307) to the same path under the `locale` cookie's locale, else `/en`; this runs before any session redirect (§2)                                                           |
+| First visit                 | `en`; no browser-language detection (a per-account preference is EPIC-09)                                                                                                                        |
+| Unknown `[locale]` segment  | `resolveLocale(params)` calls `notFound()`; the 404 is `app/global-not-found.tsx` (`experimental.globalNotFound`: `dynamicParams` is not available with `cacheComponents`), rendered in `en`     |
+| EN / УКР toggle             | `LocaleToggle` → `useLocaleToggle`: the Server Function `setLocaleCookie` writes the cookie (1 year, `sameSite: lax`), then a client navigation swaps the prefix; typed form values are not kept |
+| `<html lang>` and metadata  | From the route locale: `[locale]/layout.tsx` and `getLocaleMetadata`                                                                                                                             |
+
+**Messages.** No i18n library: hand-written JSON dictionaries `messages/en.json` and
+`messages/uk.json`, nested by namespace (`common`, `home`, `localeToggle`, `notFound`, …).
+
+- `en` is the source of the type: `Messages = typeof en`; `uk` is `DeepPartial<Messages>` and
+  falls back to `en` per key at runtime (`getMessages(locale)`).
+- A strict parity test fails when a key exists in one file only, so the fallback never ships.
+- A new UI string adds the key to **both** files in the same change, with real `uk` text.
+- Server Components call `getMessages(locale)`; Client Components read `useI18n()` from the one
+  i18n Provider in `[locale]/layout.tsx` (§5).
+- API error codes map to `errors.<code>` keys (§7).
+- Placeholders `{name}` are filled with `formatMessage(template, values)` from `@/features/i18n` (`String(value)`, no `Intl`, no plurals); `uk` texts avoid plural forms (e.g. "{seconds} с"). (US-01-01-web)
+- Not decided yet (AGENTS.md §5): locale-aware date, number and plural formatting. A story that
+  needs it proposes an ADR (e.g. `Intl` vs `next-intl`) and keeps the key structure.
+
+**Proxy matcher.** `['/((?!api|_next|.*\\..*).*)']`: page routes only, no BFF, Next internals or
+files with an extension.

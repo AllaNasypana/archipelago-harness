@@ -1,10 +1,10 @@
 # AGENTS.md — Archipelago
 
-> Project-wide rules for every task in this repository. App-specific rules: [`apps/web/AGENTS.md`](apps/web/AGENTS.md), [`apps/api/AGENTS.md`](apps/api/AGENTS.md). Product rules: §5.1. Architectural implementation choices still require ADR approval.
+> Project-wide rules for every task in this repository. App-specific rules: [`apps/web/AGENTS.md`](apps/web/AGENTS.md), [`apps/api/AGENTS.md`](apps/api/AGENTS.md); CI, infrastructure and runbooks: [`infra/AGENTS.md`](infra/AGENTS.md). Product rules: §5.1. Architectural implementation choices still require ADR approval.
 
 ## 1. Product Context
 
-Archipelago is a personal-first application for aligning invested time with strategic priorities through the loop **Choose Focus → Invest Time → Reflect → Adjust**. MVP users have a personal Workspace containing Projects, Goals, manual Contributions, independent Progress Events, versioned Weekly Focus plans, Alignment views, and Weekly Reflections. It is not a task manager or productivity-scoring system. Shared workspace collaboration, role-management UI and any admin role/UI are post-MVP; the internal OWNER Membership created during registration remains required. The initial release targets approximately 20–100 users. **English (en) is the default UI language; Ukrainian (uk) is mandatory by the first MVP release.** Every UI string is externalized with `en` and `uk` keys from the start; user-authored content is never auto-translated.
+Archipelago is a personal-first application for aligning invested time with strategic priorities through the loop **Choose Focus → Invest Time → Reflect → Adjust**. Each user works in a personal Workspace. It is not a task manager or productivity-scoring system. What the product does — scope, entities, rules, flows — is defined only in the product documents (§5.1), not in this file. The initial release targets approximately 20–100 users. **English (en) is the default UI language; Ukrainian (uk) is mandatory by the first MVP release.** Every UI string is externalized with `en` and `uk` keys from the start; user-authored content is never auto-translated.
 
 ## 2. Technology Stack
 
@@ -25,7 +25,7 @@ Archipelago is a personal-first application for aligning invested time with stra
 6. Backend modules expose minimal application contracts within `apps/api`. Direct imports of other modules' repositories, infrastructure, or domain entities are prohibited. Exchange IDs, commands, and DTOs/read models, not Prisma-generated models.
 7. Inter-module dependencies must be unidirectional; application workflows coordinate cross-module use cases. Do not use `forwardRef()` to conceal architectural cycles.
 8. The domain layer must not depend on NestJS, Prisma, HTTP, or UI. Infrastructure implements ports, not the other way around.
-9. A use case that must be atomic across modules (e.g. registration: User + personal Workspace + OWNER Membership + outbox event) runs in one Unit of Work and one PostgreSQL transaction, coordinated from `workflows/`. Do not replace such an invariant with an asynchronous event handler.
+9. A use case that must be atomic across modules runs in one Unit of Work and one PostgreSQL transaction, coordinated from `workflows/` (the [module map](docs/architecture/module-map.md) lists them). Do not replace such an invariant with an asynchronous event handler.
 10. External side effects (including email delivery) occur after commit through a transactional outbox with retry and idempotency semantics.
 11. Start API contract changes by aligning OpenAPI/DTO definitions; do not create parallel, incompatible contracts in web and api.
 12. Document proposed changes to security boundaries, module ownership, data ownership, or deployment topology in a proposed ADR and obtain approval before implementing them.
@@ -44,13 +44,18 @@ archipelago/
 │   ├── api-client/             # OpenAPI-generated, server-only
 │   ├── shared/                 # Minimal framework-independent utilities
 │   └── config/                 # Shared TS / ESLint / Prettier configs
-├── infra/
+├── scripts/                    # harness.mjs: delivery-harness state machine
+├── infra/                      # ops: rules in infra/AGENTS.md
 │   ├── docker/
 │   └── terraform/              # Deferred: only after an approved infrastructure ADR
 ├── docs/
-│   ├── architecture/
-│   ├── adr/
-│   ├── epics/
+│   ├── product/                # BRD, PRD
+│   ├── epics/                  # One specification per epic
+│   ├── design/                 # Mockups and their corrections
+│   ├── adr/                    # Architecture decisions
+│   ├── architecture/           # Module map
+│   ├── workflow/               # Delivery harness definition
+│   ├── stories/                # Story artifacts per epic
 │   └── runbooks/
 └── .github/workflows/
 ```
@@ -74,7 +79,7 @@ archipelago/
 - NestJS DTOs use `class-validator` for transport validation with explicitly configured options; library defaults are not an approved business policy.
 - `apps/web` mirrors server validation with React Hook Form + Zod for immediate feedback only; NestJS stays authoritative. Do not import NestJS DTO source into `apps/web`; a rule implemented on both sides has shared test vectors (§6).
 - Do not edit generated code by hand (`packages/api-client`, Prisma client); change the source (OpenAPI, `schema.prisma`) and regenerate.
-- Conventions not decided yet (API error format, pagination, ID strategy, date/time handling, logging format) are not invented per story: propose options and ask (§8.2).
+- Project-wide conventions are decided once, not per story. Decided: ID strategy (ADR-005), date/time handling (ADR-006), logging format (ADR-007), API error format (ADR-008), workspace scoping (ADR-011), optimistic concurrency (ADR-012), pagination (ADR-013), the `weeks` module (ADR-014), unique-name comparison (ADR-015), repeated mutations (ADR-016), the date library (ADR-017). None is open now (`apps/api/docs/api-patterns.md` §4); for a new one, propose options and ask (§8.2).
 - Keep public comments and documentation aligned with behavior; do not restate obvious code.
 - Write concise, idiomatic code that a person reads easily: clear names over comments, small functions/components with one job, no speculative abstractions, options or layers the story does not need.
 
@@ -91,7 +96,7 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 
 | Purpose                                                             | Command                                                  |
 | ------------------------------------------------------------------- | -------------------------------------------------------- |
-| Lint / typecheck / unit + integration tests / build                 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
+| Lint / typecheck / unit tests / build                               | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
 | Formatting of code and configs (CI runs it; `pnpm format` fixes)    | `pnpm format:check`                                      |
 | Local PostgreSQL + Mailpit                                          | `pnpm db:up` (`db:down`, `db:reset`)                     |
 | API integration tests (`*.int-spec.ts`, needs DB)                   | `pnpm --filter @archipelago/api test:int`                |
@@ -121,9 +126,9 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 
 ## 8. Agent Workflow & Definition of Done
 
-**Delivery harness.** Feature work goes through the workflow in `docs/workflow/`: `stage-map.yaml` (stages, routing, gates — normative), `artifact-paths.yaml` (where artifacts live, who writes them), `artifact-lifecycle.md`, `artifact-schema.md`, `state-schema.md`; `stages.md` explains them. One epic at a time is cut into small single-layer (`api` or `web`) stories under `docs/stories/epic-<nn>/`; one story at a time goes from an interactive clarification to human acceptance. Skills live in `.claude/skills/`, commands in `.claude/commands/so/` (`/so:epic`, `/so:start`, `/so:run`, `/so:next`, `/so:status`, `/so:approve`, `/so:reject`). `/so:run` drives the story stage by stage, each in a fresh subagent, and stops only where a human is needed; `/so:next` does one stage. Only `story-orchestrator` writes workflow state and touches Git: each epic runs on a local branch `epic/<nn>-<slug>` from `dev`, each accepted story is one commit there (`feat(<layer>): <title> (<StoryId>)`), and the accepted epic is merged `--no-ff` into `dev` and pushed (`docs/workflow/stage-map.yaml` → `git`). A review `PASS` is never human approval.
+**Delivery harness.** Feature work goes through the workflow in `docs/workflow/`: `stage-map.yaml` (stages, inputs, routing, gates, size limits, write paths — normative), `artifact-paths.yaml` (where artifacts live, who writes them), `stage-contract.md` (what every stage does the same way), `artifact-lifecycle.md`, `artifact-schema.md`, `state-schema.md`; `stages.md` explains them to people. One epic at a time is cut into small single-layer (`api`, `web` or `ops`) stories under `docs/stories/epic-<nn>/`; one story at a time goes from its context packet and an interactive clarification to human acceptance. The product documents are read whole only when an epic is sliced and when a story's `context.md` is built; every other stage reads that packet, which quotes the rules that bind the story. Skills live in `.claude/skills/`, the stage subagent in `.claude/agents/stage-runner.md`, commands in `.claude/commands/so/` (`/so:epic`, `/so:start`, `/so:run`, `/so:next`, `/so:status`, `/so:approve`, `/so:reject`). `/so:run` drives the story stage by stage, each in a fresh subagent, and stops only where a human is needed; `/so:next` does one stage. Workflow state and history are written only by `scripts/harness.mjs`, which `story-orchestrator` calls; never edit them by hand. Only `story-orchestrator` touches Git: each epic runs on a local branch `epic/<nn>-<slug>` from `dev`, each accepted story is one commit there (`feat(<layer>): <title> (<StoryId>)`), and the accepted epic is merged `--no-ff` into `dev` and pushed (`docs/workflow/stage-map.yaml` → `git`). A review `PASS` is never human approval.
 
-**Promoting agreements.** A convention a story settles that later stories must follow (a pattern, a test level, a config rule) moves into `apps/<layer>/docs/<layer>-patterns.md`, this file or an ADR at that story's `HUMAN_ACCEPTANCE`; story artifacts are working files, not the place future work looks for rules.
+**Promoting agreements.** A convention a story settles that later stories must follow (a pattern, a test level, a config rule) moves into a topic under `apps/<layer>/docs/patterns/` with its line in the index `apps/<layer>/docs/<layer>-patterns.md` (`infra/AGENTS.md` for ops), this file or an ADR at that story's `HUMAN_ACCEPTANCE`; story artifacts are working files, not the place future work looks for rules. Promote only what a story of another feature or module must follow: how one feature works belongs to its code and the module map.
 
 1. Before making changes, read relevant `AGENTS.md` files, ADRs, task acceptance criteria, and existing implementations.
 2. If a decision is unapproved or requirements conflict, present options and request approval; do not invent architectural decisions.
@@ -144,7 +149,8 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 ## 10. Reference Documents
 
 - Product: BRD, PRD v1.2, `docs/epics/` (§5.1); design: `docs/design/README.md`.
-- Established patterns: `apps/api/docs/api-patterns.md`, `apps/web/docs/web-patterns.md`.
-- Architecture decisions: `docs/adr/` (only `Accepted` ADRs are binding; `Proposed` ones need approval before implementation), `docs/architecture/`.
+- Established patterns: the indexes `apps/api/docs/api-patterns.md` and `apps/web/docs/web-patterns.md`, each with its topics under `docs/patterns/`; read the index and the topics the task touches.
+- Architecture decisions: `docs/adr/` (only `Accepted` ADRs are binding; `Proposed` ones need approval before implementation); modules, workflows and web features: `docs/architecture/module-map.md`.
+- Setup, commands and local services for people: `README.md`.
 - Delivery workflow: `docs/workflow/`; stories: `docs/stories/`; operations: `docs/runbooks/`.
 - If a referenced document does not exist, report its absence instead of assuming its content.

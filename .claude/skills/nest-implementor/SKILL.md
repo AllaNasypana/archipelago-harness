@@ -10,14 +10,14 @@ argument-hint: <StoryId>
 # Nest Implementor
 
 Green: make the failing tests pass with the simplest code that meets the spec and the plan.
-Follow `docs/workflow/stage-contract.md`, `AGENTS.md`, `apps/api/AGENTS.md` (structure, backend
-rules, ESM notes) and `apps/api/docs/api-patterns.md` (Unit of Work, configuration, test levels) —
-all binding.
+Follow `docs/workflow/stage-contract.md` and the `rules` you are given: `AGENTS.md`,
+`apps/api/AGENTS.md` (structure, backend rules, ESM notes) and the pattern topics — all binding.
 
 ## Inputs
 
-`story`, `specification`, `implementation_plan`, `test_report`, the active epic's `decisions.md`.
-Read the code you will touch before changing it.
+`story`, `context` (the ADR decisions and rules behind the spec: error format, workspace scoping,
+concurrency, names, idempotency — follow them where the plan is silent), `specification`,
+`implementation_plan`, `test_report`, `rules`. Read the code you will touch before changing it.
 
 ## How
 
@@ -35,9 +35,16 @@ Read the code you will touch before changing it.
 5. Side effects (email, events) only through the outbox after commit.
 6. If the story changes an endpoint, regenerate `packages/api-client` with the project's
    generator; never edit generated files.
-7. Remove every stub listed in `tests.md`. Never change a test's expectation to make it pass;
-   if a test is wrong, stop and return `CHANGES_REQUIRED` + `test_gap`. Never edit a test file
-   listed in `tests.md`: REVIEW compares their SHA-256.
+7. Remove every stub listed in `tests.md`. **Tests are the contract, with one allowance.** You
+   may repair a _technical_ defect in a test file — an import path, a missing `await`, setup or
+   teardown, a mock's shape, a selector or accessible name that the spec does not fix, a typo —
+   when the test cannot run or cannot reach its assertion as written. Record every repair under
+   **Test repairs** (file, what changed, why it is technical). You may never change what a test
+   expects: a status code, an error code, a value, a text the spec states, the number of calls,
+   or which cases run; never delete, skip or loosen a test. If the expectation itself is wrong,
+   or an AC has no test, stop and return `CHANGES_REQUIRED` + `test_gap` naming each test and
+   why. REVIEW reads the diff of every repaired file; an unrecorded or non-technical change is
+   blocking.
 8. Finish with `pnpm --filter @archipelago/api lint typecheck test` and `test:e2e` when relevant.
 
 ## Code bar
@@ -61,6 +68,11 @@ Each with the reason; "none" if none.
 
 Commands, exit codes, trimmed output (passed / failed counts).
 
+## Test repairs
+
+| Test file | What changed | Why it is technical |
+"None" if none.
+
 ## Notes for review
 
 Anything the reviewer should look at closely.
@@ -69,5 +81,5 @@ Anything the reviewer should look at closely.
 ## Result
 
 `PASS` when all story tests and the package checks pass. `CHANGES_REQUIRED` + `partial` when work
-remains and another run can finish it (say what is left); + `test_gap` when a test is wrong; +
+remains and another run can finish it (say what is left); + `test_gap` when a test expects the wrong behavior or an AC has no test; +
 `plan_gap` when the plan cannot be followed. `BLOCKED` for an environment failure or a missing decision.

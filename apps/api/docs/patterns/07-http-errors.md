@@ -1,0 +1,25 @@
+# 7. HTTP pipeline and errors
+
+Settled in US-01-01-api. Code: `src/configure-app.ts`,
+`src/common/{api-error,api-exception.filter,validation-pipe}.ts`.
+
+- `configureApp(app)` applies the `/api/v1` prefix, the global `ValidationPipe` and the global
+  `ApiExceptionFilter`. `main.ts` and every e2e app (`test/support/e2e-app.ts`) call it, so tests
+  run the production pipeline.
+- Every non-2xx body is `ApiError = { code, fieldErrors? }`, with no `message`, stack or English
+  text. A module maps its domain errors to `ApiErrorException(status, code)` in
+  `presentation/`, and the filter knows no module.
+- Framework and HTTP-stack 4xx keep their status: `400 validation_failed`,
+  `404 route_not_found`, `413 payload_too_large`, `415 unsupported_media_type`, any other 4xx
+  `request_rejected`. Everything else is `500 internal_error`, logged once with `describeError`.
+  4xx are not logged.
+- `createValidationPipe()` sets every option explicitly: `whitelist`, `forbidNonWhitelisted`,
+  `forbidUnknownValues`, `transform`, `enableImplicitConversion: false`,
+  `stopAtFirstError: false`, `validationError: { target: false, value: false }`. `fieldErrors`
+  maps a dot-path property to snake_case constraint codes. A body that is not a JSON object is
+  `400 validation_failed` without `fieldErrors`.
+- A length bound counts UTF-16 units (`string.length`) with `MinUtf16Length` / `MaxUtf16Length` from `src/common/utf16-length.ts` (codes `min_length` / `max_length`; a non-string fails). `class-validator`'s `@MinLength` / `@MaxLength` count code points and are not used for bounds mirrored in Zod (US-01-03-api).
+- The OpenAPI document comes from the decorators. `pnpm --filter @archipelago/api openapi:generate`
+  writes `packages/api-client/openapi.json` and regenerates `src/generated` (types only, never
+  edited by hand). `test/openapi.e2e-spec.ts` fails on drift. A contract change commits both.
+- A response header that belongs to an error (e.g. `Retry-After` on `429`) is passed as the optional 4th argument of `ApiErrorException(status, code, fieldErrors?, headers?)`; the filter sets it before the body.

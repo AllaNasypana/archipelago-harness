@@ -14,9 +14,11 @@ You did not write this spec; read it as the person who must build and test it. F
 
 ## Inputs
 
-`story`, `clarification`, `specification`, the active epic's `decisions.md`, `dependency_spec`
-(web with `depends_on`). Also the epic and BRD rules cited, the PRD (Faithfulness only),
-Accepted ADRs, `agents_rules` and the layer's `layer_rules`, and for web `docs/design/README.md`.
+`story`, `context`, `clarification`, `specification`, `dependency_spec` (when the story has
+`depends_on`), `rules`. `context.md` stands for the product documents. You are the check on the
+packet too: for each rule ID the spec leans on most (at least three, and every one behind a
+blocking finding), open that section of its source and confirm the packet's quote says what the
+source says and that nothing next to it binds the story as well.
 
 ## Checklist
 
@@ -24,18 +26,20 @@ Accepted ADRs, `agents_rules` and the layer's `layer_rules`, and for web `docs/d
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Coverage         | Every story AC and every clarification decision and Spec-checklist item is in the spec                                                                                                                                                                                                                                                                                           |
 | Testability      | Each AC is observable, unambiguous, testable alone; error and edge cases have their own AC                                                                                                                                                                                                                                                                                       |
-| Faithfulness     | Nothing added that no story AC, rule ID or decision supports; nothing contradicts BRD → epic → PRD                                                                                                                                                                                                                                                                               |
+| Context          | Every quote under `context.md` → Sources is met by the spec or named Out of scope; the source sections you opened hold no binding rule the packet lacks (`context_gap` if one does)                                                                                                                                                                                              |
+| Faithfulness     | Nothing added that no story AC, rule ID or decision supports; nothing contradicts a quoted rule (BRD → epic → PRD)                                                                                                                                                                                                                                                               |
 | Boundaries       | api: `apps/api/AGENTS.md` — module ownership, `contracts/` only across modules, `workflows/` for cross-module work, no Prisma types in DTOs, side effects after commit, `app` schema only. web: `apps/web/AGENTS.md` + `web-patterns.md` — business rules stay in NestJS, Zod mirrors only, §8 file roles, §7 BFF error format, tokens never reach the client, `bff` schema only |
 | Security         | Authorization stated for every endpoint; no secrets or personal data in logs; cookie/CSRF effects (web)                                                                                                                                                                                                                                                                          |
 | Contract         | api: every rule the epic's web forms will mirror has a **Shared vectors** set. web: every api call, field and error exists in the dependency's spec; each mirrored field names its vector set                                                                                                                                                                                    |
 | Design (web)     | Mockup panels and corrections, app shell rule, all UI states, `en` + `uk` for every key                                                                                                                                                                                                                                                                                          |
+| Ops (ops)        | `infra/AGENTS.md`: no secret value, only names; least-privilege permissions; pinned versions; a failure and rollback path; every AC has a named check; nothing that AGENTS.md §7 / §9 reserves for a separate review is done silently                                                                                                                                            |
 | Conventions      | No project-wide convention invented without an ADR                                                                                                                                                                                                                                                                                                                               |
-| Size and quality | Still a small story; no speculative options or layers                                                                                                                                                                                                                                                                                                                            |
+| Size and quality | Still a small story; no speculative options or layers; no copied rule text, no code, no prose repeating an AC                                                                                                                                                                                                                                                                    |
 | Risk             | `risk` matches `story_rules.risk`                                                                                                                                                                                                                                                                                                                                                |
 
 ## `spec-review.md`
 
-Front matter per `artifact-schema.md` with `verdict`. Body:
+Front matter per `stage-contract.md`, with `verdict`. Body:
 
 ```markdown
 ## Verdict
@@ -59,7 +63,9 @@ One line per checklist area: OK, or the finding IDs.
 - `CHANGES_REQUIRED` + `changes_required` — the spec can be fixed by `spec-writer` alone.
 - `CHANGES_REQUIRED` + `clarification_gap` — fixing it needs a human answer the clarification does
   not contain.
-- `BLOCKED` — an input is missing or stale, or a needed ADR does not exist.
+- `CHANGES_REQUIRED` + `context_gap` — a rule that binds the story is missing from `context.md`,
+  or a quote misstates its source: name the ID and the source path.
+- `BLOCKED` — an input is missing, or a needed ADR does not exist.
 
 Be strict on blocking issues and brief on style. Do not rewrite the spec in your findings; say
 what is wrong and what a fix must achieve.

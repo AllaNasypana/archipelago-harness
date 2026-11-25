@@ -1,0 +1,1060 @@
+#!/usr/bin/env node
+// Deterministic half of the delivery harness: everything story-orchestrator used to
+// work out by reading files. It executes docs/workflow/stage-map.yaml and is the only
+// writer of workflow-state.yaml and history.jsonl. Reference: docs/workflow/state-schema.md.
+//
+//   node scripts/harness.mjs resolve            what runs next, with what (read-only, JSON)
+//   node scripts/harness.mjs begin              snapshot the working tree before a stage
+//   node scripts/harness.mjs verify             check the current stage's outputs (read-only)
+//   node scripts/harness.mjs record stage --verdict PASS|CHANGES_REQUIRED|BLOCKED
+//        [--key K] [--issue "..."]... [--findings N] [--model M] [--note "..."]
+//        [--reuse] [--allow-path P]...
+//   node scripts/harness.mjs record approve [--comment "..."] [--by "..."]
+//   node scripts/harness.mjs record reject [TARGET] --comment "..." [--by "..."]
+//   node scripts/harness.mjs record stale | continue
+//   node scripts/harness.mjs record marker --verdict V [--from S] [--to S] [--note "..."] [--patch JSON]
+//   node scripts/harness.mjs start <StoryId> [--out-of-order "<human confirmation>"]
+
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { parse, stringify } from 'yaml';
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).replace(/\n$/, '');
+const ROOT = git('rev-parse', '--show-toplevel');
+const at = (p) => join(ROOT, p);
+const read = (p) => readFileSync(at(p), 'utf8');
+const exists = (p) => existsSync(at(p));
+const WF = 'docs/workflow';
+const STATE = `${WF}/workflow-state.yaml`;
+const HISTORY = `${WF}/history.jsonl`;
+const SNAPSHOT = 'node_modules/.cache/harness/snapshot.json';
+const STATE_HEADER =
+  '# Execution state of the delivery workflow. Schema: docs/workflow/state-schema.md\n' +
+  '# Writer: scripts/harness.mjs ONLY (called by story-orchestrator). Never edit by hand.\n';
+const MARKERS = [
+  'EPIC_ACTIVATED',
+  'BACKLOG_AMEND',
+  'EPIC_REVIEW_STARTED',
+  'PARKED',
+  'DROPPED',
+  'EPIC_RESTARTED',
+];
+const RESETS = [
+  'ACTIVATED',
+  'HUMAN_APPROVED',
+  'HUMAN_REJECTED',
+  'BACKLOG_APPROVED',
+  'CONTINUED',
+  'EPIC_ACTIVATED',
+  'BACKLOG_AMEND',
+  'EPIC_REVIEW_STARTED',
+];
+const SECRET = /-----BEGIN|eyJ[\w-]{20,}\.[\w-]{10,}|(password|secret)\s*[:=]\s*\S{8,}/i;
+
+class Refusal extends Error {}
+const refuse = (message) => {
+  throw new Refusal(message);
+};
+const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+
+// --- files -------------------------------------------------------------------
+const map = parse(read(`${WF}/stage-map.yaml`));
+const registry = parse(read(`${WF}/artifact-paths.yaml`));
+const loadState = () => parse(read(STATE));
+const loadHistory = () =>
+  exists(HISTORY)
+    ? read(HISTORY)
+        .split('\n')
+        .filter((line) => line.trim())
+        .map((line) => JSON.parse(line))
+    : [];
+
+function frontMatter(path) {
+  if (!exists(path)) return null;
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(read(path));
+  return match ? (parse(match[1]) ?? {}) : {};
+}
+
+function setFrontMatter(path, key, value) {
+  const text = read(path);
+  const end = text.indexOf('\n---\n', 4);
+  const head = text.slice(0, end);
+  const line = new RegExp(`^${key}:.*$`, 'm');
+  const next = line.test(head)
+    ? head.replace(line, `${key}: ${value}`)
+    : `${head}\n${key}: ${value}`;
+  writeFileSync(at(path), next + text.slice(end));
+}
+
+const hashOf = (path) =>
+  exists(path) && statSync(at(path)).isFile()
+    ? createHash('sha256')
+        .update(readFileSync(at(path)))
+        .digest('hex')
+    : 'deleted';
+
+// The harness's own writes are not a stage's writes: keep them out of the next comparison.
+function saveState(state) {
+  state.updated_at = now();
+  writeFileSync(at(STATE), STATE_HEADER + stringify(state, { lineWidth: 0 }));
+  if (!exists(SNAPSHOT)) return;
+  const snapshot = JSON.parse(read(SNAPSHOT));
+  for (const path of [STATE, HISTORY, state.epic?.backlog].filter(Boolean))
+    snapshot.files[path] = hashOf(path);
+  writeFileSync(at(SNAPSHOT), JSON.stringify(snapshot));
+}
+
+function clean(text, max = 600) {
+  if (text == null) return null;
+  const value = String(text).trim();
+  if (SECRET.test(value)) refuse('the text looks like it contains a secret; rephrase it');
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+}
+
+function appendEvent(state, event) {
+  const full = {
+    timestamp: now(),
+    epic: state.epic?.id ?? null,
+    story: state.story?.id ?? null,
+    from_stage: null,
+    to_stage: null,
+    skill: null,
+    model: null,
+    verdict: null,
+    artifacts: [],
+    attempt: state.attempt ?? 1,
+    note: null,
+    ...event,
+  };
+  full.note = clean(full.note);
+  appendFileSync(at(HISTORY), `${JSON.stringify(full)}\n`);
+  return full;
+}
+
+// --- paths ---------------------------------------------------------------------
+function expand(pattern) {
+  if (!pattern.includes('*')) return [pattern];
+  const dir = dirname(pattern);
+  const name = new RegExp(
+    `^${pattern
+      .slice(dir.length + 1)
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '.*')}$`,
+  );
+  return exists(dir)
+    ? readdirSync(at(dir))
+        .filter((file) => name.test(file))
+        .sort()
+        .map((file) => `${dir}/${file}`)
+    : [];
+}
+
+const matches = (pattern, path) =>
+  new RegExp(
+    `^${pattern
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*\*/g, '\u0000')
+      .replace(/\*/g, '[^/]*')
+      .replace(/\u0000/g, '.*')}$`,
+  ).test(path);
+
+const epicNumber = (state) => state.epic?.id?.replace('EPIC-', '') ?? null;
+const storyEpic = (storyId) => storyId.split('-')[1];
+
+function artifactPath(key, state, storyId = state.story?.id) {
+  const pattern = registry.artifacts[key]?.pattern;
+  if (!pattern) return null;
+  if (pattern.includes('{story_id}')) {
+    if (!storyId) return pattern.replace('{epic}', '*').replace('{story_id}', '*');
+    return pattern.replace('{epic}', storyEpic(storyId)).replace('{story_id}', storyId);
+  }
+  return pattern.replace('{epic}', epicNumber(state));
+}
+
+// The paths one input or output key stands for.
+function resolveKey(key, state) {
+  const docs = registry.project_documents;
+  const layer = state.story?.layer;
+  if (key === 'rules') {
+    const context = frontMatter(artifactPath('context', state));
+    return (context?.rules ?? []).map((rule) => rule.path);
+  }
+  if (key === 'dependency_spec') {
+    const dependsOn = state.story?.depends_on;
+    return dependsOn ? [artifactPath('specification', state, dependsOn)] : [];
+  }
+  if (key === 'layer_rules') {
+    const lists = layer ? [docs.layer_rules[layer]] : Object.values(docs.layer_rules);
+    return [...new Set(lists.flat())];
+  }
+  if (key === 'design_index' && layer && layer !== 'web') return [];
+  if (key === 'epic') return expand(docs.epic.replace('{epic}', epicNumber(state)));
+  if (key in docs) return expand(docs[key]);
+  const path = artifactPath(key, state);
+  return path ? [path] : [];
+}
+
+// --- backlog and decisions -----------------------------------------------------
+function backlogTable(path) {
+  const lines = read(path).split('\n');
+  const head = lines.findIndex(
+    (line) => /^\|\s*ID\s*\|/.test(line) && /\|\s*Status\s*\|/.test(line),
+  );
+  if (head < 0) refuse(`${path}: no story table with ID and Status columns`);
+  const cells = (line) => line.split('|').slice(1, -1);
+  const columns = cells(lines[head]).map((cell) => cell.trim());
+  const rows = [];
+  for (let index = head + 2; index < lines.length && lines[index].startsWith('|'); index += 1) {
+    const raw = cells(lines[index]);
+    const id = /US-\d\d-\d\d-[a-z]+/.exec(raw[0])?.[0];
+    if (id) rows.push({ id, index, raw, get: (name) => raw[columns.indexOf(name)]?.trim() });
+  }
+  return { lines, columns, rows };
+}
+
+function setBacklogCell(path, storyId, column, value) {
+  const table = backlogTable(path);
+  const row = table.rows.find((item) => item.id === storyId);
+  const position = table.columns.indexOf(column);
+  if (!row || position < 0) refuse(`${path}: no row ${storyId} or column ${column}`);
+  const width = Math.max(row.raw[position].length - 2, value.length);
+  row.raw[position] = ` ${value.padEnd(width)} `;
+  table.lines[row.index] = `|${row.raw.join('|')}|`;
+  writeFileSync(at(path), table.lines.join('\n'));
+}
+
+function storyStatus(storyId, state) {
+  const backlogs = [state.epic?.backlog, ...expand('docs/stories/epic-*/backlog.md')].filter(
+    (path) => path && exists(path),
+  );
+  for (const path of backlogs) {
+    const row = backlogTable(path).rows.find((item) => item.id === storyId);
+    if (row) return row.get('Status');
+  }
+  return null;
+}
+
+function openDecisions(state) {
+  const path = artifactPath('epic_decisions', state);
+  if (!state.story || !exists(path)) return [];
+  return read(path)
+    .split(/\n(?=### )/)
+    .filter(
+      (block) =>
+        /\*\*Status:\*\*\s*OPEN/.test(block) &&
+        new RegExp(`\\*\\*Affects:\\*\\*.*${state.story.id}`).test(block),
+    )
+    .map((block) => /^### (\S+)/.exec(block)?.[1] ?? 'decision');
+}
+
+// --- staleness -------------------------------------------------------------------
+const lastCommit = (path) => git('log', '-1', '--format=%h', '--abbrev=12', '--', path);
+const squash = (text) =>
+  text
+    .replace(/\s+/g, ' ')
+    .replace(/ ?\| ?/g, '|')
+    .trim();
+
+// Every block quote under `### <path>` in the Sources section must still be in that file.
+function brokenQuotes(path) {
+  const section = /\n## Sources\n([\s\S]*?)(?=\n## |$)/.exec(read(path))?.[1] ?? '';
+  const broken = [];
+  const sources = {};
+  let file = null;
+  let label = null;
+  let quote = [];
+  const flush = () => {
+    if (!quote.length) return;
+    if (!file || !exists(file)) broken.push(`${label ?? file ?? 'quote'}: source file missing`);
+    else {
+      sources[file] ??= squash(read(file));
+      if (!sources[file].includes(squash(quote.join('\n'))))
+        broken.push(`${file} → ${label ?? 'quote'} changed`);
+    }
+    quote = [];
+  };
+  for (const line of `${section}\n`.split('\n')) {
+    if (line.startsWith('>')) quote.push(line.replace(/^>\s?/, ''));
+    else {
+      flush();
+      if (line.startsWith('### ')) file = line.slice(4).replace(/`/g, '').trim();
+      else if (line.startsWith('#### ')) label = line.slice(5).trim();
+    }
+  }
+  return broken;
+}
+
+// Why an artifact no longer matches what it was written from; [] when current.
+function staleReasons(path) {
+  const data = frontMatter(path);
+  if (!data) return [];
+  const reasons = [];
+  for (const input of [...(data.inputs ?? []), ...(data.rules ?? [])]) {
+    if (!exists(input.path)) reasons.push(`${input.path} is missing`);
+    else if (input.version != null) {
+      const current = frontMatter(input.path)?.version;
+      if (current > input.version)
+        reasons.push(`${input.path} is v${current}, read at v${input.version}`);
+    } else if (input.commit && lastCommit(input.path) !== String(input.commit))
+      reasons.push(`${input.path} changed since ${input.commit}`);
+  }
+  if (data.artifact_type === 'context') reasons.push(...brokenQuotes(path));
+  if (
+    data.reviewed_commit &&
+    git('rev-parse', '--short=12', 'HEAD') !== String(data.reviewed_commit)
+  )
+    reasons.push(`HEAD moved since the review of ${data.reviewed_commit}`);
+  return reasons;
+}
+
+// The earliest stage before the current one whose own output is stale.
+function staleRoute(state) {
+  const stage = state.current_stage;
+  if (state.story) {
+    const order = map.story_stage_order;
+    for (const id of order.slice(0, order.indexOf(stage))) {
+      const key = map.story_stages[id].outputs?.[0];
+      const path = key && artifactPath(key, state);
+      if (!path || !exists(path)) continue;
+      const reasons = staleReasons(path);
+      if (reasons.length) return { stage: id, artifact: path, reasons };
+    }
+  } else if (stage === 'HUMAN_BACKLOG_APPROVAL') {
+    const path = artifactPath('backlog', state);
+    const reasons = exists(path) ? staleReasons(path) : [];
+    if (reasons.length) return { stage: 'BACKLOG_SYNC', artifact: path, reasons };
+  }
+  return null;
+}
+
+// --- stage facts -----------------------------------------------------------------
+const stageDef = (id) => map.epic_stages[id] ?? map.story_stages[id] ?? null;
+const skillOf = (def, state) => def.skill ?? def.skill_by_layer?.[state.story?.layer] ?? null;
+const scopeEvents = (history, state) =>
+  history.filter(
+    (event) => event.epic === state.epic?.id && event.story === (state.story?.id ?? null),
+  );
+
+function attemptFor(stage, history, state, extra = 0) {
+  const events = scopeEvents(history, state);
+  const reset = events.findLastIndex((event) => RESETS.includes(event.verdict));
+  const entries = events
+    .slice(reset + 1)
+    .filter(
+      (event) => event.to_stage === stage && ['CHANGES_REQUIRED', 'REWORK'].includes(event.verdict),
+    ).length;
+  return entries + extra + 1;
+}
+
+// The loop-back or rejection the current stage still has to answer, if any.
+function reentry(state, history, def) {
+  const last = scopeEvents(history, state).findLast(
+    (event) =>
+      event.to_stage === state.current_stage && !['BLOCKED', 'CONTINUED'].includes(event.verdict),
+  );
+  if (!last || !['CHANGES_REQUIRED', 'HUMAN_REJECTED', 'REWORK'].includes(last.verdict))
+    return null;
+  const own = frontMatter(artifactPath(def.outputs[0], state));
+  const acted = (own?.feedback ?? []).some((entry) => String(entry.at) === last.timestamp);
+  if (acted && (def.type !== 'interactive_skill' || own.interview === 'done')) return null;
+  return {
+    at: last.timestamp,
+    from: last.from_stage,
+    verdict: last.verdict,
+    key: last.loop_back_key ?? null,
+    artifacts: last.artifacts ?? [],
+    blocking_issues: last.issues ?? [],
+    comment: last.verdict === 'HUMAN_REJECTED' ? last.note : null,
+  };
+}
+
+function problems(state, def, inputs) {
+  const found = [];
+  const stage = state.current_stage;
+  if (state.story && state.epic?.status !== 'IN_DELIVERY')
+    found.push(`state: an active story needs the epic IN_DELIVERY, it is ${state.epic?.status}`);
+  if (state.epic?.branch && git('branch', '--show-current') !== state.epic.branch)
+    found.push(`git: the current branch is not ${state.epic.branch}`);
+  for (const [key, paths] of Object.entries(inputs)) {
+    for (const path of paths) {
+      if (!exists(path)) found.push(`input ${key}: ${path} is missing`);
+      else if (!path.startsWith('docs/stories/')) {
+        // Only what gets pinned by commit must be committed: rule files, and a backlog's sources.
+        const pinned = !state.story || ['rules', 'agents_rules', 'layer_rules'].includes(key);
+        if (pinned && git('status', '--porcelain', '--', path)) found.push(`commit ${path} first`);
+      } else if (
+        frontMatter(path)?.status === 'APPROVED' &&
+        /\b(TODO|TBD|FIXME)\b|\?\?\?/.test(read(path))
+      )
+        found.push(`${path} is APPROVED but still has TODO/TBD/FIXME/???`);
+    }
+    if (key === 'dependency_spec' && paths[0] && frontMatter(paths[0])?.status !== 'APPROVED')
+      found.push(`dependency spec ${paths[0]} is not APPROVED`);
+  }
+  if (state.story) {
+    const dependsOn = state.story.depends_on;
+    if (dependsOn && storyStatus(dependsOn, state) !== 'DONE')
+      found.push(`${dependsOn} (depends_on) is not DONE`);
+    if (!['CONTEXT', 'CLARIFICATION'].includes(stage))
+      for (const id of openDecisions(state))
+        found.push(`${id} is OPEN and affects ${state.story.id}: resolve it at CLARIFICATION`);
+  }
+  if (def.inputs.includes('rules') && inputs.rules.length === 0)
+    found.push('context.md lists no `rules`');
+  return found;
+}
+
+function outputsOf(def, state) {
+  return (def.outputs ?? []).map((key) => ({
+    key,
+    path: artifactPath(key, state),
+    limit: map.limits?.[key] ?? null,
+  }));
+}
+
+function gateFacts(state, def) {
+  const required = def.required_artifacts.map((key) => {
+    const path = artifactPath(key, state);
+    const data = frontMatter(path);
+    return {
+      type: key,
+      path,
+      version: data?.version ?? null,
+      status: data?.status ?? null,
+      verdict: data?.verdict ?? null,
+      exists: Boolean(data),
+    };
+  });
+  return {
+    required_artifacts: required,
+    also_review: (def.also_review ?? []).map((key) => artifactPath(key, state)),
+    on_approve: def.on_approve,
+    on_reject: def.on_reject,
+    reject_targets: def.reject_targets ?? [],
+  };
+}
+
+function resolve() {
+  const state = loadState();
+  const history = loadHistory();
+  const stage = state.current_stage;
+  const base = {
+    status: state.status,
+    epic: state.epic && { id: state.epic.id, status: state.epic.status, branch: state.epic.branch },
+    story: state.story,
+    stage,
+    attempt: state.attempt,
+    blocking_issues: state.blocking_issues ?? [],
+  };
+  if (!stage) {
+    const backlog = state.epic?.backlog;
+    const rows = backlog && exists(backlog) ? backlogTable(backlog).rows : [];
+    return {
+      ...base,
+      stories: rows.map((row) => ({
+        id: row.id,
+        status: row.get('Status'),
+        risk: row.get('Risk'),
+        depends_on: row.get('Depends on'),
+      })),
+    };
+  }
+  const def = stageDef(stage);
+  if (!def) return { ...base, problems: [`state: ${stage} is not in stage-map.yaml`] };
+  const stale = staleRoute(state);
+  if (def.type === 'human_gate')
+    return {
+      ...base,
+      type: def.type,
+      stale_route: stale,
+      gate: gateFacts(state, def),
+      pending: state.pending_human_gate,
+    };
+  const inputs = Object.fromEntries(def.inputs.map((key) => [key, resolveKey(key, state)]));
+  const outputs = outputsOf(def, state);
+  const again = reentry(state, history, def);
+  const primary = outputs[0].path;
+  const own = frontMatter(primary);
+  const current =
+    !again &&
+    outputs.every((output) => output.path.includes('*') || exists(output.path)) &&
+    staleReasons(primary).length === 0 &&
+    (def.type !== 'interactive_skill' || (own.interview === 'done' && own.status === 'APPROVED'));
+  const model =
+    def.type === 'interactive_skill'
+      ? map.models.interactive
+      : again || state.attempt >= 2
+        ? map.models.escalate_to
+        : (state.story?.risk === 'high' && def.model_high_risk) || def.model;
+  return {
+    ...base,
+    type: def.type,
+    skill: skillOf(def, state),
+    fresh_context: def.fresh_context ?? false,
+    model,
+    inputs,
+    outputs,
+    checks: def.checks ? [...def.checks.all, ...(def.checks[state.story?.layer] ?? [])] : undefined,
+    reentry: again,
+    reuse: current && (own.verdict ?? 'PASS') === 'PASS',
+    stale_route: stale,
+    problems: problems(state, def, inputs),
+  };
+}
+
+// --- snapshot and verification -----------------------------------------------------
+function dirtyFiles() {
+  const files = {};
+  const lines = execFileSync('git', ['status', '--porcelain', '-uall'], { encoding: 'utf8' });
+  for (const line of lines.split('\n').filter(Boolean)) {
+    const path = line.slice(3).split(' -> ').pop().replace(/^"|"$/g, '');
+    files[path] = hashOf(path);
+  }
+  return files;
+}
+
+function begin() {
+  const state = loadState();
+  mkdirSync(dirname(at(SNAPSHOT)), { recursive: true });
+  const snapshot = {
+    stage: state.current_stage,
+    story: state.story?.id ?? null,
+    files: dirtyFiles(),
+  };
+  writeFileSync(at(SNAPSHOT), JSON.stringify(snapshot));
+  return { snapshot: snapshot.stage, dirty_files: Object.keys(snapshot.files).length };
+}
+
+function strayPaths(state, def, allowed) {
+  if (!exists(SNAPSHOT)) return { skipped: 'no snapshot: `begin` was not run' };
+  const snapshot = JSON.parse(read(SNAPSHOT));
+  if (snapshot.stage !== state.current_stage || snapshot.story !== (state.story?.id ?? null))
+    return { skipped: 'the snapshot belongs to another stage' };
+  const after = dirtyFiles();
+  const changed = [...new Set([...Object.keys(snapshot.files), ...Object.keys(after)])].filter(
+    (path) => snapshot.files[path] !== after[path],
+  );
+  const own = outputsOf(def, state).map((output) => output.path);
+  const layer = def.writes === 'layer' ? (map.write_paths.layer[state.story?.layer] ?? []) : [];
+  const stray = changed.filter(
+    (path) =>
+      !allowed.some((pattern) => matches(pattern, path)) &&
+      (map.write_paths.never.some((pattern) => matches(pattern, path)) ||
+        ![...own, ...layer].some((pattern) => matches(pattern, path))),
+  );
+  return { stray };
+}
+
+// Checks the outputs of the current stage. `hard` problems block; `rework` problems (too
+// long, a quote that is not in its source) send the artifact back to its owner.
+function verify(state, def, verdict, allowed = [], checkPaths = true) {
+  const hard = [];
+  const rework = [];
+  const skill = skillOf(def, state);
+  const outputs = outputsOf(def, state);
+  outputs.forEach((output, index) => {
+    if (output.path.includes('*')) return;
+    if (!exists(output.path)) {
+      if (verdict === 'PASS') hard.push(`output ${output.key} is missing: ${output.path}`);
+      return;
+    }
+    const data = frontMatter(output.path);
+    if (!Number.isInteger(data.version))
+      hard.push(`${output.path}: front matter has no integer version`);
+    if (data.artifact_type && data.artifact_type !== output.key)
+      hard.push(`${output.path}: artifact_type is ${data.artifact_type}, expected ${output.key}`);
+    if (data.story && state.story && data.story !== state.story.id)
+      hard.push(`${output.path}: story is ${data.story}`);
+    if (index === 0) {
+      if (data.produced_by !== skill) hard.push(`${output.path}: produced_by is not ${skill}`);
+      if (!['DRAFT', 'APPROVED'].includes(data.status))
+        hard.push(`${output.path}: status must be DRAFT or APPROVED`);
+      if ('verdict' in data && data.verdict !== verdict)
+        hard.push(`${output.path}: verdict ${data.verdict} differs from the envelope's ${verdict}`);
+    }
+    if (data.artifact_type === 'context') {
+      if (!data.rules?.some((rule) => rule.path === registry.project_documents.agents_rules))
+        hard.push(`${output.path}: \`rules\` must list AGENTS.md`);
+      rework.push(
+        ...brokenQuotes(output.path).map(
+          (reason) => `${output.path}: not a verbatim quote — ${reason}`,
+        ),
+      );
+    }
+    const size = statSync(at(output.path)).size;
+    if (verdict === 'PASS' && output.limit && size > output.limit)
+      rework.push(
+        `${output.path} is ${size} bytes, the limit is ${output.limit}: shorten it (stage-contract.md → Size)`,
+      );
+  });
+  let paths = {};
+  if (checkPaths) {
+    paths = strayPaths(state, def, allowed);
+    if (paths.stray?.length)
+      hard.push(`changed outside the stage's write paths: ${paths.stray.join(', ')}`);
+  }
+  return { hard, rework, path_check: paths.skipped ?? 'done' };
+}
+
+// --- transitions ---------------------------------------------------------------------
+function resetStory(state) {
+  Object.assign(state, {
+    story: null,
+    current_stage: null,
+    attempt: 1,
+    last_result: null,
+    pending_human_gate: null,
+    blocking_issues: [],
+    non_blocking_findings: 0,
+    status: 'IDLE',
+  });
+}
+
+// Moves into `stage`; skips a gate whose `required_when` does not hold.
+function enter(state, stage, history) {
+  let target = stage;
+  while (target) {
+    const def = stageDef(target);
+    if (def.type !== 'human_gate') break;
+    if (def.required_when && state.story?.risk !== 'high') {
+      history.push(
+        appendEvent(state, {
+          from_stage: target,
+          to_stage: def.on_approve,
+          verdict: 'SKIPPED',
+          note: `${def.required_when}: no`,
+          attempt: 1,
+        }),
+      );
+      target = def.on_approve;
+      continue;
+    }
+    const facts = gateFacts(state, def);
+    state.pending_human_gate = {
+      stage: target,
+      status: 'PENDING',
+      required_artifacts: facts.required_artifacts.map(({ type, path, version }) => ({
+        type,
+        path,
+        version,
+      })),
+      automated_verdict: facts.required_artifacts.find((item) => item.verdict)?.verdict ?? null,
+      requested_at: now(),
+      decided_at: null,
+      decided_by: null,
+      comment: null,
+    };
+    state.status = 'WAITING_FOR_HUMAN';
+    state.current_stage = target;
+    return;
+  }
+  state.pending_human_gate = null;
+  state.current_stage = target;
+  state.status = target ? 'IN_PROGRESS' : 'IDLE';
+  if (target === 'BACKLOG_SYNC') state.epic.status = 'BACKLOG';
+}
+
+function recordStage(options) {
+  const state = loadState();
+  const history = loadHistory();
+  const stage = state.current_stage;
+  const def = stageDef(stage);
+  if (!def || !['automated_skill', 'interactive_skill'].includes(def.type))
+    refuse(`${stage ?? 'no stage'} is not a stage a Skill runs`);
+  let verdict = options.verdict;
+  if (!['PASS', 'CHANGES_REQUIRED', 'BLOCKED'].includes(verdict))
+    refuse('--verdict PASS|CHANGES_REQUIRED|BLOCKED');
+  let issues = (options.issue ?? []).map((issue) => clean(issue, 300)).slice(0, 10);
+  let key = options.key ?? null;
+  const checked = verify(state, def, verdict, options['allow-path'] ?? [], !options.reuse);
+  if (verdict === 'CHANGES_REQUIRED' && !(key in (def.loop_back ?? {}))) {
+    issues = [`unknown loop_back key "${key}" from ${skillOf(def, state)}`, ...issues];
+    verdict = 'BLOCKED';
+  }
+  if (verdict === 'BLOCKED' && !issues.length && !checked.hard.length)
+    refuse('BLOCKED needs at least one --issue');
+  if (checked.hard.length) {
+    issues = verdict === 'BLOCKED' ? [...issues, ...checked.hard] : checked.hard;
+    verdict = 'BLOCKED';
+  } else if (verdict === 'PASS' && checked.rework.length) {
+    issues = checked.rework;
+    verdict = 'REWORK';
+    key = null;
+  }
+
+  const artifacts = outputsOf(def, state)
+    .filter((output) => !output.path.includes('*') && exists(output.path))
+    .map((output) => ({
+      type: output.key,
+      path: output.path,
+      version: frontMatter(output.path).version ?? null,
+    }));
+  const to = {
+    PASS: def.next,
+    CHANGES_REQUIRED: def.loop_back?.[key],
+    REWORK: stage,
+    BLOCKED: stage,
+  }[verdict];
+  const looping = ['CHANGES_REQUIRED', 'REWORK'].includes(verdict);
+  const attempt =
+    verdict === 'BLOCKED' ? state.attempt : attemptFor(to, history, state, looping ? 1 : 0);
+  const event = appendEvent(state, {
+    from_stage: stage,
+    to_stage: to,
+    skill: skillOf(def, state),
+    model: options.model ?? (def.type === 'interactive_skill' ? map.models.interactive : null),
+    verdict,
+    artifacts: artifacts.map((artifact) => artifact.path),
+    attempt: state.attempt,
+    note: options.reuse ? 'reused the current output' : (options.note ?? null),
+    ...(looping || verdict === 'BLOCKED' ? { loop_back_key: key, issues } : {}),
+  });
+  history.push(event);
+
+  state.previous_stage = stage;
+  state.last_result = {
+    stage,
+    verdict,
+    recorded_at: event.timestamp,
+    artifacts,
+    loop_back_key: key,
+    blocking_issues: looping ? issues : [],
+    comment: null,
+  };
+  state.non_blocking_findings = (state.non_blocking_findings ?? 0) + Number(options.findings ?? 0);
+  state.blocking_issues = [];
+  if (verdict === 'BLOCKED') {
+    state.status = 'BLOCKED';
+    state.blocking_issues = issues;
+  } else {
+    if (
+      verdict === 'PASS' &&
+      stage === 'SPECIFICATION' &&
+      frontMatter(artifacts[0].path).risk === 'high' &&
+      state.story.risk !== 'high'
+    ) {
+      state.story.risk = 'high';
+      setBacklogCell(state.epic.backlog, state.story.id, 'Risk', 'high');
+    }
+    state.attempt = attempt;
+    enter(state, to, history);
+    if (looping && attempt > map.max_attempts) {
+      state.status = 'BLOCKED';
+      state.blocking_issues = [
+        `attempt limit reached at ${to}: /so:next continue, raise the limit, or split the story`,
+      ];
+    }
+  }
+  saveState(state);
+  return {
+    recorded: verdict,
+    from: stage,
+    to: state.current_stage,
+    status: state.status,
+    attempt: state.attempt,
+    blocking_issues: state.blocking_issues,
+    path_check: checked.path_check,
+  };
+}
+
+function recordApprove(options) {
+  const state = loadState();
+  const history = loadHistory();
+  const stage = state.current_stage;
+  const def = stageDef(stage);
+  if (def?.type !== 'human_gate' || state.pending_human_gate?.status !== 'PENDING')
+    refuse('the current stage is not a pending human gate');
+  if (staleRoute(state)) refuse('an artifact is stale: run /so:next, which routes back');
+  const facts = gateFacts(state, def);
+  for (const artifact of facts.required_artifacts) {
+    if (!artifact.exists) refuse(`${artifact.path} is missing`);
+    if (artifact.type === 'epic_review' && staleReasons(artifact.path).length)
+      refuse(`${artifact.path}: ${staleReasons(artifact.path).join('; ')} — run /so:next`);
+    if (artifact.verdict && artifact.verdict !== 'PASS')
+      refuse(`${artifact.path} has verdict ${artifact.verdict}, not PASS`);
+  }
+  if (stage === 'HUMAN_BACKLOG_APPROVAL')
+    for (const row of backlogTable(state.epic.backlog).rows)
+      if (!exists(artifactPath('story', state, row.id))) refuse(`${row.id} has no story.md`);
+
+  const comment = clean(options.comment);
+  for (const artifact of facts.required_artifacts)
+    if (artifact.status) setFrontMatter(artifact.path, 'status', 'APPROVED');
+  const verdict =
+    { HUMAN_BACKLOG_APPROVAL: 'BACKLOG_APPROVED', HUMAN_EPIC_ACCEPTANCE: 'EPIC_ACCEPTED' }[stage] ??
+    'HUMAN_APPROVED';
+  const event = appendEvent(state, {
+    from_stage: stage,
+    to_stage: def.on_approve,
+    verdict,
+    artifacts: facts.required_artifacts.map((item) => item.path),
+    note: comment,
+  });
+  state.previous_stage = stage;
+  state.last_result = {
+    stage,
+    verdict,
+    recorded_at: event.timestamp,
+    artifacts: state.pending_human_gate.required_artifacts,
+    loop_back_key: null,
+    blocking_issues: [],
+    comment,
+  };
+  state.pending_human_gate = null;
+  state.attempt = 1;
+  const result = { recorded: verdict, from: stage };
+
+  if (stage === 'HUMAN_BACKLOG_APPROVAL') {
+    for (const row of backlogTable(state.epic.backlog).rows)
+      if (row.get('Status') === 'PROPOSED')
+        setBacklogCell(state.epic.backlog, row.id, 'Status', 'READY');
+    Object.assign(state, { current_stage: null, status: 'IDLE' });
+    state.epic.status = 'IN_DELIVERY';
+    result.next_steps = [
+      'mark "Drop on approval" stories DROPPED (epic-flow.md)',
+      'recommend the first READY story',
+    ];
+  } else if (stage === 'HUMAN_EPIC_ACCEPTANCE') {
+    appendEvent(state, { from_stage: stage, to_stage: null, verdict: 'EPIC_DONE' });
+    Object.assign(state, { current_stage: null, status: 'IDLE' });
+    state.epic.status = 'DONE';
+    result.next_steps = [
+      'accept commit, merge --no-ff into dev, push dev, delete the branch (epic-flow.md)',
+    ];
+  } else if (def.on_approve === 'DONE') {
+    const story = state.story.id;
+    for (const key of Object.keys(registry.artifacts)) {
+      const path = artifactPath(key, state);
+      if (path.includes(`/${story}/`) && exists(path) && frontMatter(path).status)
+        setFrontMatter(path, 'status', 'APPROVED');
+    }
+    setBacklogCell(state.epic.backlog, story, 'Status', 'DONE');
+    appendEvent(state, { from_stage: stage, to_stage: 'DONE', verdict: 'DONE' });
+    resetStory(state);
+    const open = backlogTable(state.epic.backlog).rows.filter(
+      (row) => !['DONE', 'DROPPED'].includes(row.get('Status')),
+    );
+    result.story_done = story;
+    result.epic_complete = open.length === 0;
+    result.next_steps = [
+      "apply the review's Promote items",
+      'commit the story (human-gates.md)',
+      result.epic_complete
+        ? 'start the epic review (epic-flow.md)'
+        : `next READY: ${open
+            .filter((row) => row.get('Status') === 'READY')
+            .map((row) => row.id)
+            .join(', ')}`,
+    ];
+  } else enter(state, def.on_approve, history);
+  saveState(state);
+  return { ...result, to: state.current_stage, status: state.status };
+}
+
+function recordReject(options, target) {
+  const state = loadState();
+  const stage = state.current_stage;
+  const def = stageDef(stage);
+  if (def?.type !== 'human_gate') refuse('the current stage is not a human gate');
+  const comment = clean(options.comment);
+  if (!comment) refuse('a rejection needs --comment');
+  if (target && !(def.reject_targets ?? []).includes(target))
+    refuse(
+      `${target} is not a reject target of ${stage}: ${(def.reject_targets ?? [def.on_reject]).join(', ')}`,
+    );
+  const to = target ?? def.on_reject;
+  const event = appendEvent(state, {
+    from_stage: stage,
+    to_stage: to,
+    verdict: 'HUMAN_REJECTED',
+    artifacts: gateFacts(state, def).required_artifacts.map((item) => item.path),
+    note: comment,
+  });
+  state.previous_stage = stage;
+  state.last_result = {
+    stage,
+    verdict: 'HUMAN_REJECTED',
+    recorded_at: event.timestamp,
+    artifacts: [],
+    loop_back_key: null,
+    blocking_issues: [],
+    comment,
+  };
+  state.attempt = 1;
+  enter(state, to, []);
+  saveState(state);
+  return { recorded: 'HUMAN_REJECTED', from: stage, to, status: state.status };
+}
+
+function recordStale() {
+  const state = loadState();
+  const route = staleRoute(state);
+  if (!route) return { recorded: null, note: 'nothing is stale' };
+  const from = state.current_stage;
+  appendEvent(state, {
+    from_stage: from,
+    to_stage: route.stage,
+    verdict: 'STALE_INPUT',
+    note: `${route.artifact}: ${route.reasons.join('; ')}`,
+    attempt: 1,
+  });
+  Object.assign(state, { previous_stage: from, attempt: 1, blocking_issues: [] });
+  enter(state, route.stage, []);
+  saveState(state);
+  return { recorded: 'STALE_INPUT', from, to: route.stage, reasons: route.reasons };
+}
+
+function recordContinue() {
+  const state = loadState();
+  if (state.status !== 'BLOCKED') refuse('nothing is blocked');
+  appendEvent(state, {
+    from_stage: state.current_stage,
+    to_stage: state.current_stage,
+    verdict: 'CONTINUED',
+    attempt: 1,
+  });
+  Object.assign(state, { status: 'IN_PROGRESS', attempt: 1, blocking_issues: [] });
+  saveState(state);
+  return { recorded: 'CONTINUED', stage: state.current_stage };
+}
+
+// Rare lifecycle events (epic activation, amend, review start, park, drop): one validated
+// event plus a shallow patch of the state, as the flow reference prescribes.
+function recordMarker(options) {
+  const state = loadState();
+  if (!MARKERS.includes(options.verdict)) refuse(`--verdict must be one of ${MARKERS.join(', ')}`);
+  const patch = options.patch ? JSON.parse(options.patch) : {};
+  for (const [key, value] of Object.entries(patch))
+    state[key] =
+      value && typeof value === 'object' && !Array.isArray(value) && state[key]
+        ? { ...state[key], ...value }
+        : value;
+  if (state.current_stage && !stageDef(state.current_stage))
+    refuse(`${state.current_stage} is not in stage-map.yaml`);
+  appendEvent(state, {
+    from_stage: options.from ?? null,
+    to_stage: options.to ?? state.current_stage,
+    verdict: options.verdict,
+    note: options.note ?? null,
+  });
+  saveState(state);
+  return { recorded: options.verdict, stage: state.current_stage, status: state.status };
+}
+
+function start(storyId, options) {
+  const state = loadState();
+  if (state.epic?.status !== 'IN_DELIVERY') refuse('no epic is IN_DELIVERY');
+  if (state.story) refuse(`${state.story.id} is active; never replace it`);
+  if (git('branch', '--show-current') !== state.epic.branch)
+    refuse(`switch to ${state.epic.branch} first`);
+  if (git('status', '--porcelain', '--', 'apps', 'packages'))
+    refuse('apps/ or packages/ has uncommitted changes: commit or stash them first');
+  const table = backlogTable(state.epic.backlog);
+  const row = table.rows.find((item) => item.id === storyId);
+  if (!row || row.get('Status') !== 'READY')
+    refuse(`${storyId} is not READY in ${state.epic.backlog}`);
+  const path = artifactPath('story', state, storyId);
+  const story = frontMatter(path);
+  if (!story) refuse(`${path} is missing`);
+  const dependsOn = story.depends_on ?? null;
+  if (dependsOn && storyStatus(dependsOn, state) !== 'DONE')
+    refuse(`deliver ${dependsOn} first: ${storyId} depends on it`);
+  const earlier = table.rows
+    .slice(0, table.rows.indexOf(row))
+    .filter((item) => !['DONE', 'DROPPED'].includes(item.get('Status')));
+  if (earlier.length && !options['out-of-order'])
+    refuse(
+      `earlier stories are not DONE: ${earlier.map((item) => item.id).join(', ')}; the human confirms with --out-of-order "<their words>"`,
+    );
+  const first = map.story_stage_order[0];
+  Object.assign(state, {
+    story: {
+      id: storyId,
+      layer: story.layer,
+      risk: row.get('Risk') === 'high' ? 'high' : 'normal',
+      depends_on: dependsOn,
+      path,
+      base_commit: git('rev-parse', '--short', 'HEAD'),
+      activated_at: now(),
+    },
+    current_stage: first,
+    previous_stage: null,
+    attempt: 1,
+    status: 'IN_PROGRESS',
+    last_result: null,
+    pending_human_gate: null,
+    blocking_issues: [],
+    non_blocking_findings: 0,
+  });
+  setBacklogCell(state.epic.backlog, storyId, 'Status', 'ACTIVE');
+  appendEvent(state, {
+    to_stage: first,
+    verdict: 'ACTIVATED',
+    note: options['out-of-order'] ?? null,
+  });
+  saveState(state);
+  return {
+    activated: storyId,
+    layer: story.layer,
+    risk: state.story.risk,
+    depends_on: dependsOn,
+    stage: first,
+    plan_approval: state.story.risk === 'high',
+  };
+}
+
+// --- cli -------------------------------------------------------------------------
+function parseArgs(args) {
+  const options = { _: [] };
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (!arg.startsWith('--')) options._.push(arg);
+    else if (['issue', 'allow-path'].includes(arg.slice(2)))
+      (options[arg.slice(2)] ??= []).push(args[++index]);
+    else if (arg === '--reuse') options.reuse = true;
+    else options[arg.slice(2)] = args[++index];
+  }
+  return options;
+}
+
+function main() {
+  const [command, ...rest] = process.argv.slice(2);
+  const options = parseArgs(rest);
+  const [sub, target] = options._;
+  if (command === 'resolve') return resolve();
+  if (command === 'begin') return begin();
+  if (command === 'verify') {
+    const state = loadState();
+    return verify(state, stageDef(state.current_stage), options.verdict ?? 'PASS');
+  }
+  if (command === 'start') return start(sub, options);
+  if (command === 'record') {
+    if (sub === 'stage') return recordStage(options);
+    if (sub === 'approve') return recordApprove(options);
+    if (sub === 'reject') return recordReject(options, target);
+    if (sub === 'stale') return recordStale();
+    if (sub === 'continue') return recordContinue();
+    if (sub === 'marker') return recordMarker(options);
+  }
+  return refuse(
+    'usage: resolve | begin | verify | start <StoryId> | record stage|approve|reject|stale|continue|marker',
+  );
+}
+
+try {
+  console.log(JSON.stringify(main(), null, 1));
+} catch (error) {
+  if (!(error instanceof Refusal)) throw error;
+  console.log(JSON.stringify({ refused: error.message }));
+  process.exit(1);
+}

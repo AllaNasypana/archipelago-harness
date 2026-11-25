@@ -11,3 +11,5 @@ coverage/
 # Prisma generated client
 apps/api/src/infrastructure/database/generated/
 apps/web/src/generated/
+# Delivery-harness telemetry (see .claude/hooks/log-tool.mjs)
+.harness/

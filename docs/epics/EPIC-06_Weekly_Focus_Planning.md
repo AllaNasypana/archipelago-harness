@@ -315,6 +315,8 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 - Keep all business rules authoritative in NestJS; Next.js BFF remains thin and holds no business authority.
 - Define and test priority score mapping, rounding, timezone conversion, and snapshot serialization before implementation.
 - Use URL query params as week-selection state and invalidate/re-fetch comparison queries when relevant Contributions change.
+- **One owner of the attention calculation.** Actual, Focus and Unplanned Attention (§4.5) are shown on Weekly Focus, the Dashboard (EPIC-07 §4) and Reflection (EPIC-08 §5.1, "do not implement a competing formula"). This epic is delivered first, so its api story puts the calculation behind one application contract that EPIC-07 and EPIC-08 reuse; the owning module (the `analytics` module is the candidate) is named in that story's specification.
+- **Week contract.** Week identity, the per-week timezone and the finalized state come from the `weeks` module introduced for EPIC-04 (ADR-014); this epic does not define a second notion of a week. `expectedCurrentVersion` (§4.3) is the `version` of ADR-012: a stale save is `409 stale_write`.
 
 ## 9. Error, Empty and Edge Cases
 
@@ -377,12 +379,25 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 - The exact persistence schema, API route naming, concurrency error message, and retry flow.
 - Whether the historical snapshot also stores display labels in addition to stable Goal IDs.
 - Detailed mobile/responsive layouts and accessibility interaction specifics.
+- ~~When a week's timezone is fixed~~ — **resolved 2026-11-25 (BRD BR-018, D22):** a week's timezone is fixed when the week starts (Monday 00:00). A plan confirmed for a future week is keyed by that week's Monday date and follows the profile timezone until the week starts; a week without any record has the timezone in effect when it started. Mechanism: ADR-014.
 
 These decisions must be resolved consistently during engineering design; none should silently override the approved product rules above.
 
 ---
 
 **Approval record:** Discovery Rounds 1–2 and Final Discovery approved (32 decisions); Desktop Sets 1–4 approved (16 states) with all noted corrections. User Flows and Acceptance Criteria were drafted and consolidated into this final product specification. **Implementation has not been claimed or verified.**
+
+## Carried over from EPIC-01
+
+The EPIC-06 backlog also slices the optional onboarding wizard that EPIC-01 deferred ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md), D-01-01, D-01-09), because its last step needs Weekly Focus:
+
+- the Welcome **Create First Project** button (ONB-AC-04, UI-AC-07);
+- one web story per step — Create First Project, Create First Goal, Set Weekly Focus — each reusing the create form of EPIC-02, EPIC-03 and this epic inside the wizard, with the shared progress indicator and Skip Setup (EPIC-01 ONB-AC-07…22, 24, UI-AC-08, UI-15…17);
+- the Weekly Focus form of this epic is built reusable for that step; the "up to 3" limit of the onboarding mockup is not a rule (EPIC-01 ONB-05) — the 1–5 range of §4.1 applies.
+
+## Shared MVP mobile release gate (BRD NFR-006, D9)
+
+Responsive web, no native app. No screen of this epic has horizontal page scroll at 360 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 
 ## Shared MVP localization release gate (approved 2026-11-09)
@@ -395,3 +410,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 |---|---|
 | Priority weights P1=3/P2=2/P3=1, largest-remainder rounding, plan-order tie-break approved | D3 (Q3), C4 |
 | 2026-11-10: account-deletion exception to immutability | D6, BR-029 |
+| 2026-11-25: week timezone question resolved (fixed at week start); `weeks` module and `version` referenced | BRD D22, ADR-012, ADR-014 |
+| 2026-11-25: single owner of the attention calculation and the Week contract stated; open question on when a week's timezone is fixed; EPIC-01 onboarding carry-over and mobile gate listed. No business rule changed | D-01-01, D-01-09, BR-018, `api-patterns.md` §4, NFR-006 |

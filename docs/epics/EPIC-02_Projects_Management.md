@@ -40,7 +40,7 @@ Projects represent the user's major areas of importance and group related Goals.
 | PRJ-BR-006 | The MVP allows Archive and Restore, but not Delete. |
 | PRJ-BR-007 | Name, Description and Priority of an Active Project can be edited at any time. |
 | PRJ-BR-008 | Project Name is required, trimmed, and 2–100 characters long after trimming. |
-| PRJ-BR-009 | Project Name is unique within a Workspace, ignoring case and surrounding whitespace; names of Archived Projects remain reserved (D10). |
+| PRJ-BR-009 | Project Name is unique within a Workspace, ignoring case and surrounding whitespace; names of Archived Projects remain reserved (D10). Repeated inner spaces are stored as one; names that differ only by case, Unicode composition or apostrophe variant (`'`, `’`, `ʼ`) are duplicates (BRD D29, ADR-015). |
 | PRJ-BR-010 | Description is optional, maximum 1,000 characters. |
 | PRJ-BR-011 | Priority is required: P1, P2 or P3; no value is preselected during creation. |
 | PRJ-BR-012 | Goals Count includes every associated Goal, including archived Goals. |
@@ -69,6 +69,8 @@ Project lifecycle: **Active ⇄ Archived**. No Delete transition in the MVP.
 | Create Goal | Allowed | Blocked |
 | Add Contribution to a Goal | Subject to Goal/week rules | Blocked |
 | Change Goal Progress | Subject to Goal rules | Blocked |
+| Edit / delete a Contribution of its Goals | Subject to Goal/week rules | Blocked (EPIC-04 CON-AC-26, BRD C10) |
+| Edit Goal metadata; complete, reopen or restore a Goal | Subject to Goal rules | Blocked (BRD BR-011, EPIC-03 §2.4) |
 | Archive | Allowed with confirmation | Not applicable |
 | Restore | Not applicable | Allowed immediately |
 | Delete | Not supported | Not supported |
@@ -87,12 +89,12 @@ An archived parent does not overwrite a child's own status. After restoration, a
 | Project Details (Archived / read-only) | `/projects/[id]` | View Goals and Restore action; no Edit/Create Goal. |
 | Restore Success | `/projects/[id]` | Restored Active state and success notification. |
 
-The Next.js `(app)` route group, if used, is not part of the public URL. Example IDs/domains in mockups are illustrative, not production commitments. **Every future Archipelago mockup must display URL, screen name and UI state.**
+URLs in this epic are written without the locale prefix: every UI route lives under `/<locale>/` (`/en/projects`, `/uk/projects`; `apps/web/docs/web-patterns.md` §10, D-01-10). The Next.js `(protected)` route group is not part of the public URL. `[id]` is a UUID (ADR-005); example IDs/domains in mockups are illustrative, not production commitments. **Every future Archipelago mockup must display URL, screen name and UI state.**
 
-Suggested App Router structure:
+App Router structure (`apps/web/AGENTS.md`):
 
 ```text
-apps/web/src/app/(app)/projects/
+apps/web/src/app/[locale]/(protected)/projects/
 ├── page.tsx
 ├── create/page.tsx
 └── [id]/
@@ -242,8 +244,9 @@ apps/web/src/app/(app)/projects/
 These paths are **proposals**, not approved implementation contracts. The public Next.js routes in Section 4 are approved. NestJS authorization must not trust client-provided Workspace IDs without server-side verification.
 
 ### Proposed persistence/validation considerations
-- Normalize a comparison key for Project Name by trimming and case-folding according to a documented Unicode policy; ensure the database uniqueness constraint matches backend behavior.
-- Scope the uniqueness key by Workspace; decide whether archived names remain reserved (not yet explicitly agreed).
+- The stored name and its comparison key follow ADR-015: NFC, inner whitespace collapsed, trimmed; key = lower case with apostrophe variants unified, in a `name_key` column with a unique index `(workspace_id, name_key)`; a duplicate is `409 project_name_taken`.
+- Scope the uniqueness key by Workspace; archived names remain reserved (PRJ-BR-009, D10), so the constraint covers Active and Archived Projects alike.
+- This is the first epic with Workspace-owned data. The project-wide conventions it needs are: Workspace resolution and `403` for another Workspace's Project (ADR-011), the stale-write `version` and `409 stale_write` (ADR-012), the list envelope (ADR-013) and the name comparison key (ADR-015) — all Accepted. Goals, Contributions and Weekly Focus reuse them.
 - Apply optimistic or transactional safeguards to prevent stale edit/archive races.
 - Coordinate archive restrictions through application contracts so Contributions/Progress cannot mutate Goals under an archived Project.
 - Invalidate relevant client queries after Create, Edit, Archive and Restore.
@@ -310,9 +313,9 @@ These paths are **proposals**, not approved implementation contracts. The public
 ## 13. Open implementation decisions (not approved business rules)
 
 1. ~~Archived Project names reserved?~~ — resolved: yes (PRJ-BR-009, D10).
-2. Exact Unicode case-folding/normalization semantics and database constraint implementation.
+2. ~~Exact Unicode case-folding/normalization semantics and database constraint implementation~~ — resolved: ADR-015 (BRD D29).
 3. Exact NestJS REST endpoints, request/response DTOs, pagination and filter parameter names.
-4. Error codes, optimistic concurrency handling and idempotency policy for mutations.
+4. ~~Error codes, optimistic concurrency handling and idempotency policy for mutations~~ — resolved: ADR-008, ADR-012, ADR-016. A repeated Archive or Restore of a Project already in that state succeeds without change (BRD D30).
 5. Historical Priority snapshots/plan-version representation and cross-module contract details.
 6. ~~Default filter on `/projects`~~ — resolved: Active (PRJ-BR-004, D14).
 7. Specific handling of archive operations racing with in-flight Contribution/Progress requests.
@@ -320,6 +323,20 @@ These paths are **proposals**, not approved implementation contracts. The public
 ---
 
 **Approval boundary:** Product behavior, desktop routes and visual direction in this document reflect approved decisions. Proposed API/persistence details and Section 13 remain subject to architecture review.
+
+## Carried over from EPIC-01
+
+The EPIC-02 backlog also slices the work EPIC-01 handed to this epic ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md)):
+
+| Decision | Work |
+|---|---|
+| D-01-09 | The Create Project form is built so the onboarding wizard (delivered with EPIC-06, D-01-01) reuses it: the step wraps it with the progress indicator and Skip Setup, and a successful save continues to the next step instead of the form's own navigation. |
+| D-01-35 | `proxy.ts` and the BFF route handlers get an auth entry point that pulls no client code (removes the two `BroadcastChannel` build warnings). |
+| D-01-37 | Protected pages move from `instant = false` to reading the session inside `<Suspense>`, keeping the server-side redirect on an ended session; `web-patterns.md` §6 is updated in that story. |
+
+## Shared MVP mobile release gate (BRD NFR-006, D9)
+
+Responsive web, no native app. No screen of this epic has horizontal page scroll at 360 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 
 ## Shared MVP localization release gate (approved 2026-11-09)
@@ -332,3 +349,6 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 |---|---|
 | Archived Project names stay reserved; open decision 1 closed | D10 (Q11) |
 | Active is the default filter; open decision 6 closed | D14 (Q15) |
+| 2026-11-25: §13.4 closed — repeated transitions succeed, no automatic retry | BRD D30, ADR-016 |
+| 2026-11-25: name storage and comparison settled (inner spaces, case, NFC, apostrophes); §13.2 closed | BRD D29, ADR-015 |
+| 2026-11-25: route structure aligned with `[locale]/(protected)` and UUID IDs; §8 stale "archived names" note closed; operation matrix completed from BR-011 and C10; EPIC-01 carry-overs and mobile gate listed; project-wide conventions referenced. No business rule changed | D-01-09/10/35/37, ADR-005, BR-011, C10, NFR-006 |

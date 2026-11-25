@@ -45,7 +45,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 | Archived | Independent archive flag, separate from status. |
 | Progress | Percentage 0–100; initially 0%. |
 
-**Name uniqueness:** A Goal's normalized name must be unique **within its Project**, ignoring case and leading/trailing whitespace; names of Archived Goals remain reserved (D10). Identical names in different Projects are allowed. The server must enforce this under concurrent requests, not only through frontend validation. The exact database normalization strategy is an implementation choice.
+**Name uniqueness:** A Goal's normalized name must be unique **within its Project**, ignoring case and leading/trailing whitespace; names of Archived Goals remain reserved (D10). Identical names in different Projects are allowed. The server must enforce this under concurrent requests, not only through frontend validation. The stored form and the comparison key are those of Project names (BRD BR-007, D29; ADR-015): repeated inner spaces stored as one; case, Unicode composition and apostrophe variant ignored; unique index `(project_id, name_key)`; a duplicate is `409 goal_name_taken`.
 
 ### 2.2 Status, Progress and Completion
 
@@ -100,7 +100,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 | Goal Details | `/goals/[id]` | Active, Completed, Archived, parent-archived and success states. |
 | Edit Goal | `/goals/[id]/edit` | Metadata only, no progress editor. |
 
-`123` and `[id]` are illustrative IDs. The sample domain in mockups is not an approved production hostname.
+`123` and `[id]` are illustrative: real IDs are UUIDs (ADR-005), so `projectId` is validated as a UUID. Routes are written without the locale prefix; every UI route lives under `/<locale>/` (`apps/web/docs/web-patterns.md` §10, D-01-10). The sample domain in mockups is not an approved production hostname.
 
 ### 3.1 Goals List Query Parameters
 
@@ -307,6 +307,8 @@ Every mockup must visibly include **URL, Screen Name and UI State**. Sample Proj
 - **Frontend forms:** React Hook Form and Zod may mirror server-side constraints; server validation is authoritative.
 - **TanStack Query:** normalized filter-dependent query keys; invalidate affected Goal, list, Project Details and related view queries after mutations.
 - **Cross-module coordination:** honor the established modular-monolith contracts and preserve historical data; do not directly mutate other modules' historical records during Goal transitions.
+- **Goal lifecycle history (contract for EPIC-04):** Contribution eligibility needs to know whether a Goal was Active and not Archived during part of a past date (BRD BR-014, EPIC-04 §3). The Goals module therefore keeps the time of every Complete, Reopen, Archive and Restore transition and answers that question through its `contracts/`; other modules never read Goal tables. Recording starts with the first transition story of this epic, so no history is missing when EPIC-04 arrives. The storage design is an engineering choice.
+- **Overdue and "today":** the Overdue indicator (§2.5) compares the Deadline with today in the profile timezone. "Today" comes from the `weeks` module contract (ADR-014), which owns timezone arithmetic; the story that shows Overdue depends on the first slice of that module, so the backlog orders it accordingly. Workspace scoping, `version` and the list envelope follow ADR-011, ADR-012 and ADR-013.
 
 This document intentionally does **not** prescribe endpoint names, database indexes, domain event names or the exact internal Progress Event implementation; those are engineering design decisions unless separately approved.
 
@@ -350,6 +352,14 @@ These do not override the approved rules:
 - Cross-Workspace, concurrency and archived-parent edge cases are covered by automated tests.
 - EPIC-04/05/06/08 responsibilities remain isolated and are not silently implemented as part of EPIC-03.
 
+## Carried over from EPIC-01
+
+D-01-09 ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md)): the Create Goal form is built so the onboarding wizard (delivered with EPIC-06, D-01-01) reuses it — the step wraps it with the progress indicator and Skip Setup, and a successful save continues to the next step instead of the form's own navigation.
+
+## Shared MVP mobile release gate (BRD NFR-006, D9)
+
+Responsive web, no native app. No screen of this epic has horizontal page scroll at 360 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
@@ -364,3 +374,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Overdue only for Active, non-archived Goals; open question 2 closed | D13 (Q14) |
 | Default `/goals` view = active; open question 1 closed | D14 (Q15) |
 | Activity feed declared out of scope | A7 |
+| 2026-11-25: name storage and comparison follow ADR-015 | BRD D29 |
+| 2026-11-25: UUID IDs and locale prefix noted; Goal lifecycle history contract for EPIC-04 and the "today" dependency stated; EPIC-01 carry-over and mobile gate listed. No business rule changed | ADR-005, D-01-09/10, BR-014, D13, NFR-006 |

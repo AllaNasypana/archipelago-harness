@@ -4,8 +4,9 @@ Next.js App Router UI plus a **thin BFF** (backend-for-frontend) for Archipelago
 Business rules, authentication and authorization live in [`apps/api`](../api/README.md);
 this app renders pages and proxies browser calls to NestJS.
 
-Read first: root [`AGENTS.md`](../../AGENTS.md) §3–4.1. The local [`AGENTS.md`](AGENTS.md) holds the
-Next.js version notes that `next dev` writes.
+Read first: root [`AGENTS.md`](../../AGENTS.md) §3–5, then the local [`AGENTS.md`](AGENTS.md)
+(structure, web rules, code principles, styling) and [`docs/web-patterns.md`](docs/web-patterns.md).
+This file is an overview for people; where it and `AGENTS.md` disagree, `AGENTS.md` wins.
 
 ## Boundaries
 
@@ -22,16 +23,17 @@ Next.js version notes that `next dev` writes.
 ```text
 src/
 ├── app/
-│   ├── (public)/       # public pages
-│   ├── (auth)/         # login, registration, recovery; centered layout, no sidebar
-│   ├── (protected)/    # authenticated pages inside the app shell
-│   └── api/            # BFF Route Handlers: browser → Next.js → NestJS
-├── features/           # auth, workspaces, projects, goals, focus,
-│                       # contributions, reflections, analytics
+│   ├── [locale]/       # every page lives under the locale segment (en, uk)
+│   │   ├── (public)/       # public pages
+│   │   ├── (auth)/         # signed-out pages; centered layout, no sidebar
+│   │   ├── (onboarding)/   # signed-in pages without the app shell
+│   │   └── (protected)/    # signed-in pages inside the app shell
+│   └── api/            # BFF Route Handlers: browser → Next.js → NestJS (not localized)
+├── features/<feature>/ # one product area each (module map: docs/architecture/module-map.md)
 ├── components/ui/      # shadcn/ui primitives
 ├── components/layout/  # app shell: header, sidebar, profile menu
 ├── lib/{api,auth,db,utils}
-├── styles/             # theme.css (tokens), components.css (shared classes)
+├── styles/             # theme.css (tokens), utilities.css (@utility), components.css (shared classes)
 ├── providers/          # TanStack Query and other client providers
 └── types/              # UI-only types (not copies of API DTOs)
 ```
@@ -40,8 +42,8 @@ Route groups are just folders: they do **not** protect anything by themselves.
 
 Patterns for routing, URL state, streaming and errors: [`docs/web-patterns.md`](docs/web-patterns.md).
 
-Code principles (feature-based structure, UI/logic separation, hooks, composition patterns,
-naming, App Router practices, accessibility) are in root [`AGENTS.md`](../../AGENTS.md) §4.1
+Code principles (feature-based structure, file roles, UI/logic separation, hooks, composition
+patterns, naming, App Router practices, accessibility) are in the local [`AGENTS.md`](AGENTS.md),
 "Web code principles" — read them before writing web code.
 
 ## Styles
@@ -52,8 +54,8 @@ naming, App Router practices, accessibility) are in root [`AGENTS.md`](../../AGE
   never hard-code hex values in components.
 - `src/styles/components.css` — a few shared classes for patterns that repeat on many screens:
   `page-title`, `page-subtitle`, `card`, `section-title`, `badge` + `badge-*`, `numeric`.
-  Add a class only after the pattern appears 3+ times; buttons, inputs, dialogs and tabs are
-  React components in `src/components/ui`.
+  Buttons, inputs, dialogs and tabs are React components in `src/components/ui`. Where each kind
+  of style lives and when one moves there: [`AGENTS.md`](AGENTS.md) "Styling".
 - Light theme only; fonts are Geist Sans/Mono with Latin and Cyrillic subsets.
 
 ## UI references
@@ -69,15 +71,17 @@ naming, App Router practices, accessibility) are in root [`AGENTS.md`](../../AGE
 
 Run from the repo root (`pnpm dev` starts web and api together) or here:
 
-| Command                                     | What it does                            |
-| ------------------------------------------- | --------------------------------------- |
-| `pnpm --filter @archipelago/web dev`        | Dev server on http://localhost:3000     |
-| `pnpm --filter @archipelago/web build`      | Production build                        |
-| `pnpm --filter @archipelago/web start`      | Serve the production build              |
-| `pnpm --filter @archipelago/web lint`       | ESLint                                  |
-| `pnpm --filter @archipelago/web typecheck`  | `next typegen` + `tsc --noEmit`         |
-| `pnpm --filter @archipelago/web test`       | Vitest: logic, hook and component tests |
-| `pnpm --filter @archipelago/web test:watch` | Vitest in watch mode                    |
+| Command                                          | What it does                            |
+| ------------------------------------------------ | --------------------------------------- |
+| `pnpm --filter @archipelago/web dev`             | Dev server on http://localhost:3000     |
+| `pnpm --filter @archipelago/web build`           | Production build                        |
+| `pnpm --filter @archipelago/web start`           | Serve the production build              |
+| `pnpm --filter @archipelago/web lint`            | ESLint                                  |
+| `pnpm --filter @archipelago/web typecheck`       | `next typegen` + `tsc --noEmit`         |
+| `pnpm --filter @archipelago/web test`            | Vitest: logic, hook and component tests |
+| `pnpm --filter @archipelago/web test:watch`      | Vitest in watch mode                    |
+| `pnpm --filter @archipelago/web test:int`        | Integration tests (needs `pnpm db:up`)  |
+| `pnpm --filter @archipelago/web prisma:generate` | Generate the `bff` Prisma client        |
 
 Tests: `*.spec.ts(x)` next to the code, Vitest + Testing Library (`render`, `renderHook`, `user-event`,
 jest-dom matchers). What to test is in [ADR-001](../../docs/adr/ADR-001-web-testing.md).

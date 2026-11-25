@@ -1,58 +1,110 @@
 # Stage Skill Contract
 
-What every story-stage Skill does the same way. A Skill's own `SKILL.md` adds only what is
-specific to its stage. Normative routing stays in `stage-map.yaml`.
+What every stage Skill does the same way. A Skill's own `SKILL.md` adds only what is specific to
+its stage. This file and that `SKILL.md` are all a stage needs from the harness: do not open
+`stage-map.yaml`, `artifact-schema.md`, `artifact-lifecycle.md` or `stages.md` to run a stage.
 
 ## Invocation
 
-`story-orchestrator` passes: epic, story ID, layer, risk, stage, the resolved input paths, and —
-when the stage was re-entered — the **re-entry**: `at` (the re-entry event's timestamp), `from`
-(the sending stage), and either the loop-back `key` with the sending artifacts (path, version) and
-`blocking_issues`, or the human's `comment`. Paths come from `artifact-paths.yaml`; never
-hard-code them.
+`story-orchestrator` passes: epic, story ID, layer, risk, stage, the resolved **input paths**, the
+**output paths** with their size limits, and — when the stage was re-entered — the **re-entry**:
+`at`, `from`, and either a loop-back `key` with `blocking_issues`, a `REWORK` list (too long, or
+a quote that is not in its source), or the human's `comment`. Never hard-code a path.
 
-## Before working
+## What to read
 
-1. Read every input. Check the front matter of each workflow artifact you read. Return `BLOCKED`
-   naming it if an input is missing, or an **input** is itself stale (a higher `version` or a
-   changed `commit`, `artifact-lifecycle.md` §1). Your **own** artifact being stale is not a
-   block: it is the reason you run — revise it, or only refresh `inputs` if the change does not
-   affect it, and record the current versions and commits.
-2. Read the rules: `agents_rules` (`AGENTS.md`) and every file of `layer_rules` for the story's
-   layer (`artifact-paths.yaml`: api → `apps/api/AGENTS.md`, `apps/api/docs/api-patterns.md`; web → `apps/web/AGENTS.md`,
-   `apps/web/docs/web-patterns.md`). They bind your artifact; list each in `inputs`. Only
-   `Accepted` ADRs bind.
-3. Re-entered? Read the sending artifact and fix exactly what its blocking findings (or the
-   comment) name; keep the rest unchanged. Revise in place (`version + 1`, `status: DRAFT`),
-   append the re-entry to `feedback` (never to `inputs`), and add a **Feedback addressed**
-   section: each blocking finding or comment → what changed, or why not.
-4. Web: this Next.js version differs from older ones. Before you name or use a Next.js API, file
-   convention or config flag (route segment files, `proxy.ts`, caching, `next.config.ts`), read its
-   guide in `apps/web/node_modules/next/dist/docs/` (not visible from the repo root) and cite the
-   doc path next to the choice in your artifact. Heed deprecation notices; memory of older
-   versions is not a source.
-5. Reviewing again (your own artifact exists from an earlier run)? First check every blocking
-   finding of its previous version and mark each `resolved` or `still open` in Findings.
+1. **Every input path, in full.** A missing input → `BLOCKED` naming it.
+2. **`rules`** are binding: root `AGENTS.md` (skip it if it is already in your context as project
+   instructions), the layer's `AGENTS.md`, the pattern index and the topic files `context.md`
+   lists. A topic the index marks as relevant to your work but that is not in the list may be
+   opened too.
+3. **`context.md`** stands for the product documents. It quotes every BRD rule, epic section, ADR
+   decision, epic decision and design correction that binds the story, under its source and ID.
+   Do not open the BRD, PRD, epic, ADRs, `decisions.md` or the design README yourself — except
+   **one section by its ID** to verify a quote or follow a reference. A rule that binds the story
+   and is missing from the packet is `CHANGES_REQUIRED` + `context_gap` (where your stage has that
+   key, otherwise `BLOCKED`), naming the ID. Never work from a rule you read outside the packet.
+   `BACKLOG_SYNC`, `CONTEXT` and `EPIC_REVIEW` have the documents among their inputs instead.
+4. **Code, tests, generated clients and installed library docs** are free to read. Web stages also
+   open the mockups `context.md` names (`docs/design/mockups/`).
+5. **Web:** this Next.js version differs from older ones. Before you name or use a Next.js API,
+   file convention or config flag, read its guide in `apps/web/node_modules/next/dist/docs/` (not
+   visible from the repo root) and cite the doc path next to the choice. Memory of older versions
+   is not a source.
+
+## Re-entry
+
+Read the sending artifact and fix exactly what its blocking findings, the `REWORK` list or the
+comment name; keep the rest. Revise in place (`version + 1`, `status: DRAFT`), append the
+re-entry to `feedback`, and write a **Feedback addressed** section for **this round only** (each
+finding or comment → what changed, or why not), replacing the previous round's. A reviewer
+running again first marks every blocking finding of its previous version `resolved` or
+`still open`.
 
 ## While working
 
-- Stay in your stage: no work that belongs to another stage, no edits to artifacts you do not own.
+- Stay in your stage: no work of another stage, no edit to an artifact you do not own, no file
+  outside your outputs (and, for `TEST_FIRST` and `IMPLEMENTATION`, the story's layer). The
+  harness compares the working tree before and after you; a stray change blocks the stage.
 - Never invent requirements, limits, fields or conventions. A missing product decision, or a
-  project-wide convention without an ADR (AGENTS.md §5), is `BLOCKED` with the question named.
-- Quote rule IDs (BR-, FR-, NFR-, epic AC IDs, `D-<epic>-<nn>`) so every claim is traceable.
-- Write artifacts in English, short and scannable: tables and lists before prose.
-- Never commit, push or branch; never run destructive database commands.
+  project-wide convention without an Accepted ADR (AGENTS.md §5), is `BLOCKED` with the question.
+- Quote rule IDs (BR-, FR-, NFR-, epic AC IDs, `D-<epic>-<nn>`, ADR numbers) so every claim is
+  traceable; do not copy the rule text again — it is in `context.md`.
+- Never edit `docs/workflow/**`, `.claude/**` or an `AGENTS.md`; never commit, push, branch or
+  stash; never run a destructive database command; never start another agent or ask the human
+  (only `CLARIFICATION` talks to them).
 
-## Output
+## Size
 
-Write your artifact at its registry path with the front matter from `artifact-schema.md`
-(`inputs` = every document passed to you, each with its `version` or `commit`). Read no other
-workflow artifact or project document (code, tests and installed library docs are free; the mockups `design_index` lists count as part of it): if
-you need one, it is missing from the stage's `inputs`
-in `stage-map.yaml` — return `BLOCKED` naming it rather than reading it silently. Review Skills also write `verdict`.
+Each artifact has a byte limit, passed with its output path. An artifact over it is sent back
+(`REWORK`). Write for the next stage, which reads the whole file:
+
+- English, tables and lists before prose, one fact once. Refer to another artifact by section
+  instead of repeating it.
+- No code beyond a public signature, a DTO field list or a schema fragment. A plan says which
+  file, what it does and its signature — the implementor writes the body.
+- No command output beyond the line that proves the result (counts, exit code, the failing name).
+- No history: what an earlier version said is in Git.
+
+A story whose artifacts cannot fit is too big: return `BLOCKED` proposing the split.
+
+## Front matter
+
+Every artifact you write starts with (keys in this order; the Skill names any extra field):
+
+```yaml
+---
+artifact_type: specification # the output key you were given
+story: US-03-02-api
+layer: api
+version: 1 # +1 on every content change
+status: DRAFT
+updated_at: 2026-11-11T10:00:00Z # date -u +%Y-%m-%dT%H:%M:%SZ
+produced_by: spec-writer # your Skill
+inputs: # the workflow artifacts you were given, with the version you read
+  - { path: docs/stories/epic-03/US-03-02-api/story.md, version: 1 }
+  - { path: docs/stories/epic-03/US-03-02-api/context.md, version: 1 }
+feedback: # only after a re-entry: one entry per round, appended, never removed
+  - { at: 2026-11-11T10:20:00Z, from: SPEC_REVIEW, key: changes_required }
+---
+```
+
+`inputs` lists workflow artifacts only (`docs/stories/**`); rule files and product documents are
+pinned once, in `context.md`. `feedback` copies `at` and `from` from the re-entry, with its `key`
+or `comment`. Reviews add `verdict`, the same value as the envelope.
 
 ## Result envelope
 
-Return the envelope from `artifact-lifecycle.md` §2. `CHANGES_REQUIRED` only with a
-`loop_back_key` that exists under your stage in `stage-map.yaml`. Then give the human one or two
-sentences: what was produced, what needs their attention.
+End your reply with exactly this block and nothing after it:
+
+```yaml
+stage: SPEC_REVIEW
+verdict: PASS # PASS | CHANGES_REQUIRED | BLOCKED
+loop_back_key: null # only with CHANGES_REQUIRED: a key your Skill lists
+artifacts: [docs/stories/epic-03/US-03-02-api/spec-review.md]
+blocking_issues: [] # with CHANGES_REQUIRED or BLOCKED: at most 10 one-line items, each naming its finding ID
+non_blocking_findings: 0 # count; the findings stay in the artifact
+summary: One sentence for the human — what was produced, what needs their attention.
+```
+
+The envelope is all the orchestrator reads; everything else belongs in the artifact.

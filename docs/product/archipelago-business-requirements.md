@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: 1.2
-updated: 2026-11-10
+version: 1.3
+updated: 2026-11-25
 interview_language: uk
 ---
 
@@ -59,7 +59,9 @@ All 12 text sources were read in full; all 39 unique images were viewed (downsca
 | Weekly Focus: 1–5 Goals, planned attention, versions, carry-forward, recommendations, plan vs actual | EPIC-06 | S6 |
 | Alignment Dashboard: current/previous week, Original/Current vs Actual, rule-based insights | EPIC-07 | S7 |
 | Weekly Reflection: optional answers, autosave, manual irreversible finalization, pending weeks | EPIC-08 | S8 |
-| Settings & Localization: name, timezone, language, change password, email status, delete account | EPIC-09 (no separate document; specified in this BRD) | S1 §1, §9; S14; Q2/D2, Q5/D5, Q6/D6 |
+| Settings & Localization: name, timezone, language, change password, email status, delete account | EPIC-09 (`docs/epics/EPIC-09_Settings_and_Localization.md`, written from §8.2; D27) | S1 §1, §9; S14; Q2/D2, Q5/D5, Q6/D6 |
+| Authentication hardening: security headers, retention of expired authentication data, health checks, security notification emails, CI test levels, production runbook for authentication | EPIC-10 | Q26–Q27/D25–D26; EPIC-01 epic review |
+| Release readiness: production infrastructure, backups, Ukrainian pass, bilingual QA, accessibility, mobile gate, security review | EPIC-11 | S9; S10 §17; Q8/D8, Q17/D16; D27 |
 | English (default) + Ukrainian UI in the first MVP release | cross-cutting | S9 |
 
 ### 3.2 Out of scope / later phases
@@ -181,11 +183,12 @@ erDiagram
 ### BR-007 — Project fields and uniqueness
 - **Rule:** Name required, trimmed, 2–100 chars; unique per Workspace ignoring case and surrounding whitespace (concurrency-safe); Description optional ≤1,000; Priority P1/P2/P3 required with no preselection.
 - **Example:** `Health` then ` health ` → second rejected.
+- **Rule (cont., D29):** Repeated spaces inside a name are stored as one space (`Health  Plan` → `Health Plan`); the 2–100 length is counted on the stored name. Names that differ only by letter case or by the apostrophe character (`'`, `’`, `ʼ`) are the same name.
 - **Rule (cont.):** Names of archived Projects stay reserved.
 - **Source:** S2 PRJ-BR-008–011; Q11/D10
 
 ### BR-008 — Goal fields and uniqueness
-- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional (past allowed); initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project.
+- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional (past allowed); initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project. The stored form and the comparison of names follow BR-007 (D29).
 - **Source:** S3 §2.1; Q11/D10
 
 ### BR-009 — Project lifecycle
@@ -211,7 +214,9 @@ erDiagram
 
 ### BR-014 — Contribution eligibility (create/edit)
 - **Rule:** Current Goal Active (not Completed, not Archived) and current Project Active; target week unfinalized; for dates on/after Goal creation the Goal must have been Active and not archived during part of that date; for dates before Goal creation the historical check is waived (approved exception).
-- **Source:** S4 §3; S10 §6.3 (C2)
+- **Rule (cont., D23):** The historical check reads only the Goal's own state. The Project must be Active now; periods in which the Project was archived in the past are not checked and no Project archive history is kept for this rule.
+- **Rule (cont., D24):** "Current Goal Active" applies to creating a Contribution. An existing Contribution of a Completed, non-archived Goal in an unfinalized week can still be edited and deleted; an Archived Goal or Project blocks both (BR-011).
+- **Source:** S4 §3; S10 §6.3 (C2); Q24/D23, Q25/D24
 
 ### BR-015 — Finalized-week immutability for Contributions
 - **Rule:** No create/edit/delete in a finalized week; cross-week date change requires both weeks unfinalized, else the whole update is rejected atomically. Restoring an entity never unlocks a finalized Contribution.
@@ -228,7 +233,8 @@ erDiagram
 ### BR-018 — Week definition and timezone
 - **Rule:** Week = [Monday 00:00, next Monday 00:00) in the week's snapshotted IANA timezone; profile timezone change applies from the next calendar week and never re-buckets history. Week ID = local Monday date.
 - **Rule (cont.):** The profile timezone is auto-detected from the browser at registration (fallback UTC) and editable in Settings.
-- **Source:** S6 D1, D32; S10 §12; S8 D25; Q2/D2
+- **Rule (cont., D22):** A week's timezone is fixed when the week starts (its Monday 00:00). Until then a future week follows the profile timezone, also when a plan for it is already confirmed; the plan stays attached to the same Monday date. A week without any record has the timezone that was in effect when it started.
+- **Source:** S6 D1, D32; S10 §12; S8 D25; Q2/D2; Q23a/D22
 
 ### BR-019 — Weekly plan composition
 - **Rule:** 1–5 unique Focus Goals; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save); total <100 is valid and marked **Needs Review** with the unallocated % shown.
@@ -369,7 +375,18 @@ erDiagram
   - Given Registration, then the line "By continuing with Google, you agree to the Terms of Service and Privacy Policy" is shown directly under the Google button, above the divider.
 - **Related rules:** BR-001, BR-003, BR-033 · **Source:** S1 §3.8, GOOG-AC-01–12; Q20–Q23
 
-### 8.2 Settings and localization (EPIC-09 — specified here; no separate epic document per D4)
+#### FR-048 — Security notification emails
+- **Priority:** Must · **Phase:** EPIC-10 (password changed by reset, Google linked); EPIC-09 (password changed on the Account page)
+- **Description:** The account holder is told by email when the way to sign in to the account changes, so that a takeover is noticed.
+- **Acceptance criteria:**
+  - Given a password is set or changed through a reset link (FR-006), then an email "Your password was changed" is sent to the account email.
+  - Given a Google identity is linked to an existing account (FR-047), then an email "Google sign-in was added to your account" is sent; when the link removed the account's password (Unverified target, D18), the email says so and points to Forgot Password.
+  - Given the password is changed on the Account page (FR-010), then the same "Your password was changed" email is sent.
+  - Given any of these emails, then it contains no password, token or link that signs the user in or changes the account; it is written in `en` or `uk` — the interface language of the request that caused the change, and the language saved on the account once FR-009 stores one — and sent after the change is committed.
+  - Given a sign-in that replaces a session on another device, a new Google registration or an ordinary sign-in, then no notification email is sent.
+- **Related rules:** BR-003, BR-005, BR-032, BR-033 · **Source:** Q26/D25
+
+### 8.2 Settings and localization (EPIC-09 — these requirements are the source of `docs/epics/EPIC-09_Settings_and_Localization.md`, D27)
 
 #### FR-008 — Profile and timezone
 - **Priority:** Must · **Phase:** EPIC-09
@@ -614,6 +631,7 @@ erDiagram
 - **Description:** Authenticated app shell (reference mockups: `docs/design/mockups/general/alignment-dashboard*.png`): a top header with the logo, the EN / УКР language toggle and the profile menu; a collapsible left sidebar with the main destinations Dashboard, Projects, Goals, Contributions, Weekly Focus, Reflection, and a separate **Workspace** group with Settings and Account. Auth pages and Welcome use a centered layout without sidebar.
 - **Acceptance criteria:**
   - Given a signed-in user, then the sidebar shows the six main destinations in this order, followed by the Workspace group (Settings, Account), and a Collapse control.
+  - Given a signed-in user clicks the logo or product name in the header, then the Dashboard opens (D28).
   - Given the user clicks the avatar/name in the header, then a dropdown opens with the user's name and "Personal Workspace" and a **Log out** action (FR-004) — the only logout entry point; it also offers shortcuts Account Settings, Security, Email (→ Account) and Preferences (→ Settings) per A9.
   - Given a Visitor or the Welcome/onboarding screens, then no sidebar is shown.
 - **Source:** S1 §8; S10 §13; S11 §5.1; C11, C12; A3, A9; Q19/D17
@@ -630,7 +648,8 @@ erDiagram
 
 ### NFR-003 — Integrity under concurrency
 - **Requirement:** Name uniqueness, progress updates, plan versions, reflection drafts and finalization are safe under concurrent requests; stale writes are rejected, never silently overwritten; finalized history cannot be modified by a race.
-- **Source:** S2 PRJ-AC-038; S4 CON-AC-41; S5 PRG-AC-36; S6 §4.3; S8 §7.2
+- **Requirement (cont., D30):** Repeating an action after an unclear failure never applies it twice: a repeated save creates no duplicate Contribution, and repeating Archive, Restore, Complete, Reopen or Finalize on an item already in that state succeeds without any further effect. The application never repeats a change on its own; the user sees the current state and decides.
+- **Source:** S2 PRJ-AC-038; S4 CON-AC-41; S5 PRG-AC-36; S6 §4.3; S8 §7.2; Q31/D30
 
 ### NFR-004 — Privacy in diagnostics
 - **Requirement:** Passwords, tokens (including Google codes and ID tokens), session IDs and reflection text never appear in logs or analytics.
@@ -662,7 +681,8 @@ erDiagram
 
 ### NFR-011 — Data retention, export and deletion
 - **Requirement:** User data is kept until the user deletes the account (FR-046); deletion is permanent in the live database; backups containing deleted data expire per the backup retention policy (A8). Export is post-MVP.
-- **Source:** Q6/D6
+- **Requirement (cont., D26):** Authentication records that can no longer be used — expired or revoked sessions, consumed, invalidated or expired verification and reset tokens, delivered outbox messages — are deleted 30 days after they stop being usable.
+- **Source:** Q6/D6; Q27/D26
 
 ## 10. Constraints
 
@@ -805,7 +825,7 @@ erDiagram
 
 ## 14. Open and deferred questions
 
-All questions Q1–Q23 answered (Q10 unused). Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
+All questions Q1–Q31 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision). Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
 
 ## Appendix A. Interview log
 
@@ -996,10 +1016,85 @@ All questions Q1–Q23 answered (Q10 unused). Deferred: Terms of Service / Priva
 - **Answer:** Recommended option accepted.
 - **Decision:** D21 — Google re-authentication not older than 5 minutes replaces password re-entry for Google-only accounts. Affects FR-046.
 
+### Q23a [rules] — When a week's timezone is fixed
+- **Status:** answered
+- **Round:** 6 (post-delivery revision of EPIC-01, 2026-11-25)
+- **Question:** BR-018 applies a timezone change from the next calendar week, and EPIC-06 lets a plan be confirmed for a future week. Which timezone does a future week get when the profile timezone changes before it starts?
+- **Recommended:** the week's timezone is fixed when the week starts.
+- **Answer:** Recommended option accepted.
+- **Decision:** D22 — A week's timezone is fixed at its Monday 00:00; a future week follows the profile timezone until then, a confirmed plan stays keyed by its Monday date. Affects BR-018, FR-008, EPIC-04, EPIC-06.
+
+### Q24 [rules] — Project archive periods in the historical Contribution check
+- **Status:** answered
+- **Round:** 6
+- **Question:** Does a day on which the Goal was Active but its Project was archived count as eligible for a historical Contribution?
+- **Recommended:** yes — check only the Goal's own state; the Project must be Active now.
+- **Answer:** Recommended option accepted.
+- **Decision:** D23 — The historical check reads only the Goal's state; no Project archive history. Affects BR-014, EPIC-04.
+
+### Q25 [rules] — Editing a Contribution of a Completed Goal
+- **Status:** answered
+- **Round:** 6
+- **Question:** Can an existing Contribution of a Completed, non-archived Goal be edited or deleted in an unfinalized week?
+- **Recommended:** yes; only creating needs Reopen.
+- **Answer:** Recommended option accepted.
+- **Decision:** D24 — Edit and delete stay allowed; Archived Goal or Project and a finalized week block them. Affects BR-014, EPIC-04.
+
+### Q26 [rules] — Security notification emails
+- **Status:** answered
+- **Round:** 6
+- **Question:** Should the user get an email when the password is changed by a reset, when Google is linked, and when a sign-in replaces a session on another device?
+- **Recommended:** password change and Google link; not session replacement.
+- **Answer:** "Password and Google".
+- **Decision:** D25 — Notification emails for a password change and a Google link; none for a replaced session. Adds FR-048 (EPIC-10; the Account-page case in EPIC-09).
+
+### Q27 [nfr] — Retention of expired authentication records
+- **Status:** answered
+- **Round:** 6
+- **Question:** How long are expired sessions, used tokens and delivered outbox messages kept?
+- **Recommended:** 30 days, matching backup retention (A8).
+- **Answer:** 30 days.
+- **Decision:** D26 — 30 days. Affects NFR-011, EPIC-10.
+
+### Q28 [scope] — Epic documents for Settings and for release readiness
+- **Status:** answered
+- **Round:** 6
+- **Question:** EPIC-09 has no epic file (D4) and no epic owns release readiness; the delivery workflow activates an epic only from a file.
+- **Answer:** Write an epic file for EPIC-09 and a release-readiness epic; follow-ups of the delivered EPIC-01 go to their own epic.
+- **Decision:** D27 — EPIC-09 gets `docs/epics/EPIC-09_Settings_and_Localization.md`, written from §8.2 (supersedes the "no separate document" part of D4; the requirements do not change). EPIC-10 Authentication Hardening and EPIC-11 Release Readiness are added. Affects §3.1, §8.2.
+
+### Q29 [ux] — Header logo
+- **Status:** answered
+- **Round:** 6
+- **Question:** The delivered header logo and name link to the Dashboard; no document asks for it. Keep?
+- **Answer:** Yes, record it.
+- **Decision:** D28 — The header logo and product name link to the Dashboard for a signed-in user. Affects FR-045.
+
+### Q30 [rules] — Comparing Project and Goal names
+- **Status:** answered
+- **Round:** 6
+- **Question:** What does "unique ignoring case and surrounding whitespace" mean for repeated inner spaces, Unicode forms and the three apostrophe characters used in Ukrainian text?
+- **Recommended:** store repeated spaces as one; compare ignoring case, Unicode composition and the apostrophe variant.
+- **Answer:** Recommended options accepted.
+- **Decision:** D29 — Inner whitespace is collapsed in the stored name; names equal up to case, Unicode composition (NFC) and apostrophe variant are duplicates. Mechanism: ADR-015. Affects BR-007, BR-008, EPIC-02, EPIC-03.
+
+### Q31 [nfr] — Repeated actions after an unclear failure
+- **Status:** answered
+- **Round:** 6
+- **Question:** A save can succeed while the user sees a timeout and presses the button again. What must a repeat do, and may the application repeat by itself?
+- **Recommended:** a repeat never applies twice; a repeated state change is a success; no automatic repeat.
+- **Answer:** Recommended options accepted.
+- **Decision:** D30 — No duplicate Contribution on a repeated save; a repeated Archive / Restore / Complete / Reopen / Finalize succeeds without further effect; no automatic repeat of a change. Mechanism: ADR-016. Affects NFR-003, BR-029, EPIC-02…EPIC-08.
+
+Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
+
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3 | 2026-11-25 | Q31/D30: repeated actions after an unclear failure (NFR-003; ADR-016) |
+| 1.3 | 2026-11-25 | Q30/D29: stored form and comparison of Project and Goal names (BR-007, BR-008; ADR-015) |
+| 1.3 | 2026-11-25 | Post-delivery revision Q23a–Q29/D22–D28: week timezone fixed at week start (BR-018); historical check reads only the Goal, edit/delete for a Completed Goal (BR-014); FR-048 security notification emails; 30-day retention of expired authentication records (NFR-011); EPIC-09 epic document, EPIC-10, EPIC-11 (§3.1, §8.2); header logo links to the Dashboard (FR-045) |
 | 0.1 | 2026-11-09 | Skeleton: source register (S1–S14), 32 candidate BRs, 45 candidate FRs, 11 NFRs, 20 conflicts, 7 assumptions, 18 questions |
 | 1.2 | 2026-11-10 | Epic consistency pass: FR-011 located on the Account page per A9; EPIC-01/04/05/06/07/08 aligned (D17, A9, D6/BR-029, D9, C9) |
 | 1.2 | 2026-11-10 | S11: product rules removed from `AGENTS.md`; this BRD and the epics are their only home |

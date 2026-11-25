@@ -1,12 +1,13 @@
 # Artifact Front-Matter Schema
 
-The YAML front matter of every workflow Markdown artifact. Owners write it, reviewers validate it.
-Paths come from `artifact-paths.yaml`, statuses from `artifact-lifecycle.md`.
+The YAML front matter of every workflow Markdown artifact. Owners write it, `scripts/harness.mjs`
+validates it. Paths come from `artifact-paths.yaml`, statuses from `artifact-lifecycle.md`. Stage
+Skills do not read this file: what they need is in `stage-contract.md` → Front matter.
 
 ## Story artifacts
 
-`clarification`, `specification`, `specification_review`, `implementation_plan`, `test_report`,
-`implementation_report`, `review`:
+`context`, `clarification`, `specification`, `specification_review`, `implementation_plan`,
+`test_report`, `implementation_report`, `review`:
 
 ```yaml
 ---
@@ -17,36 +18,55 @@ version: 1 # +1 per revision
 status: DRAFT # DRAFT | APPROVED
 updated_at: 2026-11-11T10:00:00Z # illustrative; always from the clock at runtime
 produced_by: spec-writer # the registry owner (owner_by_layer for implementation_report)
-inputs: # every artifact read, with the version read
+inputs: # the workflow artifacts read, with the version read
   - { path: docs/stories/epic-03/US-03-02-api/story.md, version: 1 }
+  - { path: docs/stories/epic-03/US-03-02-api/context.md, version: 1 }
   - { path: docs/stories/epic-03/US-03-02-api/clarification.md, version: 1 }
-  - { path: docs/stories/epic-03/decisions.md, version: 3 }
-  - { path: docs/product/archipelago-business-requirements.md, commit: 3f6e8b8a1c2d } # project document
-  - { path: apps/api/AGENTS.md, commit: 780cec0b9e41 }
 feedback: # only after a re-entry; not an input, never checked for staleness
-  - {
-      at: 2026-11-11T10:20:00Z,
-      from: SPEC_REVIEW,
-      key: changes_required,
-      path: docs/stories/epic-03/US-03-02-api/spec-review.md,
-      version: 1,
-    }
+  - { at: 2026-11-11T10:20:00Z, from: SPEC_REVIEW, key: changes_required }
 ---
 ```
 
-| Field        | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `story`      | Equals `workflow-state.yaml` `story.id`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `version`    | `1` on creation; a run that changes content increments it.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `status`     | Owners write `DRAFT`; `APPROVED` per `artifact-lifecycle.md` §1.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `inputs[]`   | Every workflow artifact read, with its version. A web story lists its dependency's `spec.md`. Project documents (BRD, PRD, epic, ADR, design index, `agents_rules`, every `layer_rules` file) are listed with `commit` instead of `version`: the output of `git log -1 --format=%h --abbrev=12 -- <path>` when read. A project document with uncommitted changes cannot be pinned: `BLOCKED`, "commit <path> first". Never a review or a later stage's artifact that sent the work back: that goes to `feedback`. |
-| `feedback[]` | One entry per loop-back or rejection this artifact has answered, appended, never removed: `at` = `timestamp` of the re-entry event in `history.jsonl`, `from` = the sending stage, then `key` + `path` + `version` of the sending artifact (loop-back) or `comment` (human rejection). Omitted until the first re-entry.                                                                                                                                                                                          |
+| Field         | Rule                                                                                                                                                                                                                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `story`       | Equals `workflow-state.yaml` `story.id`.                                                                                                                                                                                                                                                                             |
+| `version`     | `1` on creation; a run that changes content increments it.                                                                                                                                                                                                                                                           |
+| `status`      | Owners write `DRAFT`; `APPROVED` per `artifact-lifecycle.md` §1.                                                                                                                                                                                                                                                     |
+| `produced_by` | The Skill that owns the artifact; the harness refuses another value.                                                                                                                                                                                                                                                 |
+| `inputs[]`    | Workflow artifacts only (`docs/stories/**`), each with the `version` read. Never a product document or a rule file — those are pinned once, in `context.md`. Never a review or a later stage's artifact that sent the work back: that goes to `feedback`.                                                            |
+| `feedback[]`  | One entry per loop-back, `REWORK` or rejection this artifact has answered, appended, never removed: `at` = `timestamp` of the re-entry event in `history.jsonl`, `from` = the sending stage, then `key` (loop-back) or `comment` (rejection). The harness treats a re-entry as answered only when this entry exists. |
 
-Review artifacts (`specification_review`, `review`) also carry `verdict:` — the same value as the
-result envelope.
+Extra fields: reviews (`specification_review`, `review`) carry `verdict:` — the same value as the
+result envelope. `specification` carries `risk: normal | high`; the harness raises `story.risk`
+when it is `high` (risk never goes down). `clarification` carries `interview: in-progress | done`
+and lists only `story.md` under `inputs`.
 
-`specification` also carries `risk: normal | high` — the story's risk after the spec; the
-orchestrator raises `story.risk` in state when it is `high` (risk never goes down).
+### Context (`context.md`)
+
+```yaml
+---
+artifact_type: context
+story: US-03-02-api
+layer: api
+version: 1
+status: DRAFT
+updated_at: 2026-11-11T09:30:00Z
+produced_by: context-builder
+inputs:
+  - { path: docs/stories/epic-03/US-03-02-api/story.md, version: 1 }
+rules: # read in full by every later stage of the story
+  - { path: AGENTS.md, commit: 3f6e8b8a1c2d }
+  - { path: apps/api/AGENTS.md, commit: 780cec0b9e41 }
+  - { path: apps/api/docs/api-patterns.md, commit: 780cec0b9e41 }
+  - { path: apps/api/docs/patterns/01-unit-of-work.md, commit: 780cec0b9e41 }
+  - { path: docs/architecture/module-map.md, commit: f0b4262a11c0 }
+---
+```
+
+`rules[].commit` is `git log -1 --format=%h --abbrev=12 -- <path>` when read; a rule file with
+uncommitted changes cannot be pinned (`commit <path> first`). Body: `context-builder` →
+`context.md`. Its **Sources** section is machine-checked: under each `### <repository path>`
+heading every block quote must occur in that file, ignoring whitespace and line wrapping.
 
 ## Story (`story.md`)
 
@@ -57,7 +77,7 @@ lives in `backlog.md`, not here.
 ---
 id: US-03-02-api
 epic: EPIC-03
-layer: api # api | web
+layer: api # api | web | ops
 title: Create a Goal
 risk: normal # normal | high (stage-map.yaml story_rules.risk)
 depends_on: null # web only: the api story whose endpoints it calls; null otherwise
@@ -80,12 +100,15 @@ version: 1
 status: DRAFT # APPROVED at HUMAN_BACKLOG_APPROVAL
 updated_at: 2026-11-11T09:00:00Z
 produced_by: backlog-sync
-inputs:
+inputs: # every project document read, pinned by commit
   - { path: docs/epics/EPIC-03_Goals_Management.md, commit: <12-char sha> }
   - { path: docs/product/archipelago-business-requirements.md, commit: <12-char sha> }
   - { path: docs/product/Archipelago_PRD_v1.2.md, commit: <12-char sha> }
 ---
 ```
+
+The pins are checked only until the backlog is approved; an approved backlog is frozen like a
+`DONE` story, so a later rule or pattern change never asks for a "pins only" revision.
 
 Body, in this order:
 

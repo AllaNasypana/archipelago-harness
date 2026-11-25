@@ -1,290 +1,129 @@
-# Workflow Stages (Explanatory)
+# Workflow Stages (for people)
 
-> **Status:** v2 draft (2026-11-11), adapted from `ai/customer-portal`.
-> **Normative definition:** [`stage-map.yaml`](stage-map.yaml). This file explains it; if they
-> disagree, `stage-map.yaml` wins. Do not define stages or routing anywhere else.
+How Archipelago delivers an epic, in one page. The normative definition is
+[`stage-map.yaml`](stage-map.yaml); [`scripts/harness.mjs`](../../scripts/harness.mjs) executes
+it. Agents do not read this file: a stage reads [`stage-contract.md`](stage-contract.md) and its
+own Skill.
 
-The workflow delivers **one epic at a time**, as small stories, **one story at a time**. An epic
-is cut into stories once; each story then goes from clarification to human acceptance. Each
-automated stage is run by exactly one Skill and writes artifacts addressed by registry keys in
-[`artifact-paths.yaml`](artifact-paths.yaml). Only `story-orchestrator` records transitions;
-stage Skills never edit workflow state. A review `PASS` is never human approval. What every stage Skill
-does the same way (inputs, re-entry, output, result) is in [`stage-contract.md`](stage-contract.md).
-
-## Sources every stage reads
-
-| Source                                                                                                                                               | Role                                                                                                                                                                |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AGENTS.md` + `layer_rules` (api: `apps/api/AGENTS.md`, `apps/api/docs/api-patterns.md`; web: `apps/web/AGENTS.md`, `apps/web/docs/web-patterns.md`) | Architecture boundaries, coding, testing, security; registry keys, so every stage lists them in `inputs`                                                            |
-| `docs/product/archipelago-business-requirements.md` (BRD)                                                                                            | Wins on conflict; FR/BR/NFR IDs for traceability                                                                                                                    |
-| `docs/epics/EPIC-<nn>_*.md`                                                                                                                          | Approved epic: flows, rules, AC IDs; wins over mockups                                                                                                              |
-| `docs/product/Archipelago_PRD_v1.2.md`                                                                                                               | Product scope, lowest precedence; read by `BACKLOG_SYNC`, `CLARIFICATION`, `SPECIFICATION`, `SPEC_REVIEW`. A contradiction is recorded as "PRD drift", never blocks |
-| `docs/design/README.md` + mockups                                                                                                                    | Visual references, app-shell rule, per-set corrections                                                                                                              |
-| `docs/adr/`                                                                                                                                          | Only `Accepted` ADRs bind                                                                                                                                           |
-
-## At a glance
+## The flow
 
 ```text
-/so:epic EPIC-03          (creates epic/03-goals-management from dev)
-  BACKLOG_SYNC ─▶ HUMAN_BACKLOG_APPROVAL                      once per epic
-/so:start US-03-02-api   (then /so:run; /so:approve at each gate; /so:run again)
-  CLARIFICATION ─▶ SPECIFICATION ─▶ SPEC_REVIEW ─▶ HUMAN_SPEC_APPROVAL
-  ─▶ PLANNING ─▶ HUMAN_PLAN_APPROVAL (risk: high only)
-  ─▶ TEST_FIRST ─▶ IMPLEMENTATION ─▶ REVIEW ─▶ HUMAN_ACCEPTANCE ─▶ DONE   (one commit)
-… every story DONE or DROPPED:
-  EPIC_REVIEW ─▶ HUMAN_EPIC_ACCEPTANCE                        merge --no-ff into dev, push dev
+EPIC      /so:epic ──► BACKLOG_SYNC ──► [backlog approval] ──► stories … ──► EPIC_REVIEW ──► [epic acceptance] ──► merge into dev
+
+STORY     /so:start ─► CONTEXT ─► CLARIFICATION ─► SPECIFICATION ─► SPEC_REVIEW ─► [spec approval]
+                        (opus)     (you, live)                        (fresh)
+                     ─► PLANNING ─► [plan approval, risk: high only] ─► TEST_FIRST ─► IMPLEMENTATION ─► REVIEW ─► [acceptance] ─► commit
+                                                                          (red)         (green)        (fresh)
 ```
 
-Everything lives under `docs/stories/epic-<nn>/`:
+`[…]` is a human gate: only `/so:approve` or `/so:reject` moves it. `/so:run` drives everything
+between gates; each automated stage runs in a fresh `stage-runner` subagent.
 
-```text
-docs/stories/epic-03/
-  backlog.md        story table (the catalog), epic AC coverage, open questions
-  decisions.md      product decisions shared by the epic's stories
-  US-03-02-api/     story.md  clarification.md  spec.md  spec-review.md
-                    plan.md  tests.md  implementation.md  review.md
-```
+## Who reads what
 
-## Epic level
+The product documents are large (the BRD alone is ~90 KB), so they are read **once per epic** and
+**once per story**, not by every stage.
 
-### `BACKLOG_SYNC` — `backlog-sync`
+| Stage            | Skill                                 | Reads                                                          | Writes                              |
+| ---------------- | ------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
+| `BACKLOG_SYNC`   | `backlog-sync`                        | epic, BRD, PRD, ADRs, design README, rules                     | `backlog.md`, `story.md`, decisions |
+| `CONTEXT`        | `context-builder`                     | story + epic, BRD, PRD, ADRs, decisions, design README, rules  | `context.md`                        |
+| `CLARIFICATION`  | `story-clarifier`                     | story, context                                                 | `clarification.md`, story changes   |
+| `SPECIFICATION`  | `spec-writer`                         | story, context, clarification, dependency spec, rule files     | `spec.md`                           |
+| `SPEC_REVIEW`    | `spec-reviewer`                       | the same + spec; spot-checks quotes against their sources      | `spec-review.md`                    |
+| `PLANNING`       | `implementation-planner`              | story, context, spec, spec review, dependency spec, rule files | `plan.md`                           |
+| `TEST_FIRST`     | `test-writer`                         | story, spec, plan, dependency spec, rule files                 | tests, `tests.md`                   |
+| `IMPLEMENTATION` | `nest-` / `next-` / `ops-implementor` | story, context, spec, plan, tests, dependency spec, rule files | code, `implementation.md`           |
+| `REVIEW`         | `story-reviewer`                      | all of the above + the story diff; runs the checks             | `review.md`                         |
+| `EPIC_REVIEW`    | `epic-reviewer`                       | backlog, decisions, epic, rule files; file lists per commit    | `epic-review.md`                    |
 
-Cuts the epic into stories and writes `backlog.md` (every story `PROPOSED`), every `story.md` and the
-first `decisions.md` with product questions the epic leaves open. Questions about project-wide
-conventions (error format, pagination, IDs, dates, logging — AGENTS.md §5) are proposed as ADRs,
-not decided per epic.
+**`context.md` — the context packet.** `CONTEXT` quotes, word for word, every rule that binds the
+story (BRD rules, epic ACs and sections, ADR decisions, epic decisions, design corrections), each
+under its source and ID, lists the rule files to read, what the repository already answers, and
+the questions for you. Later stages read the packet instead of the documents. A stage that
+misses a rule sends the story back (`context_gap`); it never reads around the packet.
 
-**Small story** — all of these hold:
+**Rule files.** Root `AGENTS.md`, the layer's `AGENTS.md`, the pattern index
+(`apps/<layer>/docs/<layer>-patterns.md`) and only the pattern topics the story needs
+(`apps/<layer>/docs/patterns/`).
 
-- one user-visible behavior or one cohesive API capability;
-- 2–5 acceptance criteria, each testable on its own;
-- one backend module **or** one web feature folder;
-- reviewable in one sitting: a few hundred changed lines, excluding generated code;
-- traced to BRD FR/BR IDs and epic AC IDs.
+## What keeps it honest
 
-Too big → split by state (happy path / validation / errors), by operation (create / edit /
-archive) or by data role (write / read).
-
-**One layer per story:**
-
-| `layer` | Scope                                                                                                                                        | Never contains                    |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `api`   | `apps/api`: domain, use cases, Prisma `app`, REST endpoints with Swagger decorators, regenerated client, shared validation vectors (ADR-004) | Pages, components, BFF handlers   |
-| `web`   | `apps/web`: pages, components, forms, hooks, BFF route handlers, `bff` schema, `en`/`uk` strings                                             | NestJS code, `app` schema changes |
-
-- A user-facing capability is usually a pair, `US-03-02-api` then `US-03-02-web`.
-- The web story names the api story in `depends_on` and starts only when it is `DONE`. OpenAPI is
-  generated from NestJS code, so the contract is the merged endpoint plus the regenerated
-  `packages/api-client` and the shared validation vectors the web form imports (ADR-004).
-- Every web stage from `CLARIFICATION` to `REVIEW` reads the api story's `spec.md`
-  (`dependency_spec`).
-- Pure backend work (outbox) and pure UI work (app shell) are single stories.
-- Foundation work no epic owns gets a `US-00` ID, lives in `epic-00/` and is delivered inside
-  the epic that first needs it.
-
-**Risk.** A story is `risk: high` when it touches authentication, sessions, cookies or the BFF
-token boundary; adds or changes a migration; spans more than one module or runs a cross-module
-transaction; or changes authorization or the outbox. High risk makes `HUMAN_PLAN_APPROVAL`
-mandatory.
-
-### `HUMAN_BACKLOG_APPROVAL`
-
-You review the split, order, dependencies and risk once per epic. Approve → stories become
-`READY`. Reject with a comment → `BACKLOG_SYNC` writes a new version.
-
-**Amend.** During delivery, `/so:epic <Epic> <feedback>` changes an approved backlog: a split
-proposed at `CLARIFICATION`, a new api story for a contract gap, deferred stories that are now
-unblocked. A `BLOCKED` active story is parked (back to `READY`). Started stories never change;
-a replaced `READY` story becomes `DROPPED`. The backlog passes this gate again.
-
-## Story level
-
-| #   | Stage                 | Skill                                    | Writes                     |
-| --- | --------------------- | ---------------------------------------- | -------------------------- |
-| 1   | `CLARIFICATION`       | `story-clarifier` (interactive)          | `clarification.md`¹        |
-| 2   | `SPECIFICATION`       | `spec-writer`                            | `spec.md`                  |
-| 3   | `SPEC_REVIEW`         | `spec-reviewer` (fresh context)          | `spec-review.md`           |
-| 4   | `HUMAN_SPEC_APPROVAL` | human                                    | —                          |
-| 5   | `PLANNING`            | `implementation-planner`                 | `plan.md`                  |
-| 6   | `HUMAN_PLAN_APPROVAL` | human, only for `risk: high`             | —                          |
-| 7   | `TEST_FIRST`          | `test-writer`                            | tests + `tests.md`         |
-| 8   | `IMPLEMENTATION`      | `nest-implementor` / `next-implementor`² | code + `implementation.md` |
-| 9   | `REVIEW`              | `story-reviewer` (fresh context)         | `review.md`                |
-| 10  | `HUMAN_ACCEPTANCE`    | human                                    | —                          |
-| 11  | `DONE`                | `story-orchestrator`                     | backlog status             |
-
-¹ Also applies the confirmed changes to `story.md` and records epic-wide answers in `decisions.md`.
-² Chosen by `story.layer`.
-
-### `CLARIFICATION`
-
-Based on customer-portal's `story-clarifier`: an interview, not a report. It needs you live;
-Auto Mode stops here.
-
-1. Reads the story, epic, BRD, design index, ADRs, `decisions.md` and — for a web story — the api
-   dependency's `spec.md`. Whatever these answer is recorded as `answered-from-repo` with its
-   source; you can veto it.
-2. Writes `clarification.md` before the first question: hypothesis and candidate questions,
-   blocking ones first.
-3. Asks **one question at a time**, each with a recommended answer and why it matters, and
-   updates the file after every answer. An interrupted interview resumes from the file.
-4. Question categories follow the layer:
-   - **api** — business rules and invariants, authorization, validation limits, error responses,
-     uniqueness and concurrency, persistence changes, what the endpoint returns.
-   - **web** — UI states (loading, empty, error, success), mockup panels and corrections, `en`/`uk`
-     wording, 360 px, navigation, how the BFF surfaces api errors.
-   - **both** — scope and out of scope, terminology, dependencies.
-5. A web story **inherits** its api story's decisions; it does not ask them again.
-6. Ends with a short restatement and your explicit "yes". Then it applies the agreed changes to
-   `story.md`, marks `clarification.md` `APPROVED` and returns `PASS`. No clear yes → `BLOCKED`.
-
-### `SPECIFICATION` — the design lives here
-
-`spec.md` has testable ACs (Given/When/Then, with rule IDs), out of scope, and one **design
-section for the story's layer**:
-
-- **api** — endpoints (method, path, auth), request/response DTOs with validation, error
-  responses, authorization rule, domain rules, Prisma changes and migration. Contract first
-  (AGENTS.md §3.11): the DTOs and decorators are designed here, the OpenAPI document is
-  generated from them.
-- **web** — route, components, form fields and the Zod mirror of server validation, UI states,
-  mockup panels used with corrections applied, `en`/`uk` keys, BFF route handlers and api client
-  calls. Header, sidebar and profile menu come only from `docs/design/mockups/general/` (BRD
-  D17); use epic text alone where the design index says so; reuse `theme.css` tokens and
-  `components.css` classes and list any new one.
-
-It restates `risk` and raises it when a risk rule applies.
-
-### `SPEC_REVIEW` → `HUMAN_SPEC_APPROVAL`
-
-A fresh-context reviewer checks that every story AC is covered and testable, the design obeys
-AGENTS.md boundaries, and nothing is invented beyond the clarification. Then you approve the spec.
-
-### `PLANNING` → `HUMAN_PLAN_APPROVAL`
-
-`plan.md`: files to add or change, impact on existing code, migration steps, and the **AC → test
-matrix** (test level and file per AC). The gate is skipped for `risk: normal`; the plan is still
-checked by `REVIEW` against the diff.
-
-### `TEST_FIRST` → `IMPLEMENTATION`
-
-Tests are written from the matrix and must fail for the right reason (red). The implementor makes
-them pass (green), never edits a test to hide a defect, and regenerates `packages/api-client`
-when an api story changes an endpoint.
-
-### `REVIEW` → `HUMAN_ACCEPTANCE` → `DONE`
-
-`story-reviewer` runs in a fresh context. It first runs the checks below and records the output
-verbatim, then reviews in three parts:
-
-- **correctness** — every AC has a passing test, and the diff matches the spec and the plan;
-- **security** — BFF boundary and token isolation, cookies (CSRF, fixation, revocation), NestJS
-  authorization on every resource, `app`/`bff` isolation, secrets and logging (AGENTS.md §3, §7);
-- **readability** — the code quality bar below.
-
-You then read the diff and `review.md` and accept the story. `DONE` marks it in `backlog.md` and
-frees the workflow for the next `/so:start`. Approval also applies the review's **Promote**
-items (conventions later stories must follow go to `apps/<layer>/docs/<layer>-patterns.md` or
-`AGENTS.md`) and makes one commit for the story on the epic branch (`feat(<layer>): …`).
-
-## Closing an epic
-
-When the last story is `DONE`, `EPIC_REVIEW` (fresh subagent, `opus`) runs the full checks on the
-epic branch and reviews the whole epic diff against `dev`: every epic AC delivered or deferred,
-stories fit together, conventions promoted, merge preview clean. Missing or broken work goes back
-to `BACKLOG_SYNC` as an amend (fix stories, delivered as usual). At `HUMAN_EPIC_ACCEPTANCE` you read
-`epic-review.md` and the epic diff; `/so:approve` commits the acceptance on the epic branch,
-merges it `--no-ff` into `dev`, pushes `dev` and deletes the local epic branch. Then
-`/so:epic <next>` starts the next epic from `dev`.
-
-## Running the flow
-
-`/so:run` drives a story from where it stands to the next point that needs you: a human gate,
-the `CLARIFICATION` interview (it runs in your session, then the run continues), a block, an
-attempt limit, or 12 stages. Every automated stage runs in a fresh subagent, so stages never share
-working context, and the orchestrator keeps only the one-line results. Everything lives on disk:
-you may `/clear` at any gate and continue with `/so:run`. `/so:next` does exactly one stage, for
-debugging the flow.
-
-**Models.** Each automated stage names its model in `stage-map.yaml`: `opus` for
-`BACKLOG_SYNC`, `SPEC_REVIEW`, `REVIEW` and `EPIC_REVIEW`; `sonnet` for `SPECIFICATION` and `PLANNING` (`opus`
-when the story is `risk: high`), `TEST_FIRST` and `IMPLEMENTATION`. A re-entered or repeated stage
-escalates to `opus`. `CLARIFICATION` uses your session model. Every history event records the
-model, so the split can be tuned after an epic from where loop-backs actually happened.
+| Mechanism           | What it does                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quote check         | Every quote in `context.md` must be found in its source file. A later edit of a quoted passage makes the story stale; edits elsewhere do not.     |
+| Size limits         | Each artifact has a byte limit (`stage-map.yaml` → `limits`). Over it, the stage runs again and shortens it (`REWORK`). A plan holds no code.     |
+| Write paths         | The tree is compared before and after each stage: a stage may change its own artifact, and tests or code only in the story's layer.               |
+| Fresh reviewers     | `SPEC_REVIEW` and `REVIEW` run in a subagent that did not write what it reviews. A review `PASS` is never your approval.                          |
+| Tests first         | Tests fail before code exists. The implementor may repair a technical defect in a test and must list it; it may never change what a test expects. |
+| Attempt limit       | A stage entered more than three times by loop-backs since your last decision stops and asks you.                                                  |
+| Deterministic state | Transitions, staleness, re-entry and history are computed by the script, not by a model.                                                          |
+| Permissions         | `.claude/settings.json` denies force-push, `reset --hard`, `--no-verify`, `--amend`, rebase; every push asks you.                                 |
 
 ## Loop-backs and rejections
 
-| From             | Key / reject target                                                     | To                                                             |
-| ---------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `SPEC_REVIEW`    | `changes_required` / `clarification_gap`                                | `SPECIFICATION` / `CLARIFICATION`                              |
-| `PLANNING`       | `specification_gap`                                                     | `SPECIFICATION`                                                |
-| `TEST_FIRST`     | `plan_gap` / `specification_gap`                                        | `PLANNING` / `SPECIFICATION`                                   |
-| `IMPLEMENTATION` | `partial` / `test_gap` / `plan_gap`                                     | `IMPLEMENTATION` / `TEST_FIRST` / `PLANNING`                   |
-| `REVIEW`         | `implementation_issues` / `test_gap` / `plan_gap` / `specification_gap` | `IMPLEMENTATION` / `TEST_FIRST` / `PLANNING` / `SPECIFICATION` |
-| Any human gate   | `/so:reject [stage] <comment>`                                          | `on_reject` or a listed `reject_targets` stage                 |
+| From             | Key                                                                                     | Goes to                                       |
+| ---------------- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `SPECIFICATION`  | `context_gap`                                                                           | `CONTEXT`                                     |
+| `SPEC_REVIEW`    | `changes_required` / `clarification_gap` / `context_gap`                                | `SPECIFICATION` / `CLARIFICATION` / `CONTEXT` |
+| `PLANNING`       | `specification_gap`                                                                     | `SPECIFICATION`                               |
+| `TEST_FIRST`     | `plan_gap` / `specification_gap`                                                        | `PLANNING` / `SPECIFICATION`                  |
+| `IMPLEMENTATION` | `partial` / `test_gap` / `plan_gap`                                                     | itself / `TEST_FIRST` / `PLANNING`            |
+| `REVIEW`         | `implementation_issues` / `test_gap` / `plan_gap` / `specification_gap` / `context_gap` | the named stage                               |
+| `EPIC_REVIEW`    | `backlog_gap`                                                                           | `BACKLOG_SYNC` (amend)                        |
 
-A revised artifact is `DRAFT` again, so the story passes its gate again. The owner records what
-sent it back under `feedback` (never `inputs`, so no staleness cycle with the review) and answers
-each blocking finding in a **Feedback addressed** section; the reviewer re-checks those findings
-first. A web story that finds a
-gap in its api contract does not loop into the api story: it goes `BLOCKED`, and a backlog amend (`/so:epic <Epic> <feedback>`) adds a new api story and a replacement web story that depends on it; the blocked story is parked, then dropped.
+`/so:reject [STAGE] <comment>` sends work back from a gate; the comment is the feedback. A revised
+artifact gets `version + 1`, later artifacts become stale and their stages and gates run again.
 
-A change to a project document (a rule in `AGENTS.md` / `web-patterns.md`, the BRD, the epic, an
-ADR) makes every active-story artifact that read it stale: each input records the file's last
-commit. The next `/so:next` moves the story back to the earliest stale stage (`STALE_INPUT`);
-artifacts the change does not affect are only refreshed, not revised.
+## Running it
 
-A stage that runs more than `max_attempts` (3) times in a row is `BLOCKED` until you run
-`/so:next continue`.
+| Command                      | Use                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `/so:epic <Epic> [feedback]` | Activate an epic on its branch and slice it; with feedback, amend its backlog |
+| `/so:start <StoryId>`        | Activate a `READY` story                                                      |
+| `/so:run`                    | Run stages until you are needed (a gate, the interview, a block)              |
+| `/so:next [continue]`        | Run one stage; `continue` clears a block you looked at                        |
+| `/so:approve`, `/so:reject`  | Decide a gate                                                                 |
+| `/so:status`                 | Where things are (read-only)                                                  |
 
-## Code quality bar
+Everything is on disk, so `/clear` at any gate and `/so:run` again in a fresh session: that keeps
+the orchestrator's own context small. The same facts without an agent:
+`node scripts/harness.mjs resolve`.
 
-The harness exists to produce code a person reads easily (AGENTS.md §5):
+**Risk.** `risk: high` (authentication and sessions, a migration that changes existing data or
+tables, more than one module, authorization or the outbox, production operations) adds the plan
+gate and a stronger model. A new table of the story's own module is normal risk.
 
-- concise and idiomatic for Next.js App Router, NestJS, Prisma, React Hook Form + Zod;
-- clear names over comments; comments explain _why_;
-- small functions and components with one job; no speculative abstractions or unused options;
-- no duplicated styles, types or validation that already have a home.
+**Git.** One local branch per epic (`epic/<nn>-<slug>` from `dev`), one commit per accepted story,
+then `--no-ff` into `dev` and push at epic acceptance. Only the orchestrator touches Git.
 
-`PLANNING` must not add layers the story does not need; `REVIEW` reports readability problems as
-findings.
+## Files
 
-## Checks
+| File                                                       | Holds                                                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `stage-map.yaml`                                           | Stages, inputs, loop-backs, gates, models, limits, write paths                                                                          |
+| `artifact-paths.yaml`                                      | Where each artifact lives and who writes it                                                                                             |
+| `stage-contract.md`                                        | What every stage Skill does the same way (the one file a stage reads)                                                                   |
+| `artifact-schema.md`, `artifact-lifecycle.md`              | Front matter; statuses, staleness, verdicts                                                                                             |
+| `state-schema.md`                                          | `workflow-state.yaml`, `history.jsonl`, the script's commands                                                                           |
+| `.claude/skills/`, `.claude/agents/stage-runner.md`        | The stage Skills and the subagent that runs them                                                                                        |
+| `.claude/hooks/log-tool.mjs`, `scripts/harness-report.mjs` | Telemetry: every tool call is logged to `.harness/tool-log.jsonl` (not committed); the report shows what each stage read and its tokens |
 
-`REVIEW` runs, from the repo root:
+## Decisions
 
-```bash
-pnpm db:up
-pnpm --filter @archipelago/api prisma:generate
-pnpm turbo run lint typecheck test build
-pnpm --filter @archipelago/api test:e2e   # api stories that touch HTTP flows
-```
-
-To add when first needed, as scripts rather than LLM judgement: module-boundary check, OpenAPI ↔
-generated client drift, `en`/`uk` key completeness, Playwright e2e (ADR-001).
-
-## Compared with customer-portal
-
-| customer-portal (per story)                                   | Archipelago                                                 |
-| ------------------------------------------------------------- | ----------------------------------------------------------- |
-| `BACKLOG_SYNC` per story from GitHub                          | `BACKLOG_SYNC` once per epic, with a human gate             |
-| `us-clarifier` writes Open Decisions alone                    | `story-clarifier` interviews you; epic decisions are shared |
-| `API_DESIGN`, `DB_DESIGN`, `DESIGN_REVIEW`, `IMPACT_ANALYSIS` | design sections in `spec.md`, impact in `plan.md`           |
-| `PLAN_REVIEW` + `HUMAN_PLAN_APPROVAL` always                  | plan gate only for `risk: high`                             |
-| `TEST_WRITING` / `springboot-implementor`                     | `TEST_FIRST` (red) / implementor by layer (green)           |
-| verification, security, reconciliation: three stages          | one fresh-context `REVIEW`                                  |
-| PR preparation, `READY_FOR_PR`, `COMPLETED`, `ARCHIVED`       | `HUMAN_ACCEPTANCE` → `DONE`                                 |
-| 22 stages, 5 human gates, ~20 artifacts                       | 11 stages, 2–3 human gates, 8 artifacts                     |
-
-## Decisions and open questions
-
-| ID   | Topic                 | Status      | Decision                                                                                                                                                                                                                                                                       |
-| ---- | --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| OQ-1 | Story source          | **decided** | `BACKLOG_SYNC` cuts the active epic into stories under `docs/stories/epic-<nn>/` (user, 2026-11-11)                                                                                                                                                                            |
-| OQ-2 | Design stages         | **decided** | Design is a section of `spec.md` per layer; replaces the separate `UI_DESIGN` stage (user, 2026-11-11)                                                                                                                                                                         |
-| OQ-3 | Implementor           | **decided** | One `IMPLEMENTATION` stage, Skill chosen by `layer` (user, 2026-11-09)                                                                                                                                                                                                         |
-| OQ-4 | Web test runner / e2e | **decided** | Vitest + Testing Library; Playwright for key journeys later — [ADR-001](../adr/ADR-001-web-testing.md)                                                                                                                                                                         |
-| OQ-5 | Command prefix        | **decided** | `/so:` (user, 2026-11-09)                                                                                                                                                                                                                                                      |
-| OQ-6 | Story ID format       | **decided** | `US-<epic>-<nn>-<layer>` (user, 2026-11-09)                                                                                                                                                                                                                                    |
-| OQ-7 | Workflow size         | **decided** | Compact flow, plan gate for `risk: high` only (user, 2026-11-11)                                                                                                                                                                                                               |
-| OQ-8 | Git flow              | **decided** | Epic branch `epic/<nn>-<slug>` from `dev` (local); one commit per accepted story on it; `EPIC_REVIEW` + `HUMAN_EPIC_ACCEPTANCE`, then `--no-ff` merge into `dev` and push `dev`; never commit on `dev`/`main`, never force (user, 2026-11-12). Rules: `stage-map.yaml` → `git` |
+| Topic          | Decision                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| Story source   | `BACKLOG_SYNC` cuts the active epic into stories under `docs/stories/epic-<nn>/` (2026-11-11)                |
+| Design         | A section of `spec.md` per layer, not a separate stage (2026-11-11)                                          |
+| Implementor    | One `IMPLEMENTATION` stage, Skill chosen by layer: api, web, ops (2026-11-09, ops 2026-11-25)                |
+| Web tests      | Vitest + Testing Library; Playwright later — [ADR-001](../adr/ADR-001-web-testing.md) (was OQ-4)             |
+| Story ID       | `US-<epic>-<nn>-<layer>` (2026-11-09)                                                                        |
+| Workflow size  | Compact flow; plan gate for `risk: high` only (2026-11-11); migration rule narrowed (2026-11-25)             |
+| Git flow       | Epic branch from `dev`, one commit per story, `--no-ff` merge and push at epic acceptance                    |
+| Context packet | Product documents are read by `BACKLOG_SYNC` and `CONTEXT` only; other stages read `context.md` (2026-11-25) |
+| Clarification  | Preparation in a subagent (`CONTEXT`), the interview in the main session (2026-11-25)                        |
+| State          | Written only by `scripts/harness.mjs`; `stage-runner` subagent; permission denies (2026-11-25)               |
+| Test repairs   | The implementor may repair technical defects in tests, recorded and reviewed (2026-11-25)                    |
+| Artifact size  | Hard byte limits with `REWORK` (2026-11-25)                                                                  |
+| Patterns       | Index + topic files; Promote only what another feature must follow (2026-11-25)                              |
+| Epic review    | Targeted checks on the seams between stories, no whole-epic diff (2026-11-25)                                |

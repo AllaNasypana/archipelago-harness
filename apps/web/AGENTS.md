@@ -3,34 +3,28 @@
 Rules for work inside `apps/web`. The root [`AGENTS.md`](../../AGENTS.md) applies as well and wins on conflict.
 The generated Next.js block at the end of this file is tooling guidance about the framework version, not a project rule.
 
-**Patterns:** [`docs/web-patterns.md`](docs/web-patterns.md) is binding for web implementation and review — React Compiler, `proxy.ts`, URL-addressable dialogs, URL filter state, Context, Suspense/transitions, the BFF error format, file roles, styles and localization.
+**Patterns:** [`docs/web-patterns.md`](docs/web-patterns.md) is the index of the binding web patterns — one line per topic and when to read it; the rules are in [`docs/patterns/`](docs/patterns/): React Compiler, `proxy.ts`, URL-addressable dialogs, URL filter state, Context, Suspense/transitions, the BFF error format, file roles, styles, interactive elements, localization, form primitives, the BFF session, tests. Read the index and the topics your task touches.
 
 ## Structure
 
-Target guideline: create a directory only when a use case needs it.
+Target guideline: create a directory only when a use case needs it. Which features exist or are
+planned is in the [module map](../../docs/architecture/module-map.md).
 
 ```text
 apps/web/
 ├── src/
 │   ├── app/
-│   │   ├── [locale]/           # Every UI route lives under the locale segment (D-01-10)
+│   │   ├── [locale]/           # Every UI route lives under the locale segment
 │   │   │   ├── (public)/       # Public routes
-│   │   │   ├── (auth)/         # Login / registration / recovery UI
-│   │   │   ├── (protected)/    # Authenticated pages
+│   │   │   ├── (auth)/         # Signed-out pages: centered layout, no sidebar
+│   │   │   ├── (onboarding)/   # Signed-in pages without the app shell
+│   │   │   ├── (protected)/    # Signed-in pages inside the app shell
 │   │   │   ├── layout.tsx      # Root layout: <html lang>, i18n Provider
 │   │   │   └── page.tsx
 │   │   ├── api/                # BFF Route Handlers: browser → Next.js → NestJS (not localized)
 │   │   └── global-not-found.tsx
-│   ├── features/               # Inside a feature: see "File roles"
-│   │   ├── i18n/
-│   │   ├── auth/
-│   │   ├── workspaces/
-│   │   ├── projects/
-│   │   ├── goals/
-│   │   ├── focus/
-│   │   ├── contributions/
-│   │   ├── reflections/
-│   │   └── analytics/
+│   ├── features/
+│   │   └── <feature>/          # One product area; inside it: see "File roles"
 │   ├── components/
 │   │   ├── ui/                 # shadcn/ui primitives
 │   │   └── layout/             # Shared layout components
@@ -40,7 +34,7 @@ apps/web/
 │   │   ├── db/                 # Access exclusively to PostgreSQL schema bff
 │   │   └── utils/
 │   ├── hooks/                  # Hooks used by ≥2 features
-│   ├── styles/                 # theme.css (design tokens), components.css (shared classes)
+│   ├── styles/                 # theme.css (tokens), utilities.css (@utility), components.css (shared classes)
 │   ├── providers/              # TanStack Query and other client providers
 │   └── types/                  # Types used by ≥2 features; not duplicates of API DTOs
 ├── prisma/                    # BFF session schema/migrations only, when needed
@@ -58,14 +52,14 @@ apps/web/
 - TanStack Query manages browser-side server state; use Zustand only for justified client/UI state. Do not duplicate the same data across both stores.
 - Server Components may fetch authenticated data through a server-side adapter; never pass tokens through props, hydration payloads, or client caches.
 - Private SSR data must not enter shared/public caches. Cookie mutations and browser session lifecycle operations must occur only in permitted server response contexts.
-- Route groups `(public)`, `(auth)`, and `(protected)` are organizational names; they do not provide access control by themselves.
+- Route groups `(public)`, `(auth)`, `(onboarding)`, and `(protected)` are organizational names; they do not provide access control by themselves.
 
 ## Web code principles
 
 A pattern is used only when it removes real complexity.
 
 - **Feature-based architecture:** code for a feature lives in `features/<feature>/` (components, hooks, schemas, requests); `app/` routes only compose features. Shared code moves to `components/`, `hooks/`, `types/` or `lib/` only after a second feature needs it. Features do not import each other's internals: `app/`, `proxy.ts` and other features import a feature only through its `index.ts`.
-- **File roles** (details and example: [`web-patterns.md` §8](docs/web-patterns.md#8-file-roles)):
+- **File roles** (details and example: [`web-patterns.md` §8](docs/patterns/08-file-roles.md)):
   - UI files (`page.tsx`, `layout.tsx`, components) contain only UI: markup, the hook call, trivial inline handlers (`onClick={() => onSelect(id)}`), conditional rendering, `map`.
   - State, effects, handlers with side effects (async, navigation, mutations) and derived values beyond one expression live in a hook (`hooks/use-<name>.ts`).
   - Pure helpers live in `utils/`; browser → BFF calls in `requests/`; a hook or component file declares no other function; Server Functions (`'use server'`) in `actions/`; Zod schemas in `schemas/`; constants in `constants.ts`.
@@ -82,7 +76,7 @@ A pattern is used only when it removes real complexity.
 
 ## Styling
 
-Every reused style has one home (details: [`web-patterns.md` §9](docs/web-patterns.md#9-styles)); a utility set that appears a second time moves there:
+Every reused style has one home (details: [`web-patterns.md` §9](docs/patterns/09-styles.md)); a utility set that appears a second time moves there:
 
 - Values (colors, radii, fonts) — tokens in `src/styles/theme.css` (shadcn/ui names) via Tailwind utilities; no raw hex values in components. Text sizes use the Tailwind scale.
 - Small combinable utilities (`focus-ring`, ...) — `@utility` in `src/styles/utilities.css`.
@@ -90,7 +84,7 @@ Every reused style has one home (details: [`web-patterns.md` §9](docs/web-patte
 - Interactive elements with variants — React components in `src/components/ui` (variants via `cva`).
 - Interaction states (hover, pressed, focus-visible, disabled, loading) come only from `buttonVariants`, the `link` utility and the field primitives, use semantic tokens, never shift layout, and meet WCAG 2.2 AA ([`web-patterns.md` §9a](docs/web-patterns.md#9a-interactive-elements)).
 - One-off styles — Tailwind classes in the component's JSX.
-- No `style={{}}`, CSS Modules, `!important` or copied class strings. Conditional classes go through `cn()` (`src/lib/utils/cn.ts`, `clsx` + `tailwind-merge`) once it exists.
+- No `style={{}}`, CSS Modules, `!important` or copied class strings. Conditional classes go through `cn()` (`src/lib/utils/cn.ts`, `clsx` + `tailwind-merge`).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

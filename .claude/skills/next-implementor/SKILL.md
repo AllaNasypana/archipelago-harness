@@ -11,16 +11,17 @@ argument-hint: <StoryId>
 # Next Implementor
 
 Green: make the failing tests pass with the simplest code that meets the spec and the plan.
-Follow `docs/workflow/stage-contract.md`, `AGENTS.md`, `apps/web/AGENTS.md` ("Web rules", "Web
-code principles", "Styling") and `apps/web/docs/web-patterns.md` — all binding.
+Follow `docs/workflow/stage-contract.md` and the `rules` you are given: `AGENTS.md`,
+`apps/web/AGENTS.md` ("Web rules", "Web code principles", "Styling") and the pattern topics — all
+binding.
 
 ## Inputs
 
-`story`, `specification`, `implementation_plan`, `test_report`, the active epic's `decisions.md`,
-`dependency_spec` (the api story's `spec.md`: calls, errors, shared vector sets), and
-`docs/design/README.md`: open the mockup panels the spec's Design row names
-(`docs/design/mockups/`) for layout and spacing; the README corrections and the spec win over the
-image. Next.js APIs: as `stage-contract.md` step 4 says, from
+`story`, `context` (the design corrections and rules behind the spec), `specification`,
+`implementation_plan`, `test_report`, `dependency_spec` (the api story's `spec.md`: calls,
+errors, shared vector sets), `rules`. Open the mockup panels the spec's Design row names
+(`docs/design/mockups/`) for layout and spacing; the corrections quoted in `context.md` and the
+spec win over the image. Next.js APIs: as `stage-contract.md` → What to read (5) says, from
 `apps/web/node_modules/next/dist/docs/`; follow the doc paths the plan cites.
 
 ## How
@@ -39,9 +40,16 @@ image. Next.js APIs: as `stage-contract.md` step 4 says, from
    hex values. Reuse `components/ui` primitives.
 6. Every UI string from the `en`/`uk` message files; add both keys.
 7. All UI states from the spec; keyboard path, labels and visible focus.
-8. Remove every stub listed in `tests.md`. Never weaken a test to make it pass; a wrong test →
-   `CHANGES_REQUIRED` + `test_gap` (name each test and why it is wrong). Never edit a test file listed in `tests.md`: REVIEW
-   compares their SHA-256.
+8. Remove every stub listed in `tests.md`. **Tests are the contract, with one allowance.** You
+   may repair a _technical_ defect in a test file — an import path, a missing `await`, setup or
+   teardown, a mock's shape, a selector or accessible name that the spec does not fix, a typo —
+   when the test cannot run or cannot reach its assertion as written. Record every repair under
+   **Test repairs** (file, what changed, why it is technical). You may never change what a test
+   expects: a status code, an error code, a value, a text the spec states, the number of calls,
+   or which cases run; never delete, skip or loosen a test. If the expectation itself is wrong,
+   or an AC has no test, stop and return `CHANGES_REQUIRED` + `test_gap` naming each test and
+   why. REVIEW reads the diff of every repaired file; an unrecorded or non-technical change is
+   blocking.
 9. Finish with `pnpm --filter @archipelago/web lint typecheck test`.
 
 A web story never changes NestJS code or the api contract; a contract gap → `BLOCKED`.
@@ -60,10 +68,11 @@ component), never copied.
 ## `implementation.md`
 
 Same sections as `nest-implementor`: Changes (file, change, AC), Deviations from the plan, Green
-run (commands, exit codes, trimmed output), Notes for review.
+run (commands, exit codes, passed / failed counts), Test repairs (file, what changed, why it is
+technical; "None" if none), Notes for review.
 
 ## Result
 
 `PASS` when all story tests and the package checks pass. `CHANGES_REQUIRED` + `partial` when work
-remains; + `test_gap` when a test is wrong; + `plan_gap` when the plan cannot be followed. `BLOCKED` for an environment failure, a
+remains; + `test_gap` when a test expects the wrong behavior or an AC has no test; + `plan_gap` when the plan cannot be followed. `BLOCKED` for an environment failure, a
 missing decision or an api contract gap.

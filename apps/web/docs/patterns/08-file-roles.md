@@ -1,0 +1,81 @@
+# 8. File roles
+
+Each file has one role. UI files render; logic, helpers and types live next to them in files
+named by role. Subfolders are created only when they have a file.
+
+```text
+features/<feature>/
+├── index.ts            # public API: the only import path for app/, proxy.ts and other features
+├── types.ts            # the feature's types and interfaces
+├── constants.ts        # the feature's constants
+├── components/         # UI only (+ <Component>Props next to the component)
+├── hooks/              # use-<name>.ts: client state, effects, handlers with side effects
+├── utils/              # pure functions; server helpers such as resolveLocale(params)
+├── requests/           # post-<name>.ts: one browser → BFF call, failures returned as values
+├── actions/            # Server Functions ('use server')
+└── schemas/            # Zod schemas (§4)
+```
+
+| File                      | Contains                                                                                                        | Does not contain                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `page.tsx`, `layout.tsx`  | `await params`, one feature helper call, feature components, static markup with message texts                   | branching, data mapping, `if (…) notFound()` inline |
+| component (`.tsx`)        | markup, one hook call (plus context hooks), `<Component>Props`, trivial inline handlers, `map`                  | `useState`/`useEffect`, async handlers, navigation  |
+| hook (`use-*.ts`)         | state, effects, router, Server Function / query / mutation calls; returns a small typed API                     | JSX                                                 |
+| util (`utils/*.ts`)       | pure functions, tested without rendering (ADR-001)                                                              | React hooks                                         |
+| request (`requests/*.ts`) | one `fetch` to a same-origin BFF route, mapped to the feature's `<Name>Outcome` type; never rejects, never logs | React hooks, state, navigation                      |
+| `types.ts`                | types and interfaces of the feature                                                                             | runtime code                                        |
+
+- A hook or component file declares only its hook or component (plus `<Component>Props` and
+  constants). Every other function lives in a file named by its role: a pure or browser helper in
+  `utils/` (e.g. `nextMacrotask`, `bffErrorCode`, `session-channel.ts`), a BFF call in `requests/`
+  (e.g. `postSignIn`), and the hook imports it. A helper for `components/ui`, `components/layout`
+  or `src/hooks` lives in `src/lib/utils/` (e.g. `focusFirstControl`, `runQuietly`). Exception:
+  the imperative API of a `components/ui` primitive that renders it (`showErrorToast`,
+  `dismissErrorToast`) stays in its file.
+- An effect that must run once after the first render uses `useMountEffect` (`src/hooks`); no
+  hook disables `react-hooks/exhaustive-deps` itself.
+- Shared code: a hook, type or util used by ≥2 features moves to `src/hooks/`, `src/types/` or
+  `src/lib/utils/` — not before.
+- `components/ui` and `components/layout` hold generic primitives and import no feature, with
+  one exception: they may import `@/features/i18n` (its `index.ts` only) for UI strings
+  (`useI18n`) and `LocaleToggle`, so callers never pass labels such as the loading text. A `components/ui` file may export the argument type of its render prop, and the argument and return types of its exported functions, next to it (e.g. `FieldControlProps` in `field.tsx`, `ErrorToastContent` and `ToastId` in `error-toast.tsx`). (US-00-03-web, US-00-05-web)
+- `lib` never imports a feature: features depend on `lib`, never the reverse.
+  `SESSION_COOKIE` lives in `lib/auth/constants.ts`. (US-00-04-web)
+  - Hooks used only by `components/layout` or `components/ui` live in `src/hooks` and import no
+    feature. When a layout component needs a feature's Server Function, the route passes it in
+    as a prop (`onCollapsedChange={setSidebarCookie}`), so the component never imports the
+    feature. (US-00-04-web)
+- Naming: `type` by default, `interface` only for a contract meant to be extended; no `I`/`E`
+  prefixes; props types are `<Component>Props`.
+- `index.ts` exports only what other modules use; files inside the feature import each other
+  directly, never through `index.ts`. No `index.ts` inside subfolders.
+- Tests sit next to the file they test (`utils/locale.spec.ts`, `components/locale-toggle.spec.tsx`).
+
+Example — `features/i18n`:
+
+```tsx
+// components/locale-toggle.tsx — UI only
+export function LocaleToggle() {
+  const { label, options, handleSelect } = useLocaleToggle();
+  return (
+    <div role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.locale}
+          aria-pressed={option.isActive}
+          onClick={() => handleSelect(option.locale)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// app/[locale]/page.tsx — composition only
+export default async function Home({ params }: PageProps<'/[locale]'>) {
+  const locale = await resolveLocale(params); // calls notFound() for an unknown locale
+  const { home } = getMessages(locale);
+  return <h2>{home.workspaceSetup}</h2>;
+}
+```
