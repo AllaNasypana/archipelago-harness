@@ -16,16 +16,17 @@ You write only `plan.md`; no code.
 
 ## Inputs
 
-`story`, `specification` (must be `APPROVED`), `specification_review` (its non-blocking findings
-are notes the plan answers or carries to Impact), the active epic's `decisions.md`, Accepted ADRs
-(the Decisions section builds on them), and `dependency_spec` (web with `depends_on`: the api
-calls, errors and shared vector sets the plan builds on). Read the code the story touches first: existing modules, components, helpers, tests,
-Prisma schema, package.json, and for web the generated `packages/api-client` types it calls.
-The layer's `layer_rules` bind the plan. Api: every file in Changes sits in the module layer
+`story`, `context` (the ADR decisions and rules the Decisions section builds on),
+`specification` (must be `APPROVED`), `specification_review` (its non-blocking findings are notes
+the plan answers or carries to Impact), `dependency_spec` (when the story has `depends_on`: the
+api calls, errors and shared vector sets the plan builds on), `rules`. Read the code the story
+touches first: existing modules, components, helpers, tests, Prisma schema, package.json, and for
+web the generated `packages/api-client` types it calls.
+The rule files bind the plan. Api: every file in Changes sits in the module layer
 `apps/api/AGENTS.md` "Structure" gives it (`domain/`, `application/`, `infrastructure/`,
 `presentation/`, `contracts/`; cross-module in `workflows/`), with no import that "Backend rules"
-forbid. Web: `apps/web/AGENTS.md` and `apps/web/docs/web-patterns.md`; every file in Changes has
-one role from §8 "File roles"; a reused style gets its home from §9 "Styles" as a Changes row.
+forbid. Web: `apps/web/AGENTS.md` and the pattern topics; every file in Changes has one role from
+"File roles"; a reused style gets its home from "Styles" as a Changes row.
 Ops: `infra/AGENTS.md`; Changes lists workflow, infrastructure and runbook files only, and the
 AC → test matrix names a check per AC (a command or script, or a manual check with its evidence).
 
@@ -39,6 +40,9 @@ AC → test matrix names a check per AC (a command or script, or a manual check 
 ## Changes
 
 | # | File (create / modify) | What and why | AC |
+One line per file: what it does and, for a new export, its signature (name, parameters, return
+type). No function bodies, no JSX, no SQL, no test code: the implementor writes them, and the
+spec already holds the fields, errors and strings — point to its section instead of repeating it.
 Ordered as the implementor should work: domain → application → infrastructure → presentation for
 api; types → utils/schemas → actions → hooks → components → route → BFF for web (web-patterns §8). Generated files are listed as
 "regenerate", never edited.
@@ -56,7 +60,7 @@ an explicit decision.
 
 Libraries or patterns this story introduces (e.g. throttling, i18n, OpenAPI client generator), each
 with the option chosen and why. Web: every Next.js API, file convention or config flag the plan
-relies on cites its guide in `apps/web/node_modules/next/dist/docs/` (stage-contract step 4). A
+relies on cites its guide in `apps/web/node_modules/next/dist/docs/` (stage-contract → What to read, 5). A
 decision that is architectural or project-wide needs an Accepted ADR — otherwise BLOCKED.
 
 ## AC → test matrix
@@ -64,6 +68,8 @@ decision that is architectural or project-wide needs an Accepted ADR — otherwi
 | AC | Test level | Test file | Cases (incl. boundaries) |
 | AC-1 | unit | apps/api/src/modules/goals/domain/goal.spec.ts | … |
 | AC-2 | e2e | apps/api/test/goals.e2e-spec.ts | … |
+One row per AC and test file; cases as a short list of names ("empty", "101 chars", "other
+Workspace → 403"), never the arrange/act/assert of a case.
 
 ## Checks
 

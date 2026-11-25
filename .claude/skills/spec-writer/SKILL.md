@@ -16,21 +16,23 @@ are checked against. Follow `docs/workflow/stage-contract.md`.
 
 ## Inputs
 
-`story`, `clarification` (must be `APPROVED`), the active epic's `decisions.md`,
-`dependency_spec` (web with `depends_on`), `docs/design/README.md` (web). Read the epic and BRD
-rules the story cites (the PRD only for context; precedence BRD → epic → PRD, AGENTS.md §5.1),
-Accepted ADRs, and the code the story touches. The layer's `layer_rules` bind the design section:
-api — `apps/api/AGENTS.md` "Structure" and "Backend rules" and the module map (which module owns each rule, what goes
-to `contracts/`, cross-module work in `workflows/`, nothing shared in `common/`); web —
-`apps/web/AGENTS.md` and `apps/web/docs/web-patterns.md`, its Components row follows §8 "File
-roles"; ops — `infra/AGENTS.md`.
+`story`, `context` (the rules that bind the story, quoted with their IDs — it stands for the
+BRD, the epic, the ADRs, the decisions and the design README), `clarification` (must be
+`APPROVED`), `dependency_spec` (when the story has `depends_on`), `rules`. Read the code the
+story touches. The rule files bind the design section: api — `apps/api/AGENTS.md` "Structure"
+and "Backend rules" and the module map (which module owns each rule, what goes to `contracts/`,
+cross-module work in `workflows/`, nothing shared in `common/`); web — `apps/web/AGENTS.md` and
+the pattern topics, its Components row follows the "File roles" topic; ops — `infra/AGENTS.md`.
+
+Every quote in `context.md` → **Sources** is either met by the spec or named under Out of scope
+with the reason. A rule the story needs that the packet does not quote is `context_gap`.
 
 The clarification's **Spec checklist** is a to-do list: every item ends up in the spec, or the
 spec says why not.
 
 ## `spec.md`
 
-Front matter per `artifact-schema.md`, plus `risk: normal | high` — the story's risk, raised to
+Front matter per `stage-contract.md`, plus `risk: normal | high` — the story's risk, raised to
 `high` if a `story_rules.risk.high_when` rule now applies (never lowered).
 
 ```markdown
@@ -45,7 +47,8 @@ Two or three sentences: what changes for whom.
 - **AC-1** Given … when … then … _(GOAL-AC-01, BR-009, C1)_
   One per story AC, refined by the clarification. Each is observable and testable on its own;
   edge and error behavior gets its own AC. Never more than the story allows (2–5 + clarified
-  edge cases; if it grows past ~7, the story is too big: return BLOCKED and say so).
+  edge cases; if it grows past ~7, the story is too big: return BLOCKED and say so). Cite the
+  rule IDs; never copy the rule text — it is in context.md.
 
 ## Out of scope
 
@@ -79,7 +82,7 @@ missing decision.
 
 | Section       | Content                                                                                                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route         | path, route group, Server vs Client parts, redirects; Next.js file conventions cited from its docs (stage-contract step 4)                                            |
+| Route         | path, route group, Server vs Client parts, redirects; Next.js file conventions cited from its docs (stage-contract → What to read, 5)                                 |
 | Components    | tree of `features/<feature>/` by file role (web-patterns §8): components (UI only), hooks, utils, actions, `types.ts`; reused `components/ui` primitives              |
 | Form          | fields, Zod schema mirroring the api rules (cite the api spec and its **Shared vectors** set per field), submit behavior                                              |
 | UI states     | loading, empty, error, success, disabled — what each shows                                                                                                            |
@@ -113,5 +116,9 @@ A web spec never changes the api contract. A gap in it → `BLOCKED`: a backlog 
 
 ## Result
 
-`PASS` with `spec.md`; `BLOCKED` for a missing decision, an ADR gap, an api contract gap (web) or
-a story too big.
+`PASS` with `spec.md`. `CHANGES_REQUIRED` + `context_gap` when a rule that binds the story is
+not in `context.md` (name its ID and source). `BLOCKED` for a missing decision, an ADR gap, an
+api contract gap (web) or a story too big.
+
+Size: the design tables hold facts, one line each — a field with its type and bounds, an error
+with its status and code, a string key with its two texts. No prose restating an AC, no code.

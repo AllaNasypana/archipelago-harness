@@ -1,0 +1,16 @@
+# 12. Tests
+
+- Time: a function that reads the current time takes `now: Date = new Date()` as its last
+  parameter, and tests pass a fixed instant (the web counterpart of the api `Clock` port, ADR-006). Exception under Cache Components: a server function that also reads request data
+  (`cookies()`, the database) takes `now?: Date` and reads `now ?? new Date()` only after those
+  reads. A clock read before any request-time access fails prerendering (`lib/auth/session.ts`,
+  US-00-04-web).
+- `server-only`: both Vitest configs alias `server-only` to `src/test/server-only.ts` (the package
+  throws outside the `react-server` condition); `src/lib/auth/server-only.spec.ts` checks that
+  every `lib/auth`, `lib/db` and `lib/api` file starts with `import 'server-only';`.
+- `next/headers` and `next/navigation` are mocked with `vi.mock` (cookie jar:
+  `src/test/fake-cookies.ts`); no ports or DI for them.
+- Integration tests (`*.int-spec.ts`) run with `pnpm --filter @archipelago/web test:int` against
+  `archipelago_bff_test`, which Vitest global setup creates and migrates as `bff_user` from
+  `apps/web/.env` `DATABASE_URL`; they need `pnpm db:up`.
+- `sonner` keeps toasts in a module-level store: a spec that shows a toast dismisses all in `afterEach` (`act(() => { toast.dismiss(); })`) and waits with `waitFor`/`findBy`, because dismissal runs in an animation frame. A spec that switches back from fake timers first advances them (`act(() => vi.advanceTimersByTimeAsync(50))`), otherwise jsdom's animation-frame loop stops and later dismissals never reach the DOM. (US-00-05-web)

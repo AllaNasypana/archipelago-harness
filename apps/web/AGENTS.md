@@ -3,7 +3,7 @@
 Rules for work inside `apps/web`. The root [`AGENTS.md`](../../AGENTS.md) applies as well and wins on conflict.
 The generated Next.js block at the end of this file is tooling guidance about the framework version, not a project rule.
 
-**Patterns:** [`docs/web-patterns.md`](docs/web-patterns.md) is binding for web implementation and review — React Compiler, `proxy.ts`, URL-addressable dialogs, URL filter state, Context, Suspense/transitions, the BFF error format, file roles, styles and localization.
+**Patterns:** [`docs/web-patterns.md`](docs/web-patterns.md) is the index of the binding web patterns — one line per topic and when to read it; the rules are in [`docs/patterns/`](docs/patterns/): React Compiler, `proxy.ts`, URL-addressable dialogs, URL filter state, Context, Suspense/transitions, the BFF error format, file roles, styles, interactive elements, localization, form primitives, the BFF session, tests. Read the index and the topics your task touches.
 
 ## Structure
 
@@ -59,7 +59,7 @@ apps/web/
 A pattern is used only when it removes real complexity.
 
 - **Feature-based architecture:** code for a feature lives in `features/<feature>/` (components, hooks, schemas, requests); `app/` routes only compose features. Shared code moves to `components/`, `hooks/`, `types/` or `lib/` only after a second feature needs it. Features do not import each other's internals: `app/`, `proxy.ts` and other features import a feature only through its `index.ts`.
-- **File roles** (details and example: [`web-patterns.md` §8](docs/web-patterns.md#8-file-roles)):
+- **File roles** (details and example: [`web-patterns.md` §8](docs/patterns/08-file-roles.md)):
   - UI files (`page.tsx`, `layout.tsx`, components) contain only UI: markup, the hook call, trivial inline handlers (`onClick={() => onSelect(id)}`), conditional rendering, `map`.
   - State, effects, handlers with side effects (async, navigation, mutations) and derived values beyond one expression live in a hook (`hooks/use-<name>.ts`).
   - Pure helpers live in `utils/`; browser → BFF calls in `requests/`; a hook or component file declares no other function; Server Functions (`'use server'`) in `actions/`; Zod schemas in `schemas/`; constants in `constants.ts`.
@@ -76,7 +76,7 @@ A pattern is used only when it removes real complexity.
 
 ## Styling
 
-Every reused style has one home (details: [`web-patterns.md` §9](docs/web-patterns.md#9-styles)); a utility set that appears a second time moves there:
+Every reused style has one home (details: [`web-patterns.md` §9](docs/patterns/09-styles.md)); a utility set that appears a second time moves there:
 
 - Values (colors, radii, fonts) — tokens in `src/styles/theme.css` (shadcn/ui names) via Tailwind utilities; no raw hex values in components. Text sizes use the Tailwind scale.
 - Small combinable utilities (`focus-ring`, ...) — `@utility` in `src/styles/utilities.css`.

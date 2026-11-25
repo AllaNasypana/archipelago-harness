@@ -1,12 +1,24 @@
 # Workflow State Schema
 
-Schema of the mutable harness files. Stage Skills never write them: they return a result envelope
-(`artifact-lifecycle.md`) and `story-orchestrator` records the transition.
+Schema of the mutable harness files. Nobody edits them by hand: a stage Skill returns a result
+envelope (`stage-contract.md`), `story-orchestrator` passes it to `scripts/harness.mjs`, and the
+script validates it and writes both files.
 
-| File                                | Writer                                 |
-| ----------------------------------- | -------------------------------------- |
-| `docs/workflow/workflow-state.yaml` | `story-orchestrator` only              |
-| `docs/workflow/history.jsonl`       | `story-orchestrator` only, append-only |
+| File                                | Writer                                  |
+| ----------------------------------- | --------------------------------------- |
+| `docs/workflow/workflow-state.yaml` | `scripts/harness.mjs` only              |
+| `docs/workflow/history.jsonl`       | `scripts/harness.mjs` only, append-only |
+
+| Command (`node scripts/harness.mjs …`)                                                                 | Effect                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve`                                                                                              | Read-only: what runs next and with what — stage, Skill, model, inputs, outputs, re-entry, reuse, staleness, problems, or the gate |
+| `begin`                                                                                                | Snapshots the working tree (`node_modules/.cache/harness/`) so the stage's writes can be checked                                  |
+| `verify`                                                                                               | Read-only: the output checks `record stage` would apply                                                                           |
+| `record stage --verdict … [--key …] [--issue …] [--findings n] [--model m] [--reuse] [--allow-path p]` | Checks outputs, limits and write paths; records the transition; enters or skips the next gate                                     |
+| `record approve` / `record reject [TARGET]`                                                            | A gate decision (`--comment`)                                                                                                     |
+| `record stale` / `record continue`                                                                     | Stale routing / clearing a block on the human's word                                                                              |
+| `record marker --verdict … [--patch json]`                                                             | Rare epic-level events (`epic-flow.md`)                                                                                           |
+| `start <StoryId>`                                                                                      | Activates a story at the first story stage                                                                                        |
 
 Story statuses live in the epic's `backlog.md` (`artifact-paths.yaml`), not here. Keep state
 short: identifiers, statuses, counts and paths. Findings and reasoning belong in artifacts.
@@ -36,7 +48,7 @@ story: # null between stories
 status: IN_PROGRESS # see Workflow status
 current_stage: PLANNING # epic_stages or story_stage_order id; null when nothing runs
 previous_stage: HUMAN_SPEC_APPROVAL
-attempt: 1 # runs of current_stage in a row, >= 1
+attempt: 1 # 1 + entries into current_stage by loop-back or REWORK since the last human decision
 last_result: # null before the first stage
   stage: HUMAN_SPEC_APPROVAL
   verdict: HUMAN_APPROVED
@@ -74,16 +86,21 @@ pending_human_gate:
 
 ### Transition rules
 
-1. Only `story-orchestrator` changes this file, after a stage result or a human command, and
-   appends exactly one event to `history.jsonl` per change.
+1. Only `scripts/harness.mjs` changes this file, after a stage result or a human command, and
+   appends one event to `history.jsonl` per transition (two when a gate is skipped or a story or
+   epic closes).
 2. `/so:epic` needs no active epic, or one that is `DONE`; with feedback it amends the active
    epic's (or a `DONE` epic's) approved backlog (`epic-flow.md`). `/so:start` needs an epic
    `IN_DELIVERY`, no active story, a story `READY` in its backlog (or a `US-00` story it lists),
    for a `web` story with `depends_on` that story `DONE`, every earlier story in the table `DONE`
-   or `DROPPED` (or the human's confirmation), and a clean `apps/` + `packages/` tree.
-3. `PASS` → `next`, `attempt: 1`. `CHANGES_REQUIRED` → the `loop_back` target; `attempt` grows
-   when the same stage repeats; `last_result` keeps the key and `blocking_issues` so the target's
-   owner receives them (`stage-contract.md` → Invocation). `BLOCKED` → stay, `status: BLOCKED`.
+   or `DROPPED` (or the human's confirmation), and a clean `apps/` + `packages/` tree. The first
+   stage is `CONTEXT`.
+3. `PASS` → `next`. `CHANGES_REQUIRED` → the `loop_back` target; `REWORK` → the same stage. Both
+   count as an entry into their target: `attempt` is 1 + the entries into that stage since the
+   last human decision, so two stages sending work back and forth are bounded too; past
+   `max_attempts` the stage is `BLOCKED` until `/so:next continue`. The event keeps the key and
+   the `issues`, which the target's owner receives as its re-entry. `BLOCKED` → stay,
+   `status: BLOCKED`.
 4. A gate with `required_when` that does not hold is skipped: one history event with verdict
    `SKIPPED`, then the gate's `on_approve`.
 5. Entering a human gate sets `WAITING_FOR_HUMAN` and fills `pending_human_gate`. `/so:approve`
@@ -117,9 +134,11 @@ One JSON object per line, append-only, never rewritten — except an epic restar
 }
 ```
 
-`verdict` is a stage verdict or a lifecycle marker: `EPIC_ACTIVATED`, `BACKLOG_APPROVED`,
-`ACTIVATED`, `HUMAN_APPROVED`, `HUMAN_REJECTED`, `SKIPPED`, `DONE`, `EPIC_REVIEW_STARTED`,
-`EPIC_ACCEPTED`, `EPIC_DONE`, `BACKLOG_AMEND`,
-`PARKED`, `CONTINUED`, `STALE_INPUT`. Epic-stage
+`verdict` is a stage verdict (`PASS`, `CHANGES_REQUIRED`, `BLOCKED`, `REWORK`) or a lifecycle
+marker: `EPIC_ACTIVATED`, `BACKLOG_APPROVED`, `ACTIVATED`, `HUMAN_APPROVED`, `HUMAN_REJECTED`,
+`SKIPPED`, `DONE`, `EPIC_REVIEW_STARTED`, `EPIC_ACCEPTED`, `EPIC_DONE`, `BACKLOG_AMEND`,
+`PARKED`, `DROPPED`, `EPIC_RESTARTED`, `CONTINUED`, `STALE_INPUT`. A `CHANGES_REQUIRED`,
+`REWORK` or `BLOCKED` event also carries `loop_back_key` and `issues` (at most 10 one-line
+strings). Notes are cut at 600 characters and refused when they look like a secret. Epic-stage
 events have `story: null`. For human decisions `skill` and `model` are `null` and `note` holds the comment. `model` is the
 model an automated stage ran on (`stage-map.yaml` → `models`), `"session"` for `CLARIFICATION`.

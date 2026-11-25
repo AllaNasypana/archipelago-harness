@@ -1,0 +1,43 @@
+# 1. Unit of Work and transactions
+
+Settled in US-00-01-api. Code: `src/common/unit-of-work.ts` (port),
+`src/infrastructure/database/` (Prisma implementation).
+
+- `UnitOfWork.run(work)` runs `work(tx)` in one PostgreSQL transaction: commit when it resolves,
+  rollback and **rethrow the original error unchanged** when it rejects. No catch, wrap or log
+  inside the Unit of Work.
+- The transaction is passed **explicitly**: a workflow (or a use case) calls `run`, and hands the
+  opaque `TransactionContext` to each module port it calls. No async-context library.
+- Only infrastructure adapters open it: `prismaClientOf(tx)` returns the Prisma transaction client
+  and throws on a context it did not create. Application and domain code never see Prisma.
+- `UnitOfWork` and `TransactionContext` live in `src/common/` (technical, no Prisma or NestJS
+  import); `DatabaseModule` exports only `UnitOfWork`.
+- Isolation `READ COMMITTED`, Prisma's default timeouts, **no automatic retry**. Invariants under
+  concurrency are enforced by database constraints (unique index, FK) and version checks in the
+  story that owns the invariant (NFR-003), not by a stricter isolation level.
+- Reads outside a write also go through a short `UnitOfWork.run` (`DatabaseModule` exports
+  only `UnitOfWork`).
+- Slow work (password hashing) runs outside the transaction. A decision based on data read
+  before it is re-checked by a conditional write in the transaction, such as
+  `UPDATE … WHERE <column> = <value read> RETURNING`; 0 rows aborts the use case.
+
+```ts
+// Illustrative: workflows/registration — one Unit of Work across modules (AGENTS.md §3.9)
+await this.unitOfWork.run(async (tx) => {
+  const user = await this.identity.createUser(command, tx);
+  await this.workspaces.createPersonalWorkspace(user.id, tx);
+  await this.outbox.enqueue(userRegistered(user.id), tx);
+});
+
+// identity/infrastructure — the adapter opens the context
+async createUser(command: CreateUser, tx: TransactionContext) {
+  return prismaClientOf(tx).user.create({ data: toRow(command) });
+}
+```
+
+- A cross-module workflow is a module under `src/workflows/<name>/` that owns its controller, request/response DTOs and the use case class. It imports other modules only through their `contracts/` (its `*.module.ts` may import the module classes) and passes one `tx` to each contract call. Module contracts expose application services, never repositories (US-01-03-api, `workflows/registration`).
+- An external identity provider is a port (abstract class) in `identity/application/` whose infrastructure adapter takes an injectable `fetch` and `jose` `JWTVerifyGetKey`; its unit test signs tokens with a local key (`createLocalJWKSet`), int and e2e tests override the port with a fake, and every outbound call happens before the Unit of Work with an `AbortSignal.timeout` (US-01-16-api, ADR-002).
+
+- A one-time emailed token (verification, reset) is 32 random bytes, base64url, stored only as its SHA-256 hex digest under a unique index. It is consumed in one transaction: `SELECT … WHERE token_hash = $1 FOR UPDATE`, then a pure domain decision (`valid | expired | invalid`, expiry exclusive, time from `Clock`), then a conditional `UPDATE … WHERE consumed_at IS NULL AND invalidated_at IS NULL`. Issuing a new token invalidates the user's unused ones in the same transaction (US-01-06-api).
+
+- A one-time token endpoint that also hashes a password (password reset) first decides the token with an unlocked `find` in a short Unit of Work, so a bad token never costs an Argon2 hash; it then hashes outside any transaction and, in the success transaction, re-decides under `findForUpdate` with the same `now` before the conditional consume. A concurrent loser may hash once before it is refused (US-01-10-api).

@@ -22,15 +22,22 @@
 # artifact-lifecycle.md (statuses), state-schema.md (workflow state).
 # =============================================================================
 
-version: 2
+version: 3
 
 # --- Project documents: read-only inputs, no workflow owner -----------------
 project_documents:
   agents_rules: AGENTS.md
-  layer_rules: # resolved by story.layer; an epic stage gets every list
+  # Resolved by story.layer; an epic stage gets every list. The pattern files
+  # are indexes: one line per rule and a link to each topic under
+  # apps/<layer>/docs/patterns/. CONTEXT picks the topics a story needs and
+  # lists them, with these files, under `rules` in context.md.
+  layer_rules:
     api: [apps/api/AGENTS.md, apps/api/docs/api-patterns.md, docs/architecture/module-map.md]
     web: [apps/web/AGENTS.md, apps/web/docs/web-patterns.md, docs/architecture/module-map.md]
     ops: [infra/AGENTS.md]
+  pattern_topics:
+    api: apps/api/docs/patterns/
+    web: apps/web/docs/patterns/
   brd: docs/product/archipelago-business-requirements.md
   prd: docs/product/Archipelago_PRD_v1.2.md
   epic: docs/epics/EPIC-{epic}_*.md
@@ -76,6 +83,19 @@ artifacts:
     also_written_by:
       - { writer: story-clarifier, scope: 'changes the human confirmed at CLARIFICATION' }
 
+  context:
+    pattern: docs/stories/epic-{epic}/{story_id}/context.md
+    owner: context-builder
+    also_written_by:
+      - {
+          writer: story-clarifier,
+          scope: 'the story.md version under `inputs`; a quote under Sources for a rule a confirmed answer brings in',
+        }
+    note: >
+      The story's context packet: verbatim quotes of the rules that bind the
+      story, the rule files to read (`rules`), repository answers and candidate
+      questions. Later stages read it instead of the product documents.
+
   clarification:
     pattern: docs/stories/epic-{epic}/{story_id}/clarification.md
     owner: story-clarifier
@@ -119,7 +139,7 @@ artifacts:
 # Example:
 #   docs/stories/epic-03/
 #     backlog.md  decisions.md
-#     US-03-02-api/  story.md clarification.md spec.md spec-review.md
+#     US-03-02-api/  story.md context.md clarification.md spec.md spec-review.md
 #                    plan.md tests.md implementation.md review.md
 #     US-03-02-web/  ...
 #   docs/stories/epic-00/US-00-01-web/ ...   foundation stories

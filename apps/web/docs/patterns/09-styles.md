@@ -1,0 +1,41 @@
+# 9. Styles
+
+Every reused style has exactly one home. A utility set that appears a **second** time moves to
+the home below; it is never copied.
+
+| What repeats                                   | Home                                                | Example                               |
+| ---------------------------------------------- | --------------------------------------------------- | ------------------------------------- |
+| A value: color, radius, font                   | `src/styles/theme.css` (token + `@theme inline`)    | `--primary`, `--radius`               |
+| A small utility that combines with variants    | `src/styles/utilities.css` (`@utility`)             | `focus-ring`                          |
+| A non-interactive markup pattern               | `src/styles/components.css` (`@layer components`)   | `.card`, `.page-title`, `.badge-info` |
+| An interactive element, possibly with variants | `src/components/ui/<name>.tsx` (variants via `cva`) | `Button variant="ghost"`              |
+| A style used in one component only             | Tailwind classes in that component's JSX            | `flex items-center gap-1`             |
+
+- Text sizes and spacing use the Tailwind scale; no custom typography tokens.
+- Two oranges (D-01-19, D-01-21, D-01-22). `--primary` / `--ring` `#c2410c` is the AA-safe orange for button fills, links in every state, the required asterisk, the active nav item on `--primary-soft`, accents on the canvas and sidebar, and the one 2px focus ring of buttons and links on every surface. `--accent-bright` `#ff5a00` (3.13:1 on white, non-text only) is used only on white surfaces: the input focus border and the logo mark; it is never text. The resting input border `--input` `#868e96` reaches 3:1 on white (WCAG 1.4.11). `src/styles/theme.spec.ts` asserts the values and every used pair (4.5:1 text, 3:1 non-text). Orange is never an error color: errors use `destructive` plus text (NFR-007). (US-00-05-web)
+- Conditional classes: `cn()` from `src/lib/utils/cn.ts` (`clsx` + `tailwind-merge`). It and
+  `class-variance-authority` are added by the first story that creates a `components/ui`
+  component; until then a template string is allowed.
+- Not used: `style={{}}`, CSS Modules, `!important`, raw hex values, `@apply` inside component
+  files.
+- `globals.css` only imports `tailwindcss`, `theme.css`, `utilities.css`, `components.css` and
+  holds `@layer base`.
+
+```css
+/* styles/utilities.css */
+@utility focus-ring {
+  @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+}
+```
+
+```tsx
+<button className={cn('focus-ring rounded-sm px-2 py-1', isActive && 'font-semibold underline')} />
+```
+
+- Inputs use `field-focus` (a 2px `accent-bright` border on `:focus-visible`, `destructive` when `aria-invalid`, left padding −1px so text does not move, no ring or shadow); a control inside a field (the Show/Hide button) is a plain `<button>` with no ring, and its wrapper is a `group` so the field shows the border. Buttons and links keep `focus-ring`. Text links use the `link` utility (`text-primary`, underline on hover only, `focus-ring`). Form buttons (`default`, `outline`) carry `shadow-sm`; `ghost` and icon buttons do not. (US-00-05-web)
+- Navigation that looks like a button is a link, not a `<button>`: use `ButtonLink`
+  (`src/components/ui/button-link.tsx`, `next/link` + `buttonVariants`, same `variant`/`size`).
+  `buttonVariants` lives in the directive-free `src/components/ui/button-variants.ts`, so both
+  `Button` (`'use client'`) and Server Components use it; never copy its classes onto a `Link`. Exception: a control that starts a GET with side effects (the Google start route writes a row and sets a cookie) is a `<button type="button">` that calls `window.location.assign(...)`, never a `Link` or `ButtonLink`, so it is never prefetched or navigated client-side. (US-01-11-web)
+  (US-01-02-web)
+- A round state icon above a page heading uses `.status-icon` (`components.css`: size, centring, `rounded-full`, no color); the caller adds the token pair with `cn()`, e.g. `cn('status-icon', 'bg-success-soft text-success')`. A decorative state icon is `aria-hidden` and the heading text names the state, so its pair is not asserted in `theme.spec.ts` (WCAG 1.4.11). (US-01-06-web)

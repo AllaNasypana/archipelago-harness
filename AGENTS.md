@@ -44,6 +44,7 @@ archipelago/
 │   ├── api-client/             # OpenAPI-generated, server-only
 │   ├── shared/                 # Minimal framework-independent utilities
 │   └── config/                 # Shared TS / ESLint / Prettier configs
+├── scripts/                    # harness.mjs: delivery-harness state machine
 ├── infra/                      # ops: rules in infra/AGENTS.md
 │   ├── docker/
 │   └── terraform/              # Deferred: only after an approved infrastructure ADR
@@ -125,9 +126,9 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 
 ## 8. Agent Workflow & Definition of Done
 
-**Delivery harness.** Feature work goes through the workflow in `docs/workflow/`: `stage-map.yaml` (stages, routing, gates — normative), `artifact-paths.yaml` (where artifacts live, who writes them), `artifact-lifecycle.md`, `artifact-schema.md`, `state-schema.md`; `stages.md` explains them. One epic at a time is cut into small single-layer (`api`, `web` or `ops`) stories under `docs/stories/epic-<nn>/`; one story at a time goes from an interactive clarification to human acceptance. Skills live in `.claude/skills/`, commands in `.claude/commands/so/` (`/so:epic`, `/so:start`, `/so:run`, `/so:next`, `/so:status`, `/so:approve`, `/so:reject`). `/so:run` drives the story stage by stage, each in a fresh subagent, and stops only where a human is needed; `/so:next` does one stage. Only `story-orchestrator` writes workflow state and touches Git: each epic runs on a local branch `epic/<nn>-<slug>` from `dev`, each accepted story is one commit there (`feat(<layer>): <title> (<StoryId>)`), and the accepted epic is merged `--no-ff` into `dev` and pushed (`docs/workflow/stage-map.yaml` → `git`). A review `PASS` is never human approval.
+**Delivery harness.** Feature work goes through the workflow in `docs/workflow/`: `stage-map.yaml` (stages, inputs, routing, gates, size limits, write paths — normative), `artifact-paths.yaml` (where artifacts live, who writes them), `stage-contract.md` (what every stage does the same way), `artifact-lifecycle.md`, `artifact-schema.md`, `state-schema.md`; `stages.md` explains them to people. One epic at a time is cut into small single-layer (`api`, `web` or `ops`) stories under `docs/stories/epic-<nn>/`; one story at a time goes from its context packet and an interactive clarification to human acceptance. The product documents are read whole only when an epic is sliced and when a story's `context.md` is built; every other stage reads that packet, which quotes the rules that bind the story. Skills live in `.claude/skills/`, the stage subagent in `.claude/agents/stage-runner.md`, commands in `.claude/commands/so/` (`/so:epic`, `/so:start`, `/so:run`, `/so:next`, `/so:status`, `/so:approve`, `/so:reject`). `/so:run` drives the story stage by stage, each in a fresh subagent, and stops only where a human is needed; `/so:next` does one stage. Workflow state and history are written only by `scripts/harness.mjs`, which `story-orchestrator` calls; never edit them by hand. Only `story-orchestrator` touches Git: each epic runs on a local branch `epic/<nn>-<slug>` from `dev`, each accepted story is one commit there (`feat(<layer>): <title> (<StoryId>)`), and the accepted epic is merged `--no-ff` into `dev` and pushed (`docs/workflow/stage-map.yaml` → `git`). A review `PASS` is never human approval.
 
-**Promoting agreements.** A convention a story settles that later stories must follow (a pattern, a test level, a config rule) moves into `apps/<layer>/docs/<layer>-patterns.md` (`infra/AGENTS.md` for ops), this file or an ADR at that story's `HUMAN_ACCEPTANCE`; story artifacts are working files, not the place future work looks for rules.
+**Promoting agreements.** A convention a story settles that later stories must follow (a pattern, a test level, a config rule) moves into a topic under `apps/<layer>/docs/patterns/` with its line in the index `apps/<layer>/docs/<layer>-patterns.md` (`infra/AGENTS.md` for ops), this file or an ADR at that story's `HUMAN_ACCEPTANCE`; story artifacts are working files, not the place future work looks for rules. Promote only what a story of another feature or module must follow: how one feature works belongs to its code and the module map.
 
 1. Before making changes, read relevant `AGENTS.md` files, ADRs, task acceptance criteria, and existing implementations.
 2. If a decision is unapproved or requirements conflict, present options and request approval; do not invent architectural decisions.
@@ -148,7 +149,7 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 ## 10. Reference Documents
 
 - Product: BRD, PRD v1.2, `docs/epics/` (§5.1); design: `docs/design/README.md`.
-- Established patterns: `apps/api/docs/api-patterns.md`, `apps/web/docs/web-patterns.md`.
+- Established patterns: the indexes `apps/api/docs/api-patterns.md` and `apps/web/docs/web-patterns.md`, each with its topics under `docs/patterns/`; read the index and the topics the task touches.
 - Architecture decisions: `docs/adr/` (only `Accepted` ADRs are binding; `Proposed` ones need approval before implementation); modules, workflows and web features: `docs/architecture/module-map.md`.
 - Setup, commands and local services for people: `README.md`.
 - Delivery workflow: `docs/workflow/`; stories: `docs/stories/`; operations: `docs/runbooks/`.

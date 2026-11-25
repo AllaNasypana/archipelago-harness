@@ -2,7 +2,7 @@
 
 Rules for work inside `apps/api`. The root [`AGENTS.md`](../../AGENTS.md) applies as well and wins on conflict.
 
-**Patterns:** [`docs/api-patterns.md`](docs/api-patterns.md) is binding for api implementation and review — Unit of Work and transactions, configuration and startup, test levels and files, conventions not decided yet (§4), outbox and email, persistence naming and logging, the HTTP pipeline and error format, authentication of protected routes, attempt throttling.
+**Patterns:** [`docs/api-patterns.md`](docs/api-patterns.md) is the index of the binding api patterns — one line per topic and when to read it; the rules are in [`docs/patterns/`](docs/patterns/): Unit of Work and transactions, configuration and startup, test levels and files, outbox and email, persistence naming and logging, the HTTP pipeline and error format, authentication of protected routes, attempt throttling. The index also lists the project-wide conventions (§4). Read the index and the topics your task touches.
 
 ## Structure
 

@@ -30,21 +30,24 @@ Rules:
   `APPROVED` itself, because the human confirms inside the stage.
 - A Skill never changes the status of an artifact it does not own (except the orchestrator as
   above).
-- **Staleness:** each artifact lists what it read (`artifact-schema.md`). It is stale when a
-  workflow input is now at a higher `version`, or a project document's
-  `git log -1 --format=%h --abbrev=12 -- <path>` no longer equals the recorded `commit` (a rule,
-  BRD or epic changed after the artifact was written). An entry without `commit` (written before
-  2026-11-12) is not checked. Its owner re-runs and revises it; any other stage that consumes it
-  returns `BLOCKED` and names the owner's stage to re-run. A loop-back that revises an approved
-  artifact therefore sends the story through that artifact's gate again — routing in
-  `stage-map.yaml` already does this.
-- **Stale routing:** on every `/so:next` (also at a gate) the orchestrator checks the active
-  story's artifacts. If one is stale, it moves the story back to the earliest stage whose own
-  output is stale (history verdict `STALE_INPUT`, note: the changed path); later stages re-run
-  in order and every gate on the way is passed again.
-- **Refresh without revision:** a re-run for a changed project document that does not affect the
-  artifact updates only `inputs` and `updated_at`; `version` and `status` stay, so consumers do not
-  go stale. Any content change is a normal revision (`version + 1`, `DRAFT`).
+- **Staleness** is computed by `scripts/harness.mjs`, never by a Skill:
+  - an artifact is stale when a workflow artifact under its `inputs` is now at a higher
+    `version`;
+  - `context.md` is also stale when a passage it quotes is no longer in its source file, or a
+    file under its `rules` has a newer commit. A change elsewhere in the BRD, the epic or an ADR
+    does **not** make the story stale: only the passages that bind it are watched;
+  - a backlog is stale when a document under its `inputs` has a newer commit, until it is
+    approved; an epic review is stale when `HEAD` moved past its `reviewed_commit`.
+    A loop-back that revises an approved artifact therefore sends the story through that artifact's
+    gate again — routing in `stage-map.yaml` already does this.
+- **Stale routing:** on every step (also at a gate) the harness checks the active story's
+  artifacts. If one is stale, the story moves back to the earliest stage whose own output is
+  stale (history verdict `STALE_INPUT`, note: the reasons); later stages re-run in order and
+  every gate on the way is passed again.
+- **Refresh without revision:** when `context.md` went stale but nothing in its meaning changed
+  (a rule file moved its commit, a quote was only reformatted), `context-builder` updates the pin
+  or the quote and `updated_at`; `version` and `status` stay, so later artifacts do not go
+  stale. Any content change is a normal revision (`version + 1`, `DRAFT`).
 - **Feedback is not an input.** What sent the work back (a review, a later stage's artifact, a
   gate comment) is recorded under `feedback`, never `inputs`, and is not checked for staleness.
   The sender re-runs after the revision, so as an input each would make the other stale forever.
@@ -58,29 +61,23 @@ Rules:
 
 ## 2. Stage verdict and the result envelope
 
-Every automated or interactive stage returns one result envelope to the orchestrator:
-
-```yaml
-stage: SPEC_REVIEW
-skill: spec-reviewer
-verdict: PASS # PASS | CHANGES_REQUIRED | BLOCKED
-loop_back_key: null # a key under this stage's `loop_back`, only with CHANGES_REQUIRED
-artifacts: # what this run wrote
-  - {
-      type: specification_review,
-      path: docs/stories/epic-03/US-03-02-api/spec-review.md,
-      version: 1,
-    }
-blocking_issues: [] # non-empty only with BLOCKED or CHANGES_REQUIRED
-non_blocking_findings: 0 # count; the findings stay in the artifact
-summary: One or two sentences for the human.
-```
+Every automated or interactive stage ends with one result envelope — the block in
+`stage-contract.md` → Result envelope (`stage`, `verdict`, `loop_back_key`, `artifacts`,
+`blocking_issues`, `non_blocking_findings`, `summary`). The orchestrator passes it to
+`scripts/harness.mjs record stage`, which checks it against the repository before recording.
 
 | Value              | Meaning                                                                                                                           | Orchestrator action                     |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | `PASS`             | Stage goal met; non-blocking findings may exist.                                                                                  | Advance to `next`.                      |
 | `CHANGES_REQUIRED` | Correctable problem upstream; `loop_back_key` names a key under this stage's `loop_back`.                                         | Route to the loop-back target.          |
 | `BLOCKED`          | Cannot proceed: missing or stale input, open blocking decision, environment failure, or no human confirmation at `CLARIFICATION`. | Hold the stage; show `blocking_issues`. |
+
+The harness may record something else than the Skill returned:
+
+| Recorded  | When                                                                                                                                | Then                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `REWORK`  | The verdict was `PASS`, but an output is over its size limit or a quote in `context.md` is not in its source.                       | The same stage runs again with that list as its re-entry.         |
+| `BLOCKED` | An output is missing or its front matter is wrong, the loop-back key is unknown, or a file outside the stage's write paths changed. | Held; the human decides (`/so:next continue`, or accepts a path). |
 
 `CLARIFICATION` returns its envelope only when the interview ends. An interrupted interview
 returns nothing: the state stays `IN_PROGRESS` and the next `/so:next` resumes from
@@ -121,6 +118,6 @@ Human gates and `DONE` are **stages**, not verdicts. The history markers (`HUMAN
 | ---------- | ----------------------------------------------------------------------------- |
 | `PROPOSED` | Written by `BACKLOG_SYNC`; the backlog is not approved yet.                   |
 | `READY`    | Backlog approved (or the story was parked); startable per `start-flow.md`.    |
-| `ACTIVE`   | The story in the workflow now (at most one).                                  |
+| `ACTIVE`   | The story in the workflow now (at most one); it starts at `CONTEXT`.          |
 | `DONE`     | Accepted at `HUMAN_ACCEPTANCE`.                                               |
 | `DROPPED`  | Removed from scope by a human; kept for history with the reason in `backlog`. |

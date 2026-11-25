@@ -2,8 +2,9 @@
 # CANONICAL WORKFLOW + ROUTING DEFINITION — Archipelago
 # =============================================================================
 # The ONLY authoritative definition of the delivery workflow: stage ids, order,
-# owners, transitions, loop-backs and human gates. Prose (stages.md, AGENTS.md,
-# Skill docs) explains this file and MUST stay consistent with it.
+# owners, inputs, transitions, loop-backs, human gates, size limits and write
+# paths. Prose (stages.md, AGENTS.md, Skill docs) explains this file and MUST
+# stay consistent with it. `scripts/harness.mjs` executes it.
 #
 # Two levels:
 #   epic_stages   run once per epic: cut the epic into small stories.
@@ -16,13 +17,14 @@
 #   CHANGES_REQUIRED -> route to loop_back[<key>]; the key MUST exist here
 #   BLOCKED          -> hold at the current stage, surface blocking_issues
 #
-# Only story-orchestrator records transitions (workflow-state.yaml +
-# history.jsonl). Stage Skills never mutate workflow state.
+# Only story-orchestrator records transitions, and only through
+# `scripts/harness.mjs` (workflow-state.yaml + history.jsonl). Stage Skills
+# never mutate workflow state.
 # =============================================================================
 
-version: 2
+version: 3
 status: active
-max_attempts: 3 # runs of one stage in a row; more → BLOCKED until a human says continue
+max_attempts: 3 # entries into one stage by loop-back or REWORK since the last human decision; more → BLOCKED until `/so:next continue`
 workflow: epic-delivery
 
 commands:
@@ -60,20 +62,50 @@ git:
   never: >
     commit on `main` or `dev`; push anything but `dev` at epic acceptance;
     force-push, rebase or rewrite pushed history; delete an unmerged branch;
-    `--no-verify`.
+    `--no-verify`. `.claude/settings.json` denies the destructive ones and
+    asks before every push.
 
 # -----------------------------------------------------------------------------
-# Models (automated stages run in subagents; the orchestrator passes `model`)
+# Models (automated stages run in the `stage-runner` subagent; the orchestrator
+# passes the `model` that `scripts/harness.mjs resolve` reports)
 # -----------------------------------------------------------------------------
 models:
   choose: >
-    `escalate_to` when the stage is re-entered (a loop-back or rejection into
-    it, story-orchestrator SKILL.md -> Re-entry) or runs again in a row
-    (attempt >= 2); else `model_high_risk` when story.risk is high and the stage
-    has one; else the stage's `model`.
+    `escalate_to` when the stage was re-entered (a loop-back, REWORK or
+    rejection into it) or runs again (attempt >= 2); else `model_high_risk`
+    when story.risk is high and the stage has one; else the stage's `model`.
   escalate_to: opus
   interactive: session # CLARIFICATION and the orchestrator use the session model
   record: every stage event in history.jsonl carries the `model` it ran on
+
+# -----------------------------------------------------------------------------
+# Size limits (bytes of the whole file). An output over its limit is not
+# accepted: the stage is re-entered with verdict REWORK and shortens it. A
+# story whose artifacts cannot fit is too big: split it (backlog amend).
+# What each artifact leaves out to fit: stage-contract.md -> Size.
+# -----------------------------------------------------------------------------
+limits:
+  context: 24000
+  clarification: 10000
+  specification: 12000
+  specification_review: 6000
+  implementation_plan: 10000
+  test_report: 8000
+  implementation_report: 6000
+  review: 8000
+
+# -----------------------------------------------------------------------------
+# Write paths. After every automated stage the harness compares the working
+# tree with the snapshot taken before it: a stage may change only its own
+# `outputs`, plus the `layer` paths where its stage says `writes: layer`.
+# Anything else is BLOCKED and shown to the human.
+# -----------------------------------------------------------------------------
+write_paths:
+  never: [docs/workflow/**, .claude/**, scripts/**, AGENTS.md, apps/*/AGENTS.md, infra/AGENTS.md]
+  layer:
+    api: [apps/api/**, packages/**, pnpm-lock.yaml, .env.example]
+    web: [apps/web/**, pnpm-lock.yaml, .env.example]
+    ops: [.github/**, infra/**, docs/runbooks/**, '*'] # '*' = files in the repository root
 
 # -----------------------------------------------------------------------------
 # Story rules (applied by BACKLOG_SYNC, checked at HUMAN_BACKLOG_APPROVAL)
@@ -85,6 +117,7 @@ story_rules:
     - at most 5 acceptance criteria, each testable on its own
     - one backend module, one web feature folder or one ops area (CI, infrastructure, a runbook, a verification pass)
     - reviewable in one sitting (a few hundred changed lines, excluding generated code)
+    - its spec and plan fit the size `limits` above
     - traced to BRD FR/BR IDs and epic AC IDs
   layers:
     api: >
@@ -114,11 +147,12 @@ story_rules:
     (`/so:epic <Epic> <feedback>`) adds a new api story and a replacement web
     story that depends on it, and drops the blocked one.
   risk:
-    # `risk: high` makes HUMAN_PLAN_APPROVAL mandatory. BACKLOG_SYNC proposes it,
-    # the human confirms it at HUMAN_BACKLOG_APPROVAL, SPECIFICATION may raise it.
+    # `risk: high` makes HUMAN_PLAN_APPROVAL mandatory and selects the stronger
+    # model. BACKLOG_SYNC proposes it, the human confirms it at
+    # HUMAN_BACKLOG_APPROVAL, SPECIFICATION may raise it.
     high_when:
       - touches authentication, sessions, cookies or the BFF token boundary
-      - adds or changes a Prisma migration (`app` or `bff`)
+      - a Prisma migration (`app` or `bff`) that alters or drops an existing table or column, or moves or rewrites existing data (a new table or a new nullable column of the story's own module is normal risk)
       - spans more than one backend module or runs a cross-module transaction
       - changes authorization rules or the outbox
       - changes CI permissions or secrets, production deployment, backups or the reverse proxy (ops)
@@ -144,8 +178,10 @@ epic_stages:
       column) and one story.md per story. Seeds epic_decisions with product
       questions the epic leaves open. In `amend` mode it adds stories to an
       approved backlog without touching started ones. Also slices the work other
-      epics' decisions hand off to this epic (`Hands off to`). Questions about project-wide conventions (error format, pagination,
-      IDs, dates, logging) are proposed as ADRs, never decided here.
+      epics' decisions hand off to this epic (`Hands off to`). Questions about
+      project-wide conventions (error format, pagination, IDs, dates, logging)
+      are proposed as ADRs, never decided here. The one stage that reads the
+      product documents whole, once per epic.
 
   HUMAN_BACKLOG_APPROVAL:
     type: human_gate
@@ -160,14 +196,18 @@ epic_stages:
     skill: epic-reviewer
     model: opus
     fresh_context: true
-    inputs: [backlog, epic_decisions, epic, brd, prd, adr, agents_rules, layer_rules]
+    inputs: [backlog, epic_decisions, epic, agents_rules, layer_rules]
     outputs: [epic_review]
     next: HUMAN_EPIC_ACCEPTANCE
     does: >
-      Runs the full checks on the epic branch and reviews the whole epic diff
-      against `base_branch`: every epic AC delivered or explicitly deferred,
-      stories fit together (routes, contracts, shared code), conventions
-      promoted, nothing left OPEN, the merge into `dev` is clean.
+      Runs the full checks on the epic branch and reviews what no single story
+      review could see: every epic AC delivered or explicitly deferred, the
+      seams between stories (web calls against the merged api, routes,
+      migration order), duplicated helpers and styles, nothing left OPEN,
+      conventions promoted and the pattern files still lean, the merge into
+      `dev` clean. It never re-reads the whole epic diff: every story's code was
+      reviewed at its own REVIEW; it reads the file list per commit and opens a
+      file only for a named check.
     loop_back:
       backlog_gap: BACKLOG_SYNC # amend: fix or missing stories, then delivered as usual
 
@@ -181,6 +221,7 @@ epic_stages:
 # Story stages, in order
 # -----------------------------------------------------------------------------
 story_stage_order:
+  - CONTEXT
   - CLARIFICATION
   - SPECIFICATION
   - SPEC_REVIEW
@@ -194,9 +235,10 @@ story_stage_order:
   - DONE
 
 story_stages:
-  CLARIFICATION:
-    type: interactive_skill # needs a live human; Auto mode stops here
-    skill: story-clarifier
+  CONTEXT:
+    type: automated_skill
+    skill: context-builder
+    model: opus
     inputs:
       [
         story,
@@ -210,35 +252,37 @@ story_stages:
         agents_rules,
         layer_rules,
       ]
-    outputs: [clarification, story, epic_decisions]
+    outputs: [context]
+    next: CLARIFICATION
+    does: >
+      The only story stage that opens the product documents. Writes context.md,
+      the story's context packet: verbatim quotes of every BRD rule, epic
+      section, ADR decision, epic decision, design correction and dependency
+      contract that binds this story (each under its source path and ID), the
+      rule files later stages must read, what the repository already answers,
+      and the candidate questions for the human. Every later stage reads the
+      packet instead of the documents.
+    loop_back: {}
+
+  CLARIFICATION:
+    type: interactive_skill # needs a live human; Auto mode stops here
+    skill: story-clarifier
+    inputs: [story, context]
+    outputs: [clarification, story, epic_decisions, context]
     next: SPECIFICATION
     does: >
-      Answers what the repo already answers (with source), then interviews the
-      human one question at a time with a recommended answer. Question
-      categories follow the layer. A web story inherits its api dependency's
-      decisions instead of re-asking them. Epic-wide answers go to
-      epic_decisions. On the human's explicit confirmation it applies the agreed
-      changes to story.md and returns PASS; without it, BLOCKED.
+      Interviews the human one question at a time, starting from the questions
+      context.md prepared, each with a recommended answer. Epic-wide answers go
+      to epic_decisions. On the human's explicit confirmation it applies the
+      agreed changes to story.md and returns PASS; without it, BLOCKED. Reads
+      no product document: the main session stays small.
 
   SPECIFICATION:
     type: automated_skill
     skill: spec-writer
     model: sonnet
     model_high_risk: opus
-    inputs:
-      [
-        story,
-        clarification,
-        epic_decisions,
-        dependency_spec,
-        epic,
-        brd,
-        prd,
-        adr,
-        design_index,
-        agents_rules,
-        layer_rules,
-      ]
+    inputs: [story, context, clarification, dependency_spec, rules]
     outputs: [specification]
     next: SPEC_REVIEW
     does: >
@@ -249,60 +293,40 @@ story_stages:
       calls. ops: files and environments touched, steps, configuration and
       secret names (never values), failure and rollback, how each AC is
       verified. States `risk` again and raises it when story_rules.risk applies.
+    loop_back:
+      context_gap: CONTEXT # a rule that binds the story is missing from context.md
 
   SPEC_REVIEW:
     type: automated_skill
     skill: spec-reviewer
     fresh_context: true # runs in a subagent that did not write the spec
     model: opus
-    inputs:
-      [
-        story,
-        clarification,
-        specification,
-        epic_decisions,
-        dependency_spec,
-        epic,
-        brd,
-        prd,
-        adr,
-        design_index,
-        agents_rules,
-        layer_rules,
-      ]
+    inputs: [story, context, clarification, specification, dependency_spec, rules]
     outputs: [specification_review]
     next: HUMAN_SPEC_APPROVAL
     loop_back:
       changes_required: SPECIFICATION
       clarification_gap: CLARIFICATION
+      context_gap: CONTEXT
 
   HUMAN_SPEC_APPROVAL:
     type: human_gate
     required_artifacts: [specification, specification_review]
     on_approve: PLANNING
     on_reject: SPECIFICATION
-    reject_targets: [CLARIFICATION, SPECIFICATION]
+    reject_targets: [CONTEXT, CLARIFICATION, SPECIFICATION]
 
   PLANNING:
     type: automated_skill
     skill: implementation-planner
     model: sonnet
     model_high_risk: opus
-    inputs:
-      [
-        story,
-        specification,
-        specification_review,
-        epic_decisions,
-        dependency_spec,
-        adr,
-        agents_rules,
-        layer_rules,
-      ]
+    inputs: [story, context, specification, specification_review, dependency_spec, rules]
     outputs: [implementation_plan]
     next: HUMAN_PLAN_APPROVAL
     does: >
-      Files to add or change, impact on existing code, migration steps, and the
+      Files to add or change with the intent and public signature of each (no
+      function bodies), impact on existing code, migration steps, and the
       AC -> test matrix (test level and file per AC). Applies the code quality
       bar: no layers, abstractions or options the story does not need.
     loop_back:
@@ -320,16 +344,17 @@ story_stages:
     type: automated_skill
     skill: test-writer
     model: sonnet
-    inputs:
-      [story, specification, implementation_plan, dependency_spec, adr, agents_rules, layer_rules]
+    inputs: [story, specification, implementation_plan, dependency_spec, rules]
     outputs: [test_report]
+    writes: layer # test files and compile stubs
     next: IMPLEMENTATION
     does: >
       Writes the tests from the AC -> test matrix and runs them; they must fail
       for the right reason (red). On a re-entry after IMPLEMENTATION only tests
-      for behavior that is still missing must be red. Vitest in both apps, Testing Library in web
-      (ADR-001), api e2e for HTTP flows. ops: one check per AC — a command or
-      script that fails now, or a manual check recorded as not yet met.
+      for behavior that is still missing must be red. Vitest in both apps,
+      Testing Library in web (ADR-001), api e2e for HTTP flows. ops: one check
+      per AC — a command or script that fails now, or a manual check recorded
+      as not yet met.
     loop_back:
       plan_gap: PLANNING
       specification_gap: SPECIFICATION
@@ -342,27 +367,19 @@ story_stages:
       ops: ops-implementor
     model: sonnet
     inputs:
-      [
-        story,
-        specification,
-        implementation_plan,
-        test_report,
-        epic_decisions,
-        dependency_spec,
-        design_index,
-        agents_rules,
-        layer_rules,
-      ]
+      [story, context, specification, implementation_plan, test_report, dependency_spec, rules]
     outputs: [implementation_report]
+    writes: layer
     next: REVIEW
     does: >
-      Makes the tests pass (green) following the plan and AGENTS.md (root and
-      the layer's rules). Never edits tests to hide a defect. Regenerates
+      Makes the tests pass (green) following the plan and the rule files. May
+      repair a technical defect in a test (import, setup, selector, typo) and
+      records each repair; never changes what a test expects. Regenerates
       packages/api-client when an api story changes an endpoint. ops: makes
       every check pass and records each manual check's result with evidence.
     loop_back:
       partial: IMPLEMENTATION
-      test_gap: TEST_FIRST # a test in tests.md is wrong (not the code)
+      test_gap: TEST_FIRST # a test expects the wrong behavior, or an AC has no test
       plan_gap: PLANNING
 
   REVIEW:
@@ -373,35 +390,44 @@ story_stages:
     inputs:
       [
         story,
+        context,
         specification,
         implementation_plan,
         test_report,
         implementation_report,
         dependency_spec,
-        agents_rules,
-        layer_rules,
+        rules,
       ]
     outputs: [review]
     next: HUMAN_ACCEPTANCE
-    checks: # run by script; results recorded verbatim in `review`
-      - pnpm db:up
-      - pnpm --filter @archipelago/api prisma:generate
-      - pnpm turbo run lint typecheck test build
-      - pnpm --filter @archipelago/api test:e2e # api stories touching HTTP flows
+    checks: # run in this order; results recorded in `review`
+      all:
+        - pnpm db:up
+        - pnpm --filter @archipelago/api prisma:generate
+        - pnpm --filter @archipelago/web prisma:generate
+        - pnpm format:check
+        - pnpm turbo run lint typecheck test build
+      api:
+        - pnpm --filter @archipelago/api test:int
+        - pnpm --filter @archipelago/api test:e2e
+      web:
+        - pnpm --filter @archipelago/web test:int
+      ops: [] # the story's own checks from tests.md
     does: >
       One review in three parts. Correctness: every AC covered by a passing test,
-      the diff matches the spec and plan. Security: BFF boundary and token
-      isolation, cookies (CSRF, fixation, revocation), NestJS authorization on
-      every resource, `app`/`bff` schema isolation, secrets and logging
-      (AGENTS.md §3, §7). Readability: the code quality bar (AGENTS.md §5).
-      ops: re-runs every automated check, verifies the evidence of manual
-      ones, and checks secrets, least-privilege permissions and pinned versions
-      (infra/AGENTS.md).
+      the diff matches the spec and plan, every test repair is technical only.
+      Security: BFF boundary and token isolation, cookies (CSRF, fixation,
+      revocation), NestJS authorization on every resource, `app`/`bff` schema
+      isolation, secrets and logging (AGENTS.md §3, §7). Readability: the code
+      quality bar (AGENTS.md §5). ops: re-runs every automated check, verifies
+      the evidence of manual ones, and checks secrets, least-privilege
+      permissions and pinned versions (infra/AGENTS.md).
     loop_back:
       implementation_issues: IMPLEMENTATION
       test_gap: TEST_FIRST
       plan_gap: PLANNING
       specification_gap: SPECIFICATION
+      context_gap: CONTEXT
 
   HUMAN_ACCEPTANCE:
     type: human_gate
@@ -425,34 +451,35 @@ story_stages:
 # -----------------------------------------------------------------------------
 # Rules
 # -----------------------------------------------------------------------------
-# Inputs: `dependency_spec` is the `specification` of the story in
-# `depends_on` (the api dependency of a web story, any earlier story for an
-# ops story); it is absent (and skipped) for api stories and for web and ops
-# stories without depends_on.
-# Every story stage from CLARIFICATION to REVIEW lists it: the web spec, plan,
-# tests, code and review are all checked against the same api contract.
-#
-# `inputs` is exactly what the stage's Skill reads, no more and no less: the
-# orchestrator passes these paths, the artifact lists them in front matter and
-# staleness checks them. A Skill that needs another document gets it added
-# here first. Code, tests, generated clients and installed library docs
-# (apps/web/node_modules/next/dist/docs/) are read freely and not listed.
-# `design_index` is passed to web stories only; it covers the mockup images it
-# lists (docs/design/mockups/), which are read with it and not listed apart.
-# `prd` is context with the lowest precedence (BRD -> epic -> PRD, AGENTS.md
-# §5.1): MVP scope, principles, journeys, release order. A PRD statement that
-# contradicts the BRD or the epic is not a requirement: the higher source wins
-# and the Skill records it as "PRD drift" for the owner; it never blocks.
-# BACKLOG_SYNC also scans every docs/stories/epic-*/backlog.md (IDs) and
-# decisions.md (Hands off to); they belong to other epics and are not pinned.
-# Project documents (epic, brd, design_index, adr, agents_rules, layer_rules)
-# are read-only inputs. `layer_rules` resolves to the list for story.layer
-# (every list at BACKLOG_SYNC); every file in it is passed and read.
+# Inputs. `inputs` is what the stage's Skill reads in full; the orchestrator
+# passes the resolved paths (`scripts/harness.mjs resolve`).
+#   - Product documents (brd, prd, epic, adr, design_index, epic_decisions) are
+#     inputs of BACKLOG_SYNC and CONTEXT only. Every other story stage reads
+#     `context`, which quotes what binds the story. A stage may open one section
+#     of a source by its ID to verify a quote or a reference; a rule that binds
+#     the story but is not in the packet is `context_gap`, never a silent read.
+#   - `rules` is the list in context.md front matter: root AGENTS.md, the
+#     layer's AGENTS.md, its pattern index and the pattern topics CONTEXT chose,
+#     and the module map (api, web). `layer_rules` (BACKLOG_SYNC, CONTEXT,
+#     EPIC_REVIEW) is the layer's AGENTS.md and pattern index; topics are
+#     opened from the index as needed.
+#   - `dependency_spec` is the `specification` of the story in `depends_on`
+#     (the api dependency of a web story, any earlier story for an ops story);
+#     absent, and skipped, when there is none.
+#   - `design_index` is passed to web stories only. The mockup images it lists
+#     (docs/design/mockups/) are read freely by web stages, like code.
+#   - Code, tests, generated clients and installed library docs
+#     (apps/web/node_modules/next/dist/docs/) are read freely and not listed.
+#   - `prd` has the lowest precedence (BRD -> epic -> PRD, AGENTS.md §5.1). A
+#     PRD statement that contradicts the BRD or the epic is not a requirement:
+#     CONTEXT records it as "PRD drift" for the owner; it never blocks.
+#   - BACKLOG_SYNC also scans every docs/stories/epic-*/backlog.md (IDs) and
+#     decisions.md (Hands off to); they belong to other epics and are not pinned.
 #
 # Loop-backs: a Skill may name only a key under its stage's `loop_back`. A human
 # rejection goes to `on_reject`, or to a stage named in `reject_targets`. An
 # unknown key or target holds the stage as BLOCKED pending a human decision.
-# A stage run more than `max_attempts` times in a row is BLOCKED until a human
-# runs `/so:next continue` (attempt resets to 1).
+# A stage entered more than `max_attempts` times by loop-back or REWORK since
+# the last human decision is BLOCKED until a human runs `/so:next continue`.
 #
 # Human gates: a review PASS is never approval. Only /so:approve passes a gate.

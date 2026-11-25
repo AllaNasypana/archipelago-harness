@@ -17,16 +17,15 @@ planned signature that throws `not implemented`), each listed in `tests.md`.
 
 ## Inputs
 
-`story`, `specification`, `implementation_plan`, Accepted ADRs (ADR-001 test tooling, ADR-004
-vector sets), `dependency_spec` (web with `depends_on`: the api errors to mock at the network
-boundary and the vector sets to import). Read existing tests and
-test setup first
-(`apps/api/vitest*.ts`, `apps/api/test/`, `apps/web/src/test/setup.ts`) and follow their style.
-Api: `apps/api/AGENTS.md` (ESM `.js` imports, Vitest `vi.fn()`) and `apps/api/docs/api-patterns.md`
-§3 (`*.spec.ts` / `*.int-spec.ts` / `test/*.e2e-spec.ts`); tests import a module through
-the same public surface other code uses. Web: tests sit next to the file they test and import it
-at the path the plan gives it under `apps/web/docs/web-patterns.md` §8 "File roles"; utils and
-hooks are tested without rendering.
+`story`, `specification`, `implementation_plan`, `dependency_spec` (when the story has
+`depends_on`: the api errors to mock at the network boundary and the vector sets to import),
+`rules` (the testing topic among them: test levels and file names; ADR-001 and ADR-004 are
+summarized there). The spec and the plan are the contract; `context.md` is not an input. Read
+existing tests and test setup first (`apps/api/vitest*.ts`, `apps/api/test/`,
+`apps/web/src/test/setup.ts`) and follow their style. Api: ESM `.js` imports, Vitest `vi.fn()`,
+`*.spec.ts` / `*.int-spec.ts` / `test/*.e2e-spec.ts`; tests import a module through the same
+public surface other code uses. Web: tests sit next to the file they test and import it at the
+path the plan gives it ("File roles"); utils and hooks are tested without rendering.
 
 ## How
 
@@ -41,26 +40,30 @@ hooks are tested without rendering.
 4. api: unit tests with in-memory fakes of ports; integration tests against the local database
    (`pnpm db:up`); e2e with the Nest testing module and supertest-style requests.
 5. web: Next.js test helpers (e.g. matcher checks for `proxy.ts`) come from the installed docs
-   (stage-contract step 4), not memory. Testing Library queries by role and label; user events, not
+   (stage-contract → What to read, 5), not memory. Testing Library queries by role and label; user events, not
    `fireEvent`, where available; mock only the network boundary (BFF / api client), never the
    component under test.
 6. ESM: relative imports end in `.js` in `apps/api`; mocks are `vi.fn()`.
 7. Run the new tests: `pnpm --filter <package> test` (and `test:e2e` when written). Every new test
    must **fail**, and fail because the behavior is missing — not from a syntax, import or setup
    error. Fix those until the failure is the right one.
-8. Record the SHA-256 of every test file in `tests.md` (`shasum -a 256 <files>`) after the red
-   run. IMPLEMENTATION never edits these files; REVIEW compares the hashes.
-9. **ops stories** have checks instead of unit tests, one per matrix row, written before the
-   change and listed in `tests.md` like tests. An automated check is a command or a small script
-   under the path the plan names (e.g. a workflow lint, `docker compose config`, a `curl` against
-   a local endpoint); run it and record that it fails now for the right reason. A manual check
-   (a real browser, a real provider) is a row with its exact steps and the evidence to capture,
-   recorded as `not met`; it has no hash. `infra/AGENTS.md` binds both kinds.
-10. **Re-entry after IMPLEMENTATION** (`test_gap` from REVIEW, or a rejection to `TEST_FIRST`):
-   production code exists. Add or fix only the tests the key or comment names. A test for
-   behavior that is still missing must fail; one that passes on entry because the code already
-   does it goes under **Green on entry** with the reason. Leave other tests unchanged and
-   re-record every hash.
+8. Run each new test file on its own once before the red run and fix what is yours to fix: a
+   wrong import path, a missing setup call, a selector that cannot match the planned markup, a
+   typo. A test that fails for such a reason costs a whole loop later.
+9. Record the SHA-256 of every test file in `tests.md` (`shasum -a 256 <files>`) after the red
+   run. IMPLEMENTATION may repair a technical defect in a test and must record it; REVIEW checks
+   every file whose hash changed.
+10. **ops stories** have checks instead of unit tests, one per matrix row, written before the
+    change and listed in `tests.md` like tests. An automated check is a command or a small script
+    under the path the plan names (e.g. a workflow lint, `docker compose config`, a `curl` against
+    a local endpoint); run it and record that it fails now for the right reason. A manual check
+    (a real browser, a real provider) is a row with its exact steps and the evidence to capture,
+    recorded as `not met`; it has no hash. `infra/AGENTS.md` binds both kinds.
+11. **Re-entry after IMPLEMENTATION** (`test_gap`, or a rejection to `TEST_FIRST`):
+    production code exists. Add or fix only the tests the key or comment names. A test for
+    behavior that is still missing must fail; one that passes on entry because the code already
+    does it goes under **Green on entry** with the reason. Leave other tests unchanged and
+    re-record every hash.
 
 ## `tests.md`
 
@@ -75,7 +78,7 @@ Files created only so tests compile (removed or filled by IMPLEMENTATION).
 
 ## Red run
 
-Command, exit code, and the failing test names with one-line reasons (trimmed output).
+Command, exit code, and one line per failing test: its name and the reason. No raw output.
 
 ## Green on entry
 

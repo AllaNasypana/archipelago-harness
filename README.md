@@ -72,7 +72,8 @@ archipelago/
 │   └── config/             # shared TypeScript config
 ├── infra/docker/           # docker-compose.yml + DB init scripts
 ├── docs/                   # product, epics, design, adr, architecture, workflow, stories, runbooks
-├── .claude/                # delivery-harness skills and commands
+├── scripts/harness.mjs     # delivery-harness state machine (the only writer of workflow state)
+├── .claude/                # delivery-harness skills, commands, stage-runner agent, permissions
 └── .github/workflows/      # CI
 ```
 
@@ -174,8 +175,9 @@ Feature work goes through the delivery harness (`AGENTS.md` §8, [`docs/workflow
 
 1. `/so:epic EPIC-<nn>` cuts one epic into small single-layer stories (`api`, `web` or `ops`); a
    human approves the backlog.
-2. `/so:start <StoryId>`, then `/so:run`: clarification → specification → review → plan → failing
-   tests → implementation → review. The run stops wherever a human decision is needed.
+2. `/so:start <StoryId>`, then `/so:run`: context packet → clarification → specification → review
+   → plan → failing tests → implementation → review. The run stops wherever a human decision is
+   needed.
 3. `/so:approve` or `/so:reject` at each gate. An accepted story is one commit on the epic branch
    `epic/<nn>-<slug>`; an accepted epic is merged into `dev`.
 
@@ -191,7 +193,9 @@ Branches: `main` (released), `dev` (integration), `epic/*` (one epic in delivery
 
 ## Agent skills
 
-- `.claude/skills/` — the delivery-harness skills (orchestrator, backlog, clarifier, spec, plan,
-  tests, the `api` / `web` / `ops` implementors, reviewers).
+- `.claude/skills/` — the delivery-harness skills (orchestrator, backlog, context builder,
+  clarifier, spec, plan, tests, the `api` / `web` / `ops` implementors, reviewers);
+  `.claude/agents/stage-runner.md` runs one stage in a clean context; `.claude/settings.json`
+  denies destructive Git commands and asks before every push.
 - `apps/api/.claude/skills` — two vendor reference skills (`prisma-cli`, `prisma-client-api`),
   tracked in `apps/api/skills-lock.json`.

@@ -1,7 +1,8 @@
 # `clarification.md` format
 
-Path: `artifact-paths.yaml` → `clarification`. Keep the section order so diffs stay readable.
-Question IDs are stable: never renumber, only append; closed questions stay as the audit trail.
+Keep the section order so diffs stay readable. Question IDs are stable: never renumber, only
+append. What the repository already answers stays in `context.md`; this file holds only what was
+asked.
 
 ```markdown
 ---
@@ -15,25 +16,19 @@ updated_at: <runtime ISO-8601>
 produced_by: story-clarifier
 inputs:
   - { path: docs/stories/epic-03/US-03-02-api/story.md, version: 1 }
-  - { path: docs/stories/epic-03/decisions.md, version: 2 }
-  - { path: docs/epics/EPIC-03_Goals_Management.md, commit: <git log -1 --format=%h --abbrev=12> }
 ---
 
 # US-03-02-api — Clarification
-
-## Hypothesis
-
-One sentence: what the story is really about, as understood before the interview.
 
 ## Questions
 
 ### Q1 [concurrency] — Duplicate name under concurrent create
 
-- **Status:** open | answered | answered-from-repo | assumed | deferred
+- **Status:** open | answered | assumed | deferred | vetoed-repo-answer
 - **Question:** As asked.
 - **Why it matters:** What changes in the spec, tests or design depending on the answer.
 - **Recommended:** Suggested answer and reason.
-- **Answer:** The human's words, verbatim. For `answered-from-repo`: the finding and its source.
+- **Answer:** The human's words, verbatim.
 - **Decision:** One line others can act on.
 - **Owner:** Only for `deferred` — who can answer.
 
@@ -67,6 +62,5 @@ Edits to story.md, applied after confirmation:
 - Out of scope added: … .
 ```
 
-Category tags: `scope`, `acceptance`, `terminology`, `dependencies`; api: `rules`, `authz`,
-`validation`, `errors`, `concurrency`, `data`, `response`, `nfr`; web: `states`, `design`, `copy`,
-`navigation`, `bff`, `a11y`.
+`context.md` is deliberately not under `inputs`: a later addition to the packet must not reopen
+the interview. Category tags are listed in `context-builder`.

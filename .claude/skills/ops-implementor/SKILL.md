@@ -16,8 +16,8 @@ and `infra/AGENTS.md` — all binding.
 
 ## Inputs
 
-`story`, `specification`, `implementation_plan`, `test_report`, the active epic's `decisions.md`,
-`dependency_spec` when the story has `depends_on`. Read the files you will touch, and the pinned
+`story`, `context`, `specification`, `implementation_plan`, `test_report`, `dependency_spec` when
+the story has `depends_on`, `rules`. Read the files you will touch, and the pinned
 versions they must match (`.nvmrc`, `package.json`, `infra/docker/docker-compose.yml`), before
 changing anything.
 
@@ -28,8 +28,9 @@ changing anything.
    a migration: a defect there is `CHANGES_REQUIRED` + `plan_gap`, naming the api or web story the
    backlog needs.
 2. Automated checks: run each one from `tests.md` until it passes. Never weaken a check to make
-   it pass; a wrong check is `CHANGES_REQUIRED` + `test_gap`. Never edit a check file listed in
-   `tests.md`: REVIEW compares their SHA-256.
+   it pass. A technical defect in a check script (a path, a flag, quoting) may be repaired and is
+   recorded under **Check repairs** (file, what changed, why); a check that verifies the wrong
+   thing is `CHANGES_REQUIRED` + `test_gap`.
 3. Manual checks: perform exactly the steps in `tests.md` and record, per check, the result
    (`met` / `not met`), the date, the environment and the evidence the row asks for (command
    output, a screenshot path, a response header). A check you cannot perform — no access to a
@@ -63,6 +64,11 @@ Each with the reason; "none" if none.
 ## Green run
 
 Automated checks: commands, exit codes, trimmed output.
+
+## Check repairs
+
+| Check file | What changed | Why it is technical |
+"None" if none.
 
 ## Manual checks
 

@@ -1,0 +1,21 @@
+# 8. Authentication of protected routes
+
+Settled in US-01-01-api.
+
+- A protected controller's module imports `IdentityModule`. The controller uses
+  `@UseGuards(SessionGuard)` and reads the caller with `@CurrentPrincipal()`
+  (`{ userId, sessionId }`). Both, and the `AuthenticatedPrincipal` type, come only from
+  `modules/identity/contracts/`.
+- Inside `identity` itself, controllers import `SessionGuard` and `CurrentPrincipal` from `presentation/` directly; `contracts/` is for other modules (US-01-13-api).
+- A session past its 30-day absolute or 7-day idle limit is `401 session_expired`; any other guard
+  failure is `401 session_invalid`; invalid wins when both hold (D-01-24, US-01-04-api).
+  Authorization of the resource itself is still the owning module's job.
+- Session lifetime rules live in the pure `domain/session-lifetime.ts` `sessionState`, never in
+  SQL: the adapter reads the session row and the user's `sessionGeneration` with one statement
+  and filters by no limit (US-01-04-api).
+- An HTTP route that exists only for tests lives in `test/support/` and is never registered in
+  `AppModule`.
+- Sign-in runs no password verify on a throttled (`429`) attempt; every admitted attempt still runs exactly one verify, against a dummy hash when there is nothing to check (BR-005).
+- Ending one session is a conditional write: `SessionRepository.revoke({ sessionId, currentHash, now })` sets only `revokedAt` where the id, the current hash and `revokedAt IS NULL` all match, and returns `false` when a concurrent refresh or revoke won. The use case revokes only a session that `sessionState` calls `active`, so an expired row is never stamped. A revoked row is already `invalid`, so the guard and refresh need no change. Sign-out never bumps `sessionGeneration`; that is only for revoking every session (ADR-010, US-01-05-api).
+- A new user's first session carries `generation 0` (`users.session_generation` starts at 0, ADR-010), so `AccessTokenIssuer.verify` accepts any integer `gen >= 0`; revocation stays the guard's equality check against the session row and the user's current generation (US-01-03-api).
+- Revoking every session of an account (sign-in, password reset) bumps `users.session_generation` and calls `SessionRepository.revokeOpen(userId, now, tx)` in the same transaction as the change that causes it; a password reset issues no session (ADR-010, US-01-10-api).

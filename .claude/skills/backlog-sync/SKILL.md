@@ -19,19 +19,19 @@ an ADR.
 
 ## Read first
 
-| What                                 | Where                                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| Story rules: size, layers, risk, IDs | `docs/workflow/stage-map.yaml` → `story_rules`, `epic_stages.BACKLOG_SYNC`     |
-| Paths                                | `docs/workflow/artifact-paths.yaml` → `backlog`, `epic_decisions`, `story`     |
-| Front matter and body formats        | `docs/workflow/artifact-schema.md`; templates in `references/templates.md`     |
-| The epic                             | its ACs, flows, screen inventory, open items, revision log                     |
-| Requirement IDs                      | BRD FR/BR/NFR with `Phase: EPIC-<nn>`                                          |
-| Product scope (lowest precedence)    | PRD §4 MVP scope and Excluded / Later, §14 journeys, §17 release sequence      |
-| UI references and corrections        | `docs/design/README.md`                                                        |
+| What                                 | Where                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------- |
+| Story rules: size, layers, risk, IDs | `docs/workflow/stage-map.yaml` → `story_rules`, `epic_stages.BACKLOG_SYNC`      |
+| Paths                                | `docs/workflow/artifact-paths.yaml` → `backlog`, `epic_decisions`, `story`      |
+| Front matter and body formats        | `docs/workflow/artifact-schema.md`; templates in `references/templates.md`      |
+| The epic                             | its ACs, flows, screen inventory, open items, revision log                      |
+| Requirement IDs                      | BRD FR/BR/NFR with `Phase: EPIC-<nn>`                                           |
+| Product scope (lowest precedence)    | PRD §4 MVP scope and Excluded / Later, §14 journeys, §17 release sequence       |
+| UI references and corrections        | `docs/design/README.md`                                                         |
 | Boundaries                           | `AGENTS.md` §3–5, `apps/api/AGENTS.md`, `apps/web/AGENTS.md`, `infra/AGENTS.md` |
-| Accepted / proposed decisions        | `docs/adr/`                                                                    |
-| Existing stories (never reuse an ID) | every `docs/stories/epic-*/backlog.md`, especially `epic-00` foundation        |
-| Carry-over from other epics          | every `docs/stories/epic-*/decisions.md` entry with **Hands off to** this epic |
+| Accepted / proposed decisions        | `docs/adr/`                                                                     |
+| Existing stories (never reuse an ID) | every `docs/stories/epic-*/backlog.md`, especially `epic-00` foundation         |
+| Carry-over from other epics          | every `docs/stories/epic-*/decisions.md` entry with **Hands off to** this epic  |
 
 ## Modes
 
@@ -109,7 +109,7 @@ an ADR.
 
 ## Result
 
-Return the envelope from `docs/workflow/artifact-lifecycle.md` §2 with `stage: BACKLOG_SYNC`,
+Return the envelope from `docs/workflow/stage-contract.md` with `stage: BACKLOG_SYNC`,
 `story: null`:
 
 - `PASS` — files written, coverage complete; list every path created or changed.
