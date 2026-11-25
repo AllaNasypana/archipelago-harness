@@ -4,8 +4,9 @@ NestJS **modular monolith** for Archipelago: the single authority for authentica
 authorization and business rules. It is private — only the Next.js BFF
 ([`apps/web`](../web/README.md)) calls it, through the generated `@archipelago/api-client`.
 
-Read first: root [`AGENTS.md`](../../AGENTS.md) §3, §4.2, §5–7. The local [`AGENTS.md`](AGENTS.md)
-lists NestJS first-party packages to check before adding a library.
+Read first: root [`AGENTS.md`](../../AGENTS.md) §3–7, then the local [`AGENTS.md`](AGENTS.md)
+(structure, backend rules) and [`docs/api-patterns.md`](docs/api-patterns.md). This file is an
+overview for people; where it and `AGENTS.md` disagree, `AGENTS.md` wins.
 
 ## Architecture
 
@@ -15,19 +16,22 @@ with `class-validator`. ESM (`"type": "module"`).
 ```text
 src/
 ├── main.ts, app.module.ts       # bootstrap + composition root
-├── modules/<module>/            # identity, workspaces, projects, goals, focus,
-│   ├── contracts/               #   contributions, reflections, analytics
+├── modules/<module>/            # one business capability each
+│   ├── contracts/               # what other modules may use
 │   ├── application/             # use cases, ports
 │   ├── domain/                  # entities, invariants — no NestJS/Prisma/HTTP
 │   ├── infrastructure/          # Prisma adapters, external implementations
 │   └── presentation/            # controllers, request/response DTOs
-├── workflows/registration/      # cross-module use cases (User + Workspace + OWNER + outbox)
+├── workflows/<workflow>/        # cross-module use cases in one transaction
 ├── infrastructure/
 │   ├── database/                # Prisma client (generated/ is git-ignored) + Unit of Work
 │   ├── outbox/                  # transactional outbox
-│   └── email/                   # email port + SMTP adapter (Mailpit locally)
+│   ├── email/                   # email port + SMTP adapter (Mailpit locally)
+│   └── logging/                 # JSON logger (ADR-007)
 └── common/                      # technical cross-cutting concerns only
 ```
+
+Which modules and workflows exist or are planned: [module map](../../docs/architecture/module-map.md).
 
 Rules in short:
 
@@ -43,15 +47,16 @@ Rules in short:
   (Prisma CLI only; reads `DATABASE_URL` from `.env`). The app reads `DATABASE_URL` through
   `@nestjs/config` and refuses to start unless it names user `app_user` and `?schema=app`.
 - The client is generated into `src/infrastructure/database/generated/prisma`.
-- No models yet — they are added per approved story. Migrations need a task-appropriate review
+- Models and migrations are added per approved story. Migrations need a task-appropriate review
   (AGENTS.md §7).
 
 ```bash
 cp .env.example .env          # set APP_DB_PASSWORD from the root .env
-# Existing .env: add THROTTLE_KEY_SECRET (openssl rand -base64 48) or the API refuses to start.
-# Existing .env: add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI (placeholders from .env.example) or the API refuses to start.
+# The API refuses to start when a key of .env.example is missing: compare an existing .env after
+# pulling (THROTTLE_KEY_SECRET: openssl rand -base64 48; GOOGLE_*: placeholders work locally).
 pnpm prisma:generate
-pnpm exec prisma migrate dev  # once models exist
+pnpm exec prisma migrate deploy   # apply the committed migrations
+pnpm exec prisma migrate dev      # create a migration after a schema change (in a story)
 ```
 
 ## Commands
@@ -68,6 +73,7 @@ Run from this folder or with `pnpm --filter @archipelago/api <script>`:
 | `pnpm test:int`                                   | Integration tests `*.int-spec.ts` (needs `pnpm db:up`) |
 | `pnpm test:e2e`                                   | Vitest e2e (`vitest.config.e2e.ts`, needs `db:up`)     |
 | `pnpm prisma:generate`                            | Generate the Prisma client                             |
+| `pnpm openapi:generate`                           | Regenerate `openapi.json` and `packages/api-client`    |
 
 Testing expectations: unit tests for business rules; integration tests for Prisma transactions,
 authorization, sessions and outbox (AGENTS.md §6).

@@ -20,7 +20,7 @@ hard-code them.
    affect it, and record the current versions and commits.
 2. Read the rules: `agents_rules` (`AGENTS.md`) and every file of `layer_rules` for the story's
    layer (`artifact-paths.yaml`: api → `apps/api/AGENTS.md`, `apps/api/docs/api-patterns.md`; web → `apps/web/AGENTS.md`,
-   `apps/web/docs/web-patterns.md`; ops → `infra/AGENTS.md`). They bind your artifact; list each in `inputs`. Only
+   `apps/web/docs/web-patterns.md`; api and web also `docs/architecture/module-map.md`; ops → `infra/AGENTS.md`). They bind your artifact; list each in `inputs`. Only
    `Accepted` ADRs bind.
 3. Re-entered? Read the sending artifact and fix exactly what its blocking findings (or the
    comment) name; keep the rest unchanged. Revise in place (`version + 1`, `status: DRAFT`),

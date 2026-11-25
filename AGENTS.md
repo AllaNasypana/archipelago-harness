@@ -4,7 +4,7 @@
 
 ## 1. Product Context
 
-Archipelago is a personal-first application for aligning invested time with strategic priorities through the loop **Choose Focus → Invest Time → Reflect → Adjust**. MVP users have a personal Workspace containing Projects, Goals, manual Contributions, independent Progress Events, versioned Weekly Focus plans, Alignment views, and Weekly Reflections. It is not a task manager or productivity-scoring system. Shared workspace collaboration, role-management UI and any admin role/UI are post-MVP; the internal OWNER Membership created during registration remains required. The initial release targets approximately 20–100 users. **English (en) is the default UI language; Ukrainian (uk) is mandatory by the first MVP release.** Every UI string is externalized with `en` and `uk` keys from the start; user-authored content is never auto-translated.
+Archipelago is a personal-first application for aligning invested time with strategic priorities through the loop **Choose Focus → Invest Time → Reflect → Adjust**. Each user works in a personal Workspace. It is not a task manager or productivity-scoring system. What the product does — scope, entities, rules, flows — is defined only in the product documents (§5.1), not in this file. The initial release targets approximately 20–100 users. **English (en) is the default UI language; Ukrainian (uk) is mandatory by the first MVP release.** Every UI string is externalized with `en` and `uk` keys from the start; user-authored content is never auto-translated.
 
 ## 2. Technology Stack
 
@@ -25,7 +25,7 @@ Archipelago is a personal-first application for aligning invested time with stra
 6. Backend modules expose minimal application contracts within `apps/api`. Direct imports of other modules' repositories, infrastructure, or domain entities are prohibited. Exchange IDs, commands, and DTOs/read models, not Prisma-generated models.
 7. Inter-module dependencies must be unidirectional; application workflows coordinate cross-module use cases. Do not use `forwardRef()` to conceal architectural cycles.
 8. The domain layer must not depend on NestJS, Prisma, HTTP, or UI. Infrastructure implements ports, not the other way around.
-9. A use case that must be atomic across modules (e.g. registration: User + personal Workspace + OWNER Membership + outbox event) runs in one Unit of Work and one PostgreSQL transaction, coordinated from `workflows/`. Do not replace such an invariant with an asynchronous event handler.
+9. A use case that must be atomic across modules runs in one Unit of Work and one PostgreSQL transaction, coordinated from `workflows/` (the [module map](docs/architecture/module-map.md) lists them). Do not replace such an invariant with an asynchronous event handler.
 10. External side effects (including email delivery) occur after commit through a transactional outbox with retry and idempotency semantics.
 11. Start API contract changes by aligning OpenAPI/DTO definitions; do not create parallel, incompatible contracts in web and api.
 12. Document proposed changes to security boundaries, module ownership, data ownership, or deployment topology in a proposed ADR and obtain approval before implementing them.
@@ -48,9 +48,13 @@ archipelago/
 │   ├── docker/
 │   └── terraform/              # Deferred: only after an approved infrastructure ADR
 ├── docs/
-│   ├── architecture/
-│   ├── adr/
-│   ├── epics/
+│   ├── product/                # BRD, PRD
+│   ├── epics/                  # One specification per epic
+│   ├── design/                 # Mockups and their corrections
+│   ├── adr/                    # Architecture decisions
+│   ├── architecture/           # Module map
+│   ├── workflow/               # Delivery harness definition
+│   ├── stories/                # Story artifacts per epic
 │   └── runbooks/
 └── .github/workflows/
 ```
@@ -91,7 +95,7 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 
 | Purpose                                                             | Command                                                  |
 | ------------------------------------------------------------------- | -------------------------------------------------------- |
-| Lint / typecheck / unit + integration tests / build                 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
+| Lint / typecheck / unit tests / build                               | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
 | Formatting of code and configs (CI runs it; `pnpm format` fixes)    | `pnpm format:check`                                      |
 | Local PostgreSQL + Mailpit                                          | `pnpm db:up` (`db:down`, `db:reset`)                     |
 | API integration tests (`*.int-spec.ts`, needs DB)                   | `pnpm --filter @archipelago/api test:int`                |
@@ -145,6 +149,7 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 
 - Product: BRD, PRD v1.2, `docs/epics/` (§5.1); design: `docs/design/README.md`.
 - Established patterns: `apps/api/docs/api-patterns.md`, `apps/web/docs/web-patterns.md`.
-- Architecture decisions: `docs/adr/` (only `Accepted` ADRs are binding; `Proposed` ones need approval before implementation), `docs/architecture/`.
+- Architecture decisions: `docs/adr/` (only `Accepted` ADRs are binding; `Proposed` ones need approval before implementation); modules, workflows and web features: `docs/architecture/module-map.md`.
+- Setup, commands and local services for people: `README.md`.
 - Delivery workflow: `docs/workflow/`; stories: `docs/stories/`; operations: `docs/runbooks/`.
 - If a referenced document does not exist, report its absence instead of assuming its content.

@@ -6,7 +6,10 @@ Rules for work inside `apps/api`. The root [`AGENTS.md`](../../AGENTS.md) applie
 
 ## Structure
 
-Target guideline: create a directory only when a use case needs it.
+Target guideline: create a directory only when a use case needs it. Which modules and workflows
+exist or are planned, what each owns and how they depend on each other is in the
+[module map](../../docs/architecture/module-map.md); a new module or a change of ownership needs
+an ADR (root §3.12).
 
 ```text
 apps/api/
@@ -14,22 +17,14 @@ apps/api/
 │   ├── main.ts
 │   ├── app.module.ts           # Composition root
 │   ├── modules/
-│   │   ├── identity/
-│   │   │   ├── contracts/      # Published application interfaces / DTOs
-│   │   │   ├── application/    # Use cases, ports, orchestration within module
-│   │   │   ├── domain/         # Entities, value objects, invariants
-│   │   │   ├── infrastructure/ # Prisma adapters, external implementations
-│   │   │   └── presentation/   # REST controllers, request/response DTOs
-│   │   ├── workspaces/
-│   │   ├── projects/
-│   │   ├── goals/
-│   │   ├── focus/
-│   │   ├── contributions/
-│   │   ├── reflections/
-│   │   ├── analytics/
-│   │   └── ai-insights/        # Only when this functionality is introduced
+│   │   └── <module>/           # One business capability
+│   │       ├── contracts/      # Published application interfaces / DTOs
+│   │       ├── application/    # Use cases, ports, orchestration within module
+│   │       ├── domain/         # Entities, value objects, invariants
+│   │       ├── infrastructure/ # Prisma adapters, external implementations
+│   │       └── presentation/   # REST controllers, request/response DTOs
 │   ├── workflows/
-│   │   └── registration/       # User + personal Workspace + OWNER Membership + outbox
+│   │   └── <workflow>/         # One cross-module use case in one Unit of Work
 │   ├── infrastructure/
 │   │   ├── database/           # Prisma + Unit of Work implementation
 │   │   ├── outbox/             # Persistence / processing adapters

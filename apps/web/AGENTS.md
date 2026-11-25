@@ -7,32 +7,24 @@ The generated Next.js block at the end of this file is tooling guidance about th
 
 ## Structure
 
-Target guideline: create a directory only when a use case needs it.
+Target guideline: create a directory only when a use case needs it. Which features exist or are
+planned is in the [module map](../../docs/architecture/module-map.md).
 
 ```text
 apps/web/
 ├── src/
 │   ├── app/
-│   │   ├── [locale]/           # Every UI route lives under the locale segment (D-01-10)
+│   │   ├── [locale]/           # Every UI route lives under the locale segment
 │   │   │   ├── (public)/       # Public routes
-│   │   │   ├── (auth)/         # Login / registration / recovery UI
-│   │   │   ├── (onboarding)/   # Welcome and onboarding steps: signed in, no sidebar
-│   │   │   ├── (protected)/    # Authenticated pages
+│   │   │   ├── (auth)/         # Signed-out pages: centered layout, no sidebar
+│   │   │   ├── (onboarding)/   # Signed-in pages without the app shell
+│   │   │   ├── (protected)/    # Signed-in pages inside the app shell
 │   │   │   ├── layout.tsx      # Root layout: <html lang>, i18n Provider
 │   │   │   └── page.tsx
 │   │   ├── api/                # BFF Route Handlers: browser → Next.js → NestJS (not localized)
 │   │   └── global-not-found.tsx
-│   ├── features/               # Inside a feature: see "File roles"
-│   │   ├── i18n/
-│   │   ├── app-shell/
-│   │   ├── auth/
-│   │   ├── workspaces/
-│   │   ├── projects/
-│   │   ├── goals/
-│   │   ├── focus/
-│   │   ├── contributions/
-│   │   ├── reflections/
-│   │   └── analytics/
+│   ├── features/
+│   │   └── <feature>/          # One product area; inside it: see "File roles"
 │   ├── components/
 │   │   ├── ui/                 # shadcn/ui primitives
 │   │   └── layout/             # Shared layout components
