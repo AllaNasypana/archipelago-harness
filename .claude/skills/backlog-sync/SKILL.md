@@ -2,7 +2,7 @@
 name: backlog-sync
 description: >
   Cuts one Archipelago epic (docs/epics/EPIC-<nn>_*.md) into small single-layer user stories —
-  api (NestJS) or web (Next.js) — and writes the epic backlog: docs/stories/epic-<nn>/backlog.md,
+  api (NestJS), web (Next.js) or ops (CI, infrastructure, runbooks, manual verification) — and writes the epic backlog: docs/stories/epic-<nn>/backlog.md,
   decisions.md and one story.md per story. Owns the epic-level BACKLOG_SYNC stage. Invoked by
   story-orchestrator on /so:epic <Epic> and when HUMAN_BACKLOG_APPROVAL is rejected with
   feedback. Use when someone asks to slice, split or break down an epic into stories, or to
@@ -28,7 +28,7 @@ an ADR.
 | Requirement IDs                      | BRD FR/BR/NFR with `Phase: EPIC-<nn>`                                          |
 | Product scope (lowest precedence)    | PRD §4 MVP scope and Excluded / Later, §14 journeys, §17 release sequence      |
 | UI references and corrections        | `docs/design/README.md`                                                        |
-| Boundaries                           | `AGENTS.md` §3–5, `apps/api/AGENTS.md`, `apps/web/AGENTS.md`                   |
+| Boundaries                           | `AGENTS.md` §3–5, `apps/api/AGENTS.md`, `apps/web/AGENTS.md`, `infra/AGENTS.md` |
 | Accepted / proposed decisions        | `docs/adr/`                                                                    |
 | Existing stories (never reuse an ID) | every `docs/stories/epic-*/backlog.md`, especially `epic-00` foundation        |
 | Carry-over from other epics          | every `docs/stories/epic-*/decisions.md` entry with **Hands off to** this epic |
@@ -63,6 +63,10 @@ an ADR.
      restating them.
    - Usually a pair with one number: `US-03-02-api`, then `US-03-02-web` with `depends_on`.
      A web story without an api call has `depends_on: null`; api stories never have one.
+   - `ops`: a requirement about CI, infrastructure, a runbook or a manual verification pass
+     (`stage-map.yaml` → `story_rules.layers.ops`). Its ACs name what is checked and how (a
+     command, or a manual check with recorded evidence). It may `depends_on` any earlier story.
+     Never fold app code into it: the endpoint a health check calls is an api or web story.
 3. **Make each story small** (`story_rules.small`). Too big → split by state, by operation, or
    write vs read. A justified exception (e.g. one Unit of Work across modules) is stated in the
    story's Notes.
@@ -96,9 +100,10 @@ an ADR.
 ## Quality checks before returning
 
 - One layer per story; no api story mentions pages or components, no web story changes NestJS
-  code or the `app` schema.
+  code or the `app` schema, no ops story changes app code or a Prisma schema.
 - IDs unique across all backlogs, format `US-<epic>-<nn>-<layer>`; titles short and verb-first.
-- Every `depends_on` points to an earlier `api` story; no cycles.
+- A web story's `depends_on` points to an earlier `api` story; an ops story's to any earlier
+  story; no cycles.
 - Each AC is testable on its own; no story has more than 5.
 - Tables first, details after: a person reads the backlog in a few minutes.
 

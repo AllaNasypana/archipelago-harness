@@ -51,8 +51,11 @@ Proxy", "Layouts and auth checks").
 
 ## 3. Dialogs with their own URL — intercepting + parallel routes
 
-Use when a dialog should be linkable and close on browser Back (e.g. "Add Contribution", a Goal
-opened from a list). Dialogs that are only a confirmation (archive, delete) stay local state.
+Use when a dialog should be linkable and close on browser Back (e.g. a Goal opened from a list).
+Dialogs that are only a confirmation (archive, delete) stay local state. The epic's route table
+decides which it is: a dialog the epic says has no route of its own or does not change the URL
+(Add / Edit Contribution, EPIC-04 §5; Update Progress, EPIC-05 §3.2) is local state, not an
+intercepted route.
 
 ```text
 app/[locale]/(protected)/goals/
@@ -82,6 +85,7 @@ Filters, sorting, selected week and pagination live in URL search params, so a v
 and survives refresh.
 
 ```ts
+// Illustrative: parameter names and defaults come from the owning epic (EPIC-04 §5: from, to, projectId, goalId).
 // features/contributions/schemas/contribution-filters-schema.ts
 export const contributionFiltersSchema = z.object({
   week: isoWeekSchema.optional().catch(undefined),

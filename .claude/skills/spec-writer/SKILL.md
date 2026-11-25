@@ -4,7 +4,7 @@ description: >
   Writes spec.md for the active Archipelago story from its story.md and approved clarification:
   testable acceptance criteria plus the design section for the story's layer — api (endpoints,
   DTOs, errors, authorization, domain rules, Prisma) or web (route, components, form, UI states,
-  mockups, en/uk keys, BFF calls). Owns the SPECIFICATION stage; invoked by story-orchestrator.
+  mockups, en/uk keys, BFF calls) or ops (files, environments, steps, rollback, verification). Owns the SPECIFICATION stage; invoked by story-orchestrator.
   Use when someone asks to write or revise a story's specification.
 argument-hint: <StoryId>
 ---
@@ -23,7 +23,7 @@ Accepted ADRs, and the code the story touches. The layer's `layer_rules` bind th
 api — `apps/api/AGENTS.md` "Structure" and "Backend rules" (which module owns each rule, what goes
 to `contracts/`, cross-module work in `workflows/`, nothing shared in `common/`); web —
 `apps/web/AGENTS.md` and `apps/web/docs/web-patterns.md`, its Components row follows §8 "File
-roles".
+roles"; ops — `infra/AGENTS.md`.
 
 The clarification's **Spec checklist** is a to-do list: every item ends up in the spec, or the
 spec says why not.
@@ -49,7 +49,7 @@ Two or three sentences: what changes for whom.
 
 ## Out of scope
 
-## Design — api | web (only the story's layer; sections below)
+## Design — api | web | ops (only the story's layer; sections below)
 
 ## Open points
 
@@ -87,6 +87,20 @@ missing decision.
 | Strings       | every new key with `en` and `uk` text                                                                                                                                 |
 | BFF and data  | route handlers, api client calls (from the dependency's spec), how each api error is shown, session effects                                                           |
 | Accessibility | keyboard path, labels, not color alone, 360 px where BRD D9 requires it                                                                                               |
+
+### Design — ops
+
+| Section       | Content                                                                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Scope         | files created or changed (workflow, Compose, proxy config, runbook) and the environments they affect (CI, local, production)  |
+| Steps         | what runs, in order, and on which trigger; versions pinned from repository files                                              |
+| Configuration | variable and secret **names**, where each value lives and who holds it; never a value                                         |
+| Failure       | what a failure looks like, what it blocks, how to roll back or re-run safely                                                  |
+| Verification  | per AC: the command or script that proves it, or the manual check with the evidence to record                                 |
+| Security      | permissions granted (least privilege), data that could reach logs, anything AGENTS.md §7 or §9 requires a separate review for |
+
+An ops spec never changes app code. A defect or missing capability it finds in an app → `BLOCKED`:
+a backlog amend adds the api or web story.
 
 A web spec never changes the api contract. A gap in it → `BLOCKED`: a backlog amend (`/so:epic <Epic> <feedback>`) adds a new api story and a replacement web story that depends on it.
 

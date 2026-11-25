@@ -71,6 +71,12 @@ archive) or by data role (write / read).
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | `api`   | `apps/api`: domain, use cases, Prisma `app`, REST endpoints with Swagger decorators, regenerated client, shared validation vectors (ADR-004) | Pages, components, BFF handlers   |
 | `web`   | `apps/web`: pages, components, forms, hooks, BFF route handlers, `bff` schema, `en`/`uk` strings                                             | NestJS code, `app` schema changes |
+| `ops`   | `.github/workflows`, `infra/`, root tooling config, `docs/runbooks`, recorded manual verification of delivered behavior                      | App code, Prisma schemas          |
+
+- An `ops` story (`US-10-07-ops`) goes through the same stages. Its "tests" are checks: a command
+  or script per AC that fails before and passes after, or a manual check whose result and evidence
+  are recorded. Its rules are [`infra/AGENTS.md`](../../infra/AGENTS.md). A defect it finds in app
+  code becomes an `api` or `web` story.
 
 - A user-facing capability is usually a pair, `US-03-02-api` then `US-03-02-web`.
 - The web story names the api story in `depends_on` and starts only when it is `DONE`. OpenAPI is
@@ -84,7 +90,8 @@ archive) or by data role (write / read).
 
 **Risk.** A story is `risk: high` when it touches authentication, sessions, cookies or the BFF
 token boundary; adds or changes a migration; spans more than one module or runs a cross-module
-transaction; or changes authorization or the outbox. High risk makes `HUMAN_PLAN_APPROVAL`
+transaction; changes authorization or the outbox; or (ops) changes CI permissions or secrets,
+production deployment, backups or the reverse proxy. High risk makes `HUMAN_PLAN_APPROVAL`
 mandatory.
 
 ### `HUMAN_BACKLOG_APPROVAL`
@@ -108,7 +115,7 @@ a replaced `READY` story becomes `DROPPED`. The backlog passes this gate again.
 | 5   | `PLANNING`            | `implementation-planner`                 | `plan.md`                  |
 | 6   | `HUMAN_PLAN_APPROVAL` | human, only for `risk: high`             | —                          |
 | 7   | `TEST_FIRST`          | `test-writer`                            | tests + `tests.md`         |
-| 8   | `IMPLEMENTATION`      | `nest-implementor` / `next-implementor`² | code + `implementation.md` |
+| 8   | `IMPLEMENTATION`      | `nest-implementor` / `next-implementor` / `ops-implementor`² | code + `implementation.md` |
 | 9   | `REVIEW`              | `story-reviewer` (fresh context)         | `review.md`                |
 | 10  | `HUMAN_ACCEPTANCE`    | human                                    | —                          |
 | 11  | `DONE`                | `story-orchestrator`                     | backlog status             |
@@ -133,7 +140,9 @@ Auto Mode stops here.
      uniqueness and concurrency, persistence changes, what the endpoint returns.
    - **web** — UI states (loading, empty, error, success), mockup panels and corrections, `en`/`uk`
      wording, 360 px, navigation, how the BFF surfaces api errors.
-   - **both** — scope and out of scope, terminology, dependencies.
+   - **ops** — environments touched, secrets and who holds them, what failure looks like and how
+     to roll back, how each AC is verified, what stays manual.
+   - **all** — scope and out of scope, terminology, dependencies.
 5. A web story **inherits** its api story's decisions; it does not ask them again.
 6. Ends with a short restatement and your explicit "yes". Then it applies the agreed changes to
    `story.md`, marks `clarification.md` `APPROVED` and returns `PASS`. No clear yes → `BLOCKED`.
@@ -152,6 +161,9 @@ section for the story's layer**:
   calls. Header, sidebar and profile menu come only from `docs/design/mockups/general/` (BRD
   D17); use epic text alone where the design index says so; reuse `theme.css` tokens and
   `components.css` classes and list any new one.
+
+- **ops** — files and environments touched, steps, configuration and secret names (never
+  values), failure and rollback, and how each AC is verified (command or manual check).
 
 It restates `risk` and raises it when a risk rule applies.
 
@@ -184,8 +196,8 @@ verbatim, then reviews in three parts:
 
 You then read the diff and `review.md` and accept the story. `DONE` marks it in `backlog.md` and
 frees the workflow for the next `/so:start`. Approval also applies the review's **Promote**
-items (conventions later stories must follow go to `apps/<layer>/docs/<layer>-patterns.md` or
-`AGENTS.md`) and makes one commit for the story on the epic branch (`feat(<layer>): …`).
+items (conventions later stories must follow go to `apps/<layer>/docs/<layer>-patterns.md`,
+`infra/AGENTS.md` for ops, or `AGENTS.md`) and makes one commit for the story on the epic branch (`feat(<layer>): …`).
 
 ## Closing an epic
 

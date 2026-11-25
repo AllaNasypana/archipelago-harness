@@ -99,9 +99,27 @@ async createUser(command: CreateUser, tx: TransactionContext) {
 Decided: ID strategy ([ADR-005](../../../docs/adr/ADR-005-id-strategy.md)), date/time handling
 ([ADR-006](../../../docs/adr/ADR-006-date-time-handling.md)), logging format
 ([ADR-007](../../../docs/adr/ADR-007-logging-format.md)), API error format
-([ADR-008](../../../docs/adr/ADR-008-api-error-format.md), §7 below). Still without an ADR
-(AGENTS.md §5): pagination. The first story that needs one is `BLOCKED` until its ADR is
-accepted; the epic backlog's Open questions name that story.
+([ADR-008](../../../docs/adr/ADR-008-api-error-format.md), §7 below).
+
+Accepted on 2026-11-25 and not implemented yet. When the story that first implements an ADR is
+accepted, its rule gets a section in this file.
+
+| Convention             | ADR                                                                      | Decision in one line                                                                                     | First needed by             |
+| ---------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Workspace scoping      | [ADR-011](../../../docs/adr/ADR-011-workspace-scoping.md)                | Workspace resolved from the principal; `workspace_id` on every table; another Workspace's resource → `403` | EPIC-02, first api story    |
+| Optimistic concurrency | [ADR-012](../../../docs/adr/ADR-012-optimistic-concurrency.md)           | Integer `version` in the DTO and the request body; stale write → `409 stale_write`                        | EPIC-02, Edit Project       |
+| Pagination             | [ADR-013](../../../docs/adr/ADR-013-pagination.md)                       | Cursor for every list: `?limit=&cursor=` → `{ items, nextCursor }`                                        | EPIC-02 list; EPIC-04 list  |
+| Week                   | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)                     | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation      | EPIC-04, first api story    |
+
+Still open (AGENTS.md §5). Each is decided once — by an ADR, or by a decision promoted to this
+file — never per story. The first story that needs one is `BLOCKED` until it is settled; the epic
+backlog's Open questions name that story.
+
+| Open convention                                                                                          | First needed by                                | Why it is one decision                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Unique-name comparison key: Unicode normalization and case folding, and the matching database constraint | EPIC-02 (PRJ-BR-009, epic §13.2); EPIC-03      | Projects and Goals must compare names the same way (email uses `toLowerCase()`, D-01-15) |
+| Idempotency of retried mutations                                                                         | EPIC-08 finalization (epic decision D23); EPIC-02 epic §13.4 | Affects the error format and the BFF retry policy                                        |
+| The date library for timezone arithmetic                                                                 | The story that creates `weeks` (ADR-014)       | ADR-006 leaves it to the first story that needs it; only `weeks` uses it                 |
 
 ## 5. Outbox and email
 

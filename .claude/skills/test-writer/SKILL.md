@@ -50,7 +50,13 @@ hooks are tested without rendering.
    error. Fix those until the failure is the right one.
 8. Record the SHA-256 of every test file in `tests.md` (`shasum -a 256 <files>`) after the red
    run. IMPLEMENTATION never edits these files; REVIEW compares the hashes.
-9. **Re-entry after IMPLEMENTATION** (`test_gap` from REVIEW, or a rejection to `TEST_FIRST`):
+9. **ops stories** have checks instead of unit tests, one per matrix row, written before the
+   change and listed in `tests.md` like tests. An automated check is a command or a small script
+   under the path the plan names (e.g. a workflow lint, `docker compose config`, a `curl` against
+   a local endpoint); run it and record that it fails now for the right reason. A manual check
+   (a real browser, a real provider) is a row with its exact steps and the evidence to capture,
+   recorded as `not met`; it has no hash. `infra/AGENTS.md` binds both kinds.
+10. **Re-entry after IMPLEMENTATION** (`test_gap` from REVIEW, or a rejection to `TEST_FIRST`):
    production code exists. Add or fix only the tests the key or comment names. A test for
    behavior that is still missing must fail; one that passes on entry because the code already
    does it goes under **Green on entry** with the reason. Leave other tests unchanged and
@@ -82,7 +88,8 @@ Re-entry only: tests that pass on entry, each with the reason.
 
 ## Result
 
-`PASS` when every matrix row has a test and all of them fail for the right reason (on a
+`PASS` when every matrix row has a test (ops: a check) and all of them fail for the right reason
+(a manual check: is recorded as `not met`) (on a
 re-entry: or are listed under Green on entry), with every hash recorded.
 `CHANGES_REQUIRED` + `plan_gap` when the matrix cannot be tested as planned (missing seam, wrong
 level); + `specification_gap` when an AC is not testable as written. `BLOCKED` when the test

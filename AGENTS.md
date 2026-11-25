@@ -1,6 +1,6 @@
 # AGENTS.md — Archipelago
 
-> Project-wide rules for every task in this repository. App-specific rules: [`apps/web/AGENTS.md`](apps/web/AGENTS.md), [`apps/api/AGENTS.md`](apps/api/AGENTS.md). Product rules: §5.1. Architectural implementation choices still require ADR approval.
+> Project-wide rules for every task in this repository. App-specific rules: [`apps/web/AGENTS.md`](apps/web/AGENTS.md), [`apps/api/AGENTS.md`](apps/api/AGENTS.md); CI, infrastructure and runbooks: [`infra/AGENTS.md`](infra/AGENTS.md). Product rules: §5.1. Architectural implementation choices still require ADR approval.
 
 ## 1. Product Context
 
@@ -44,7 +44,7 @@ archipelago/
 │   ├── api-client/             # OpenAPI-generated, server-only
 │   ├── shared/                 # Minimal framework-independent utilities
 │   └── config/                 # Shared TS / ESLint / Prettier configs
-├── infra/
+├── infra/                      # ops: rules in infra/AGENTS.md
 │   ├── docker/
 │   └── terraform/              # Deferred: only after an approved infrastructure ADR
 ├── docs/
@@ -74,7 +74,7 @@ archipelago/
 - NestJS DTOs use `class-validator` for transport validation with explicitly configured options; library defaults are not an approved business policy.
 - `apps/web` mirrors server validation with React Hook Form + Zod for immediate feedback only; NestJS stays authoritative. Do not import NestJS DTO source into `apps/web`; a rule implemented on both sides has shared test vectors (§6).
 - Do not edit generated code by hand (`packages/api-client`, Prisma client); change the source (OpenAPI, `schema.prisma`) and regenerate.
-- Conventions not decided yet (API error format, pagination, ID strategy, date/time handling, logging format) are not invented per story: propose options and ask (§8.2).
+- Project-wide conventions are decided once, not per story. Decided: ID strategy (ADR-005), date/time handling (ADR-006), logging format (ADR-007), API error format (ADR-008), workspace scoping (ADR-011), optimistic concurrency (ADR-012), pagination (ADR-013), the `weeks` module (ADR-014). Still open (name comparison key, idempotency of retries, the date library): `apps/api/docs/api-patterns.md` §4 lists them with the first epic that needs each; propose options and ask (§8.2).
 - Keep public comments and documentation aligned with behavior; do not restate obvious code.
 - Write concise, idiomatic code that a person reads easily: clear names over comments, small functions/components with one job, no speculative abstractions, options or layers the story does not need.
 
@@ -121,9 +121,9 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 
 ## 8. Agent Workflow & Definition of Done
 
-**Delivery harness.** Feature work goes through the workflow in `docs/workflow/`: `stage-map.yaml` (stages, routing, gates — normative), `artifact-paths.yaml` (where artifacts live, who writes them), `artifact-lifecycle.md`, `artifact-schema.md`, `state-schema.md`; `stages.md` explains them. One epic at a time is cut into small single-layer (`api` or `web`) stories under `docs/stories/epic-<nn>/`; one story at a time goes from an interactive clarification to human acceptance. Skills live in `.claude/skills/`, commands in `.claude/commands/so/` (`/so:epic`, `/so:start`, `/so:run`, `/so:next`, `/so:status`, `/so:approve`, `/so:reject`). `/so:run` drives the story stage by stage, each in a fresh subagent, and stops only where a human is needed; `/so:next` does one stage. Only `story-orchestrator` writes workflow state and touches Git: each epic runs on a local branch `epic/<nn>-<slug>` from `dev`, each accepted story is one commit there (`feat(<layer>): <title> (<StoryId>)`), and the accepted epic is merged `--no-ff` into `dev` and pushed (`docs/workflow/stage-map.yaml` → `git`). A review `PASS` is never human approval.
+**Delivery harness.** Feature work goes through the workflow in `docs/workflow/`: `stage-map.yaml` (stages, routing, gates — normative), `artifact-paths.yaml` (where artifacts live, who writes them), `artifact-lifecycle.md`, `artifact-schema.md`, `state-schema.md`; `stages.md` explains them. One epic at a time is cut into small single-layer (`api`, `web` or `ops`) stories under `docs/stories/epic-<nn>/`; one story at a time goes from an interactive clarification to human acceptance. Skills live in `.claude/skills/`, commands in `.claude/commands/so/` (`/so:epic`, `/so:start`, `/so:run`, `/so:next`, `/so:status`, `/so:approve`, `/so:reject`). `/so:run` drives the story stage by stage, each in a fresh subagent, and stops only where a human is needed; `/so:next` does one stage. Only `story-orchestrator` writes workflow state and touches Git: each epic runs on a local branch `epic/<nn>-<slug>` from `dev`, each accepted story is one commit there (`feat(<layer>): <title> (<StoryId>)`), and the accepted epic is merged `--no-ff` into `dev` and pushed (`docs/workflow/stage-map.yaml` → `git`). A review `PASS` is never human approval.
 
-**Promoting agreements.** A convention a story settles that later stories must follow (a pattern, a test level, a config rule) moves into `apps/<layer>/docs/<layer>-patterns.md`, this file or an ADR at that story's `HUMAN_ACCEPTANCE`; story artifacts are working files, not the place future work looks for rules.
+**Promoting agreements.** A convention a story settles that later stories must follow (a pattern, a test level, a config rule) moves into `apps/<layer>/docs/<layer>-patterns.md` (`infra/AGENTS.md` for ops), this file or an ADR at that story's `HUMAN_ACCEPTANCE`; story artifacts are working files, not the place future work looks for rules.
 
 1. Before making changes, read relevant `AGENTS.md` files, ADRs, task acceptance criteria, and existing implementations.
 2. If a decision is unapproved or requirements conflict, present options and request approval; do not invent architectural decisions.

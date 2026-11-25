@@ -2,7 +2,7 @@
 
 Rules for work inside `apps/api`. The root [`AGENTS.md`](../../AGENTS.md) applies as well and wins on conflict.
 
-**Patterns:** [`docs/api-patterns.md`](docs/api-patterns.md) is binding for api implementation and review — Unit of Work and transactions, configuration and startup, test levels and files, conventions not decided yet.
+**Patterns:** [`docs/api-patterns.md`](docs/api-patterns.md) is binding for api implementation and review — Unit of Work and transactions, configuration and startup, test levels and files, conventions not decided yet (§4), outbox and email, persistence naming and logging, the HTTP pipeline and error format, authentication of protected routes, attempt throttling.
 
 ## Structure
 
@@ -29,11 +29,12 @@ apps/api/
 │   │   ├── analytics/
 │   │   └── ai-insights/        # Only when this functionality is introduced
 │   ├── workflows/
-│   │   └── registration/       # User + personal Workspace + outbox
+│   │   └── registration/       # User + personal Workspace + OWNER Membership + outbox
 │   ├── infrastructure/
 │   │   ├── database/           # Prisma + Unit of Work implementation
 │   │   ├── outbox/             # Persistence / processing adapters
-│   │   └── email/              # SMTP adapter of the EmailSender port (Mailpit locally)
+│   │   ├── email/              # SMTP adapter of the EmailSender port (Mailpit locally)
+│   │   └── logging/            # JsonLogger (ADR-007)
 │   └── common/                 # Technical cross-cutting concerns only
 ├── prisma/                    # app schema/migrations only
 └── ...                        # NestJS, testing, and toolchain configurations
@@ -49,6 +50,7 @@ apps/api/
 - `workflows/` coordinates cross-module scenarios through `contracts/`; atomic operations use one Unit of Work. Modules must not import workflows back into themselves.
 - `common/` is not a place for shared business logic or bypassing module boundaries. New shared abstractions require at least two concrete use cases.
 - The HTTP API is versioned under `/api/v1`; OpenAPI is the contract source for the generated client. DTO and endpoint changes must maintain contract consistency.
+- Every read and write of Workspace data is scoped to the caller's Workspace, resolved on the server from the authenticated principal (BRD NFR-002). A Workspace ID sent by the client is never trusted, and a guessed resource ID grants nothing. How a module resolves the Workspace, the `workspace_id` column and the answer for another Workspace's resource are one project-wide decision ([ADR-011](../../docs/adr/ADR-011-workspace-scoping.md)), not a per-module choice.
 - NestJS `prisma/` manages only the `app` schema. The backend must not read or modify `bff` session tables.
 - Circular module imports, `forwardRef()` as a workaround for cycles, and direct access to other modules' repositories are prohibited.
 

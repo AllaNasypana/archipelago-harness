@@ -320,6 +320,8 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 - Include loading, permission-denied, and recoverable server-error states; do not misrepresent a failed fetch as No Actual Data.
 - Use semantic tables, accessible focus states, readable status labels, and responsive stacking of cards/sections.
 - Test minute-based calculations with exact boundary timestamps and week-specific timezones; respect authorization for every Goal and Contribution.
+- Reuse the attention calculation contract introduced with EPIC-06 (EPIC-06 §8); the Dashboard read model adds summaries and insights on top of it and does not recompute the shares its own way.
+- **Delivery order with EPIC-08.** This epic lists EPIC-08 as a dependency and EPIC-08 reuses this epic's calculations. The cycle is only apparent: the finalized state of a week comes from the `weeks` module introduced for EPIC-04 (ADR-014), so the Dashboard is delivered before Reflection. Until EPIC-08 ships, every past week is Not Finalized and **Review Week** (decision 28, AD-AC-09) is delivered with EPIC-08 — the backlog marks AD-AC-09 and state 10 as completed there.
 
 ## 12. Definition of Done / QA Checklist
 
@@ -342,6 +344,10 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 
 **Out of scope for EPIC-07 MVP:** analytics beyond current/previous week, AI-generated insights, predictive productivity scores, retrospective creation of Weekly Plans, editing Contributions or plans directly within Dashboard, and using manual Goal Progress as a proxy for time-based Actual Attention.
 
+## Carried over from EPIC-01
+
+EPIC-01 shipped a placeholder Dashboard at `/<locale>/dashboard` (US-00-04-web) with the Unverified-email banner (EPIC-01 EV-05, UI-12); this epic replaces the placeholder and keeps the banner. Its backlog also covers the Dashboard states after onboarding that EPIC-01 deferred ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md), D-01-02): EPIC-01 ONB-AC-25…28 and UI-18 — empty state with no Project, Project without Goal with a contextual next action, persisted records only, missing entities creatable from the standard sections. They map to state 06 and AD-AC-27…29 here.
+
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
@@ -359,3 +365,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Sidebar/header replaced by the reference app shell | D17 |
 | Date arrows limited to Current/Previous; unspecified mockup elements out of scope | A6, A7, C19, C20 |
 | 2026-11-10: "outside Focus" → Unplanned Attention; mobile release gate | C9, D9 (NFR-006) |
+| 2026-11-25: reuse of the EPIC-06 calculation contract and delivery order with EPIC-08 stated; EPIC-01 Dashboard carry-over listed. No business rule changed | D-01-02, `api-patterns.md` §4 |

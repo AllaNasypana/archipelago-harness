@@ -1,7 +1,7 @@
 ---
 name: story-clarifier
 description: >
-  Interviews the human to clarify the active Archipelago user story (api or web layer) before
+  Interviews the human to clarify the active Archipelago user story (api, web or ops layer) before
   its specification, and records every question, answer, decision and assumption in the story's
   clarification.md, epic-wide answers in the epic's decisions.md. Owns the interactive
   CLARIFICATION stage. Invoked by story-orchestrator on /so:run or /so:next at CLARIFICATION, or when
@@ -71,6 +71,7 @@ never pad.
 | both    | `scope` (in / out / next), `acceptance` (missing, untestable, contradicting ACs), `terminology`, `dependencies`                                                                                                                                                                                                                                                                                    |
 | **api** | `rules` (invariants, limits, state transitions), `authz` (who may do it, ownership checks), `validation` (fields, bounds, normalization, Unicode), `errors` (which failures the caller must tell apart), `concurrency` (uniqueness, double submit, races), `data` (what is stored, migration, `app` schema), `response` (what the caller needs back), `nfr` (rate limits, logging without secrets) |
 | **web** | `states` (loading, empty, error, success, disabled), `design` (mockup panels, which corrections apply, what the epic text overrides), `copy` (`en`/`uk` wording, error messages), `navigation` (routes, redirects, returnTo), `bff` (how api errors surface, session effects), `a11y` (keyboard, labels, not color alone, 360 px)                                                                  |
+| **ops** | `environments` (CI, local, production: which are touched), `secrets` (names, where values live, who holds them), `failure` (what breaks, what it blocks, rollback), `verification` (command or manual check per AC, evidence to record), `manual` (what stays a human step and why) |
 
 ### 3. Interview — one question at a time
 

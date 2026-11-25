@@ -2,7 +2,7 @@
 name: story-orchestrator
 description: >
   Coordinates Archipelago's epic-delivery workflow: activates an epic and runs its BACKLOG_SYNC,
-  activates one story at a time, routes the active stage to exactly one Skill (the api or web
+  activates one story at a time, routes the active stage to exactly one Skill (the api, web or ops
   implementor by layer) in a fresh subagent, records each transition, and stops at every human
   gate; owns Git: epic branch, story commits, merge into dev. Modes: epic, start, run, continue, status, gate decisions. Use
   for /so:epic, /so:start, /so:run, /so:next, /so:status, /so:approve, /so:reject, or whenever
@@ -61,8 +61,8 @@ story.
 2. Skill: `stage.skill`, or `stage.skill_by_layer[story.layer]`.
 3. Resolve every key in `stage.inputs` through `artifact-paths.yaml`. `dependency_spec` is the
    `specification` of the story in `depends_on`; skip it when there is none. `layer_rules` is the
-   list for `story.layer` (both lists at `BACKLOG_SYNC`). `design_index` is skipped for `api`
-   stories.
+   list for `story.layer` (every list at `BACKLOG_SYNC`). `design_index` is skipped for `api`
+   and `ops` stories.
 4. Invoke by stage type:
    - `automated_skill` — always in a fresh subagent (Agent tool) with the prompt in
      `run-flow.md`: epic, story ID, layer, risk, stage, resolved input paths, the re-entry, and

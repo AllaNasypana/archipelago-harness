@@ -111,6 +111,8 @@ Other failures should give actionable messages without exposing internal details
 
 Example: `/contributions?from=2026-11-01&to=2026-11-09&projectId=123&goalId=456`
 
+`123` and `456` are illustrative: real IDs are UUIDs (ADR-005). Routes are written without the locale prefix; every UI route lives under `/<locale>/` (`apps/web/docs/web-patterns.md` §10).
+
 - Date Range, Project, and Goal filters are combinable.
 - URL query parameters are the source of truth for filter state.
 - Update filters client-side without a full reload; Refresh and Back/Forward restore them.
@@ -120,7 +122,7 @@ Example: `/contributions?from=2026-11-01&to=2026-11-09&projectId=123&goalId=456`
 - Default sort is Contribution Date descending (newest first). A deterministic tie-breaker is an implementation choice.
 - Without date parameters the list shows the **current week** (Monday–Sunday in the profile timezone); 25 rows per page (D15). The mockup preset "Last 7 days" is superseded.
 
-**Implementation detail to finalize:** exact normalization of invalid values and the pagination mechanism (page size 25 is approved, D15).
+**Pagination:** cursor-based, 25 rows, then **Load More** — no page numbers (ADR-013; a mockup that draws numbered pages is superseded). The order is Date descending, then ID descending. **Implementation detail to finalize:** exact normalization of invalid values.
 
 ## 6. List and Dialog UX
 
@@ -310,6 +312,8 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 - Ensure finalization checks and mutations are serialized or otherwise protected from races.
 - Do not mutate finalized Reflection snapshots or plan versions when open-week Contributions change.
 - Expose typed contracts for Contribution mutations, filter parameters, and validation errors.
+- **Week contract (prerequisite).** This is the first epic that needs a week's identity, its fixed timezone and its finalized state (§4), and it is delivered before EPIC-08. ADR-014 gives them to a new `weeks` module, introduced no later than the first api story of this epic (earlier if EPIC-03's Overdue indicator takes its first slice): the timezone of a week is fixed when the week starts (BR-018, D22) and every mutation asserts "week open" through the module's contract inside its own transaction. Until EPIC-08 adds the Finalize action no week is finalized, but every Contribution mutation is written against that contract from the start, so EPIC-08 adds no check to this module.
+- **Goal lifecycle history** comes from the Goals module contract (EPIC-03 §7); this module does not read Goal tables. Only the Goal's own state is checked historically; the Project must be Active now and no Project archive history is needed (BR-014, D23).
 
 ## 12. QA Checklist
 
@@ -339,9 +343,14 @@ These details were not explicitly settled by Discovery and must not be presented
 1. ~~Date-filter default and page size~~ — resolved: current week, 25 rows (D15); deterministic same-date tie-breaker remains technical.
 2. Exact handling/normalization of malformed query parameters and `from > to`.
 3. Storage and query design for Goal lifecycle history and active-any-part-of-day semantics on/after Goal creation; the pre-creation exception is an approved business rule, not an open decision.
-4. Precise timezone resolution when a Contribution's Date is edited between weeks with different fixed timezones.
+4. ~~Precise timezone resolution when a Contribution's Date is edited between weeks with different fixed timezones~~ — resolved: a Contribution Date is a local date; its week is the week of that date and each week has its own fixed timezone (ADR-014, D22).
 5. Aggregate update mechanism, indexing, and API error-code taxonomy.
-6. Whether Completed Goal metadata and existing Contribution edits have additional constraints beyond the expressly approved rules; do not infer new prohibitions.
+6. ~~Whether existing Contribution edits of a Completed Goal have additional constraints~~ — resolved: none (D24, below). Completed Goal metadata follows EPIC-03.
+
+**Product questions — answered by the owner on 2026-11-25:**
+
+- **Q-04-1 — Project archive periods in the historical check.** BR-014 and §3 require the *Goal* to have been Active and not Archived during part of the selected date. Does a day on which the Goal was Active but its parent *Project* was archived the whole day count as eligible? **Yes.** The historical check reads only the Goal's own state; the Project must be Active now (BRD BR-014, D23).
+- **Q-04-2 — Editing a Contribution of a currently Completed Goal.** §3 Edit and Delete block only Archived Goals/Projects and finalized weeks, while Create requires Reopen (CON-AC-15). **Allowed.** An existing Contribution of a Completed, non-archived Goal in an unfinalized week can be edited and deleted; only creating needs Reopen (BRD BR-014, D24).
 
 ## 14. Definition of Done
 
@@ -363,3 +372,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Default list range = current week, 25 rows per page; question 1 closed | D15 (Q16) |
 | Delete dialog must mention Progress Events (mockup copy insufficient) | S14 review |
 | 2026-11-10: mobile release gate for Add Contribution | D9 (NFR-006) |
+| 2026-11-25: Q-04-1 and Q-04-2 answered (Goal-only historical check; edit/delete for a Completed Goal); `weeks` module, cursor pagination and week timezone referenced | BRD D22–D24, ADR-013, ADR-014 |
+| 2026-11-25: UUID IDs and locale prefix noted; pagination ADR and Week contract named as prerequisites; Goal lifecycle history sourced from the Goals contract; product questions Q-04-1, Q-04-2 raised. No business rule changed | ADR-005, `api-patterns.md` §4, BR-014 |

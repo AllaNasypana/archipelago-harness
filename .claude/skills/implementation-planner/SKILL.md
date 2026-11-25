@@ -26,6 +26,8 @@ The layer's `layer_rules` bind the plan. Api: every file in Changes sits in the 
 `presentation/`, `contracts/`; cross-module in `workflows/`), with no import that "Backend rules"
 forbid. Web: `apps/web/AGENTS.md` and `apps/web/docs/web-patterns.md`; every file in Changes has
 one role from §8 "File roles"; a reused style gets its home from §9 "Styles" as a Changes row.
+Ops: `infra/AGENTS.md`; Changes lists workflow, infrastructure and runbook files only, and the
+AC → test matrix names a check per AC (a command or script, or a manual check with its evidence).
 
 ## `plan.md`
 

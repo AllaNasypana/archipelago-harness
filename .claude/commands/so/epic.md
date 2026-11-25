@@ -1,5 +1,5 @@
 ---
-description: Activate an epic and cut it into small api/web stories (BACKLOG_SYNC).
+description: Activate an epic and cut it into small api/web/ops stories (BACKLOG_SYNC).
 argument-hint: <Epic, e.g. EPIC-03>
 ---
 

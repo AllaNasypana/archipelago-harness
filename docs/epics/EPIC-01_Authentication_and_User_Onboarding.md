@@ -2,10 +2,26 @@
 
 **Product:** Archipelago  
 **Mockups:** [`docs/design/mockups/epic-01-auth/`](../design/mockups/epic-01-auth/) — index with sources and corrections: [design/README.md](../design/README.md#epic-01--authentication--onboarding)  
-**Status:** Business rules and desktop UI/UX approved; technical contracts proposed where explicitly noted. Sign in with Google (§3.8) approved 2026-11-10 (D18–D21); mockups `epic-01-auth/google-sign-in-screens.png` with corrections in the design README; its technical flow is a proposed ADR ([ADR-002](../adr/ADR-002-google-sign-in.md))  
+**Status:** Business rules and desktop UI/UX approved; technical contracts proposed where explicitly noted. Sign in with Google (§3.8) approved 2026-11-10 (D18–D21); mockups `epic-01-auth/google-sign-in-screens.png` with corrections in the design README; its technical flow is [ADR-002](../adr/ADR-002-google-sign-in.md) (Accepted 2026-11-23)  
+**Delivery:** Delivered and merged into `dev` on 2026-11-24 — see [Delivery status](#delivery-status-2026-11-24). Follow-up work: [EPIC-10](EPIC-10_Authentication_Hardening.md)  
 **Language:** English. Default product UI language: English; English (en) and Ukrainian (uk) are mandatory in the first MVP release. Ukrainian may be implemented during MVP hardening after core epics, but before launch.  
 **Scope:** MVP  
-**Related epics:** EPIC-02 Projects, EPIC-03 Goals, EPIC-06 Weekly Focus, EPIC-09 Settings & Localization (no separate document; specified in BRD §8.2: FR-008–FR-011, FR-046)
+**Related epics:** EPIC-02 Projects, EPIC-03 Goals, EPIC-06 Weekly Focus, EPIC-09 Settings & Localization (BRD §8.2: FR-008–FR-011, FR-046; epic document since 2026-11-25, D27), EPIC-10 Authentication Hardening (follow-ups of this epic)
+
+## Delivery status (2026-11-24)
+
+The epic passed its review ([`epic-review.md`](../stories/epic-01/epic-review.md)) and is merged into `dev`. This specification stays the product reference; decisions made during delivery are in [`decisions.md`](../stories/epic-01/decisions.md) (D-01-01…37).
+
+| Part of this epic | Status | Where it continues |
+|---|---|---|
+| Registration, Login, sessions, email verification, password recovery, Google sign-in, Welcome with Skip for Now (REG, LOGIN, SES, EV, RESET, GOOG, UI-AC-01…06) | Delivered | — |
+| Onboarding steps: Create First Project / Goal / Weekly Focus, progress indicator (ONB-AC-04 button, 07…22, 24, UI-AC-07 button, UI-AC-08, UI-15…17) | Deferred | EPIC-06 backlog (D-01-01); the create forms are built reusable in EPIC-02, EPIC-03 and EPIC-06 (D-01-09) |
+| Dashboard after onboarding (ONB-AC-25…28, UI-18) | Deferred | EPIC-07 backlog (D-01-02) |
+| Account page for a Google-only user, Change Password, account deletion, profile-menu shortcuts (GOOG-08, UI-20, FR-045 shortcuts) | Out of scope | EPIC-09 (D-01-07, D-01-08) |
+| Server-only auth entry for `proxy.ts`; Suspense-streamed session reads | Carried over | EPIC-02 backlog (D-01-35, D-01-37) |
+| Hardening, verification debt and deploy prerequisites found by the epic review | Open | [EPIC-10](EPIC-10_Authentication_Hardening.md) |
+
+Technical contracts marked "proposed" below were settled during delivery: session revocation (§6.3) by ADR-010, Google sign-in by ADR-002, password hashing by ADR-009, the error format by ADR-008, validation parity by ADR-004; see §9.
 
 ## 1. Purpose and outcomes
 
@@ -122,7 +138,7 @@ Provide secure account creation and login (email/password or Google), session li
 
 **GOOG-01.** Registration, Login and Session Expired show **Continue with Google** at the top, above an “or” divider and the email form (owner-confirmed 2026-11-10). One flow serves both cases: an unknown Google identity registers a new account; a known one signs in. Only Google is supported in MVP.
 
-**GOOG-02.** Google is used as an OpenID Connect provider: authorization code flow with PKCE, `state` and `nonce`; scopes `openid email profile` only. NestJS validates the ID token and is the sole authority for linking, account creation and credential issuance. Google access/refresh tokens are not stored. Technical flow: ADR-002 (proposed).
+**GOOG-02.** Google is used as an OpenID Connect provider: authorization code flow with PKCE, `state` and `nonce`; scopes `openid email profile` only. NestJS validates the ID token and is the sole authority for linking, account creation and credential issuance. Google access/refresh tokens are not stored. Technical flow: ADR-002 (Accepted).
 
 **GOOG-03.** A new account from Google:
 - requires Google's `email_verified = true`; otherwise nothing is created and the generic Google error is shown (GOOG-07);
@@ -332,7 +348,7 @@ Provide secure account creation and login (email/password or Google), session li
 | PostgreSQL `app` schema | NestJS-owned domain persistence and migrations |
 | PostgreSQL `bff` schema | BFF-owned session persistence and migrations |
 | Email provider (SMTP in MVP; SES optional later) + transactional outbox | Email verification and password reset dispatch after database commit |
-| Google (OpenID Connect provider) | Authenticates the user for Continue with Google; NestJS holds the client secret, exchanges the code and validates the ID token (ADR-002, proposed) |
+| Google (OpenID Connect provider) | Authenticates the user for Continue with Google; NestJS holds the client secret, exchanges the code and validates the ID token (ADR-002) |
 
 Use distinct database credentials and no direct cross-schema reads. Integrate through explicit module application contracts, avoiding circular dependencies and `forwardRef`.
 
@@ -357,7 +373,7 @@ Endpoint URLs, HTTP status codes, DTOs, idempotency keys, and OpenAPI schemas sh
 
 ### 6.3 Session revocation across isolated schemas
 
-Because NestJS cannot directly mutate the private BFF session schema, **a proposed solution** is an Identity-owned `sessionVersion`/`credentialsVersion` or active-session generation. Each BFF session references that generation; NestJS validates it on protected operations. New Login and successful Password Reset advance/revoke the generation and refresh credentials. The BFF removes its local session upon detecting invalidation. This proposal requires a dedicated ADR or equivalent technical approval.
+Because NestJS cannot directly mutate the private BFF session schema, **a proposed solution** is an Identity-owned `sessionVersion`/`credentialsVersion` or active-session generation. Each BFF session references that generation; NestJS validates it on protected operations. New Login and successful Password Reset advance/revoke the generation and refresh credentials. The BFF removes its local session upon detecting invalidation. This proposal requires a dedicated ADR or equivalent technical approval. **Resolved:** [ADR-010](../adr/ADR-010-session-generation.md) (Accepted 2026-11-13, amended by D-01-24).
 
 For reliable revocation, avoid relying only on cross-tab events or asynchronous BFF cleanup. The server must reject old credentials even if a stale BFF session record remains.
 
@@ -429,7 +445,9 @@ For reliable revocation, avoid relying only on cross-tab events or asynchronous 
 5. Password hashing parameters, email-token delivery/verification flow hardening, and password-validation parity tests.
 6. ~~Onboarding resume/completion state~~ — resolved: no resume (ONB-07, D11).
 7. ~~Full Name 2–100~~ — resolved: approved (REG-01, D12).
-8. Google sign-in technical flow (ADR-002, proposed): code exchange location, OIDC library, identity table, flow cookie, deletion re-auth check. Google Cloud OAuth client (owner: user) with redirect URIs per environment.
+8. Google sign-in technical flow (ADR-002): code exchange location, OIDC library, identity table, flow cookie, deletion re-auth check. Google Cloud OAuth client (owner: user) with redirect URIs per environment.
+
+**Status (2026-11-24): all resolved during delivery.** 1 — ADR-010; 2 — D-01-24, D-01-25, `api-patterns.md` §8; 3 — `api-patterns.md` §9 (US-01-12-api); 4 — ADR-008 and the generated OpenAPI contract; REG-03 failure UX in US-01-03-web; 5 — ADR-009, ADR-004, D-01-11; 8 — ADR-002 (Accepted; the deletion re-auth check moves to EPIC-09 with GOOG-08). Still owed for production: the Google OAuth client and redirect URIs per environment (EPIC-10, HARD-08).
 
 ## 10. Definition of Done (EPIC-01)
 
@@ -471,3 +489,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Email channel: configured SMTP provider instead of AWS SES (SES optional later) | D8 |
 | 2026-11-10: Sign in with Google added — §2, REG-01/02, LOGIN-01, RESET-05, §3.8 GOOG-01–08, UF-08, GOOG-AC-01–12, §6, §7.13, UI-01–03, UI-19/20, §9.8, §10 | D18–D21, A10 (BRD Q20–Q23) |
 | 2026-11-10: BRD consistency pass — app shell per D17 (A3 superseded); email status on Account page (A9); EPIC-09 page split; mobile release gate | D17, A9, D9 |
+| 2026-11-25: Delivery status added; ADR-002 and §6.3 / §9 marked resolved; follow-ups moved to EPIC-10. No business rule changed | epic-review v4, ADR-002/008/009/010 |

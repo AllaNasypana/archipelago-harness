@@ -18,7 +18,7 @@ Each story was reviewed alone; you review what they add up to. Follow
 ## Inputs
 
 `backlog`, the epic's `decisions.md`, the epic, the BRD, the PRD, Accepted ADRs, `agents_rules`
-and both lists of `layer_rules`. The diff of the epic: `git diff <base_branch>...HEAD` on the epic
+and every list of `layer_rules`. The diff of the epic: `git diff <base_branch>...HEAD` on the epic
 branch (`workflow-state.yaml` → `epic.branch`, `stage-map.yaml` → `git.base_branch`), and
 `git log --oneline <base_branch>..HEAD` (one commit per story, plus `fix(harness)` commits). Read a
 story's `story.md`, `spec.md` or `review.md` only to check a finding; they are frozen.
@@ -50,7 +50,7 @@ reported as not run, with the reason — never as passed.
 | Decisions  | No `OPEN` entry in `decisions.md`; no "needs an ADR" item left without a Proposed or Accepted ADR                                                                    |
 | Fit        | Stories work together: web calls match the merged api, routes and redirects link up, no duplicated helper, schema or style across stories, migrations apply in order |
 | Commits    | One `feat(<layer>): … (<StoryId>)` commit per `DONE` story (`stage-map.yaml` → `git.story_commit`); nothing uncommitted; no commit outside the epic's scope          |
-| Promotion  | Conventions the stories settled are in `apps/<layer>/docs/<layer>-patterns.md`, `AGENTS.md` or an ADR, not only in story artifacts                                   |
+| Promotion  | Conventions the stories settled are in `apps/<layer>/docs/<layer>-patterns.md`, `infra/AGENTS.md` (ops), `AGENTS.md` or an ADR, not only in story artifacts          |
 | Security   | Across the whole diff: BFF boundary, cookies, authorization, `app`/`bff` isolation, secrets, never-log list (AGENTS.md §3, §7)                                       |
 | Merge      | The preview against `dev` is clean                                                                                                                                   |
 

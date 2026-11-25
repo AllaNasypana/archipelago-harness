@@ -13,13 +13,13 @@ traced to approved requirements. Agents must read [`AGENTS.md`](AGENTS.md) first
 | What                                                                        | Where                                                                                                    |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Agent rules, architecture boundaries, coding conventions                    | [`AGENTS.md`](AGENTS.md)                                                                                 |
-| Business requirements (approved, v1.0) — resolves conflicts between sources | [`docs/product/archipelago-business-requirements.md`](docs/product/archipelago-business-requirements.md) |
+| Business requirements (approved, v1.2) — resolves conflicts between sources | [`docs/product/archipelago-business-requirements.md`](docs/product/archipelago-business-requirements.md) |
 | Product requirements (PRD v1.2)                                             | [`docs/product/Archipelago_PRD_v1.2.md`](docs/product/Archipelago_PRD_v1.2.md)                           |
-| Epic specifications EPIC-01…08                                              | [`docs/epics/`](docs/epics/)                                                                             |
+| Epic specifications EPIC-01…11                                              | [`docs/epics/`](docs/epics/)                                                                             |
 | Desktop mockups by epic (visual reference; specs win on conflict)           | [`docs/design/`](docs/design/README.md)                                                                  |
 | Architecture notes, ADRs, runbooks                                          | `docs/architecture/`, `docs/adr/`, `docs/runbooks/` (empty for now)                                      |
 
-Precedence when documents disagree: approved epics → BRD → PRD → AGENTS.md product summary.
+Precedence when documents disagree: BRD → epic → PRD (`AGENTS.md` §5.1); `AGENTS.md` holds no product rules.
 
 ## Tech stack
 

@@ -13,7 +13,7 @@
 #              workflow-state.yaml; story folders take it from the story ID. So
 #              US-00-02-api delivered in EPIC-01 lives in epic-00/ but reads and
 #              writes epic-01/decisions.md and its status in epic-01/backlog.md.
-#   {story_id} US-<epic>-<nn>-<layer>, e.g. US-03-02-api (stage-map story_rules)
+#   {story_id} US-<epic>-<nn>-<layer>, layer = api | web | ops, e.g. US-03-02-api (stage-map story_rules)
 #
 # `owner` creates and versions the artifact. `also_written_by` may change only
 # the part named in `scope`. Everyone else reads.
@@ -27,9 +27,10 @@ version: 2
 # --- Project documents: read-only inputs, no workflow owner -----------------
 project_documents:
   agents_rules: AGENTS.md
-  layer_rules: # resolved by story.layer; an epic stage gets both lists
+  layer_rules: # resolved by story.layer; an epic stage gets every list
     api: [apps/api/AGENTS.md, apps/api/docs/api-patterns.md]
     web: [apps/web/AGENTS.md, apps/web/docs/web-patterns.md]
+    ops: [infra/AGENTS.md]
   brd: docs/product/archipelago-business-requirements.md
   prd: docs/product/Archipelago_PRD_v1.2.md
   epic: docs/epics/EPIC-{epic}_*.md
@@ -100,6 +101,7 @@ artifacts:
     owner_by_layer:
       api: nest-implementor
       web: next-implementor
+      ops: ops-implementor
 
   review:
     pattern: docs/stories/epic-{epic}/{story_id}/review.md

@@ -57,7 +57,7 @@ lives in `backlog.md`, not here.
 ---
 id: US-03-02-api
 epic: EPIC-03
-layer: api # api | web
+layer: api # api | web | ops
 title: Create a Goal
 risk: normal # normal | high (stage-map.yaml story_rules.risk)
 depends_on: null # web only: the api story whose endpoints it calls; null otherwise

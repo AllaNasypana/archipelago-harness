@@ -309,6 +309,8 @@ These are engineering details to resolve during implementation; they do not over
 5. Event timestamp precision and timezone formatting conventions.
 6. Indexing and transaction/isolation strategy for high-concurrency writes and weekly finalization.
 
+Items 2 and 3 are project-wide conventions, not choices of this epic: a stale save is the Goal's `version` and `409 stale_write`, after which the dialog re-reads the current value (ADR-012); Progress History is a cursor list with Load More and a total count (ADR-013); the week of an Event and its Finalized marker come from the `weeks` contract (ADR-014). Update Progress is a local-state dialog, not an intercepted route (§3.2; `apps/web/docs/web-patterns.md` §3).
+
 ## 11. Definition of Done
 
 EPIC-05 is implementation-complete when all **40 Acceptance Criteria** pass, all **16 approved desktop UI states** and corrections are represented, backend authorization and atomicity are tested, concurrency/finalization edge cases are covered, and the integration contracts with EPIC-03, 04, 06 and 08 are respected.
@@ -316,6 +318,10 @@ EPIC-05 is implementation-complete when all **40 Acceptance Criteria** pass, all
 ---
 
 **Specification status:** Final product specification; Discovery and Desktop Design Approved. Engineering implementation remains pending.
+
+## Shared MVP mobile release gate (BRD NFR-006, D9)
+
+Responsive web, no native app. No screen of this epic has horizontal page scroll at 360 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 
 ## Shared MVP localization release gate (approved 2026-11-09)
@@ -329,3 +335,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Explicitly no Effective Date and no Contribution-initiated events; PRD v1.1 §8 superseded | D1 (Q1), C5 |
 | Rule 4 and QA item reworded: finalized current week is unreachable | C14 |
 | 2026-11-10: account-deletion exception to immutability | D6, BR-029 |
+| 2026-11-25: concurrency, pagination and finalized-week check tied to the project-wide conventions; mobile gate listed. No business rule changed | `api-patterns.md` §4, NFR-006 |

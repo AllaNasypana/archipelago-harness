@@ -21,7 +21,7 @@ order) are wrong: use those mockups for the **page content area only**.
 | [alignment-dashboard.png](mockups/general/alignment-dashboard.png)                           | Full app shell                                                 |
 | [alignment-dashboard-profile-menu.png](mockups/general/alignment-dashboard-profile-menu.png) | Profile dropdown with **Log out** (EPIC-01 UF-04 / BRD FR-004) |
 
-- **Header:** logo (left); language toggle and profile button (avatar initials + full name + chevron) on the right.
+- **Header:** logo (left), which links to the Dashboard for a signed-in user (BRD FR-045, D28); language toggle and profile button (avatar initials + full name + chevron) on the right.
   The toggle is labelled **EN / УКР**, not "EN / UK" as drawn (BRD A4).
 - **Profile dropdown:** name + "Personal Workspace"; Account Settings, Security, Email, Preferences; **Log out** (the only logout entry point).
 - **Sidebar:** Dashboard, Projects, Goals, Contributions, Weekly Focus, Reflection; a **Workspace** group with Settings and Account;

@@ -16,6 +16,7 @@ apps/web/
 │   │   ├── [locale]/           # Every UI route lives under the locale segment (D-01-10)
 │   │   │   ├── (public)/       # Public routes
 │   │   │   ├── (auth)/         # Login / registration / recovery UI
+│   │   │   ├── (onboarding)/   # Welcome and onboarding steps: signed in, no sidebar
 │   │   │   ├── (protected)/    # Authenticated pages
 │   │   │   ├── layout.tsx      # Root layout: <html lang>, i18n Provider
 │   │   │   └── page.tsx
@@ -23,6 +24,7 @@ apps/web/
 │   │   └── global-not-found.tsx
 │   ├── features/               # Inside a feature: see "File roles"
 │   │   ├── i18n/
+│   │   ├── app-shell/
 │   │   ├── auth/
 │   │   ├── workspaces/
 │   │   ├── projects/
@@ -40,7 +42,7 @@ apps/web/
 │   │   ├── db/                 # Access exclusively to PostgreSQL schema bff
 │   │   └── utils/
 │   ├── hooks/                  # Hooks used by ≥2 features
-│   ├── styles/                 # theme.css (design tokens), components.css (shared classes)
+│   ├── styles/                 # theme.css (tokens), utilities.css (@utility), components.css (shared classes)
 │   ├── providers/              # TanStack Query and other client providers
 │   └── types/                  # Types used by ≥2 features; not duplicates of API DTOs
 ├── prisma/                    # BFF session schema/migrations only, when needed
@@ -58,7 +60,7 @@ apps/web/
 - TanStack Query manages browser-side server state; use Zustand only for justified client/UI state. Do not duplicate the same data across both stores.
 - Server Components may fetch authenticated data through a server-side adapter; never pass tokens through props, hydration payloads, or client caches.
 - Private SSR data must not enter shared/public caches. Cookie mutations and browser session lifecycle operations must occur only in permitted server response contexts.
-- Route groups `(public)`, `(auth)`, and `(protected)` are organizational names; they do not provide access control by themselves.
+- Route groups `(public)`, `(auth)`, `(onboarding)`, and `(protected)` are organizational names; they do not provide access control by themselves.
 
 ## Web code principles
 
@@ -90,7 +92,7 @@ Every reused style has one home (details: [`web-patterns.md` §9](docs/web-patte
 - Interactive elements with variants — React components in `src/components/ui` (variants via `cva`).
 - Interaction states (hover, pressed, focus-visible, disabled, loading) come only from `buttonVariants`, the `link` utility and the field primitives, use semantic tokens, never shift layout, and meet WCAG 2.2 AA ([`web-patterns.md` §9a](docs/web-patterns.md#9a-interactive-elements)).
 - One-off styles — Tailwind classes in the component's JSX.
-- No `style={{}}`, CSS Modules, `!important` or copied class strings. Conditional classes go through `cn()` (`src/lib/utils/cn.ts`, `clsx` + `tailwind-merge`) once it exists.
+- No `style={{}}`, CSS Modules, `!important` or copied class strings. Conditional classes go through `cn()` (`src/lib/utils/cn.ts`, `clsx` + `tailwind-merge`).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

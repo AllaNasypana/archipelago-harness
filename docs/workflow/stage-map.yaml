@@ -79,11 +79,11 @@ models:
 # Story rules (applied by BACKLOG_SYNC, checked at HUMAN_BACKLOG_APPROVAL)
 # -----------------------------------------------------------------------------
 story_rules:
-  id_format: 'US-<epic>-<nn>-<layer>' # US-03-02-api, US-03-02-web; foundation: US-00-<nn>-<layer>
+  id_format: 'US-<epic>-<nn>-<layer>' # US-03-02-api, US-03-02-web, US-10-07-ops; foundation: US-00-<nn>-<layer>
   small:
-    - one user-visible behavior or one cohesive API capability
+    - one user-visible behavior, one cohesive API capability or one operational capability
     - at most 5 acceptance criteria, each testable on its own
-    - one backend module or one web feature folder
+    - one backend module, one web feature folder or one ops area (CI, infrastructure, a runbook, a verification pass)
     - reviewable in one sitting (a few hundred changed lines, excluding generated code)
     - traced to BRD FR/BR IDs and epic AC IDs
   layers:
@@ -95,6 +95,16 @@ story_rules:
       apps/web: pages, components, forms, hooks, BFF route handlers, `bff`
       session schema, en/uk UI strings. Imports shared validation vectors,
       never writes them.
+    ops: >
+      Everything that runs or ships the apps but is not app code:
+      .github/workflows, infra/ (Docker, Compose, Caddy), root tooling config,
+      docs/runbooks, and recorded manual verification of delivered behavior.
+      Never changes apps/*/src, packages/*/src, a Prisma schema or a migration;
+      a defect it finds in app code becomes an api or web story.
+  ops_depends_on: >
+    An ops story may name any earlier story in `depends_on` (the endpoint a
+    health check calls, the behavior a verification pass checks) and starts
+    only when that story is DONE.
   web_depends_on_api: >
     A web story that consumes an endpoint names its api story in `depends_on`
     and may start only when that story is DONE: OpenAPI is generated from code,
@@ -111,6 +121,7 @@ story_rules:
       - adds or changes a Prisma migration (`app` or `bff`)
       - spans more than one backend module or runs a cross-module transaction
       - changes authorization rules or the outbox
+      - changes CI permissions or secrets, production deployment, backups or the reverse proxy (ops)
   foundation: >
     Work no epic owns (app shell, i18n, session plumbing, Unit of Work) gets a
     US-00 id and lives under epic-00. Any epic's BACKLOG_SYNC may propose it
@@ -235,7 +246,9 @@ story_stages:
       layer. api: endpoints, DTOs and validation, error responses, authorization,
       domain rules, Prisma changes. web: route, components, mockup panels and
       corrections, UI states (loading/empty/error/success), en/uk keys, BFF
-      calls. States `risk` again and raises it when story_rules.risk applies.
+      calls. ops: files and environments touched, steps, configuration and
+      secret names (never values), failure and rollback, how each AC is
+      verified. States `risk` again and raises it when story_rules.risk applies.
 
   SPEC_REVIEW:
     type: automated_skill
@@ -315,7 +328,8 @@ story_stages:
       Writes the tests from the AC -> test matrix and runs them; they must fail
       for the right reason (red). On a re-entry after IMPLEMENTATION only tests
       for behavior that is still missing must be red. Vitest in both apps, Testing Library in web
-      (ADR-001), api e2e for HTTP flows.
+      (ADR-001), api e2e for HTTP flows. ops: one check per AC — a command or
+      script that fails now, or a manual check recorded as not yet met.
     loop_back:
       plan_gap: PLANNING
       specification_gap: SPECIFICATION
@@ -325,6 +339,7 @@ story_stages:
     skill_by_layer:
       api: nest-implementor
       web: next-implementor
+      ops: ops-implementor
     model: sonnet
     inputs:
       [
@@ -342,8 +357,9 @@ story_stages:
     next: REVIEW
     does: >
       Makes the tests pass (green) following the plan and AGENTS.md (root and
-      the layer's app). Never edits tests to hide a defect. Regenerates
-      packages/api-client when an api story changes an endpoint.
+      the layer's rules). Never edits tests to hide a defect. Regenerates
+      packages/api-client when an api story changes an endpoint. ops: makes
+      every check pass and records each manual check's result with evidence.
     loop_back:
       partial: IMPLEMENTATION
       test_gap: TEST_FIRST # a test in tests.md is wrong (not the code)
@@ -378,6 +394,9 @@ story_stages:
       isolation, cookies (CSRF, fixation, revocation), NestJS authorization on
       every resource, `app`/`bff` schema isolation, secrets and logging
       (AGENTS.md §3, §7). Readability: the code quality bar (AGENTS.md §5).
+      ops: re-runs every automated check, verifies the evidence of manual
+      ones, and checks secrets, least-privilege permissions and pinned versions
+      (infra/AGENTS.md).
     loop_back:
       implementation_issues: IMPLEMENTATION
       test_gap: TEST_FIRST
@@ -406,8 +425,10 @@ story_stages:
 # -----------------------------------------------------------------------------
 # Rules
 # -----------------------------------------------------------------------------
-# Inputs: `dependency_spec` is the api dependency's `specification`; it is
-# absent (and skipped) for api stories and web stories without depends_on.
+# Inputs: `dependency_spec` is the `specification` of the story in
+# `depends_on` (the api dependency of a web story, any earlier story for an
+# ops story); it is absent (and skipped) for api stories and for web and ops
+# stories without depends_on.
 # Every story stage from CLARIFICATION to REVIEW lists it: the web spec, plan,
 # tests, code and review are all checked against the same api contract.
 #
@@ -426,7 +447,7 @@ story_stages:
 # decisions.md (Hands off to); they belong to other epics and are not pinned.
 # Project documents (epic, brd, design_index, adr, agents_rules, layer_rules)
 # are read-only inputs. `layer_rules` resolves to the list for story.layer
-# (both lists at BACKLOG_SYNC); every file in it is passed and read.
+# (every list at BACKLOG_SYNC); every file in it is passed and read.
 #
 # Loop-backs: a Skill may name only a key under its stage's `loop_back`. A human
 # rejection goes to `on_reject`, or to a stage named in `reject_targets`. An
