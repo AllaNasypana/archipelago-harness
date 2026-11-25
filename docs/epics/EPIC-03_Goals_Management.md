@@ -45,7 +45,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 | Archived | Independent archive flag, separate from status. |
 | Progress | Percentage 0–100; initially 0%. |
 
-**Name uniqueness:** A Goal's normalized name must be unique **within its Project**, ignoring case and leading/trailing whitespace; names of Archived Goals remain reserved (D10). Identical names in different Projects are allowed. The server must enforce this under concurrent requests, not only through frontend validation. The exact database normalization strategy is an implementation choice.
+**Name uniqueness:** A Goal's normalized name must be unique **within its Project**, ignoring case and leading/trailing whitespace; names of Archived Goals remain reserved (D10). Identical names in different Projects are allowed. The server must enforce this under concurrent requests, not only through frontend validation. The stored form and the comparison key are those of Project names (BRD BR-007, D29; ADR-015): repeated inner spaces stored as one; case, Unicode composition and apostrophe variant ignored; unique index `(project_id, name_key)`; a duplicate is `409 goal_name_taken`.
 
 ### 2.2 Status, Progress and Completion
 
@@ -374,4 +374,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Overdue only for Active, non-archived Goals; open question 2 closed | D13 (Q14) |
 | Default `/goals` view = active; open question 1 closed | D14 (Q15) |
 | Activity feed declared out of scope | A7 |
+| 2026-11-25: name storage and comparison follow ADR-015 | BRD D29 |
 | 2026-11-25: UUID IDs and locale prefix noted; Goal lifecycle history contract for EPIC-04 and the "today" dependency stated; EPIC-01 carry-over and mobile gate listed. No business rule changed | ADR-005, D-01-09/10, BR-014, D13, NFR-006 |

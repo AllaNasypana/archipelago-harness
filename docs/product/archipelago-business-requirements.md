@@ -183,11 +183,12 @@ erDiagram
 ### BR-007 — Project fields and uniqueness
 - **Rule:** Name required, trimmed, 2–100 chars; unique per Workspace ignoring case and surrounding whitespace (concurrency-safe); Description optional ≤1,000; Priority P1/P2/P3 required with no preselection.
 - **Example:** `Health` then ` health ` → second rejected.
+- **Rule (cont., D29):** Repeated spaces inside a name are stored as one space (`Health  Plan` → `Health Plan`); the 2–100 length is counted on the stored name. Names that differ only by letter case or by the apostrophe character (`'`, `’`, `ʼ`) are the same name.
 - **Rule (cont.):** Names of archived Projects stay reserved.
 - **Source:** S2 PRJ-BR-008–011; Q11/D10
 
 ### BR-008 — Goal fields and uniqueness
-- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional (past allowed); initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project.
+- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional (past allowed); initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project. The stored form and the comparison of names follow BR-007 (D29).
 - **Source:** S3 §2.1; Q11/D10
 
 ### BR-009 — Project lifecycle
@@ -823,7 +824,7 @@ erDiagram
 
 ## 14. Open and deferred questions
 
-All questions Q1–Q29 answered (Q10 unused; Q23a–Q29 are the 2026-11-25 revision). Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
+All questions Q1–Q30 answered (Q10 unused; Q23a–Q30 are the 2026-11-25 revision). Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
 
 ## Appendix A. Interview log
 
@@ -1068,12 +1069,21 @@ All questions Q1–Q29 answered (Q10 unused; Q23a–Q29 are the 2026-11-25 revis
 - **Answer:** Yes, record it.
 - **Decision:** D28 — The header logo and product name link to the Dashboard for a signed-in user. Affects FR-045.
 
+### Q30 [rules] — Comparing Project and Goal names
+- **Status:** answered
+- **Round:** 6
+- **Question:** What does "unique ignoring case and surrounding whitespace" mean for repeated inner spaces, Unicode forms and the three apostrophe characters used in Ukrainian text?
+- **Recommended:** store repeated spaces as one; compare ignoring case, Unicode composition and the apostrophe variant.
+- **Answer:** Recommended options accepted.
+- **Decision:** D29 — Inner whitespace is collapsed in the stored name; names equal up to case, Unicode composition (NFC) and apostrophe variant are duplicates. Mechanism: ADR-015. Affects BR-007, BR-008, EPIC-02, EPIC-03.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3 | 2026-11-25 | Q30/D29: stored form and comparison of Project and Goal names (BR-007, BR-008; ADR-015) |
 | 1.3 | 2026-11-25 | Post-delivery revision Q23a–Q29/D22–D28: week timezone fixed at week start (BR-018); historical check reads only the Goal, edit/delete for a Completed Goal (BR-014); FR-048 security notification emails; 30-day retention of expired authentication records (NFR-011); EPIC-09 epic document, EPIC-10, EPIC-11 (§3.1, §8.2); header logo links to the Dashboard (FR-045) |
 | 0.1 | 2026-11-09 | Skeleton: source register (S1–S14), 32 candidate BRs, 45 candidate FRs, 11 NFRs, 20 conflicts, 7 assumptions, 18 questions |
 | 1.2 | 2026-11-10 | Epic consistency pass: FR-011 located on the Account page per A9; EPIC-01/04/05/06/07/08 aligned (D17, A9, D6/BR-029, D9, C9) |

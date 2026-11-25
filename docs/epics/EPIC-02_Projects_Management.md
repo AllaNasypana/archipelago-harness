@@ -40,7 +40,7 @@ Projects represent the user's major areas of importance and group related Goals.
 | PRJ-BR-006 | The MVP allows Archive and Restore, but not Delete. |
 | PRJ-BR-007 | Name, Description and Priority of an Active Project can be edited at any time. |
 | PRJ-BR-008 | Project Name is required, trimmed, and 2–100 characters long after trimming. |
-| PRJ-BR-009 | Project Name is unique within a Workspace, ignoring case and surrounding whitespace; names of Archived Projects remain reserved (D10). |
+| PRJ-BR-009 | Project Name is unique within a Workspace, ignoring case and surrounding whitespace; names of Archived Projects remain reserved (D10). Repeated inner spaces are stored as one; names that differ only by case, Unicode composition or apostrophe variant (`'`, `’`, `ʼ`) are duplicates (BRD D29, ADR-015). |
 | PRJ-BR-010 | Description is optional, maximum 1,000 characters. |
 | PRJ-BR-011 | Priority is required: P1, P2 or P3; no value is preselected during creation. |
 | PRJ-BR-012 | Goals Count includes every associated Goal, including archived Goals. |
@@ -244,9 +244,9 @@ apps/web/src/app/[locale]/(protected)/projects/
 These paths are **proposals**, not approved implementation contracts. The public Next.js routes in Section 4 are approved. NestJS authorization must not trust client-provided Workspace IDs without server-side verification.
 
 ### Proposed persistence/validation considerations
-- Normalize a comparison key for Project Name by trimming and case-folding according to a documented Unicode policy; ensure the database uniqueness constraint matches backend behavior.
+- The stored name and its comparison key follow ADR-015: NFC, inner whitespace collapsed, trimmed; key = lower case with apostrophe variants unified, in a `name_key` column with a unique index `(workspace_id, name_key)`; a duplicate is `409 project_name_taken`.
 - Scope the uniqueness key by Workspace; archived names remain reserved (PRJ-BR-009, D10), so the constraint covers Active and Archived Projects alike.
-- This is the first epic with Workspace-owned data. The project-wide conventions it needs are: Workspace resolution and `403` for another Workspace's Project (ADR-011), the stale-write `version` and `409 stale_write` (ADR-012), the list envelope (ADR-013) — all Accepted — and the name comparison key, still open (`apps/api/docs/api-patterns.md` §4). Goals, Contributions and Weekly Focus reuse them.
+- This is the first epic with Workspace-owned data. The project-wide conventions it needs are: Workspace resolution and `403` for another Workspace's Project (ADR-011), the stale-write `version` and `409 stale_write` (ADR-012), the list envelope (ADR-013) and the name comparison key (ADR-015) — all Accepted. Goals, Contributions and Weekly Focus reuse them.
 - Apply optimistic or transactional safeguards to prevent stale edit/archive races.
 - Coordinate archive restrictions through application contracts so Contributions/Progress cannot mutate Goals under an archived Project.
 - Invalidate relevant client queries after Create, Edit, Archive and Restore.
@@ -313,7 +313,7 @@ These paths are **proposals**, not approved implementation contracts. The public
 ## 13. Open implementation decisions (not approved business rules)
 
 1. ~~Archived Project names reserved?~~ — resolved: yes (PRJ-BR-009, D10).
-2. Exact Unicode case-folding/normalization semantics and database constraint implementation.
+2. ~~Exact Unicode case-folding/normalization semantics and database constraint implementation~~ — resolved: ADR-015 (BRD D29).
 3. Exact NestJS REST endpoints, request/response DTOs, pagination and filter parameter names.
 4. Error codes, optimistic concurrency handling and idempotency policy for mutations.
 5. Historical Priority snapshots/plan-version representation and cross-module contract details.
@@ -349,4 +349,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 |---|---|
 | Archived Project names stay reserved; open decision 1 closed | D10 (Q11) |
 | Active is the default filter; open decision 6 closed | D14 (Q15) |
+| 2026-11-25: name storage and comparison settled (inner spaces, case, NFC, apostrophes); §13.2 closed | BRD D29, ADR-015 |
 | 2026-11-25: route structure aligned with `[locale]/(protected)` and UUID IDs; §8 stale "archived names" note closed; operation matrix completed from BR-011 and C10; EPIC-01 carry-overs and mobile gate listed; project-wide conventions referenced. No business rule changed | D-01-09/10/35/37, ADR-005, BR-011, C10, NFR-006 |
