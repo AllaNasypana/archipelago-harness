@@ -241,6 +241,38 @@
       "alreadyVerified": "Your email is already verified."
     }
   },
+  "projects": {
+    "create": {
+      "pageTitle": "Create Project · Archipelago",
+      "heading": "Create Project",
+      "subtitle": "Add a new area of focus to organize your goals."
+    },
+    "form": {
+      "name": "Project name",
+      "namePlaceholder": "e.g. Build a portfolio",
+      "priority": "Priority",
+      "priorityOptions": {
+        "P1": {
+          "label": "P1",
+          "hint": "High focus"
+        },
+        "P2": {
+          "label": "P2",
+          "hint": "Medium focus"
+        },
+        "P3": {
+          "label": "P3",
+          "hint": "Lower focus"
+        }
+      },
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "What is this project about?",
+      "descriptionCounter": "{count} / {max}",
+      "cancel": "Cancel",
+      "submit": "Create Project",
+      "submitting": "Creating…"
+    }
+  },
   "toast": {
     "dismiss": "Close",
     "region": "Notifications"
@@ -251,11 +283,13 @@
     "equals": "Accept the Terms of Service and Privacy Policy to continue.",
     "invalid_credentials": "Invalid email or password.",
     "is_email": "Enter a valid email address.",
+    "is_in": "Choose a priority.",
     "is_not_empty": "This field is required.",
     "matches_password": "Passwords do not match.",
     "max_length": "This value is too long.",
     "min_length": "This value is too short.",
     "password_policy": "The password does not meet every requirement in the list.",
+    "project_name_taken": "A project with this name already exists. Archived projects count too.",
     "unexpected": "Something went wrong. Please try again."
   }
 }

@@ -1,5 +1,3 @@
-import { isLocale } from '@/features/i18n/server';
-
 const DUMMY_BASE = 'http://internal.invalid';
 const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/;
 
@@ -9,7 +7,10 @@ function startsWithSingleSlash(path: string): boolean {
 }
 
 /** A same-origin path under a supported locale, or `null` (epic §6.4); the result is the resolved path. */
-export function internalReturnPath(value: string | null): string | null {
+export function internalReturnPath(
+  value: string | null,
+  isLocale: (segment: string | undefined) => boolean,
+): string | null {
   // Browsers read `\` as `/`, so a path with one is never what it looks like: refuse it outright.
   if (
     value === null ||

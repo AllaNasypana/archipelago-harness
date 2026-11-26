@@ -1,12 +1,11 @@
-import type { Locale } from '@/features/i18n/server';
-import type { SessionEndedCode } from '../types';
+import type { SessionEndedCode } from './session-ended';
 
 export function sessionExpiredReason(code: SessionEndedCode): 'expired' | 'replaced' {
   return code === 'session_expired' ? 'expired' : 'replaced';
 }
 
 export function sessionExpiredPath(
-  locale: Locale,
+  locale: string,
   code: SessionEndedCode,
   returnTo: string | null,
 ): string {

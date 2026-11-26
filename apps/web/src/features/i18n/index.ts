@@ -5,5 +5,6 @@ export { useI18n } from './hooks/use-i18n';
 export type { Locale, Messages } from './types';
 export { formatMessage } from './utils/format-message';
 export { isLocale, localeFromCookie, swapLocale } from './utils/locale';
+export { errorText } from './utils/error-text';
 export { getMessages } from './utils/messages';
 export { getLocaleMetadata, resolveLocale } from './utils/resolve-locale';

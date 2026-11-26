@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 9
-updated_at: 2026-11-26T13:32:00Z
+version: 10
+updated_at: 2026-11-26T14:12:00Z
 produced_by: backlog-sync
 ---
 
@@ -167,3 +167,15 @@ HUMAN_BACKLOG_APPROVAL.
 - **Source:** D-02-07 (silent), PRJ-BR-010; spec review F1 (NUL → 500 at insert); human,
   US-02-01-api CLARIFICATION Q8, 2026-11-26
 - **Affects:** US-02-01-api, US-02-04-api, the EPIC-02 web Create/Edit stories
+
+### D-02-13 — Projects query keys and post-create navigation
+
+- **Status:** DECIDED
+- **Decision:** Every TanStack Query key of the web `projects` feature starts with `['projects']`;
+  a Project mutation (Create, Edit, Archive, Restore) invalidates that prefix (epic §8). Create
+  navigates to `/<locale>/projects/<id>` (PRJ-BR-021) even before US-02-03-web delivers the page;
+  US-02-01-web tests assert the target URL, and the end-to-end landing and list inclusion are
+  checked at the acceptance of US-02-03-web and US-02-02-web.
+- **Source:** PRJ-BR-021, PRJ-AC-007, epic §8 (query invalidation); human, US-02-01-web
+  CLARIFICATION Q1, 2026-11-26
+- **Affects:** US-02-01-web, US-02-02-web, US-02-03-web, US-02-04-web, the Archive/Restore web stories

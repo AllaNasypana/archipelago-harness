@@ -1,10 +1,10 @@
 'use client';
 
-import { useI18n } from '@/features/i18n';
+import { isLocale, useI18n } from '@/features/i18n';
+import { bffErrorCode } from '@/lib/utils/bff-error-code';
+import { internalReturnPath } from '@/lib/utils/internal-return-path';
 import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
-import { internalReturnPath } from '../utils/internal-return-path';
-import { sessionExpiredPath } from '../utils/session-expired-path';
-import { bffErrorCode } from '../utils/bff-error-code';
+import { sessionExpiredPath } from '@/lib/utils/session-expired-path';
 
 /** Returns a handler: `true` when the BFF body says the session is gone and the page was replaced. */
 export function useSessionEndedRedirect(): (body: unknown) => boolean {
@@ -15,7 +15,7 @@ export function useSessionEndedRedirect(): (body: unknown) => boolean {
     if (isSessionEndedCode(code)) {
       const { pathname, search } = window.location;
       window.location.replace(
-        sessionExpiredPath(locale, code, internalReturnPath(pathname + search)),
+        sessionExpiredPath(locale, code, internalReturnPath(pathname + search, isLocale)),
       );
       return true;
     }

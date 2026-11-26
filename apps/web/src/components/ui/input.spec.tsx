@@ -1,5 +1,6 @@
 import { createRef } from 'react';
 import { render, screen } from '@testing-library/react';
+import { fieldSurface } from './field-surface';
 import { Input } from './input';
 
 describe('Input', () => {
@@ -42,5 +43,15 @@ describe('Input', () => {
     expect(input).toHaveClass('field-focus', 'border', 'border-input');
     expect(input).not.toHaveClass('focus-ring');
     expect(input.className).not.toMatch(/ring|shadow/);
+  });
+
+  it('wears every class of the shared field surface and its own height (AC-1)', () => {
+    render(<Input aria-label="Email" />);
+
+    const surface = fieldSurface.split(/\s+/).filter(Boolean);
+    expect(surface).toEqual(
+      expect.arrayContaining(['field-focus', 'border-input', 'bg-card', 'text-sm']),
+    );
+    expect(screen.getByRole('textbox')).toHaveClass(...surface, 'h-10');
   });
 });

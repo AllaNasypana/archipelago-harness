@@ -28,3 +28,11 @@ describe('sessionExpiredPath', () => {
     expect(new URL(path, 'http://x').searchParams.get('returnTo')).toBe('/en/goals?a=b&c=%D0%B0');
   });
 });
+
+describe('sessionExpiredPath locale (AC-7)', () => {
+  it('takes any string as the locale segment, no feature type needed', () => {
+    expect(sessionExpiredPath('xx', 'session_expired', null)).toBe(
+      '/xx/session-expired?reason=expired',
+    );
+  });
+});

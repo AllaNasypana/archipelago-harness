@@ -99,6 +99,13 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['foreground', 'muted', 4.5],
     ['foreground', 'pressed', 4.5],
     ['destructive-active', 'card', 4.5],
+    // Create Project page (US-02-01-web): Priority cards, counter, errors, hover border.
+    ['foreground', 'card', 4.5],
+    ['muted-foreground', 'card', 4.5],
+    ['muted-foreground', 'background', 4.5],
+    ['destructive', 'background', 4.5],
+    ['input', 'muted', 3],
+    ['destructive', 'muted', 3],
   ] as const)('%s on %s reaches %s:1 (AC-1)', (foreground, background, threshold) => {
     expect(contrastRatio(token(foreground), token(background))).toBeGreaterThanOrEqual(threshold);
   });
