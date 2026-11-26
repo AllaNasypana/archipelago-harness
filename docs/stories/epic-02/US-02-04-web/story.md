@@ -30,7 +30,7 @@ rename it or change its Priority or Description.
   an error is shown, the entered values stay, no success is shown and nothing is retried
   automatically. _(PRJ-AC-040, ADR-016 §6, D-01-20)_
 
-UI: `docs/design/mockups/epic-02-projects/projects-management.png` panel 4, content area only
+UI: `docs/design/mockups/epic-02-projects/04-edit-project.html`, content area only
 (app shell per D17). Strings: `en` + `uk`.
 
 Notes: feature `projects`; reuses the Create form of US-02-01-web. First `409 stale_write`

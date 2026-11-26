@@ -28,7 +28,7 @@ and whether it is Active or Archived.
 - **AC-5** Given a 360 px wide viewport, then the page has no horizontal page scroll, and every
   string exists in `en` and `uk`. _(NFR-006, BR-032)_
 
-UI: `docs/design/mockups/epic-02-projects/projects-management.png` panels 3 and 6, content area
+UI: `docs/design/mockups/epic-02-projects/03-project-details.html` (states 03 and 06), content area
 only (app shell per D17, `general/`). Corrections: no Activity tab, no aggregate progress, no
 "Create Goal" button (EPIC-03), no "Last updated" column; the Goals section follows D-02-01.
 Strings: `en` + `uk` (navigation terms D-01-18).

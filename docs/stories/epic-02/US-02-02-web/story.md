@@ -30,7 +30,7 @@ I find any Project, archived ones included, and open it.
 - **AC-5** Given a 360 px wide viewport, then the page has no horizontal page scroll, and every
   string exists in `en` and `uk`. _(NFR-006, BR-032)_
 
-UI: `docs/design/mockups/epic-02-projects/projects-management.png` panel 1, content area only
+UI: `docs/design/mockups/epic-02-projects/01-projects-list.html`, content area only
 (app shell per D17). Corrections: no counts on the filter chips, no "N projects" footer, no sort
 dropdown (the order is fixed, PRJ-BR-003); the Goals column follows D-02-01. Strings: `en` +
 `uk`.

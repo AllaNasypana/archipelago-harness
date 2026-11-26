@@ -32,7 +32,7 @@ with one click **so that** I control which areas stay active without losing anyt
 - **AC-5** Given an archive or restore succeeded, then the Projects list shows the Project under
   its new status without a page reload. _(PRJ-AC-011, epic §8 query invalidation)_
 
-UI: `docs/design/mockups/epic-02-projects/projects-management.png` panels 5, 6 and 7, content area
+UI: `docs/design/mockups/epic-02-projects/03-project-details.html` (states 05, 06 and 07), content area
 only (app shell per D17). Corrections: Restore Success is shown on `/<locale>/projects/<id>`
 (epic §4), not on the list as panel 7 draws it. Strings: `en` + `uk`.
 

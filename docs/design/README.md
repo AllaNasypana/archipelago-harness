@@ -25,8 +25,8 @@ as `apps/web`, and each screen shows its URL, screen name and UI state (EPIC-02 
 - **Precedence is unchanged:** BRD → epic → PRD decide behavior. The HTML mockup decides layout,
   component choice, spacing and copy where those documents are silent. A note marked
   **PROPOSAL** is not approved until the story's clarification confirms it.
-- Where an epic has both, the HTML mockup replaces the PNG; the PNG is kept for history.
-  EPIC-01 keeps its PNG mockups and corrections as they are.
+- When an epic's HTML mockups are approved, its PNG boards are removed. EPIC-01 keeps its PNG
+  mockups and corrections as they are.
 - A design change after approval is made in the mockup first, then in the story.
 - `mockups/_shared/mockup.js` holds the app shell and copies of the shared class strings
   (`button-variants.ts`, `field-surface.ts`, `utilities.css`, `components.css`). A story that
@@ -142,6 +142,7 @@ explicit consent checkbox for the email form (REG-01) and the language toggle on
 Spec: [EPIC-02](../epics/EPIC-02_Projects_Management.md) (§10 screen inventory + approved design corrections).
 
 **Reference: the HTML mockups**, index [epic-02-projects/index.html](mockups/epic-02-projects/index.html).
+Approved by the owner on 2026-11-26; the earlier PNG collage was removed.
 
 | #         | File                                                                        | Route                 | States                                                                                                                 |
 | --------- | --------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -163,8 +164,7 @@ Decisions these mockups make where the epic is silent:
 - **Details.** Priority badge next to the title; Edit and Archive as `outline` actions. Archived:
   Archived badge, an info banner, and Restore as the only action.
 - **Create and Edit.** One form; no divider line above the actions. Create as built in
-  US-02-01-web differs in three places and is brought in line by a follow-up once these mockups
-  are approved: the page column is left-aligned (`max-w-6xl`, card `max-w-3xl`) instead of a
+  US-02-01-web differs in three places and is brought in line by a follow-up story: the page column is left-aligned (`max-w-6xl`, card `max-w-3xl`) instead of a
   centered `max-w-3xl` page, a back link to Projects sits above the title, and the divider above
   the actions goes.
 - **Toasts** are top right for the whole product; the built `Toaster` is top center
@@ -172,10 +172,6 @@ Decisions these mockups make where the epic is silent:
 - **Approved** (owner, 2026-11-26): the row actions above, a `success` toast tone for Save and
   Restore, and the Archive failure shown inside the dialog. **PROPOSAL** (confirmed in
   US-02-04-web clarification): the message after `409 stale_write` on Edit.
-
-| History                                                                     | Source                                                                                  |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [projects-management.png](mockups/epic-02-projects/projects-management.png) | `Archipelago Projects Management UI Collage.png` — superseded by the HTML mockups above |
 
 ## EPIC-03 — Goals
 
