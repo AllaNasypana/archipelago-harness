@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 Projects List — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="projects.js"></script>
+  </head>
+  <body>
+    <script>
+      const { PROJECTS, priorityBadge, archivedBadge } = Projects;
+      const GOALS_NOTE =
+        'No Goals Count column in EPIC-02 (D-02-01, option a — still OPEN): EPIC-03 adds it between Priority and Actions.';
+
+      Mockup.page({
+        epic: 'EPIC-02 Projects',
+        screen: '01 · Projects List',
+        nav: 'projects',
+        states: [
+          { id: 'active', label: 'Active (default)', url: '/projects', note: GOALS_NOTE },
+          {
+            id: 'archived',
+            label: 'Archived',
+            url: '/projects?status=archived',
+            note: 'Archived rows have no Edit action (PRJ-BR-015).',
+          },
+          {
+            id: 'all',
+            label: 'All',
+            url: '/projects?status=all',
+            note: 'Archived rows carry the Archived badge; order is still Priority, then Name (PRJ-BR-003).',
+          },
+          {
+            id: 'empty',
+            label: 'Empty',
+            url: '/projects',
+            note: 'No Project in the Workspace yet.',
+          },
+          { id: 'empty-archived', label: 'Empty · Archived', url: '/projects?status=archived' },
+          { id: 'loading', label: 'Loading', url: '/projects' },
+          {
+            id: 'error',
+            label: 'Error',
+            url: '/projects',
+            note: 'The list request failed; nothing is retried automatically (ADR-016 §6).',
+          },
+        ],
+        render({ state, t, ui, query }) {
+          const filter =
+            state === 'archived' || state === 'empty-archived'
+              ? 'archived'
+              : state === 'all'
+                ? 'all'
+                : 'active';
+          const rows = PROJECTS.filter((p) => filter === 'all' || p.status === filter);
+
+          const tab = (id, label) => `
+            <a href="${query({ state: id })}" ${id === filter ? 'aria-current="page"' : ''} class="focus-ring inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors ${
+              id === filter
+                ? 'border-primary bg-primary-soft font-medium text-primary'
+                : 'border-input bg-card text-foreground hover:bg-muted active:bg-pressed'
+            }">${label}</a>`;
+
+          const row = (p) => `
+            <tr class="border-b border-border last:border-0 hover:bg-muted">
+              <td class="px-4 py-3">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <a href="03-project-details.html${query({ state: p.status === 'archived' ? 'archived' : 'active' })}" class="link break-words font-medium">${ui.escape(p.name)}</a>
+                  ${filter === 'all' && p.status === 'archived' ? archivedBadge(t) : ''}
+                </span>
+              </td>
+              <td class="px-4 py-3">${priorityBadge(p.priority)}</td>
+              <td class="px-2 py-1.5">
+                <span class="flex justify-end gap-1">
+                  <a href="03-project-details.html${query({ state: p.status === 'archived' ? 'archived' : 'active' })}" aria-label="${t('View', 'Переглянути')} ${ui.escape(p.name)}" title="${t('View', 'Переглянути')}" class="${ui.button('ghost', 'icon', 'text-muted-foreground')}">${ui.icon('eye')}</a>
+                  ${
+                    p.status === 'active'
+                      ? `<a href="04-edit-project.html${query({ state: 'default' })}" aria-label="${t('Edit', 'Редагувати')} ${ui.escape(p.name)}" title="${t('Edit', 'Редагувати')}" class="${ui.button('ghost', 'icon', 'text-muted-foreground')}">${ui.icon('pencil')}</a>`
+                      : ''
+                  }
+                </span>
+              </td>
+            </tr>`;
+
+          const skeletonRow = (width) => `
+            <tr class="border-b border-border last:border-0">
+              <td class="px-4 py-4">${ui.skeleton(`h-4 ${width}`)}</td>
+              <td class="px-4 py-4">${ui.skeleton('h-5 w-9 rounded-full')}</td>
+              <td class="px-4 py-4">${ui.skeleton('ml-auto h-4 w-14')}</td>
+            </tr>`;
+
+          const table = (body, busy = false) => `
+            <div class="card overflow-hidden p-0" ${busy ? 'aria-busy="true"' : ''}>
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                    <th scope="col" class="px-4 py-2.5 font-medium">${t('Name', 'Назва')}</th>
+                    <th scope="col" class="w-24 px-4 py-2.5 font-medium">${t('Priority', 'Пріоритет')}</th>
+                    <th scope="col" class="w-24 px-4 py-2.5 text-right font-medium">${t('Actions', 'Дії')}</th>
+                  </tr>
+                </thead>
+                <tbody>${body}</tbody>
+              </table>
+              ${busy ? `<p class="sr-only">${t('Loading…', 'Завантаження…')}</p>` : ''}
+            </div>`;
+
+          const createButton = `<a href="02-create-project.html${query({ state: 'default' })}" class="${ui.button()}">${ui.icon('plus')}${t('Create Project', 'Створити проєкт')}</a>`;
+
+          const body = {
+            empty: ui.stateBlock({
+              icon: 'layers',
+              tone: 'bg-primary-soft text-primary',
+              title: t('No projects yet', 'Проєктів ще немає'),
+              text: t(
+                'Projects are your main areas of focus. Create the first one to start adding goals.',
+                'Проєкти — це ваші головні сфери фокусу. Створіть перший, щоб почати додавати цілі.',
+              ),
+              action: createButton,
+            }),
+            'empty-archived': ui.stateBlock({
+              icon: 'archive',
+              title: t('No archived projects', 'Архівних проєктів немає'),
+              text: t(
+                'Projects you archive appear here.',
+                'Тут зʼявляються проєкти, які ви архівуєте.',
+              ),
+            }),
+            loading: table(['w-40', 'w-56', 'w-32'].map(skeletonRow).join(''), true),
+            error: ui.stateBlock({
+              icon: 'circle-alert',
+              tone: 'bg-muted text-destructive',
+              title: t("Couldn't load projects", 'Не вдалося завантажити проєкти'),
+              text: t(
+                'Check your connection and try again.',
+                'Перевірте зʼєднання та спробуйте ще раз.',
+              ),
+              action: `<button type="button" class="${ui.button('outline')}">${ui.icon('refresh-cw')}${t('Try again', 'Спробувати ще раз')}</button>`,
+            }),
+          }[state];
+
+          return `
+          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+            ${ui.pageHeader({
+              title: t('Projects', 'Проєкти'),
+              subtitle: t(
+                'Manage your main areas of focus.',
+                'Керуйте своїми головними сферами фокусу.',
+              ),
+              actions: state === 'empty' ? '' : createButton,
+            })}
+            ${
+              state === 'empty'
+                ? ''
+                : `<nav aria-label="${t('Project status', 'Статус проєктів')}" class="flex flex-wrap gap-2">
+                    ${tab('active', t('Active', 'Активні'))}${tab('archived', t('Archived', 'Архівні'))}${tab('all', t('All', 'Усі'))}
+                  </nav>`
+            }
+            ${body ?? table(rows.map(row).join(''))}
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>

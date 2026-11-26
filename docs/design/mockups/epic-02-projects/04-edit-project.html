@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>04 Edit Project — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="projects.js"></script>
+  </head>
+  <body>
+    <script>
+      const { form, errorText, PROJECTS } = Projects;
+      const project = PROJECTS[0];
+
+      Mockup.page({
+        epic: 'EPIC-02 Projects',
+        screen: '04 · Edit Project',
+        nav: 'projects',
+        states: [
+          {
+            id: 'default',
+            label: 'Default',
+            url: '/projects/[id]/edit',
+            note: 'Same form as Create, filled with the saved values (PRJ-AC-017). Cancel and the back link return to Project Details.',
+          },
+          { id: 'validation', label: 'Validation', url: '/projects/[id]/edit' },
+          { id: 'duplicate', label: 'Duplicate name', url: '/projects/[id]/edit' },
+          {
+            id: 'loading',
+            label: 'Loading',
+            url: '/projects/[id]/edit',
+            note: 'On success: Project Details with the "Changes saved" message (PRJ-BR-022) — screen 03, state Saved.',
+          },
+          { id: 'error', label: 'Error', url: '/projects/[id]/edit' },
+          {
+            id: 'stale',
+            label: 'Changed elsewhere',
+            url: '/projects/[id]/edit',
+            note: 'PROPOSAL, to confirm in US-02-04-web: after 409 stale_write (ADR-012) the form reloads the saved values and shows this message; nothing is retried. A Project archived meanwhile (UF-03 step 6) goes to Project Details, state Archived.',
+          },
+        ],
+        render({ state, t, ui, query }) {
+          const text = errorText(t);
+          const saved = {
+            name: project.name,
+            priority: project.priority,
+            description: t(...project.description),
+          };
+          const values =
+            {
+              validation: { ...saved, name: 'B', description: 'x'.repeat(1001) },
+              duplicate: { ...saved, name: 'Learning' },
+            }[state] ?? saved;
+          const errors = {
+            validation: { name: text.tooShort, description: text.tooLong },
+            duplicate: { name: text.taken },
+          }[state];
+          const details = `03-project-details.html${query({ state: 'active' })}`;
+
+          return `
+          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+            ${ui.pageHeader({
+              back: { href: details, label: ui.escape(project.name) },
+              title: t('Edit Project', 'Редагувати проєкт'),
+              subtitle: t(
+                'Change the name, priority or description.',
+                'Змініть назву, пріоритет або опис.',
+              ),
+            })}
+            <div class="flex w-full max-w-3xl flex-col gap-4">
+              ${
+                state === 'stale'
+                  ? ui.banner({
+                      tone: 'warning',
+                      role: 'alert',
+                      title: t(
+                        'This project was changed somewhere else',
+                        'Цей проєкт змінили в іншому місці',
+                      ),
+                      description: t(
+                        'The form now shows the latest saved values. Make your changes again and save.',
+                        'Форма показує останні збережені значення. Внесіть зміни ще раз і збережіть.',
+                      ),
+                    })
+                  : ''
+              }
+              <div class="card p-6 sm:p-8">
+                ${form({
+                  t,
+                  values,
+                  errors,
+                  loading: state === 'loading',
+                  cancelHref: details,
+                  submit: {
+                    label: t('Save Changes', 'Зберегти зміни'),
+                    loadingLabel: t('Saving…', 'Збереження…'),
+                    icon: 'check',
+                  },
+                })}
+              </div>
+            </div>
+          </div>
+          ${state === 'error' ? ui.toast({ tone: 'destructive', title: text.unexpected, close: t('Close', 'Закрити') }) : ''}`;
+        },
+      });
+    </script>
+  </body>
+</html>

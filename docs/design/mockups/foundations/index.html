@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design foundations — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <script>
+      const TOKENS = [
+        'background',
+        'card',
+        'muted',
+        'pressed',
+        'border',
+        'input',
+        'foreground',
+        'muted-foreground',
+        'primary',
+        'primary-hover',
+        'primary-active',
+        'primary-soft',
+        'accent-bright',
+        'success',
+        'success-soft',
+        'warning',
+        'warning-soft',
+        'info',
+        'info-soft',
+        'destructive',
+      ];
+
+      Mockup.page({
+        epic: 'docs/design/README.md',
+        index: '../../README.md',
+        screen: 'Design foundations',
+        shell: false,
+        states: [
+          {
+            id: 'all',
+            label: 'All',
+            url: '',
+            note: 'What every page is built from. Colors are read live from apps/web/src/styles/theme.css; the rules are in docs/design/README.md → Foundations.',
+          },
+        ],
+        render({ t, ui, lang }) {
+          const section = (title, text, body) => `
+            <section class="flex flex-col gap-3">
+              <div><h2 class="section-title">${title}</h2><p class="text-sm text-muted-foreground">${text}</p></div>
+              ${body}
+            </section>`;
+          const box = (body, cls = '') =>
+            `<div class="card flex flex-wrap items-center gap-3 ${cls}">${body}</div>`;
+          const swatch = (name) => `
+            <div class="flex w-36 items-center gap-2 text-xs">
+              <span class="size-8 shrink-0 rounded-md border border-border" style="background: var(--${name})"></span><span class="font-mono">${name}</span>
+            </div>`;
+          const frame = (label, body) => `
+            <div class="flex min-w-56 flex-1 flex-col gap-2">
+              <p class="text-xs font-medium text-muted-foreground">${label}</p>
+              <div class="flex flex-1 flex-col gap-2 rounded-lg border border-dashed border-input bg-background p-3 text-xs text-muted-foreground">${body}</div>
+            </div>`;
+          const bar = (text, cls = '') =>
+            `<div class="rounded-md border border-border bg-card px-3 py-2 ${cls}">${text}</div>`;
+
+          return `
+          <div class="mx-auto flex w-full max-w-6xl flex-col gap-10">
+            ${ui.pageHeader({ title: 'Design foundations', subtitle: 'The shared parts of every Archipelago screen. Epic boards: <a class="link" href="../epic-02-projects/index.html?lang=' + lang + '">EPIC-02 Projects</a>.' })}
+
+            ${section(
+              'Page templates',
+              'Every page inside the app shell is one of these four. Content is left-aligned in a max-w-6xl column; a form card is at most max-w-3xl.',
+              `
+              <div class="flex flex-wrap gap-4">
+                ${frame('List', bar('Title · subtitle <span class="float-right">[ Primary action ]</span>') + bar('( Filter ) ( Filter ) ( Filter )', 'border-0 bg-transparent px-0') + bar('Table in a card<br />or Empty / Loading / Error block', 'py-8'))}
+                ${frame('Details', bar('← Parent<br />Title [badges] <span class="float-right">[ Actions ]</span>') + bar('Banner (only when a state needs it)') + bar('Sections, one card each', 'py-8'))}
+                ${frame('Form (create, edit)', bar('← Parent<br />Title · subtitle') + bar('Form in a card, max-w-3xl<br /><br />────────────<br /><span class="float-right">[ Cancel ] [ Submit ]</span>', 'w-2/3 py-4'))}
+                ${frame('Confirmation', bar('Page stays behind a dimmed overlay', 'opacity-60') + bar('Dialog: icon · title<br />Consequences<br /><span class="float-right">[ Cancel ] [ Confirm ]</span>', 'mx-auto w-2/3 py-4 shadow-lg'))}
+              </div>`,
+            )}
+
+            ${section('Color tokens', 'Only these names are used; no raw color in a component.', box(TOKENS.map(swatch).join('')))}
+
+            ${section(
+              'Type',
+              'Geist. Page title, section title, body, secondary, caption.',
+              box(`
+              <div class="flex flex-col gap-2">
+                <p class="page-title">Page title — text-2xl semibold</p>
+                <p class="section-title">Section title — text-base semibold</p>
+                <p class="text-sm">Body — text-sm</p>
+                <p class="text-sm text-muted-foreground">Secondary — text-sm muted-foreground</p>
+                <p class="text-xs text-muted-foreground">Caption, table header, counter — text-xs</p>
+              </div>`),
+            )}
+
+            ${section(
+              'Buttons and links',
+              'One primary action per page or dialog. Outline for the other actions, ghost for icon actions in a row, danger text for a destructive text action.',
+              box(`
+              <button class="${ui.button()}">${ui.icon('plus')}Primary</button>
+              <button class="${ui.button('outline')}">${ui.icon('pencil')}Outline</button>
+              <button class="${ui.button('ghost', 'icon', 'text-muted-foreground')}" aria-label="Icon action">${ui.icon('eye')}</button>
+              <button class="${ui.button('danger')}">Danger text</button>
+              <button class="${ui.button()}" disabled aria-busy="true">${ui.spinner()}Loading…</button>
+              <button class="${ui.button('outline')}" disabled>Disabled</button>
+              <a href="#" class="link text-sm">Text link</a>
+              <a href="#" class="link inline-flex items-center gap-1 text-sm">${ui.icon('arrow-left')}Back link</a>`),
+            )}
+
+            ${section(
+              'Badges',
+              'Priority: P1 accent, P2 warning, P3 neutral — the label always carries the meaning. Status: Active success, Archived neutral.',
+              box(`
+              <span class="badge badge-accent">P1</span><span class="badge badge-warning">P2</span><span class="badge badge-neutral">P3</span>
+              <span class="badge badge-success">Active</span><span class="badge badge-neutral">Archived</span><span class="badge badge-info">Info</span>`),
+            )}
+
+            ${section(
+              'Filters',
+              'A filter that lives in the URL is a row of links; the current one has aria-current. No counts.',
+              box(`
+              <a href="#" aria-current="page" class="focus-ring inline-flex h-8 items-center rounded-full border border-primary bg-primary-soft px-3 text-sm font-medium text-primary">Active</a>
+              <a href="#" class="focus-ring inline-flex h-8 items-center rounded-full border border-input bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted active:bg-pressed">Archived</a>
+              <a href="#" class="focus-ring inline-flex h-8 items-center rounded-full border border-input bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted active:bg-pressed">All</a>`),
+            )}
+
+            ${section(
+              'Fields',
+              'Label above, error text under the field, required marked with *. Selectable cards for a small required choice.',
+              `<div class="card grid max-w-3xl gap-6 p-6 sm:grid-cols-2">
+              ${ui.field({ id: 'f1', label: 'Label', required: true, control: `<input id="f1" class="${ui.input}" placeholder="Placeholder" />` })}
+              ${ui.field({ id: 'f2', label: 'Invalid', required: true, error: 'This value is too short.', control: `<input id="f2" aria-invalid="true" value="A" class="${ui.input}" />` })}
+            </div>`,
+            )}
+
+            ${section(
+              'Messages',
+              'Toast (top center) for the result of an action; banner for a lasting state of the page; state block instead of the content.',
+              `
+              <div class="grid gap-4 md:grid-cols-2">
+                ${ui.banner({ tone: 'info', title: 'Info banner', description: 'A lasting state, e.g. an archived project.' })}
+                ${ui.banner({ tone: 'warning', title: 'Warning banner', description: 'Something the user must act on.' })}
+                ${ui.banner({ tone: 'success', title: 'Success (toast tone, proposed)', description: 'Project restored · Changes saved' })}
+                ${ui.banner({ tone: 'destructive', title: 'Error (toast tone)', description: 'Something went wrong. Please try again.' })}
+                ${ui.stateBlock({ icon: 'layers', tone: 'bg-primary-soft text-primary', title: 'Empty', text: 'What belongs here and the action that creates it.', action: `<button class="${ui.button()}">${ui.icon('plus')}Create</button>` })}
+                ${ui.stateBlock({ icon: 'circle-alert', tone: 'bg-muted text-destructive', title: "Couldn't load", text: 'Check your connection and try again.', action: `<button class="${ui.button('outline')}">${ui.icon('refresh-cw')}Try again</button>` })}
+              </div>`,
+            )}
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>

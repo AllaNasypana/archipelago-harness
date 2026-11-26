@@ -1,6 +1,6 @@
-# Design — Desktop Mockups
+# Design — Mockups
 
-Approved desktop mockups for the MVP, grouped by epic. Light theme, white/gray surfaces with an
+Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-03…08) and HTML mockups (EPIC-02 onwards). Light theme, white/gray surfaces with an
 orange accent, Grafana-inspired compact layout.
 
 **Mockups are visual references, not requirements.** When a mockup disagrees with an epic
@@ -9,6 +9,53 @@ design corrections; sample names, numbers, dates, IDs and domains in mockups are
 
 Originals are archived unchanged in `start/docs/input/` (outside this repo); the "Source" column
 gives the original filename so the trace back is unambiguous.
+
+## HTML mockups (EPIC-02 onwards)
+
+From EPIC-02 on, the layout reference of an epic is a set of **HTML mockups**, not a PNG. They are
+built from the real color tokens (`apps/web/src/styles/theme.css`) and the same Tailwind classes
+as `apps/web`, and each screen shows its URL, screen name and UI state (EPIC-02 §4).
+
+- Open a file in a browser (internet access is needed for the Tailwind and icon scripts). The dark
+  bar on top is the annotation, not part of the product: it switches the **state** and carries
+  the notes of that state. The **EN / УКР** toggle in the page header switches the language.
+  Resize the window to check 360–1440 px.
+- Start at [foundations/index.html](mockups/foundations/index.html); each epic folder has an
+  `index.html` with every screen and state.
+- **Precedence is unchanged:** BRD → epic → PRD decide behavior. The HTML mockup decides layout,
+  component choice, spacing and copy where those documents are silent. A note marked
+  **PROPOSAL** is not approved until the story's clarification confirms it.
+- Where an epic has both, the HTML mockup replaces the PNG; the PNG is kept for history.
+  EPIC-01 keeps its PNG mockups and corrections as they are.
+- A design change after approval is made in the mockup first, then in the story.
+- `mockups/_shared/mockup.js` holds the app shell and copies of the shared class strings
+  (`button-variants.ts`, `field-surface.ts`, `utilities.css`, `components.css`). A story that
+  changes one of those updates the copy.
+
+## Foundations
+
+Shown in [foundations/index.html](mockups/foundations/index.html). They bind every page inside
+the app shell from EPIC-02 on.
+
+- **Page column.** Page content is `mx-auto flex w-full max-w-6xl flex-col gap-6`, so the title
+  starts at the same left edge on every page. A form card is `w-full max-w-3xl` inside it.
+- **Page header.** `h1.page-title` with its badges, `p.page-subtitle` under it, the page actions
+  on the right from `sm` and stacked full-width below. A page under a list (create, details,
+  edit) has a **back link** above the title that names its parent; there are no breadcrumbs.
+- **Templates.** List: header, filter row, a table in `.card` (`p-0`). Details: header, optional
+  banner, one `.card` per section. Form: header, the form in `.card p-6 sm:p-8`, fields
+  `gap-6`, actions under a `border-t` divider, Cancel left of the submit. Confirmation: a
+  centered dialog (`max-w-md`) over a dimmed page, Cancel and one confirm action.
+- **Actions.** One primary (`default`) action per page or dialog; other actions are `outline`;
+  icon actions in a table row are `ghost` `icon` links with an accessible name.
+- **Badges.** Priority: P1 `badge-accent`, P2 `badge-warning`, P3 `badge-neutral`. Status:
+  Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
+  color alone.
+- **Filters in the URL** are a row of pill links with `aria-current`; no counts.
+- **Messages.** A toast (top center) reports the result of an action; a banner reports a lasting
+  state of the page; a state block (icon, title, text, optional action) replaces the content for
+  Empty, load Error, and skeleton rows for Loading.
+- **Mobile.** One column below `sm`; no horizontal page scroll at 360 px (NFR-006).
 
 ## App shell — the only correct layout
 
@@ -92,11 +139,37 @@ explicit consent checkbox for the email form (REG-01) and the language toggle on
 
 ## EPIC-02 — Projects
 
-Spec: [EPIC-02](../epics/EPIC-02_Projects_Management.md) (mockup table + approved design corrections).
+Spec: [EPIC-02](../epics/EPIC-02_Projects_Management.md) (§10 screen inventory + approved design corrections).
 
-| File                                                                        | Source                                           |
-| --------------------------------------------------------------------------- | ------------------------------------------------ |
-| [projects-management.png](mockups/epic-02-projects/projects-management.png) | `Archipelago Projects Management UI Collage.png` |
+**Reference: the HTML mockups**, index [epic-02-projects/index.html](mockups/epic-02-projects/index.html).
+
+| #         | File                                                                        | Route                 | States                                                                                                                 |
+| --------- | --------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 01        | [01-projects-list.html](mockups/epic-02-projects/01-projects-list.html)     | `/projects`           | Active, Archived, All, Empty, Empty · Archived, Loading, Error                                                         |
+| 02        | [02-create-project.html](mockups/epic-02-projects/02-create-project.html)   | `/projects/create`    | Default, Validation, Duplicate name, Loading, Error                                                                    |
+| 03, 05–07 | [03-project-details.html](mockups/epic-02-projects/03-project-details.html) | `/projects/[id]`      | Active, Save success, Archive dialog (+ pending, error), Archived, Restore (+ pending, success, error), Loading, Error |
+| 04        | [04-edit-project.html](mockups/epic-02-projects/04-edit-project.html)       | `/projects/[id]/edit` | Default, Validation, Duplicate name, Loading, Error, Changed elsewhere                                                 |
+
+Decisions these mockups make where the epic is silent:
+
+- **List.** The Name is the link to Details. Actions are View (always) and Edit (Active rows
+  only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter an Archived row has
+  the Archived badge. No filter counts, no sort control, no "N projects" footer.
+- **Goals.** No Goals Count column and no Goals section: D-02-01 option (a), which is still
+  **OPEN**. EPIC-03 adds both. Details has no Activity tab, no aggregate progress and no "Last
+  updated" (PRJ-BR-005).
+- **Details.** Priority badge next to the title; Edit and Archive as `outline` actions. Archived:
+  Archived badge, an info banner, and Restore as the only action.
+- **Create.** As built in US-02-01-web, with two changes that need a follow-up: the page column
+  is left-aligned (`max-w-6xl`, card `max-w-3xl`) instead of a centered `max-w-3xl` page, and a
+  back link to Projects sits above the title.
+- **PROPOSALS** (confirmed in the story's clarification): a `success` toast tone for Save and
+  Restore; the Archive failure shown inside the dialog; the message after `409 stale_write` on
+  Edit.
+
+| History                                                                     | Source                                                                                  |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [projects-management.png](mockups/epic-02-projects/projects-management.png) | `Archipelago Projects Management UI Collage.png` — superseded by the HTML mockups above |
 
 ## EPIC-03 — Goals
 

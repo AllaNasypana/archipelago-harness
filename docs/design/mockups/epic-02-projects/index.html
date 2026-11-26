@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EPIC-02 Projects — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <script>
+      const SCREENS = [
+        [
+          '01-projects-list.html',
+          '01 · Projects List',
+          '/projects',
+          ['active', 'archived', 'all', 'empty', 'empty-archived', 'loading', 'error'],
+        ],
+        [
+          '02-create-project.html',
+          '02 · Create Project',
+          '/projects/create',
+          ['default', 'validation', 'duplicate', 'loading', 'error'],
+        ],
+        [
+          '03-project-details.html',
+          '03 · Project Details',
+          '/projects/[id]',
+          ['active', 'saved', 'loading', 'error'],
+        ],
+        [
+          '04-edit-project.html',
+          '04 · Edit Project',
+          '/projects/[id]/edit',
+          ['default', 'validation', 'duplicate', 'loading', 'error', 'stale'],
+        ],
+        [
+          '03-project-details.html',
+          '05 · Archive Confirmation',
+          '/projects/[id]',
+          ['archive', 'archive-pending', 'archive-error'],
+        ],
+        [
+          '03-project-details.html',
+          '06 · Archived Project Details',
+          '/projects/[id]',
+          ['archived'],
+        ],
+        [
+          '03-project-details.html',
+          '07 · Restore',
+          '/projects/[id]',
+          ['restoring', 'restored', 'restore-error'],
+        ],
+      ];
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: '../foundations/index.html',
+        screen: 'EPIC-02 Projects · screen index',
+        shell: false,
+        states: [
+          {
+            id: 'index',
+            label: 'Index',
+            url: '',
+            note: 'Screen numbers follow EPIC-02 §10. Every link opens one state; add &lang=uk for Ukrainian or use the EN / УКР toggle in the page header.',
+          },
+        ],
+        render({ ui, lang }) {
+          const row = ([file, screen, url, states]) => `
+            <tr class="border-b border-border last:border-0 align-top">
+              <td class="px-4 py-3 font-medium">${screen}</td>
+              <td class="px-4 py-3 font-mono text-xs text-muted-foreground">${url}</td>
+              <td class="px-4 py-3"><span class="flex flex-wrap gap-x-4 gap-y-1">${states
+                .map((s) => `<a class="link" href="${file}?state=${s}&lang=${lang}">${s}</a>`)
+                .join('')}</span></td>
+            </tr>`;
+          return `
+          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+            ${ui.pageHeader({ title: 'EPIC-02 — Projects', subtitle: 'HTML mockups of every screen and state. Layout reference for US-02-02-web … US-02-05-web; rules come from the epic and the BRD.' })}
+            <div class="card overflow-x-auto p-0">
+              <table class="w-full text-sm">
+                <thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Screen</th><th class="px-4 py-2.5 font-medium">URL</th><th class="px-4 py-2.5 font-medium">States</th>
+                </tr></thead>
+                <tbody>${SCREENS.map(row).join('')}</tbody>
+              </table>
+            </div>
+            <p class="text-sm text-muted-foreground">The earlier collage <a class="link" href="projects-management.png">projects-management.png</a> is kept for history only.</p>
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>
