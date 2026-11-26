@@ -1,15 +1,19 @@
-import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { AccountEmail, requireAccount } from '@/features/auth';
-import AccountPage, { generateMetadata, instant } from './page';
+import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
+import { AccountEmailFallback, AccountEmailGate, requireAccount } from '@/features/auth';
+import AccountPage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
 }));
-vi.mock('@/features/auth', () => ({ requireAccount: vi.fn(), AccountEmail: () => null }));
+vi.mock('@/features/auth', () => ({
+  requireAccount: vi.fn(),
+  AccountEmailGate: () => null,
+  AccountEmailFallback: () => null,
+}));
 
-type Props = { children?: ReactNode };
+type Props = { children?: ReactNode; fallback?: ReactNode };
 
 function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
   if (!isValidElement<Props>(node)) return found;
@@ -50,55 +54,43 @@ describe('account page', () => {
   );
 
   it.each([['en'], ['uk']])(
-    'renders one AccountEmail with { locale, account } for %s (AC-1)',
+    'wraps one AccountEmailGate in Suspense with the AccountEmailFallback for %s (AC-1, AC-7)',
     async (locale) => {
       const elements = collect(await AccountPage(params(locale)));
 
-      const cards = elements.filter((element) => element.type === AccountEmail);
-      expect(cards).toHaveLength(1);
-      expect(cards[0]?.props).toEqual({ locale, account: verifiedAccount });
+      const boundaries = elements.filter((element) => element.type === Suspense);
+      expect(boundaries).toHaveLength(1);
+      const fallback = boundaries[0]?.props.fallback as ReactElement<Props>;
+      expect(fallback.type).toBe(AccountEmailFallback);
+      expect(fallback.props).toEqual({ locale });
+      const gates = collect(boundaries[0]?.props.children).filter(
+        (element) => element.type === AccountEmailGate,
+      );
+      expect(gates).toHaveLength(1);
+      expect(gates[0]?.props).toEqual({ locale });
+      const order = elements.map((element) => element.type);
+      expect(order.indexOf(Suspense)).toBeGreaterThan(order.indexOf('p'));
     },
   );
 
-  it('passes a null account through so the card shows the load error (AC-1)', async () => {
-    account.mockResolvedValue(null);
-
-    const elements = collect(await AccountPage(params('en')));
-
-    expect(elements.filter((element) => element.type === AccountEmail)[0]?.props).toEqual({
-      locale: 'en',
-      account: null,
-    });
-    expect(elements.some((element) => element.type === 'h1')).toBe(true);
-  });
-
   it.each([['en'], ['uk']])(
-    'awaits requireAccount with the route locale %s (AC-1)',
+    'does not call requireAccount itself for %s: the gate reads the session (AC-1)',
     async (locale) => {
       await AccountPage(params(locale));
 
-      expect(account).toHaveBeenCalledExactlyOnceWith(locale);
+      expect(account).not.toHaveBeenCalled();
     },
   );
 
-  it('propagates the redirect of requireAccount and renders nothing (AC-1)', async () => {
-    account.mockRejectedValue(new Error('NEXT_REDIRECT'));
+  it('resolves with its frame while the session read never settles (AC-1)', async () => {
+    account.mockReturnValue(new Promise(() => {}));
 
-    await expect(AccountPage(params('en'))).rejects.toThrow('NEXT_REDIRECT');
-  });
+    const settled = await Promise.race([
+      AccountPage(params('en')).then(() => true),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50)),
+    ]);
 
-  it('does not build any markup before requireAccount has resolved (AC-1)', async () => {
-    let release: (value: typeof verifiedAccount) => void = () => {};
-    account.mockReturnValue(new Promise((resolve) => (release = resolve)));
-
-    const rendering = AccountPage(params('en'));
-    const settled = vi.fn();
-    void rendering.then(settled, settled);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(settled).not.toHaveBeenCalled();
-    release(verifiedAccount);
-    expect(collect(await rendering).some((element) => element.type === 'h1')).toBe(true);
+    expect(settled).toBe(true);
   });
 
   it.each([
@@ -110,11 +102,5 @@ describe('account page', () => {
 
   it('calls notFound() for an unknown locale (AC-1)', async () => {
     await expect(AccountPage(params('fr'))).rejects.toThrow('NEXT_NOT_FOUND');
-  });
-});
-
-describe('AccountPage instant navigation', () => {
-  it('opts out of instant-navigation validation because it awaits requireAccount first', () => {
-    expect(instant).toBe(false);
   });
 });

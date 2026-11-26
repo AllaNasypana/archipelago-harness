@@ -3,23 +3,23 @@
 - Each route segment gets `loading.tsx` where data loading is visible; inside a page wrap
   independent slow parts in their own `<Suspense>` so the shell streams first.
 - Exception, `(protected)`: no `loading.tsx`, and no `<Suspense>` around `children` in
-  `(protected)/layout.tsx` or `[locale]/layout.tsx`. Otherwise the shell could paint before the
-  page's `requireAccount` verdict (US-00-04-web AC-6). Slow parts inside a page still get their
-  own `<Suspense>`.
+  `(protected)/layout.tsx` or `[locale]/layout.tsx`; each page owns its boundaries and its static
+  frame is the instant UI. (US-00-07-web, D-02-05)
   - `(protected)/layout.tsx` sets `export const instant = false`
     (`03-api-reference/03-file-conventions/02-route-segment-config/instant.md`). This lets it read
     the sidebar cookie outside `<Suspense>` and render the stored state with no flash. It awaits
     only that cookie, never the session. The profile part is `ShellProfile` in its own
     `<Suspense>` with a neutral `ProfileMenu` fallback. (US-00-04-web)
-  - Every page under `(protected)` and `(onboarding)` that awaits `requireAccount(locale)` before
-    any markup also sets `export const instant = false`: the layout's `false` does not exempt its
-    pages from instant-navigation validation, and blocking on the verdict is intended here.
+  - Pages never await the session or any NestJS read before their frame: every read sits in a
+    gate (async Server Component) inside `<Suspense>`, and a `session_*` failure takes
+    `requireAccount`'s redirect. No page exports `instant`. On a first load the frame may paint
+    before the streamed redirect to Session Expired; no account or page data is rendered.
+    (US-00-07-web, D-01-37, D-02-05)
 - `(onboarding)` (Welcome now, the EPIC-06 steps later) wraps pages in `AuthLayout` (no
-  sidebar) and follows the `(protected)` rule: no `loading.tsx`, no `<Suspense>` around
-  `children`, `export const instant = false` on its layout, and every page awaits
-  `requireAccount(locale)` before any markup. The proxy treats its paths as protected (they are
-  in neither `PUBLIC_PATHS` nor `AUTH_PATHS`), so a signed-in user is not bounced to Dashboard.
-  (US-01-02-web)
+  sidebar) and follows the same rule: no `loading.tsx`, no `<Suspense>` around `children`, no
+  `instant` export, the session read in a gate inside `<Suspense>`. The proxy treats its paths as
+  protected (they are in neither `PUBLIC_PATHS` nor `AUTH_PATHS`), so a signed-in user is not
+  bounced to Dashboard. (US-01-02-web, US-00-07-web)
 - Session-dependent shell parts (profile menu) are a nested Server Component in `<Suspense>`;
   do not `await` the session at the top of a layout.
 - Components that call `useSearchParams` sit inside `<Suspense>`.

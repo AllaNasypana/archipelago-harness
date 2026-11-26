@@ -1,6 +1,6 @@
-import { isValidElement, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { requireAccount, UnverifiedBannerGate } from '@/features/auth';
-import DashboardPage, { generateMetadata, instant } from './page';
+import DashboardPage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/features/auth', () => ({ requireAccount: vi.fn(), UnverifiedBannerGate: () => null }));
 
-type Props = { children?: ReactNode };
+type Props = { children?: ReactNode; fallback?: ReactNode };
 
 function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
   if (!isValidElement<Props>(node)) return found;
@@ -49,16 +49,21 @@ describe('dashboard page', () => {
   );
 
   it.each([['en'], ['uk']])(
-    'renders the banner gate once with the locale %s, after the subtitle (AC-1, AC-3)',
+    'wraps one banner gate with the locale %s in Suspense with a null fallback, after the subtitle (AC-1)',
     async (locale) => {
       const elements = collect(await DashboardPage(params(locale)));
 
-      const gates = elements.filter((element) => element.type === UnverifiedBannerGate);
-      expect(gates).toHaveLength(1);
-      expect(gates[0]?.props).toEqual({ locale });
+      const boundaries = elements.filter((element) => element.type === Suspense);
+      expect(boundaries).toHaveLength(1);
+      expect(boundaries[0]?.props.fallback).toBeNull();
+      const inside = collect(boundaries[0]?.props.children);
+      expect(inside.filter((element) => element.type === UnverifiedBannerGate)).toHaveLength(1);
+      expect(inside.find((element) => element.type === UnverifiedBannerGate)?.props).toEqual({
+        locale,
+      });
       const order = elements.map((element) => element.type);
-      expect(order.indexOf(UnverifiedBannerGate)).toBeGreaterThan(order.indexOf('p'));
-      expect(order.at(-1)).toBe(UnverifiedBannerGate);
+      expect(order.indexOf(Suspense)).toBeGreaterThan(order.indexOf('p'));
+      expect(order.indexOf(UnverifiedBannerGate)).toBeGreaterThan(order.indexOf(Suspense));
     },
   );
 
@@ -102,50 +107,32 @@ describe('dashboard page', () => {
   });
 
   it.each([['en'], ['uk']])(
-    'awaits requireAccount with the route locale %s (AC-6)',
+    'does not call requireAccount itself for %s: the gate reads the session (AC-1)',
     async (locale) => {
       await DashboardPage(params(locale));
 
-      expect(account).toHaveBeenCalledExactlyOnceWith(locale);
+      expect(account).not.toHaveBeenCalled();
     },
   );
 
-  it('renders the page also when the account read failed for another reason (AC-7)', async () => {
-    account.mockResolvedValue(null);
+  it('resolves with its frame while the session read never settles (AC-1)', async () => {
+    account.mockReturnValue(new Promise(() => {}));
 
-    const elements = collect(await DashboardPage(params('en')));
+    const settled = await Promise.race([
+      DashboardPage(params('en')).then(() => true),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50)),
+    ]);
 
-    expect(elements.some((element) => element.type === 'h1')).toBe(true);
+    expect(settled).toBe(true);
   });
 
-  it('propagates the redirect of requireAccount and renders no h1 (AC-6)', async () => {
+  it('renders the same frame for an ended session and a failed read: the gate decides (AC-2, AC-5)', async () => {
     account.mockRejectedValue(new Error('NEXT_REDIRECT'));
+    const ended = collect(await DashboardPage(params('en'))).map((element) => element.type);
+    account.mockResolvedValue(null);
+    const failed = collect(await DashboardPage(params('en'))).map((element) => element.type);
 
-    await expect(DashboardPage(params('en'))).rejects.toThrow('NEXT_REDIRECT');
-  });
-
-  it('does not build any markup before requireAccount has resolved (AC-6)', async () => {
-    let release: (value: {
-      fullName: string;
-      email: string;
-      emailVerified: boolean;
-    }) => void = () => {};
-    account.mockReturnValue(new Promise((resolve) => (release = resolve)));
-
-    const rendering = DashboardPage(params('en'));
-    const settled = vi.fn();
-    void rendering.then(settled, settled);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(account).toHaveBeenCalled();
-    expect(settled).not.toHaveBeenCalled();
-    release({ fullName: 'A', email: 'a@b.c', emailVerified: true });
-    expect(collect(await rendering).some((element) => element.type === 'h1')).toBe(true);
-  });
-});
-
-describe('DashboardPage instant navigation', () => {
-  it('opts out of instant-navigation validation because it awaits requireAccount first', () => {
-    expect(instant).toBe(false);
+    expect(ended).toEqual(failed);
+    expect(failed).toContain('h1');
   });
 });

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 1
-updated_at: 2026-11-26T10:00:43Z
+version: 2
+updated_at: 2026-11-26T11:50:00Z
 produced_by: backlog-sync
 ---
 
@@ -75,3 +75,17 @@ HUMAN_BACKLOG_APPROVAL.
 - **Source:** EPIC-02 §7, §12; placement proposed by backlog-sync, 2026-11-26; to be confirmed at HUMAN_BACKLOG_APPROVAL
 - **Affects:** US-02-04-api, US-02-05-api; EPIC-04, EPIC-05, EPIC-06, EPIC-08 backlogs
 - **Hands off to:** EPIC-04, EPIC-05, EPIC-06, EPIC-08
+
+### D-02-05 — Session read on protected pages (Suspense rule)
+
+- **Status:** DECIDED
+- **Decision:** Every NestJS read of a page under `(protected)` or `(onboarding)` runs inside a
+  `<Suspense>` boundary; a `session_*` failure takes the same redirect as `requireAccount`
+  (`/api/session/clear` → Session Expired with `reason` and `returnTo`, D-01-25); no page awaits
+  the session before its frame; no page under those groups exports `instant = false`. On a first
+  document load an ended session may briefly paint the shell and the page's static frame before
+  the streamed redirect, as long as no account or page data reaches the browser. The session read
+  stays in React `cache`, never `'use cache'` / `'use cache: private'`. Written into web-patterns
+  §6 and §11 by US-00-07-web.
+- **Source:** D-01-37; human, US-00-07-web CLARIFICATION Q1, Q3, Q6, 2026-11-26
+- **Affects:** US-00-07-web; every EPIC-02 web story that adds a protected page

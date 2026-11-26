@@ -1,4 +1,3 @@
-export { AccountEmail } from './components/account-email';
 export { GoogleSignIn } from './components/google-sign-in';
 export { GoogleSignInAlert } from './components/google-sign-in-alert';
 export { ForgotPassword } from './components/forgot-password';
@@ -12,6 +11,9 @@ export { LoginNotice } from './components/login-notice';
 export { SignInForm } from './components/sign-in-form';
 export { VerifyEmailFallback } from './components/verify-email-fallback';
 export { VerifyEmailGate } from './components/verify-email-gate';
+export { SessionGate } from './components/session-gate';
+export { AccountEmailGate } from './components/account-email-gate';
+export { AccountEmailFallback } from './components/account-email-fallback';
 export { UnverifiedBannerGate } from './components/unverified-banner-gate';
 export { WelcomeFeature } from './components/welcome-feature';
 export { requireAccount } from './utils/require-account';

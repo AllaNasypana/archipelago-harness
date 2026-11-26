@@ -1,8 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
+import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { requireAccount } from '@/features/auth';
-import WelcomePage, { generateMetadata, instant } from './page';
+import { requireAccount, SessionGate } from '@/features/auth';
+import WelcomePage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -11,6 +12,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/features/auth', async () => ({
   requireAccount: vi.fn(),
+  SessionGate: () => null,
   WelcomeFeature: (await import('@/features/auth/components/welcome-feature')).WelcomeFeature,
 }));
 
@@ -122,12 +124,6 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
     expect(screen.getByRole('link', { name: t.skip })).toBeInTheDocument();
   });
 
-  it('awaits requireAccount once with the route locale (AC-5)', async () => {
-    await WelcomePage(params(locale));
-
-    expect(account).toHaveBeenCalledExactlyOnceWith(locale);
-  });
-
   it('hides decorative icons and keeps Skip the only focusable element with the focus ring (AC-6)', async () => {
     const { container } = await renderPage(locale);
 
@@ -146,50 +142,59 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
   });
 });
 
-describe('welcome page requireAccount handling', () => {
+type Props = { children?: ReactNode; fallback?: ReactNode };
+
+function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
+  if (!isValidElement<Props>(node)) return found;
+  found.push(node);
+  for (const child of [node.props.children].flat()) collect(child, found);
+  return found;
+}
+
+describe('welcome page session gate', () => {
   it('calls notFound() for an unknown locale (AC-1)', async () => {
     await expect(WelcomePage(params('fr'))).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
-  it('propagates the redirect of requireAccount and renders nothing (AC-5)', async () => {
-    account.mockRejectedValue(new Error('NEXT_REDIRECT'));
+  it.each(LOCALES)(
+    'wraps SessionGate with the locale %s in Suspense with a null fallback, as the last child (AC-1, AC-2)',
+    async (locale) => {
+      const elements = collect(await WelcomePage(params(locale)));
 
-    await expect(WelcomePage(params('en'))).rejects.toThrow('NEXT_REDIRECT');
+      const boundaries = elements.filter((element) => element.type === Suspense);
+      expect(boundaries).toHaveLength(1);
+      expect(boundaries[0]?.props.fallback).toBeNull();
+      const gates = collect(boundaries[0]?.props.children).filter(
+        (element) => element.type === SessionGate,
+      );
+      expect(gates).toHaveLength(1);
+      expect(gates[0]?.props).toEqual({ locale });
+      expect(elements.at(-1)?.type).toBe(SessionGate);
+    },
+  );
+
+  it('does not call requireAccount itself: the gate reads the session (AC-1)', async () => {
+    await WelcomePage(params('en'));
+
+    expect(account).not.toHaveBeenCalled();
   });
 
-  it('does not build any markup before requireAccount has resolved (AC-5)', async () => {
-    let release: (value: {
-      fullName: string;
-      email: string;
-      emailVerified: boolean;
-    }) => void = () => {};
-    account.mockReturnValue(new Promise((resolve) => (release = resolve)));
+  it('resolves with its static page while the session read never settles (AC-1)', async () => {
+    account.mockReturnValue(new Promise(() => {}));
 
-    const rendering = WelcomePage(params('en'));
-    const settled = vi.fn();
-    void rendering.then(settled, settled);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    const settled = await Promise.race([
+      WelcomePage(params('en')).then(() => true),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50)),
+    ]);
 
-    expect(account).toHaveBeenCalled();
-    expect(settled).not.toHaveBeenCalled();
-    release({ fullName: 'A', email: 'a@b.c', emailVerified: true });
-    render(await rendering);
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(settled).toBe(true);
   });
 
-  it('imports requireAccount and no verification source (AC-3)', () => {
+  it('imports neither requireAccount nor a verification source (AC-1, AC-3)', () => {
     const source = readFileSync(join(__dirname, 'page.tsx'), 'utf8');
     const imports = source.split('\n').filter((line) => /^\s*(import|} from)\b/.test(line));
 
-    expect(
-      imports.some((line) => line.includes('requireAccount') || source.includes('requireAccount')),
-    ).toBe(true);
+    expect(source).not.toContain('requireAccount');
     expect(imports.filter((line) => /verif/i.test(line))).toEqual([]);
-  });
-});
-
-describe('WelcomePage instant navigation', () => {
-  it('opts out of instant-navigation validation because it awaits requireAccount first', () => {
-    expect(instant).toBe(false);
   });
 });

@@ -168,6 +168,10 @@ const matches = (pattern, path) =>
       .replace(/\u0000/g, '.*')}$`,
   ).test(path);
 
+const storyMayWrite = (layer, path) =>
+  !map.write_paths.never.some((pattern) => matches(pattern, path)) &&
+  (map.write_paths.layer[layer] ?? []).some((pattern) => matches(pattern, path));
+
 const epicNumber = (state) => state.epic?.id?.replace('EPIC-', '') ?? null;
 const storyEpic = (storyId) => storyId.split('-')[1];
 
@@ -390,7 +394,11 @@ function problems(state, def, inputs) {
       if (!exists(path)) found.push(`input ${key}: ${path} is missing`);
       else if (!path.startsWith('docs/stories/')) {
         // Only what gets pinned by commit must be committed: rule files, and a backlog's sources.
-        const pinned = !state.story || ['rules', 'agents_rules', 'layer_rules'].includes(key);
+        // A rule file the active story may write (a pattern topic it revises) is its own change:
+        // `start` refuses a dirty apps/ or packages/, so an uncommitted edit there is the story's.
+        const pinned =
+          (!state.story || ['rules', 'agents_rules', 'layer_rules'].includes(key)) &&
+          !(state.story && storyMayWrite(state.story.layer, path));
         if (pinned && git('status', '--porcelain', '--', path)) found.push(`commit ${path} first`);
       } else if (
         frontMatter(path)?.status === 'APPROVED' &&
