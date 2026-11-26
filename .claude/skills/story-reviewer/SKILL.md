@@ -55,6 +55,7 @@ reported as not run, with the reason — never as passed.
 | Boundaries      | api: module layering, no cross-module repositories, no Prisma types in DTOs, `app` schema only, Unit of Work for atomic cases, outbox for side effects. web: business rules stay in NestJS, BFF-only data access, `server-only` modules, `bff` schema only                                                                                                         |
 | Security        | Authorization on every protected resource; tokens and session IDs never in client code, responses, storage or logs; cookie flags, CSRF, fixation, revocation (web); input validated at the server; no secrets committed; nothing in AGENTS.md §7's never-log list is logged                                                                                        |
 | Contract        | api: generated OpenAPI and client match the spec; every **Shared vectors** set exists at the ADR-004 location and the DTO test iterates it. web: calls and error handling match `dependency_spec`; the Zod test imports its vector sets, no copied cases                                                                                                           |
+| Patterns        | The diff follows every pattern topic in `rules`. Then match the diff against the index column "Read it when the story…" (`<layer>-patterns.md`) and open each topic that fits but is not in `rules`; check the diff against it too. Each finding cites the topic and its §                                                                                         |
 | Framework (web) | Every Next.js API, file convention and config flag in the diff exists in `apps/web/node_modules/next/dist/docs/` and is not deprecated there; doc paths cited in the plan exist                                                                                                                                                                                    |
 | Readability     | AGENTS.md §5 code bar and the web code principles: concise, idiomatic, clear names, small units, no speculative abstraction, no duplication; `en` + `uk` for every string; tokens not raw colors                                                                                                                                                                   |
 | Ops (ops)       | Every automated check re-run by you and passing; every manual check has evidence that shows the stated result, otherwise it is not met; no secret value in the diff, logs or evidence; workflow permissions least-privilege, third-party actions and images pinned; the runbook step can be followed as written (`infra/AGENTS.md`)                                |
@@ -110,8 +111,13 @@ What to look at in the diff, residual risks, follow-ups for later stories.
 Keep `review.md` short: a passing check is one table row; a finding is one row with its fix, not
 a paragraph; AC coverage is one row per AC.
 
-A failing check or a security problem is always blocking. A web file that breaks
-`web-patterns.md` §8 "File roles" (logic in a UI file or page, a type outside `types.ts` other
-than `<Component>Props`, an import past a feature's `index.ts`) is blocking, and so is a style that breaks §9 "Styles"
-(a copied class set, a raw hex value, `style={{}}`). Other readability
-findings are blocking only when they would make the code hard to change; otherwise non-blocking.
+A failing check or a security problem is always blocking. A line the story added or changed that
+breaks a pattern topic is blocking (`implementation_issues`) — for example `web-patterns.md` §8
+"File roles" (logic in a UI file or page, a type outside `types.ts` other than
+`<Component>Props`, an import past a feature's `index.ts`) or §9 "Styles" (a copied class set, a
+raw hex value, `style={{}}`). Other readability findings are blocking only when they would make
+the code hard to change; otherwise non-blocking.
+
+Review the diff, not the codebase. Code the story did not add or change is not checked against
+the patterns and is not a finding. The one exception is code that breaks the app or opens a
+vulnerability: name it under "For the human"; it does not send the story back.

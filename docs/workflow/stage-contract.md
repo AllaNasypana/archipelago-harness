@@ -46,6 +46,11 @@ running again first marks every blocking finding of its previous version `resolv
 - Stay in your stage: no work of another stage, no edit to an artifact you do not own, no file
   outside your outputs (and, for `TEST_FIRST` and `IMPLEMENTATION`, the story's layer). The
   harness compares the working tree before and after you; a stray change blocks the stage.
+- Rules bind what the story adds or changes. Existing code is changed only where the story needs
+  it (the plan lists it under Changes), and what you change then follows the rules. Existing code
+  that breaks a rule and that the story does not need to touch is left as it is — not fixed, not
+  reported — unless it breaks the app or opens a vulnerability; then report it, without widening
+  the story.
 - Never invent requirements, limits, fields or conventions. A missing product decision, or a
   project-wide convention without an Accepted ADR (AGENTS.md §5), is `BLOCKED` with the question.
 - Quote rule IDs (BR-, FR-, NFR-, epic AC IDs, `D-<epic>-<nn>`, ADR numbers) so every claim is
