@@ -1,9 +1,18 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -14,15 +23,46 @@ import {
   SessionGuard,
   type AuthenticatedPrincipal,
 } from '../../identity/contracts/index.js';
+import { parseProjectCursor } from '../application/project-cursor.js';
+import { ListProjects } from '../application/list-projects.js';
 import { CreateProject } from '../application/create-project.js';
 import { ProjectNameTakenError } from '../domain/errors.js';
 import { CreateProjectRequestDto } from './create-project.request.dto.js';
+import { ListProjectsQueryDto } from './list-projects.query.dto.js';
+import { ProjectPageResponseDto } from './project-page.response.dto.js';
 import { ProjectResponseDto } from './project.response.dto.js';
 
 @ApiTags('projects')
 @Controller('projects')
 export class ProjectsController {
-  constructor(private readonly createProjectUseCase: CreateProject) {}
+  constructor(
+    private readonly createProjectUseCase: CreateProject,
+    private readonly listProjectsUseCase: ListProjects,
+  ) {}
+
+  @Get()
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'listProjects' })
+  @ApiOkResponse({ type: ProjectPageResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  async list(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Query() query: ListProjectsQueryDto,
+  ): Promise<ProjectPageResponseDto> {
+    const page = await this.listProjectsUseCase.execute({
+      userId: principal.userId,
+      status: query.status ?? 'active',
+      limit: query.limit ?? 100,
+      after: query.cursor ? parseProjectCursor(query.cursor) : null,
+    });
+    return ProjectPageResponseDto.from(page);
+  }
 
   @Post()
   @HttpCode(201)

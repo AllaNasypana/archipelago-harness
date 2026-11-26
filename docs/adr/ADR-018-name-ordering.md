@@ -50,7 +50,9 @@ UI locale.
   list gets slow, an index on `(workspace_id, priority, name COLLATE "uk-x-icu", id)` is added in
   that list's epic.
 - **Equality is not ordering.** Uniqueness stays `name_key` (ADR-015); two names that differ
-  only in case or apostrophe sort next to each other and `id` decides their order.
+  only in case or apostrophe sort next to each other, and the deterministic `uk-x-icu` collation
+  decides their order; `id` decides only between byte-identical names (corrected at the
+  acceptance of US-02-02-api, 2026-11-26).
 - **Web.** The web shows the API order and never sorts again.
 
 ## Consequences

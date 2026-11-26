@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 12
-updated_at: 2026-11-26T18:37:00Z
+version: 13
+updated_at: 2026-11-26T19:03:00Z
 produced_by: backlog-sync
 ---
 
@@ -197,3 +197,15 @@ createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Lo
   US-00-08-web CLARIFICATION Q1, Q2, 2026-11-26
 - **Affects:** US-00-08-web, US-02-04-web (Save), US-02-05-web (Restore), every later story that
   shows a toast
+
+### D-02-15 — Projects list filter parameter
+
+- **Status:** DECIDED
+- **Decision:** `GET /api/v1/projects` takes the query parameter `status` with the values
+  `active`, `archived`, `all`; an absent `status` means `active` (PRJ-BR-004). An unknown value
+  is `400 validation_failed` with `fieldErrors.status: ["is_in"]`. The web keeps its own rule
+  that an unknown filter in the page URL shows Active (US-02-02-web AC-2) and always sends a known
+  value.
+- **Source:** epic §8, §13.3 (names open), ADR-013 (filters per epic), D-02-10 (item `status`);
+  human, US-02-02-api CLARIFICATION Q1, 2026-11-26
+- **Affects:** US-02-02-api, US-02-02-web

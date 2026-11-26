@@ -72,6 +72,11 @@ export type GoogleSignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type ProjectPageResponseDto = {
+    items: Array<ProjectResponseDto>;
+    nextCursor: string | null;
+};
+
 export type ProjectResponseDto = {
     createdAt: string;
     description: string | null;
@@ -432,6 +437,36 @@ export type VerifyEmailResponses = {
 };
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
+
+export type ListProjectsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        status?: 'active' | 'archived' | 'all';
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/projects';
+};
+
+export type ListProjectsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListProjectsError = ListProjectsErrors[keyof ListProjectsErrors];
+
+export type ListProjectsResponses = {
+    200: ProjectPageResponseDto;
+};
+
+export type ListProjectsResponse = ListProjectsResponses[keyof ListProjectsResponses];
 
 export type CreateProjectData = {
     body: CreateProjectRequestDto;

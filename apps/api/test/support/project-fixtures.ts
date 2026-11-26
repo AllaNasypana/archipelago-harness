@@ -66,3 +66,30 @@ export async function insertProjectRaw(options: {
     [options.workspaceId, options.name, options.nameKey, options.priority],
   );
 }
+
+/** Raw insert with an explicit `id` and `archived_at`; answers the id. Fixtures set `nameKey` themselves (ADR-015 keys of ADR-018 names collide). */
+export async function insertProject(options: {
+  workspaceId: string;
+  name: string;
+  nameKey: string;
+  priority: number;
+  id?: string;
+  archived?: boolean;
+  description?: string | null;
+}): Promise<string> {
+  const result = await db().query<{ id: string }>(
+    `INSERT INTO app.projects (id, workspace_id, name, name_key, description, priority, archived_at)
+     VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, CASE WHEN $7 THEN now() END)
+     RETURNING id`,
+    [
+      options.id ?? null,
+      options.workspaceId,
+      options.name,
+      options.nameKey,
+      options.description ?? null,
+      options.priority,
+      options.archived ?? false,
+    ],
+  );
+  return result.rows[0]!.id;
+}

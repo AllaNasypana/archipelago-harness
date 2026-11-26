@@ -7,8 +7,11 @@ import {
   type NewProject,
   type ProjectView,
 } from '../application/project-repository.js';
+import type { ProjectCursor } from '../application/project-cursor.js';
+import type { ProjectStatusFilter } from '../domain/project-status-filter.js';
 import { ProjectNameTakenError } from '../domain/errors.js';
-import { priorityFromColumn, priorityToColumn } from './priority-column.js';
+import { priorityToColumn } from './priority-column.js';
+import { toProjectView } from './prisma-project-row.js';
 
 /** Under `@prisma/adapter-pg` the violated constraint is in `meta.driverAdapterError.cause`, not `meta.target`. */
 function isNameKeyConflict(error: unknown): boolean {
@@ -47,18 +50,65 @@ export class PrismaProjectRepository extends ProjectRepository {
           createdAt: true,
         },
       });
-      return {
-        id: row.id,
-        name: row.name,
-        description: row.description,
-        priority: priorityFromColumn(row.priority),
-        status: row.archivedAt === null ? 'active' : 'archived',
-        version: row.version,
-        createdAt: row.createdAt,
-      };
+      return toProjectView(row);
     } catch (error) {
       if (isNameKeyConflict(error)) throw new ProjectNameTakenError();
       throw error;
     }
+  }
+
+  /** ADR-013 keyset over (priority, name, id), ADR-018 `uk-x-icu` on every name comparison; bound parameters only. */
+  async list(
+    query: {
+      workspaceId: string;
+      status: ProjectStatusFilter;
+      after: ProjectCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<ProjectView[]> {
+    const status = {
+      active: Prisma.sql`AND archived_at IS NULL`,
+      archived: Prisma.sql`AND archived_at IS NOT NULL`,
+      all: Prisma.empty,
+    }[query.status];
+    const { after } = query;
+    const keyset = after
+      ? Prisma.sql`AND (
+          priority > ${priorityToColumn(after.priority)}::smallint
+          OR (priority = ${priorityToColumn(after.priority)}::smallint
+            AND name COLLATE "uk-x-icu" > ${after.name}::text COLLATE "uk-x-icu")
+          OR (priority = ${priorityToColumn(after.priority)}::smallint
+            AND name COLLATE "uk-x-icu" = ${after.name}::text COLLATE "uk-x-icu"
+            AND id > ${after.id}::uuid)
+        )`
+      : Prisma.empty;
+    const rows = await prismaClientOf(tx).$queryRaw<
+      {
+        id: string;
+        name: string;
+        description: string | null;
+        priority: number;
+        version: number;
+        archived_at: Date | null;
+        created_at: Date;
+      }[]
+    >`
+      SELECT id::text AS id, name, description, priority, version, archived_at, created_at
+      FROM app.projects
+      WHERE workspace_id = ${query.workspaceId}::uuid ${status} ${keyset}
+      ORDER BY priority ASC, name COLLATE "uk-x-icu" ASC, id ASC
+      LIMIT ${query.take}`;
+    return rows.map((row) =>
+      toProjectView({
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        priority: Number(row.priority),
+        version: Number(row.version),
+        archivedAt: row.archived_at,
+        createdAt: row.created_at,
+      }),
+    );
   }
 }

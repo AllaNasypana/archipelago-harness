@@ -1,5 +1,7 @@
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type { Priority } from '../domain/priority.js';
+import type { ProjectStatusFilter } from '../domain/project-status-filter.js';
+import type { ProjectCursor } from './project-cursor.js';
 
 export interface NewProject {
   workspaceId: string;
@@ -26,4 +28,15 @@ export abstract class ProjectRepository {
     project: NewProject,
     tx: TransactionContext,
   ): Promise<ProjectView>;
+
+  /** Projects of one Workspace in the total order (priority, name, id), at most `take`, after the cursor tuple. */
+  abstract list(
+    query: {
+      workspaceId: string;
+      status: ProjectStatusFilter;
+      after: ProjectCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<ProjectView[]>;
 }
