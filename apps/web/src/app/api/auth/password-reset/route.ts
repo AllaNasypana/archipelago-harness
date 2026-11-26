@@ -1,4 +1,4 @@
-import { parsePasswordResetBody } from '@/features/auth';
+import { parsePasswordResetBody } from '@/features/auth/server';
 import { clientIpFrom } from '@/lib/api/client-ip';
 import { bffErrorResponse } from '@/lib/api/errors';
 import { requestPasswordReset } from '@/lib/api/request-password-reset';

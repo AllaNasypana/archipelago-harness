@@ -58,7 +58,7 @@ apps/web/
 
 A pattern is used only when it removes real complexity.
 
-- **Feature-based architecture:** code for a feature lives in `features/<feature>/` (components, hooks, schemas, requests); `app/` routes only compose features. Shared code moves to `components/`, `hooks/`, `types/` or `lib/` only after a second feature needs it. Features do not import each other's internals: `app/`, `proxy.ts` and other features import a feature only through its `index.ts`.
+- **Feature-based architecture:** code for a feature lives in `features/<feature>/` (components, hooks, schemas, requests); `app/` routes only compose features. Shared code moves to `components/`, `hooks/`, `types/` or `lib/` only after a second feature needs it. Features do not import each other's internals: `app/`, `proxy.ts` and other features import a feature only through its `index.ts` (`proxy.ts`, `app/api` route handlers and files reached from a `server.ts`: its `server.ts`).
 - **File roles** (details and example: [`web-patterns.md` §8](docs/patterns/08-file-roles.md)):
   - UI files (`page.tsx`, `layout.tsx`, components) contain only UI: markup, the hook call, trivial inline handlers (`onClick={() => onSelect(id)}`), conditional rendering, `map`.
   - State, effects, handlers with side effects (async, navigation, mutations) and derived values beyond one expression live in a hook (`hooks/use-<name>.ts`).

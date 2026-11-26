@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { type NextRequest, NextResponse } from 'next/server';
-import { googleFailurePath, googleSuccessPath } from '@/features/auth';
-import { defaultLocale, isLocale, LOCALE_COOKIE, localeFromCookie } from '@/features/i18n';
+import { googleFailurePath, googleSuccessPath } from '@/features/auth/server';
+import { defaultLocale, isLocale, LOCALE_COOKIE, localeFromCookie } from '@/features/i18n/server';
 import { clientIpFrom } from '@/lib/api/client-ip';
 import { signInWithGoogle } from '@/lib/api/sign-in-with-google';
 import { establishSession } from '@/lib/auth/establish-session';

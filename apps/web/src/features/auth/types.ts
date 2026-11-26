@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Locale } from '@/features/i18n';
+import type { Locale } from '@/features/i18n/server';
 import type { SESSION_ENDED_CODES } from '@/lib/utils/session-ended';
 import type { BffError } from '@/types/bff-error';
 import type {

@@ -1,5 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { googleFailurePath, googleStartQuerySchema, internalReturnPath } from '@/features/auth';
+import {
+  googleFailurePath,
+  googleStartQuerySchema,
+  internalReturnPath,
+} from '@/features/auth/server';
 import { beginGoogleFlow } from '@/lib/auth/google-flow';
 
 /**

@@ -1,4 +1,4 @@
-import type { Locale } from '@/features/i18n';
+import type { Locale } from '@/features/i18n/server';
 import type { SessionEndedCode } from '../types';
 
 export function sessionExpiredReason(code: SessionEndedCode): 'expired' | 'replaced' {

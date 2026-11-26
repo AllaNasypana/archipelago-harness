@@ -5,7 +5,8 @@ named by role. Subfolders are created only when they have a file.
 
 ```text
 features/<feature>/
-├── index.ts            # public API: the only import path for app/, proxy.ts and other features
+├── index.ts            # public API for app/ pages, layouts and components
+├── server.ts           # server-safe public API (no components/, hooks/, 'use client'): the import path for proxy.ts, app/api route handlers and files reached from a server.ts
 ├── types.ts            # the feature's types and interfaces
 ├── constants.ts        # the feature's constants
 ├── components/         # UI only (+ <Component>Props next to the component)
@@ -49,6 +50,7 @@ features/<feature>/
   prefixes; props types are `<Component>Props`.
 - `index.ts` exports only what other modules use; files inside the feature import each other
   directly, never through `index.ts`. No `index.ts` inside subfolders.
+- A feature used by `proxy.ts` or `app/api` route handlers adds `server.ts`, re-exporting only server or pure code; `proxy.ts`, route handlers and any file reached from a `server.ts` import a feature through its `server.ts`; pages and components keep `index.ts`. `src/features/server-entries.spec.ts` fails if a `server.ts` reaches client code. Not marked `server-only` (pure code also bundled for the client). (US-00-06-web)
 - Tests sit next to the file they test (`utils/locale.spec.ts`, `components/locale-toggle.spec.tsx`).
 
 Example — `features/i18n`:

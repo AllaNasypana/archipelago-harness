@@ -1,4 +1,4 @@
-import { isLocale } from '@/features/i18n';
+import { isLocale } from '@/features/i18n/server';
 
 const DUMMY_BASE = 'http://internal.invalid';
 const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F]/;

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { internalReturnPath, sessionExpiredPath } from '@/features/auth';
-import { defaultLocale, isLocale } from '@/features/i18n';
+import { internalReturnPath, sessionExpiredPath } from '@/features/auth/server';
+import { defaultLocale, isLocale } from '@/features/i18n/server';
 import { getAccount } from '@/lib/api/get-account';
 import { endSession } from '@/lib/auth/session';
 import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';

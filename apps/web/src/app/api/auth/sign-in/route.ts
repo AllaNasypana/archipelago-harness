@@ -1,4 +1,4 @@
-import { parseSignInBody } from '@/features/auth';
+import { parseSignInBody } from '@/features/auth/server';
 import { clientIpFrom } from '@/lib/api/client-ip';
 import { bffErrorResponse, unexpectedFailure } from '@/lib/api/errors';
 import { signIn } from '@/lib/api/sign-in';

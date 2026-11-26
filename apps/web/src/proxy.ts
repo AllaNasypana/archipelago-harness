@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { redirectBySession } from '@/features/auth';
-import { isLocale, LOCALE_COOKIE, localeFromCookie } from '@/features/i18n';
+import { redirectBySession } from '@/features/auth/server';
+import { isLocale, LOCALE_COOKIE, localeFromCookie } from '@/features/i18n/server';
 
 // The locale redirect runs first; session redirects then run on the localized path.
 export function proxy(request: NextRequest) {

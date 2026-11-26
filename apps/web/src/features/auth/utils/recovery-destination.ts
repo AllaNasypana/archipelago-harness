@@ -1,4 +1,4 @@
-import { swapLocale, type Locale } from '@/features/i18n';
+import { swapLocale, type Locale } from '@/features/i18n/server';
 import { internalReturnPath } from './internal-return-path';
 import { isAuthPath } from './session-paths';
 

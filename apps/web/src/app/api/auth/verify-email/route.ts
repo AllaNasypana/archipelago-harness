@@ -1,5 +1,5 @@
 import { revalidatePath } from 'next/cache';
-import { parseVerifyEmailBody } from '@/features/auth';
+import { parseVerifyEmailBody } from '@/features/auth/server';
 import { bffErrorResponse } from '@/lib/api/errors';
 import { invalidLink, verifyEmail } from '@/lib/api/verify-email';
 import { withSameOrigin } from '@/lib/auth/same-origin';
