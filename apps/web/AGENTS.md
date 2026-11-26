@@ -3,7 +3,7 @@
 Rules for work inside `apps/web`. The root [`AGENTS.md`](../../AGENTS.md) applies as well and wins on conflict.
 The generated Next.js block at the end of this file is tooling guidance about the framework version, not a project rule.
 
-**Patterns:** [`docs/web-patterns.md`](docs/web-patterns.md) is the index of the binding web patterns — one line per topic and when to read it; the rules are in [`docs/patterns/`](docs/patterns/): React Compiler, `proxy.ts`, URL-addressable dialogs, URL filter state, Context, Suspense/transitions, the BFF error format, file roles, styles, interactive elements, localization, form primitives, the BFF session, tests. Read the index and the topics your task touches.
+**Patterns:** [`docs/web-patterns.md`](docs/web-patterns.md) is the index of the binding web patterns — one line per topic and when to read it; the rules are in [`docs/patterns/`](docs/patterns/): React Compiler, `proxy.ts`, URL-addressable dialogs, URL filter state, Context, Suspense/transitions, the BFF error format, file roles, styles, interactive elements, localization, form primitives, the BFF session, tests, browser APIs vs Next.js navigation. Read the index and the topics your task touches.
 
 ## Structure
 
