@@ -52,6 +52,11 @@
     @apply bg-info-soft text-info;
   }
 
+  /* Loading placeholder block; the caller sets its size. */
+  .skeleton {
+    @apply block animate-pulse rounded-sm bg-pressed;
+  }
+
   /* Aligned digits for durations, percentages and totals in tables. */
   .numeric {
     @apply tabular-nums;

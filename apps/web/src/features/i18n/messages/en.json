@@ -271,6 +271,31 @@
       "cancel": "Cancel",
       "submit": "Create Project",
       "submitting": "Creating…"
+    },
+    "details": {
+      "pageTitle": "Project · Archipelago",
+      "heading": "Project",
+      "detailsTitle": "Details",
+      "description": "Description",
+      "noDescription": "No description",
+      "priority": "Priority",
+      "status": "Status",
+      "statusActive": "Active",
+      "statusArchived": "Archived",
+      "archivedTitle": "This project is archived",
+      "archivedText": "It is read-only. Restore it to edit it or to work on its goals.",
+      "goalsTitle": "Goals",
+      "goalsEmptyTitle": "No goals yet",
+      "goalsEmptyText": "Goals of this project will appear here.",
+      "loadError": {
+        "title": "Couldn't load the project",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "notFound": {
+        "title": "Project not found",
+        "text": "It may not exist, or you can't open it."
+      }
     }
   },
   "toast": {

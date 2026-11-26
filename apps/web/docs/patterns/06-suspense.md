@@ -11,10 +11,15 @@
     only that cookie, never the session. The profile part is `ShellProfile` in its own
     `<Suspense>` with a neutral `ProfileMenu` fallback. (US-00-04-web)
   - Pages never await the session or any NestJS read before their frame: every read sits in a
-    gate (async Server Component) inside `<Suspense>`, and a `session_*` failure takes
-    `requireAccount`'s redirect. No page exports `instant`. On a first load the frame may paint
+    gate (async Server Component) inside `<Suspense>`, and a `session_*` failure calls
+    `redirectIfSessionEnded(locale, code)` (`@/features/auth`), the redirect `requireAccount`
+    uses. No page exports `instant`. On a first load the frame may paint
     before the streamed redirect to Session Expired; no account or page data is rendered.
     (US-00-07-web, D-01-37, D-02-05)
+  - A page under a dynamic segment without `generateStaticParams` (e.g. `projects/[id]`) is not
+    `async` and reads no `params`. It passes the unawaited promise to its gate inside
+    `<Suspense>`, which resolves locale and ID there; the fallback reads the locale from
+    `useI18n()`. `generateMetadata` may await `params`. (US-02-03-web)
 - `(onboarding)` (Welcome now, the EPIC-06 steps later) wraps pages in `AuthLayout` (no
   sidebar) and follows the same rule: no `loading.tsx`, no `<Suspense>` around `children`, no
   `instant` export, the session read in a gate inside `<Suspense>`. The proxy treats its paths as
@@ -28,3 +33,8 @@
   `isPending` dims it. Server mutations use TanStack `useMutation`, not hand-written transitions.
 - Errors: `error.tsx` per segment where a failure must not break the whole page; `not-found.tsx`
   for missing resources.
+- A missing or foreign resource read in a gate calls `notFound()` from its `require<Resource>`
+  helper (403, 404 and 400 alike). The segment's `not-found.tsx` renders a localized client
+  component inside the shell, and the status stays `200` + `noindex` after streaming. A page
+  column shared by the page and its `not-found.tsx` lives in the segment `layout.tsx`.
+  (US-02-03-web)

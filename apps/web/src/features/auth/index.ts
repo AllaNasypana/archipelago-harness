@@ -17,3 +17,4 @@ export { AccountEmailFallback } from './components/account-email-fallback';
 export { UnverifiedBannerGate } from './components/unverified-banner-gate';
 export { WelcomeFeature } from './components/welcome-feature';
 export { requireAccount } from './utils/require-account';
+export { redirectIfSessionEnded } from './utils/redirect-if-session-ended';
