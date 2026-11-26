@@ -25,21 +25,21 @@ those in full. Section numbers (§1, §7) are stable: code comments, ADRs and re
 Decided: ID strategy ([ADR-005](../../../docs/adr/ADR-005-id-strategy.md)), date/time handling
 ([ADR-006](../../../docs/adr/ADR-006-date-time-handling.md)), logging format
 ([ADR-007](../../../docs/adr/ADR-007-logging-format.md)), API error format
-([ADR-008](../../../docs/adr/ADR-008-api-error-format.md), §7).
+([ADR-008](../../../docs/adr/ADR-008-api-error-format.md), §7), unique-name comparison
+([ADR-015](../../../docs/adr/ADR-015-unique-name-comparison.md), §6).
 
 Accepted on 2026-11-25 (ADR-018 on 2026-11-26) and not implemented yet. When the story that first implements an ADR is
 accepted, its rule gets a topic file (or a section of one) and a row above.
 
-| Convention             | ADR                                                            | Decision in one line                                                                                                        | First needed by                |
-| ---------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| Workspace scoping      | [ADR-011](../../../docs/adr/ADR-011-workspace-scoping.md)      | Workspace resolved from the principal; `workspace_id` on every table; another Workspace's resource → `403`                  | EPIC-02, first api story       |
-| Optimistic concurrency | [ADR-012](../../../docs/adr/ADR-012-optimistic-concurrency.md) | Integer `version` in the DTO and the request body; stale write → `409 stale_write`                                          | EPIC-02, Edit Project          |
-| Pagination             | [ADR-013](../../../docs/adr/ADR-013-pagination.md)             | Cursor for every list: `?limit=&cursor=` → `{ items, nextCursor }`                                                          | EPIC-02 list; EPIC-04 list     |
-| Week                   | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)           | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation                        | EPIC-04, first api story       |
-| Unique names           | [ADR-015](../../../docs/adr/ADR-015-unique-name-comparison.md) | Stored NFC with inner whitespace collapsed; `name_key` (lower case, apostrophes unified) + unique index; `409 …_name_taken` | EPIC-02, Create Project        |
-| Repeated mutations     | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md)   | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success              | EPIC-02 Archive; EPIC-04       |
-| Date library           | [ADR-017](../../../docs/adr/ADR-017-date-library.md)           | `temporal-polyfill`, imported only by the domain of `weeks`; no `Temporal` type crosses a contract                          | The story that creates `weeks` |
-| Name ordering          | [ADR-018](../../../docs/adr/ADR-018-name-ordering.md)          | `name COLLATE "uk-x-icu"` in `ORDER BY` and the keyset condition, via `$queryRaw`; `id` last                                | EPIC-02, List Projects         |
+| Convention             | ADR                                                            | Decision in one line                                                                                           | First needed by                |
+| ---------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Workspace scoping      | [ADR-011](../../../docs/adr/ADR-011-workspace-scoping.md)      | Workspace resolved from the principal; `workspace_id` on every table; another Workspace's resource → `403`     | EPIC-02, first api story       |
+| Optimistic concurrency | [ADR-012](../../../docs/adr/ADR-012-optimistic-concurrency.md) | Integer `version` in the DTO and the request body; stale write → `409 stale_write`                             | EPIC-02, Edit Project          |
+| Pagination             | [ADR-013](../../../docs/adr/ADR-013-pagination.md)             | Cursor for every list: `?limit=&cursor=` → `{ items, nextCursor }`                                             | EPIC-02 list; EPIC-04 list     |
+| Week                   | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)           | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation           | EPIC-04, first api story       |
+| Repeated mutations     | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md)   | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success | EPIC-02 Archive; EPIC-04       |
+| Date library           | [ADR-017](../../../docs/adr/ADR-017-date-library.md)           | `temporal-polyfill`, imported only by the domain of `weeks`; no `Temporal` type crosses a contract             | The story that creates `weeks` |
+| Name ordering          | [ADR-018](../../../docs/adr/ADR-018-name-ordering.md)          | `name COLLATE "uk-x-icu"` in `ORDER BY` and the keyset condition, via `$queryRaw`; `id` last                   | EPIC-02, List Projects         |
 
 No project-wide convention is open at the moment. A new one (AGENTS.md §5) is decided once — by an
 ADR, or by a decision promoted to this file — never per story; the first story that needs it is

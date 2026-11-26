@@ -19,4 +19,15 @@ export class PrismaWorkspaceRepository extends WorkspaceRepository {
     });
     return workspaceId;
   }
+
+  async findWorkspaceIdOf(
+    userId: string,
+    tx: TransactionContext,
+  ): Promise<string | null> {
+    const membership = await prismaClientOf(tx).membership.findUnique({
+      where: { userId },
+      select: { workspaceId: true },
+    });
+    return membership?.workspaceId ?? null;
+  }
 }

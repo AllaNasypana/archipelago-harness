@@ -1,0 +1,68 @@
+import { createUser, db, tableExists } from './identity-fixtures.js';
+
+export interface ProjectRow {
+  id: string;
+  workspace_id: string;
+  name: string;
+  name_key: string;
+  description: string | null;
+  priority: number;
+  version: number;
+  archived_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+/**
+ * A user with a PERSONAL Workspace and OWNER membership, written by raw SQL. `cleanIdentity()`
+ * removes both (and the Workspace's projects) because the user is tracked.
+ */
+export async function createUserWithWorkspace(): Promise<{
+  id: string;
+  email: string;
+  workspaceId: string;
+}> {
+  const user = await createUser({ passwordHash: 'fake$pw' });
+  const workspace = await db().query<{ id: string }>(
+    `INSERT INTO app.workspaces (kind) VALUES ('PERSONAL') RETURNING id`,
+  );
+  const workspaceId = workspace.rows[0]!.id;
+  await db().query(
+    `INSERT INTO app.memberships (workspace_id, user_id, role) VALUES ($1, $2, 'OWNER')`,
+    [workspaceId, user.id],
+  );
+  return { ...user, workspaceId };
+}
+
+export async function workspaceIdOf(userId: string): Promise<string | null> {
+  const result = await db().query<{ workspace_id: string }>(
+    'SELECT workspace_id FROM app.memberships WHERE user_id = $1',
+    [userId],
+  );
+  return result.rows[0]?.workspace_id ?? null;
+}
+
+/** The projects of one Workspace; empty until the migration creates the table. */
+export async function projectRowsOf(
+  workspaceId: string,
+): Promise<ProjectRow[]> {
+  if (!(await tableExists('projects'))) return [];
+  const result = await db().query<ProjectRow>(
+    'SELECT * FROM app.projects WHERE workspace_id = $1 ORDER BY created_at, id',
+    [workspaceId],
+  );
+  return result.rows;
+}
+
+/** Raw insert that bypasses the application code, to probe the table's own constraints. */
+export async function insertProjectRaw(options: {
+  workspaceId: string;
+  name: string;
+  nameKey: string;
+  priority: number;
+}): Promise<void> {
+  await db().query(
+    `INSERT INTO app.projects (workspace_id, name, name_key, priority) VALUES ($1, $2, $3, $4)`,
+    [options.workspaceId, options.name, options.nameKey, options.priority],
+  );
+}

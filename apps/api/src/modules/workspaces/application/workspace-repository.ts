@@ -7,4 +7,10 @@ export abstract class WorkspaceRepository {
     ownerUserId: string,
     tx: TransactionContext,
   ): Promise<string>;
+
+  /** The Workspace id of `userId`'s membership, or `null`. */
+  abstract findWorkspaceIdOf(
+    userId: string,
+    tx: TransactionContext,
+  ): Promise<string | null>;
 }

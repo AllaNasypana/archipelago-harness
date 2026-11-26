@@ -907,6 +907,7 @@ describe('ContinueWithGoogle all-or-nothing (int, AC-2, AC-5)', () => {
                 INSERT INTO app.workspaces (kind) VALUES ('PERSONAL')`;
               throw failure;
             },
+            findWorkspaceIdOf: async () => null,
           } as WorkspaceRepository,
         }),
       ],

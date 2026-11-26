@@ -173,6 +173,7 @@ model Workspace {
   kind        WorkspaceKind
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   memberships Membership[]
+  projects    Project[]
 
   @@map("workspaces")
 }
@@ -190,4 +191,24 @@ model Membership {
   @@unique([userId])
   @@index([workspaceId])
   @@map("memberships")
+}
+
+/// Owned by the projects module (PRJ-BR-001). `priority` is 1..3 for P1..P3 (D-02-06, `CHECK` in the migration).
+/// `nameKey` is the ADR-015 comparison key; the unique index covers archived rows too (PRJ-BR-009).
+/// Active iff `archivedAt` is null. `Workspace.projects` is a schema-only back-relation owned by `workspaces`.
+model Project {
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  name        String
+  nameKey     String    @map("name_key")
+  description String?
+  priority    Int       @db.SmallInt
+  version     Int       @default(1)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, nameKey], map: "projects_workspace_id_name_key_key")
+  @@map("projects")
 }

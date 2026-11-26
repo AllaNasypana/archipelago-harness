@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 2
-updated_at: 2026-11-26T11:50:00Z
+version: 9
+updated_at: 2026-11-26T13:32:00Z
 produced_by: backlog-sync
 ---
 
@@ -89,3 +89,81 @@ HUMAN_BACKLOG_APPROVAL.
   §6 and §11 by US-00-07-web.
 - **Source:** D-01-37; human, US-00-07-web CLARIFICATION Q1, Q3, Q6, 2026-11-26
 - **Affects:** US-00-07-web; every EPIC-02 web story that adds a protected page
+
+### D-02-06 — Priority representation (wire and storage)
+
+- **Status:** DECIDED
+- **Decision:** Priority is the string enum `"P1" | "P2" | "P3"` on the API (request and response,
+  OpenAPI enum; validation code `is_in`). It is stored as `smallint NOT NULL CHECK (priority
+  BETWEEN 1 AND 3)` (P1 = 1, highest) and mapped in the infrastructure adapter. Ascending order
+  by the stored value is P1 → P3. The web uses the API values as-is and maps them only to labels.
+- **Source:** EPIC-02 §2 "Priority representation"; human, US-02-01-api CLARIFICATION Q1, 2026-11-26
+- **Affects:** US-02-01-api … US-02-05-api, the EPIC-02 web stories; EPIC-03 Goal priority
+
+### D-02-07 — Project Description normalization
+
+- **Status:** DECIDED
+- **Decision:** Description is trimmed at both ends only (no NFC, no inner collapse; line breaks
+  and inner text kept as typed). Empty or whitespace-only after trim, `null` and absent are all
+  stored as `NULL`. The ≤1,000 bound (PRJ-BR-010) is counted in UTF-16 units on the trimmed text.
+  Responses carry `description: string | null`. Create and Edit apply the same rule; the web form
+  mirrors it through the shared `descriptionVectors` set (ADR-004).
+- **Source:** PRJ-BR-010; human, US-02-01-api CLARIFICATION Q2, 2026-11-26
+- **Affects:** US-02-01-api, US-02-04-api, the EPIC-02 web Create/Edit stories
+
+### D-02-08 — Control characters in stored names
+
+- **Status:** DECIDED
+- **Decision:** After ADR-015 normalization (whitespace matched by `\s` becomes a space), a stored
+  name that still contains a `\p{Cc}` character (e.g. NUL, DEL, U+0085) is rejected with
+  `400 validation_failed`, code `control_characters` on `name` — the Full Name precedent. The rule
+  belongs to the stored-name rule, so Goal names (EPIC-03) follow it, and its cases are in the
+  shared stored-name reject vectors.
+- **Source:** ADR-015 (silent); human, US-02-01-api CLARIFICATION Q3, 2026-11-26
+- **Affects:** US-02-01-api, US-02-04-api, the EPIC-02 web Create/Edit stories; EPIC-03 Goal names
+
+### D-02-09 — Shared vectors carry the expected stored form
+
+- **Status:** DECIDED
+- **Decision:** Accept entries of a normalizing rule's vector set may carry an optional `stored`
+  field, the expected stored string; the api and the web tests both assert it. Used by
+  `storedNameVectors` (BR-007 D29 / ADR-015; named for the rule, Goal names reuse it) and
+  `descriptionVectors` (PRJ-BR-010, D-02-07). It is a value, not a message or code, so it stays
+  within ADR-004's "values and a one-line reason only"; promote it to ADR-004 at the story's
+  HUMAN_ACCEPTANCE.
+- **Source:** ADR-004 shape; human, US-02-01-api CLARIFICATION Q4, 2026-11-26
+- **Affects:** US-02-01-api, US-02-04-api, the EPIC-02 web Create/Edit stories; EPIC-03 Goal names
+
+### D-02-10 — Project response shape
+
+- **Status:** DECIDED
+- **Decision:** A Project in an API response is `{ id, name (stored form), description: string |
+  null, priority: "P1"|"P2"|"P3", status: "active"|"archived" (derived from archived_at), version,
+  createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Location` header);
+  a duplicate is `409 project_name_taken` with `fieldErrors.name`. The read, edit, archive and
+  restore endpoints return the same shape.
+- **Source:** ADR-008, ADR-012 Read, ADR-015; human, US-02-01-api CLARIFICATION Q6, 2026-11-26
+- **Affects:** US-02-01-api … US-02-05-api, the EPIC-02 web stories
+
+### D-02-11 — ADR-011 load-then-check helper placement
+
+- **Status:** DECIDED
+- **Decision:** US-02-01-api adds only the `workspaces` contract method that returns the caller's
+  Workspace for a `userId` inside the caller's transaction. The load-then-check helper (`403` for
+  another Workspace's Project, ADR-011 Consequences) is added by US-02-03-api together with its
+  first use case, a read by ID.
+- **Source:** ADR-011 Consequences; AGENTS.md §5 (no speculative abstractions); human,
+  US-02-01-api CLARIFICATION Q7, 2026-11-26
+- **Affects:** US-02-01-api, US-02-03-api
+
+### D-02-12 — Control characters in Description
+
+- **Status:** DECIDED
+- **Decision:** After the D-02-07 trim, a Description that contains a `\p{Cc}` character other than
+  tab (U+0009), line feed (U+000A) or carriage return (U+000D) — e.g. NUL, DEL, U+0085 — is
+  rejected with `400 validation_failed`, code `control_characters` on `description` (the code of
+  D-02-08). Nothing is stripped. Create and Edit apply it; its cases are in the shared
+  `descriptionVectors` reject entries.
+- **Source:** D-02-07 (silent), PRJ-BR-010; spec review F1 (NUL → 500 at insert); human,
+  US-02-01-api CLARIFICATION Q8, 2026-11-26
+- **Affects:** US-02-01-api, US-02-04-api, the EPIC-02 web Create/Edit stories

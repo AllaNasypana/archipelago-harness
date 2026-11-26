@@ -23,6 +23,12 @@ export type ConfirmPasswordResetRequestDto = {
     token: string;
 };
 
+export type CreateProjectRequestDto = {
+    description?: string | null;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+};
+
 export type GoogleSignInRequestDto = {
     /**
      * Authorization code from Google; opaque.
@@ -64,6 +70,16 @@ export type GoogleSignInResponseDto = {
      * Absolute session deadline
      */
     sessionExpiresAt: string;
+};
+
+export type ProjectResponseDto = {
+    createdAt: string;
+    description: string | null;
+    id: string;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    status: 'active' | 'archived';
+    version: number;
 };
 
 export type RefreshSessionRequestDto = {
@@ -416,3 +432,30 @@ export type VerifyEmailResponses = {
 };
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
+
+export type CreateProjectData = {
+    body: CreateProjectRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/projects';
+};
+
+export type CreateProjectErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `project_name_taken` (PRJ-BR-009), with `fieldErrors.name`.
+     */
+    409: ApiError;
+};
+
+export type CreateProjectError = CreateProjectErrors[keyof CreateProjectErrors];
+
+export type CreateProjectResponses = {
+    201: ProjectResponseDto;
+};
+
+export type CreateProjectResponse = CreateProjectResponses[keyof CreateProjectResponses];

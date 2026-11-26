@@ -1,0 +1,38 @@
+import { ConfigModule } from '@nestjs/config';
+import { Test, type TestingModule } from '@nestjs/testing';
+import { UnitOfWork } from '../../src/common/unit-of-work.js';
+import { DatabaseModule } from '../../src/infrastructure/database/database.module.js';
+import { CreateProject } from '../../src/modules/projects/application/create-project.js';
+import { PrismaProjectRepository } from '../../src/modules/projects/infrastructure/prisma-project-repository.js';
+import { CallerWorkspace } from '../../src/modules/workspaces/application/caller-workspace.js';
+import { PrismaWorkspaceRepository } from '../../src/modules/workspaces/infrastructure/prisma-workspace-repository.js';
+
+export interface ProjectsTestApp {
+  moduleRef: TestingModule;
+  unitOfWork: UnitOfWork;
+  workspaces: PrismaWorkspaceRepository;
+  projects: PrismaProjectRepository;
+  createProject: CreateProject;
+}
+
+/** The real Prisma adapters and Unit of Work, wired by hand: no HTTP, no identity module. */
+export async function compileProjectsTestModule(): Promise<ProjectsTestApp> {
+  const moduleRef = await Test.createTestingModule({
+    imports: [ConfigModule.forRoot(), DatabaseModule],
+  }).compile();
+  await moduleRef.init();
+  const unitOfWork = moduleRef.get(UnitOfWork, { strict: false });
+  const workspaces = new PrismaWorkspaceRepository();
+  const projects = new PrismaProjectRepository();
+  return {
+    moduleRef,
+    unitOfWork,
+    workspaces,
+    projects,
+    createProject: new CreateProject(
+      unitOfWork,
+      new CallerWorkspace(workspaces),
+      projects,
+    ),
+  };
+}
