@@ -27,7 +27,7 @@ Decided: ID strategy ([ADR-005](../../../docs/adr/ADR-005-id-strategy.md)), date
 ([ADR-007](../../../docs/adr/ADR-007-logging-format.md)), API error format
 ([ADR-008](../../../docs/adr/ADR-008-api-error-format.md), §7).
 
-Accepted on 2026-11-25 and not implemented yet. When the story that first implements an ADR is
+Accepted on 2026-11-25 (ADR-018 on 2026-11-26) and not implemented yet. When the story that first implements an ADR is
 accepted, its rule gets a topic file (or a section of one) and a row above.
 
 | Convention             | ADR                                                            | Decision in one line                                                                                                        | First needed by                |
@@ -39,6 +39,7 @@ accepted, its rule gets a topic file (or a section of one) and a row above.
 | Unique names           | [ADR-015](../../../docs/adr/ADR-015-unique-name-comparison.md) | Stored NFC with inner whitespace collapsed; `name_key` (lower case, apostrophes unified) + unique index; `409 …_name_taken` | EPIC-02, Create Project        |
 | Repeated mutations     | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md)   | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success              | EPIC-02 Archive; EPIC-04       |
 | Date library           | [ADR-017](../../../docs/adr/ADR-017-date-library.md)           | `temporal-polyfill`, imported only by the domain of `weeks`; no `Temporal` type crosses a contract                          | The story that creates `weeks` |
+| Name ordering          | [ADR-018](../../../docs/adr/ADR-018-name-ordering.md)          | `name COLLATE "uk-x-icu"` in `ORDER BY` and the keyset condition, via `$queryRaw`; `id` last                                | EPIC-02, List Projects         |
 
 No project-wide convention is open at the moment. A new one (AGENTS.md §5) is decided once — by an
 ADR, or by a decision promoted to this file — never per story; the first story that needs it is
