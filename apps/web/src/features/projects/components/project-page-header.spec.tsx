@@ -1,0 +1,63 @@
+import { render, screen } from '@testing-library/react';
+import { ProjectPageHeader } from './project-page-header';
+
+const BACK = { en: 'Projects', uk: 'Проєкти' } as const;
+
+function renderHeader(locale: 'en' | 'uk', subtitle?: string) {
+  return render(
+    <ProjectPageHeader
+      backHref={`/${locale}/projects`}
+      backLabel={BACK[locale]}
+      title="New project"
+      subtitle={subtitle}
+    >
+      <span>badge</span>
+    </ProjectPageHeader>,
+  );
+}
+
+describe('ProjectPageHeader', () => {
+  it.each(['en', 'uk'] as const)(
+    'offers a back link named for the Projects list in %s (AC-2)',
+    (locale) => {
+      renderHeader(locale);
+
+      expect(screen.getByRole('link', { name: BACK[locale] })).toHaveAttribute(
+        'href',
+        `/${locale}/projects`,
+      );
+    },
+  );
+
+  it('puts the back link before the title in DOM order, so it is first in the tab order (AC-2)', () => {
+    renderHeader('en');
+
+    const link = screen.getByRole('link', { name: 'Projects' });
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(link.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders the subtitle in the same wrapper as the h1, after it (AC-2)', () => {
+    renderHeader('en', 'Pick a name');
+
+    const title = screen.getByRole('heading', { level: 1 });
+    const subtitle = screen.getByText('Pick a name');
+    expect(subtitle.tagName).toBe('P');
+    expect(subtitle).toHaveClass('page-subtitle');
+    expect(subtitle.parentElement).toBe(title.parentElement);
+    expect(title.compareDocumentPosition(subtitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.parentElement).toHaveClass('min-w-0');
+  });
+
+  it('renders no paragraph without a subtitle (AC-2)', () => {
+    const { container } = renderHeader('en');
+
+    expect(container.querySelector('p')).toBeNull();
+  });
+
+  it('keeps the children inside the h1 (AC-4)', () => {
+    renderHeader('en');
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('badge');
+  });
+});

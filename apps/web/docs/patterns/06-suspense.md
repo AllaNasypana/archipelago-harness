@@ -36,5 +36,5 @@
 - A missing or foreign resource read in a gate calls `notFound()` from its `require<Resource>`
   helper (403, 404 and 400 alike). The segment's `not-found.tsx` renders a localized client
   component inside the shell, and the status stays `200` + `noindex` after streaming. A page
-  column shared by the page and its `not-found.tsx` lives in the segment `layout.tsx`.
-  (US-02-03-web)
+  column shared by the page and its `not-found.tsx` lives in the nearest segment `layout.tsx`
+  that covers them. (US-02-03-web, US-02-06-web)

@@ -6,6 +6,7 @@ type ProjectPageHeaderProps = {
   backHref: string;
   backLabel: string;
   title: string;
+  subtitle?: string;
   children?: ReactNode;
 };
 
@@ -13,6 +14,7 @@ export function ProjectPageHeader({
   backHref,
   backLabel,
   title,
+  subtitle,
   children,
 }: ProjectPageHeaderProps) {
   return (
@@ -21,13 +23,16 @@ export function ProjectPageHeader({
         <ArrowLeft aria-hidden="true" className="size-4" />
         {backLabel}
       </Link>
-      <h1
-        className="page-title flex flex-wrap items-center gap-x-3 gap-y-2 break-words"
-        tabIndex={-1}
-      >
-        <span className="min-w-0 break-words">{title}</span>
-        {children}
-      </h1>
+      <div className="min-w-0">
+        <h1
+          className="page-title flex flex-wrap items-center gap-x-3 gap-y-2 break-words"
+          tabIndex={-1}
+        >
+          <span className="min-w-0 break-words">{title}</span>
+          {children}
+        </h1>
+        {subtitle ? <p className="page-subtitle">{subtitle}</p> : null}
+      </div>
     </header>
   );
 }

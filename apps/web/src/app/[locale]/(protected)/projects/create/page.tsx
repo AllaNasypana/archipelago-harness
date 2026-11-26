@@ -1,4 +1,4 @@
-import { CreateProjectForm } from '@/features/projects';
+import { CreateProjectForm, ProjectPageHeader } from '@/features/projects';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
 type CreateProjectPageProps = { params: Promise<{ locale: string }> };
@@ -9,19 +9,20 @@ export async function generateMetadata({ params }: CreateProjectPageProps) {
 
 export default async function CreateProjectPage({ params }: CreateProjectPageProps) {
   const locale = await resolveLocale(params);
-  const { create: text } = getMessages(locale).projects;
+  const messages = getMessages(locale);
+  const { create: text } = messages.projects;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div>
-        <h1 className="page-title" tabIndex={-1}>
-          {text.heading}
-        </h1>
-        <p className="page-subtitle">{text.subtitle}</p>
-      </div>
-      <div className="card p-6 sm:p-8">
+    <>
+      <ProjectPageHeader
+        backHref={`/${locale}/projects`}
+        backLabel={messages.appShell.nav.projects}
+        title={text.heading}
+        subtitle={text.subtitle}
+      />
+      <div className="card w-full max-w-3xl p-6 sm:p-8">
         <CreateProjectForm />
       </div>
-    </div>
+    </>
   );
 }

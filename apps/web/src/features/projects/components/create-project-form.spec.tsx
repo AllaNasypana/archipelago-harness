@@ -303,4 +303,14 @@ describe('CreateProjectForm failure (AC-5)', () => {
     expect(replace).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('has no divider above the actions and keeps Cancel before Create Project (AC-3)', () => {
+    renderForm();
+
+    const cancel = screen.getByRole('link', { name: 'Cancel' });
+    expect(cancel.parentElement).not.toHaveClass('border-t');
+    expect(
+      cancel.compareDocumentPosition(submitButton()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });

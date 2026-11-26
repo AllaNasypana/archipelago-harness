@@ -24,7 +24,7 @@ export function CreateProjectForm({ onCreated }: CreateProjectFormProps) {
         descriptionLength={descriptionLength}
         isDescriptionOverLimit={isDescriptionOverLimit}
       />
-      <div className="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <ButtonLink href={`/${locale}/projects`} variant="outline">
           {texts.cancel}
         </ButtonLink>
