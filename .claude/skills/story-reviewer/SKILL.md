@@ -95,7 +95,9 @@ human" as an ADR to propose. Approving the story applies these verbatim.
 
 ## For the human
 
-What to look at in the diff, residual risks, follow-ups for later stories.
+**Before accepting** first, when a manual check of `tests.md` has no evidence: its steps, for the
+human to make (`stage-contract.md` → Manual checks). Then what to look at in the diff, residual
+risks, follow-ups for later stories.
 ```
 
 ## Verdict

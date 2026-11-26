@@ -14,8 +14,8 @@ argument-hint: <StoryId, e.g. US-03-02-api>
 # Story Clarifier
 
 Turns a story into a shared, written understanding that `spec-writer` can build on without
-guessing. The interview is the product; the file makes it durable, so it is updated after every
-answer, not at the end.
+guessing. The interview is the product; the file makes it durable, so it is updated as the
+interview goes, in a few edits, not once at the end and not once per field.
 
 You run in the human's session, so keep it small: read `story.md` and `context.md` and nothing
 else. `context-builder` already read the BRD, the epic, the ADRs and the decisions and put what
@@ -59,11 +59,17 @@ state.
   that would contradict it, is not recorded as a decision: it is an api contract gap → `BLOCKED`
   (a backlog amend adds the api story).
 
-### 3. Record after every answer
+### 3. Record the answers
 
-Before the next question: set the question's status, quote the answer in the human's words, add a
-one-line decision others can act on, and any assumption, out-of-scope item or AC change it
-implies. In chat, one short line is enough ("Записав у Q3").
+For each answer: the question's status, the answer quoted in the human's words, a one-line
+decision others can act on, and any assumption, out-of-scope item or AC change it implies.
+
+Write them in batches to keep the session small: **one edit per answer at most** (all its fields
+together, never one edit per field), and after a short answer ("yes", an option picked) you may
+ask the next question first and record up to three answers in one edit. Record at once, before
+the next question, an answer that changes scope, opens new questions or goes to `decisions.md`.
+Nothing stays unrecorded when you close, return a result or the human pauses. In chat, one short
+line is enough ("Записав Q3–Q5").
 
 An answer that binds other stories of the epic (a product rule, not a detail of this story) also
 goes to the epic's `decisions.md` as a new `DECIDED` entry, or resolves an `OPEN` one; bump its

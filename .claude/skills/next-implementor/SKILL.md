@@ -50,7 +50,10 @@ spec win over the image. Next.js APIs: as `stage-contract.md` → What to read (
    or an AC has no test, stop and return `CHANGES_REQUIRED` + `test_gap` naming each test and
    why. REVIEW reads the diff of every repaired file; an unrecorded or non-technical change is
    blocking.
-9. Finish with `pnpm --filter @archipelago/web lint typecheck test`.
+9. A manual check in `tests.md` (`stage-contract.md` → Manual checks): perform it only if your
+   tools can, and record the result with its evidence; otherwise leave it `not met`.
+10. Finish with `pnpm --filter @archipelago/web lint typecheck test`. Format only the files you
+    changed (`pnpm exec prettier --write <files>`).
 
 A web story never changes NestJS code or the api contract; a contract gap → `BLOCKED`.
 

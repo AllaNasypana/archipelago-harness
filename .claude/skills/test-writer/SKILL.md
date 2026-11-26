@@ -58,7 +58,9 @@ path the plan gives it ("File roles"); utils and hooks are tested without render
     under the path the plan names (e.g. a workflow lint, `docker compose config`, a `curl` against
     a local endpoint); run it and record that it fails now for the right reason. A manual check
     (a real browser, a real provider) is a row with its exact steps and the evidence to capture,
-    recorded as `not met`; it has no hash. `infra/AGENTS.md` binds both kinds.
+    recorded as `not met`; it has no hash. `infra/AGENTS.md` binds both kinds. A manual check
+    the plan names for an **api or web** story gets the same row (`stage-contract.md` → Manual
+    checks), next to the automated tests of its AC.
 11. **Re-entry after IMPLEMENTATION** (`test_gap`, or a rejection to `TEST_FIRST`):
     production code exists. Add or fix only the tests the key or comment names. A test for
     behavior that is still missing must fail; one that passes on entry because the code already

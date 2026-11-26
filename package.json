@@ -11,7 +11,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write .",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,mjs,json}\" \"packages/**/*.{ts,mjs,json}\" \"*.{json,mjs,ts}\"",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,mjs,json}\" \"packages/**/*.{ts,mjs,json}\" \"*.{json,mjs,ts}\"",
     "db:up": "docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --wait",
     "db:down": "docker compose --env-file .env -f infra/docker/docker-compose.yml down",
