@@ -86,6 +86,7 @@ describe('ErrorToast', () => {
     ['destructive', 'border-destructive'],
     ['warning', 'border-warning'],
     ['info', 'border-info'],
+    ['success', 'border-success'],
   ] as const)('uses the %s tone border without relying on color alone (AC-4)', (tone, border) => {
     const { container } = renderWithI18n(
       <ErrorToast tone={tone} title="Message" onDismiss={vi.fn()} />,
@@ -155,6 +156,54 @@ describe('ErrorToast info tone (US-01-08-web AC-2)', () => {
     expect(await within(region()).findByText('Notice')).toBeInTheDocument();
     expect(region().querySelector('.border-info.bg-info-soft')).not.toBeNull();
     expect(toast.getToasts()).toHaveLength(1);
+  });
+});
+
+describe('ErrorToast success tone (US-00-08-web AC-2)', () => {
+  it('uses the success surface, one decorative success-coloured icon, the title and one Close button', () => {
+    const { container } = renderWithI18n(
+      <ErrorToast tone="success" title="Changes saved" onDismiss={vi.fn()} />,
+    );
+
+    expect(container.querySelector('.bg-success-soft')).not.toBeNull();
+    expect(container.querySelector('.border-success')).not.toBeNull();
+    expect(container.querySelectorAll('svg[aria-hidden="true"].text-success')).toHaveLength(1);
+    expect(screen.getByText('Changes saved')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
+  });
+
+  it('is shown through showErrorToast, stays after 10 minutes and is removed by Close', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderToaster();
+    act(() => {
+      showErrorToast({ tone: 'success', title: 'Saved' });
+    });
+    expect(await within(region()).findByText('Saved')).toBeInTheDocument();
+    expect(region().querySelector('.border-success.bg-success-soft')).not.toBeNull();
+
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60 * 1000));
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(toast.getToasts()).toHaveLength(1);
+
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    await user.click(within(region()).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByText('Saved')).toBeNull());
+  });
+
+  it('is removed by dismissErrorToast(id)', async () => {
+    renderToaster();
+    let id: ReturnType<typeof showErrorToast> | undefined;
+    act(() => {
+      id = showErrorToast({ tone: 'success', title: 'Restored' });
+    });
+    await screen.findByText('Restored');
+
+    act(() => {
+      dismissErrorToast(id as NonNullable<typeof id>);
+    });
+
+    await waitFor(() => expect(screen.queryByText('Restored')).toBeNull());
   });
 });
 

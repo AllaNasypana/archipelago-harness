@@ -36,7 +36,7 @@ describe('Toaster', () => {
     },
   );
 
-  it('shows toasts at the top center (AC-4)', async () => {
+  it('shows toasts at the top right with the header offsets on desktop and mobile (AC-1)', async () => {
     renderToaster();
 
     act(() => {
@@ -44,9 +44,13 @@ describe('Toaster', () => {
     });
     await screen.findByText('Oops');
 
-    const list = document.querySelector('[data-sonner-toaster]');
+    const list = document.querySelector('[data-sonner-toaster]') as HTMLElement;
     expect(list).toHaveAttribute('data-y-position', 'top');
-    expect(list).toHaveAttribute('data-x-position', 'center');
+    expect(list).toHaveAttribute('data-x-position', 'right');
+    expect(list.style.getPropertyValue('--offset-top')).toBe('4rem');
+    expect(list.style.getPropertyValue('--offset-right')).toBe('1rem');
+    expect(list.style.getPropertyValue('--mobile-offset-top')).toBe('4rem');
+    expect(list.style.getPropertyValue('--mobile-offset-right')).toBe('1rem');
   });
 
   it('puts the toast title and description inside the polite region (AC-5)', async () => {

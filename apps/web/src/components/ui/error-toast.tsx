@@ -1,13 +1,13 @@
 'use client';
 
-import { CircleAlert, Clock, Info, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Clock, Info, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
 import { buttonVariants } from './button-variants';
 
 export type ErrorToastContent = {
-  tone: 'destructive' | 'warning' | 'info';
+  tone: 'destructive' | 'warning' | 'info' | 'success';
   title: string;
   description?: string;
 };
@@ -21,6 +21,11 @@ const TONES = {
     icon: 'text-warning',
   },
   info: { Icon: Info, box: 'border-info bg-info-soft text-foreground', icon: 'text-info' },
+  success: {
+    Icon: CircleCheck,
+    box: 'border-success bg-success-soft text-foreground',
+    icon: 'text-success',
+  },
 };
 
 export function ErrorToast({

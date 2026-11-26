@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 11
-updated_at: 2026-11-26T17:50:24Z
+version: 12
+updated_at: 2026-11-26T18:37:00Z
 produced_by: backlog-sync
 ---
 
@@ -183,3 +183,17 @@ createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Lo
 - **Source:** PRJ-BR-021, PRJ-AC-007, epic §8 (query invalidation); human, US-02-01-web
   CLARIFICATION Q1, 2026-11-26
 - **Affects:** US-02-01-web, US-02-02-web, US-02-03-web, US-02-04-web, the Archive/Restore web stories
+
+### D-02-14 — Toast position and the success tone's lifetime
+
+- **Status:** DECIDED
+- **Decision:** Every toast of the product (one `Toaster`, every route group) sits at the top
+  right, its top edge just below the app header with a small gap, 16 px from the right edge, on
+  every width and page; it never covers the header controls (LocaleToggle, profile menu with Log
+  out). A `success` toast has the same lifecycle as the other tones (D-01-20): it stays until its
+  Close button, no auto-dismiss. This refines the design README Foundations "top right, at header
+  level" and the drawn overlay in the mockups.
+- **Source:** design README Foundations, D-01-20, WCAG 2.2.1 and 2.4.11 (NFR-005); human,
+  US-00-08-web CLARIFICATION Q1, Q2, 2026-11-26
+- **Affects:** US-00-08-web, US-02-04-web (Save), US-02-05-web (Restore), every later story that
+  shows a toast
