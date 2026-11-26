@@ -123,7 +123,13 @@
     escape,
     /** buttonVariants({ variant, size }) + extra; like cn(), a class in `extra` replaces its group. */
     button: (variant = 'default', size = 'default', extra = '') => {
-      const groups = [/^px-/, /^h-|^size-/, /^justify-/, /^text-(xs|sm|base|lg|xl)$/];
+      const groups = [
+        /^px-/,
+        /^h-|^size-/,
+        /^justify-/,
+        /^(hidden|inline-flex)$/,
+        /^text-(xs|sm|base|lg|xl)$/,
+      ];
       const replaced = groups.filter((group) => extra.split(' ').some((c) => group.test(c)));
       const base = [
         BUTTON,
@@ -185,11 +191,11 @@
       </div>`;
     },
 
-    /** components/ui/error-toast.tsx inside the top-center Toaster. */
+    /** components/ui/error-toast.tsx inside the Toaster: top right, under the header. */
     toast: ({ tone, title, description = '', close = 'Close' }) => {
       const { icon, box, tint } = TOAST_TONES[tone];
       return `
-      <div class="pointer-events-none fixed inset-x-0 top-24 z-50 flex justify-center px-4">
+      <div class="pointer-events-none absolute inset-x-4 top-[4.5rem] z-50 flex justify-end">
         <div role="status" class="pointer-events-auto flex w-[min(calc(100vw-2rem),24rem)] items-start gap-2 rounded-md border p-3 text-sm shadow-sm ${box}">
           ${ui.icon(icon, `mt-0.5 size-4 ${tint}`)}
           <div class="min-w-0 flex-1"><p class="font-medium">${title}</p>${
@@ -252,7 +258,7 @@
       `<a href="${query({ lang: code })}" lang="${code}" aria-pressed="${active}" class="${ui.button('ghost', 'sm', active ? 'font-semibold underline' : 'text-muted-foreground')}">${label}</a>`;
 
     return `
-    <div class="flex flex-1 flex-col">
+    <div class="relative flex flex-1 flex-col">
       <header class="flex items-center gap-1 border-b bg-card px-4 py-2">
         <button type="button" aria-label="${t('Menu', 'Меню')}" class="${ui.button('ghost', 'icon', 'md:hidden')}">${ui.icon('menu', 'size-5')}</button>
         <a href="#" class="${ui.button('ghost', 'default', 'px-2 text-xl font-semibold')}">

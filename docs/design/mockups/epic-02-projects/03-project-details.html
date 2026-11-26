@@ -19,7 +19,7 @@
       const { PROJECTS, HINTS, priorityBadge, archivedBadge, errorText } = Projects;
       const project = PROJECTS[0];
       const GOALS_NOTE =
-        'No Goals section in EPIC-02 (D-02-01, option a — still OPEN): EPIC-03 adds it under this card, with Create Goal. No Activity tab, no aggregate progress, no "Last updated" (PRJ-BR-005, PRJ-AC-013).';
+        'Goals section (D-02-01, option b): empty until EPIC-03, which adds the Goals with their own statuses and Create Goal. No Activity tab, no aggregate progress, no "Last updated" (PRJ-BR-005, PRJ-AC-013).';
 
       Mockup.page({
         epic: 'EPIC-02 Projects',
@@ -31,7 +31,7 @@
             id: 'saved',
             label: '04 Save success',
             url: '/projects/[id]',
-            note: 'After Save Changes on Edit (PRJ-BR-022). PROPOSAL: the success tone of the toast is new (the toast has destructive, warning and info today).',
+            note: 'After Save Changes on Edit (PRJ-BR-022). The success toast tone is new: the built toast has destructive, warning and info.',
           },
           {
             id: 'archive',
@@ -44,7 +44,7 @@
             id: 'archive-error',
             label: '05 Archive error',
             url: '/projects/[id]',
-            note: 'PROPOSAL: the failure is shown inside the dialog, because a toast behind a modal dialog is not reachable. The dialog stays open; nothing is retried.',
+            note: 'The failure is shown inside the dialog, because a toast behind a modal dialog is not reachable. The dialog stays open; nothing is retried.',
           },
           {
             id: 'archived',
@@ -88,7 +88,8 @@
                       ${ui.skeleton('h-4 w-20')}${ui.skeleton('h-8 w-64')}
                       <p class="sr-only">${t('Loading…', 'Завантаження…')}</p>
                     </div>
-                    <div class="card flex flex-col gap-4 p-6">${ui.skeleton('h-5 w-24')}${ui.skeleton('h-4 w-full max-w-md')}${ui.skeleton('h-4 w-40')}</div>`
+                    <div class="card flex flex-col gap-4 p-6">${ui.skeleton('h-5 w-24')}${ui.skeleton('h-4 w-full max-w-md')}${ui.skeleton('h-4 w-40')}</div>
+                    <div class="card flex flex-col gap-4 p-6">${ui.skeleton('h-5 w-16')}${ui.skeleton('h-4 w-48')}</div>`
                   : `${ui.pageHeader({ back, title: t('Project', 'Проєкт') })}
                     ${ui.stateBlock({
                       icon: 'circle-alert',
@@ -144,6 +145,14 @@
                 ${row(t('Priority', 'Пріоритет'), `${project.priority} · ${t(...HINTS[project.priority])}`)}
                 ${row(t('Status', 'Статус'), isArchived ? archivedBadge(t) : `<span class="badge badge-success">${t('Active', 'Активний')}</span>`)}
               </dl>
+            </section>
+            <section aria-labelledby="goals-title" class="card p-6">
+              <h2 id="goals-title" class="section-title">${t('Goals', 'Цілі')}</h2>
+              <div class="flex flex-col items-center px-6 py-8 text-center">
+                <span class="status-icon bg-muted text-muted-foreground">${ui.icon('target', 'size-7')}</span>
+                <p class="text-sm font-medium">${t('No goals yet', 'Цілей ще немає')}</p>
+                <p class="mt-1 max-w-sm text-sm text-muted-foreground">${t('Goals of this project will appear here.', 'Тут зʼявляться цілі цього проєкту.')}</p>
+              </div>
             </section>
           </div>`;
 

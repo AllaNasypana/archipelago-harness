@@ -44,7 +44,7 @@ the app shell from EPIC-02 on.
   edit) has a **back link** above the title that names its parent; there are no breadcrumbs.
 - **Templates.** List: header, filter row, a table in `.card` (`p-0`). Details: header, optional
   banner, one `.card` per section. Form: header, the form in `.card p-6 sm:p-8`, fields
-  `gap-6`, actions under a `border-t` divider, Cancel left of the submit. Confirmation: a
+  `gap-6`, the actions last with no divider line, Cancel left of the submit. Confirmation: a
   centered dialog (`max-w-md`) over a dimmed page, Cancel and one confirm action.
 - **Actions.** One primary (`default`) action per page or dialog; other actions are `outline`;
   icon actions in a table row are `ghost` `icon` links with an accessible name.
@@ -52,7 +52,7 @@ the app shell from EPIC-02 on.
   Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
   color alone.
 - **Filters in the URL** are a row of pill links with `aria-current`; no counts.
-- **Messages.** A toast (top center) reports the result of an action; a banner reports a lasting
+- **Messages.** A toast (top right, under the header, on every page) reports the result of an action; a banner reports a lasting
   state of the page; a state block (icon, title, text, optional action) replaces the content for
   Empty, load Error, and skeleton rows for Loading.
 - **Mobile.** One column below `sm`; no horizontal page scroll at 360 px (NFR-006).
@@ -152,20 +152,26 @@ Spec: [EPIC-02](../epics/EPIC-02_Projects_Management.md) (§10 screen inventory 
 
 Decisions these mockups make where the epic is silent:
 
-- **List.** The Name is the link to Details. Actions are View (always) and Edit (Active rows
-  only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter an Archived row has
-  the Archived badge. No filter counts, no sort control, no "N projects" footer.
-- **Goals.** No Goals Count column and no Goals section: D-02-01 option (a), which is still
-  **OPEN**. EPIC-03 adds both. Details has no Activity tab, no aggregate progress and no "Last
-  updated" (PRJ-BR-005).
+- **List.** Columns: Name, Priority, Goals, Actions (PRJ-BR-002). The Name is the link to
+  Details. Actions are View (always; hidden below `sm`, where the Name link is the way in) and
+  Edit (Active rows only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter
+  an Archived row has the Archived badge. No filter counts, no sort control, no "N projects"
+  footer.
+- **Goals (D-02-01, option b).** The Goals column shows `0` and Details has a Goals section with
+  "No goals yet" until EPIC-03 delivers Goals, the real count (PRJ-BR-012) and Create Goal.
+  Details has no Activity tab, no aggregate progress and no "Last updated" (PRJ-BR-005).
 - **Details.** Priority badge next to the title; Edit and Archive as `outline` actions. Archived:
   Archived badge, an info banner, and Restore as the only action.
-- **Create.** As built in US-02-01-web, with two changes that need a follow-up: the page column
-  is left-aligned (`max-w-6xl`, card `max-w-3xl`) instead of a centered `max-w-3xl` page, and a
-  back link to Projects sits above the title.
-- **PROPOSALS** (confirmed in the story's clarification): a `success` toast tone for Save and
-  Restore; the Archive failure shown inside the dialog; the message after `409 stale_write` on
-  Edit.
+- **Create and Edit.** One form; no divider line above the actions. Create as built in
+  US-02-01-web differs in three places and is brought in line by a follow-up once these mockups
+  are approved: the page column is left-aligned (`max-w-6xl`, card `max-w-3xl`) instead of a
+  centered `max-w-3xl` page, a back link to Projects sits above the title, and the divider above
+  the actions goes.
+- **Toasts** are top right for the whole product; the built `Toaster` is top center
+  (web-patterns §7) and moves with the same follow-up.
+- **Approved** (owner, 2026-11-26): the row actions above, a `success` toast tone for Save and
+  Restore, and the Archive failure shown inside the dialog. **PROPOSAL** (confirmed in
+  US-02-04-web clarification): the message after `409 stale_write` on Edit.
 
 | History                                                                     | Source                                                                                  |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |

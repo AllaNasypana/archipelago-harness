@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 10
-updated_at: 2026-11-26T14:12:00Z
+version: 11
+updated_at: 2026-11-26T17:50:24Z
 produced_by: backlog-sync
 ---
 
@@ -14,7 +14,7 @@ HUMAN_BACKLOG_APPROVAL.
 
 ### D-02-01 — Goals Count and the Goals section before Goals exist
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** PRJ-BR-002 / PRJ-AC-009 put a Goals Count column in the Projects List, and
   PRJ-BR-005 / PRJ-AC-013 a list of associated Goals on Project Details (mockup panels 1, 3, 6).
   Goals do not exist until EPIC-03 (module map: `goals` planned in EPIC-03), and `goals` depends
@@ -27,8 +27,12 @@ HUMAN_BACKLOG_APPROVAL.
     EPIC-03 replaces them with real data. Shows the final layout earlier, but the column shows a
     value the system does not compute.
   - (c) Another option.
-- **Decision:**
-- **Source:** backlog-sync, 2026-11-26 (epic §2, §6.2 vs module map dependency direction)
+- **Decision:** (b). The Projects List has the Goals column and Project Details has a Goals section
+  now; with no Goals in EPIC-02 the column shows `0` and the section shows "No goals yet" (HTML
+  mockups 01 and 03, `docs/design/README.md` → EPIC-02). The api stories return no Goal data.
+  EPIC-03 replaces both with real data.
+- **Source:** backlog-sync, 2026-11-26 (epic §2, §6.2 vs module map dependency direction); human,
+  design review of the EPIC-02 HTML mockups, 2026-11-26
 - **Affects:** US-02-02-web, US-02-03-web; EPIC-03 backlog (the api stories return no Goal data
   under either option)
 - **Hands off to:** EPIC-03 (Goals Count incl. archived Goals, PRJ-AC-012; Goals on Details with
@@ -95,7 +99,7 @@ HUMAN_BACKLOG_APPROVAL.
 - **Status:** DECIDED
 - **Decision:** Priority is the string enum `"P1" | "P2" | "P3"` on the API (request and response,
   OpenAPI enum; validation code `is_in`). It is stored as `smallint NOT NULL CHECK (priority
-  BETWEEN 1 AND 3)` (P1 = 1, highest) and mapped in the infrastructure adapter. Ascending order
+BETWEEN 1 AND 3)` (P1 = 1, highest) and mapped in the infrastructure adapter. Ascending order
   by the stored value is P1 → P3. The web uses the API values as-is and maps them only to labels.
 - **Source:** EPIC-02 §2 "Priority representation"; human, US-02-01-api CLARIFICATION Q1, 2026-11-26
 - **Affects:** US-02-01-api … US-02-05-api, the EPIC-02 web stories; EPIC-03 Goal priority
@@ -138,8 +142,8 @@ HUMAN_BACKLOG_APPROVAL.
 
 - **Status:** DECIDED
 - **Decision:** A Project in an API response is `{ id, name (stored form), description: string |
-  null, priority: "P1"|"P2"|"P3", status: "active"|"archived" (derived from archived_at), version,
-  createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Location` header);
+null, priority: "P1"|"P2"|"P3", status: "active"|"archived" (derived from archived_at), version,
+createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Location` header);
   a duplicate is `409 project_name_taken` with `fieldErrors.name`. The read, edit, archive and
   restore endpoints return the same shape.
 - **Source:** ADR-008, ADR-012 Read, ADR-015; human, US-02-01-api CLARIFICATION Q6, 2026-11-26
