@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Param,
   Post,
   Query,
   UseGuards,
@@ -12,6 +13,8 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -23,12 +26,18 @@ import {
   SessionGuard,
   type AuthenticatedPrincipal,
 } from '../../identity/contracts/index.js';
+import {
+  WorkspaceAccessDeniedError,
+  WorkspaceResourceNotFoundError,
+} from '../../workspaces/contracts/index.js';
+import { GetProject } from '../application/get-project.js';
 import { parseProjectCursor } from '../application/project-cursor.js';
 import { ListProjects } from '../application/list-projects.js';
 import { CreateProject } from '../application/create-project.js';
 import { ProjectNameTakenError } from '../domain/errors.js';
 import { CreateProjectRequestDto } from './create-project.request.dto.js';
 import { ListProjectsQueryDto } from './list-projects.query.dto.js';
+import { ProjectIdParamDto } from './project-id.param.dto.js';
 import { ProjectPageResponseDto } from './project-page.response.dto.js';
 import { ProjectResponseDto } from './project.response.dto.js';
 
@@ -38,6 +47,7 @@ export class ProjectsController {
   constructor(
     private readonly createProjectUseCase: CreateProject,
     private readonly listProjectsUseCase: ListProjects,
+    private readonly getProjectUseCase: GetProject,
   ) {}
 
   @Get()
@@ -62,6 +72,47 @@ export class ProjectsController {
       after: query.cursor ? parseProjectCursor(query.cursor) : null,
     });
     return ProjectPageResponseDto.from(page);
+  }
+
+  @Get(':id')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'getProject' })
+  @ApiOkResponse({ type: ProjectResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Project belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`project_not_found`.',
+  })
+  async get(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: ProjectIdParamDto,
+  ): Promise<ProjectResponseDto> {
+    try {
+      const project = await this.getProjectUseCase.execute({
+        userId: principal.userId,
+        projectId: params.id,
+      });
+      return ProjectResponseDto.from(project);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'project_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      throw error;
+    }
   }
 
   @Post()

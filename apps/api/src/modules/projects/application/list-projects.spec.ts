@@ -34,6 +34,10 @@ class FakeProjectRepository extends ProjectRepository {
     this.queries.push({ query, tx });
     return Promise.resolve(this.rows.slice(0, query.take));
   }
+
+  findById(): Promise<{ workspaceId: string; project: ProjectView } | null> {
+    return Promise.reject(new Error('unused'));
+  }
 }
 
 const view = (n: number): ProjectView => ({

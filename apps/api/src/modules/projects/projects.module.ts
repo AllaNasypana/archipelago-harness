@@ -6,6 +6,7 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { CreateProject } from './application/create-project.js';
+import { GetProject } from './application/get-project.js';
 import { ListProjects } from './application/list-projects.js';
 import { ProjectRepository } from './application/project-repository.js';
 import { PrismaProjectRepository } from './infrastructure/prisma-project-repository.js';
@@ -18,6 +19,7 @@ import { ProjectsController } from './presentation/projects.controller.js';
     { provide: ProjectRepository, useClass: PrismaProjectRepository },
     provide(CreateProject, [UnitOfWork, CallerWorkspace, ProjectRepository]),
     provide(ListProjects, [UnitOfWork, CallerWorkspace, ProjectRepository]),
+    provide(GetProject, [UnitOfWork, CallerWorkspace, ProjectRepository]),
   ],
 })
 export class ProjectsModule {}

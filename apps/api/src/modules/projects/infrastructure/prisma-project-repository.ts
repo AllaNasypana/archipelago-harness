@@ -111,4 +111,26 @@ export class PrismaProjectRepository extends ProjectRepository {
       }),
     );
   }
+
+  async findById(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; project: ProjectView } | null> {
+    const row = await prismaClientOf(tx).project.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        workspaceId: true,
+        name: true,
+        description: true,
+        priority: true,
+        version: true,
+        archivedAt: true,
+        createdAt: true,
+      },
+    });
+    if (!row) return null;
+    const { workspaceId, ...rest } = row;
+    return { workspaceId, project: toProjectView(rest) };
+  }
 }

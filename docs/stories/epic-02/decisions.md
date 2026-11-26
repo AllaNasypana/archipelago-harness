@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 13
-updated_at: 2026-11-26T19:03:00Z
+version: 14
+updated_at: 2026-11-26T19:50:00Z
 produced_by: backlog-sync
 ---
 
@@ -209,3 +209,19 @@ createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Lo
 - **Source:** epic §8, §13.3 (names open), ADR-013 (filters per epic), D-02-10 (item `status`);
   human, US-02-02-api CLARIFICATION Q1, 2026-11-26
 - **Affects:** US-02-02-api, US-02-02-web
+
+### D-02-16 — Where the ADR-011 load-then-check helper lives
+
+- **Status:** DECIDED
+- **Decision:** The shared helper lives in `workspaces/contracts/`, next to `CallerWorkspace`. It
+  takes the loaded owner `workspaceId` (or `null` when no row exists) and the caller's Workspace,
+  and throws a not-found error carrying the resource type or a forbidden error, both exported from
+  `workspaces/contracts`. Each module's presentation maps them to `404 <resource>_not_found` and
+  `403 forbidden` with `ApiErrorException`; the error filter stays module-free. Not in
+  `src/common/`. The helper itself writes the one `warn` on a refused access: message
+  `workspace resource access refused`, fields `userId`, `resourceType`, `resourceId`; never a
+  Workspace ID, a name or a description; `404` is not logged.
+- **Source:** ADR-011 Consequences, ADR-007, D-02-11, `apps/api/AGENTS.md` (`common/` holds no
+  business logic); human, US-02-03-api CLARIFICATION Q1, Q2, 2026-11-26
+- **Affects:** US-02-03-api, US-02-04-api, US-02-05-api, every later module that loads a
+  Workspace resource by ID

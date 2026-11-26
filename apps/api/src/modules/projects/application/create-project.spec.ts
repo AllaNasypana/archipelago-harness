@@ -43,6 +43,10 @@ class FakeProjectRepository extends ProjectRepository {
   list(): Promise<ProjectView[]> {
     return Promise.resolve([]);
   }
+
+  findById(): Promise<{ workspaceId: string; project: ProjectView } | null> {
+    return Promise.reject(new Error('unused'));
+  }
 }
 
 function setup(workspaceId: string | null = 'ws-1') {

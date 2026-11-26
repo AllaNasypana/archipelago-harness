@@ -39,4 +39,10 @@ export abstract class ProjectRepository {
     },
     tx: TransactionContext,
   ): Promise<ProjectView[]>;
+
+  /** By ID only: no Workspace and no archive filter; the owner stays beside the view. */
+  abstract findById(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; project: ProjectView } | null>;
 }

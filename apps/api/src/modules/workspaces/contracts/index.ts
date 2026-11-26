@@ -3,3 +3,9 @@ export {
   CallerWorkspace,
   MembershipMissingError,
 } from '../application/caller-workspace.js';
+export {
+  assertWorkspaceResource,
+  WorkspaceAccessDeniedError,
+  WorkspaceResourceNotFoundError,
+  type WorkspaceResourceType,
+} from '../application/workspace-resource-access.js';

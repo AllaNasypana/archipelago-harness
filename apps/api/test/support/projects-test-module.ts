@@ -3,6 +3,7 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { UnitOfWork } from '../../src/common/unit-of-work.js';
 import { DatabaseModule } from '../../src/infrastructure/database/database.module.js';
 import { CreateProject } from '../../src/modules/projects/application/create-project.js';
+import { GetProject } from '../../src/modules/projects/application/get-project.js';
 import { ListProjects } from '../../src/modules/projects/application/list-projects.js';
 import { PrismaProjectRepository } from '../../src/modules/projects/infrastructure/prisma-project-repository.js';
 import { CallerWorkspace } from '../../src/modules/workspaces/application/caller-workspace.js';
@@ -15,6 +16,7 @@ export interface ProjectsTestApp {
   projects: PrismaProjectRepository;
   createProject: CreateProject;
   listProjects: ListProjects;
+  getProject: GetProject;
 }
 
 /** The real Prisma adapters and Unit of Work, wired by hand: no HTTP, no identity module. */
@@ -37,6 +39,11 @@ export async function compileProjectsTestModule(): Promise<ProjectsTestApp> {
       projects,
     ),
     listProjects: new ListProjects(
+      unitOfWork,
+      new CallerWorkspace(workspaces),
+      projects,
+    ),
+    getProject: new GetProject(
       unitOfWork,
       new CallerWorkspace(workspaces),
       projects,
