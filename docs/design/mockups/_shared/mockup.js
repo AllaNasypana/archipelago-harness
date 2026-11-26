@@ -191,11 +191,11 @@
       </div>`;
     },
 
-    /** components/ui/error-toast.tsx inside the Toaster: top right, under the header. */
+    /** components/ui/error-toast.tsx inside the Toaster: top right, at header level. */
     toast: ({ tone, title, description = '', close = 'Close' }) => {
       const { icon, box, tint } = TOAST_TONES[tone];
       return `
-      <div class="pointer-events-none absolute inset-x-4 top-[4.5rem] z-50 flex justify-end">
+      <div class="pointer-events-none absolute inset-x-4 top-1.5 z-50 flex justify-end">
         <div role="status" class="pointer-events-auto flex w-[min(calc(100vw-2rem),24rem)] items-start gap-2 rounded-md border p-3 text-sm shadow-sm ${box}">
           ${ui.icon(icon, `mt-0.5 size-4 ${tint}`)}
           <div class="min-w-0 flex-1"><p class="font-medium">${title}</p>${

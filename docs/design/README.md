@@ -52,7 +52,7 @@ the app shell from EPIC-02 on.
   Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
   color alone.
 - **Filters in the URL** are a row of pill links with `aria-current`; no counts.
-- **Messages.** A toast (top right, under the header, on every page) reports the result of an action; a banner reports a lasting
+- **Messages.** A toast (top right, at header level, on every page) reports the result of an action; a banner reports a lasting
   state of the page; a state block (icon, title, text, optional action) replaces the content for
   Empty, load Error, and skeleton rows for Loading.
 - **Mobile.** One column below `sm`; no horizontal page scroll at 360 px (NFR-006).
