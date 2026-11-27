@@ -27,7 +27,7 @@ an ADR.
 | The epic                             | its ACs, flows, screen inventory, open items, revision log                      |
 | Requirement IDs                      | BRD FR/BR/NFR with `Phase: EPIC-<nn>`                                           |
 | Product scope (lowest precedence)    | PRD §4 MVP scope and Excluded / Later, §14 journeys, §17 release sequence       |
-| UI references and corrections        | `docs/design/README.md`                                                         |
+| UI references and corrections        | `docs/design/README.md`: Foundations, the epic's section and mockup files       |
 | Boundaries                           | `AGENTS.md` §3–5, `apps/api/AGENTS.md`, `apps/web/AGENTS.md`, `infra/AGENTS.md` |
 | Accepted / proposed decisions        | `docs/adr/`                                                                     |
 | Existing stories (never reuse an ID) | every `docs/stories/epic-*/backlog.md`, especially `epic-00` foundation         |
@@ -78,7 +78,10 @@ an ADR.
 6. **Risk.** Propose `risk: high` for every story matching `story_rules.risk.high_when`, else
    `normal`. The human confirms it at the gate.
 7. **Write each story** (template): user-story sentence, 2–5 ACs in Given/When/Then with refs,
-   Notes (module or feature folder, exceptions) and, for web, the mockup panels and corrections.
+   Notes (module or feature folder, exceptions) and, for web, the mockup files with the states
+   the story builds (HTML mockups; panels of a PNG board only while the design README still
+   names the board as the epic's reference) and the corrections. If that section has no
+   `**Reference: the HTML mockups**` line, say so under "Open questions" in `backlog.md`.
    ACs state observable behavior, never implementation — endpoint shapes and libraries are
    decided at `SPECIFICATION` / `PLANNING`.
 8. **Carry-over.** Every decision in another epic's `decisions.md` that hands off to this epic

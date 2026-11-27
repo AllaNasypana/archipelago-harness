@@ -33,8 +33,8 @@ current, and every review among them has `verdict: PASS`. A stale artifact → r
 which routes back. It sets the required artifacts `APPROVED`, records the decision and moves on.
 Then, by gate:
 
-- **`HUMAN_SPEC_APPROVAL`, `HUMAN_PLAN_APPROVAL`** — nothing more; under `/so:run` semantics the
-  human runs `/so:run` to continue (suggest `/clear` first after the spec gate).
+- **`HUMAN_SPEC_APPROVAL`, `HUMAN_PLAN_APPROVAL`** — nothing more; the human runs `/so:run` to
+  continue.
 - **`HUMAN_BACKLOG_APPROVAL`** — `epic-flow.md` → Approving the backlog.
 - **`HUMAN_ACCEPTANCE`** — the script marked the story `DONE` (every artifact `APPROVED`, backlog
   row, state reset). You then **promote** and **commit** (below), and, if its result says
@@ -42,6 +42,23 @@ Then, by gate:
   stories — especially a web story this api story unblocked.
 - **`HUMAN_EPIC_ACCEPTANCE`** — do the pre-checks of `epic-flow.md` → Accepting the epic
   **before** `record approve`, the commit, merge and push after it.
+
+### Next after an approval
+
+No command, Skill or hook can run `/clear`: it is a built-in of the CLI that only the human types.
+So the Report's `Next:` line names it as the first step wherever the session is no longer needed
+(everything is on disk):
+
+| Approved gate            | `Next:`                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `HUMAN_BACKLOG_APPROVAL` | `/clear`, then `/so:start <first startable story>`                             |
+| `HUMAN_SPEC_APPROVAL`    | `/clear`, then `/so:run`                                                       |
+| `HUMAN_PLAN_APPROVAL`    | `/so:run`                                                                      |
+| `HUMAN_ACCEPTANCE`       | `/clear`, then `/so:start <next story>` (`/so:run` if the epic review started) |
+| `HUMAN_EPIC_ACCEPTANCE`  | `/clear`, then `/so:epic <next epic>` (design README → mockups first)          |
+
+Print `/clear` only when the approval and everything after it (promote, commit, merge, push)
+succeeded; after a failure the `Next:` line is the command that fixes it.
 
 A comment that decides a product question is not applied by you: tell the human it will be
 recorded at the next `CLARIFICATION`, or reject to `CLARIFICATION` now.

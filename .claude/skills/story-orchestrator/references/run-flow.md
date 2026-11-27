@@ -1,7 +1,8 @@
 # Run Flow — `/so:run` and `/so:next`
 
 `/so:next` performs one step of `SKILL.md` → "One step". `/so:run` repeats that step until a
-human is needed, at most **14 steps** per call (a story has 9 automated stages plus loop-backs).
+human is needed, at most **14 steps** per call (a story has 7 automated stages and the interview,
+plus loop-backs).
 With `/so:next continue`, first `record continue`.
 
 ## Loop (`/so:run`)
@@ -29,7 +30,7 @@ Inputs:
   - <key>: <path>[, <path>…]
 Outputs:
   - <key>: <path> (limit <n> bytes)
-Checks (REVIEW, EPIC_REVIEW): <commands from resolve.checks>
+Checks (REVIEW): <commands from resolve.checks>
 Re-entry: none
   | at <timestamp> from <STAGE>: key <key>; blocking issues: <list>; read <sending artifact>
   | at <timestamp>: REWORK — <list>
@@ -42,6 +43,6 @@ Skipped inputs (no `dependency_spec`, no `design_index` for api and ops) are sim
 ## Context
 
 - Everything needed to continue is on disk: the human may `/clear` at any gate and run `/so:run`
-  again in a fresh session. Suggest it after `HUMAN_SPEC_APPROVAL` and after a story is accepted.
+  again in a fresh session. Where the Report says so: `human-gates.md` → Next after an approval.
 - The human can interrupt at any time; the last recorded transition is consistent.
 - An interrupted `CLARIFICATION` records nothing; the next step resumes from `clarification.md`.

@@ -15,6 +15,12 @@ rules: `stage-map.yaml` → `git` (read that block only). State and history are 
   or the active story is `BLOCKED` — park it first (below). An active story that is not
   `BLOCKED` → stop and ask.
 - `docs/epics/EPIC-<nn>_*.md` exists. Otherwise stop and say so.
+- **Design, to activate:** `grep -n -A3 '^## EPIC-<nn>' docs/design/README.md`. The epic's section
+  must carry the line `**Reference: the HTML mockups**` (approved mockups). If it lists PNG boards
+  instead, or there is no section, stop before anything is changed and ask the human: prepare the
+  mockups first (design README → Preparing an epic's mockups), or go on without them (the epic
+  has no screens, or they accept the boards and the rework that later mockups bring). Go on only
+  on their answer, kept in the `EPIC_ACTIVATED` note; never decide this in Auto Mode.
 - **Git, to activate or reopen:** `git status --porcelain` is empty and the current branch is
   `dev`. Run `git fetch origin`; if `origin/dev` exists and `dev` is behind it,
   `git merge --ff-only origin/dev`; if they diverged, stop and ask. The epic branch

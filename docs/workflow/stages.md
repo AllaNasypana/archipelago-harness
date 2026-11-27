@@ -8,6 +8,8 @@ own Skill.
 ## The flow
 
 ```text
+DESIGN    HTML mockups of the epic drawn and approved (docs/design/README.md) — before /so:epic, not a stage
+
 EPIC      /so:epic ──► BACKLOG_SYNC ──► [backlog approval] ──► stories … ──► EPIC_REVIEW ──► [epic acceptance] ──► merge into dev
 
 STORY     /so:start ─► CONTEXT ─► CLARIFICATION ─► SPECIFICATION ─► SPEC_REVIEW ─► [spec approval]
@@ -87,7 +89,8 @@ artifact gets `version + 1`, later artifacts become stale and their stages and g
 | `/so:status`                 | Where things are (read-only)                                                  |
 
 Everything is on disk, so `/clear` at any gate and `/so:run` again in a fresh session: that keeps
-the orchestrator's own context small. The same facts without an agent:
+the orchestrator's own context small. No command can run `/clear` for you; after an approval the
+report's `Next:` line starts with it where the session is no longer needed. The same facts without an agent:
 `node scripts/harness.mjs resolve`.
 
 **Risk.** `risk: high` (authentication and sessions, a migration that changes existing data or
@@ -127,3 +130,4 @@ then `--no-ff` into `dev` and push at epic acceptance. Only the orchestrator tou
 | Artifact size  | Hard byte limits with `REWORK` (2026-11-25)                                                                  |
 | Patterns       | Index + topic files; Promote only what another feature must follow (2026-11-25)                              |
 | Epic review    | Targeted checks on the seams between stories, no whole-epic diff (2026-11-25)                                |
+| Mockups        | Drawn and approved before `/so:epic`, outside the stages; `/so:epic` asks when they are missing (2026-11-27) |

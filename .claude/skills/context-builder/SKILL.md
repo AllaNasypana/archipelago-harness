@@ -140,7 +140,7 @@ None. / `PRD §4.2 vs BR-014` — the higher source and what it says.
 
 ## Mockups (web)
 
-Files under `docs/design/mockups/` to open, with the panel each shows.
+Files under `docs/design/mockups/` to open, with the states (HTML) or the panel (PNG) each shows.
 ```
 
 Rules of the **Sources** section, which the harness parses: one `### <repository path>` heading
