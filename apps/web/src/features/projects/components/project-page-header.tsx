@@ -3,11 +3,13 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 type ProjectPageHeaderProps = {
-  backHref: string;
-  backLabel: string;
+  backHref?: string;
+  backLabel?: string;
   title: string;
   subtitle?: string;
   children?: ReactNode;
+  /** Right of the title from `sm`, full width below it on a phone. */
+  actions?: ReactNode;
 };
 
 export function ProjectPageHeader({
@@ -16,22 +18,28 @@ export function ProjectPageHeader({
   title,
   subtitle,
   children,
+  actions,
 }: ProjectPageHeaderProps) {
   return (
     <header className="flex flex-col gap-3">
-      <Link href={backHref} className="link inline-flex items-center gap-1 self-start text-sm">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {backLabel}
-      </Link>
-      <div className="min-w-0">
-        <h1
-          className="page-title flex flex-wrap items-center gap-x-3 gap-y-2 break-words"
-          tabIndex={-1}
-        >
-          <span className="min-w-0 break-words">{title}</span>
-          {children}
-        </h1>
-        {subtitle ? <p className="page-subtitle">{subtitle}</p> : null}
+      {backHref && backLabel ? (
+        <Link href={backHref} className="link inline-flex items-center gap-1 self-start text-sm">
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          {backLabel}
+        </Link>
+      ) : null}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1
+            className="page-title flex flex-wrap items-center gap-x-3 gap-y-2 break-words"
+            tabIndex={-1}
+          >
+            <span className="min-w-0 break-words">{title}</span>
+            {children}
+          </h1>
+          {subtitle ? <p className="page-subtitle">{subtitle}</p> : null}
+        </div>
+        {actions}
       </div>
     </header>
   );

@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useRef, type BaseSyntheticEvent } from 'react';
+import { useLayoutEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
@@ -36,8 +36,25 @@ export function useCreateProjectForm(onCreated?: (project: CreatedProject) => vo
     defaultValues: { name: '', description: '' },
     reValidateMode: 'onSubmit',
   });
+  const { reset: resetForm } = form;
+  const { reset: resetMutation } = mutation;
   const { errors } = form.formState;
   const length = descriptionLength(useWatch({ control: form.control, name: 'description' }) ?? '');
+
+  /**
+   * Activity keeps the page after the navigation to the new Project; once hidden after a create,
+   * the form starts fresh (`02-guides/preserving-ui-state.md` → Resetting stale status messages).
+   * A draft that was not submitted is kept.
+   */
+  useLayoutEffect(
+    () => () => {
+      if (!hasSucceeded.current) return;
+      hasSucceeded.current = false;
+      resetForm();
+      resetMutation();
+    },
+    [resetForm, resetMutation],
+  );
 
   /** Editing a field removes its error; it is checked again on the next submit only (AC-2). */
   const register: UseFormRegister<CreateProjectFormInput> = (name, options) => {

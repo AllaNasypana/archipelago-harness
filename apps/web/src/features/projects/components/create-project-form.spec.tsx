@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Activity } from 'react';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
@@ -250,6 +251,60 @@ describe('CreateProjectForm submit (AC-3)', () => {
     await user.click(submitButton('uk'));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/uk/projects/p-1'));
+  });
+});
+
+describe('CreateProjectForm hidden by Activity after the navigation (AC-3)', () => {
+  function renderInActivity() {
+    const client = new QueryClient();
+    const view = (mode: 'visible' | 'hidden') => (
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <QueryClientProvider client={client}>
+          <Activity mode={mode}>
+            <CreateProjectForm />
+          </Activity>
+        </QueryClientProvider>
+      </I18nProvider>
+    );
+    const { rerender } = render(view('visible'));
+    return {
+      hideAndShow: () => {
+        rerender(view('hidden'));
+        rerender(view('visible'));
+      },
+    };
+  }
+
+  it('starts fresh after a create and lets the next Project be created (AC-3)', async () => {
+    fetchMock.mockImplementation(async () => bff(201, { id: 'p-1', name: 'Health' }));
+    const user = userEvent.setup();
+    const { hideAndShow } = renderInActivity();
+    await fill(user);
+    await user.click(submitButton());
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/projects/p-1'));
+
+    hideAndShow();
+
+    expect(nameInput()).toHaveValue('');
+    expect(description()).toHaveValue('');
+    screen.getAllByRole('radio').forEach((item) => expect(item).not.toBeChecked());
+    expect(screen.getByText('0 / 1000')).toBeInTheDocument();
+    expect(submitButton()).not.toHaveAttribute('aria-busy', 'true');
+    await fill(user);
+    await user.click(submitButton());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps a draft that was not submitted (AC-3)', async () => {
+    const user = userEvent.setup();
+    const { hideAndShow } = renderInActivity();
+    await fill(user);
+
+    hideAndShow();
+
+    expect(nameInput()).toHaveValue('Health');
+    expect(radio(/^P1/)).toBeChecked();
+    expect(description()).toHaveValue('Notes');
   });
 });
 

@@ -15,7 +15,7 @@ export type Project = Pick<
 const PRIORITIES: readonly unknown[] = ['P1', 'P2', 'P3'] satisfies Project['priority'][];
 const STATUSES: readonly unknown[] = ['active', 'archived'] satisfies Project['status'][];
 
-function isProjectBody(body: unknown): body is Project {
+export function isProjectBody(body: unknown): body is Project {
   if (typeof body !== 'object' || body === null) return false;
   const { id, name, description, priority, status } = body as Record<string, unknown>;
   return (

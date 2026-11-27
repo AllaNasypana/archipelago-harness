@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import Link from 'next/link';
 import { ProjectPageHeader } from './project-page-header';
 
 const BACK = { en: 'Projects', uk: 'Проєкти' } as const;
@@ -59,5 +60,27 @@ describe('ProjectPageHeader', () => {
     renderHeader('en');
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('badge');
+  });
+
+  it('renders no back link when backHref and backLabel are omitted (AC-7)', () => {
+    render(<ProjectPageHeader title="Projects" />);
+
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
+  });
+
+  it('renders the actions slot after the title block (AC-1, AC-7)', () => {
+    render(
+      <ProjectPageHeader
+        title="Projects"
+        subtitle="Sub"
+        actions={<Link href="/en/projects/create">Create Project</Link>}
+      />,
+    );
+
+    const title = screen.getByRole('heading', { level: 1 });
+    const action = screen.getByRole('link', { name: 'Create Project' });
+    expect(title.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('Sub')).toBeVisible();
   });
 });

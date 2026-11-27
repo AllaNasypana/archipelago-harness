@@ -19,3 +19,5 @@ The D-01-11 email rule has one home: `emailField` in `features/auth/schemas/emai
 A field error clears with its `aria-invalid` as soon as the field is edited (the hook wraps `register` so `onChange` calls `clearErrors(name)`), and `useForm({ reValidateMode: 'onSubmit' })` validates again only on the next submit. (D-01-20, US-00-05-web)
 
 `Input` and `Textarea` share one surface, `fieldSurface` (`components/ui/field-surface.ts`), and add only their sizing. A form calls `register()` in tab order, also for a field rendered by a child component (pass the registration down). react-hook-form focuses the first failing field in registration order. (US-02-01-web)
+
+A form that navigates away after success stays mounted and hidden under Activity (`cacheComponents`). Its hook resets the form, the mutation and the "succeeded" lock in a `useLayoutEffect` cleanup guarded by that ref, so a finished submit starts fresh and an unsubmitted draft survives (`02-guides/preserving-ui-state.md` → Resetting stale status messages). Test it in `<Activity mode>` toggled hidden → visible. (US-02-02-web)

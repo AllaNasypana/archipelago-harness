@@ -242,6 +242,28 @@
     }
   },
   "projects": {
+    "list": {
+      "pageTitle": "Projects · Archipelago",
+      "heading": "Projects",
+      "subtitle": "Manage your main areas of focus.",
+      "create": "Create Project",
+      "filterLabel": "Project status",
+      "filters": { "active": "Active", "archived": "Archived", "all": "All" },
+      "columns": { "name": "Name", "priority": "Priority", "goals": "Goals", "actions": "Actions" },
+      "view": "View {name}",
+      "empty": {
+        "title": "No projects yet",
+        "text": "Projects are your main areas of focus. Create the first one to start adding goals."
+      },
+      "emptyArchived": {
+        "title": "No archived projects",
+        "text": "Projects you archive appear here."
+      },
+      "loadError": {
+        "title": "Couldn't load projects",
+        "text": "Check your connection and try again."
+      }
+    },
     "create": {
       "pageTitle": "Create Project · Archipelago",
       "heading": "Create Project",

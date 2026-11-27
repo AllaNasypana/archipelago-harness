@@ -31,6 +31,7 @@
 - A page that needs `searchParams` in a Client Component passes the unawaited promise into a `<Suspense>`-wrapped component that unwraps it with `use()` and parses it with a Zod schema using `.catch` (e.g. `session-expired/page.tsx`); the page itself never awaits it, so the static shell prerenders. (US-01-04-web)
 - Filter changes run in `useTransition`: the current list stays visible while the next one loads,
   `isPending` dims it. Server mutations use TanStack `useMutation`, not hand-written transitions.
+- Exception: a list read in a gate (no TanStack Query) whose read is uncached and session-bound changes its filter with `Link`s; during the change its `<Suspense>` fallback (skeleton rows) replaces the list instead of a dimmed list, since the read cannot be prefetched (`02-guides/optimizing-prefetching.md`). (US-02-02-web, Q5 a)
 - Errors: `error.tsx` per segment where a failure must not break the whole page; `not-found.tsx`
   for missing resources.
 - A missing or foreign resource read in a gate calls `notFound()` from its `require<Resource>`
