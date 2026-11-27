@@ -47,6 +47,10 @@ data; none exists today.
 
 ## Transitions
 
+Which list is which: [ADR-019](../../../../docs/adr/ADR-019-list-reads.md) — a list that shows every
+row is read in a gate; a paged list, or one that changes in place after a mutation, is read with
+TanStack Query.
+
 - A list read with TanStack Query changes its filter in `useTransition`: the current list stays
   visible while the next one loads, and `isPending` dims it (§4).
 - A list read in a gate (no TanStack Query), whose read is uncached and session-bound, changes

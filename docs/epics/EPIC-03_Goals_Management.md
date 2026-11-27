@@ -120,7 +120,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - Refresh and browser Back/Forward restore filter state from the URL.
 - Clear filters removes filter query parameters.
 - Invalid or unknown values are handled gracefully without crashing the page.
-- TanStack Query keys incorporate the normalized filter state to avoid stale or incorrectly shared cached results.
+- The list is read on the server with the normalized filter state of the URL on every request, so no stale or incorrectly shared result is shown (ADR-019: the Goals List shows every row and is not a TanStack Query list).
 - Default Goals List sorting is **Priority P1 → P2 → P3**, then **Name A–Z** within each priority.
 
 **Approved default (D14):** when `view` is absent the list behaves as `view=active`. **Implementation detail to define:** whether an invalid value is ignored or removed from the URL. These choices must be consistent across UI, API and tests; they are not separate approved product rules.
@@ -305,7 +305,7 @@ Every mockup must visibly include **URL, Screen Name and UI State**. Sample Proj
 - **NestJS:** sole authority for business rules, lifecycle transitions, validation and authorization.
 - **PostgreSQL/Prisma:** persistence and concurrency-safe Goal name uniqueness scoped to Project.
 - **Frontend forms:** React Hook Form and Zod may mirror server-side constraints; server validation is authoritative.
-- **TanStack Query:** normalized filter-dependent query keys; invalidate affected Goal, list, Project Details and related view queries after mutations.
+- **Fresh data after mutations:** the Goals List and Goal Details are read on the server (ADR-019) and show the saved state after every mutation; views read with TanStack Query invalidate their affected queries.
 - **Cross-module coordination:** honor the established modular-monolith contracts and preserve historical data; do not directly mutate other modules' historical records during Goal transitions.
 - **Goal lifecycle history (contract for EPIC-04):** Contribution eligibility needs to know whether a Goal was Active and not Archived during part of a past date (BRD BR-014, EPIC-04 §3). The Goals module therefore keeps the time of every Complete, Reopen, Archive and Restore transition and answers that question through its `contracts/`; other modules never read Goal tables. Recording starts with the first transition story of this epic, so no history is missing when EPIC-04 arrives. The storage design is an engineering choice.
 - **Overdue and "today":** the Overdue indicator (§2.5) compares the Deadline with today in the profile timezone. "Today" comes from the `weeks` module contract (ADR-014), which owns timezone arithmetic; the story that shows Overdue depends on the first slice of that module, so the backlog orders it accordingly. Workspace scoping, `version` and the list envelope follow ADR-011, ADR-012 and ADR-013.
@@ -376,3 +376,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Activity feed declared out of scope | A7 |
 | 2026-11-25: name storage and comparison follow ADR-015 | BRD D29 |
 | 2026-11-25: UUID IDs and locale prefix noted; Goal lifecycle history contract for EPIC-04 and the "today" dependency stated; EPIC-01 carry-over and mobile gate listed. No business rule changed | ADR-005, D-01-09/10, BR-014, D13, NFR-006 |
+| 2026-11-27: Goals List read on the server, not through TanStack Query keys (§3.1, dependencies). No business rule changed | ADR-019 |

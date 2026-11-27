@@ -26,6 +26,8 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
 - Update the URL with `router.replace` (or `push` when Back should step through filters) inside
   `startTransition` (§6).
 - Server Components read the same schema from the page's `searchParams` prop.
+- Whether a list is read on the server or with TanStack Query is decided by
+  [ADR-019](../../../../docs/adr/ADR-019-list-reads.md), not per story.
 - A list read on the server (no TanStack Query) changes its filter with `Link`s (a new history
   entry): its gate parses `searchParams`, its filter hook parses
   `searchParamsRecord(useSearchParams())` with the same schema, so a repeated key gives the same
