@@ -3,7 +3,7 @@
 import { SearchX } from 'lucide-react';
 import { useI18n } from '@/features/i18n';
 import { ProjectPageHeader } from './project-page-header';
-import { StateBlock } from './state-block';
+import { StateBlock } from '@/components/ui/state-block';
 
 export function ProjectNotFound() {
   const { locale, messages } = useI18n();

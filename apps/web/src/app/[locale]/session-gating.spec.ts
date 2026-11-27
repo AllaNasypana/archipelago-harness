@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const srcRoot = fileURLToPath(new URL('../..', import.meta.url));
 const routeRoot = fileURLToPath(new URL('.', import.meta.url));
-const INSTANT_ALLOWED = '(protected)/layout.tsx';
+const INSTANT_ALLOWED = ['(protected)/layout.tsx', '(protected)/[...rest]/page.tsx'];
 
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -44,14 +44,16 @@ describe('session gating under (protected) and (onboarding)', () => {
   });
 
   it.each(gated.map((file) => [rel(file), file] as const))(
-    '%s exports instant only on the (protected) layout (AC-1)',
+    '%s exports instant only on the allow-listed files (AC-1)',
     (name, file) => {
-      expect(exportsInstant(readFileSync(file, 'utf8')) && name !== INSTANT_ALLOWED).toBe(false);
+      expect(exportsInstant(readFileSync(file, 'utf8')) && !INSTANT_ALLOWED.includes(name)).toBe(
+        false,
+      );
     },
   );
 
-  it('keeps instant = false on the (protected) layout (AC-4)', () => {
-    const source = readFileSync(join(routeRoot, INSTANT_ALLOWED), 'utf8');
+  it.each(INSTANT_ALLOWED)('keeps instant = false on %s (AC-1, AC-4)', (name) => {
+    const source = readFileSync(join(routeRoot, name), 'utf8');
 
     expect(exportsInstant(source)).toBe(true);
   });

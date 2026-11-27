@@ -5,7 +5,7 @@ import type { Project } from '@/lib/api/get-project';
 import { DetailRow } from './detail-row';
 import { PriorityBadge } from './priority-badge';
 import { ProjectPageHeader } from './project-page-header';
-import { StateBlock } from './state-block';
+import { StateBlock } from '@/components/ui/state-block';
 
 type ProjectDetailsProps = { locale: Locale; project: Project };
 

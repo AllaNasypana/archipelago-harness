@@ -20,6 +20,9 @@
   },
   "notFound": {
     "title": "Page not found",
+    "pageTitle": "Page not found · Archipelago",
+    "text": "The page you are looking for doesn't exist or has been moved.",
+    "goToDashboard": "Go to Dashboard",
     "backHome": "Go to home page"
   },
   "auth": {

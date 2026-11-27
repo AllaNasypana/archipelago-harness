@@ -15,8 +15,9 @@ in its own `<Suspense>`. Next.js docs: `02-guides/instant-navigation.md`,
   `redirectIfSessionEnded(locale, code)` (`@/features/auth`), the redirect `requireAccount`
   uses (§11). On a first load the frame may paint before the streamed redirect to Session
   Expired; no account or page data is rendered. (US-00-07-web, D-01-37, D-02-05)
-- `(protected)/layout.tsx` is the only file that exports `instant` (`= false`,
-  `session-gating.spec.ts`). It lets the layout read the sidebar cookie outside `<Suspense>` and
+- Only `(protected)/layout.tsx` and `(protected)/[...rest]/page.tsx` export `instant` (`= false`,
+  the allow-list in `session-gating.spec.ts`). The catch-all page always calls `notFound()`,
+  which dev cannot validate as an instant navigation. (US-00-09-web) It lets the layout read the sidebar cookie outside `<Suspense>` and
   render the stored state with no flash; it awaits only that cookie, never the session. The
   profile part is `ShellProfile` in its own `<Suspense>` with a neutral `ProfileMenu` fallback.
   (US-00-04-web)

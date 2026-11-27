@@ -2,7 +2,7 @@ import { Archive, Layers, Plus } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button-link';
 import { getMessages, type Locale } from '@/features/i18n';
 import type { ProjectStatusFilter } from '../types';
-import { StateBlock } from './state-block';
+import { StateBlock } from '@/components/ui/state-block';
 
 type ProjectListEmptyProps = { locale: Locale; status: ProjectStatusFilter };
 

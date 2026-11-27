@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useI18n } from '@/features/i18n';
 import { useRetryProjectLoad } from '../hooks/use-retry-project-load';
 import { ProjectPageHeader } from './project-page-header';
-import { StateBlock } from './state-block';
+import { StateBlock } from '@/components/ui/state-block';
 
 export function ProjectLoadError() {
   const { locale, messages } = useI18n();

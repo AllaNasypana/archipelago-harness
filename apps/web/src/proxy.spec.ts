@@ -55,6 +55,8 @@ describe('proxy session redirects', () => {
     ['/en/dashboard', '/en/login'],
     ['/uk/settings/x', '/uk/login'],
     ['/en/dashboard?tab=1', '/en/login'],
+    ['/en/unknown-page', '/en/login'],
+    ['/uk/unknown-page', '/uk/login'],
   ])(
     'redirects %s without a session cookie to %s, dropping the query (AC-5)',
     async (path, target) => {

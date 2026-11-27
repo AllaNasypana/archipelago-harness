@@ -1,15 +1,15 @@
 ---
 artifact_type: backlog
 epic: EPIC-02
-version: 2
+version: 4
 status: APPROVED
-updated_at: 2026-11-26T18:27:09Z
+updated_at: 2026-11-27T15:07:40Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-02_Projects_Management.md, commit: 9fd29f1103f7 }
   - { path: docs/product/archipelago-business-requirements.md, commit: 9fd29f1103f7 }
   - { path: docs/product/Archipelago_PRD_v1.2.md, commit: db980bbea522 }
-  - { path: docs/design/README.md, commit: 8d348d0d893b }
+  - { path: docs/design/README.md, commit: 114c6542ddf8 }
   - { path: docs/adr/ADR-001-web-testing.md, commit: db980bbea522 }
   - { path: docs/adr/ADR-002-google-sign-in.md, commit: e7e72ecfe7d7 }
   - { path: docs/adr/ADR-003-react-compiler.md, commit: db980bbea522 }
@@ -27,43 +27,52 @@ inputs:
   - { path: docs/adr/ADR-015-unique-name-comparison.md, commit: 96d4ee834c4d }
   - { path: docs/adr/ADR-016-idempotent-mutations.md, commit: 9fd29f1103f7 }
   - { path: docs/adr/ADR-017-date-library.md, commit: 77e8a60a7236 }
-  - { path: docs/adr/ADR-018-name-ordering.md, commit: 0867d14dc03c }
+  - { path: docs/adr/ADR-018-name-ordering.md, commit: 17d13e09a788 }
   - { path: AGENTS.md, commit: 0867d14dc03c }
   - { path: apps/api/AGENTS.md, commit: 876a4643c716 }
-  - { path: apps/api/docs/api-patterns.md, commit: 87e5bbca0aca }
+  - { path: apps/api/docs/api-patterns.md, commit: 456721ceca7e }
   - { path: docs/architecture/module-map.md, commit: f0b42627d429 }
-  - { path: apps/web/AGENTS.md, commit: 71854e74160a }
-  - { path: apps/web/docs/web-patterns.md, commit: 4d99e96722d2 }
+  - { path: apps/web/AGENTS.md, commit: 5e4fe4e1f4bc }
+  - { path: apps/web/docs/web-patterns.md, commit: 5e4fe4e1f4bc }
   - { path: infra/AGENTS.md, commit: d20b2d6c45c0 }
   - { path: docs/stories/epic-01/decisions.md, version: 30 }
+feedback:
+  - {
+      at: 2026-11-27T15:07:14Z,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: 'Note on moving StateBlock to components/ui; US-00-09-web first, before US-02-04-web',
+    }
 ---
 
 # EPIC-02 Projects Management — Backlog
 
-14 stories: 3 foundation (`US-00`, folder `epic-00/`) and 11 epic stories; 5 `api`, 9 `web`, no
-`ops`; 4 proposed `risk: high` (US-00-06-web, US-00-07-web, Create, Get), 10 `normal`. Everything
+17 stories: 6 foundation (`US-00`, folder `epic-00/`) and 11 epic stories; 5 `api`, 12 `web`, no
+`ops`; 4 proposed `risk: high` (US-00-06-web, US-00-07-web, Create, Get), 13 `normal`. Everything
 that needs Goals, Contributions, Weekly Focus or finalized weeks is delivered by the epics that
 own that data (D-02-01…04). By D-02-01 (b) the List already has the Goals column (`0`) and Details
 a Goals section ("No goals yet"); EPIC-03 fills both with real data.
 
 ## Stories
 
-| ID                                               | Layer | Title                                                  | Depends on   | Risk   | BRD refs                        | Epic refs                                   | ACs | Status   |
-| ------------------------------------------------ | ----- | ------------------------------------------------------ | ------------ | ------ | ------------------------------- | ------------------------------------------- | --- | -------- |
-| [US-00-06-web](../epic-00/US-00-06-web/story.md) | web   | Server-only auth entry for proxy and route handlers    | —            | high   | NFR-001                         | D-01-35                                     | 3   | DONE     |
-| [US-00-07-web](../epic-00/US-00-07-web/story.md) | web   | Read the session inside Suspense on protected pages    | —            | high   | FR-003, NFR-001, NFR-002        | D-01-37, D-01-25                            | 4   | DONE     |
-| [US-02-01-api](US-02-01-api/story.md)            | api   | Create a Project                                       | —            | high   | FR-012, BR-007, NFR-002, 003    | PRJ-AC-001…005, 007, 035, 036, 038          | 5   | DONE     |
-| [US-02-02-api](US-02-02-api/story.md)            | api   | List Projects with a status filter                     | —            | normal | FR-013, NFR-002                 | PRJ-AC-009…011, 035, 036                    | 5   | DONE     |
-| [US-02-03-api](US-02-03-api/story.md)            | api   | Get a Project by ID                                    | —            | high   | FR-012, FR-013, NFR-002         | PRJ-AC-013, 014, 035, 036, 039              | 5   | DONE     |
-| [US-02-03-web](US-02-03-web/story.md)            | web   | Project Details page                                   | US-02-03-api | normal | FR-012, FR-013, NFR-005, 006    | PRJ-AC-013…015, 029, 039                    | 5   | DONE     |
-| [US-02-01-web](US-02-01-web/story.md)            | web   | Create Project page                                    | US-02-01-api | normal | FR-012, BR-007, NFR-003, 005    | PRJ-AC-002…008, 040, D-01-09                | 5   | DONE     |
-| [US-00-08-web](../epic-00/US-00-08-web/story.md) | web   | Move toasts to the top right and add a success tone    | —            | normal | NFR-005, NFR-006, BR-032        | PRJ-AC-019, 031, PRJ-BR-022, D-01-20        | 4   | DONE     |
-| [US-02-06-web](US-02-06-web/story.md)            | web   | Align the Create Project page with the approved mockup | —            | normal | FR-012, NFR-005, 006, BR-032    | PRJ-AC-005, 007                             | 5   | DONE     |
-| [US-02-02-web](US-02-02-web/story.md)            | web   | Projects List page with filters                        | US-02-02-api | normal | FR-013, NFR-005, NFR-006        | PRJ-AC-009…011, 015                         | 5   | DONE     |
-| [US-02-04-api](US-02-04-api/story.md)            | api   | Edit a Project                                         | —            | normal | FR-014, BR-007, BR-009, NFR-003 | PRJ-AC-016…018, 020, 021, 035…038, 040, 041 | 5   | DONE     |
-| [US-02-04-web](US-02-04-web/story.md)            | web   | Edit Project page                                      | US-02-04-api | normal | FR-014, BR-007, NFR-003, 005    | PRJ-AC-016, 017, 019, 020, 040              | 5   | READY    |
-| [US-02-05-api](US-02-05-api/story.md)            | api   | Archive and restore a Project                          | —            | normal | FR-015, BR-007, BR-009, NFR-003 | PRJ-AC-022, 025, 028, 030…036, 041          | 5   | READY    |
-| [US-02-05-web](US-02-05-web/story.md)            | web   | Archive and restore from Project Details               | US-02-05-api | normal | FR-015, BR-009, NFR-003, 005    | PRJ-AC-022…024, 029…031, 040                | 5   | READY    |
+| ID                                               | Layer | Title                                                  | Depends on   | Risk   | BRD refs                        | Epic refs                                     | ACs | Status   |
+| ------------------------------------------------ | ----- | ------------------------------------------------------ | ------------ | ------ | ------------------------------- | --------------------------------------------- | --- | -------- |
+| [US-00-06-web](../epic-00/US-00-06-web/story.md) | web   | Server-only auth entry for proxy and route handlers    | —            | high   | NFR-001                         | D-01-35                                       | 3   | DONE     |
+| [US-00-07-web](../epic-00/US-00-07-web/story.md) | web   | Read the session inside Suspense on protected pages    | —            | high   | FR-003, NFR-001, NFR-002        | D-01-37, D-01-25                              | 4   | DONE     |
+| [US-02-01-api](US-02-01-api/story.md)            | api   | Create a Project                                       | —            | high   | FR-012, BR-007, NFR-002, 003    | PRJ-AC-001…005, 007, 035, 036, 038            | 5   | DONE     |
+| [US-02-02-api](US-02-02-api/story.md)            | api   | List Projects with a status filter                     | —            | normal | FR-013, NFR-002                 | PRJ-AC-009…011, 035, 036                      | 5   | DONE     |
+| [US-02-03-api](US-02-03-api/story.md)            | api   | Get a Project by ID                                    | —            | high   | FR-012, FR-013, NFR-002         | PRJ-AC-013, 014, 035, 036, 039                | 5   | DONE     |
+| [US-02-03-web](US-02-03-web/story.md)            | web   | Project Details page                                   | US-02-03-api | normal | FR-012, FR-013, NFR-005, 006    | PRJ-AC-013…015, 029, 039                      | 5   | DONE     |
+| [US-02-01-web](US-02-01-web/story.md)            | web   | Create Project page                                    | US-02-01-api | normal | FR-012, BR-007, NFR-003, 005    | PRJ-AC-002…008, 040, D-01-09                  | 5   | DONE     |
+| [US-00-08-web](../epic-00/US-00-08-web/story.md) | web   | Move toasts to the top right and add a success tone    | —            | normal | NFR-005, NFR-006, BR-032        | PRJ-AC-019, 031, PRJ-BR-022, D-01-20          | 4   | DONE     |
+| [US-02-06-web](US-02-06-web/story.md)            | web   | Align the Create Project page with the approved mockup | —            | normal | FR-012, NFR-005, 006, BR-032    | PRJ-AC-005, 007                               | 5   | DONE     |
+| [US-02-02-web](US-02-02-web/story.md)            | web   | Projects List page with filters                        | US-02-02-api | normal | FR-013, NFR-005, NFR-006        | PRJ-AC-009…011, 015                           | 5   | DONE     |
+| [US-02-04-api](US-02-04-api/story.md)            | api   | Edit a Project                                         | —            | normal | FR-014, BR-007, BR-009, NFR-003 | PRJ-AC-016…018, 020, 021, 035…038, 040, 041   | 5   | DONE     |
+| [US-00-09-web](../epic-00/US-00-09-web/story.md) | web   | Show a Not Found page for unknown URLs                 | —            | normal | FR-045, BR-032, NFR-005, 006    | System pages 01                               | 5   | DONE     |
+| [US-02-04-web](US-02-04-web/story.md)            | web   | Edit Project page                                      | US-02-04-api | normal | FR-014, BR-007, NFR-003, 005    | PRJ-AC-016, 017, 019, 020, 040                | 5   | READY    |
+| [US-02-05-api](US-02-05-api/story.md)            | api   | Archive and restore a Project                          | —            | normal | FR-015, BR-007, BR-009, NFR-003 | PRJ-AC-022, 025, 028, 030…036, 041            | 5   | READY    |
+| [US-02-05-web](US-02-05-web/story.md)            | web   | Archive and restore from Project Details               | US-02-05-api | normal | FR-015, BR-009, NFR-003, 005    | PRJ-AC-022…024, 029…031, 040                  | 5   | READY    |
+| [US-00-10-web](../epic-00/US-00-10-web/story.md) | web   | Show an Error page for unexpected failures             | —            | normal | FR-045, BR-032, NFR-004…006     | System pages 03                               | 5   | READY    |
+| [US-00-11-web](../epic-00/US-00-11-web/story.md) | web   | Show Access Denied for another Workspace's resource    | —            | normal | NFR-002, BR-032, NFR-005, 006   | PRJ-AC-036, ADR-011, System pages 02, D-02-18 | 5   | READY    |
 
 - **Order.** The two carry-overs come first: every Projects page is written against the
   server-only auth entry (US-00-06-web) and the Suspense session read of the rewritten
@@ -74,6 +83,13 @@ a Goals section ("No goals yet"); EPIC-03 fills both with real data.
   and the `success` tone that Save (US-02-04-web) and Restore (US-02-05-web) need; US-02-06-web
   brings the built Create page in line with the Foundations before the other pages copy its
   layout. Neither calls the api (`depends_on: null`).
+- **System pages.** US-00-09-web is first among the remaining stories, before US-02-04-web: the
+  sidebar already links to pages that do not exist yet, so a signed-in user needs the in-shell
+  Not Found now. It also builds the page-level state block and the frame without the shell
+  (moving `StateBlock` to `components/ui`) that US-00-10-web and US-00-11-web reuse. US-00-10-web
+  and US-00-11-web come last; US-00-11-web after US-02-04-web so that both by-ID Project pages
+  (Details, Edit) change together. None calls a new endpoint (`depends_on: null`); the order is
+  carried by this note.
 - **`depends_on`** names the api story whose contract the web story consumes. Edit and
   Archive/Restore web stories also need the Details page (US-02-03-web), which is earlier in the
   order.
@@ -132,7 +148,7 @@ a Goals section ("No goals yet"); EPIC-03 fills both with real data.
 | PRJ-AC-033     | US-02-05-api; **deferred** part                        | edit after restore here; Goal operations → EPIC-03 (D-02-02)                  |
 | PRJ-AC-034     | US-02-05-api; **deferred** part                        | D-02-04                                                                       |
 | PRJ-AC-035     | US-02-01…05-api                                        | `401` on every operation; web pages follow US-00-07-web                       |
-| PRJ-AC-036     | US-02-01…05-api, US-02-03-web                          | lists filter; by ID `404` / `403` (ADR-011)                                   |
+| PRJ-AC-036     | US-02-01…05-api, US-02-03-web, US-00-11-web            | lists filter; by ID `404` / `403` (ADR-011); `403` page: D-02-18              |
 | PRJ-AC-037     | US-02-04-api; **deferred** part                        | Goal/Contribution/Progress restrictions → D-02-02                             |
 | PRJ-AC-038     | US-02-01-api, US-02-04-api                             | unique index decides (ADR-015)                                                |
 | PRJ-AC-039     | US-02-03-api, US-02-03-web                             | no delete operation; no Delete action                                         |
@@ -150,6 +166,9 @@ Requirements outside §6 that need a home:
 | Mobile gate NFR-006 (360 px, no horizontal scroll)                       | US-02-02-web, US-02-03-web, US-02-06-web, US-00-08-web; all EPIC-02 web pages | AC in List, Details, Create, toast; same check in Edit review |
 | Design README Foundations (page column, back link, form actions, toasts) | US-02-06-web (Create), US-00-08-web (toasts)                                  | Details, List, Edit follow them at their CONTEXT              |
 | Localization gate (BR-032, FR-044)                                       | every web story                                                               | `en` + `uk` keys in the same change (web-patterns §10)        |
+| Design README → System pages 01 Not Found (FR-045, NFR-005, NFR-006)     | US-00-09-web                                                                  | PROPOSAL until its CLARIFICATION (owner review pending)       |
+| Design README → System pages 03 Error (NFR-004: no error detail shown)   | US-00-10-web                                                                  | PROPOSAL until its CLARIFICATION                              |
+| Design README → System pages 02 Access Denied (ADR-011 `403`, NFR-002)   | US-00-11-web                                                                  | changes web-patterns §6; D-02-18 OPEN                         |
 | §13.5 historical Priority snapshots                                      | **deferred**                                                                  | EPIC-06 (D-02-03)                                             |
 | §13.7 archive racing in-flight Contributions/Progress                    | **deferred**                                                                  | EPIC-04, EPIC-05 (D-02-02)                                    |
 
@@ -170,6 +189,11 @@ EPIC-03, 04, 05; D-02-03 → EPIC-06; D-02-04 → EPIC-04, 05, 06, 08.
 ## Open questions
 
 Nothing blocks slicing. Each item below blocks the named story at the stage given.
+
+- **System pages are a PROPOSAL** (design README → System pages: owner review pending). Every
+  decision there — the in-shell 404, the restyled no-locale page, both Error frames, Access
+  Denied — is confirmed at the CLARIFICATION of US-00-09-web, US-00-10-web and US-00-11-web.
+  Whether `403` gets its own page is D-02-18 (OPEN), asked at US-00-11-web CLARIFICATION.
 
 - **D-02-01 is DECIDED (b)** (owner, design review, 2026-11-26): nothing blocks US-02-02-web or
   US-02-03-web at CLARIFICATION any more. Their story text predates it (US-02-02-web AC-1 lists
@@ -195,13 +219,12 @@ Nothing blocks slicing. Each item below blocks the named story at the stage give
 
 ## Amendment
 
-Version 2 (owner feedback after the approved EPIC-02 HTML mockups, 2026-11-26):
+Version 4 (owner feedback at HUMAN_BACKLOG_APPROVAL, 2026-11-27, on v3):
 
-- **Added:** US-00-08-web (toasts top right at header level for the whole product, `success`
-  tone, web-patterns §7 updated) and US-02-06-web (Create page: `max-w-6xl` column with a
-  `max-w-3xl` card, back link "Projects", no divider above the actions; no other behavior,
-  validation or string change). Both `PROPOSED`, before US-02-02-web.
-- **Refreshed:** D-02-01 (b) in the intro, coverage notes PRJ-AC-009, 012, 013, 014, 029 and
-  Open questions; the stale ordering-by-Name ADR question replaced by ADR-018 (Accepted);
-  inputs re-pinned (design README, ADR-018, AGENTS.md, web rules). `decisions.md` unchanged.
+- **Moved:** US-00-09-web is first among the remaining stories, before US-02-04-web (the sidebar
+  links to pages that do not exist yet); order notes updated.
+- **Changed:** US-00-09-web v2 Notes: it moves `StateBlock` from `features/projects/components`
+  to `components/ui` and updates its importers in `features/projects` (in scope).
+- **Unchanged:** US-00-10-web and US-00-11-web (their order notes still hold); no `READY` or
+  `DONE` story touched. v3 added the three system-page stories and D-02-18 (OPEN).
 - **Drop on approval:** none.

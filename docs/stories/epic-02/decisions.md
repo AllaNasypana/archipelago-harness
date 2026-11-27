@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 15
-updated_at: 2026-11-27T10:55:00Z
+version: 17
+updated_at: 2026-11-27T15:40:00Z
 produced_by: backlog-sync
 ---
 
@@ -231,10 +231,42 @@ createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Lo
 - **Status:** DECIDED
 - **Decision:** An edit of an Archived Project is `409 project_archived` in the ADR-008 format,
   with no `fieldErrors` and no copy of the current state. The conditional write is `UPDATE …
-  WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero rows, the use case
+WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero rows, the use case
   re-reads the Project in the same Unit of Work: Archived → `project_archived` whatever the
   `version` (it wins over `stale_write`), otherwise `409 stale_write`. The web re-reads the
   Project in both cases and shows its current state (UF-03 step 6).
 - **Source:** ADR-012 (Refusal, State transitions), ADR-016 §4, PRJ-AC-020, PRJ-AC-037, UF-03
   step 6; human, US-02-04-api CLARIFICATION Q1, 2026-11-27
 - **Affects:** US-02-04-api, US-02-04-web
+
+### D-02-18 — A resource of another Workspace: Not Found or Access Denied
+
+- **Status:** OPEN
+- **Question:** NestJS answers `403 forbidden` for a resource of another Workspace (ADR-011). The
+  web shows `403`, `404` and `400` of a resource read alike as "not found" (web-patterns §6,
+  US-02-03-web AC-3). The system-page mockup 02 proposes its own Access Denied page for `403`.
+  - (a) **Proposed by the mockup:** `403` → an in-shell Access Denied page that names no resource
+    and shows nothing of it; `404` and malformed IDs stay "not found". Every later resource page
+    (Goals, Contributions…) follows it; web-patterns §6 changes.
+  - (b) Keep the built rule: all three stay "not found"; US-00-11-web is dropped.
+  - (c) Another option.
+- **Decision:**
+- **Source:** design README → System pages (owner review pending), ADR-011; backlog-sync,
+  2026-11-27
+- **Affects:** US-00-11-web, US-02-03-web (built), US-02-04-web (Edit reads by ID); every later
+  resource page by ID
+
+### D-02-19 — System pages: the shared block, the frames and the sidebar
+
+- **Status:** DECIDED
+- **Decision:** The system-pages PROPOSALs of mockup 01 are confirmed as drawn and bind every
+  system page (Not Found, Access Denied, Error): one page-level block (status icon, code line,
+  `h1.page-title` with `tabIndex={-1}` and no programmatic focus move, one sentence, at most two
+  actions) is a `components/ui` component that takes its strings and actions as props (separate
+  from `StateBlock`); in the shell it is a `.card` in the page column with no page header above;
+  without the shell it sits in the `AuthLayout`-style card under the logo, English, no language
+  toggle. On a system page the sidebar item follows the URL (`isActivePath` unchanged): no item is
+  active only when the URL is under no sidebar destination. Document titles use " · ".
+- **Source:** design README → System pages (owner review pending), mockup 01; human,
+  US-00-09-web CLARIFICATION Q1–Q5, 2026-11-27
+- **Affects:** US-00-09-web, US-00-10-web, US-00-11-web
