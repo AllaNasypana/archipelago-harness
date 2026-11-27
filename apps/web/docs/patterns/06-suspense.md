@@ -64,8 +64,9 @@ TanStack Query.
 
 - An expected read failure is a value, not a throw: the gate renders the page's Error state
   block in place of the content (e.g. `ProjectListGate` → `ProjectListError`).
-- `error.tsx` is only for thrown errors, in a segment where a failure must not break the whole
-  page; none exists today.
+- `error.tsx` is only for thrown errors. Three boundaries exist (US-00-10-web):
+  `(protected)/error.tsx` keeps the shell and shows `PageErrorPage`; `[locale]/error.tsx` and
+  `global-error.tsx` show the no-shell `AppErrorPage` and reload. None reads or logs `error`.
 - A missing or foreign resource read in a gate calls `notFound()` from its `require<Resource>`
   helper (403, 404 and 400 alike). The segment's `not-found.tsx` renders a localized client
   component inside the shell, and the status stays `200` + `noindex` after streaming. A page

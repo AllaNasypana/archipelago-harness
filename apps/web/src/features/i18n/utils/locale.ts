@@ -14,3 +14,9 @@ export function swapLocale(pathname: string, locale: Locale): string {
   const [, , ...rest] = pathname.split('/');
   return ['', locale, ...rest].join('/');
 }
+
+/** The locale of the first URL segment, else the default locale. */
+export function localeFromPathname(pathname: string | null): Locale {
+  const segment = pathname?.split('/')[1];
+  return isLocale(segment) ? segment : defaultLocale;
+}

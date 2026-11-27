@@ -1,4 +1,4 @@
-import { isLocale, localeFromCookie, swapLocale } from './locale';
+import { isLocale, localeFromCookie, localeFromPathname, swapLocale } from './locale';
 
 describe('swapLocale', () => {
   it.each([
@@ -37,4 +37,20 @@ describe('isLocale', () => {
       expect(isLocale(value)).toBe(false);
     },
   );
+});
+
+describe('localeFromPathname', () => {
+  it.each([
+    ['/uk', 'uk'],
+    ['/uk/projects', 'uk'],
+    ['/en/x', 'en'],
+    ['/xx/x', 'en'],
+    ['/', 'en'],
+    ['', 'en'],
+    [null, 'en'],
+    ['/UK/x', 'en'],
+    ['//uk', 'en'],
+  ] as const)('reads %j as %s from the first segment, else en (AC-3)', (pathname, expected) => {
+    expect(localeFromPathname(pathname)).toBe(expected);
+  });
 });

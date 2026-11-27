@@ -25,6 +25,13 @@
     "goToDashboard": "Перейти до дашборду",
     "backHome": "На головну"
   },
+  "errorPage": {
+    "title": "Щось пішло не так",
+    "pageTitle": "Щось пішло не так · Archipelago",
+    "pageText": "Не вдалося завантажити цю сторінку. Спробуйте ще раз або поверніться за хвилину.",
+    "appText": "Не вдалося завантажити Archipelago. Спробуйте ще раз за хвилину.",
+    "tryAgain": "Спробувати ще раз"
+  },
   "auth": {
     "signIn": {
       "pageTitle": "Вхід · Archipelago",

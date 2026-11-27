@@ -25,6 +25,13 @@
     "goToDashboard": "Go to Dashboard",
     "backHome": "Go to home page"
   },
+  "errorPage": {
+    "title": "Something went wrong",
+    "pageTitle": "Something went wrong · Archipelago",
+    "pageText": "We couldn't load this page. Try again, or come back in a moment.",
+    "appText": "We couldn't load Archipelago. Try again in a moment.",
+    "tryAgain": "Try again"
+  },
   "auth": {
     "signIn": {
       "pageTitle": "Sign In · Archipelago",

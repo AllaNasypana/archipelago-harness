@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 19
-updated_at: 2026-11-27T19:15:00Z
+version: 20
+updated_at: 2026-11-27T21:10:00Z
 produced_by: backlog-sync
 ---
 
@@ -289,3 +289,13 @@ WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero ro
 - **Source:** human, US-02-04-web HUMAN_ACCEPTANCE comment 2026-11-27T18:43:24Z and CLARIFICATION
   Q9, 2026-11-27
 - **Affects:** US-02-04-web
+
+### D-02-21 — Language of the no-shell frame on the App error
+
+- **Status:** DECIDED
+- **Decision:** The App error (a failure of the shell or the root layout) shows its text in the
+  locale of the URL when the first path segment is a supported locale, else in `en`; still no
+  language toggle. D-02-19's "English" in the frame without the shell applies only to a URL with
+  no usable locale (Not Found under a missing or unknown locale).
+- **Source:** human, US-00-10-web CLARIFICATION Q1, 2026-11-27; story AC-3, mockup 03 "App error"
+- **Affects:** US-00-10-web
