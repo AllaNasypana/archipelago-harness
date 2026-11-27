@@ -13,6 +13,7 @@ const project = {
   description: 'Notes',
   priority: 'P1',
   status: 'active',
+  version: 3,
 };
 
 beforeEach(() => {
@@ -70,8 +71,8 @@ describe('getProject', () => {
     expect(url).toBe('http://localhost:3001/api/v1/projects/a%2Fb%3Fc%23d');
   });
 
-  it('returns exactly id, name, description, priority and status from a 200 (AC-1)', async () => {
-    reply({ ...project, createdAt: '2026-11-01T10:00:00.000Z', version: 3, extra: 'dropped' });
+  it('returns exactly id, name, description, priority, status and version from a 200 (AC-1)', async () => {
+    reply({ ...project, createdAt: '2026-11-01T10:00:00.000Z', extra: 'dropped' });
 
     expect(await getProject(ID)).toEqual({ ok: true, data: project });
   });
@@ -94,6 +95,10 @@ describe('getProject', () => {
     ['status is missing', { status: undefined }],
     ['description is missing', { description: undefined }],
     ['description is a number', { description: 5 }],
+    ['version is missing', { version: undefined }],
+    ['version is zero', { version: 0 }],
+    ['version is a fraction', { version: 1.5 }],
+    ['version is a string', { version: '3' }],
   ])('returns unexpected for a 200 whose %s (AC-4)', async (_name, patch) => {
     reply({ ...project, ...patch });
 

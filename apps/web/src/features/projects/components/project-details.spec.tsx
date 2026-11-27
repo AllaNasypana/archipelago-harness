@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { buttonVariants } from '@/components/ui/button-variants';
 import type { Project } from '@/lib/api/get-project';
 import { ProjectDetails } from './project-details';
 
@@ -8,6 +9,7 @@ const active: Project = {
   description: 'Walk daily.\nSleep well.',
   priority: 'P1',
   status: 'active',
+  version: 2,
 };
 const archived: Project = { ...active, priority: 'P2', status: 'archived', description: null };
 
@@ -127,14 +129,7 @@ describe('ProjectDetails (Active)', () => {
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
     expect(container.querySelector('time')).toBeNull();
-    for (const word of [
-      /activity/i,
-      /delete/i,
-      /edit/i,
-      /archive\b/i,
-      /create goal/i,
-      /updated/i,
-    ]) {
+    for (const word of [/activity/i, /delete/i, /archive\b/i, /create goal/i, /updated/i]) {
       expect(screen.queryByText(word)).toBeNull();
     }
   });
@@ -144,6 +139,29 @@ describe('ProjectDetails (Active)', () => {
 
     expect(title()).toHaveTextContent('Health Plan');
     expect(section('Деталі').getByText(/Walk daily\./)).toBeVisible();
+  });
+});
+
+describe('ProjectDetails Edit action (AC-1)', () => {
+  it.each([
+    ['en', 'Edit'],
+    ['uk', 'Редагувати'],
+  ] as const)(
+    'offers an outline %s Edit link to the edit page for an Active Project',
+    (locale, name) => {
+      render(<ProjectDetails locale={locale} project={active} />);
+
+      const link = screen.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', `/${locale}/projects/p-1/edit`);
+      expect(link).toHaveClass(...buttonVariants({ variant: 'outline' }).split(' '));
+    },
+  );
+
+  it('puts the Edit link in the page header beside the title (AC-1)', () => {
+    render(<ProjectDetails locale="en" project={active} />);
+
+    const header = title().closest('header');
+    expect(within(header!).getByRole('link', { name: 'Edit' })).toBeVisible();
   });
 });
 

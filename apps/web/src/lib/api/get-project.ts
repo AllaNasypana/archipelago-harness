@@ -7,15 +7,17 @@ import type { Result } from './types';
 
 const PROJECT_PATH = '/api/v1/projects/{id}' satisfies GetProjectData['url'];
 
-export type Project = Pick<
+/** What the Projects list needs; the list never reads or sends a `version`. */
+export type ProjectSummary = Pick<
   ProjectResponseDto,
   'id' | 'name' | 'description' | 'priority' | 'status'
 >;
+export type Project = ProjectSummary & Pick<ProjectResponseDto, 'version'>;
 
 const PRIORITIES: readonly unknown[] = ['P1', 'P2', 'P3'] satisfies Project['priority'][];
 const STATUSES: readonly unknown[] = ['active', 'archived'] satisfies Project['status'][];
 
-export function isProjectBody(body: unknown): body is Project {
+export function isProjectSummaryBody(body: unknown): body is ProjectSummary {
   if (typeof body !== 'object' || body === null) return false;
   const { id, name, description, priority, status } = body as Record<string, unknown>;
   return (
@@ -25,6 +27,12 @@ export function isProjectBody(body: unknown): body is Project {
     PRIORITIES.includes(priority) &&
     STATUSES.includes(status)
   );
+}
+
+export function isProjectBody(body: unknown): body is Project {
+  if (!isProjectSummaryBody(body)) return false;
+  const { version } = body as Record<string, unknown>;
+  return Number.isInteger(version) && (version as number) >= 1;
 }
 
 /** One authenticated call to NestJS; never throws, never retries, never logs (AGENTS.md §7). */
@@ -54,8 +62,8 @@ export async function getProject(id: string): Promise<Result<Project>> {
 
     const body: unknown = await response.json();
     if (!isProjectBody(body)) return unexpectedFailure;
-    const { id: projectId, name, description, priority, status } = body;
-    return { ok: true, data: { id: projectId, name, description, priority, status } };
+    const { id: projectId, name, description, priority, status, version } = body;
+    return { ok: true, data: { id: projectId, name, description, priority, status, version } };
   } catch {
     return unexpectedFailure;
   }

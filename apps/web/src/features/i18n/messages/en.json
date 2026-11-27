@@ -254,6 +254,7 @@
       "filters": { "active": "Active", "archived": "Archived", "all": "All" },
       "columns": { "name": "Name", "priority": "Priority", "goals": "Goals", "actions": "Actions" },
       "view": "View {name}",
+      "edit": "Edit {name}",
       "empty": {
         "title": "No projects yet",
         "text": "Projects are your main areas of focus. Create the first one to start adding goals."
@@ -297,9 +298,23 @@
       "submit": "Create Project",
       "submitting": "Creating…"
     },
+    "edit": {
+      "pageTitle": "Edit Project · Archipelago",
+      "heading": "Edit Project",
+      "subtitle": "Change the name, priority or description.",
+      "submit": "Save Changes",
+      "submitting": "Saving…",
+      "saved": "Changes saved",
+      "archivedNotSaved": "This project was archived, so your changes weren't saved.",
+      "stale": {
+        "title": "This project was changed somewhere else",
+        "text": "The form now shows the latest saved values. Make your changes again and save."
+      }
+    },
     "details": {
       "pageTitle": "Project · Archipelago",
       "heading": "Project",
+      "edit": "Edit",
       "detailsTitle": "Details",
       "description": "Description",
       "noDescription": "No description",

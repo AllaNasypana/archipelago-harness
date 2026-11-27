@@ -14,6 +14,7 @@ const project = {
   description: null,
   priority: 'P1',
   status: 'active',
+  version: 1,
 } as const;
 const params = (locale: string, id = 'p-1') => Promise.resolve({ locale, id });
 

@@ -20,4 +20,26 @@ describe('Banner', () => {
     for (const icon of icons) expect(icon).toHaveAttribute('aria-hidden', 'true');
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
+
+  it('keeps the info tone and the status role by default (AC-4)', () => {
+    render(<Banner title="T" description="D" />);
+
+    expect(screen.getByRole('status')).toHaveClass('border-info', 'bg-info-soft');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the warning tone as an alert with a hidden warning icon (AC-4)', () => {
+    render(<Banner tone="warning" title="Changed" description="Reloaded" />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveClass('border-warning', 'bg-warning-soft');
+    expect(alert).not.toHaveClass('border-info');
+    expect(within(alert).getByRole('heading', { level: 2, name: 'Changed' })).toBeVisible();
+    expect(within(alert).getByText('Reloaded')).toBeVisible();
+    expect(screen.queryByRole('status')).toBeNull();
+    for (const icon of alert.querySelectorAll('svg')) {
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+    }
+    expect(alert.querySelector('svg')).toHaveClass('text-warning');
+  });
 });

@@ -1,11 +1,19 @@
 import { screen, within } from '@testing-library/react';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { ProjectTable } from './project-table';
 
 const projects = [
-  { id: 'id-b', name: 'Zeta', description: null, priority: 'P3', status: 'active' },
-  { id: 'id-a', name: 'Alpha Plan', description: 'x', priority: 'P1', status: 'archived' },
-  { id: 'id-c', name: 'Mid', description: null, priority: 'P2', status: 'active' },
+  { id: 'id-b', name: 'Zeta', description: null, priority: 'P3', status: 'active', version: 1 },
+  {
+    id: 'id-a',
+    name: 'Alpha Plan',
+    description: 'x',
+    priority: 'P1',
+    status: 'archived',
+    version: 2,
+  },
+  { id: 'id-c', name: 'Mid', description: null, priority: 'P2', status: 'active', version: 1 },
 ] as const;
 
 const HEADERS = {
@@ -13,9 +21,18 @@ const HEADERS = {
   uk: ['Назва', 'Пріоритет', 'Цілі', 'Дії'],
 } as const;
 
-function render(locale: 'en' | 'uk' = 'en', showArchivedBadge = false) {
+function render(
+  locale: 'en' | 'uk' = 'en',
+  showArchivedBadge = false,
+  status: 'active' | 'archived' | 'all' = 'active',
+) {
   return renderWithI18n(
-    <ProjectTable locale={locale} projects={[...projects]} showArchivedBadge={showArchivedBadge} />,
+    <ProjectTable
+      locale={locale}
+      projects={[...projects]}
+      showArchivedBadge={showArchivedBadge}
+      status={status}
+    />,
     locale,
   );
 }
@@ -82,10 +99,67 @@ describe('ProjectTable', () => {
     }
   });
 
-  it('shows no Edit action (AC-1)', () => {
+  it.each([
+    ['en', 'Edit Zeta', 'Edit Mid', 'id-b', 'id-c'],
+    ['uk', 'Редагувати Zeta', 'Редагувати Mid', 'id-b', 'id-c'],
+  ] as const)(
+    'gives each Active row a %s ghost icon Edit link named with the project (AC-1)',
+    (locale, zeta, mid, zetaId, midId) => {
+      render(locale);
+
+      const zetaLink = screen.getByRole('link', { name: zeta });
+      expect(zetaLink).toHaveAttribute('href', `/${locale}/projects/${zetaId}/edit?from=list`);
+      expect(zetaLink).toHaveClass(
+        ...buttonVariants({ variant: 'ghost', size: 'icon' }).split(' '),
+      );
+      expect(screen.getByRole('link', { name: mid })).toHaveAttribute(
+        'href',
+        `/${locale}/projects/${midId}/edit?from=list`,
+      );
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'marks the %s Edit link of the All list with the filter, in projectListHref format (AC-3)',
+    (locale) => {
+      render(locale, true, 'all');
+
+      expect(
+        screen
+          .getAllByRole('link', { name: /^(Edit|Редагувати) / })
+          .map((a) => a.getAttribute('href')),
+      ).toEqual([
+        `/${locale}/projects/id-b/edit?from=list&status=all`,
+        `/${locale}/projects/id-c/edit?from=list&status=all`,
+      ]);
+    },
+  );
+
+  it('marks the Edit link of the Archived list with from=list only (AC-3)', () => {
+    render('en', false, 'archived');
+
+    expect(screen.getByRole('link', { name: 'Edit Zeta' })).toHaveAttribute(
+      'href',
+      '/en/projects/id-b/edit?from=list',
+    );
+  });
+
+  it('offers no Edit link on an Archived row (AC-1)', () => {
+    render('en', true);
+
+    expect(screen.queryByRole('link', { name: 'Edit Alpha Plan' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /^Edit / })).toHaveLength(2);
+    expect(within(bodyRows()[1]!).queryByRole('link', { name: /^Edit / })).toBeNull();
+  });
+
+  it('does not hide the Edit icon below sm and keeps a hidden View icon unchanged (AC-1)', () => {
     render();
 
-    expect(screen.queryByRole('link', { name: /edit|редагувати/i })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Edit Zeta' })).not.toHaveClass('hidden');
+    expect(screen.getByRole('link', { name: 'Edit Zeta' }).querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
   });
 
   it('shows a text Archived badge only on archived rows when the flag is set (AC-3)', () => {

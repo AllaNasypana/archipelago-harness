@@ -4,6 +4,7 @@ import { getMessages, type Locale } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
 import { DetailRow } from './detail-row';
 import { PriorityBadge } from './priority-badge';
+import { ProjectEditLink } from './project-edit-link';
 import { ProjectPageHeader } from './project-page-header';
 import { StateBlock } from '@/components/ui/state-block';
 
@@ -21,6 +22,7 @@ export function ProjectDetails({ locale, project }: ProjectDetailsProps) {
         backHref={`/${locale}/projects`}
         backLabel={messages.appShell.nav.projects}
         title={project.name}
+        actions={isArchived ? undefined : <ProjectEditLink locale={locale} id={project.id} />}
       >
         <PriorityBadge priority={project.priority} />
         {isArchived ? <span className="badge badge-neutral">{text.statusArchived}</span> : null}

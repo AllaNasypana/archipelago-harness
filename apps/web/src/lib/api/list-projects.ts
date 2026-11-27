@@ -2,19 +2,19 @@ import 'server-only';
 import type { ListProjectsData } from '@archipelago/api-client';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
-import { isProjectBody, type Project } from './get-project';
+import { isProjectSummaryBody, type ProjectSummary } from './get-project';
 import { getLiveAccessToken } from './live-access-token';
 import type { Result } from './types';
 
 const PROJECTS_PATH = '/api/v1/projects' satisfies ListProjectsData['url'];
 
 type StatusFilter = NonNullable<NonNullable<ListProjectsData['query']>['status']>;
-type Page = { items: Project[]; nextCursor: string | null };
+type Page = { items: ProjectSummary[]; nextCursor: string | null };
 
 function toPage(body: unknown): Page | null {
   if (typeof body !== 'object' || body === null) return null;
   const { items, nextCursor } = body as Record<string, unknown>;
-  if (!Array.isArray(items) || !items.every(isProjectBody)) return null;
+  if (!Array.isArray(items) || !items.every(isProjectSummaryBody)) return null;
   if (typeof nextCursor !== 'string' && nextCursor !== null) return null;
   return {
     items: items.map(({ id, name, description, priority, status }) => ({
@@ -59,13 +59,13 @@ async function readPage(
  * Every Project of the view in API order, following `nextCursor`; one failed page fails the read.
  * Never throws, never retries, never logs (AGENTS.md §7).
  */
-export async function listProjects(status: StatusFilter): Promise<Result<Project[]>> {
+export async function listProjects(status: StatusFilter): Promise<Result<ProjectSummary[]>> {
   try {
     const token = await getLiveAccessToken();
     if (!token.ok) return token;
 
     const baseUrl = parseApiBaseUrl(process.env);
-    const projects: Project[] = [];
+    const projects: ProjectSummary[] = [];
     let cursor: string | null = null;
     do {
       const page: Result<Page> = await readPage(baseUrl, token.data, status, cursor);

@@ -19,6 +19,7 @@ const project = {
   description: null,
   priority: 'P2',
   status: 'archived',
+  version: 1,
 } as const;
 const SESSION_CODES = ['session_invalid', 'session_expired', 'session_missing'];
 

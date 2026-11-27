@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 17
-updated_at: 2026-11-27T15:40:00Z
+version: 19
+updated_at: 2026-11-27T19:15:00Z
 produced_by: backlog-sync
 ---
 
@@ -241,7 +241,7 @@ WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero ro
 
 ### D-02-18 — A resource of another Workspace: Not Found or Access Denied
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** NestJS answers `403 forbidden` for a resource of another Workspace (ADR-011). The
   web shows `403`, `404` and `400` of a resource read alike as "not found" (web-patterns §6,
   US-02-03-web AC-3). The system-page mockup 02 proposes its own Access Denied page for `403`.
@@ -250,7 +250,12 @@ WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero ro
     (Goals, Contributions…) follows it; web-patterns §6 changes.
   - (b) Keep the built rule: all three stay "not found"; US-00-11-web is dropped.
   - (c) Another option.
-- **Decision:**
+- **Decision:** (a). `403 forbidden` of a resource read by ID → an in-shell Access Denied page that
+  names no resource and shows nothing of it; `404` and malformed IDs stay "not found". Every later
+  resource page by ID follows it; web-patterns §6 changes. US-00-11-web delivers it and switches
+  `requireProject` for both by-ID Project pages (Details and Edit); until then US-02-04-web reads
+  through `requireProject` unchanged (backlog order note).
+- **Answer:** "a" — human, US-02-04-web CLARIFICATION Q5, 2026-11-27
 - **Source:** design README → System pages (owner review pending), ADR-011; backlog-sync,
   2026-11-27
 - **Affects:** US-00-11-web, US-02-03-web (built), US-02-04-web (Edit reads by ID); every later
@@ -270,3 +275,17 @@ WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero ro
 - **Source:** design README → System pages (owner review pending), mockup 01; human,
   US-00-09-web CLARIFICATION Q1–Q5, 2026-11-27
 - **Affects:** US-00-09-web, US-00-10-web, US-00-11-web
+
+### D-02-20 — Edit Project returns to where Edit was started
+
+- **Status:** DECIDED
+- **Decision:** Save, Cancel and the back link of the Edit Project page return to the page Edit was
+  started from. Edit on a Projects list row → the Projects list in the filter it showed (Active or
+  All), and the back link reads "Projects". Edit on Details, an edit URL opened directly, or an
+  unknown or tampered origin → the Project's Details. `409 project_archived` and the archived-gate
+  redirect always go to Details. Overrides PRJ-BR-022, PRJ-AC-019, UF-03 step 4, epic §4 ("Save or
+  Cancel → `/projects/[id]`") and C8 of US-02-04-web for the list origin only; D-02-13 and D-02-14
+  are unchanged.
+- **Source:** human, US-02-04-web HUMAN_ACCEPTANCE comment 2026-11-27T18:43:24Z and CLARIFICATION
+  Q9, 2026-11-27
+- **Affects:** US-02-04-web

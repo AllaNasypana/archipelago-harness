@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { redirectIfSessionEnded } from '@/features/auth';
 import type { Locale } from '@/features/i18n';
-import type { Project } from '@/lib/api/get-project';
+import type { ProjectSummary } from '@/lib/api/get-project';
 import { listProjects } from '@/lib/api/list-projects';
 import type { ProjectStatusFilter } from '../types';
 
@@ -13,7 +13,7 @@ const readProjects = cache(listProjects);
 export async function requireProjects(
   locale: Locale,
   status: ProjectStatusFilter,
-): Promise<Project[] | null> {
+): Promise<ProjectSummary[] | null> {
   const result = await readProjects(status);
   if (result.ok) return result.data;
   await redirectIfSessionEnded(locale, result.error.code);

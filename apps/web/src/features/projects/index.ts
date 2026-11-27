@@ -8,3 +8,5 @@ export { ProjectListGate } from './components/project-list-gate';
 export { ProjectStatusFilter } from './components/project-status-filter';
 export { ProjectStatusFilterFallback } from './components/project-status-filter-fallback';
 export { ProjectTableFallback } from './components/project-table-fallback';
+export { EditProjectFallback } from './components/edit-project-fallback';
+export { EditProjectGate } from './components/edit-project-gate';

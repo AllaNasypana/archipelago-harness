@@ -20,5 +20,12 @@ export async function ProjectListGate({
   const projects = await requireProjects(locale, status);
   if (!projects) return <ProjectListError />;
   if (projects.length === 0) return <ProjectListEmpty locale={locale} status={status} />;
-  return <ProjectTable locale={locale} projects={projects} showArchivedBadge={status === 'all'} />;
+  return (
+    <ProjectTable
+      locale={locale}
+      projects={projects}
+      status={status}
+      showArchivedBadge={status === 'all'}
+    />
+  );
 }

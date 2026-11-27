@@ -44,7 +44,12 @@ describe('ProjectListGate', () => {
     const element = await ProjectListGate({ locale: 'en', searchParams: search() });
 
     expect(element?.type).toBe(ProjectTable);
-    expect(element?.props).toEqual({ locale: 'en', projects, showArchivedBadge: false });
+    expect(element?.props).toEqual({
+      locale: 'en',
+      projects,
+      showArchivedBadge: false,
+      status: 'active',
+    });
   });
 
   it('renders the table with the Archived badge on for All (AC-3)', async () => {
@@ -53,6 +58,16 @@ describe('ProjectListGate', () => {
     expect(element?.type).toBe(ProjectTable);
     expect(element?.props).toMatchObject({ showArchivedBadge: true });
   });
+
+  it.each(['active', 'archived', 'all'] as const)(
+    'passes status %s to the table for the Edit link return query (AC-3)',
+    async (status) => {
+      const element = await ProjectListGate({ locale: 'en', searchParams: search(status) });
+
+      expect(element?.type).toBe(ProjectTable);
+      expect(element?.props).toMatchObject({ status });
+    },
+  );
 
   it('renders the table with the badge off for Archived (AC-3)', async () => {
     const element = await ProjectListGate({ locale: 'en', searchParams: search('archived') });

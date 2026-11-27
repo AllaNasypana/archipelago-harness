@@ -1,15 +1,27 @@
-import { Eye } from 'lucide-react';
+import { Eye, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button-link';
 import { formatMessage, getMessages, type Locale } from '@/features/i18n';
-import type { Project } from '@/lib/api/get-project';
+import type { ProjectSummary } from '@/lib/api/get-project';
+import type { ProjectStatusFilter } from '../types';
 import { PriorityBadge } from './priority-badge';
 import { ProjectTableFrame } from './project-table-frame';
 
-type ProjectTableProps = { locale: Locale; projects: Project[]; showArchivedBadge: boolean };
+type ProjectTableProps = {
+  locale: Locale;
+  projects: ProjectSummary[];
+  status: ProjectStatusFilter;
+  showArchivedBadge: boolean;
+};
 
-export function ProjectTable({ locale, projects, showArchivedBadge }: ProjectTableProps) {
+export function ProjectTable({
+  locale,
+  projects,
+  status: filter,
+  showArchivedBadge,
+}: ProjectTableProps) {
   const { projects: text } = getMessages(locale);
+  const editQuery = filter === 'all' ? '?from=list&status=all' : '?from=list';
 
   return (
     <ProjectTableFrame columns={text.list.columns}>
@@ -42,6 +54,17 @@ export function ProjectTable({ locale, projects, showArchivedBadge }: ProjectTab
                 >
                   <Eye aria-hidden="true" className="size-4" />
                 </ButtonLink>
+                {status === 'active' ? (
+                  <ButtonLink
+                    href={`${href}/edit${editQuery}`}
+                    variant="ghost"
+                    size="icon"
+                    aria-label={formatMessage(text.list.edit, { name })}
+                    className="text-muted-foreground"
+                  >
+                    <Pencil aria-hidden="true" className="size-4" />
+                  </ButtonLink>
+                ) : null}
               </span>
             </td>
           </tr>
