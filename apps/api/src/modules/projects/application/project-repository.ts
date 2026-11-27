@@ -21,6 +21,15 @@ export interface ProjectView {
   createdAt: Date;
 }
 
+export interface ProjectChange {
+  id: string;
+  version: number;
+  name: string;
+  nameKey: string;
+  description: string | null;
+  priority: Priority;
+}
+
 // Port.
 export abstract class ProjectRepository {
   /** Inserts a Project; rejects with `ProjectNameTakenError` when `(workspaceId, nameKey)` exists. */
@@ -45,4 +54,10 @@ export abstract class ProjectRepository {
     id: string,
     tx: TransactionContext,
   ): Promise<{ workspaceId: string; project: ProjectView } | null>;
+
+  /** Conditional write on `version` of an Active Project; `null` when no row matched; `ProjectNameTakenError` on a taken name key. */
+  abstract update(
+    change: ProjectChange,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null>;
 }

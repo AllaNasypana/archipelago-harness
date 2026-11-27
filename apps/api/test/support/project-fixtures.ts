@@ -93,3 +93,12 @@ export async function insertProject(options: {
   );
   return result.rows[0]!.id;
 }
+
+/** One Project row by ID (raw `SELECT *`), to assert it stayed untouched; `null` when absent. */
+export async function projectRowOf(id: string): Promise<ProjectRow | null> {
+  const result = await db().query<ProjectRow>(
+    'SELECT * FROM app.projects WHERE id = $1',
+    [id],
+  );
+  return result.rows[0] ?? null;
+}

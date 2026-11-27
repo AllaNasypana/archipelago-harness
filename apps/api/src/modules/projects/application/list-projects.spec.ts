@@ -17,6 +17,10 @@ import {
 type ListQuery = Parameters<ProjectRepository['list']>[0];
 
 class FakeProjectRepository extends ProjectRepository {
+  update(): Promise<ProjectView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly queries: { query: ListQuery; tx: TransactionContext }[] = [];
   rows: ProjectView[] = [];
 

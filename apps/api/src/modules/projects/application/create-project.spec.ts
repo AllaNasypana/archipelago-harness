@@ -18,6 +18,10 @@ import {
 } from './project-repository.js';
 
 class FakeProjectRepository extends ProjectRepository {
+  update(): Promise<ProjectView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly created: { project: NewProject; tx: TransactionContext }[] = [];
   failure: Error | null = null;
 

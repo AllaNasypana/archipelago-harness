@@ -5,6 +5,7 @@ import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-
 import {
   ProjectRepository,
   type NewProject,
+  type ProjectChange,
   type ProjectView,
 } from '../application/project-repository.js';
 import type { ProjectCursor } from '../application/project-cursor.js';
@@ -132,5 +133,42 @@ export class PrismaProjectRepository extends ProjectRepository {
     if (!row) return null;
     const { workspaceId, ...rest } = row;
     return { workspaceId, project: toProjectView(rest) };
+  }
+
+  /** Matches only an Active row at `version`; the unique index decides a taken name key (ADR-012, ADR-015). */
+  async update(
+    change: ProjectChange,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null> {
+    const client = prismaClientOf(tx);
+    try {
+      const { count } = await client.project.updateMany({
+        where: { id: change.id, version: change.version, archivedAt: null },
+        data: {
+          name: change.name,
+          nameKey: change.nameKey,
+          description: change.description,
+          priority: priorityToColumn(change.priority),
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) return null;
+    } catch (error) {
+      if (isNameKeyConflict(error)) throw new ProjectNameTakenError();
+      throw error;
+    }
+    const row = await client.project.findUniqueOrThrow({
+      where: { id: change.id },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        priority: true,
+        version: true,
+        archivedAt: true,
+        createdAt: true,
+      },
+    });
+    return toProjectView(row);
   }
 }

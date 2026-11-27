@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 14
-updated_at: 2026-11-26T19:50:00Z
+version: 15
+updated_at: 2026-11-27T10:55:00Z
 produced_by: backlog-sync
 ---
 
@@ -225,3 +225,16 @@ createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Lo
   business logic); human, US-02-03-api CLARIFICATION Q1, Q2, 2026-11-26
 - **Affects:** US-02-03-api, US-02-04-api, US-02-05-api, every later module that loads a
   Workspace resource by ID
+
+### D-02-17 — Edit of an Archived Project: code and precedence
+
+- **Status:** DECIDED
+- **Decision:** An edit of an Archived Project is `409 project_archived` in the ADR-008 format,
+  with no `fieldErrors` and no copy of the current state. The conditional write is `UPDATE …
+  WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero rows, the use case
+  re-reads the Project in the same Unit of Work: Archived → `project_archived` whatever the
+  `version` (it wins over `stale_write`), otherwise `409 stale_write`. The web re-reads the
+  Project in both cases and shows its current state (UF-03 step 6).
+- **Source:** ADR-012 (Refusal, State transitions), ADR-016 §4, PRJ-AC-020, PRJ-AC-037, UF-03
+  step 6; human, US-02-04-api CLARIFICATION Q1, 2026-11-27
+- **Affects:** US-02-04-api, US-02-04-web

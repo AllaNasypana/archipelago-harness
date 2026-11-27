@@ -162,6 +162,13 @@ export type SignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type UpdateProjectRequestDto = {
+    description?: string | null;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    version: number;
+};
+
 export type VerifyEmailRequestDto = {
     token: string;
 };
@@ -527,3 +534,40 @@ export type GetProjectResponses = {
 };
 
 export type GetProjectResponse = GetProjectResponses[keyof GetProjectResponses];
+
+export type UpdateProjectData = {
+    body: UpdateProjectRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{id}';
+};
+
+export type UpdateProjectErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Project belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `project_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `project_name_taken` (PRJ-BR-009), with `fieldErrors.name`; `project_archived` (PRJ-AC-020); `stale_write` (ADR-012).
+     */
+    409: ApiError;
+};
+
+export type UpdateProjectError = UpdateProjectErrors[keyof UpdateProjectErrors];
+
+export type UpdateProjectResponses = {
+    200: ProjectResponseDto;
+};
+
+export type UpdateProjectResponse = UpdateProjectResponses[keyof UpdateProjectResponses];
