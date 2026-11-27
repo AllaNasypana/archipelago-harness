@@ -1,7 +1,28 @@
-import { render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as renderUi, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
 import { ProjectDetails } from './project-details';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
+
+const tree = (ui: ReactElement, locale: Locale) => (
+  <I18nProvider locale={locale} messages={getMessages(locale)}>
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+  </I18nProvider>
+);
+/** The client actions of the header need the i18n and query providers the app shell supplies. */
+function render(ui: ReactElement & { props: { locale: Locale } }) {
+  const view = renderUi(tree(ui, ui.props.locale));
+  return {
+    ...view,
+    rerender: (next: ReactElement & { props: { locale: Locale } }) =>
+      view.rerender(tree(next, next.props.locale)),
+  };
+}
 
 const active: Project = {
   id: 'p-1',
@@ -121,15 +142,15 @@ describe('ProjectDetails (Active)', () => {
     expect(within(title()).getByText(priority)).toHaveClass(cls);
   });
 
-  it('shows no banner, action, tab, date or progress (AC-1)', () => {
+  it('shows no banner, tab, date, progress or delete action, and only Archive as a button (AC-1)', () => {
     const { container } = render(<ProjectDetails locale="en" project={active} />);
 
     expect(screen.queryByRole('status')).toBeNull();
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Archive']);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
     expect(container.querySelector('time')).toBeNull();
-    for (const word of [/activity/i, /delete/i, /archive\b/i, /create goal/i, /updated/i]) {
+    for (const word of [/activity/i, /delete/i, /restore/i, /create goal/i, /updated/i]) {
       expect(screen.queryByText(word)).toBeNull();
     }
   });
@@ -184,13 +205,73 @@ describe('ProjectDetails (Archived)', () => {
     },
   );
 
-  it('offers no edit, archive, restore or create action (AC-2)', () => {
-    render(<ProjectDetails locale="en" project={archived} />);
+  it.each([
+    ['en', 'Restore'],
+    ['uk', 'Відновити'],
+  ] as const)(
+    'offers only the %s Restore button: no Edit, Archive or create action (AC-4)',
+    (locale, name) => {
+      render(<ProjectDetails locale={locale} project={archived} />);
 
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-    for (const word of [/restore\b(?! it)/i, /edit\b(?! it)/i, /archive\b/i, /create goal/i]) {
-      expect(screen.queryByRole('link', { name: word })).toBeNull();
-    }
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+      const header = title().closest('header');
+      expect(within(header!).getByRole('button', { name })).toBeVisible();
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+      for (const word of [/edit\b(?! it)/i, /archive\b/i, /create goal/i]) {
+        expect(screen.queryByRole('link', { name: word })).toBeNull();
+        expect(screen.queryByRole('button', { name: word })).toBeNull();
+      }
+      expect(screen.getAllByRole('link')).toHaveLength(1);
+    },
+  );
+});
+
+describe('ProjectDetails state actions (AC-1, AC-4)', () => {
+  it.each([
+    ['en', 'Archive'],
+    ['uk', 'Архівувати'],
+  ] as const)(
+    'puts the Edit link, then the %s Archive button, in one wrapping row beside the title (AC-1)',
+    (locale, name) => {
+      render(<ProjectDetails locale={locale} project={active} />);
+
+      const archive = screen.getByRole('button', { name });
+      const edit = screen.getByRole('link', { name: locale === 'en' ? 'Edit' : 'Редагувати' });
+      expect(archive.parentElement).toBe(edit.parentElement);
+      expect(archive.parentElement).toHaveClass('flex', 'flex-wrap', 'gap-2');
+      expect(edit.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(title().closest('header')).toContainElement(archive);
+    },
+  );
+
+  it('gives the title the id the focus moves to (AC-3, AC-4)', () => {
+    render(<ProjectDetails locale="en" project={active} />);
+
+    expect(title()).toHaveAttribute('id', 'project-title');
+    expect(title()).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('opens the Archive dialog naming the Project from the header button (AC-1)', async () => {
+    const user = userEvent.setup();
+    render(<ProjectDetails locale="en" project={active} />);
+
+    await user.click(screen.getByRole('button', { name: 'Archive' }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Archive this project?' }),
+    ).toHaveAccessibleDescription('“Health Plan” will be archived.');
+  });
+
+  it('keeps the state of the actions when the status changes under it (AC-3, D4)', async () => {
+    const user = userEvent.setup();
+    const view = render(<ProjectDetails locale="en" project={active} />);
+    await user.click(screen.getByRole('button', { name: 'Archive' }));
+    expect(screen.getByRole('dialog')).toBeVisible();
+
+    view.rerender(<ProjectDetails locale="en" project={{ ...active, status: 'archived' }} />);
+
+    // The open modal hides the page behind it from the accessibility tree.
+    expect(screen.getByRole('button', { name: 'Restore', hidden: true })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Edit', hidden: true })).toBeNull();
+    expect(screen.getByRole('dialog')).toBeVisible();
   });
 });

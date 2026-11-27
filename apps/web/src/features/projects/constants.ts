@@ -8,3 +8,5 @@ export const DESCRIPTION_MAX = 1000;
 export const CREATE_PROJECT_FIELDS = ['name', 'priority', 'description'] as const;
 /** The largest `version` the api accepts (a PostgreSQL integer). */
 export const PROJECT_VERSION_MAX = 2147483647;
+/** The `id` of the Project page title; focus moves to it after an archive or restore. */
+export const PROJECT_TITLE_ID = 'project-title';

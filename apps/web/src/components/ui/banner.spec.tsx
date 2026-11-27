@@ -42,4 +42,28 @@ describe('Banner', () => {
     }
     expect(alert.querySelector('svg')).toHaveClass('text-warning');
   });
+
+  it('shows the destructive tone as an alert with a hidden destructive icon (AC-3)', () => {
+    render(<Banner tone="destructive" title="Couldn't archive the project. Try again." />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveClass('border-destructive', 'bg-card');
+    expect(alert).not.toHaveClass('border-info', 'border-warning');
+    expect(
+      within(alert).getByRole('heading', {
+        level: 2,
+        name: "Couldn't archive the project. Try again.",
+      }),
+    ).toBeVisible();
+    expect(screen.queryByRole('status')).toBeNull();
+    const icon = alert.querySelector('svg');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon).toHaveClass('text-destructive');
+  });
+
+  it('renders no description paragraph when none is given (AC-3)', () => {
+    render(<Banner tone="destructive" title="Title only" />);
+
+    expect(screen.getByRole('alert').querySelector('p')).toBeNull();
+  });
 });

@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useI18n } from '@/features/i18n';
 import { Button } from './button';
+import { DialogOverlay } from './dialog-overlay';
 import { cn } from '@/lib/utils/cn';
 import { focusFirstControl } from '@/lib/utils/focus-first-control';
 
@@ -22,7 +23,7 @@ export function SheetContent({
 
   return (
     <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/40" />
+      <DialogOverlay />
       <Dialog.Content
         aria-modal="true"
         aria-describedby={undefined}

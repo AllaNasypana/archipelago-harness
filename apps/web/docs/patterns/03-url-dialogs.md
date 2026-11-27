@@ -6,6 +6,11 @@ decides which it is: a dialog the epic says has no route of its own or does not 
 (Add / Edit Contribution, EPIC-04 §5; Update Progress, EPIC-05 §3.2) is local state, not an
 intercepted route.
 
+A local confirmation uses `ConfirmDialog` (`components/ui/confirm-dialog.tsx`, Radix Dialog,
+centered `max-w-md`, backdrop `DialogOverlay`): focus starts on the first action (Cancel); while
+`isBusy`, Esc and outside click are ignored and Cancel is `aria-disabled`; the confirm is
+`Button isLoading keepFocus`. (US-02-05-web)
+
 ```text
 app/[locale]/(protected)/goals/
 ├── layout.tsx              # renders {children} and {modal}

@@ -35,3 +35,9 @@ export type UpdateProjectOutcome =
 
 /** Where Save, Cancel and the back link of the Edit page lead (AC-3). */
 export type EditReturnTarget = { href: string; toList: boolean };
+
+export type ProjectTransition = 'archive' | 'restore';
+export type ProjectTransitionOutcome =
+  { kind: 'done' } | { kind: 'session_ended' } | { kind: 'unexpected' };
+/** What the re-read that follows a call has to judge: `reached` is true when the call succeeded. */
+export type PendingCall = { action: ProjectTransition; reached: boolean };

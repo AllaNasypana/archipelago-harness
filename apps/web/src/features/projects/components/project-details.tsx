@@ -6,6 +6,7 @@ import { DetailRow } from './detail-row';
 import { PriorityBadge } from './priority-badge';
 import { ProjectEditLink } from './project-edit-link';
 import { ProjectPageHeader } from './project-page-header';
+import { ProjectStateActions } from './project-state-actions';
 import { StateBlock } from '@/components/ui/state-block';
 
 type ProjectDetailsProps = { locale: Locale; project: Project };
@@ -22,7 +23,12 @@ export function ProjectDetails({ locale, project }: ProjectDetailsProps) {
         backHref={`/${locale}/projects`}
         backLabel={messages.appShell.nav.projects}
         title={project.name}
-        actions={isArchived ? undefined : <ProjectEditLink locale={locale} id={project.id} />}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {isArchived ? null : <ProjectEditLink locale={locale} id={project.id} />}
+            <ProjectStateActions id={project.id} name={project.name} status={project.status} />
+          </div>
+        }
       >
         <PriorityBadge priority={project.priority} />
         {isArchived ? <span className="badge badge-neutral">{text.statusArchived}</span> : null}

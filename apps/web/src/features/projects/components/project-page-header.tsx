@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { PROJECT_TITLE_ID } from '../constants';
 
 type ProjectPageHeaderProps = {
   backHref?: string;
@@ -31,6 +32,7 @@ export function ProjectPageHeader({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1
+            id={PROJECT_TITLE_ID}
             className="page-title flex flex-wrap items-center gap-x-3 gap-y-2 break-words"
             tabIndex={-1}
           >
