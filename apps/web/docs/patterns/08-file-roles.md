@@ -17,14 +17,14 @@ features/<feature>/
 └── schemas/            # Zod schemas (§4)
 ```
 
-| File                      | Contains                                                                                                        | Does not contain                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `page.tsx`, `layout.tsx`  | `await params`, one feature helper call, feature components, static markup with message texts                   | branching, data mapping, `if (…) notFound()` inline |
-| component (`.tsx`)        | markup, one hook call (plus context hooks), `<Component>Props`, trivial inline handlers, `map`                  | `useState`/`useEffect`, async handlers, navigation  |
-| hook (`use-*.ts`)         | state, effects, router, Server Function / query / mutation calls; returns a small typed API                     | JSX                                                 |
-| util (`utils/*.ts`)       | pure functions, tested without rendering (ADR-001)                                                              | React hooks                                         |
-| request (`requests/*.ts`) | one `fetch` to a same-origin BFF route, mapped to the feature's `<Name>Outcome` type; never rejects, never logs | React hooks, state, navigation                      |
-| `types.ts`                | types and interfaces of the feature                                                                             | runtime code                                        |
+| File                      | Contains                                                                                                                          | Does not contain                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `page.tsx`, `layout.tsx`  | `await params` (not under a dynamic segment: §6), one feature helper call, feature components, static markup with message texts   | branching, data mapping, `if (…) notFound()` inline |
+| component (`.tsx`)        | markup, one hook call (plus context hooks), `<Component>Props`, trivial inline handlers, `map`                                    | `useState`/`useEffect`, async handlers, navigation  |
+| hook (`use-*.ts`)         | state, effects, router, Server Function / query / mutation calls, derived values beyond one expression; returns a small typed API | JSX                                                 |
+| util (`utils/*.ts`)       | pure functions, tested without rendering (ADR-001)                                                                                | React hooks                                         |
+| request (`requests/*.ts`) | one `fetch` to a same-origin BFF route, mapped to the feature's `<Name>Outcome` type; never rejects, never logs                   | React hooks, state, navigation                      |
+| `types.ts`                | types and interfaces of the feature                                                                                               | runtime code                                        |
 
 - A hook or component file declares only its hook or component (plus `<Component>Props` and
   constants). Every other function lives in a file named by its role: a pure or browser helper in
@@ -47,8 +47,6 @@ features/<feature>/
     feature. When a layout component needs a feature's Server Function, the route passes it in
     as a prop (`onCollapsedChange={setSidebarCookie}`), so the component never imports the
     feature. (US-00-04-web)
-- Naming: `type` by default, `interface` only for a contract meant to be extended; no `I`/`E`
-  prefixes; props types are `<Component>Props`.
 - `index.ts` exports only what other modules use; files inside the feature import each other
   directly, never through `index.ts`. No `index.ts` inside subfolders.
 - A feature used by `proxy.ts` or `app/api` route handlers adds `server.ts`, re-exporting only server or pure code; `proxy.ts`, route handlers and any file reached from a `server.ts` import a feature through its `server.ts`; pages and components keep `index.ts`. `src/features/server-entries.spec.ts` fails if a `server.ts` reaches client code. Not marked `server-only` (pure code also bundled for the client). (US-00-06-web)

@@ -1,39 +1,66 @@
 # 6. Suspense, streaming and transitions
 
-- Each route segment gets `loading.tsx` where data loading is visible; inside a page wrap
-  independent slow parts in their own `<Suspense>` so the shell streams first.
-- Exception, `(protected)`: no `loading.tsx`, and no `<Suspense>` around `children` in
-  `(protected)/layout.tsx` or `[locale]/layout.tsx`; each page owns its boundaries and its static
-  frame is the instant UI. (US-00-07-web, D-02-05)
-  - `(protected)/layout.tsx` sets `export const instant = false`
-    (`03-api-reference/03-file-conventions/02-route-segment-config/instant.md`). This lets it read
-    the sidebar cookie outside `<Suspense>` and render the stored state with no flash. It awaits
-    only that cookie, never the session. The profile part is `ShellProfile` in its own
-    `<Suspense>` with a neutral `ProfileMenu` fallback. (US-00-04-web)
-  - Pages never await the session or any NestJS read before their frame: every read sits in a
-    gate (async Server Component) inside `<Suspense>`, and a `session_*` failure calls
-    `redirectIfSessionEnded(locale, code)` (`@/features/auth`), the redirect `requireAccount`
-    uses. No page exports `instant`. On a first load the frame may paint
-    before the streamed redirect to Session Expired; no account or page data is rendered.
-    (US-00-07-web, D-01-37, D-02-05)
-  - A page under a dynamic segment without `generateStaticParams` (e.g. `projects/[id]`) is not
-    `async` and reads no `params`. It passes the unawaited promise to its gate inside
-    `<Suspense>`, which resolves locale and ID there; the fallback reads the locale from
-    `useI18n()`. `generateMetadata` may await `params`. (US-02-03-web)
-- `(onboarding)` (Welcome now, the EPIC-06 steps later) wraps pages in `AuthLayout` (no
-  sidebar) and follows the same rule: no `loading.tsx`, no `<Suspense>` around `children`, no
-  `instant` export, the session read in a gate inside `<Suspense>`. The proxy treats its paths as
-  protected (they are in neither `PUBLIC_PATHS` nor `AUTH_PATHS`), so a signed-in user is not
-  bounced to Dashboard. (US-01-02-web, US-00-07-web)
-- Session-dependent shell parts (profile menu) are a nested Server Component in `<Suspense>`;
-  do not `await` the session at the top of a layout.
+A page renders its static frame (header, filters, skeletons) at once and streams every slow part
+in its own `<Suspense>`. Next.js docs: `02-guides/instant-navigation.md`,
+`03-api-reference/03-file-conventions/02-route-segment-config/instant.md`.
+
+## Signed-in pages: `(protected)` and `(onboarding)`
+
+- No `loading.tsx`, and no `<Suspense>` around `children` in `(protected)/layout.tsx`,
+  `(onboarding)/layout.tsx` or `[locale]/layout.tsx`: either would let a page await before its
+  frame. Each page owns its boundaries, and its frame is what a navigation shows at once.
+  (US-00-07-web, D-02-05)
+- Pages never await the session or any NestJS read before their frame: every read sits in a
+  gate (async Server Component) inside `<Suspense>`, and a `session_*` failure calls
+  `redirectIfSessionEnded(locale, code)` (`@/features/auth`), the redirect `requireAccount`
+  uses (§11). On a first load the frame may paint before the streamed redirect to Session
+  Expired; no account or page data is rendered. (US-00-07-web, D-01-37, D-02-05)
+- `(protected)/layout.tsx` is the only file that exports `instant` (`= false`,
+  `session-gating.spec.ts`). It lets the layout read the sidebar cookie outside `<Suspense>` and
+  render the stored state with no flash; it awaits only that cookie, never the session. The
+  profile part is `ShellProfile` in its own `<Suspense>` with a neutral `ProfileMenu` fallback.
+  (US-00-04-web)
+- That `instant = false` also switches off the build-time static-shell check for every route
+  under `(protected)` (`instant.md` → Disabling static shell validation). A page there that
+  awaits before its frame fails no build: the dev overlay warning and the review are the check.
+- `(onboarding)` (Welcome now, the EPIC-06 steps later) wraps pages in `AuthLayout` (no sidebar)
+  and exports no `instant`. The proxy treats its paths as protected (they are in neither
+  `PUBLIC_PATHS` nor `AUTH_PATHS`), so a signed-in user is not bounced to Dashboard.
+  (US-01-02-web, US-00-07-web)
+
+`(auth)` and `(public)` pages have no session gate and keep the same shape: a static frame and
+`<Suspense>` per slow part. `loading.tsx` is for a segment that has no frame to show before its
+data; none exists today.
+
+## `params` and `searchParams`
+
+- A page under a dynamic segment without `generateStaticParams` (e.g. `projects/[id]`) is not
+  `async` and reads no `params`. It passes the unawaited promise to its gate inside
+  `<Suspense>`, which resolves locale and ID there; the fallback reads the locale from
+  `useI18n()`. `generateMetadata` may await `params`. A page whose only param is `[locale]`
+  (it has `generateStaticParams`) awaits `resolveLocale(params)` as usual. (US-02-03-web)
+- A page never awaits `searchParams`: it passes the unawaited promise into a
+  `<Suspense>`-wrapped component, a gate or a Client Component that unwraps it with `use()`, and
+  that component parses it with a Zod schema using `.catch` (e.g. `session-expired/page.tsx`).
+  (US-01-04-web)
 - Components that call `useSearchParams` sit inside `<Suspense>`.
-- A page that needs `searchParams` in a Client Component passes the unawaited promise into a `<Suspense>`-wrapped component that unwraps it with `use()` and parses it with a Zod schema using `.catch` (e.g. `session-expired/page.tsx`); the page itself never awaits it, so the static shell prerenders. (US-01-04-web)
-- Filter changes run in `useTransition`: the current list stays visible while the next one loads,
-  `isPending` dims it. Server mutations use TanStack `useMutation`, not hand-written transitions.
-- Exception: a list read in a gate (no TanStack Query) whose read is uncached and session-bound changes its filter with `Link`s; during the change its `<Suspense>` fallback (skeleton rows) replaces the list instead of a dimmed list, since the read cannot be prefetched (`02-guides/optimizing-prefetching.md`). (US-02-02-web, Q5 a)
-- Errors: `error.tsx` per segment where a failure must not break the whole page; `not-found.tsx`
-  for missing resources.
+
+## Transitions
+
+- A list read with TanStack Query changes its filter in `useTransition`: the current list stays
+  visible while the next one loads, and `isPending` dims it (§4).
+- A list read in a gate (no TanStack Query), whose read is uncached and session-bound, changes
+  its filter with `Link`s. During the change its `<Suspense>` fallback (skeleton rows) replaces
+  the list, since the read cannot be prefetched (`02-guides/optimizing-prefetching.md`).
+  (US-02-02-web, Q5 a)
+- Server mutations use TanStack `useMutation`, not hand-written transitions.
+
+## Errors and missing resources
+
+- An expected read failure is a value, not a throw: the gate renders the page's Error state
+  block in place of the content (e.g. `ProjectListGate` → `ProjectListError`).
+- `error.tsx` is only for thrown errors, in a segment where a failure must not break the whole
+  page; none exists today.
 - A missing or foreign resource read in a gate calls `notFound()` from its `require<Resource>`
   helper (403, 404 and 400 alike). The segment's `not-found.tsx` renders a localized client
   component inside the shell, and the status stays `200` + `noindex` after streaming. A page
