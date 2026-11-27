@@ -105,7 +105,7 @@
       tint: 'text-warning',
     },
     info: { icon: 'info', box: 'border-info bg-info-soft text-foreground', tint: 'text-info' },
-    // Proposed with EPIC-02 (Restore, Save): not in components/ui/error-toast.tsx yet.
+    // Save and Restore (EPIC-02), as in components/ui/error-toast.tsx.
     success: {
       icon: 'circle-check',
       box: 'border-success bg-success-soft text-foreground',

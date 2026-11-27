@@ -29,8 +29,34 @@ as `apps/web`, and each screen shows its URL, screen name and UI state (EPIC-02 
   mockups and corrections as they are.
 - A design change after approval is made in the mockup first, then in the story.
 - `mockups/_shared/mockup.js` holds the app shell and copies of the shared class strings
-  (`button-variants.ts`, `field-surface.ts`, `utilities.css`, `components.css`). A story that
-  changes one of those updates the copy.
+  (`button-variants.ts`, `field-surface.ts`, `utilities.css`, `components.css`). Stories never
+  write `docs/design/` (`stage-map.yaml` → `write_paths`), so the copies are brought in line with
+  `apps/web` when the next epic's mockups are prepared (step 1 below).
+
+## Preparing an epic's mockups (before `/so:epic`)
+
+The delivery workflow draws nothing: `BACKLOG_SYNC` and the web stages only read this file and
+the mockups. An epic with screens therefore gets its HTML mockups **before** it is sliced.
+Mockups approved after the backlog cost rework stories (EPIC-02: US-02-06-web, US-00-08-web).
+The owner does this with an agent in an ordinary session; it is not a workflow stage.
+
+1. **Sync the shared copies.** Bring `mockups/_shared/mockup.js` in line with `apps/web` as it
+   is now (`button-variants.ts`, `field-surface.ts`, `utilities.css`, `components.css`, the
+   tokens of `theme.css`).
+2. **Draw** `mockups/epic-<nn>-<slug>/`: one HTML file per screen of the epic's screen
+   inventory with every UI state it lists, an `index.html`, and one `<slug>.js` with the sample
+   data and render functions. Sources: the epic (inventory, flows, design corrections), the
+   Foundations and the app shell from `_shared`. The PNG boards are a hint for content only.
+   Where the epic is silent the mockup proposes, and the note is marked **PROPOSAL**.
+3. **Owner review.** Corrections go into the mockup. A correction that changes behavior goes
+   into the epic first (precedence above).
+4. **Approve.** Rewrite the epic's section below in the EPIC-02 shape: the line
+   `**Reference: the HTML mockups**` with the index link and the approval date, the screen table
+   (file, route, states) and the decisions the mockups make where the epic is silent. Remove the
+   epic's PNG boards. A rule every later epic must follow goes to Foundations.
+5. **Commit** as `docs(design): …` on `dev`, or on the current epic branch while an epic is
+   still in delivery (it reaches `dev` with that epic). `/so:epic` looks for the line of step 4
+   and asks when it is missing (`story-orchestrator` → `epic-flow.md` → Preconditions).
 
 ## Foundations
 
@@ -79,8 +105,10 @@ Decision: BRD Q19 / D17 (FR-045, A9).
 
 ## Naming
 
-`docs/design/mockups/<epic-folder>/<screen-or-set>.png`, kebab-case, no spaces.
-Multi-screen boards whose header says "Set N/4" keep that number as `-set-N`.
+HTML: `docs/design/mockups/epic-<nn>-<slug>/<NN>-<screen>.html` (`NN` = the screen's number in the
+epic's inventory), plus `index.html` and `<slug>.js`. PNG:
+`docs/design/mockups/<epic-folder>/<screen-or-set>.png`. Kebab-case, no spaces. Multi-screen
+boards whose header says "Set N/4" keep that number as `-set-N`.
 
 ## General
 
@@ -163,14 +191,12 @@ Decisions these mockups make where the epic is silent:
   Details has no Activity tab, no aggregate progress and no "Last updated" (PRJ-BR-005).
 - **Details.** Priority badge next to the title; Edit and Archive as `outline` actions. Archived:
   Archived badge, an info banner, and Restore as the only action.
-- **Create and Edit.** One form; no divider line above the actions. Create as built in
-  US-02-01-web differs in three places and is brought in line by a follow-up story: the page column is left-aligned (`max-w-6xl`, card `max-w-3xl`) instead of a
-  centered `max-w-3xl` page, a back link to Projects sits above the title, and the divider above
-  the actions goes.
-- **Toasts** are top right for the whole product; the built `Toaster` is top center
-  (web-patterns §7) and moves with the same follow-up.
+- **Create and Edit.** One form; no divider line above the actions. The page column is
+  left-aligned (`max-w-6xl`, card `max-w-3xl`), with a back link to Projects above the title
+  (Create was brought in line by US-02-06-web).
+- **Toasts** are top right for the whole product (built by US-00-08-web, web-patterns §7).
 - **Approved** (owner, 2026-11-26): the row actions above, a `success` toast tone for Save and
-  Restore, and the Archive failure shown inside the dialog. **PROPOSAL** (confirmed in
+  Restore, and the Archive failure shown inside the dialog. **PROPOSAL** (to be confirmed at the
   US-02-04-web clarification): the message after `409 stale_write` on Edit.
 
 ## EPIC-03 — Goals
@@ -251,7 +277,7 @@ mockups below are content references for the Default/Empty states.
 
 ## EPIC-08 — Weekly Reflection & Finalization
 
-Spec: [EPIC-08](../epics/EPIC-08_Weekly_Reflection.md) §10 (16 UI states). **Set 1/4 (states 1–4) is
+Spec: [EPIC-08](../epics/EPIC-08_Weekly_Reflection.md) §10 (16 UI states).
 Sets 1–3 use the correct app shell; set 4 still has the old shell. The "History" tab is out of MVP scope; Screen 15's 100% Unplanned
 Attention is corrected in the spec.
 

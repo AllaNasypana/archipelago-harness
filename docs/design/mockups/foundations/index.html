@@ -144,12 +144,12 @@
 
             ${section(
               'Messages',
-              'Toast (top center) for the result of an action; banner for a lasting state of the page; state block instead of the content.',
+              'Toast (top right, at header level) for the result of an action; banner for a lasting state of the page; state block instead of the content.',
               `
               <div class="grid gap-4 md:grid-cols-2">
                 ${ui.banner({ tone: 'info', title: 'Info banner', description: 'A lasting state, e.g. an archived project.' })}
                 ${ui.banner({ tone: 'warning', title: 'Warning banner', description: 'Something the user must act on.' })}
-                ${ui.banner({ tone: 'success', title: 'Success (toast tone, proposed)', description: 'Project restored · Changes saved' })}
+                ${ui.banner({ tone: 'success', title: 'Success (toast tone)', description: 'Project restored · Changes saved' })}
                 ${ui.banner({ tone: 'destructive', title: 'Error (toast tone)', description: 'Something went wrong. Please try again.' })}
                 ${ui.stateBlock({ icon: 'layers', tone: 'bg-primary-soft text-primary', title: 'Empty', text: 'What belongs here and the action that creates it.', action: `<button class="${ui.button()}">${ui.icon('plus')}Create</button>` })}
                 ${ui.stateBlock({ icon: 'circle-alert', tone: 'bg-muted text-destructive', title: "Couldn't load", text: 'Check your connection and try again.', action: `<button class="${ui.button('outline')}">${ui.icon('refresh-cw')}Try again</button>` })}
