@@ -83,6 +83,35 @@ the app shell from EPIC-02 on.
   Empty, load Error, and skeleton rows for Loading.
 - **Mobile.** One column below `sm`; no horizontal page scroll at 360 px (NFR-006).
 
+## System pages
+
+Pages no epic owns: what the user sees when a URL matches nothing, a resource is not theirs, or
+the app fails. Index: [system-pages/index.html](mockups/system-pages/index.html). Drawn on
+2026-11-27; **owner review pending**, so every decision below is a **PROPOSAL** until the story's
+clarification confirms it.
+
+| #   | File                                                                | Shown when                                        | States                                       |
+| --- | ------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| 01  | [01-not-found.html](mockups/system-pages/01-not-found.html)         | a URL matches no route; a resource does not exist | Unknown page, Resource (as built), No locale |
+| 02  | [02-access-denied.html](mockups/system-pages/02-access-denied.html) | NestJS answers `403 forbidden` (ADR-011)          | Access denied                                |
+| 03  | [03-error.html](mockups/system-pages/03-error.html)                 | an unexpected error is thrown while rendering     | Page error, Retrying, App error              |
+
+- **One block, two frames.** A page-level state is a status icon, the code (`404`, `403`; none
+  on Error), the `h1.page-title`, one sentence and at most two actions. Inside the app shell it
+  is a `.card` in the page column; without the shell it sits in the `AuthLayout` card under the
+  logo.
+- **Shell or not.** A signed-in user keeps the app shell on Not Found, Access Denied and a page
+  Error. The frame without the shell is only for a URL with no usable locale (English, no
+  toggle) and for an error of the shell itself.
+- **Actions.** Not Found and Access Denied: **Go to Dashboard** (primary). Page Error: **Try
+  again** (primary) and Go to Dashboard (`outline`). App Error: Try again only.
+- **Access Denied changes a built rule.** Today the web shows `403`, `404` and `400` of a
+  resource read alike as "not found" (web-patterns §6, US-02-03-web). Screen 02 would show `403`
+  as its own page; it names no resource and shows nothing of it.
+- **Error is not the load-error state.** A read that fails in an expected way stays the Error
+  state block of its page (Foundations → Messages). Screen 03 is for a thrown error only and
+  shows no error text, code or stack.
+
 ## App shell — the only correct layout
 
 The header and left sidebar are correct **only** in these two mockups. Headers and sidebars in

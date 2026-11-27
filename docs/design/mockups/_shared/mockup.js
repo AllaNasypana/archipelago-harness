@@ -321,7 +321,7 @@
     ui,
     /**
      * config: { epic, screen, nav, index?, shell?: false,
-     *           states: [{ id, label, url, note? }], render({ state, t, lang, ui, query }) }
+     *           states: [{ id, label, url, note?, shell?: false }], render({ state, t, lang, ui, query }) }
      * `?state=<id>&lang=en|uk` selects what is drawn; every control that changes it is a link.
      */
     page(config) {
@@ -338,7 +338,7 @@
         document.body.className = 'flex min-h-dvh flex-col';
         document.body.innerHTML =
           bar({ config, current, lang, query }) +
-          (config.shell === false
+          (config.shell === false || current.shell === false
             ? `<main class="flex-1 bg-background p-4 md:p-6">${content}</main>`
             : shell({ nav: config.nav, t, query, content }));
         window.lucide?.createIcons();

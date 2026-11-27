@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>02 Access Denied — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="system-pages.js"></script>
+  </head>
+  <body>
+    <script>
+      const { pageState, inShell, action } = SystemPages;
+
+      Mockup.page({
+        epic: 'System pages',
+        screen: '02 · Access Denied (403)',
+        nav: 'projects',
+        states: [
+          {
+            id: 'page',
+            label: 'Access denied',
+            url: '/projects/[id]',
+            note: 'PROPOSAL, to confirm in the story clarification: NestJS answers 403 forbidden for a resource of another Workspace (ADR-011), and today the web shows it as "not found" (web-patterns §6: 403, 404 and 400 alike). This page would replace that for 403 only. It names no resource and shows no detail of it. The nav item of the section stays active.',
+          },
+        ],
+        render({ t }) {
+          return inShell(
+            pageState({
+              icon: 'lock',
+              tone: 'bg-warning-soft text-warning',
+              code: '403',
+              title: t(
+                "You don't have access to this page",
+                'У вас немає доступу до цієї сторінки',
+              ),
+              text: t(
+                'It belongs to another workspace. Check the link, or go back to your Dashboard.',
+                'Вона належить іншому робочому простору. Перевірте посилання або поверніться до дашборду.',
+              ),
+              actions: action('default', '', t('Go to Dashboard', 'Перейти до дашборду')),
+            }),
+          );
+        },
+      });
+    </script>
+  </body>
+</html>
