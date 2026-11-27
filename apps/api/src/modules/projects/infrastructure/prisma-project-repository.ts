@@ -31,6 +31,16 @@ function isNameKeyConflict(error: unknown): boolean {
   );
 }
 
+const PROJECT_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  priority: true,
+  version: true,
+  archivedAt: true,
+  createdAt: true,
+} as const;
+
 @Injectable()
 export class PrismaProjectRepository extends ProjectRepository {
   /** No pre-check: the unique index on `(workspace_id, name_key)` is the only arbiter (ADR-015). */
@@ -41,15 +51,7 @@ export class PrismaProjectRepository extends ProjectRepository {
     try {
       const row = await prismaClientOf(tx).project.create({
         data: { ...project, priority: priorityToColumn(project.priority) },
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          priority: true,
-          version: true,
-          archivedAt: true,
-          createdAt: true,
-        },
+        select: PROJECT_SELECT,
       });
       return toProjectView(row);
     } catch (error) {
@@ -159,15 +161,39 @@ export class PrismaProjectRepository extends ProjectRepository {
     }
     const row = await client.project.findUniqueOrThrow({
       where: { id: change.id },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        priority: true,
-        version: true,
-        archivedAt: true,
-        createdAt: true,
-      },
+      select: PROJECT_SELECT,
+    });
+    return toProjectView(row);
+  }
+
+  /** Matches only an Active row, so a repeat writes nothing (ADR-016 §4). */
+  archive(
+    id: string,
+    archivedAt: Date,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null> {
+    return this.setArchivedAt(id, archivedAt, tx);
+  }
+
+  /** Matches only an Archived row, so a repeat writes nothing (ADR-016 §4). */
+  restore(id: string, tx: TransactionContext): Promise<ProjectView | null> {
+    return this.setArchivedAt(id, null, tx);
+  }
+
+  private async setArchivedAt(
+    id: string,
+    archivedAt: Date | null,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null> {
+    const client = prismaClientOf(tx);
+    const { count } = await client.project.updateMany({
+      where: { id, archivedAt: archivedAt ? null : { not: null } },
+      data: { archivedAt, version: { increment: 1 } },
+    });
+    if (count === 0) return null;
+    const row = await client.project.findUniqueOrThrow({
+      where: { id },
+      select: PROJECT_SELECT,
     });
     return toProjectView(row);
   }

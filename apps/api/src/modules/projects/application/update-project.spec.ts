@@ -35,6 +35,14 @@ const view = (overrides: Partial<ProjectView> = {}): ProjectView => ({
 });
 
 class FakeProjectRepository extends ProjectRepository {
+  archive(): Promise<ProjectView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restore(): Promise<ProjectView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly updates: { change: ProjectChange; tx: TransactionContext }[] = [];
   readonly finds: { id: string; tx: TransactionContext }[] = [];
   /** Answers of consecutive `findById` calls; the last one repeats. */

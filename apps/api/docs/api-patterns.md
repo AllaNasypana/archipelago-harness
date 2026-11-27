@@ -36,11 +36,11 @@ Decided: ID strategy ([ADR-005](../../../docs/adr/ADR-005-id-strategy.md)), date
 Accepted on 2026-11-25 and not implemented yet. When the story that first implements an ADR is
 accepted, its rule gets a topic file (or a section of one) and a row above.
 
-| Convention         | ADR                                                          | Decision in one line                                                                                           | First needed by                |
-| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| Week               | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)         | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation           | EPIC-04, first api story       |
-| Repeated mutations | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md) | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success | EPIC-02 Archive; EPIC-04       |
-| Date library       | [ADR-017](../../../docs/adr/ADR-017-date-library.md)         | `temporal-polyfill`, imported only by the domain of `weeks`; no `Temporal` type crosses a contract             | The story that creates `weeks` |
+| Convention         | ADR                                                          | Decision in one line                                                                                           | First needed by                                                   |
+| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Week               | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)         | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation           | EPIC-04, first api story                                          |
+| Repeated mutations | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md) | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success | target-state success: done (§1, US-02-05-api); requestId: EPIC-04 |
+| Date library       | [ADR-017](../../../docs/adr/ADR-017-date-library.md)         | `temporal-polyfill`, imported only by the domain of `weeks`; no `Temporal` type crosses a contract             | The story that creates `weeks`                                    |
 
 No project-wide convention is open at the moment. A new one (AGENTS.md §5) is decided once — by an
 ADR, or by a decision promoted to this file — never per story; the first story that needs it is

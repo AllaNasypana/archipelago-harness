@@ -1,7 +1,11 @@
 import { ConfigModule } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
+import { FakeClock } from './fake-clock.js';
+import type { Clock } from '../../src/common/clock.js';
 import { UnitOfWork } from '../../src/common/unit-of-work.js';
 import { DatabaseModule } from '../../src/infrastructure/database/database.module.js';
+import { ArchiveProject } from '../../src/modules/projects/application/archive-project.js';
+import { RestoreProject } from '../../src/modules/projects/application/restore-project.js';
 import { CreateProject } from '../../src/modules/projects/application/create-project.js';
 import { GetProject } from '../../src/modules/projects/application/get-project.js';
 import { UpdateProject } from '../../src/modules/projects/application/update-project.js';
@@ -19,10 +23,14 @@ export interface ProjectsTestApp {
   listProjects: ListProjects;
   getProject: GetProject;
   updateProject: UpdateProject;
+  archiveProject: ArchiveProject;
+  restoreProject: RestoreProject;
 }
 
 /** The real Prisma adapters and Unit of Work, wired by hand: no HTTP, no identity module. */
-export async function compileProjectsTestModule(): Promise<ProjectsTestApp> {
+export async function compileProjectsTestModule(
+  options: { clock?: Clock } = {},
+): Promise<ProjectsTestApp> {
   const moduleRef = await Test.createTestingModule({
     imports: [ConfigModule.forRoot(), DatabaseModule],
   }).compile();
@@ -51,6 +59,17 @@ export async function compileProjectsTestModule(): Promise<ProjectsTestApp> {
       projects,
     ),
     updateProject: new UpdateProject(
+      unitOfWork,
+      new CallerWorkspace(workspaces),
+      projects,
+    ),
+    archiveProject: new ArchiveProject(
+      unitOfWork,
+      new CallerWorkspace(workspaces),
+      projects,
+      options.clock ?? new FakeClock(),
+    ),
+    restoreProject: new RestoreProject(
       unitOfWork,
       new CallerWorkspace(workspaces),
       projects,

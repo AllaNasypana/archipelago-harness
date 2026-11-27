@@ -18,6 +18,14 @@ import {
 } from './project-repository.js';
 
 class FakeProjectRepository extends ProjectRepository {
+  archive(): Promise<ProjectView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restore(): Promise<ProjectView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   update(): Promise<ProjectView | null> {
     return Promise.reject(new Error('unused'));
   }

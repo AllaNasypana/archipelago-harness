@@ -60,4 +60,17 @@ export abstract class ProjectRepository {
     change: ProjectChange,
     tx: TransactionContext,
   ): Promise<ProjectView | null>;
+
+  /** Active -> Archived at `archivedAt`, `version` + 1; `null` when no Active row matched (already Archived or absent). */
+  abstract archive(
+    id: string,
+    archivedAt: Date,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null>;
+
+  /** Archived -> Active, `version` + 1; `null` when no Archived row matched. */
+  abstract restore(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null>;
 }

@@ -17,6 +17,14 @@ import {
 type ListQuery = Parameters<ProjectRepository['list']>[0];
 
 class FakeProjectRepository extends ProjectRepository {
+  archive(): Promise<ProjectView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restore(): Promise<ProjectView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   update(): Promise<ProjectView | null> {
     return Promise.reject(new Error('unused'));
   }

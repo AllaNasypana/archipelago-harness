@@ -31,6 +31,8 @@ import {
   WorkspaceAccessDeniedError,
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
+import { ArchiveProject } from '../application/archive-project.js';
+import { RestoreProject } from '../application/restore-project.js';
 import { GetProject } from '../application/get-project.js';
 import { parseProjectCursor } from '../application/project-cursor.js';
 import { ListProjects } from '../application/list-projects.js';
@@ -56,6 +58,8 @@ export class ProjectsController {
     private readonly listProjectsUseCase: ListProjects,
     private readonly getProjectUseCase: GetProject,
     private readonly updateProjectUseCase: UpdateProject,
+    private readonly archiveProjectUseCase: ArchiveProject,
+    private readonly restoreProjectUseCase: RestoreProject,
   ) {}
 
   @Get()
@@ -218,6 +222,90 @@ export class ProjectsController {
       }
       if (error instanceof ProjectStaleWriteError) {
         throw new ApiErrorException(409, 'stale_write');
+      }
+      throw error;
+    }
+  }
+
+  @Post(':id/archive')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'archiveProject' })
+  @ApiOkResponse({ type: ProjectResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Project belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`project_not_found`.',
+  })
+  async archive(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: ProjectIdParamDto,
+  ): Promise<ProjectResponseDto> {
+    try {
+      const project = await this.archiveProjectUseCase.execute({
+        userId: principal.userId,
+        projectId: params.id,
+      });
+      return ProjectResponseDto.from(project);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'project_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      throw error;
+    }
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'restoreProject' })
+  @ApiOkResponse({ type: ProjectResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Project belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`project_not_found`.',
+  })
+  async restore(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: ProjectIdParamDto,
+  ): Promise<ProjectResponseDto> {
+    try {
+      const project = await this.restoreProjectUseCase.execute({
+        userId: principal.userId,
+        projectId: params.id,
+      });
+      return ProjectResponseDto.from(project);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'project_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
       }
       throw error;
     }

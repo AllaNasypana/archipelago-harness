@@ -20,7 +20,7 @@ epic_refs:
     PRJ-AC-036,
     PRJ-AC-041,
   ]
-version: 1
+version: 2
 ---
 
 # US-02-05-api — Archive and restore a Project
@@ -28,10 +28,12 @@ version: 1
 **As** a signed-in user **I want** to archive a Project I no longer focus on and restore it later
 **so that** it leaves my active views without losing anything.
 
-- **AC-1** Given my Active Project, when I archive it, then it becomes Archived, its `version`
+- **AC-1** Given my Active Project, when I archive it, then the answer is `200` with the
+  Project, it becomes Archived, its `version`
   increases by 1, and nothing but the Project's own record changes. _(PRJ-AC-022, PRJ-AC-025,
   PRJ-AC-028, PRJ-AC-034, PRJ-BR-006, PRJ-BR-013, PRJ-BR-020)_
-- **AC-2** Given my Archived Project, when I restore it, then it becomes Active at once, its
+- **AC-2** Given my Archived Project, when I restore it, then the answer is `200` with the
+  Project, it becomes Active at once, its
   `version` increases by 1, nothing else changes, and it can be edited again.
   _(PRJ-AC-030, PRJ-AC-031, PRJ-AC-032, PRJ-AC-033, PRJ-BR-018)_
 - **AC-3** Given a Project already in the target state, when archive or restore is repeated, then
@@ -51,5 +53,9 @@ Notes:
   there" from "not allowed" (ADR-016 §4).
 - What an Archived Project blocks on Goals, Contributions and Progress, and the Goal-state and
   Weekly Focus proofs, belong to later epics (D-02-02, D-02-03, D-02-04).
-- Endpoint shape at SPECIFICATION (epic §13.3, proposed `POST /api/v1/projects/:id/archive` and
-  `/restore`).
+- Endpoints (clarification C1): `POST /api/v1/projects/:id/archive` (`archiveProject`) and
+  `POST /api/v1/projects/:id/restore` (`restoreProject`), no request body, `200` with the Project
+  on the first call and on a repeat.
+- `archived_at` comes from the `Clock` port (C2).
+- A concurrent opposite transition between the zero-row write and the re-read also answers `200`
+  with the re-read Project; no retry, no new error code (C3).
