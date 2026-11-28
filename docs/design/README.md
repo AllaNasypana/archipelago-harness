@@ -78,7 +78,9 @@ the app shell from EPIC-02 on.
   Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
   color alone.
 - **Filters in the URL** are a row of pill links with `aria-current`; no counts.
-- **Messages.** A toast (top right, at header level, on every page) reports the result of an action; a banner reports a lasting
+- **Messages.** A toast (top right, at header level, on every page) reports a failed action only and disappears
+  after 10 seconds (pause on hover and focus, Close stays); a success shows no toast (BRD FR-049). Where a mockup
+  draws a success toast, this correction wins. A banner reports a lasting
   state of the page; a state block (icon, title, text, optional action) replaces the content for
   Empty, load Error, and skeleton rows for Loading.
 - **Mobile.** One column below `sm`; no horizontal page scroll at 360 px (NFR-006).
@@ -224,8 +226,11 @@ Decisions these mockups make where the epic is silent:
   left-aligned (`max-w-6xl`, card `max-w-3xl`), with a back link to Projects above the title
   (Create was brought in line by US-02-06-web).
 - **Toasts** are top right for the whole product (built by US-00-08-web, web-patterns §7).
-- **Approved** (owner, 2026-11-26): the row actions above, a `success` toast tone for Save and
-  Restore, and the Archive failure shown inside the dialog. **PROPOSAL** (to be confirmed at the
+- **Unsaved changes** (BRD FR-050): leaving Create or Edit with changed values opens the Unsaved
+  Changes dialog (Stay on Page / Discard Changes); Cancel leaves without it. No mockup yet.
+- **Approved** (owner, 2026-11-26): the row actions above and the Archive failure shown inside
+  the dialog. The `success` toast tone for Save and Restore was withdrawn on 2026-11-28 (BRD
+  FR-049, D31). **PROPOSAL** (to be confirmed at the
   US-02-04-web clarification): the message after `409 stale_write` on Edit.
 
 ## EPIC-03 — Goals

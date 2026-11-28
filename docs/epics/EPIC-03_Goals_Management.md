@@ -67,7 +67,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 3. Archived Goals are read-only: no metadata edits, new Contributions, or progress updates.
 4. Archive preserves Goal status, progress, Contributions, Progress Events, Weekly Focus membership and finalized history.
 5. An archived Goal remains in current Weekly Focus with an **Archived** warning; it is not automatically removed.
-6. Restore Goal is immediate (no confirmation) and shows a success notification.
+6. Restore Goal is immediate (no confirmation); no success notification is shown (BRD FR-049).
 7. Restore preserves the Goal's previous Active/Completed status and progress.
 8. Restore Goal is prohibited while its parent Project is archived. Restore the Project first.
 9. Restoring a Project does not automatically restore Goals that were independently archived.
@@ -196,7 +196,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 
 1. Open Archived Goal.
 2. If parent Project is Active, choose Restore Goal.
-3. Restore immediately and show success toast; previous status and progress remain.
+3. Restore immediately, without a success toast; previous status and progress remain.
 4. If parent Project is Archived, disable/block Restore Goal and direct user to Restore Project first.
 
 ## 5. Acceptance Criteria
@@ -244,7 +244,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - **GOAL-AC-30:** Archive preserves the underlying Active/Completed status and progress.
 - **GOAL-AC-31:** Archive retains Goal in current Weekly Focus with Archived warning.
 - **GOAL-AC-32:** Completed Goals remain in current Weekly Focus until a manual plan change in Weekly Focus (Reflection does not modify plans).
-- **GOAL-AC-33:** Restore Goal requires no confirmation, displays success notification and preserves status/progress.
+- **GOAL-AC-33:** Restore Goal requires no confirmation, shows no success notification (BRD FR-049) and preserves status/progress.
 - **GOAL-AC-34:** Restore Goal is prohibited while the parent Project is archived.
 - **GOAL-AC-35:** Restoring Project never automatically restores independently archived Goals.
 - **GOAL-AC-36:** Archive, Restore, Complete and Reopen do not rewrite finalized Contributions, Progress Events, weekly plan versions or Reflections.
@@ -282,10 +282,10 @@ Every mockup must visibly include **URL, Screen Name and UI State**. Sample Proj
 | 12 | Goal Details | `/goals/[id]` | Archived read-only; Restore Goal if parent Active. |
 | 13 | Edit Goal | `/goals/[id]/edit` | Name, Description, Priority, Deadline; Project immutable; **no Progress editor**. |
 | 14 | Archive Confirmation | `/goals/[id]` | Confirmation and impact warning. |
-| 15 | Restore Goal | `/goals/[id]` | Success toast, status/progress preserved. |
+| 15 | Restore Goal | `/goals/[id]` | Status/progress preserved; no success toast (BRD FR-049). |
 | 16 | Goal Details | `/goals/[id]` | Parent Project archived, restricted operations, Restore Project first. |
 
-**Additional reviewed state:** Reopen Success on `/goals/[id]`, showing Active status with retained progress (including 100%) and success notification. It may be delivered as a variant of the Goal Details state rather than a separate route.
+**Additional reviewed state:** Reopen Success on `/goals/[id]`, showing Active status with retained progress (including 100%); no success notification (BRD FR-049). It may be delivered as a variant of the Goal Details state rather than a separate route.
 
 ### 6.1 Mandatory Design Corrections
 
@@ -329,7 +329,7 @@ This document intentionally does **not** prescribe endpoint names, database inde
 - Verify Restore Goal is blocked while Project archived; Restore Project then Restore Goal works without automatic child restoration.
 - Verify finalized Contributions, Progress Events and Reflections are never rewritten by Goal lifecycle actions.
 - Verify unauthorized cross-Workspace reads/mutations are rejected server-side.
-- Verify Empty, Loading, Validation Error, Server Error, retry and success notification states.
+- Verify Empty, Loading, Validation Error, Server Error, retry and error notification states; Create and Edit Goal guard unsaved changes (BRD FR-049, FR-050).
 
 ## 9. Open Implementation Questions (Not Product Approvals)
 
