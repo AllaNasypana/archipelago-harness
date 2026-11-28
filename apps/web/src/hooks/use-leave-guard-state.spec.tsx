@@ -305,3 +305,173 @@ describe('browser Back while armed (AC-1, AC-2)', () => {
     expect(result.current.guard.isArmed()).toBe(false);
   });
 });
+
+describe('an application exit with a request held (AC-4, D-02-25)', () => {
+  it.each([
+    [
+      'disarm()',
+      (guard: ReturnType<typeof renderGuard>['result']['current']['guard']) => guard.disarm(),
+    ],
+    [
+      'leave()',
+      (guard: ReturnType<typeof renderGuard>['result']['current']['guard']) => void guard.leave(),
+    ],
+  ])('%s closes the dialog and Discard can no longer run the held exit', (_name, exit) => {
+    const { result } = armed();
+    const action = vi.fn();
+    act(() => result.current.guard.request(action));
+    expect(result.current.dialog.open).toBe(true);
+    back.mockClear();
+
+    act(() => exit(result.current.guard));
+
+    expect(result.current.dialog.open).toBe(false);
+    act(() => result.current.dialog.onDiscard());
+    expect(action).not.toHaveBeenCalled();
+    expect(back.mock.calls.length).toBeLessThanOrEqual(1); // the exit's own pop only
+  });
+
+  it('does not pull focus back to the old origin or the title after that close', () => {
+    const { result } = armed();
+    origin.focus();
+    act(() => result.current.guard.request(vi.fn()));
+    act(() => result.current.guard.disarm());
+    origin.blur();
+    const event = new Event('focus', { cancelable: true });
+
+    act(() => result.current.dialog.onCloseAutoFocus(event));
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(origin).not.toHaveFocus();
+    expect(page.querySelector('h1')).not.toHaveFocus();
+  });
+});
+
+describe('leave races (AC-4, F6)', () => {
+  it('a second leave() while one is pending calls history.back() once and both resolve', async () => {
+    const { result } = armed();
+    back.mockClear();
+    let done = 0;
+
+    const first = result.current.guard.leave().then(() => done++);
+    const second = result.current.guard.leave().then(() => done++);
+
+    expect(back).toHaveBeenCalledTimes(1);
+    browserBack();
+    await act(() => Promise.all([first, second]));
+    expect(done).toBe(2);
+  });
+
+  it('leave() during the pending leave() of Discard: the held exit never runs', async () => {
+    const { result } = armed();
+    const action = vi.fn();
+    act(() => result.current.guard.request(action));
+    back.mockClear();
+
+    act(() => result.current.dialog.onDiscard());
+    const other = result.current.guard.leave();
+    expect(back).toHaveBeenCalledTimes(1);
+    browserBack();
+    await act(() => other);
+    await act(async () => wait(20));
+
+    expect(action).not.toHaveBeenCalled();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('dropSentinel (AC-5, D-02-25)', () => {
+  const unloadPrevented = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('takes the sentinel down once but stays armed: beforeunload prevented, popstate asks nothing, request still holds', async () => {
+    const { result } = armed();
+    back.mockClear();
+
+    const dropping = result.current.guard.dropSentinel();
+
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(result.current.guard.isArmed()).toBe(true);
+    browserBack();
+    await act(() => dropping);
+    expect(unloadPrevented()).toBe(true);
+    browserBack();
+    expect(result.current.dialog.open).toBe(false);
+    act(() => result.current.guard.request(vi.fn()));
+    expect(result.current.dialog.open).toBe(true);
+  });
+
+  it('closes an open dialog, drops its exit and restores focus as Stay does', async () => {
+    const { result } = armed();
+    const action = vi.fn();
+    origin.focus();
+    act(() => result.current.guard.request(action));
+
+    const dropping = result.current.guard.dropSentinel();
+    browserBack();
+    await act(() => dropping);
+
+    expect(result.current.dialog.open).toBe(false);
+    act(() => result.current.dialog.onDiscard());
+    expect(action).not.toHaveBeenCalled();
+    origin.blur();
+    act(() => result.current.dialog.onCloseAutoFocus(new Event('focus', { cancelable: true })));
+    expect(origin).toHaveFocus();
+  });
+
+  it('makes no history call when the page is not on the sentinel', async () => {
+    const { result } = armed();
+    act(() => {
+      window.history.replaceState({}, '');
+    });
+    back.mockClear();
+
+    await act(() => result.current.guard.dropSentinel());
+
+    expect(back).not.toHaveBeenCalled();
+    expect(result.current.guard.isArmed()).toBe(true);
+  });
+
+  it('arm() afterwards pushes the sentinel once and listens for Back again', async () => {
+    const { result } = armed();
+    const dropping = result.current.guard.dropSentinel();
+    browserBack();
+    await act(() => dropping);
+    push.mockClear();
+
+    act(() => result.current.guard.arm(vi.fn()));
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(isSentinelEntry()).toBe(true);
+    browserBack();
+    expect(result.current.dialog.open).toBe(true);
+  });
+
+  it('arm() while the pop is pending waits for it, then pushes once', async () => {
+    const { result } = armed();
+    const dropping = result.current.guard.dropSentinel();
+    push.mockClear();
+
+    act(() => result.current.guard.arm(vi.fn()));
+    expect(push).not.toHaveBeenCalled();
+    browserBack();
+    await act(() => dropping);
+
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+  });
+
+  it('a leave() while the pop is pending shares it: one history.back()', async () => {
+    const { result } = armed();
+    back.mockClear();
+
+    const dropping = result.current.guard.dropSentinel();
+    const leaving = result.current.guard.leave();
+
+    expect(back).toHaveBeenCalledTimes(1);
+    browserBack();
+    await act(() => Promise.all([dropping, leaving]));
+  });
+});

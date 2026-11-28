@@ -6,10 +6,22 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { EditProjectForm } from './edit-project-form';
+import { BrandLink } from '@/components/layout/brand-link';
+import { ProfileMenu } from '@/components/layout/profile-menu';
+import { SidebarNav } from '@/components/layout/sidebar-nav';
+import { LogOutButton } from '@/features/auth/components/log-out-button';
+import { LocaleToggle } from '@/features/i18n/components/locale-toggle';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { TestProviders } from '@/test/render-with-i18n';
+import { ProjectPageHeader } from './project-page-header';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, refresh: vi.fn() }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace, push, refresh: vi.fn() }),
+  usePathname: () => '/en/projects/p-1/edit',
+}));
+vi.mock('@/features/i18n/actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
 
 const fetchMock = vi.fn<typeof fetch>();
 const onStale = vi.fn();
@@ -94,6 +106,7 @@ beforeEach(() => {
   client = new QueryClient();
   fetchMock.mockReset();
   replace.mockReset();
+  push.mockReset();
   onStale.mockReset();
   onSubmitStart.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -393,4 +406,273 @@ describe('EditProjectForm hidden by Activity (AC-1)', () => {
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     },
   );
+});
+
+describe('EditProjectForm leave guard (US-02-08-web)', () => {
+  let back: ReturnType<typeof vi.spyOn>;
+  let pushState: ReturnType<typeof vi.spyOn>;
+  const DETAILS = '/en/projects/p-1';
+
+  function renderPage(returnHref = DETAILS) {
+    const tree = (mode: 'visible' | 'hidden') => (
+      <TestProviders>
+        <QueryClientProvider client={client}>
+          <BrandLink />
+          <SidebarNav />
+          <LocaleToggle />
+          <ProfileMenu fullName="Ada Lovelace" logOut={<LogOutButton />} />
+          <main>
+            <ProjectPageHeader backHref={returnHref} backLabel="Health Plan" title="Edit Project" />
+            <Activity mode={mode}>
+              <EditProjectForm
+                project={stored}
+                returnHref={returnHref}
+                isStale={false}
+                onStale={onStale}
+                onSubmitStart={onSubmitStart}
+              />
+            </Activity>
+          </main>
+        </QueryClientProvider>
+        <Toaster />
+      </TestProviders>
+    );
+    const view = render(tree('visible'));
+    return {
+      user: userEvent.setup(),
+      hide: () => view.rerender(tree('hidden')),
+      show: () => view.rerender(tree('visible')),
+    };
+  }
+
+  const unsavedDialog = () => screen.queryByRole('dialog', { name: 'Unsaved changes' });
+  const findDialog = () => screen.findByRole('dialog', { name: 'Unsaved changes' });
+  const stay = (user: User) => user.click(screen.getByRole('button', { name: 'Stay on Page' }));
+  const discard = (user: User) =>
+    user.click(screen.getByRole('button', { name: 'Discard Changes' }));
+  const cancel = () => screen.getByRole('link', { name: 'Cancel' });
+  const unloadPrevented = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const browserBack = () =>
+    act(() => {
+      window.history.replaceState({}, '');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/en/projects/p-1/edit');
+    back = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      setTimeout(() => browserBackEvent(), 0);
+    });
+    pushState = vi.spyOn(window.history, 'pushState');
+  });
+  afterEach(() => {
+    back.mockRestore();
+    pushState.mockRestore();
+  });
+  function browserBackEvent() {
+    window.history.replaceState({}, '');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+
+  it.each([
+    ['the back link', () => screen.getByRole('link', { name: 'Health Plan' })],
+    ['a sidebar link', () => screen.getByRole('link', { name: 'Goals' })],
+    ['the header logo', () => screen.getByRole('link', { name: 'Archipelago, Dashboard' })],
+    ['the language toggle', () => screen.getByRole('button', { name: 'УКР' })],
+  ])(
+    'asks before %s leaves a changed form, not an untouched one (AC-1, AC-2)',
+    async (_name, control) => {
+      const { user } = renderPage();
+
+      await user.click(control());
+      expect(unsavedDialog()).toBeNull();
+      expect(unloadPrevented()).toBe(false);
+      await user.type(nameInput(), ' X');
+      expect(unloadPrevented()).toBe(true);
+      await user.click(control());
+
+      expect(await findDialog()).toBeInTheDocument();
+      expect(push).not.toHaveBeenCalledWith('/en/goals');
+      expect(window.location.pathname).toBe('/en/projects/p-1/edit');
+      // the open modal hides the form from the accessibility tree
+      expect(screen.getByRole('textbox', { name: /^Project name/, hidden: true })).toHaveValue(
+        'Health Plan X',
+      );
+    },
+  );
+
+  it('asks before Log out and sends nothing until Discard Changes (AC-1)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), ' X');
+    await user.click(screen.getByRole('button', { name: 'Ada Lovelace' }));
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(await findDialog()).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('opens with focus on Stay on Page, the other action being Discard Changes (AC-1, D-02-24)', async () => {
+    const { user } = renderPage();
+    await user.click(description());
+    await user.paste(' more');
+
+    await user.click(screen.getByRole('link', { name: 'Health Plan' }));
+
+    await findDialog();
+    expect(screen.getByRole('button', { name: 'Stay on Page' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Discard Changes' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Stay on Page', (user: User) => stay(user)],
+    ['Escape', (user: User) => user.keyboard('{Escape}')],
+  ])('%s keeps every value and field error (AC-1)', async (_name, close) => {
+    const { user } = renderPage();
+    await user.clear(nameInput());
+    await user.type(nameInput(), 'A');
+    await user.click(submitButton());
+    await screen.findByText('This value is too short.');
+    await user.type(description(), ' more');
+
+    await user.click(screen.getByRole('link', { name: 'Goals' }));
+    await findDialog();
+    await close(user);
+
+    await waitFor(() => expect(unsavedDialog()).toBeNull());
+    expect(description()).toHaveValue('Notes more');
+    expect(screen.getByText('This value is too short.')).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('Discard Changes completes the exit with one Back first, then the page shows the opening values (AC-1, AC-3)', async () => {
+    const { user, hide, show } = renderPage();
+    await draft(user);
+
+    await user.click(screen.getByRole('link', { name: 'Goals' }));
+    await findDialog();
+    await discard(user);
+
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals'));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(back.mock.invocationCallOrder[0]).toBeLessThan(
+      push.mock.invocationCallOrder[0] as number,
+    );
+    hide();
+    show();
+    expect(nameInput()).toHaveValue('Health Plan');
+    expect(radio(/^P2/)).toBeChecked();
+    expect(description()).toHaveValue('Notes');
+  });
+
+  it('browser Back asks; Discard then runs only the held history.back() (AC-1, AC-3)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), ' X');
+    await waitFor(() => expect(unloadPrevented()).toBe(true));
+    back.mockClear();
+
+    browserBack();
+
+    expect(await findDialog()).toBeInTheDocument();
+    await discard(user);
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+  });
+
+  it('Cancel from a changed form: no dialog, no confirmation, one Back, replace to the return target, no entry pushed (AC-3)', async () => {
+    const { user } = renderPage('/en/projects?status=all');
+    await user.type(nameInput(), ' X');
+    expect(unloadPrevented()).toBe(true);
+    pushState.mockClear();
+
+    await user.click(cancel());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/en/projects?status=all'));
+    expect(unsavedDialog()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(back.mock.invocationCallOrder[0]).toBeLessThan(
+      replace.mock.invocationCallOrder[0] as number,
+    );
+    expect(pushState).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it('Cancel from an untouched form replaces without any history step (AC-3)', async () => {
+    const { user } = renderPage();
+
+    await user.click(cancel());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(DETAILS));
+    expect(back).not.toHaveBeenCalled();
+    expect(pushState).not.toHaveBeenCalled();
+  });
+
+  it('Cancel from a form changed back to its opening values leaves with that one Back only (AC-3)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'X');
+    await user.type(nameInput(), '{Backspace}');
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(unloadPrevented()).toBe(false);
+
+    await user.click(cancel());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(DETAILS));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(unsavedDialog()).toBeNull();
+  });
+
+  it.each([['Control'], ['Meta']])(
+    'a %s-click on Cancel stays a plain link; a plain click then leaves (AC-3)',
+    async (modifier) => {
+      const { user } = renderPage();
+      await user.type(nameInput(), ' X');
+
+      await user.keyboard(`{${modifier}>}`);
+      await user.click(cancel());
+      await user.keyboard(`{/${modifier}}`);
+      expect(replace).not.toHaveBeenCalled();
+      expect(back).not.toHaveBeenCalled();
+      await user.click(cancel());
+
+      await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(DETAILS));
+    },
+  );
+
+  it('a successful Save leaves with no dialog, one Back before the replace (AC-3)', async () => {
+    fetchMock.mockResolvedValue(bff(200, { id: 'p-1' }));
+    const { user } = renderPage('/en/projects');
+    await user.type(nameInput(), ' X');
+    expect(unloadPrevented()).toBe(true);
+    pushState.mockClear();
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/en/projects'));
+    expect(unsavedDialog()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(back.mock.invocationCallOrder[0]).toBeLessThan(
+      replace.mock.invocationCallOrder[0] as number,
+    );
+    expect(pushState).not.toHaveBeenCalled();
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it('an archived Project: warning toast, one Back, replace to Details, no dialog (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+    const { user } = renderPage('/en/projects');
+    await user.type(nameInput(), ' X');
+
+    await user.click(submitButton());
+
+    expect(
+      await screen.findByText("This project was archived, so your changes weren't saved."),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(DETAILS));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(unsavedDialog()).toBeNull();
+  });
 });

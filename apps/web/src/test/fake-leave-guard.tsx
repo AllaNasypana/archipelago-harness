@@ -7,6 +7,7 @@ export function fakeLeaveGuard(overrides: Partial<LeaveGuard> = {}): LeaveGuard 
     arm: vi.fn(),
     disarm: vi.fn(),
     leave: vi.fn(() => Promise.resolve()),
+    dropSentinel: vi.fn(() => Promise.resolve()),
     request: vi.fn(),
     isArmed: vi.fn(() => false),
     ...overrides,

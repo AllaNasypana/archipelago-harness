@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 22
-updated_at: 2026-11-28T15:30:00Z
+version: 23
+updated_at: 2026-11-28T17:00:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -364,3 +364,17 @@ WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero ro
   Foundations "Actions"
 - **Affects:** US-02-07-web, US-02-08-web
 - **Hands off to:** EPIC-03 (Create and Edit Goal get the same dialog through the guard)
+
+### D-02-25 — An application exit closes an open Unsaved Changes dialog
+
+- **Status:** DECIDED
+- **Decision:** When the Unsaved Changes dialog is open (an exit is held) and the application
+  itself then leaves the page or resets the form — a save in flight succeeds, is refused with
+  `409 project_archived`, or the `409 stale_write` reload makes the form clean again — the dialog
+  closes and the held exit is dropped: the application's result wins and Discard never runs the
+  held exit from the new page. One change in the shared leave guard, so every guarded create and
+  edit form behaves the same.
+- **Source:** human, US-02-08-web CLARIFICATION Q4, 2026-11-28; BRD FR-050; D-02-23, D-02-24
+- **Affects:** US-02-08-web (implements it in the shared guard), US-02-07-web (Create gets it
+  through the guard)
+- **Hands off to:** EPIC-03 (Create and Edit Goal through the guard)

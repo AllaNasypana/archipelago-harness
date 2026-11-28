@@ -12,7 +12,8 @@ import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, refresh }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, refresh, push }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
 const stored: Project = {
@@ -76,6 +77,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
   refresh.mockReset();
+  push.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(async () => {
@@ -164,7 +166,7 @@ describe('EditProject changed elsewhere (AC-4)', () => {
       ),
     ).toBeVisible();
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(nameInput()).toHaveValue('Renamed Elsewhere');
+    await waitFor(() => expect(nameInput()).toHaveValue('Renamed Elsewhere'));
     expect(screen.getByRole('textbox', { name: /^Description/ })).toHaveValue('Changed elsewhere');
     expect(screen.getByRole('radio', { name: /^P1/ })).toBeChecked();
     expect(replace).not.toHaveBeenCalled();
@@ -202,6 +204,7 @@ describe('EditProject changed elsewhere (AC-4)', () => {
     renderPage();
     await saveStale(user);
     await screen.findByRole('alert');
+    await waitFor(() => expect(nameInput()).toHaveValue('Renamed Elsewhere'));
     fetchMock.mockResolvedValueOnce(bff(200, { id: 'p-1' }));
 
     await user.click(save());
@@ -218,6 +221,7 @@ describe('EditProject changed elsewhere (AC-4)', () => {
     renderPage();
     await saveStale(user);
     await screen.findByRole('alert');
+    await waitFor(() => expect(nameInput()).toHaveValue('Renamed Elsewhere'));
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute(
       'href',
       '/en/projects?status=all',
@@ -304,5 +308,186 @@ describe('EditProject other outcomes (AC-5, AC-6)', () => {
     await user.click(save());
 
     await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/en/projects/p-1'));
+  });
+});
+
+describe('EditProject leave guard (US-02-08-web)', () => {
+  let back: ReturnType<typeof vi.spyOn>;
+  let pushState: ReturnType<typeof vi.spyOn>;
+  type User = ReturnType<typeof userEvent.setup>;
+
+  const popstate = () => {
+    window.history.replaceState({}, '');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+  const unsavedDialog = () => screen.queryByRole('dialog', { name: 'Unsaved changes' });
+  const findDialog = () => screen.findByRole('dialog', { name: 'Unsaved changes' });
+  const backLink = () => screen.getByRole('link', { name: 'Health Plan' });
+  const unloadPrevented = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const deferred = <T,>() => {
+    let resolve: (value: T) => void = () => {};
+    const promise = new Promise<T>((done) => (resolve = done));
+    return { promise, resolve };
+  };
+
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/en/projects/p-1/edit');
+    back = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      setTimeout(popstate, 0);
+    });
+    pushState = vi.spyOn(window.history, 'pushState');
+  });
+  afterEach(() => {
+    back.mockRestore();
+    pushState.mockRestore();
+  });
+
+  /** A changed form whose Save is in flight, with the Unsaved Changes dialog opened over it. */
+  async function dialogOverSave(user: User) {
+    const response = deferred<Response>();
+    fetchMock.mockReturnValueOnce(response.promise);
+    await user.type(nameInput(), ' X');
+    await user.click(save());
+    await user.click(backLink());
+    await findDialog();
+    return response;
+  }
+
+  it('a save answering updated closes the dialog and drops its exit: one Back, replace, nothing pushed (AC-4)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const response = await dialogOverSave(user);
+
+    await act(async () => response.resolve(bff(200, { id: 'p-1' })));
+
+    await waitFor(() => expect(unsavedDialog()).toBeNull());
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/en/projects/p-1'));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('a save answering project_archived closes the dialog and lands on Details with one Back (AC-4)', async () => {
+    const user = userEvent.setup();
+    target = { href: '/en/projects?status=all', toList: true };
+    renderPage();
+    const response = deferred<Response>();
+    fetchMock.mockReturnValueOnce(response.promise);
+    await user.type(nameInput(), ' X');
+    await user.click(save());
+    await user.click(screen.getByRole('link', { name: 'Projects' }));
+    await findDialog();
+
+    await act(async () => response.resolve(bff(409, { code: 'project_archived' })));
+
+    await waitFor(() => expect(unsavedDialog()).toBeNull());
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/en/projects/p-1'));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('a Discard under way when updated lands does not run its exit; one Back only (AC-4)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const response = await dialogOverSave(user);
+    back.mockReset().mockImplementation(() => {});
+
+    await user.click(screen.getByRole('button', { name: 'Discard Changes' }));
+    await act(async () => response.resolve(bff(200, { id: 'p-1' })));
+    act(popstate);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/en/projects/p-1'));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(push).not.toHaveBeenCalled();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('stale_write with the dialog open: it closes, the sentinel goes before the refresh, the reloaded form is clean (AC-5)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    refresh.mockImplementation(() => refreshBridge.apply(reloaded));
+    const response = await dialogOverSave(user);
+    pushState.mockClear();
+
+    await act(async () => response.resolve(bff(409, { code: 'stale_write' })));
+
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(unsavedDialog()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(back.mock.invocationCallOrder[0]).toBeLessThan(
+      refresh.mock.invocationCallOrder[0] as number,
+    );
+    await waitFor(() => expect(nameInput()).toHaveValue('Renamed Elsewhere'));
+    expect(unloadPrevented()).toBe(false);
+    expect(pushState).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('link', { name: reloaded.name }));
+    expect(unsavedDialog()).toBeNull();
+  });
+
+  it('during a slow re-read: exits ask, the browser confirms, Back leaves with no question and no extra Back (AC-5)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const reading = deferred<void>();
+    refresh.mockImplementation(() => reading.promise);
+    fetchMock.mockResolvedValueOnce(bff(409, { code: 'stale_write' }));
+    await user.type(nameInput(), ' X');
+    await user.click(save());
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(back).toHaveBeenCalledTimes(1);
+
+    expect(unloadPrevented()).toBe(true);
+    await user.click(backLink());
+    expect(await findDialog()).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Stay on Page' }));
+    await waitFor(() => expect(unsavedDialog()).toBeNull());
+    act(popstate);
+
+    expect(unsavedDialog()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      refreshBridge.apply(reloaded);
+      reading.resolve();
+    });
+  });
+
+  it('a re-read with the same version keeps the edits and brings the sentinel and the guard back (AC-5)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    refresh.mockImplementation(() => refreshBridge.apply({ ...stored }));
+    fetchMock.mockResolvedValueOnce(bff(409, { code: 'stale_write' }));
+    await user.type(nameInput(), ' X');
+    pushState.mockClear();
+
+    await user.click(save());
+
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    expect(nameInput()).toHaveValue('Health Plan X');
+    await waitFor(() => expect(pushState).toHaveBeenCalledTimes(1));
+    expect(unloadPrevented()).toBe(true);
+    await user.click(backLink());
+    expect(await findDialog()).toBeInTheDocument();
+  });
+
+  it('a field error answer leaves the dialog open with the error under its field (AC-1)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const response = await dialogOverSave(user);
+
+    await act(async () =>
+      response.resolve(
+        bff(409, { code: 'project_name_taken', fieldErrors: { name: ['project_name_taken'] } }),
+      ),
+    );
+
+    expect(
+      await screen.findByText(
+        'A project with this name already exists. Archived projects count too.',
+      ),
+    ).toBeInTheDocument();
+    expect(unsavedDialog()).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
   });
 });

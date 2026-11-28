@@ -1,15 +1,16 @@
-import { attachLeaveListeners } from './leave-listeners';
+import { attachBackListener, attachUnloadConfirm } from './leave-listeners';
 
 function unload() {
   const event = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(event);
   return event;
 }
+const popstate = () => window.dispatchEvent(new PopStateEvent('popstate'));
 
-describe('attachLeaveListeners', () => {
-  it('prevents beforeunload only while attached (AC-4)', () => {
+describe('attachUnloadConfirm', () => {
+  it('prevents beforeunload only while attached (AC-2)', () => {
     expect(unload().defaultPrevented).toBe(false);
-    const detach = attachLeaveListeners({ onBack: vi.fn() });
+    const detach = attachUnloadConfirm();
 
     expect(unload().defaultPrevented).toBe(true);
 
@@ -17,24 +18,40 @@ describe('attachLeaveListeners', () => {
     expect(unload().defaultPrevented).toBe(false);
   });
 
+  it('removes the listener when the remover runs twice (AC-2)', () => {
+    const detach = attachUnloadConfirm();
+
+    detach();
+    detach();
+
+    expect(unload().defaultPrevented).toBe(false);
+  });
+});
+
+describe('attachBackListener', () => {
   it('calls onBack on popstate while attached, not after the remover ran (AC-1)', () => {
     const onBack = vi.fn();
-    const detach = attachLeaveListeners({ onBack });
+    const detach = attachBackListener(onBack);
 
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    popstate();
     expect(onBack).toHaveBeenCalledTimes(1);
 
     detach();
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    popstate();
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it('removes both listeners when the remover runs twice (AC-4)', () => {
-    const detach = attachLeaveListeners({ onBack: vi.fn() });
+  it('is independent of the unload confirm: each remover leaves the other attached (AC-5)', () => {
+    const onBack = vi.fn();
+    const detachUnload = attachUnloadConfirm();
+    const detachBack = attachBackListener(onBack);
 
-    detach();
-    detach();
+    detachBack();
+    expect(unload().defaultPrevented).toBe(true);
+    popstate();
+    expect(onBack).not.toHaveBeenCalled();
 
+    detachUnload();
     expect(unload().defaultPrevented).toBe(false);
   });
 });

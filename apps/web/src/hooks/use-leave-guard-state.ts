@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import type { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { isOnSentinel, pushSentinel } from '@/lib/utils/history-sentinel';
-import { attachLeaveListeners } from '@/lib/utils/leave-listeners';
+import { attachBackListener, attachUnloadConfirm } from '@/lib/utils/leave-listeners';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import { restoreFocus } from '@/lib/utils/restore-focus';
 import type { LeaveGuard } from '@/providers/leave-guard-context';
@@ -18,7 +18,9 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
   const [held, setHeld] = useState<HeldRequest | null>(null);
   const isArmed = useRef(false);
   const discardHandler = useRef<() => void>(() => {});
-  const detachListeners = useRef<(() => void) | null>(null);
+  const heldRef = useRef<HeldRequest | null>(null);
+  const detachUnload = useRef<(() => void) | null>(null);
+  const detachBack = useRef<(() => void) | null>(null);
   const pendingLeave = useRef<Promise<void> | null>(null);
   const version = useRef(0);
   const focusOrigin = useRef<HTMLElement | null>(null);
@@ -26,19 +28,31 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
 
   useEffect(
     () => () => {
-      detachListeners.current?.();
-      detachListeners.current = null;
+      detachAll();
     },
     [],
   );
 
+  function holdRequest(request: HeldRequest | null) {
+    heldRef.current = request;
+    setHeld(request);
+  }
+
+  function detachAll() {
+    detachUnload.current?.();
+    detachUnload.current = null;
+    detachBack.current?.();
+    detachBack.current = null;
+  }
+
   function handleBack() {
-    setHeld({ action: () => window.history.back(), origin: null, isFromBack: true });
+    holdRequest({ action: () => window.history.back(), origin: null, isFromBack: true });
   }
 
   function activate() {
     isArmed.current = true;
-    detachListeners.current ??= attachLeaveListeners({ onBack: handleBack });
+    detachUnload.current ??= attachUnloadConfirm();
+    detachBack.current ??= attachBackListener(handleBack);
     if (!isOnSentinel()) pushSentinel();
   }
 
@@ -58,12 +72,16 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
   function disarm() {
     version.current += 1;
     isArmed.current = false;
-    detachListeners.current?.();
-    detachListeners.current = null;
+    detachAll();
+    if (heldRef.current) {
+      holdRequest(null);
+      isFocusKept.current = true;
+    }
   }
 
-  function leave(): Promise<void> {
-    disarm();
+  /** One history step at a time: a pop already under way is shared, not repeated. */
+  function popSentinel(): Promise<void> {
+    if (pendingLeave.current) return pendingLeave.current;
     if (!isOnSentinel()) return Promise.resolve();
     const leaving: Promise<void> = new Promise<void>((resolve) => {
       const finish = () => {
@@ -83,18 +101,35 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     return leaving;
   }
 
+  function leave(): Promise<void> {
+    disarm();
+    return popSentinel();
+  }
+
+  /** Sentinel off, still armed: in-app exits ask and `beforeunload` is confirmed, Back is not caught. */
+  function dropSentinel(): Promise<void> {
+    if (heldRef.current) {
+      focusOrigin.current = heldRef.current.origin;
+      isFocusKept.current = false;
+      holdRequest(null);
+    }
+    detachBack.current?.();
+    detachBack.current = null;
+    return popSentinel();
+  }
+
   function request(action: () => void) {
     if (!isArmed.current) {
       action();
       return;
     }
     const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setHeld({ action, origin, isFromBack: false });
+    holdRequest({ action, origin, isFromBack: false });
   }
 
   function handleStay() {
     if (!held) return;
-    setHeld(null);
+    holdRequest(null);
     isFocusKept.current = false;
     focusOrigin.current = held.origin;
     if (held.isFromBack) pushSentinel();
@@ -102,10 +137,13 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
 
   async function handleDiscard() {
     if (!held) return;
-    setHeld(null);
+    holdRequest(null);
     isFocusKept.current = true;
     discardHandler.current();
-    await leave();
+    const leaving = leave();
+    const leftVersion = version.current;
+    await leaving;
+    if (version.current !== leftVersion) return;
     held.action();
   }
 
@@ -119,6 +157,7 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     arm,
     disarm,
     leave,
+    dropSentinel,
     request,
     isArmed: () => isArmed.current,
   }));

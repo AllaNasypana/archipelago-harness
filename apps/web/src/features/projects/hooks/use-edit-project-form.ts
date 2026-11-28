@@ -7,8 +7,10 @@ import { useLayoutEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { showErrorToast } from '@/components/ui/error-toast';
 import { useErrorToast } from '@/hooks/use-error-toast';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
@@ -40,6 +42,7 @@ export function useEditProjectForm({
   const redirectIfEnded = useSessionEndedRedirect();
   const isLocked = useRef(false);
   const hasLeft = useRef(false);
+  const isSentinelDown = useRef(false);
   const isVisible = useRef(true);
   const mutation = useMutation({
     mutationFn: (values: UpdateProjectValues) =>
@@ -61,7 +64,28 @@ export function useEditProjectForm({
   const { reset: resetForm, setFocus } = form;
   const { reset: resetMutation } = mutation;
   const { errors } = form.formState;
-  const length = descriptionLength(useWatch({ control: form.control, name: 'description' }) ?? '');
+  const [name, priority, description] = useWatch({
+    control: form.control,
+    name: ['name', 'priority', 'description'],
+  });
+  const length = descriptionLength(description ?? '');
+  const hasChanges =
+    name !== project.name ||
+    priority !== project.priority ||
+    (description ?? '') !== (project.description ?? '');
+  const { leave, dropSentinel, arm } = useLeaveGuard();
+  useUnsavedChangesGuard(hasChanges, () => {});
+
+  /**
+   * After a conflict the sentinel is down while the form stays changed. A re-read that brings no
+   * new version keeps the edits, so the sentinel and the Back listener come back (AC-5).
+   */
+  useLayoutEffect(() => {
+    if (!isStale && isSentinelDown.current && hasChanges) {
+      isSentinelDown.current = false;
+      arm(() => {});
+    }
+  }, [isStale, hasChanges, arm]);
 
   /**
    * Activity keeps the page after the navigation away from it. Every time it is hidden the form
@@ -95,8 +119,9 @@ export function useEditProjectForm({
     };
   };
 
-  function leaveFor(href: string) {
+  async function leaveFor(href: string) {
     hasLeft.current = true;
+    await leave();
     router.replace(href);
   }
 
@@ -106,13 +131,16 @@ export function useEditProjectForm({
 
     switch (outcome.kind) {
       case 'updated':
-        leaveFor(returnHref);
+        await leaveFor(returnHref);
         return;
       case 'archived':
         showErrorToast({ tone: 'warning', title: messages.projects.edit.archivedNotSaved });
-        leaveFor(`/${locale}/projects/${project.id}`);
+        await leaveFor(`/${locale}/projects/${project.id}`);
         return;
       case 'stale':
+        isSentinelDown.current = true;
+        await dropSentinel();
+        if (!isVisible.current) return;
         onStale();
         return;
       case 'session_ended':
@@ -149,6 +177,13 @@ export function useEditProjectForm({
     }
   }
 
+  /** Cancel is exempt from the guard: it takes the sentinel off, then replaces Edit with the return target. */
+  async function handleCancel(event: { preventDefault(): void }) {
+    event.preventDefault();
+    await leave();
+    router.replace(returnHref);
+  }
+
   const textOf = (error?: FieldError) =>
     error?.message ? errorText(messages, error.message) : undefined;
   const kind = mutation.data?.kind;
@@ -169,5 +204,6 @@ export function useEditProjectForm({
       kind === 'archived' ||
       (kind === 'stale' && isStale),
     onSubmit,
+    handleCancel,
   };
 }

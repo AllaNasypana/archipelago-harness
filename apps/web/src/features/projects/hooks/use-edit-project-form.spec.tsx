@@ -5,6 +5,7 @@ import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useEditProjectForm } from './use-edit-project-form';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 
 const replace = vi.fn();
 const refresh = vi.fn();
@@ -65,7 +66,7 @@ function renderForm({ locale = 'en', project = stored, returnHref }: Setup = {})
 type Hook = ReturnType<typeof renderForm>;
 
 type Entry = { name?: string; priority?: string; description?: string };
-async function enter({ result }: Hook, values: Entry) {
+async function enter({ result }: Pick<Hook, 'result'>, values: Entry) {
   await act(async () => {
     for (const [field, value] of Object.entries(values)) {
       await result.current
@@ -74,7 +75,7 @@ async function enter({ result }: Hook, values: Entry) {
     }
   });
 }
-const submit = (hook: Hook) =>
+const submit = (hook: Pick<Hook, 'result'>) =>
   act(async () => {
     await hook.result.current.onSubmit();
   });
@@ -600,5 +601,181 @@ describe('useEditProjectForm hidden by Activity (AC-1)', () => {
 
     expect(onStale).not.toHaveBeenCalled();
     expect(showMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useEditProjectForm leave guard wiring (US-02-08-web)', () => {
+  type Props = { isStale: boolean; project: typeof stored };
+
+  function renderSpied(initial: Partial<Props> = {}) {
+    const guard = fakeLeaveGuard();
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <QueryClientProvider client={client}>
+          <Activity mode={mode}>{guardWrapper(guard)({ children })}</Activity>
+        </QueryClientProvider>
+      </I18nProvider>
+    );
+    const hook = renderHook(
+      ({ isStale, project }: Props) =>
+        useEditProjectForm({
+          project,
+          returnHref: '/en/projects?status=all',
+          isStale,
+          onStale,
+          onSubmitStart,
+        }),
+      { wrapper, initialProps: { isStale: false, project: stored, ...initial } },
+    );
+    return { ...hook, guard };
+  }
+  const deferred = () => {
+    let release = () => {};
+    const promise = new Promise<void>((resolve) => (release = resolve));
+    return { promise, release };
+  };
+  const submitting = (hook: Pick<Hook, 'result'>) =>
+    act(async () => {
+      await hook.result.current.onSubmit();
+    });
+  const stale = () => bff(409, { code: 'stale_write' });
+
+  it('arms nothing while the form equals the opening values, a null Description counting as empty (AC-1)', () => {
+    const { guard } = renderSpied({ project: { ...stored, description: null } });
+
+    expect(guard.arm).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Name', { name: 'Health Plan X' }],
+    ['Priority', { priority: 'P3' }],
+    ['Description', { description: 'Other' }],
+    ['an added trailing space', { name: 'Health Plan ' }],
+  ])('arms the guard once %s differs, raw and untrimmed (AC-1)', async (_label, values) => {
+    const hook = renderSpied();
+
+    await enter(hook, values);
+
+    expect(hook.guard.arm).toHaveBeenCalledTimes(1);
+  });
+
+  it('disarms and leaves again when the values are changed back (AC-1, AC-3)', async () => {
+    const hook = renderSpied();
+    await enter(hook, { name: 'Health Plan X' });
+    vi.mocked(hook.guard.leave).mockClear();
+
+    await enter(hook, { name: 'Health Plan' });
+
+    expect(hook.guard.disarm).toHaveBeenCalled();
+    expect(hook.guard.leave).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['updated', () => updated(), '/en/projects?status=all', undefined],
+    ['archived', () => bff(409, { code: 'project_archived' }), '/en/projects/p-1', undefined],
+  ])(
+    '%s: leave() finishes before router.replace, which runs once (AC-3, AC-4)',
+    async (_kind, response, target) => {
+      fetchMock.mockResolvedValue(response());
+      const hook = renderSpied();
+      await enter(hook, { name: 'Health Plan X' });
+      const leaving = deferred();
+      vi.mocked(hook.guard.leave).mockReset().mockReturnValue(leaving.promise);
+
+      const done = submitting(hook);
+      try {
+        await waitFor(() => expect(hook.guard.leave).toHaveBeenCalledTimes(1));
+        expect(replace).not.toHaveBeenCalled();
+      } finally {
+        leaving.release();
+        await done;
+      }
+
+      expect(replace).toHaveBeenCalledExactlyOnceWith(target);
+    },
+  );
+
+  it('handleCancel prevents the click, leaves, then replaces with the return target (AC-3)', async () => {
+    const hook = renderSpied();
+    await enter(hook, { name: 'Health Plan X' });
+    vi.mocked(hook.guard.leave).mockClear();
+    const event = { preventDefault: vi.fn() };
+
+    await act(async () => {
+      await hook.result.current.handleCancel(event);
+    });
+
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/en/projects?status=all');
+    expect(vi.mocked(hook.guard.leave).mock.invocationCallOrder[0]).toBeLessThan(
+      replace.mock.invocationCallOrder[0] as number,
+    );
+  });
+
+  it('stale_write: onStale runs only after dropSentinel resolves; leave() and disarm() are not called while isStale (AC-5)', async () => {
+    fetchMock.mockResolvedValue(stale());
+    const hook = renderSpied();
+    await enter(hook, { name: 'Health Plan X' });
+    const dropping = deferred();
+    vi.mocked(hook.guard.dropSentinel).mockReturnValue(dropping.promise);
+    vi.mocked(hook.guard.leave).mockClear();
+    vi.mocked(hook.guard.disarm).mockClear();
+
+    const done = submitting(hook);
+    try {
+      await waitFor(() => expect(hook.guard.dropSentinel).toHaveBeenCalledTimes(1));
+      expect(onStale).not.toHaveBeenCalled();
+    } finally {
+      dropping.release();
+      await done;
+    }
+    hook.rerender({ isStale: true, project: stored });
+
+    expect(onStale).toHaveBeenCalledTimes(1);
+    expect(hook.guard.leave).not.toHaveBeenCalled();
+    expect(hook.guard.disarm).not.toHaveBeenCalled();
+  });
+
+  it('stale_write: a form hidden during the pop runs no onStale (AC-5)', async () => {
+    fetchMock.mockResolvedValue(stale());
+    const hook = renderSpied();
+    await enter(hook, { name: 'Health Plan X' });
+    const dropping = deferred();
+    vi.mocked(hook.guard.dropSentinel).mockReturnValue(dropping.promise);
+
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = hook.result.current.onSubmit() as Promise<void>;
+    });
+    await waitFor(() => expect(hook.guard.dropSentinel).toHaveBeenCalled());
+    mode = 'hidden';
+    hook.rerender({ isStale: false, project: stored });
+    await act(async () => {
+      dropping.release();
+      await pending;
+    });
+
+    expect(onStale).not.toHaveBeenCalled();
+  });
+
+  it('isStale back to false with edits arms again once; without edits it does not (AC-5)', async () => {
+    fetchMock.mockResolvedValue(stale());
+    const changed = renderSpied();
+    await enter(changed, { name: 'Health Plan X' });
+    await submitting(changed);
+    changed.rerender({ isStale: true, project: stored });
+    expect(changed.guard.arm).toHaveBeenCalledTimes(1);
+
+    changed.rerender({ isStale: false, project: stored });
+
+    expect(changed.guard.arm).toHaveBeenCalledTimes(2);
+
+    const unchanged = renderSpied();
+    await submitting(unchanged);
+    unchanged.rerender({ isStale: true, project: stored });
+    unchanged.rerender({ isStale: false, project: stored });
+
+    expect(unchanged.guard.arm).not.toHaveBeenCalled();
   });
 });
