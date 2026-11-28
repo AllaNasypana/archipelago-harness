@@ -277,7 +277,7 @@ These paths are **proposals**, not approved implementation contracts. The public
 | 01 | Projects List | `/projects` | Active / Archived / All, sorting, Empty, Loading, Error |
 | 02 | Create Project | `/projects/create` | Default, required Priority unselected, Validation, Duplicate Name, Loading, Error |
 | 03 | Project Details | `/projects/[id]` | Active, Project information and Goals list, Edit, Archive |
-| 04 | Edit Project | `/projects/[id]/edit` | Default, Validation, Duplicate Name, Loading, Error, Save success |
+| 04 | Edit Project | `/projects/[id]/edit` | Default, Validation, Duplicate Name, Loading, Error (no success notification, BRD FR-049) |
 | 05 | Archive Confirmation | `/projects/[id]` | Modal warning, Cancel, Confirm, pending/error feedback |
 | 06 | Archived Project Details | `/projects/[id]` | Archived badge, read-only, individual Goal statuses, Restore |
 | 07 | Restore Success | `/projects/[id]` | Active state, preserved Goal statuses (no success toast, BRD FR-049) |
@@ -362,3 +362,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: §13.4 closed — repeated transitions succeed, no automatic retry | BRD D30, ADR-016 |
 | 2026-11-25: name storage and comparison settled (inner spaces, case, NFC, apostrophes); §13.2 closed | BRD D29, ADR-015 |
 | 2026-11-25: route structure aligned with `[locale]/(protected)` and UUID IDs; §8 stale "archived names" note closed; operation matrix completed from BR-011 and C10; EPIC-01 carry-overs and mobile gate listed; project-wide conventions referenced. No business rule changed | D-01-09/10/35/37, ADR-005, BR-011, C10, NFR-006 |
+| 2026-11-28: §10 row 04 — "Save success" removed from the Edit Project states | BRD FR-049, D-02-22 |

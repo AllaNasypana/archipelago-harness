@@ -59,9 +59,9 @@ feedback:
 # EPIC-02 Projects Management — Backlog
 
 21 stories: 7 foundation (`US-00`, folder `epic-00/`) and 14 epic stories; 5 `api`, 16 `web`, no
-`ops`; 4 `risk: high` (US-00-06-web, US-00-07-web, Create, Get), 17 `normal`. 17 are `DONE`; the 3
-added by amendment v5 (BRD v1.4 FR-049, FR-050) and the 1 added by v6 (narrow Projects list) are
-`PROPOSED`. Everything
+`ops`; 4 `risk: high` (US-00-06-web, US-00-07-web, Create, Get), 17 `normal`. All 21 are `DONE`, including the 3
+added by amendment v5 (BRD v1.4 FR-049, FR-050) and the 1 added by v6 (narrow Projects list).
+Everything
 that needs Goals, Contributions, Weekly Focus or finalized weeks is delivered by the epics that
 own that data (D-02-01…04). By D-02-01 (b) the List already has the Goals column (`0`) and Details
 a Goals section ("No goals yet"); EPIC-03 fills both with real data.

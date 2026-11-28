@@ -711,7 +711,7 @@ erDiagram
 - **No admin surface (Q7/D7):** no `app/admin/` routes or `administration` module in MVP.
 - **Documentation language:** English; agent conversation language: Ukrainian (S11; skill convention).
 - **Localization:** en default + uk mandatory at first launch (S9).
-- **Harness:** delivery follows the artifact-driven workflow from `ai/customer-portal` (story → clarification → spec → API/DB design → review → impact → plan → tests → implementation → verification → security → reconciliation → PR), adapted from Spring Boot to the stack above.
+- **Harness:** delivery follows the artifact-driven workflow defined in `docs/workflow/` (`stages.md`; root `AGENTS.md` §8).
 
 ## 11. Conflicts between sources
 
@@ -834,11 +834,11 @@ erDiagram
 |---|---|---|
 | EPIC-09 Settings & Localization spec is missing but referenced by EPIC-01 and needed for timezone/language | Week boundaries and language switching undefined | Resolved: FR-008–011, FR-046 (D2, D5, D6) |
 | PRD v1.1 not formally approved; AGENTS.md carries stale PRD rules | Agents may implement backdating or exact-100% rules | Resolved: corrected PRD v1.2 + AGENTS.md in `docs/output/` (D4) |
-| Referenced ADR-011/015/016 and `docs/architecture/` do not exist | Agents cannot verify architectural decisions | Create ADRs in harness bootstrap (later task) |
+| Referenced ADR-011/015/016 and `docs/architecture/` do not exist | Agents cannot verify architectural decisions | Resolved: ADR-001…019 in `docs/adr/`, `docs/architecture/module-map.md` |
 | Terms of Service / Privacy Policy documents required by registration consent don't exist | Registration can't link to real content | Deferred — owner: user (placeholder pages acceptable for dev) |
 | SMTP provider needed in production for verification/reset | Auth emails not delivered | Q8/D8 — Mailpit locally; choose provider before deploy |
 | Account hard delete vs. outbox/backups | Deleted data may linger in backups or queued emails | A8; purge pending outbox messages on deletion |
-| Harness skills in `start/docs/.claude/skills` are Spring Boot/IntelliJ-specific | Downstream automation won't fit the stack | Next harness step after BRD approval |
+| Harness skills in `start/docs/.claude/skills` are Spring Boot/IntelliJ-specific | Downstream automation won't fit the stack | Resolved: the harness skills in `.claude/skills/` are written for this stack |
 | Google OAuth client (Google Cloud project, consent screen, redirect URIs per environment) must exist | Continue with Google unavailable | Owner: user; before US-01-11 implementation |
 | Google outage or changed OIDC behavior | Users who only have Google cannot sign in | Forgot Password sets a password (D20); email sign-in stays available |
 
@@ -1128,6 +1128,7 @@ Also confirmed in round 6 without a rule change: the password policy of BR-002 s
 | Version | Date | Change |
 |---|---|---|
 | 1.4 | 2026-11-28 | Q32/D31: notifications only for errors, 10 s (FR-049; FR-015, FR-022). Q33/D32: unsaved changes in create and edit forms (FR-050) |
+| 1.4 | 2026-11-28 | Documentation only, no requirement changed: §10 Harness points to `docs/workflow/`; §13 two risks marked resolved (the ADRs and the harness skills exist) |
 | 1.3 | 2026-11-25 | Q31/D30: repeated actions after an unclear failure (NFR-003; ADR-016) |
 | 1.3 | 2026-11-25 | Q30/D29: stored form and comparison of Project and Goal names (BR-007, BR-008; ADR-015) |
 | 1.3 | 2026-11-25 | Post-delivery revision Q23a–Q29/D22–D28: week timezone fixed at week start (BR-018); historical check reads only the Goal, edit/delete for a Completed Goal (BR-014); FR-048 security notification emails; 30-day retention of expired authentication records (NFR-011); EPIC-09 epic document, EPIC-10, EPIC-11 (§3.1, §8.2); header logo links to the Dashboard (FR-045) |

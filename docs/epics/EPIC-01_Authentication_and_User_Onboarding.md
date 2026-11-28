@@ -4,7 +4,7 @@
 **Mockups:** [`docs/design/mockups/epic-01-auth/`](../design/mockups/epic-01-auth/) — index with sources and corrections: [design/README.md](../design/README.md#epic-01--authentication--onboarding)  
 **Status:** Business rules and desktop UI/UX approved; technical contracts proposed where explicitly noted. Sign in with Google (§3.8) approved 2026-11-10 (D18–D21); mockups `epic-01-auth/google-sign-in-screens.png` with corrections in the design README; its technical flow is [ADR-002](../adr/ADR-002-google-sign-in.md) (Accepted 2026-11-23)  
 **Delivery:** Delivered and merged into `dev` on 2026-11-24 — see [Delivery status](#delivery-status-2026-11-24). Follow-up work: [EPIC-10](EPIC-10_Authentication_Hardening.md)  
-**Language:** English. Default product UI language: English; English (en) and Ukrainian (uk) are mandatory in the first MVP release. Ukrainian may be implemented during MVP hardening after core epics, but before launch.  
+**Language:** English. Default product UI language: English; English (en) and Ukrainian (uk) are mandatory in the first MVP release. Every UI string has its `en` and `uk` key from the start (BRD C15; `AGENTS.md` §1).  
 **Scope:** MVP  
 **Related epics:** EPIC-02 Projects, EPIC-03 Goals, EPIC-06 Weekly Focus, EPIC-09 Settings & Localization (BRD §8.2: FR-008–FR-011, FR-046; epic document since 2026-11-25, D27), EPIC-10 Authentication Hardening (follow-ups of this epic)
 

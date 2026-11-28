@@ -17,7 +17,8 @@ in its own `<Suspense>`. Next.js docs: `02-guides/instant-navigation.md`,
   Expired; no account or page data is rendered. (US-00-07-web, D-01-37, D-02-05)
 - Only `(protected)/layout.tsx` and `(protected)/[...rest]/page.tsx` export `instant` (`= false`,
   the allow-list in `session-gating.spec.ts`). The catch-all page always calls `notFound()`,
-  which dev cannot validate as an instant navigation. (US-00-09-web) It lets the layout read the sidebar cookie outside `<Suspense>` and
+  which dev cannot validate as an instant navigation. (US-00-09-web)
+- In the layout, `instant = false` lets it read the sidebar cookie outside `<Suspense>` and
   render the stored state with no flash; it awaits only that cookie, never the session. The
   profile part is `ShellProfile` in its own `<Suspense>` with a neutral `ProfileMenu` fallback.
   (US-00-04-web)
@@ -71,6 +72,5 @@ TanStack Query.
   and 400); a foreign one (403) calls `forbidden()`, rendered by `(protected)/forbidden.tsx`
   (needs `experimental.authInterrupts`). The segment's `not-found.tsx` and that boundary render a
   localized client component inside the shell, and the status stays `200` + `noindex` after
-  streaming. A page
-  column shared by the page and its `not-found.tsx` lives in the nearest segment `layout.tsx`
-  that covers them. (US-02-03-web, US-02-06-web, US-00-11-web)
+  streaming. A page column shared by the page and its `not-found.tsx` lives in the nearest
+  segment `layout.tsx` that covers them. (US-02-03-web, US-02-06-web, US-00-11-web)

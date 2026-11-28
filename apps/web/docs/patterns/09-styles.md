@@ -42,5 +42,6 @@ the home below; it is never copied.
   one section (Empty, load Error) uses `StateBlock`. Both share `.state-block` (layout, `size-7`
   icon); callers add padding. A signed-in segment's page column is `.page-column`.
   (US-00-09-web)
-- A lasting notice uses `Banner` (`components/ui/banner.tsx`): `tone="info"` (default, `role="status"`) or `tone="warning"` (`role="alert"`, `TriangleAlert`, e.g. a conflict); `tone="destructive"` (`role="alert"`, `CircleAlert`, `border-destructive bg-card`) for a failure shown inside a dialog; `description` is optional (title only). (US-02-05-web). (US-02-03-web, US-02-04-web) A loading placeholder uses `.skeleton` (`components.css`) and the caller sets its size. (US-02-03-web)
+- A lasting notice uses `Banner` (`components/ui/banner.tsx`): `tone="info"` (default, `role="status"`) or `tone="warning"` (`role="alert"`, `TriangleAlert`, e.g. a conflict); `tone="destructive"` (`role="alert"`, `CircleAlert`, `border-destructive bg-card`) for a failure shown inside a dialog; `description` is optional (title only). (US-02-03-web, US-02-04-web, US-02-05-web)
+- A loading placeholder uses `.skeleton` (`components.css`) and the caller sets its size. (US-02-03-web)
 - A user-authored name in an auto-layout table cell uses `wrap-anywhere` (not `break-words`, which leaves the min-content width at the longest word), so an unbroken name wraps instead of widening the table at 360 px (NFR-006). Skeleton bars in a shrinking cell use percentage widths below `sm` (`w-3/4 sm:w-40`). A fixed width sets the column's min-content. (US-02-09-web)

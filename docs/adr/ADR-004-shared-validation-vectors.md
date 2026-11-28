@@ -1,6 +1,6 @@
 # ADR-004 — Where shared validation vectors live
 
-- **Status:** Accepted (2026-11-12)
+- **Status:** Accepted (2026-11-12); amended 2026-11-28 with the optional `stored` field (D-02-09)
 - **Deciders:** project owner
 - **Related:** AGENTS.md §4.1, §5, §6; ADR-001 (Consequences); `docs/workflow/stage-map.yaml`
   `story_rules.layers`, `web_depends_on_api`
@@ -36,6 +36,8 @@ policy BR-002 incl. Unicode and 128 chars). Until this is decided, `implementati
   subpath `@archipelago/shared/validation-vectors` (not from the main entry).
 - Shape: `export const passwordVectors = { accept: [{ value, note }], reject: [{ value, note }] }`
   — values and a one-line reason only; no error messages or codes (those differ per side).
+  An accept entry of a normalizing rule may also carry `stored`, the expected stored string; the
+  api and the web tests both assert it (D-02-09: `storedNameVectors`, `descriptionVectors`).
 - Ownership: the **api** story that owns the rule writes the set (at `TEST_FIRST`, as a test
   fixture with its hash in `tests.md`); the **web** story only imports it. A missing set is an api
   contract gap (`stage-map.yaml` → `web_depends_on_api`).

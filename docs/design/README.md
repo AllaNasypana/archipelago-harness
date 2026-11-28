@@ -227,13 +227,16 @@ Decisions these mockups make where the epic is silent:
 - **Create and Edit.** One form; no divider line above the actions. The page column is
   left-aligned (`max-w-6xl`, card `max-w-3xl`), with a back link to Projects above the title
   (Create was brought in line by US-02-06-web).
-- **Toasts** are top right for the whole product (built by US-00-08-web, web-patterns §7).
+- **Toasts** are top right for the whole product (built by US-00-08-web, web-patterns §7) and
+  shown only for errors (BRD FR-049, D-02-22). The mockup states "Save success" and Restore
+  "success" still show the withdrawn success toast: the built pages show none, and the states
+  are removed when the next epic's mockups are prepared.
 - **Unsaved changes** (BRD FR-050): leaving Create or Edit with changed values opens the Unsaved
   Changes dialog (Stay on Page / Discard Changes); Cancel leaves without it. No mockup yet.
 - **Approved** (owner, 2026-11-26): the row actions above and the Archive failure shown inside
   the dialog. The `success` toast tone for Save and Restore was withdrawn on 2026-11-28 (BRD
-  FR-049, D31). **PROPOSAL** (to be confirmed at the
-  US-02-04-web clarification): the message after `409 stale_write` on Edit.
+  FR-049, D31). The message after `409 stale_write` on Edit was settled by US-02-04-web
+  (web-patterns §7).
 
 ## EPIC-03 — Goals
 

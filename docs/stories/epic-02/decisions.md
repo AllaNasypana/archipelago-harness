@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 23
-updated_at: 2026-11-28T17:00:00Z
+version: 24
+updated_at: 2026-11-28T18:20:32Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -378,3 +378,14 @@ WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero ro
 - **Affects:** US-02-08-web (implements it in the shared guard), US-02-07-web (Create gets it
   through the guard)
 - **Hands off to:** EPIC-03 (Create and Edit Goal through the guard)
+
+### D-02-26 — Browser Back during the `stale_write` re-read leaves Edit without asking
+
+- **Status:** DECIDED
+- **Decision:** Accepted gap, no fix in EPIC-02. While an edit form re-reads after
+  `409 stale_write`, browser Back leaves Edit without the Unsaved Changes dialog. The edits are
+  lost only if the re-read then brings no new version.
+- **Source:** human, US-02-08-web HUMAN_ACCEPTANCE, 2026-11-28 (plan F9 and F13, review F13);
+  recorded after EPIC_REVIEW (epic-review v2 F12)
+- **Affects:** US-02-08-web (origin; unchanged)
+- **Hands off to:** EPIC-03 (Edit Goal meets the same window)
