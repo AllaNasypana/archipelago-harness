@@ -337,7 +337,7 @@ The following are implementation-level recommendations rather than additional ap
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. Reflection (review, answers, Finalize) must be fully usable at 360 px width; no screen has horizontal page scroll at 360 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+Responsive web, no native app. Reflection (review, answers, Finalize) must be fully usable at 320 px width; no screen has horizontal page scroll at 320 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
@@ -352,3 +352,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-10: account-deletion exception; mobile release gate | D6, BR-029, D9 (NFR-006) |
 | 2026-11-25: finalization idempotency tied to ADR-016 | BRD D30 |
 | 2026-11-25: Week contract, shared concurrency/idempotency conventions and the EPIC-07 links completed here stated. No business rule changed | `api-patterns.md` §4 |
+| 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |

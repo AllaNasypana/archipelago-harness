@@ -89,6 +89,7 @@ Each successful change produces exactly one immutable Progress Event containing:
 - **Save Progress** disabled for invalid or unchanged values.
 - On successful Save: close dialog, update current progress and history without full-page reload; no success toast (BRD FR-049).
 - On server error: keep dialog open, preserve entered percentage and Note, show error with retry available.
+- Closing the dialog with changed values (Esc, an outside click, the close control) asks Stay on Page / Discard Changes; Cancel closes it without a question (BRD FR-050). Enter moves between the fields and does not save (BRD FR-051).
 
 ### 3.3 Concurrent Update Conflict
 - If another tab/session changed the Goal after the dialog opened, reject the stale Save; do not silently overwrite.
@@ -321,7 +322,7 @@ EPIC-05 is implementation-complete when all **40 Acceptance Criteria** pass, all
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. No screen of this epic has horizontal page scroll at 360 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+Responsive web, no native app. No screen of this epic has horizontal page scroll at 320 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 
 ## Shared MVP localization release gate (approved 2026-11-09)
@@ -336,3 +337,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Rule 4 and QA item reworded: finalized current week is unreachable | C14 |
 | 2026-11-10: account-deletion exception to immutability | D6, BR-029 |
 | 2026-11-25: concurrency, pagination and finalized-week check tied to the project-wide conventions; mobile gate listed. No business rule changed | `api-patterns.md` §4, NFR-006 |
+| 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Update Progress dialog | BRD D33, D35, D36 (NFR-006) |

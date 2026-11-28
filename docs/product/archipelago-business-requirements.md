@@ -2,7 +2,7 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: 1.4
+version: 1.5
 updated: 2026-11-28
 interview_language: uk
 ---
@@ -633,8 +633,9 @@ erDiagram
   - Given a signed-in user, then the sidebar shows the six main destinations in this order, followed by the Workspace group (Settings, Account), and a Collapse control.
   - Given a signed-in user clicks the logo or product name in the header, then the Dashboard opens (D28).
   - Given the user clicks the avatar/name in the header, then a dropdown opens with the user's name and "Personal Workspace" and a **Log out** action (FR-004) — the only logout entry point; it also offers shortcuts Account Settings, Security, Email (→ Account) and Preferences (→ Settings) per A9.
+  - Given the viewport is narrower than 360 px (320–359 px), then the header offers the languages as a dropdown menu; from 360 px it shows the EN / УКР toggle (D34).
   - Given a Visitor or the Welcome/onboarding screens, then no sidebar is shown.
-- **Source:** S1 §8; S10 §13; S11 §5.1; C11, C12; A3, A9; Q19/D17
+- **Source:** S1 §8; S10 §13; S11 §5.1; C11, C12; A3, A9; Q19/D17; Q35/D34
 
 #### FR-049 — Notifications of action results
 - **Priority:** Must · **Phase:** cross-cutting (from EPIC-02)
@@ -652,8 +653,18 @@ erDiagram
   - Given the same form, when the user closes or reloads the tab or leaves the application, then the browser's own confirmation is shown.
   - Given the user presses **Cancel** on the form, then the form is left without a question.
   - Given the values equal the ones the form opened with, or the form has just been saved, then no question is asked.
-- **Not covered:** Weekly Focus has the same dialog by FR-030; Reflection answers are autosaved (FR-042); forms in dialogs — see §14.
-- **Source:** Q33/D32
+  - Given a create or edit form in a dialog (Add / Edit Contribution, Update Progress) whose values differ from the ones it opened with, when the user closes the dialog by Esc, a click outside it or its close control, or starts to leave the page, then the same Unsaved Changes dialog is shown; the **Cancel** button of the form closes the dialog without a question (D35).
+- **Not covered:** Weekly Focus has the same dialog by FR-030; Reflection answers are autosaved (FR-042).
+- **Source:** Q33/D32; Q36/D35
+
+#### FR-051 — Enter in create and edit forms
+- **Priority:** Must · **Phase:** cross-cutting (from EPIC-03; the Project forms of EPIC-02 are brought in line)
+- **Acceptance criteria:**
+  - Given a create or edit form, on a page or in a dialog, when the user presses Enter in a single-line field or in a group of options, then the focus moves to the next field of the form and the form is not submitted.
+  - Given a multi-line text field, then Enter adds a new line.
+  - Given any field of the form, when the user presses Ctrl+Enter (Cmd+Enter on macOS) or activates the submit button, then the form is submitted.
+  - Sign in, registration and the password forms are not changed: Enter submits them.
+- **Related rules:** NFR-005 · **Source:** Q37/D36
 
 ## 9. Non-functional requirements (business-facing)
 
@@ -679,8 +690,8 @@ erDiagram
 - **Source:** S10 §13
 
 ### NFR-006 — Devices
-- **Requirement:** Responsive web. Login, Add Contribution, Dashboard and Reflection fully usable at 360 px width; no screen has horizontal page scroll at 360 px.
-- **Source:** S10 §13; Q9/D9
+- **Requirement:** Responsive web. Login, Add Contribution, Dashboard and Reflection fully usable at 320 px width; no screen has horizontal page scroll at 320 px.
+- **Source:** S10 §13; Q9/D9; Q34/D33
 
 ### NFR-007 — Visual direction
 - **Requirement:** Light theme only; white/gray surfaces with orange accent; compact Grafana-inspired hierarchy; orange is not an error color.
@@ -844,7 +855,7 @@ erDiagram
 
 ## 14. Open and deferred questions
 
-All questions Q1–Q33 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision, Q32–Q33 the 2026-11-28 one). Open: whether closing a dialog form with changes (Contribution, Progress) asks about unsaved changes — FR-050 covers page forms; to be answered before EPIC-04 is sliced. Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
+All questions Q1–Q37 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision, Q32–Q37 the 2026-11-28 ones). No question is open. Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
 
 ## Appendix A. Interview log
 
@@ -1121,12 +1132,44 @@ All questions Q1–Q33 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Answer:** Two-button dialog; Cancel without a dialog.
 - **Decision:** D32 — Leaving a changed create or edit form asks Stay on Page / Discard Changes; Cancel leaves without a question. Adds FR-050. Affects EPIC-02, EPIC-03.
 
+### Q34 [nfr] — Smallest supported width
+- **Status:** answered
+- **Round:** 8
+- **Question:** The mobile gate of D9 names 360 px. From which width must the design work?
+- **Recommended:** keep the wording of NFR-006 and change only the width.
+- **Answer:** The design is supported from 320 px; the wording stays, with 320 in place of 360.
+- **Decision:** D33 — NFR-006 reads 320 px: Login, Add Contribution, Dashboard and Reflection fully usable, no screen with horizontal page scroll. Supersedes the width of D9. Affects every epic's mobile gate, EPIC-10, EPIC-11, the design README; the pages delivered by EPIC-01 and EPIC-02 are checked at 320 px by a story of EPIC-03.
+
+### Q35 [ux] — Language control in a narrow header
+- **Status:** answered
+- **Round:** 8
+- **Question:** At 320 px the logo, the EN / УКР toggle and the profile button do not fit the header comfortably. How are the languages offered?
+- **Answer:** Up to 359 px a dropdown list of the languages; from 360 px the toggle as it is.
+- **Decision:** D34 — 320–359 px: the languages are a dropdown menu; from 360 px: the EN / УКР toggle. Affects FR-045, the app shell mockup; delivered by a story of EPIC-03.
+
+### Q36 [ux] — Unsaved changes in a dialog form
+- **Status:** answered
+- **Round:** 8
+- **Question:** FR-050 covers forms on a page. Does closing a dialog form with changed values (Contribution, Progress) ask too?
+- **Recommended:** the FR-050 rule: ask on Esc, an outside click, the close control and navigation; Cancel without a question.
+- **Answer:** Recommended option accepted.
+- **Decision:** D35 — A dialog form with changed values asks Stay on Page / Discard Changes when it is closed by Esc, an outside click or the close control, or when the user leaves the page; Cancel closes it without a question. Extends FR-050. Affects EPIC-04, EPIC-05.
+
+### Q37 [ux] — Enter in create and edit forms
+- **Status:** answered
+- **Round:** 8
+- **Question:** In the Project form Enter in Name or in Priority submits the form (the browser default), which the owner did not expect. What does Enter do, and in which forms?
+- **Recommended:** Enter moves to the next field; submit by the button or Ctrl/Cmd+Enter; only create and edit forms.
+- **Answer:** Recommended options accepted.
+- **Decision:** D36 — In create and edit forms Enter in a single-line field or a group of options moves the focus to the next field; in a multi-line field it is a new line; the form is submitted by its button or Ctrl/Cmd+Enter. Sign in, registration and the password forms keep Enter as submit. Adds FR-051. Affects EPIC-02 (delivered Project forms), EPIC-03 and every later form.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.5 | 2026-11-28 | Q34/D33: design supported from 320 px (NFR-006). Q35/D34: languages as a dropdown menu in the header at 320–359 px (FR-045). Q36/D35: unsaved changes in dialog forms (FR-050). Q37/D36: Enter in create and edit forms (FR-051) |
 | 1.4 | 2026-11-28 | Q32/D31: notifications only for errors, 10 s (FR-049; FR-015, FR-022). Q33/D32: unsaved changes in create and edit forms (FR-050) |
 | 1.4 | 2026-11-28 | Documentation only, no requirement changed: §10 Harness points to `docs/workflow/`; §13 two risks marked resolved (the ADRs and the harness skills exist) |
 | 1.3 | 2026-11-25 | Q31/D30: repeated actions after an unclear failure (NFR-003; ADR-016) |

@@ -19,7 +19,7 @@ Outcome: the MVP runs in production on the approved topology, can be restored fr
 - Production infrastructure on the approved topology: a single VPS, Docker Compose, Caddy (AGENTS.md §2, D8).
 - Deployment, rollback, backup and restore procedures.
 - The complete Ukrainian interface and bilingual QA.
-- The accessibility, 360 px, performance and security gates across all epics.
+- The accessibility, 320 px, performance and security gates across all epics.
 - Operational minimum: logs, health, a way to notice that the service is down.
 
 ### Out of scope
@@ -62,8 +62,8 @@ Most of this epic is `ops` work (`docs/workflow/stage-map.yaml` → `story_rules
 
 ### 3.4 Mobile gate (NFR-006, D9)
 
-- **REL-17.** Login, Add Contribution, the Dashboard and Reflection are fully usable at 360 px width.
-- **REL-18.** No other screen has horizontal page scroll at 360 px.
+- **REL-17.** Login, Add Contribution, the Dashboard and Reflection are fully usable at 320 px width.
+- **REL-18.** No other screen has horizontal page scroll at 320 px.
 
 ### 3.5 Performance (NFR-010)
 
@@ -102,7 +102,7 @@ Most of this epic is `ops` work (`docs/workflow/stage-map.yaml` → `story_rules
 ### Accessibility and mobile
 - **REL-AC-12:** The automated scan reports no serious or critical violation on any page.
 - **REL-AC-13:** The core journey is completed by keyboard, with a recorded result per step.
-- **REL-AC-14:** Login, Add Contribution, the Dashboard and Reflection are fully usable at 360 px; no screen scrolls horizontally at 360 px.
+- **REL-AC-14:** Login, Add Contribution, the Dashboard and Reflection are fully usable at 320 px; no screen scrolls horizontally at 320 px.
 
 ### Performance and security
 - **REL-AC-15:** A recorded measurement on the production topology with data of 100 users shows p95 API latency below 300 ms and the Dashboard render below 2 s.
@@ -131,7 +131,7 @@ Most of this epic is `ops` work (`docs/workflow/stage-map.yaml` → `story_rules
 
 - Security headers, health endpoints, retention cleanup, CI test levels and the authentication runbook: EPIC-10.
 - The language preference and the Account and Settings pages: EPIC-09.
-- Each epic's own 360 px, `en`/`uk` and accessibility obligations stay with that epic; this epic verifies the whole.
+- Each epic's own 320 px, `en`/`uk` and accessibility obligations stay with that epic; this epic verifies the whole.
 
 ## 8. Open items (owner decisions)
 
@@ -160,3 +160,4 @@ This epic closes the gate: both `en` and `uk` are complete and reviewed before l
 | Change | Source |
 |---|---|
 | 2026-11-25: created — no epic owned release readiness or the production infrastructure | BRD D27, D8, D9, D16, NFR-005/006/010/011, BR-032; PRD §17 step 5; AGENTS.md §2 |
+| 2026-11-28: REL-17, REL-18, REL-AC-14: width 360 → 320 px | BRD D33 (NFR-006) |

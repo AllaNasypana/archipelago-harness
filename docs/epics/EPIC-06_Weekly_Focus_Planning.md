@@ -397,7 +397,7 @@ The EPIC-06 backlog also slices the optional onboarding wizard that EPIC-01 defe
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. No screen of this epic has horizontal page scroll at 360 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+Responsive web, no native app. No screen of this epic has horizontal page scroll at 320 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 
 ## Shared MVP localization release gate (approved 2026-11-09)
@@ -412,3 +412,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-10: account-deletion exception to immutability | D6, BR-029 |
 | 2026-11-25: week timezone question resolved (fixed at week start); `weeks` module and `version` referenced | BRD D22, ADR-012, ADR-014 |
 | 2026-11-25: single owner of the attention calculation and the Week contract stated; open question on when a week's timezone is fixed; EPIC-01 onboarding carry-over and mobile gate listed. No business rule changed | D-01-01, D-01-09, BR-018, `api-patterns.md` §4, NFR-006 |
+| 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |

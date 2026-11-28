@@ -182,7 +182,7 @@ Visual reference: Grafana's light dashboard interface. The intended direction is
 | Cards and tables | Compact, consistent spacing, subtle borders, aligned numbers and units. |
 | Charts | Legends and labels; distinguish series by more than color. |
 | Accessibility | Semantic controls, keyboard navigation, visible focus and WCAG 2.2 AA target. |
-| Responsive behavior | Responsive web. Login, Add Contribution, Dashboard and Reflection fully usable at 360 px; no horizontal page scroll on any screen. |
+| Responsive behavior | Responsive web. Login, Add Contribution, Dashboard and Reflection fully usable at 320 px; no horizontal page scroll on any screen. |
 | Localization | Layouts must support both English and Ukrainian at first MVP launch without clipping. |
 | Navigation | App shell per `docs/design/mockups/general/alignment-dashboard*.png`: header with logo, EN / УКР toggle and profile menu; collapsible sidebar Dashboard, Projects, Goals, Contributions, Weekly Focus, Reflection, then a Workspace group with Settings and Account. Auth pages and onboarding without sidebar. |
 | UI states | Loading, empty, error, success, warning, disabled, unsaved changes, Needs Review, no data, completed, archived, pending reflection and finalized. |
@@ -291,3 +291,4 @@ The core concept is settled; the remaining work is specification detail: exact d
 | 1.2 | 2026-11-09 | §13: navigation updated to the reference app shell | D17 |
 | 1.2 | 2026-11-09 | §2/§11: account deletion is the only exception to historical immutability | D6 |
 | 1.2 | 2026-11-10 | §4/§15: Continue with Google added (auto-link by verified email) | D18–D21 |
+| 1.2 | 2026-11-28 | §13: mobile gate width 360 → 320 px | D33 |

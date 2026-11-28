@@ -113,7 +113,7 @@ _Requirement:_ `docs/runbooks/` contains a production runbook whose pre-deploy c
 _Source:_ epic review "Not verified by any run".  
 _Requirement:_ each check below is run on a production-like build (`next start`), in `en` and `uk`, and its result is recorded with evidence in the story's `implementation.md` (`infra/AGENTS.md`, Manual verification); a failed check becomes a story of this epic or of the named owner:
 1. Hover, pressed, focus and forced-colors states of buttons, links and fields; header height with the 40 px controls.
-2. Every EPIC-01 screen at 360 px width without horizontal page scroll (NFR-006).
+2. Every EPIC-01 screen at 320 px width without horizontal page scroll (NFR-006).
 3. A real Google round trip: new account, known account, link to a Verified and to an Unverified account, cancel.
 4. After verifying the email, the Unverified banner disappears on the verifying tab's next navigation and in another open tab.
 5. Back-forward cache: a page restored after sign-out shows no protected content.
@@ -207,3 +207,4 @@ Any user-facing text this epic adds (a rate-limit message, the notification emai
 |---|---|
 | 2026-11-25: created from the review of EPIC-01 after delivery | epic review v4 (F5–F13, "For the human"), D-01-16, D-01-36, code check on `dev` @ `33d8300` |
 | 2026-11-25: owner's answers applied — HARD-10 and HARD-AC-17…20 added (security notification emails), retention set to 30 days, PWD-01 kept, header logo link recorded; `ops` layer and EPIC-09 / EPIC-11 referenced | BRD FR-048, NFR-011, FR-045, D25–D28 |
+| 2026-11-28: EPIC-01 screens checked at 320 px, not 360 | BRD D33 (NFR-006) |

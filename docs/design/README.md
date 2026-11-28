@@ -19,7 +19,7 @@ as `apps/web`, and each screen shows its URL, screen name and UI state (EPIC-02 
 - Open a file in a browser (internet access is needed for the Tailwind and icon scripts). The dark
   bar on top is the annotation, not part of the product: it switches the **state** and carries
   the notes of that state. The **EN / УКР** toggle in the page header switches the language.
-  Resize the window to check 360–1440 px.
+  Resize the window to check 320–1440 px.
 - Start at [foundations/index.html](mockups/foundations/index.html); each epic folder has an
   `index.html` with every screen and state.
 - **Precedence is unchanged:** BRD → epic → PRD decide behavior. The HTML mockup decides layout,
@@ -83,7 +83,7 @@ the app shell from EPIC-02 on.
   draws a success toast, this correction wins. A banner reports a lasting
   state of the page; a state block (icon, title, text, optional action) replaces the content for
   Empty, load Error, and skeleton rows for Loading.
-- **Mobile.** One column below `sm`; no horizontal page scroll at 360 px (NFR-006).
+- **Mobile.** One column below `sm`; no horizontal page scroll at 320 px (NFR-006).
 
 ## System pages
 
@@ -214,7 +214,7 @@ Decisions these mockups make where the epic is silent:
 
 - **List.** Columns: Name, Priority, Goals, Actions (PRJ-BR-002). Below `sm` (640 px) the Goals
   column is hidden and the count is a small muted line under the Name ("3 goals"), so the table
-  fits 360 px (owner, 2026-11-28; no mockup, this correction wins). The Name is the link to
+  fits 320 px (owner, 2026-11-28; no mockup, this correction wins). The Name is the link to
   Details. Actions are View (always; hidden below `sm`, where the Name link is the way in) and
   Edit (Active rows only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter
   an Archived row has the Archived badge. No filter counts, no sort control, no "N projects"

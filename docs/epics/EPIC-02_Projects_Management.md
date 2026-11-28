@@ -159,7 +159,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 - **PRJ-AC-008:** Loading state prevents duplicate submission from repeated clicks; a server failure does not show a false success state.
 
 ### 6.2 List and details
-- **PRJ-AC-009:** Projects List displays Name, Priority, Goals Count and Actions. Below 640 px the Goals Count is shown under the Project name instead of in its own column, and the table fits the screen without horizontal scroll down to 360 px (NFR-006).
+- **PRJ-AC-009:** Projects List displays Name, Priority, Goals Count and Actions. Below 640 px the Goals Count is shown under the Project name instead of in its own column, and the table fits the screen without horizontal scroll down to 320 px (NFR-006).
 - **PRJ-AC-010:** Default ordering is Priority P1→P2→P3 and then Name A–Z.
 - **PRJ-AC-011:** Active / Archived / All filters work and Archived Projects remain discoverable.
 - **PRJ-AC-012:** Goals Count includes archived Goals.
@@ -346,7 +346,7 @@ The EPIC-02 backlog also slices the work EPIC-01 handed to this epic ([`docs/sto
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. No screen of this epic has horizontal page scroll at 360 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+Responsive web, no native app. No screen of this epic has horizontal page scroll at 320 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 
 ## Shared MVP localization release gate (approved 2026-11-09)
@@ -363,3 +363,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: name storage and comparison settled (inner spaces, case, NFC, apostrophes); §13.2 closed | BRD D29, ADR-015 |
 | 2026-11-25: route structure aligned with `[locale]/(protected)` and UUID IDs; §8 stale "archived names" note closed; operation matrix completed from BR-011 and C10; EPIC-01 carry-overs and mobile gate listed; project-wide conventions referenced. No business rule changed | D-01-09/10/35/37, ADR-005, BR-011, C10, NFR-006 |
 | 2026-11-28: §10 row 04 — "Save success" removed from the Edit Project states | BRD FR-049, D-02-22 |
+| 2026-11-28: mobile gate and PRJ-AC-009 width 360 → 320 px | BRD D33 (NFR-006) |

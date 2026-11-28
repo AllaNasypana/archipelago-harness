@@ -351,7 +351,7 @@ EPIC-01 shipped a placeholder Dashboard at `/<locale>/dashboard` (US-00-04-web) 
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. The Dashboard must be fully usable at 360 px width; no screen has horizontal page scroll at 360 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+Responsive web, no native app. The Dashboard must be fully usable at 320 px width; no screen has horizontal page scroll at 320 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
@@ -366,3 +366,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Date arrows limited to Current/Previous; unspecified mockup elements out of scope | A6, A7, C19, C20 |
 | 2026-11-10: "outside Focus" → Unplanned Attention; mobile release gate | C9, D9 (NFR-006) |
 | 2026-11-25: reuse of the EPIC-06 calculation contract and delivery order with EPIC-08 stated; EPIC-01 Dashboard carry-over listed. No business rule changed | D-01-02, `api-patterns.md` §4 |
+| 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |

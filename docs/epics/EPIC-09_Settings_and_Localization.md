@@ -146,7 +146,7 @@ The user manages their own account: name, timezone, interface language, password
 - Account follows `account-settings-profile.png` without the avatar (D5) and, for a Google-only user, the "Account Access — Signed in with Google" card of `google-sign-in-screens.png`; the timezone row drawn there belongs on Settings (A9).
 - The Delete Account dialog names the data that will be deleted and offers the proof that fits the account (password field, or Continue with Google) and Cancel (design README, EPIC-01 section).
 - Settings has no mockup: it is built from the shared form and card styles (`web-patterns.md` §9); nothing is inferred from other mockups.
-- Both pages have no horizontal page scroll at 360 px (NFR-006).
+- Both pages have no horizontal page scroll at 320 px (NFR-006).
 
 ## 8. QA scenarios
 
@@ -189,7 +189,7 @@ Items 1–5 are product questions for the owner, asked at the story clarificatio
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. Account and Settings have no horizontal page scroll at 360 px.
+Responsive web, no native app. Account and Settings have no horizontal page scroll at 320 px.
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
@@ -200,3 +200,4 @@ The first MVP release supports English (`en`, default) and Ukrainian (`uk`). Eve
 | Change | Source |
 |---|---|
 | 2026-11-25: created from BRD §8.2 so the delivery workflow can activate the epic; EPIC-01 carry-overs and the cross-module deletion contract stated. No business rule added | BRD FR-008–011, FR-046, FR-048, A9, D5, D6, D21, D22, D27; ADR-011, ADR-014; D-01-07, D-01-08 |
+| 2026-11-28: width 360 → 320 px (SET, mobile gate) | BRD D33 (NFR-006) |

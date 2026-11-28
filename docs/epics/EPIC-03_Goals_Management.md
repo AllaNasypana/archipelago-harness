@@ -329,7 +329,7 @@ This document intentionally does **not** prescribe endpoint names, database inde
 - Verify Restore Goal is blocked while Project archived; Restore Project then Restore Goal works without automatic child restoration.
 - Verify finalized Contributions, Progress Events and Reflections are never rewritten by Goal lifecycle actions.
 - Verify unauthorized cross-Workspace reads/mutations are rejected server-side.
-- Verify Empty, Loading, Validation Error, Server Error, retry and error notification states; Create and Edit Goal guard unsaved changes (BRD FR-049, FR-050).
+- Verify Empty, Loading, Validation Error, Server Error, retry and error notification states; Create and Edit Goal guard unsaved changes (BRD FR-049, FR-050); Enter moves between the fields and does not submit (BRD FR-051).
 
 ## 9. Open Implementation Questions (Not Product Approvals)
 
@@ -358,7 +358,7 @@ D-01-09 ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md))
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. No screen of this epic has horizontal page scroll at 360 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+Responsive web, no native app. No screen of this epic has horizontal page scroll at 320 px width. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 
 ## Shared MVP localization release gate (approved 2026-11-09)
@@ -377,3 +377,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: name storage and comparison follow ADR-015 | BRD D29 |
 | 2026-11-25: UUID IDs and locale prefix noted; Goal lifecycle history contract for EPIC-04 and the "today" dependency stated; EPIC-01 carry-over and mobile gate listed. No business rule changed | ADR-005, D-01-09/10, BR-014, D13, NFR-006 |
 | 2026-11-27: Goals List read on the server, not through TanStack Query keys (§3.1, dependencies). No business rule changed | ADR-019 |
+| 2026-11-28: mobile gate width 360 → 320 px; Enter in the Goal forms (§ tests) | BRD D33, D36 (NFR-006) |

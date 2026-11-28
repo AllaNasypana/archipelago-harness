@@ -138,6 +138,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 - If daily aggregate exceeds 24 hours, display a warning but permit Save.
 - On success: close dialog, remain on originating page, refresh relevant data; no success notification (BRD FR-049).
 - On server error: keep dialog open, preserve entered data, show an error message.
+- Closing the dialog with changed values (Esc, an outside click, the close control) asks Stay on Page / Discard Changes; Cancel closes it without a question (BRD FR-050). Enter moves between the fields and does not save (BRD FR-051).
 
 ### Edit Contribution dialog
 - Prepopulate existing Goal (read-only), Date, Hours, Minutes, Note.
@@ -360,7 +361,7 @@ EPIC-04 is complete when all approved User Flows and Acceptance Criteria are imp
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. Add Contribution (dialog and save) must be fully usable at 360 px width; no screen has horizontal page scroll at 360 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+Responsive web, no native app. Add Contribution (dialog and save) must be fully usable at 320 px width; no screen has horizontal page scroll at 320 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
@@ -376,3 +377,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: repeated Create Contribution is idempotent by `requestId` | BRD D30, ADR-016 |
 | 2026-11-25: Q-04-1 and Q-04-2 answered (Goal-only historical check; edit/delete for a Completed Goal); `weeks` module, cursor pagination and week timezone referenced | BRD D22–D24, ADR-013, ADR-014 |
 | 2026-11-25: UUID IDs and locale prefix noted; pagination ADR and Week contract named as prerequisites; Goal lifecycle history sourced from the Goals contract; product questions Q-04-1, Q-04-2 raised. No business rule changed | ADR-005, `api-patterns.md` §4, BR-014 |
+| 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Contribution dialog | BRD D33, D35, D36 (NFR-006) |

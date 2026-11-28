@@ -468,7 +468,7 @@ For reliable revocation, avoid relying only on cross-tab events or asynchronous 
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
-Responsive web, no native app. Login (including Continue with Google) must be fully usable at 360 px width; no screen has horizontal page scroll at 360 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
+Responsive web, no native app. Login (including Continue with Google) must be fully usable at 320 px width; no screen has horizontal page scroll at 320 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
@@ -490,3 +490,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-10: Sign in with Google added — §2, REG-01/02, LOGIN-01, RESET-05, §3.8 GOOG-01–08, UF-08, GOOG-AC-01–12, §6, §7.13, UI-01–03, UI-19/20, §9.8, §10 | D18–D21, A10 (BRD Q20–Q23) |
 | 2026-11-10: BRD consistency pass — app shell per D17 (A3 superseded); email status on Account page (A9); EPIC-09 page split; mobile release gate | D17, A9, D9 |
 | 2026-11-25: Delivery status added; ADR-002 and §6.3 / §9 marked resolved; follow-ups moved to EPIC-10. No business rule changed | epic-review v4, ADR-002/008/009/010 |
+| 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
