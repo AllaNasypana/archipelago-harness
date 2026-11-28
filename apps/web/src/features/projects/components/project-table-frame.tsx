@@ -19,7 +19,10 @@ export function ProjectTableFrame({ columns, busy, children }: ProjectTableFrame
             <th scope="col" className="w-20 px-2 py-2.5 font-medium sm:w-24 sm:px-4">
               {columns.priority}
             </th>
-            <th scope="col" className="w-12 px-2 py-2.5 font-medium sm:w-24 sm:px-4">
+            <th
+              scope="col"
+              className="hidden px-2 py-2.5 font-medium sm:table-cell sm:w-24 sm:px-4"
+            >
               {columns.goals}
             </th>
             <th scope="col" className="w-14 px-2 py-2.5 text-right font-medium sm:w-24 sm:px-4">

@@ -28,21 +28,24 @@ export function ProjectTable({
       {projects.map(({ id, name, priority, status }) => {
         const href = `/${locale}/projects/${id}`;
         return (
-          <tr key={id} className="border-b border-border last:border-0 hover:bg-muted">
+          <tr key={id} className="group border-b border-border last:border-0 hover:bg-muted">
             <td className="px-4 py-3">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <Link href={href} className="link break-words font-medium">
+                <Link href={href} className="link wrap-anywhere font-medium">
                   {name}
                 </Link>
                 {showArchivedBadge && status === 'archived' ? (
                   <span className="badge badge-neutral">{text.details.statusArchived}</span>
                 ) : null}
               </span>
+              <p className="mt-0.5 text-xs text-muted-foreground group-hover:text-foreground sm:hidden">
+                {formatMessage(text.list.goalsCount, { count: 0 })}
+              </p>
             </td>
             <td className="px-2 py-3 sm:px-4">
               <PriorityBadge priority={priority} />
             </td>
-            <td className="numeric px-2 py-3 sm:px-4">0</td>
+            <td className="numeric hidden px-2 py-3 sm:table-cell sm:px-4">0</td>
             <td className="px-2 py-1.5">
               <span className="flex justify-end gap-1">
                 <ButtonLink

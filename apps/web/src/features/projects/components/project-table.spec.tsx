@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { renderWithI18n } from '@/test/render-with-i18n';
+import type { ProjectSummary } from '@/lib/api/get-project';
 import { ProjectTable } from './project-table';
 
 const projects = [
@@ -25,11 +26,12 @@ function render(
   locale: 'en' | 'uk' = 'en',
   showArchivedBadge = false,
   status: 'active' | 'archived' | 'all' = 'active',
+  rows: readonly ProjectSummary[] = projects,
 ) {
   return renderWithI18n(
     <ProjectTable
       locale={locale}
-      projects={[...projects]}
+      projects={[...rows]}
       showArchivedBadge={showArchivedBadge}
       status={status}
     />,
@@ -182,5 +184,74 @@ describe('ProjectTable', () => {
     render('en', false);
 
     expect(screen.queryByText('Archived')).toBeNull();
+  });
+
+  describe('Goals count under the name below sm (US-02-09)', () => {
+    const nameCell = (row: HTMLElement) => within(row).getAllByRole('cell')[0]!;
+
+    it.each([
+      ['en', 'Goals: 0'],
+      ['uk', 'Цілі: 0'],
+    ] as const)('shows the %s count line in every Name cell (AC-1, AC-5)', (locale, line) => {
+      render(locale);
+
+      for (const row of bodyRows()) {
+        expect(within(nameCell(row)).getByText(line)).toBeInTheDocument();
+      }
+      expect(screen.getAllByText(line)).toHaveLength(3);
+    });
+
+    it('puts the line outside the link, after the name row, and keeps the link name (AC-1, AC-4)', () => {
+      render();
+
+      const cell = nameCell(bodyRows()[0]!);
+      const line = within(cell).getByText('Goals: 0');
+      const link = within(cell).getByRole('link', { name: 'Zeta' });
+      expect(link.contains(line)).toBe(false);
+      expect(line.tagName).toBe('P');
+      expect(link.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Alpha Plan' })).toHaveAccessibleName('Alpha Plan');
+    });
+
+    it('puts the line after the Archived badge in the All list (AC-1)', () => {
+      render('en', true, 'all');
+
+      const cell = nameCell(bodyRows()[1]!);
+      const badge = within(cell).getByText('Archived');
+      const line = within(cell).getByText('Goals: 0');
+      expect(badge.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(line.parentElement).toBe(cell);
+    });
+
+    it('hides the Goals header and cells below sm and shows them from sm (AC-1, AC-2)', () => {
+      render();
+
+      const header = screen.getByRole('columnheader', { name: 'Goals' });
+      expect(header).toHaveClass('hidden', 'sm:table-cell');
+      for (const row of bodyRows()) {
+        const cell = within(row).getAllByRole('cell')[2]!;
+        expect(cell).toHaveTextContent(/^0$/);
+        expect(cell).toHaveClass('hidden', 'sm:table-cell');
+      }
+    });
+
+    it('hides the count line from sm up, muted, darkening on row hover (AC-1, AC-2)', () => {
+      render();
+
+      const line = screen.getAllByText('Goals: 0')[0]!;
+      expect(line).toHaveClass('sm:hidden', 'text-xs', 'text-muted-foreground');
+      expect(line).toHaveClass('group-hover:text-foreground');
+      for (const row of bodyRows()) expect(row).toHaveClass('group');
+    });
+
+    it('wraps a 100-character unbroken name inside the Name cell (AC-3)', () => {
+      const name = 'N'.repeat(100);
+      render('en', false, 'active', [{ ...projects[0], name }]);
+
+      const link = screen.getByRole('link', { name });
+      expect(link).toHaveClass('wrap-anywhere');
+      expect(link).not.toHaveClass('break-words');
+      expect(screen.getByRole('link', { name: `Edit ${name}` })).toBeInTheDocument();
+    });
   });
 });

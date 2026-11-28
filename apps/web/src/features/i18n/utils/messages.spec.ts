@@ -110,6 +110,7 @@ describe('message files', () => {
     'projects.list.columns.priority',
     'projects.list.columns.goals',
     'projects.list.columns.actions',
+    'projects.list.goalsCount',
     'projects.list.view',
     'projects.list.empty.title',
     'projects.list.empty.text',

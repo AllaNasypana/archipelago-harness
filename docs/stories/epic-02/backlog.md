@@ -90,7 +90,7 @@ a Goals section ("No goals yet"); EPIC-03 fills both with real data.
 | [US-00-12-web](../epic-00/US-00-12-web/story.md) | web   | Show toasts only for errors, gone after 10 seconds     | —            | normal | FR-049, NFR-005, BR-032         | PRJ-AC-019, 031, 042, PRJ-BR-022…024, D-02-22 | 5   | DONE     |
 | [US-02-07-web](US-02-07-web/story.md)            | web   | Ask before leaving a changed Create Project form       | —            | normal | FR-050, FR-012, NFR-005, BR-032 | PRJ-AC-043…045, PRJ-BR-025, D-02-23           | 5   | DONE     |
 | [US-02-08-web](US-02-08-web/story.md)            | web   | Ask before leaving a changed Edit Project form         | —            | normal | FR-050, FR-014, NFR-005, BR-032 | PRJ-AC-043…045, PRJ-BR-025, D-02-20, D-02-23  | 5   | DONE     |
-| [US-02-09-web](US-02-09-web/story.md)            | web   | Show the Goals count under the name on narrow screens  | —            | normal | FR-013, NFR-005, 006, BR-032    | PRJ-AC-009, PRJ-BR-002, D-02-01               | 5   | READY    |
+| [US-02-09-web](US-02-09-web/story.md)            | web   | Show the Goals count under the name on narrow screens  | —            | normal | FR-013, NFR-005, 006, BR-032    | PRJ-AC-009, PRJ-BR-002, D-02-01               | 5   | DONE     |
 
 - **Order.** The two carry-overs come first: every Projects page is written against the
   server-only auth entry (US-00-06-web) and the Suspense session read of the rewritten

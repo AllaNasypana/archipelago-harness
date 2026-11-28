@@ -264,6 +264,7 @@
       "filterLabel": "Статус проєктів",
       "filters": { "active": "Активні", "archived": "Архівні", "all": "Усі" },
       "columns": { "name": "Назва", "priority": "Пріоритет", "goals": "Цілі", "actions": "Дії" },
+      "goalsCount": "Цілі: {count}",
       "view": "Переглянути {name}",
       "edit": "Редагувати {name}",
       "empty": {
