@@ -1,6 +1,10 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { BrandLink } from './brand-link';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe('BrandLink', () => {
   it.each([
@@ -38,5 +42,19 @@ describe('BrandLink', () => {
       'transition-colors',
     );
     expect(link.className).not.toMatch(/hover:(text-(xl|lg|sm)|font-|p[xy]?-|border-\d|scale)/);
+  });
+
+  it('asks the leave guard first and holds the navigation while armed (AC-1)', async () => {
+    const guard = fakeLeaveGuard({ isArmed: vi.fn(() => true) });
+    const Guard = guardWrapper(guard);
+    renderWithI18n(
+      <Guard>
+        <BrandLink />
+      </Guard>,
+    );
+
+    await userEvent.setup().click(screen.getByRole('link'));
+
+    expect(guard.request).toHaveBeenCalledTimes(1);
   });
 });

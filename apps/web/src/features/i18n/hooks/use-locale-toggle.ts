@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { setLocaleCookie } from '../actions/set-locale-cookie';
 import { locales } from '../constants';
 import type { Locale, LocaleOption } from '../types';
@@ -11,6 +12,7 @@ export function useLocaleToggle() {
   const { locale: current, messages } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
+  const { request } = useLeaveGuard();
 
   const options: LocaleOption[] = locales.map((locale) => ({
     locale,
@@ -18,14 +20,18 @@ export function useLocaleToggle() {
     isActive: locale === current,
   }));
 
-  async function handleSelect(next: Locale) {
-    if (next === current) return;
+  async function select(next: Locale) {
     try {
       await setLocaleCookie(next);
     } catch {
       // The URL prefix still switches the page; only the remembered choice is lost.
     }
     router.push(swapLocale(pathname, next) + window.location.search);
+  }
+
+  function handleSelect(next: Locale) {
+    if (next === current) return;
+    request(() => void select(next));
   }
 
   return { label: messages.localeToggle.label, options, handleSelect };

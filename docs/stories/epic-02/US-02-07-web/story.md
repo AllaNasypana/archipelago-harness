@@ -6,8 +6,8 @@ title: Ask before leaving a changed Create Project form
 risk: normal
 depends_on: null
 brd_refs: [FR-050, FR-012, NFR-005, BR-032]
-epic_refs: [PRJ-AC-043, PRJ-AC-044, PRJ-AC-045, PRJ-BR-025, D-02-23]
-version: 1
+epic_refs: [PRJ-AC-043, PRJ-AC-044, PRJ-AC-045, PRJ-BR-025, D-02-23, D-02-24]
+version: 2
 ---
 
 # US-02-07-web — Ask before leaving a changed Create Project form
@@ -20,23 +20,27 @@ with my entries **so that** a stray click does not silently throw them away.
   in-app link) or the browser Back button, then the Unsaved Changes dialog opens with **Stay on
   Page** and **Discard Changes** and no Save action, and the page and its URL stay until I
   choose. _(FR-050 bullet 1; PRJ-AC-043, PRJ-BR-025)_
-- **AC-2** Given the dialog, when I choose Stay on Page, then it closes
-  and every value and field error is kept; when I choose Discard Changes, then the navigation I
-  started completes and the entries are dropped. _(FR-050 bullet 1; PRJ-AC-043)_
+- **AC-2** Given the dialog, when I choose Stay on Page, press Escape or click outside it, then it
+  closes, every value and field error is kept, and focus returns to the control that started the
+  exit (to the page title when that control is gone or the exit was browser Back); when I choose
+  Discard Changes, then the navigation I started completes and the entries are dropped.
+  _(FR-050 bullet 1; PRJ-AC-043; NFR-005; D-02-24)_
 - **AC-3** Given the same changed form, when I press the language toggle or Log out, then the same
   dialog opens; Discard Changes performs that action as delivered, Stay on Page keeps the form in
   the current language and signed in. _(FR-050 bullet 1; PRJ-AC-043)_
-- **AC-4** Given the same changed form, when I close or reload the tab, then the browser's own
-  confirmation is shown. _(FR-050 bullet 2; PRJ-AC-044)_ Checked manually at acceptance in a
-  real browser (close and reload).
+- **AC-4** Given the same changed form, when I close or reload the tab or leave the
+  application (a typed URL, an external link), then the browser's own confirmation is shown.
+  _(FR-050 bullet 2; PRJ-AC-044)_ Checked manually at acceptance in a real browser (close, reload,
+  typed URL).
 - **AC-5** Given Cancel, or values equal to the ones the form opened with (also when changed back),
-  or a Project just created (the page goes to Details), then the page is left with no dialog and
-  no browser confirmation. _(FR-050 bullets 3, 4; PRJ-AC-045, PRJ-BR-021)_
+  or a Project just created (the page goes to Details), or an exit the application starts itself
+  (session ended, signed out in another tab), then the page is left with no dialog and no browser
+  confirmation. _(FR-050 bullets 3, 4; PRJ-AC-045, PRJ-BR-021; D-02-24)_
 
 UI: no mockup (design README → EPIC-02 "Unsaved changes": "No mockup yet"). The dialog follows
 Foundations "Templates": a centered dialog (`max-w-md`) over a dimmed page, the existing
-`ConfirmDialog`. Strings: dialog title, text and both actions in `en` + `uk` (copy settled at
-CLARIFICATION). Keyboard: focus moves into the dialog and returns on Stay (NFR-005).
+`ConfirmDialog`. Strings: dialog title, text and both actions in `en` + `uk` (copy: D-02-24);
+Stay on Page is `outline` and first, Discard Changes is `default`. Keyboard: focus moves into the dialog and returns on Stay (NFR-005).
 
 Notes: feature `projects` is the first consumer; the guard itself is built reusable for later
 create and edit forms (D-02-23; EPIC-03 Goal forms), outside `features/projects`. Justified size

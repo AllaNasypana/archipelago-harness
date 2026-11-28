@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { UnverifiedBanner } from './unverified-banner';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -30,14 +31,16 @@ function renderBanner(locale: Locale = 'en') {
   const client = new QueryClient();
   const tree = () => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <main>
-          <h1 tabIndex={-1}>Dashboard</h1>
-          <p>Subtitle</p>
-          <UnverifiedBanner />
-        </main>
-      </QueryClientProvider>
-      <Toaster />
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <main>
+            <h1 tabIndex={-1}>Dashboard</h1>
+            <p>Subtitle</p>
+            <UnverifiedBanner />
+          </main>
+        </QueryClientProvider>
+        <Toaster />
+      </LeaveGuardProvider>
     </I18nProvider>
   );
   const view = render(tree());

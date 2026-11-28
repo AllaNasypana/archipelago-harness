@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { EditProjectForm } from './edit-project-form';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, refresh: vi.fn() }) }));
@@ -33,18 +34,20 @@ function tree(
 ) {
   return (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <Activity mode={mode}>
-          <EditProjectForm
-            project={project}
-            returnHref={returnHref}
-            isStale={isStale}
-            onStale={onStale}
-            onSubmitStart={onSubmitStart}
-          />
-        </Activity>
-      </QueryClientProvider>
-      <Toaster />
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <Activity mode={mode}>
+            <EditProjectForm
+              project={project}
+              returnHref={returnHref}
+              isStale={isStale}
+              onStale={onStale}
+              onSubmitStart={onSubmitStart}
+            />
+          </Activity>
+        </QueryClientProvider>
+        <Toaster />
+      </LeaveGuardProvider>
     </I18nProvider>
   );
 }

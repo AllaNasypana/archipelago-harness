@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { AccountEmail } from './account-email';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -36,9 +37,11 @@ const TEXT = {
 function renderCard(account: Parameters<typeof AccountEmail>[0]['account'], locale: Locale = 'en') {
   return render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={new QueryClient()}>
-        <AccountEmail locale={locale} account={account} />
-      </QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <AccountEmail locale={locale} account={account} />
+        </QueryClientProvider>
+      </LeaveGuardProvider>
     </I18nProvider>,
   );
 }

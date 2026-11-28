@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { NavDrawer } from './nav-drawer';
 
@@ -135,5 +136,35 @@ describe('NavDrawer', () => {
     expect(
       within(dialog('Меню')).getByRole('navigation', { name: 'Основна навігація' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('NavDrawer with the leave guard (AC-1)', () => {
+  function ArmButton() {
+    const guard = useLeaveGuard();
+    return (
+      <button type="button" onClick={() => guard.arm(() => {})}>
+        arm
+      </button>
+    );
+  }
+
+  it('closes before the dialog opens, and stays closed on Stay on Page (A4)', async () => {
+    renderWithI18n(
+      <>
+        <ArmButton />
+        <NavDrawer />
+      </>,
+    );
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    await user.click(screen.getByRole('button', { name: 'arm' }));
+    await user.click(menuButton());
+
+    await user.click(within(dialog()).getByRole('link', { name: 'Goals' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Unsaved changes' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Stay on Page' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

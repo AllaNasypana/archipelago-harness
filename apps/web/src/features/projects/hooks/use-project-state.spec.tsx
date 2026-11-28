@@ -4,6 +4,7 @@ import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useProjectState } from './use-project-state';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh }) }));
@@ -35,9 +36,11 @@ function renderState({
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <Activity mode={mode}>{children}</Activity>
-      </QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <Activity mode={mode}>{children}</Activity>
+        </QueryClientProvider>
+      </LeaveGuardProvider>
     </I18nProvider>
   );
   const hook = renderHook(({ current }) => useProjectState({ id: 'p-1', status: current }), {

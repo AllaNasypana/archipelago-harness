@@ -6,12 +6,15 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
 import { ProjectDetails } from './project-details';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 
 const tree = (ui: ReactElement, locale: Locale) => (
   <I18nProvider locale={locale} messages={getMessages(locale)}>
-    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+    <LeaveGuardProvider>
+      <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+    </LeaveGuardProvider>
   </I18nProvider>
 );
 /** The client actions of the header need the i18n and query providers the app shell supplies. */

@@ -4,6 +4,7 @@ import { renderWithI18n } from '@/test/render-with-i18n';
 import { useRetryProjectLoad } from '../hooks/use-retry-project-load';
 import { ProjectLoadError } from './project-load-error';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../hooks/use-retry-project-load', () => ({ useRetryProjectLoad: vi.fn() }));
 
 const retry = vi.fn();

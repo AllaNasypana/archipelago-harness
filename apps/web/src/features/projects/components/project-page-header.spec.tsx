@@ -1,6 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import Link from 'next/link';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
+import { renderWithI18n as render } from '@/test/render-with-i18n';
 import { ProjectPageHeader } from './project-page-header';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const BACK = { en: 'Projects', uk: 'Проєкти' } as const;
 
@@ -82,5 +87,19 @@ describe('ProjectPageHeader', () => {
     const action = screen.getByRole('link', { name: 'Create Project' });
     expect(title.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Sub')).toBeVisible();
+  });
+
+  it('asks the leave guard before the back link navigates while armed (AC-1)', async () => {
+    const guard = fakeLeaveGuard({ isArmed: vi.fn(() => true) });
+    const Guard = guardWrapper(guard);
+    render(
+      <Guard>
+        <ProjectPageHeader backHref="/en/projects" backLabel="Projects" title="New project" />
+      </Guard>,
+    );
+
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Projects' }));
+
+    expect(guard.request).toHaveBeenCalledTimes(1);
   });
 });

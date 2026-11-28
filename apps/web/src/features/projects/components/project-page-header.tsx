@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { GuardedLink } from '@/components/ui/guarded-link';
 import { PROJECT_TITLE_ID } from '../constants';
 
 type ProjectPageHeaderProps = {
@@ -24,10 +24,13 @@ export function ProjectPageHeader({
   return (
     <header className="flex flex-col gap-3">
       {backHref && backLabel ? (
-        <Link href={backHref} className="link inline-flex items-center gap-1 self-start text-sm">
+        <GuardedLink
+          href={backHref}
+          className="link inline-flex items-center gap-1 self-start text-sm"
+        >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {backLabel}
-        </Link>
+        </GuardedLink>
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">

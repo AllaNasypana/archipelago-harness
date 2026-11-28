@@ -4,9 +4,12 @@ import type { ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useCreateProjectForm } from './use-create-project-form';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
+import type { LeaveGuard } from '@/providers/leave-guard-context';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push }) }));
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),
   dismissErrorToast: vi.fn(),
@@ -22,18 +25,25 @@ const bff = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
 const created = () => bff(201, { id: 'p-1', name: 'Health Plan' });
 
-type Setup = { locale?: Locale; onCreated?: (project: { id: string; name: string }) => void };
+type Setup = {
+  locale?: Locale;
+  onCreated?: (project: { id: string; name: string }) => void;
+  guard?: LeaveGuard;
+};
 
-function renderForm({ locale = 'en', onCreated }: Setup = {}) {
+function renderForm({ locale = 'en', onCreated, guard = fakeLeaveGuard() }: Setup = {}) {
+  const Guard = guardWrapper(guard);
   const client = new QueryClient();
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <Guard>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </Guard>
     </I18nProvider>
   );
   const hook = renderHook(() => useCreateProjectForm(onCreated), { wrapper });
-  return { ...hook, invalidate };
+  return { ...hook, invalidate, guard };
 }
 type Hook = ReturnType<typeof renderForm>;
 
@@ -59,11 +69,17 @@ beforeEach(() => {
   dismissMock.mockReset();
   fetchMock.mockReset();
   replace.mockReset();
+  push.mockReset();
   locationReplace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   Object.defineProperty(window, 'location', {
     configurable: true,
-    value: { pathname: '/en/projects/create', search: '', replace: locationReplace },
+    value: {
+      pathname: '/en/projects/create',
+      search: '',
+      replace: locationReplace,
+      href: originalLocation.href,
+    },
   });
 });
 afterEach(() => {
@@ -411,4 +427,106 @@ describe('useCreateProjectForm failures (AC-5)', () => {
       expect(replace).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('useCreateProjectForm leave guard (AC-1, AC-5, AC-6, AC-7)', () => {
+  const armCalls = (hook: Hook) => vi.mocked(hook.guard.arm).mock.calls.length;
+
+  it('arms when a value differs from the opening one, raw and untrimmed (A3)', async () => {
+    const hook = renderForm();
+    expect(armCalls(hook)).toBe(0);
+
+    await enter(hook, { name: '  ' });
+
+    await waitFor(() => expect(armCalls(hook)).toBe(1));
+  });
+
+  it('leaves once when the values are changed back, and arms again for a new change (AC-7)', async () => {
+    const hook = renderForm();
+    await enter(hook, { name: 'A' });
+    await waitFor(() => expect(armCalls(hook)).toBe(1));
+    vi.mocked(hook.guard.leave).mockClear();
+
+    await enter(hook, { name: '' });
+
+    await waitFor(() => expect(hook.guard.leave).toHaveBeenCalledTimes(1));
+    await enter(hook, { name: 'B' });
+    await waitFor(() => expect(armCalls(hook)).toBe(2));
+  });
+
+  it('leaves before the Project page opens after a create (AC-5, AC-6)', async () => {
+    fetchMock.mockResolvedValue(created());
+    const hook = renderForm();
+    await enter(hook, valid);
+    await waitFor(() => expect(armCalls(hook)).toBe(1));
+    vi.mocked(hook.guard.leave).mockClear();
+
+    await submit(hook);
+
+    expect(replace).toHaveBeenCalledWith('/en/projects/p-1');
+    expect(hook.guard.leave).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(hook.guard.leave).mock.invocationCallOrder[0]).toBeLessThan(
+      replace.mock.invocationCallOrder[0] as number,
+    );
+    expect(hook.guard.request).not.toHaveBeenCalled();
+  });
+
+  it('leaves before onCreated runs (AC-5, AC-6)', async () => {
+    fetchMock.mockResolvedValue(created());
+    const onCreated = vi.fn();
+    const hook = renderForm({ onCreated });
+    await enter(hook, valid);
+    await waitFor(() => expect(armCalls(hook)).toBe(1));
+    vi.mocked(hook.guard.leave).mockClear();
+
+    await submit(hook);
+
+    expect(onCreated).toHaveBeenCalledTimes(1);
+    expect(hook.guard.leave).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(hook.guard.leave).mock.invocationCallOrder[0]).toBeLessThan(
+      onCreated.mock.invocationCallOrder[0] as number,
+    );
+  });
+
+  it.each([
+    ['en', '/en/projects'],
+    ['uk', '/uk/projects'],
+  ] as const)(
+    'Cancel in %s leaves the sentinel, then goes to the list (AC-5, AC-6)',
+    async (locale, path) => {
+      const hook = renderForm({ locale });
+      await enter(hook, { name: 'A' });
+      await waitFor(() => expect(armCalls(hook)).toBe(1));
+      vi.mocked(hook.guard.leave).mockClear();
+      const event = { preventDefault: vi.fn() };
+
+      await act(async () => {
+        await hook.result.current.handleCancel(event);
+      });
+
+      expect(event.preventDefault).toHaveBeenCalledTimes(1);
+      expect(hook.guard.leave).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledExactlyOnceWith(path);
+      expect(vi.mocked(hook.guard.leave).mock.invocationCallOrder[0]).toBeLessThan(
+        push.mock.invocationCallOrder[0] as number,
+      );
+    },
+  );
+
+  it('does not touch the guard while a submit is in flight (A5)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const hook = renderForm();
+    await enter(hook, valid);
+    await waitFor(() => expect(armCalls(hook)).toBe(1));
+    vi.mocked(hook.guard.leave).mockClear();
+
+    act(() => {
+      void hook.result.current.onSubmit();
+    });
+    await waitFor(() => expect(hook.result.current.isLoading).toBe(true));
+
+    expect(hook.guard.leave).not.toHaveBeenCalled();
+    expect(hook.guard.disarm).not.toHaveBeenCalled();
+    expect(armCalls(hook)).toBe(1);
+  });
 });

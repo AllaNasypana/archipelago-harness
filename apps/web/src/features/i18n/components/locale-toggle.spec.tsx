@@ -4,6 +4,7 @@ import { I18nProvider } from './i18n-provider';
 import { LocaleToggle } from './locale-toggle';
 import en from '../messages/en.json';
 import { setLocaleCookie } from '../actions/set-locale-cookie';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const push = vi.fn();
 
@@ -21,7 +22,9 @@ function renderToggle(url = '/en/login?returnTo=x') {
   window.history.replaceState({}, '', url);
   render(
     <I18nProvider locale="en" messages={en}>
-      <LocaleToggle />
+      <LeaveGuardProvider>
+        <LocaleToggle />
+      </LeaveGuardProvider>
     </I18nProvider>,
   );
   return {

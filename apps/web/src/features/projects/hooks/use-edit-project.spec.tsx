@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { useEditProject } from './use-edit-project';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, replace: vi.fn() }) }));
@@ -9,7 +10,9 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, replace: vi.fn(
 let mode: 'visible' | 'hidden' = 'visible';
 const wrapper = ({ children }: { children: ReactNode }) => (
   <I18nProvider locale="en" messages={getMessages('en')}>
-    <Activity mode={mode}>{children}</Activity>
+    <LeaveGuardProvider>
+      <Activity mode={mode}>{children}</Activity>
+    </LeaveGuardProvider>
   </I18nProvider>
 );
 

@@ -8,6 +8,7 @@ import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
 import type { EditReturnTarget } from '../types';
 import { EditProject } from './edit-project';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
 const refresh = vi.fn();
@@ -46,12 +47,14 @@ function Page({ locale }: { locale: Locale }) {
   }, []);
   return (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <Activity mode={mode}>
-          <EditProject project={project} returnTo={target ?? details(locale)} />
-        </Activity>
-      </QueryClientProvider>
-      <Toaster />
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <Activity mode={mode}>
+            <EditProject project={project} returnTo={target ?? details(locale)} />
+          </Activity>
+        </QueryClientProvider>
+        <Toaster />
+      </LeaveGuardProvider>
     </I18nProvider>
   );
 }

@@ -2,6 +2,7 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useSignedOutListener } from './use-signed-out-listener';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 
 const original = window.location;
 const replace = vi.fn();
@@ -19,10 +20,13 @@ class FakeChannel {
   }
 }
 
+const guard = fakeLeaveGuard();
+const GuardWrapper = guardWrapper(guard);
+
 function renderListener(locale: Locale = 'en') {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      {children}
+      <GuardWrapper>{children}</GuardWrapper>
     </I18nProvider>
   );
   return renderHook(() => useSignedOutListener(), { wrapper });
@@ -31,6 +35,9 @@ function renderListener(locale: Locale = 'en') {
 beforeEach(() => {
   FakeChannel.instances = [];
   replace.mockReset();
+  vi.mocked(guard.disarm).mockClear();
+  vi.mocked(guard.request).mockClear();
+  vi.mocked(guard.leave).mockClear();
   vi.stubGlobal('BroadcastChannel', FakeChannel);
   Object.defineProperty(window, 'location', {
     configurable: true,
@@ -89,5 +96,28 @@ describe('useSignedOutListener', () => {
 
     expect(() => renderListener()).not.toThrow();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('disarms the leave guard before replacing the page, with no dialog (AC-5)', () => {
+    renderListener();
+
+    FakeChannel.instances[0]?.onmessage?.({ data: 'signed-out' });
+
+    expect(guard.disarm).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(guard.disarm).mock.invocationCallOrder[0]).toBeLessThan(
+      replace.mock.invocationCallOrder[0] as number,
+    );
+    expect(guard.request).not.toHaveBeenCalled();
+    expect(guard.leave).not.toHaveBeenCalled();
+  });
+
+  it('does not disarm for a message it ignores (AC-5)', () => {
+    renderListener();
+
+    FakeChannel.instances[0]?.onmessage?.({ data: 'other' });
+    expect(guard.disarm).not.toHaveBeenCalled();
+
+    FakeChannel.instances[0]?.onmessage?.({ data: 'signed-out' });
+    expect(guard.disarm).toHaveBeenCalledTimes(1);
   });
 });

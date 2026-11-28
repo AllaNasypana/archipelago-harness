@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { SidebarNav } from './sidebar-nav';
 
@@ -129,5 +130,24 @@ describe('SidebarNav', () => {
     await user.click(screen.getByRole('link', { name: 'Dashboard' }));
 
     expect(onNavigate).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks the leave guard after onNavigate and holds a click while armed (AC-1)', async () => {
+    const guard = fakeLeaveGuard({ isArmed: vi.fn(() => true) });
+    const Guard = guardWrapper(guard);
+    const onNavigate = vi.fn();
+    renderWithI18n(
+      <Guard>
+        <SidebarNav onNavigate={onNavigate} />
+      </Guard>,
+    );
+
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Goals' }));
+
+    expect(guard.request).toHaveBeenCalledTimes(1);
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onNavigate.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(guard.request).mock.invocationCallOrder[0] as number,
+    );
   });
 });

@@ -4,6 +4,7 @@ import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useEditProjectForm } from './use-edit-project-form';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
 const refresh = vi.fn();
@@ -41,9 +42,11 @@ function renderForm({ locale = 'en', project = stored, returnHref }: Setup = {})
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <Activity mode={mode}>{children}</Activity>
-      </QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <Activity mode={mode}>{children}</Activity>
+        </QueryClientProvider>
+      </LeaveGuardProvider>
     </I18nProvider>
   );
   const hook = renderHook(

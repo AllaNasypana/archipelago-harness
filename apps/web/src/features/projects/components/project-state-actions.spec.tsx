@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { ProjectStateActions } from './project-state-actions';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh }) }));
@@ -39,13 +40,15 @@ const TEXTS = {
 let client = new QueryClient();
 const tree = (status: Status, locale: Locale) => (
   <I18nProvider locale={locale} messages={getMessages(locale)}>
-    <QueryClientProvider client={client}>
-      <h1 id="project-title" tabIndex={-1}>
-        Health Plan
-      </h1>
-      <ProjectStateActions id="p-1" name="Health Plan" status={status} />
-    </QueryClientProvider>
-    <Toaster />
+    <LeaveGuardProvider>
+      <QueryClientProvider client={client}>
+        <h1 id="project-title" tabIndex={-1}>
+          Health Plan
+        </h1>
+        <ProjectStateActions id="p-1" name="Health Plan" status={status} />
+      </QueryClientProvider>
+      <Toaster />
+    </LeaveGuardProvider>
   </I18nProvider>
 );
 function renderActions({

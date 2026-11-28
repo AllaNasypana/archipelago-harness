@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useUnverifiedBanner } from './use-unverified-banner';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),
@@ -19,7 +20,9 @@ function renderBanner(locale: Locale = 'en') {
   const client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </LeaveGuardProvider>
     </I18nProvider>
   );
   return { ...renderHook(() => useUnverifiedBanner(), { wrapper }), client };

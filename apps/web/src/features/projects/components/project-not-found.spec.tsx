@@ -3,6 +3,8 @@ import { getMessages } from '@/features/i18n';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { ProjectNotFound } from './project-not-found';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const TEXTS = {
   en: {
     heading: 'Project',

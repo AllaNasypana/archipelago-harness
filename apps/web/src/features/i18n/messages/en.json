@@ -379,5 +379,11 @@
     "password_policy": "The password does not meet every requirement in the list.",
     "project_name_taken": "A project with this name already exists. Archived projects count too.",
     "unexpected": "Something went wrong. Please try again."
+  },
+  "unsavedChanges": {
+    "title": "Unsaved changes",
+    "description": "You have changes that are not saved. If you leave this page, they will be lost.",
+    "stay": "Stay on Page",
+    "discard": "Discard Changes"
   }
 }

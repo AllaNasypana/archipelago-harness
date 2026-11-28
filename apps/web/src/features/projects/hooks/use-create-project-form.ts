@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { useErrorToast } from '@/hooks/use-error-toast';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import type { CreatedProject } from '@/types/project';
@@ -22,8 +24,10 @@ export function useCreateProjectForm(onCreated?: (project: CreatedProject) => vo
   const queryClient = useQueryClient();
   const errorToast = useErrorToast();
   const redirectIfEnded = useSessionEndedRedirect();
+  const { leave } = useLeaveGuard();
   const isLocked = useRef(false);
   const hasSucceeded = useRef(false);
+  const isDiscarded = useRef(false);
   const mutation = useMutation({
     mutationFn: (values: CreateProjectValues) => postCreateProject(values, redirectIfEnded),
     onSettled: (outcome: CreateProjectOutcome | undefined) => {
@@ -36,20 +40,30 @@ export function useCreateProjectForm(onCreated?: (project: CreatedProject) => vo
     defaultValues: { name: '', description: '' },
     reValidateMode: 'onSubmit',
   });
+  const [nameValue, priorityValue, descriptionValue] = useWatch({
+    control: form.control,
+    name: ['name', 'priority', 'description'],
+  });
+  /** Raw values against the opening ones: an unchecked radio reads `null`, which RHF's `isDirty` counts as a change. */
+  const hasChanges = Boolean(nameValue) || Boolean(priorityValue) || Boolean(descriptionValue);
+  useUnsavedChangesGuard(hasChanges, () => {
+    isDiscarded.current = true;
+  });
   const { reset: resetForm } = form;
   const { reset: resetMutation } = mutation;
   const { errors } = form.formState;
-  const length = descriptionLength(useWatch({ control: form.control, name: 'description' }) ?? '');
+  const length = descriptionLength(descriptionValue ?? '');
 
   /**
    * Activity keeps the page after the navigation to the new Project; once hidden after a create,
-   * the form starts fresh (`02-guides/preserving-ui-state.md` → Resetting stale status messages).
-   * A draft that was not submitted is kept.
+   * the form starts fresh (`02-guides/preserving-ui-state.md` → Resetting stale status messages);
+   * so does a form left by Discard Changes. A draft that was not submitted or discarded is kept.
    */
   useLayoutEffect(
     () => () => {
-      if (!hasSucceeded.current) return;
+      if (!hasSucceeded.current && !isDiscarded.current) return;
       hasSucceeded.current = false;
+      isDiscarded.current = false;
       resetForm();
       resetMutation();
     },
@@ -72,6 +86,7 @@ export function useCreateProjectForm(onCreated?: (project: CreatedProject) => vo
     const outcome = await mutation.mutateAsync(values);
     if (outcome.kind === 'created') {
       hasSucceeded.current = true;
+      await leave();
       if (onCreated) onCreated(outcome.project);
       else router.replace(`/${locale}/projects/${outcome.project.id}`);
       return;
@@ -109,6 +124,13 @@ export function useCreateProjectForm(onCreated?: (project: CreatedProject) => vo
     }
   }
 
+  /** Cancel is exempt from the guard: it takes the sentinel off, then goes to the list. */
+  async function handleCancel(event: { preventDefault(): void }) {
+    event.preventDefault();
+    await leave();
+    router.push(`/${locale}/projects`);
+  }
+
   const textOf = (error?: FieldError) =>
     error?.message ? errorText(messages, error.message) : undefined;
 
@@ -123,5 +145,6 @@ export function useCreateProjectForm(onCreated?: (project: CreatedProject) => vo
     isDescriptionOverLimit: errors.description !== undefined && length > DESCRIPTION_MAX,
     isLoading: form.formState.isSubmitting || mutation.data?.kind === 'created',
     onSubmit,
+    handleCancel,
   };
 }

@@ -5,10 +5,23 @@ import { Activity } from 'react';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { BrandLink } from '@/components/layout/brand-link';
+import { ProfileMenu } from '@/components/layout/profile-menu';
+import { SidebarNav } from '@/components/layout/sidebar-nav';
+import { LogOutButton } from '@/features/auth/components/log-out-button';
+import { LocaleToggle } from '@/features/i18n/components/locale-toggle';
+import { TestProviders } from '@/test/render-with-i18n';
 import { CreateProjectForm } from './create-project-form';
+import { ProjectPageHeader } from './project-page-header';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace, push }),
+  usePathname: () => '/en/projects/create',
+}));
+vi.mock('@/features/i18n/actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
 
 const fetchMock = vi.fn<typeof fetch>();
 type User = ReturnType<typeof userEvent.setup>;
@@ -20,10 +33,12 @@ function renderForm(
   const client = new QueryClient();
   return render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <CreateProjectForm onCreated={onCreated} />
-      </QueryClientProvider>
-      <Toaster />
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <CreateProjectForm onCreated={onCreated} />
+        </QueryClientProvider>
+        <Toaster />
+      </LeaveGuardProvider>
     </I18nProvider>,
   );
 }
@@ -52,6 +67,7 @@ async function fill(user: User, { priority = /^P1/ }: { priority?: RegExp } = {}
 beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
+  push.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(async () => {
@@ -259,11 +275,13 @@ describe('CreateProjectForm hidden by Activity after the navigation (AC-3)', () 
     const client = new QueryClient();
     const view = (mode: 'visible' | 'hidden') => (
       <I18nProvider locale="en" messages={getMessages('en')}>
-        <QueryClientProvider client={client}>
-          <Activity mode={mode}>
-            <CreateProjectForm />
-          </Activity>
-        </QueryClientProvider>
+        <LeaveGuardProvider>
+          <QueryClientProvider client={client}>
+            <Activity mode={mode}>
+              <CreateProjectForm />
+            </Activity>
+          </QueryClientProvider>
+        </LeaveGuardProvider>
       </I18nProvider>
     );
     const { rerender } = render(view('visible'));
@@ -367,5 +385,204 @@ describe('CreateProjectForm failure (AC-5)', () => {
     expect(
       cancel.compareDocumentPosition(submitButton()) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+});
+
+describe('CreateProjectForm leave guard (US-02-07-web)', () => {
+  let back: ReturnType<typeof vi.spyOn>;
+
+  function renderPage() {
+    const client = new QueryClient();
+    const tree = (mode: 'visible' | 'hidden') => (
+      <TestProviders>
+        <QueryClientProvider client={client}>
+          <BrandLink />
+          <SidebarNav />
+          <LocaleToggle />
+          <ProfileMenu fullName="Ada Lovelace" logOut={<LogOutButton />} />
+          <main>
+            <ProjectPageHeader
+              backHref="/en/projects"
+              backLabel="Back to projects"
+              title="New project"
+            />
+            <Activity mode={mode}>
+              <CreateProjectForm />
+            </Activity>
+          </main>
+        </QueryClientProvider>
+      </TestProviders>
+    );
+    const view = render(tree('visible'));
+    return {
+      user: userEvent.setup(),
+      hide: () => view.rerender(tree('hidden')),
+      show: () => view.rerender(tree('visible')),
+    };
+  }
+
+  const unsavedDialog = () => screen.queryByRole('dialog', { name: 'Unsaved changes' });
+  const findDialog = () => screen.findByRole('dialog', { name: 'Unsaved changes' });
+  const stay = (user: User) => user.click(screen.getByRole('button', { name: 'Stay on Page' }));
+  const discard = (user: User) =>
+    user.click(screen.getByRole('button', { name: 'Discard Changes' }));
+  const unloadPrevented = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/en/projects/create');
+    back = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      setTimeout(() => {
+        window.history.replaceState({}, '');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }, 0);
+    });
+  });
+  afterEach(() => back.mockRestore());
+
+  it.each([
+    ['the back link', () => screen.getByRole('link', { name: 'Back to projects' })],
+    ['a sidebar link', () => screen.getByRole('link', { name: 'Goals' })],
+    ['the header logo', () => screen.getByRole('link', { name: 'Archipelago, Dashboard' })],
+    ['the language toggle', () => screen.getByRole('button', { name: 'УКР' })],
+  ])(
+    'asks before %s leaves a changed form, not an untouched one (AC-1, AC-3, AC-5)',
+    async (_name, control) => {
+      const { user } = renderPage();
+
+      await user.click(control());
+      expect(unsavedDialog()).toBeNull();
+      const input = nameInput();
+      await user.type(input, 'A');
+      expect(unloadPrevented()).toBe(true);
+      await user.click(control());
+
+      expect(await findDialog()).toBeInTheDocument();
+      expect(push).not.toHaveBeenCalledWith('/en/goals');
+      expect(input).toHaveValue('A');
+    },
+  );
+
+  it('asks before Log out and sends nothing until Discard Changes (AC-3)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'A');
+    await user.click(screen.getByRole('button', { name: 'Ada Lovelace' }));
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(await findDialog()).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Stay keeps the values and the field errors and returns focus to the link (AC-2)', async () => {
+    const { user } = renderPage();
+    await user.click(submitButton());
+    await screen.findByText('This value is too short.');
+    await user.type(description(), 'Notes');
+
+    await user.click(screen.getByRole('link', { name: 'Goals' }));
+    await findDialog();
+    await stay(user);
+
+    await waitFor(() => expect(unsavedDialog()).toBeNull());
+    expect(description()).toHaveValue('Notes');
+    expect(screen.getByText('This value is too short.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Goals' })).toHaveFocus();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('Discard Changes completes the exit and drops the entries once the page is hidden (AC-2)', async () => {
+    const { user, hide, show } = renderPage();
+    await fill(user);
+
+    await user.click(screen.getByRole('link', { name: 'Goals' }));
+    await findDialog();
+    await discard(user);
+
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals'));
+    hide();
+    show();
+    expect(nameInput()).toHaveValue('');
+    expect(description()).toHaveValue('');
+    screen.getAllByRole('radio').forEach((item) => expect(item).not.toBeChecked());
+  });
+
+  it('Cancel leaves with no dialog and no browser confirmation (AC-5, AC-6)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'A');
+    expect(unloadPrevented()).toBe(true);
+
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/en/projects'));
+    expect(unsavedDialog()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it('changing the values back disarms: no dialog, no confirmation, the sentinel popped (AC-5, AC-7)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'A');
+    expect(unloadPrevented()).toBe(true);
+
+    await user.clear(nameInput());
+
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(unloadPrevented()).toBe(false);
+    await user.click(screen.getByRole('link', { name: 'Goals' }));
+    expect(unsavedDialog()).toBeNull();
+  });
+
+  it('a created Project leaves the sentinel before the page goes to Details (AC-5, AC-6)', async () => {
+    fetchMock.mockResolvedValue(bff(201, { id: 'p-1', name: 'Health' }));
+    const { user } = renderPage();
+    await fill(user);
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/projects/p-1'));
+    expect(unsavedDialog()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(back.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
+  });
+
+  it('after Cancel and Create again, Back asks and Discard leaves (F6)', async () => {
+    const { user, hide, show } = renderPage();
+    await user.type(nameInput(), 'A');
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/projects'));
+    hide();
+    show();
+    await waitFor(() => expect(unloadPrevented()).toBe(true));
+    expect(nameInput()).toHaveValue('A');
+    back.mockClear();
+
+    act(() => {
+      window.history.replaceState({}, '');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(await findDialog()).toBeInTheDocument();
+    await discard(user);
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps the page usable after Log out and Stay on Page: no pointer lock, focus on the title (F5)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'A');
+    await user.click(screen.getByRole('button', { name: 'Ada Lovelace' }));
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await findDialog();
+
+    await stay(user);
+
+    await waitFor(() => expect(unsavedDialog()).toBeNull());
+    await waitFor(() => expect(document.body.style.pointerEvents).not.toBe('none'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    await user.type(nameInput(), 'B');
+    expect(nameInput()).toHaveValue('AB');
   });
 });

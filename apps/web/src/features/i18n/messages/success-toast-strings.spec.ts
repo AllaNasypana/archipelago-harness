@@ -34,3 +34,19 @@ describe('success toast strings are removed (US-00-12-web AC-3, AC-4, AC-5; BR-0
     expect(has(uk, path)).toBe(true);
   });
 });
+
+describe('unsaved changes strings (US-02-07-web AC-1, AC-2; D-02-24, BR-032)', () => {
+  it.each([
+    ['title', 'Unsaved changes', 'Незбережені зміни'],
+    [
+      'description',
+      'You have changes that are not saved. If you leave this page, they will be lost.',
+      'Ви маєте незбережені зміни. Якщо ви залишите цю сторінку, їх буде втрачено.',
+    ],
+    ['stay', 'Stay on Page', 'Залишитися на сторінці'],
+    ['discard', 'Discard Changes', 'Відхилити зміни'],
+  ])('has unsavedChanges.%s in both languages', (key, enText, ukText) => {
+    expect((en as Record<string, unknown>).unsavedChanges).toMatchObject({ [key]: enText });
+    expect((uk as Record<string, unknown>).unsavedChanges).toMatchObject({ [key]: ukText });
+  });
+});

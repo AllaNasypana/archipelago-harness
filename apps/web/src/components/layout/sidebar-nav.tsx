@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useId } from 'react';
+import { GuardedLink } from '@/components/ui/guarded-link';
 import { TooltipContent, TooltipRoot, TooltipTrigger } from '@/components/ui/tooltip';
 import { useI18n } from '@/features/i18n';
 import { useNavItems, type NavLink } from '@/hooks/use-nav-items';
@@ -16,7 +16,7 @@ function NavList({ items, isCollapsed, onNavigate, labelledBy }: NavListProps) {
     <ul aria-labelledby={labelledBy} className="flex flex-col gap-1">
       {items.map(({ key, href, label, icon: Icon, isActive }) => {
         const link = (
-          <Link
+          <GuardedLink
             href={href}
             aria-current={isActive ? 'page' : undefined}
             onClick={onNavigate}
@@ -29,7 +29,7 @@ function NavList({ items, isCollapsed, onNavigate, labelledBy }: NavListProps) {
           >
             <Icon aria-hidden="true" className="size-5 shrink-0" />
             <span className={isCollapsed ? 'sr-only' : undefined}>{label}</span>
-          </Link>
+          </GuardedLink>
         );
         return (
           <li key={key}>

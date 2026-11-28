@@ -1,9 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useLogOut } from './use-log-out';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),
@@ -36,7 +40,9 @@ function renderLogOut(locale: Locale = 'en') {
   const client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </LeaveGuardProvider>
     </I18nProvider>
   );
   return { ...renderHook(() => useLogOut(), { wrapper }), client };
@@ -60,7 +66,7 @@ beforeEach(() => {
   vi.stubGlobal('BroadcastChannel', FakeChannel);
   Object.defineProperty(window, 'location', {
     configurable: true,
-    value: { pathname: '/en/dashboard', search: '', replace },
+    value: { pathname: '/en/dashboard', search: '', replace, href: original.href },
   });
 });
 afterEach(() => {
@@ -220,5 +226,109 @@ describe('useLogOut failure', () => {
     hook.unmount();
 
     expect(dismissErrorToast).toHaveBeenCalledWith('toast-1');
+  });
+});
+
+describe('useLogOut with the leave guard (AC-3, AC-5)', () => {
+  function renderHeld() {
+    const guard = fakeLeaveGuard({ request: vi.fn() });
+    const Guard = guardWrapper(guard);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <QueryClientProvider client={new QueryClient()}>
+          <Guard>{children}</Guard>
+        </QueryClientProvider>
+      </I18nProvider>
+    );
+    return { guard, ...renderHook(() => useLogOut(), { wrapper }) };
+  }
+
+  function renderArmed() {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <LeaveGuardProvider>
+          <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+        </LeaveGuardProvider>
+      </I18nProvider>
+    );
+    const hook = renderHook(() => ({ out: useLogOut(), guard: useLeaveGuard() }), { wrapper });
+    act(() => hook.result.current.guard.arm(vi.fn()));
+    return hook;
+  }
+
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/en/dashboard');
+    vi.spyOn(window.history, 'back').mockImplementation(() => {
+      setTimeout(() => {
+        window.history.replaceState({}, '');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }, 0);
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('sends nothing until the guard lets the held Log out through (AC-3)', async () => {
+    reply(204);
+    const { guard, result } = renderHeld();
+
+    await act(async () => {
+      await result.current.handleLogOut();
+    });
+
+    expect(guard.request).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.mocked(guard.request).mock.calls[0]?.[0]();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/login?signed-out=1'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks first, sends nothing on Stay and asks again on the next Log out (AC-3)', async () => {
+    reply(204);
+    const user = userEvent.setup();
+    const hook = renderArmed();
+
+    act(() => void hook.result.current.out.handleLogOut());
+    expect(await screen.findByRole('dialog', { name: 'Unsaved changes' })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Stay on Page' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    act(() => void hook.result.current.out.handleLogOut());
+    expect(await screen.findByRole('dialog', { name: 'Unsaved changes' })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Discard signs out as delivered and leaves with no browser confirmation (AC-3, AC-5)', async () => {
+    reply(204);
+    const user = userEvent.setup();
+    const hook = renderArmed();
+    let isUnloadPrevented: boolean | null = null;
+    replace.mockImplementationOnce(() => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      isUnloadPrevented = event.defaultPrevented;
+      return 0;
+    });
+
+    act(() => void hook.result.current.out.handleLogOut());
+    await user.click(await screen.findByRole('button', { name: 'Discard Changes' }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(isUnloadPrevented).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(FakeChannel.instances[0]?.posted).toEqual(['signed-out']);
+  });
+
+  it('shows the unexpected toast after Discard when the sign-out fails, and stays on the page (AC-3)', async () => {
+    reply(403);
+    const user = userEvent.setup();
+    const hook = renderArmed();
+
+    act(() => void hook.result.current.out.handleLogOut());
+    await user.click(await screen.findByRole('button', { name: 'Discard Changes' }));
+
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledTimes(1));
+    expect(replace).not.toHaveBeenCalled();
   });
 });

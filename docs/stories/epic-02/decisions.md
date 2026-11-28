@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 21
-updated_at: 2026-11-28T13:30:07Z
+version: 22
+updated_at: 2026-11-28T15:30:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -346,3 +346,21 @@ WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero ro
 - **Hands off to:** EPIC-03 (Create and Edit Goal reuse the guard); EPIC-06 (the Weekly Focus
   dialog of FR-030 may reuse it; whether the onboarding Create step of D-01-09 is guarded is
   asked at US-02-07-web CLARIFICATION C4)
+
+### D-02-24 — The Unsaved Changes dialog: copy, actions, closing, silent exits
+
+- **Status:** DECIDED
+- **Decision:** The dialog of D-02-23 reads, en: "Unsaved changes" / "You have changes that are
+  not saved. If you leave this page, they will be lost." / **Stay on Page** / **Discard Changes**;
+  uk: "Незбережені зміни" / "Ви маєте незбережені зміни. Якщо ви залишите цю сторінку, їх буде
+  втрачено." / **Залишитися на сторінці** / **Відхилити зміни**. Stay on Page is `outline`, comes
+  first and gets the initial focus; Discard Changes is the one `default` (primary) action. Escape
+  and a click outside count as Stay on Page. After Stay, focus returns to the control that started
+  the exit when it is still focusable, otherwise to the page title. The guard is silent (no
+  dialog, no browser confirmation) on an exit the application starts itself: the session-ended
+  redirect to Session Expired (D-02-05), the signed-out redirect from another tab, and the
+  navigation after a successful save.
+- **Source:** human, US-02-07-web CLARIFICATION Q1–Q3, 2026-11-28; BRD FR-050; design README
+  Foundations "Actions"
+- **Affects:** US-02-07-web, US-02-08-web
+- **Hands off to:** EPIC-03 (Create and Edit Goal get the same dialog through the guard)
