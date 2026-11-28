@@ -98,13 +98,13 @@ Notes: module `goals`.
 A web story adds, after its ACs:
 
 ```markdown
-UI: `docs/design/mockups/epic-03-goals/02-create-goal.html` — states Default, Validation, Error.
+UI: `docs/design/mockups/epic-03-goals/06-create-goal.html` — states Default, Validation, Error.
 Corrections: … Strings: `en` + `uk`.
 ```
 
 While the epic's reference is still a PNG board, the line names the board instead:
 
 ```markdown
-UI: `docs/design/mockups/epic-03-goals/create-goal.png` (content area only; app shell per the
+UI: `docs/design/mockups/epic-04-contributions/contributions-management.png` (content area only; app shell per the
 design README). Corrections: … Strings: `en` + `uk`.
 ```
