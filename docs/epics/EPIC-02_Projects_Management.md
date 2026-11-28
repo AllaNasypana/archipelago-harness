@@ -33,7 +33,7 @@ Projects represent the user's major areas of importance and group related Goals.
 | ID | Rule |
 |---|---|
 | PRJ-BR-001 | A Project belongs to a Workspace and groups Goals. |
-| PRJ-BR-002 | Projects List is a table with Name, Priority, Goals Count and Actions. |
+| PRJ-BR-002 | Projects List is a table with Name, Priority, Goals Count and Actions. Below 640 px the Goals Count has no column of its own: it is shown under the Project name. |
 | PRJ-BR-003 | Default ordering is Priority P1 → P2 → P3, then Name A–Z within each Priority. |
 | PRJ-BR-004 | Projects List provides Active, Archived and All filters; Active is the default when no filter is specified (D14). |
 | PRJ-BR-005 | Project Details shows Project information and associated Goals, without an additional Activity tab. |
@@ -159,7 +159,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 - **PRJ-AC-008:** Loading state prevents duplicate submission from repeated clicks; a server failure does not show a false success state.
 
 ### 6.2 List and details
-- **PRJ-AC-009:** Projects List displays Name, Priority, Goals Count and Actions.
+- **PRJ-AC-009:** Projects List displays Name, Priority, Goals Count and Actions. Below 640 px the Goals Count is shown under the Project name instead of in its own column, and the table fits the screen without horizontal scroll down to 360 px (NFR-006).
 - **PRJ-AC-010:** Default ordering is Priority P1→P2→P3 and then Name A–Z.
 - **PRJ-AC-011:** Active / Archived / All filters work and Archived Projects remain discoverable.
 - **PRJ-AC-012:** Goals Count includes archived Goals.

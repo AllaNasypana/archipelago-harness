@@ -212,7 +212,9 @@ Approved by the owner on 2026-11-26; the earlier PNG collage was removed.
 
 Decisions these mockups make where the epic is silent:
 
-- **List.** Columns: Name, Priority, Goals, Actions (PRJ-BR-002). The Name is the link to
+- **List.** Columns: Name, Priority, Goals, Actions (PRJ-BR-002). Below `sm` (640 px) the Goals
+  column is hidden and the count is a small muted line under the Name ("3 goals"), so the table
+  fits 360 px (owner, 2026-11-28; no mockup, this correction wins). The Name is the link to
   Details. Actions are View (always; hidden below `sm`, where the Name link is the way in) and
   Edit (Active rows only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter
   an Archived row has the Archived badge. No filter counts, no sort control, no "N projects"
