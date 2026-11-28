@@ -25,6 +25,11 @@
     "goToDashboard": "Go to Dashboard",
     "backHome": "Go to home page"
   },
+  "accessDenied": {
+    "title": "You don't have access to this page",
+    "text": "It belongs to another workspace. Check the link, or go back to your Dashboard.",
+    "pageTitle": "Access denied · Archipelago"
+  },
   "errorPage": {
     "title": "Something went wrong",
     "pageTitle": "Something went wrong · Archipelago",
@@ -355,7 +360,7 @@
       },
       "notFound": {
         "title": "Project not found",
-        "text": "It may not exist, or you can't open it."
+        "text": "Check the link, or open it from your Projects."
       }
     }
   },

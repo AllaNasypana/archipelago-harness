@@ -67,8 +67,10 @@ TanStack Query.
 - `error.tsx` is only for thrown errors. Three boundaries exist (US-00-10-web):
   `(protected)/error.tsx` keeps the shell and shows `PageErrorPage`; `[locale]/error.tsx` and
   `global-error.tsx` show the no-shell `AppErrorPage` and reload. None reads or logs `error`.
-- A missing or foreign resource read in a gate calls `notFound()` from its `require<Resource>`
-  helper (403, 404 and 400 alike). The segment's `not-found.tsx` renders a localized client
-  component inside the shell, and the status stays `200` + `noindex` after streaming. A page
+- A missing resource read in a gate calls `notFound()` from its `require<Resource>` helper (404
+  and 400); a foreign one (403) calls `forbidden()`, rendered by `(protected)/forbidden.tsx`
+  (needs `experimental.authInterrupts`). The segment's `not-found.tsx` and that boundary render a
+  localized client component inside the shell, and the status stays `200` + `noindex` after
+  streaming. A page
   column shared by the page and its `not-found.tsx` lives in the nearest segment `layout.tsx`
-  that covers them. (US-02-03-web, US-02-06-web)
+  that covers them. (US-02-03-web, US-02-06-web, US-00-11-web)

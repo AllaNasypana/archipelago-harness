@@ -7,12 +7,12 @@ const TEXTS = {
   en: {
     heading: 'Project',
     title: 'Project not found',
-    text: "It may not exist, or you can't open it.",
+    text: 'Check the link, or open it from your Projects.',
   },
   uk: {
     heading: 'Проєкт',
     title: 'Проєкт не знайдено',
-    text: 'Можливо, його не існує або у вас немає до нього доступу.',
+    text: 'Перевірте посилання або відкрийте його зі списку проєктів.',
   },
 } as const;
 
