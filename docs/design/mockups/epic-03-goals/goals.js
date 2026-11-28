@@ -103,7 +103,7 @@
   const sorted = (goals) =>
     [...goals].sort((a, b) => RANK[a.priority] - RANK[b.priority] || a.name.localeCompare(b.name));
 
-  // --- ADR-020 (Proposed): the route locale maps to a fixed tag; named styles only ----------
+  // --- ADR-020: the route locale maps to a fixed tag; named styles only ----------
   const TAG = { en: 'en-US', uk: 'uk-UA' };
   /** A calendar date (ADR-006), style `medium`: "Nov 23, 2026" / "23 лист. 2026 р.". */
   const formatDate = (lang, isoDate) =>
@@ -390,7 +390,7 @@
     contributions:
       'Approved 2026-11-28 (the question of D-02-01, option b): Goal Details already has the Progress section (the value only) and an empty Contributions section; EPIC-04 fills Contributions and adds Add Contribution, EPIC-05 adds Update Progress and the Progress History. No tabs and no Activity feed (§6.1 correction 8, A7).',
     formats:
-      'Dates, percentages and counts follow ADR-020 (Proposed): en-US "Nov 23, 2026"; uk-UA "23 лист. 2026 р."; "72%" in both; plural forms one / other in en and one / few / many / other in uk.',
+      'Dates, percentages and counts follow ADR-020: en-US "Nov 23, 2026"; uk-UA "23 лист. 2026 р."; "72%" in both; plural forms one / other in en and one / few / many / other in uk.',
   };
 
   window.Goals = {

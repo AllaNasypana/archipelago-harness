@@ -1,8 +1,8 @@
 # ADR-020 — Locale-aware dates, numbers and plurals in the web app
 
-- **Status:** Proposed (2026-11-28) — the direction (built-in `Intl`, no new dependency, message
-  keys unchanged) was chosen by the owner; the details marked _(detail)_ were added while writing
-  and can be vetoed. Not binding until `Accepted`
+- **Status:** Accepted (2026-11-28, project owner) — the direction (built-in `Intl`, no new
+  dependency, message keys unchanged) was chosen by the owner; the details marked _(detail)_ were
+  added while writing and can be vetoed
 - **Deciders:** project owner
 - **Related:** AGENTS.md §1, §5; `apps/web/docs/patterns/10-localization.md`; BRD BR-032, FR-009,
   FR-044; ADR-006 (wire formats, "`apps/web` formats instants for display"), ADR-014 (the web

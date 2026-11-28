@@ -289,8 +289,7 @@ Approved by the owner on 2026-11-28; the earlier PNG boards were removed.
 
 Numbers 01–16 follow EPIC-03 §6; 17 and 18 are the parts EPIC-02 left for this epic (D-02-01) and
 are not in that inventory. Dates, percentages and plural forms follow
-[ADR-020](../adr/ADR-020-locale-aware-formatting.md) (`Proposed`; it must be `Accepted` before the
-first web story that shows a Deadline): `en-US` "Nov 23, 2026", `uk-UA` "23 лист. 2026 р.".
+[ADR-020](../adr/ADR-020-locale-aware-formatting.md): `en-US` "Nov 23, 2026", `uk-UA` "23 лист. 2026 р.".
 
 Decisions these mockups make where the epic is silent (owner, 2026-11-28):
 
