@@ -27,7 +27,8 @@ localized.
 - API error codes map to `errors.<code>` keys (§7).
 - Placeholders `{name}` are filled with `formatMessage(template, values)` from `@/features/i18n` (`String(value)`, no `Intl`, no plurals); `uk` texts avoid plural forms (e.g. "{seconds} с"). (US-01-01-web)
 - Not decided yet (AGENTS.md §5): locale-aware date, number and plural formatting. A story that
-  needs it proposes an ADR (e.g. `Intl` vs `next-intl`) and keeps the key structure.
+  needs it waits for [ADR-020](../../../../docs/adr/ADR-020-locale-aware-formatting.md)
+  (`Proposed`: built-in `Intl` through `features/i18n`) and keeps the key structure.
 
 **Proxy matcher.** `['/((?!api|_next|.*\\..*).*)']`: page routes only, no BFF, Next internals or
 files with an extension.
