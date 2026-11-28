@@ -27,7 +27,7 @@
             id: 'default',
             label: 'Default',
             url: '/projects/create',
-            note: 'No Priority is preselected (PRJ-BR-011). Built in US-02-01-web; this mockup adds the back link and aligns the page to the left edge.',
+            note: 'No Priority is preselected (PRJ-BR-011). ' + Mockup.NOTES.enter,
           },
           {
             id: 'validation',
@@ -51,7 +51,13 @@
             id: 'error',
             label: 'Error',
             url: '/projects/create',
-            note: 'Server failure or timeout: toast, values stay, button back to idle (PRJ-AC-040).',
+            note: 'Server failure or timeout: toast, values stay, button back to idle (PRJ-AC-040). The toast disappears after 10 seconds (BRD FR-049).',
+          },
+          {
+            id: 'unsaved',
+            label: 'Unsaved changes',
+            url: '/projects/create',
+            note: Mockup.NOTES.unsaved,
           },
         ],
         render({ state, t, ui, query }) {
@@ -70,6 +76,7 @@
             duplicate: filled,
             loading: filled,
             error: filled,
+            unsaved: filled,
           }[state];
           const errors = {
             validation: { name: text.tooShort, priority: text.priority, description: text.tooLong },
@@ -77,7 +84,7 @@
           }[state];
 
           return `
-          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+          <div class="page-column">
             ${ui.pageHeader({
               back: {
                 href: `01-projects-list.html${query({ state: 'active' })}`,
@@ -103,7 +110,8 @@
               })}
             </div>
           </div>
-          ${state === 'error' ? ui.toast({ tone: 'destructive', title: text.unexpected, close: t('Close', 'Закрити') }) : ''}`;
+          ${state === 'error' ? ui.toast({ title: text.unexpected, close: t('Close', 'Закрити') }) : ''}
+          ${state === 'unsaved' ? ui.unsavedChangesDialog({ t, stayHref: query({ state: 'default' }), discardHref: `01-projects-list.html${query({ state: 'active' })}` }) : ''}`;
         },
       });
     </script>

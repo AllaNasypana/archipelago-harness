@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 Goals List — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="goals.js"></script>
+  </head>
+  <body>
+    <script>
+      const { GOALS, table, select } = Goals;
+      const { PROJECTS } = Projects;
+      const FILTERS_NOTE =
+        'Approved 2026-11-28 (filter controls): the archive view is the row of pill links of the Projects List (Foundations → Filters); Status, Project and Priority are three native selects, because a list of Projects does not fit pills. A change of any of them is a client navigation that writes the URL (GOAL-AC-16); Back and Forward step through it. Options: all four as selects (the PNG board); pills for Status and Priority too.';
+
+      Mockup.page({
+        epic: 'EPIC-03 Goals',
+        screen: '01 · Goals List (incl. 02 Filtered, 03 Empty, 04 Loading, 05 Error)',
+        nav: 'goals',
+        states: [
+          {
+            id: 'default',
+            label: '01 Default',
+            url: '/goals',
+            note:
+              'No parameter means view=active (D14): Goals that are not archived, Active and Completed. Order: Priority P1 → P3, then Name A–Z (GOAL-AC-13); no sort control, no filter counts and no "N goals" line (as the Projects List). Row actions as in EPIC-02: View (hidden below 640 px, where the Name is the link) and Edit (only when the Goal can be edited); Mark as Completed, Reopen, Archive and Restore stay on Goal Details. Approved 2026-11-28: a Goal whose Project is archived stays in this view with "Archived" next to the Project and no Edit (§2.4). ' +
+              FILTERS_NOTE,
+          },
+          {
+            id: 'filtered',
+            label: '02 Filtered',
+            url: '/goals?view=active&priority=1',
+            note: 'The URL is the only source of the filter state (GOAL-AC-15…17). Clear filters appears when the URL has a filter parameter and leads to /goals (GOAL-AC-18). An invalid or unknown value drops only that filter (web-patterns §4). Approved 2026-11-28: the Project filter lists every Project of the Workspace, archived ones marked "(archived)", because their Goals are in the list too.',
+          },
+          {
+            id: 'all',
+            label: 'All',
+            url: '/goals?view=all',
+            note: 'Archived rows carry the Archived badge next to the Name and keep their own Status and Progress (GOAL-AC-30); they have no Edit.',
+          },
+          {
+            id: 'archived',
+            label: 'Archived',
+            url: '/goals?view=archived',
+          },
+          {
+            id: 'empty-archived',
+            label: '03 Empty · Archived',
+            url: '/goals?view=archived',
+            note: 'Inventory row 3: an empty result with the Clear filters action. Create Goal stays in the page header.',
+          },
+          {
+            id: 'empty-filtered',
+            label: 'Empty · filtered',
+            url: '/goals?view=active&status=completed&projectId=[id]&priority=3',
+            note: 'Any combination of filters with no result: one text for all of them and Clear filters.',
+          },
+          {
+            id: 'empty',
+            label: 'Empty · no goals',
+            url: '/goals',
+            note: 'Approved 2026-11-28 (the epic lists only the filtered empty state): the Workspace has no Goal at all — the block of the Projects List, with Create Goal inside it and no filters.',
+          },
+          {
+            id: 'loading',
+            label: '04 Loading',
+            url: '/goals',
+            note: 'The filters stay usable; the rows are a skeleton.',
+          },
+          {
+            id: 'error',
+            label: '05 Error',
+            url: '/goals',
+            note: 'The list request failed; Try again repeats it. Nothing is retried automatically (ADR-016).',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const view =
+            { all: 'all', archived: 'archived', 'empty-archived': 'archived' }[state] ?? 'active';
+          const priority = state === 'filtered' ? 'P1' : state === 'empty-filtered' ? 'P3' : '';
+          const status = state === 'empty-filtered' ? 'completed' : '';
+          const projectId = state === 'empty-filtered' ? 'b3f1' : '';
+          const hasFilter =
+            view !== 'active' || priority || status || projectId || state === 'filtered';
+          const rows = GOALS.filter(
+            (g) =>
+              (view === 'all' || g.archived === (view === 'archived')) &&
+              (!priority || g.priority === priority),
+          );
+
+          const createButton = (extra = '') =>
+            `<a href="06-create-goal.html${query({ state: 'default' })}" class="${ui.button('default', 'default', extra)}">${ui.icon('plus')}${t('Create Goal', 'Створити ціль')}</a>`;
+          const clear = (variant) =>
+            `<a href="${query({ state: 'default' })}" class="${variant === 'ghost' ? ui.button('ghost', 'default', 'px-3 text-muted-foreground') : ui.button('outline')}">${ui.icon('x')}${t('Clear filters', 'Скинути фільтри')}</a>`;
+          const labelled = (id, label, control) =>
+            `<label for="${id}" class="sr-only">${label}</label>${control}`;
+
+          const filters = `
+            <div class="flex flex-col gap-3">
+              <nav aria-label="${t('Archive view', 'Архівний вигляд')}" class="flex flex-wrap gap-2">
+                ${ui.pill({ href: query({ state: 'default' }), label: t('Active', 'Активні'), selected: view === 'active' })}
+                ${ui.pill({ href: query({ state: 'archived' }), label: t('Archived', 'Архівні'), selected: view === 'archived' })}
+                ${ui.pill({ href: query({ state: 'all' }), label: t('All', 'Усі'), selected: view === 'all' })}
+              </nav>
+              <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                ${labelled(
+                  'status',
+                  t('Status', 'Статус'),
+                  select({
+                    id: 'status',
+                    value: status,
+                    cls: 'sm:w-44',
+                    options: [
+                      ['', t('All statuses', 'Усі статуси')],
+                      ['active', t('Active', 'Активні')],
+                      ['completed', t('Completed', 'Виконані')],
+                    ],
+                  }),
+                )}
+                ${labelled('project', t('Project', 'Проєкт'), select({ id: 'project', value: projectId, cls: 'sm:w-56', options: [['', t('All projects', 'Усі проєкти')], ...PROJECTS.map((p) => [p.id, p.name + (p.status === 'archived' ? ` (${t('archived', 'архівний')})` : '')])] }))}
+                ${labelled(
+                  'priority',
+                  t('Priority', 'Пріоритет'),
+                  select({
+                    id: 'priority',
+                    value: priority,
+                    cls: 'sm:w-44',
+                    options: [
+                      ['', t('All priorities', 'Усі пріоритети')],
+                      ['P1', 'P1'],
+                      ['P2', 'P2'],
+                      ['P3', 'P3'],
+                    ],
+                  }),
+                )}
+                ${hasFilter ? clear('ghost') : ''}
+              </div>
+            </div>`;
+
+          const card = (body) => `<div class="card overflow-hidden p-0">${body}</div>`;
+          const body = {
+            empty: ui.stateBlock({
+              icon: 'target',
+              tone: 'bg-primary-soft text-primary',
+              title: t('No goals yet', 'Цілей ще немає'),
+              text: t(
+                'Goals are concrete outcomes within your projects. Create the first one to start working toward it.',
+                'Цілі — це конкретні результати у ваших проєктах. Створіть першу, щоб почати працювати над нею.',
+              ),
+              action: createButton(),
+            }),
+            'empty-archived': ui.stateBlock({
+              icon: 'archive',
+              title: t('No archived goals', 'Архівних цілей немає'),
+              text: t('Goals you archive appear here.', 'Тут зʼявляються цілі, які ви архівуєте.'),
+              action: clear('outline'),
+            }),
+            'empty-filtered': ui.stateBlock({
+              icon: 'search-x',
+              title: t('No goals match these filters', 'Немає цілей за цими фільтрами'),
+              text: t(
+                'Change or clear the filters to see more goals.',
+                'Змініть або скиньте фільтри, щоб побачити більше цілей.',
+              ),
+              action: clear('outline'),
+            }),
+            loading:
+              card(table({ t, lang, query, goals: [], busy: true })) +
+              `<p role="status" class="sr-only">${t('Loading…', 'Завантаження…')}</p>`,
+            error: ui.stateBlock({
+              icon: 'circle-alert',
+              tone: 'bg-muted text-destructive',
+              title: t("Couldn't load goals", 'Не вдалося завантажити цілі'),
+              text: t(
+                'Check your connection and try again.',
+                'Перевірте зʼєднання та спробуйте ще раз.',
+              ),
+              action: `<button type="button" class="${ui.button('outline')}">${ui.icon('refresh-cw')}${t('Try again', 'Спробувати ще раз')}</button>`,
+            }),
+          }[state];
+
+          return `
+          <div class="page-column">
+            ${ui.pageHeader({
+              title: t('Goals', 'Цілі'),
+              subtitle: t(
+                'Concrete outcomes within your projects.',
+                'Конкретні результати у ваших проєктах.',
+              ),
+              actions: state === 'empty' ? '' : createButton('w-full sm:w-auto'),
+            })}
+            ${state === 'empty' ? '' : filters}
+            ${body ?? card(table({ t, lang, query, goals: rows, showArchivedBadge: view === 'all' }))}
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>

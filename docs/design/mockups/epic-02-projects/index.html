@@ -26,19 +26,19 @@
           '02-create-project.html',
           '02 · Create Project',
           '/projects/create',
-          ['default', 'validation', 'duplicate', 'loading', 'error'],
+          ['default', 'validation', 'duplicate', 'loading', 'error', 'unsaved'],
         ],
         [
           '03-project-details.html',
           '03 · Project Details',
           '/projects/[id]',
-          ['active', 'saved', 'loading', 'error'],
+          ['active', 'loading', 'error'],
         ],
         [
           '04-edit-project.html',
           '04 · Edit Project',
           '/projects/[id]/edit',
-          ['default', 'validation', 'duplicate', 'loading', 'error', 'stale'],
+          ['default', 'validation', 'duplicate', 'loading', 'error', 'stale', 'unsaved'],
         ],
         [
           '03-project-details.html',
@@ -56,7 +56,7 @@
           '03-project-details.html',
           '07 · Restore',
           '/projects/[id]',
-          ['restoring', 'restored', 'restore-error'],
+          ['restoring', 'restore-error'],
         ],
       ];
 
@@ -70,7 +70,7 @@
             id: 'index',
             label: 'Index',
             url: '',
-            note: 'Screen numbers follow EPIC-02 §10. Every link opens one state; add &lang=uk for Ukrainian or use the EN / УКР toggle in the page header.',
+            note: 'Screen numbers follow EPIC-02 §10. Every link opens one state; add &lang=uk for Ukrainian or use the language control in the page header. A success shows no notification (BRD FR-049), so there is no "Save success" state: after Save Changes the page is 03 Active, after Restore it is 03 Active as well.',
           },
         ],
         render({ ui, lang }) {
@@ -83,7 +83,7 @@
                 .join('')}</span></td>
             </tr>`;
           return `
-          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+          <div class="page-column">
             ${ui.pageHeader({ title: 'EPIC-02 — Projects', subtitle: 'HTML mockups of every screen and state. Layout reference for US-02-02-web … US-02-05-web; rules come from the epic and the BRD.' })}
             <div class="card overflow-x-auto p-0">
               <table class="w-full text-sm">

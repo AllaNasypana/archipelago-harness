@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EPIC-03 Goals — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="goals.js"></script>
+  </head>
+  <body>
+    <script>
+      const L = '01-goals-list.html';
+      const C = '06-create-goal.html';
+      const D = '09-goal-details.html';
+      const E = '13-edit-goal.html';
+      const SCREENS = [
+        [L, '01 · Goals List', '/goals', ['default', 'all', 'archived']],
+        [
+          L,
+          '02 · Goals List — filtered',
+          '/goals?view=active&priority=1',
+          ['filtered', 'empty-filtered'],
+        ],
+        [L, '03 · Goals List — empty', '/goals?view=archived', ['empty-archived', 'empty']],
+        [L, '04 · Goals List — loading', '/goals', ['loading']],
+        [L, '05 · Goals List — server error', '/goals', ['error']],
+        [
+          C,
+          '06 · Create Goal',
+          '/goals/create',
+          [
+            'default',
+            'duplicate',
+            'loading',
+            'error',
+            'project-archived',
+            'no-projects',
+            'unsaved',
+          ],
+        ],
+        [
+          C,
+          '07 · Create Goal from Project',
+          '/goals/create?projectId=[id]',
+          ['from-project', 'project-unavailable'],
+        ],
+        [C, '08 · Create Goal — validation', '/goals/create', ['validation']],
+        [
+          D,
+          '09 · Goal Details — Active at 100%',
+          '/goals/[id]',
+          ['active-100', 'active', 'overdue', 'loading', 'error'],
+        ],
+        [
+          D,
+          '10 · Completion Confirmation',
+          '/goals/[id]',
+          ['complete', 'complete-pending', 'complete-error'],
+        ],
+        [D, '11 · Goal Details — Completed', '/goals/[id]', ['completed']],
+        [D, '12 · Goal Details — Archived', '/goals/[id]', ['archived']],
+        [
+          E,
+          '13 · Edit Goal',
+          '/goals/[id]/edit',
+          [
+            'default',
+            'completed',
+            'validation',
+            'duplicate',
+            'loading',
+            'error',
+            'stale',
+            'unsaved',
+          ],
+        ],
+        [
+          D,
+          '14 · Archive Confirmation',
+          '/goals/[id]',
+          ['archive', 'archive-pending', 'archive-error'],
+        ],
+        [D, '15 · Restore Goal', '/goals/[id]', ['restoring', 'restored', 'restore-error']],
+        [
+          D,
+          '16 · Goal Details — Project archived',
+          '/goals/[id]',
+          ['project-archived', 'both-archived'],
+        ],
+        [
+          D,
+          'Reopen (additional reviewed state)',
+          '/goals/[id]',
+          ['reopening', 'reopened', 'reopen-error'],
+        ],
+        [
+          '17-projects-list.html',
+          '17 · Projects List — Goals count (EPIC-02 hand-off)',
+          '/projects',
+          ['active', 'all'],
+        ],
+        [
+          '18-project-details.html',
+          '18 · Project Details — Goals section (EPIC-02 hand-off)',
+          '/projects/[id]',
+          ['active', 'empty', 'archived'],
+        ],
+      ];
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: '../foundations/index.html',
+        screen: 'EPIC-03 Goals · screen index',
+        shell: false,
+        states: [
+          {
+            id: 'index',
+            label: 'Index',
+            url: '',
+            note: 'Screen numbers 01–16 follow EPIC-03 §6; 17 and 18 are the parts EPIC-02 left for this epic (D-02-01). The first state of a row is the inventory state; the others are states the screen also needs. Every link opens one state; use the language control in the page header for Ukrainian. The decisions the notes mark "Approved 2026-11-28" were approved by the owner on that day.',
+          },
+        ],
+        render({ ui, lang }) {
+          const row = ([file, screen, url, states]) => `
+            <tr class="border-b border-border align-top last:border-0">
+              <td class="px-4 py-3 font-medium">${screen}</td>
+              <td class="hidden px-4 py-3 font-mono text-xs text-muted-foreground sm:table-cell">${url}</td>
+              <td class="px-4 py-3"><span class="flex flex-wrap gap-x-4 gap-y-1">${states
+                .map((s) => `<a class="link" href="${file}?state=${s}&lang=${lang}">${s}</a>`)
+                .join('')}</span></td>
+            </tr>`;
+          return `
+          <div class="page-column">
+            ${ui.pageHeader({ title: 'EPIC-03 — Goals', subtitle: 'HTML mockups of every screen and state of the EPIC-03 §6 inventory. Layout reference for the web stories; rules come from the epic and the BRD.' })}
+            <div class="card overflow-hidden p-0">
+              <table class="w-full text-sm">
+                <thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Screen</th><th class="hidden px-4 py-2.5 font-medium sm:table-cell">URL</th><th class="px-4 py-2.5 font-medium">States</th>
+                </tr></thead>
+                <tbody>${SCREENS.map(row).join('')}</tbody>
+              </table>
+            </div>
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>

@@ -28,7 +28,9 @@
             id: 'default',
             label: 'Default',
             url: '/projects/[id]/edit',
-            note: 'Same form as Create, filled with the saved values (PRJ-AC-017). Cancel and the back link return to Project Details.',
+            note:
+              'Same form as Create, filled with the saved values (PRJ-AC-017). Cancel and the back link return to where Edit was opened: Project Details, or the Projects List (D-02-20). ' +
+              Mockup.NOTES.enter,
           },
           { id: 'validation', label: 'Validation', url: '/projects/[id]/edit' },
           { id: 'duplicate', label: 'Duplicate name', url: '/projects/[id]/edit' },
@@ -36,14 +38,20 @@
             id: 'loading',
             label: 'Loading',
             url: '/projects/[id]/edit',
-            note: 'On success: Project Details with the "Changes saved" message (PRJ-BR-022) — screen 03, state Saved.',
+            note: 'On success: Project Details with the saved values and no notification (BRD FR-049, D-02-22) — screen 03, state Active.',
           },
           { id: 'error', label: 'Error', url: '/projects/[id]/edit' },
           {
             id: 'stale',
             label: 'Changed elsewhere',
             url: '/projects/[id]/edit',
-            note: 'PROPOSAL, to confirm in US-02-04-web: after 409 stale_write (ADR-012) the form reloads the saved values and shows this message; nothing is retried. A Project archived meanwhile (UF-03 step 6) goes to Project Details, state Archived.',
+            note: 'As built by US-02-04-web (web-patterns §7): after 409 stale_write (ADR-012) the form reloads the saved values and shows this banner; nothing is retried. A Project archived meanwhile (UF-03 step 6) goes to Project Details, state Archived, with an error toast.',
+          },
+          {
+            id: 'unsaved',
+            label: 'Unsaved changes',
+            url: '/projects/[id]/edit',
+            note: Mockup.NOTES.unsaved,
           },
         ],
         render({ state, t, ui, query }) {
@@ -56,6 +64,7 @@
           const values =
             {
               validation: { ...saved, name: 'B', description: 'x'.repeat(1001) },
+              unsaved: { ...saved, name: 'Build a portfolio site' },
               duplicate: { ...saved, name: 'Learning' },
             }[state] ?? saved;
           const errors = {
@@ -65,7 +74,7 @@
           const details = `03-project-details.html${query({ state: 'active' })}`;
 
           return `
-          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+          <div class="page-column">
             ${ui.pageHeader({
               back: { href: details, label: ui.escape(project.name) },
               title: t('Edit Project', 'Редагувати проєкт'),
@@ -74,12 +83,11 @@
                 'Змініть назву, пріоритет або опис.',
               ),
             })}
-            <div class="flex w-full max-w-3xl flex-col gap-4">
+            <div class="flex w-full max-w-3xl flex-col gap-6">
               ${
                 state === 'stale'
                   ? ui.banner({
                       tone: 'warning',
-                      role: 'alert',
                       title: t(
                         'This project was changed somewhere else',
                         'Цей проєкт змінили в іншому місці',
@@ -107,7 +115,8 @@
               </div>
             </div>
           </div>
-          ${state === 'error' ? ui.toast({ tone: 'destructive', title: text.unexpected, close: t('Close', 'Закрити') }) : ''}`;
+          ${state === 'error' ? ui.toast({ title: text.unexpected, close: t('Close', 'Закрити') }) : ''}
+          ${state === 'unsaved' ? ui.unsavedChangesDialog({ t, stayHref: query({ state: 'default' }), discardHref: details }) : ''}`;
         },
       });
     </script>

@@ -1,6 +1,6 @@
 # Design — Mockups
 
-Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-03…08) and HTML mockups (EPIC-02 onwards). Light theme, white/gray surfaces with an
+Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-04…08) and HTML mockups (EPIC-02 onwards). Light theme, white/gray surfaces with an
 orange accent, Grafana-inspired compact layout.
 
 **Mockups are visual references, not requirements.** When a mockup disagrees with an epic
@@ -18,8 +18,8 @@ as `apps/web`, and each screen shows its URL, screen name and UI state (EPIC-02 
 
 - Open a file in a browser (internet access is needed for the Tailwind and icon scripts). The dark
   bar on top is the annotation, not part of the product: it switches the **state** and carries
-  the notes of that state. The **EN / УКР** toggle in the page header switches the language.
-  Resize the window to check 320–1440 px.
+  the notes of that state. The language control in the page header (the **EN / УКР** toggle, a
+  menu below 360 px) switches the language. Resize the window to check 320–1440 px.
 - Start at [foundations/index.html](mockups/foundations/index.html); each epic folder has an
   `index.html` with every screen and state.
 - **Precedence is unchanged:** BRD → epic → PRD decide behavior. The HTML mockup decides layout,
@@ -78,12 +78,26 @@ the app shell from EPIC-02 on.
   Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
   color alone.
 - **Filters in the URL** are a row of pill links with `aria-current`; no counts.
-- **Messages.** A toast (top right, at header level, on every page) reports a failed action only and disappears
-  after 10 seconds (pause on hover and focus, Close stays); a success shows no toast (BRD FR-049). Where a mockup
-  draws a success toast, this correction wins. A banner reports a lasting
-  state of the page; a state block (icon, title, text, optional action) replaces the content for
-  Empty, load Error, and skeleton rows for Loading.
-- **Mobile.** One column below `sm`; no horizontal page scroll at 320 px (NFR-006).
+- **Badges, Goal statuses** (EPIC-03): Completed `badge-info` with a check icon, Overdue
+  `badge-warning` with a clock icon.
+- **Messages.** A toast (top right, just below the header, on every page; D-02-14) reports a
+  failed action only and disappears after 10 seconds (pause on hover and focus, Close stays); a
+  success shows no toast and no mockup draws one (BRD FR-049). A failure of a confirmation is
+  shown inside its dialog. A banner reports a lasting state of the page and may carry one link
+  under its text; a state block (icon, title, text, optional action) replaces the content for
+  Empty and load Error, and skeleton rows for Loading.
+- **Forms.** Leaving a changed create or edit form by anything but Cancel opens the Unsaved
+  Changes dialog, Stay on Page / Discard Changes (BRD FR-050, D-02-23…25). Enter in a single-line
+  field or a group of options moves the focus to the next field and does not submit; in a
+  multi-line field it is a new line; the form is submitted by its button or Ctrl/Cmd+Enter (BRD
+  FR-051). Sign in, registration and the password forms keep Enter as submit. A choice from a
+  list is a native `select` and a date a native date input, both with the field surface.
+- **Mobile.** The design is supported from 320 px (BRD NFR-006, D33): one column below `sm`, no
+  horizontal page scroll at 320 px on any screen. Every mockup is checked at 320, 360, 640, 1024
+  and 1440 px. A table that does not fit hides columns and shows their values as a muted line
+  under the name; the widths count the sidebar (the content column is 480 px wide at a 768 px
+  viewport).
+- **Header languages.** 320–359 px: a menu; from 360 px: the EN / УКР toggle (App shell below).
 
 ## System pages
 
@@ -116,9 +130,12 @@ clarification confirms it.
 
 ## App shell — the only correct layout
 
-The header and left sidebar are correct **only** in these two mockups. Headers and sidebars in
-every other mockup (e.g. "Home" item, user block at the sidebar bottom, no top header, different
-order) are wrong: use those mockups for the **page content area only**.
+The header and left sidebar are correct **only** in the two PNG mockups below and in the shell
+of the HTML mockups (`_shared/mockup.js`; the header at every width:
+[foundations/app-shell.html](mockups/foundations/app-shell.html), approved by the owner on
+2026-11-28). Headers and sidebars in every other PNG mockup (e.g. "Home" item, user block at the
+sidebar bottom, no top header, different order) are wrong: use those mockups for the **page
+content area only**.
 
 | Reference                                                                                    | Shows                                                          |
 | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -127,6 +144,19 @@ order) are wrong: use those mockups for the **page content area only**.
 
 - **Header:** logo (left), which links to the Dashboard for a signed-in user (BRD FR-045, D28); language toggle and profile button (avatar initials + full name + chevron) on the right.
   The toggle is labelled **EN / УКР**, not "EN / UK" as drawn (BRD A4).
+- **Header below 360 px** (BRD FR-045, D34): at 320–359 px the languages are a menu. Its button
+  shows the current language (EN or УКР) and a chevron and is named "Language: EN"; the panel
+  lists EN and УКР, the current one with a check mark and `aria-current`. It is a disclosure like
+  the profile menu: Enter, Space or a click toggles it, ArrowDown opens it, the focus stays on the
+  button, Tab goes through the options, Escape closes it and returns the focus, a click outside
+  closes it. Choosing a language acts as the toggle does (Unsaved Changes first on a changed
+  form). The breakpoint is the theme variable `--breakpoint-xs: 22.5rem` (`xs:`); both controls
+  are rendered and CSS shows one. Below 360 px the header is `px-2`, the logo link `px-1`, the
+  profile button `px-0` and the Menu button does not shrink, so the logo, the language control
+  and the profile button fit one row at 320 px.
+- **Known gap of the built header, 360–374 px:** the row is 14 px too wide and the Menu button
+  shrinks to 22 px (WCAG 2.5.8 asks for 24 px); the mockup does not redesign it, a story of
+  EPIC-03 fixes it together with the narrow header.
 - **Profile dropdown:** name + "Personal Workspace"; Account Settings, Security, Email, Preferences; **Log out** (the only logout entry point).
 - **Sidebar:** Dashboard, Projects, Goals, Contributions, Weekly Focus, Reflection; a **Workspace** group with Settings and Account;
   Collapse control at the bottom.
@@ -203,24 +233,25 @@ Spec: [EPIC-02](../epics/EPIC-02_Projects_Management.md) (§10 screen inventory 
 **Reference: the HTML mockups**, index [epic-02-projects/index.html](mockups/epic-02-projects/index.html).
 Approved by the owner on 2026-11-26; the earlier PNG collage was removed.
 
-| #         | File                                                                        | Route                 | States                                                                                                                 |
-| --------- | --------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 01        | [01-projects-list.html](mockups/epic-02-projects/01-projects-list.html)     | `/projects`           | Active, Archived, All, Empty, Empty · Archived, Loading, Error                                                         |
-| 02        | [02-create-project.html](mockups/epic-02-projects/02-create-project.html)   | `/projects/create`    | Default, Validation, Duplicate name, Loading, Error                                                                    |
-| 03, 05–07 | [03-project-details.html](mockups/epic-02-projects/03-project-details.html) | `/projects/[id]`      | Active, Save success, Archive dialog (+ pending, error), Archived, Restore (+ pending, success, error), Loading, Error |
-| 04        | [04-edit-project.html](mockups/epic-02-projects/04-edit-project.html)       | `/projects/[id]/edit` | Default, Validation, Duplicate name, Loading, Error, Changed elsewhere                                                 |
+| #         | File                                                                        | Route                 | States                                                                                          |
+| --------- | --------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------- |
+| 01        | [01-projects-list.html](mockups/epic-02-projects/01-projects-list.html)     | `/projects`           | Active, Archived, All, Empty, Empty · Archived, Loading, Error                                  |
+| 02        | [02-create-project.html](mockups/epic-02-projects/02-create-project.html)   | `/projects/create`    | Default, Validation, Duplicate name, Loading, Error, Unsaved changes                            |
+| 03, 05–07 | [03-project-details.html](mockups/epic-02-projects/03-project-details.html) | `/projects/[id]`      | Active, Archive dialog (+ pending, error), Archived, Restore (+ pending, error), Loading, Error |
+| 04        | [04-edit-project.html](mockups/epic-02-projects/04-edit-project.html)       | `/projects/[id]/edit` | Default, Validation, Duplicate name, Loading, Error, Changed elsewhere, Unsaved changes         |
 
 Decisions these mockups make where the epic is silent:
 
 - **List.** Columns: Name, Priority, Goals, Actions (PRJ-BR-002). Below `sm` (640 px) the Goals
-  column is hidden and the count is a small muted line under the Name ("3 goals"), so the table
-  fits 320 px (owner, 2026-11-28; no mockup, this correction wins). The Name is the link to
+  column is hidden and the count is a small muted line under the Name, so the table fits 320 px
+  (owner, 2026-11-28; drawn in mockup 01). The Name is the link to
   Details. Actions are View (always; hidden below `sm`, where the Name link is the way in) and
   Edit (Active rows only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter
   an Archived row has the Archived badge. No filter counts, no sort control, no "N projects"
   footer.
 - **Goals (D-02-01, option b).** The Goals column shows `0` and Details has a Goals section with
-  "No goals yet" until EPIC-03 delivers Goals, the real count (PRJ-BR-012) and Create Goal.
+  "No goals yet" until EPIC-03 delivers Goals, the real count (PRJ-BR-012) and Create Goal
+  (EPIC-03 mockups 17 and 18).
   Details has no Activity tab, no aggregate progress and no "Last updated" (PRJ-BR-005).
 - **Details.** Priority badge next to the title; Edit and Archive as `outline` actions. Archived:
   Archived badge, an info banner, and Restore as the only action.
@@ -228,11 +259,13 @@ Decisions these mockups make where the epic is silent:
   left-aligned (`max-w-6xl`, card `max-w-3xl`), with a back link to Projects above the title
   (Create was brought in line by US-02-06-web).
 - **Toasts** are top right for the whole product (built by US-00-08-web, web-patterns §7) and
-  shown only for errors (BRD FR-049, D-02-22). The mockup states "Save success" and Restore
-  "success" still show the withdrawn success toast: the built pages show none, and the states
-  are removed when the next epic's mockups are prepared.
+  shown only for errors (BRD FR-049, D-02-22). After Save Changes and after Restore the page is
+  state 03 Active with no notification; the "Save success" and Restore "success" states were
+  removed on 2026-11-28.
 - **Unsaved changes** (BRD FR-050): leaving Create or Edit with changed values opens the Unsaved
-  Changes dialog (Stay on Page / Discard Changes); Cancel leaves without it. No mockup yet.
+  Changes dialog (Stay on Page / Discard Changes); Cancel leaves without it. Drawn as the state
+  "Unsaved changes" of mockups 02 and 04.
+- **Enter** in Create and Edit Project follows BRD FR-051 (Foundations → Forms).
 - **Approved** (owner, 2026-11-26): the row actions above and the Archive failure shown inside
   the dialog. The `success` toast tone for Save and Restore was withdrawn on 2026-11-28 (BRD
   FR-049, D31). The message after `409 stale_write` on Edit was settled by US-02-04-web
@@ -240,19 +273,77 @@ Decisions these mockups make where the epic is silent:
 
 ## EPIC-03 — Goals
 
-Spec: [EPIC-03](../epics/EPIC-03_Goals_Management.md) (design direction + corrections, incl. C13).
+Spec: [EPIC-03](../epics/EPIC-03_Goals_Management.md) (§6 screen inventory, §6.1 design corrections).
 
-| File                                                                                       | Source                                                                           |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| [goals-management-board.png](mockups/epic-03-goals/goals-management-board.png)             | `Archipelago Goals Management Board.png` (overview board)                        |
-| [goals-list.png](mockups/epic-03-goals/goals-list.png)                                     | `Archipelago Goals Dashboard.png` (identical copy `… Dashboard-1.png` dropped)   |
-| [create-goal.png](mockups/epic-03-goals/create-goal.png)                                   | `Archipelago Create Goal Dashboard.png`                                          |
-| [edit-goal.png](mockups/epic-03-goals/edit-goal.png)                                       | `Archipelago Edit Goal Dashboard.png`                                            |
-| [goal-completion-confirmation.png](mockups/epic-03-goals/goal-completion-confirmation.png) | `Goal Completion Confirmation Dashboard-2.png`                                   |
-| [completed-goal.png](mockups/epic-03-goals/completed-goal.png)                             | `Completed Goal Dashboard.png`                                                   |
-| [goal-reopened.png](mockups/epic-03-goals/goal-reopened.png)                               | `Archipelago Goal Reopened Dashboard.png`                                        |
-| [goal-archive-confirmation.png](mockups/epic-03-goals/goal-archive-confirmation.png)       | `Archipelago Goal Archive Confirmation.png`                                      |
-| [archived-goal.png](mockups/epic-03-goals/archived-goal.png)                               | `Archipelago Archived Goal Dashboard.png` — text "…in Reflection" is wrong (C13) |
+**Reference: the HTML mockups**, index [epic-03-goals/index.html](mockups/epic-03-goals/index.html).
+Approved by the owner on 2026-11-28; the earlier PNG boards were removed.
+
+| #            | File                                                                     | Route              | States                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01–05        | [01-goals-list.html](mockups/epic-03-goals/01-goals-list.html)           | `/goals`           | Default, Filtered, All, Archived, Empty · Archived, Empty · filtered, Empty · no goals, Loading, Error                                                                                                                                                            |
+| 06–08        | [06-create-goal.html](mockups/epic-03-goals/06-create-goal.html)         | `/goals/create`    | Default, From Project, Validation, Duplicate name, Loading, Error, Project archived meanwhile, Project not available, No active project, Unsaved changes                                                                                                          |
+| 09–12, 14–16 | [09-goal-details.html](mockups/epic-03-goals/09-goal-details.html)       | `/goals/[id]`      | Active, Overdue, Active at 100%, Completion dialog (+ pending, error), Completed, Reopen (pending, reopened, error), Archive dialog (+ pending, error), Archived, Restore (pending, restored, error), Project archived, Goal and Project archived, Loading, Error |
+| 13           | [13-edit-goal.html](mockups/epic-03-goals/13-edit-goal.html)             | `/goals/[id]/edit` | Default, Completed goal, Validation, Duplicate name, Loading, Error, Changed elsewhere, Unsaved changes                                                                                                                                                           |
+| 17           | [17-projects-list.html](mockups/epic-03-goals/17-projects-list.html)     | `/projects`        | Active, All — the real Goals count (D-02-01)                                                                                                                                                                                                                      |
+| 18           | [18-project-details.html](mockups/epic-03-goals/18-project-details.html) | `/projects/[id]`   | Active with goals, Active without goals, Archived — the Goals section (D-02-01)                                                                                                                                                                                   |
+
+Numbers 01–16 follow EPIC-03 §6; 17 and 18 are the parts EPIC-02 left for this epic (D-02-01) and
+are not in that inventory. Dates, percentages and plural forms follow
+[ADR-020](../adr/ADR-020-locale-aware-formatting.md) (`Proposed`; it must be `Accepted` before the
+first web story that shows a Deadline): `en-US` "Nov 23, 2026", `uk-UA` "23 лист. 2026 р.".
+
+Decisions these mockups make where the epic is silent (owner, 2026-11-28):
+
+- **List.** Columns Name, Project, Priority, Status, Progress, Actions (GOAL-AC-12). Below `sm`
+  the table has Name, Priority and Actions, and a muted line under the Name carries "Project ·
+  Status · Progress"; the Progress value appears from `sm`, the Status column and the progress
+  bar from `lg`, the Project column from `xl`. Row actions as in EPIC-02: View (hidden below
+  `sm`) and Edit (only for a Goal that can be edited); Mark as Completed, Reopen, Archive and
+  Restore stay on Goal Details. No sort control, no filter counts, no "N goals" line. In the All
+  view an archived row has the Archived badge and keeps its own Status.
+- **Filters.** The archive view (`view`) is the row of pill links of the Projects List; Status,
+  Project and Priority are three native selects; Clear filters appears when the URL has a filter
+  parameter. The Project filter lists every Project, archived ones marked "(archived)". The
+  labels of the epic stay: "Active" is both a view and a status.
+- **A Goal of an archived Project** stays in the Active view with "Archived" next to its Project
+  and has no Edit.
+- **Empty states.** Archived view: "No archived goals" with Clear filters (inventory row 3); any
+  other filter with no result: "No goals match these filters" with Clear filters; no Goal in the
+  Workspace: "No goals yet" with Create Goal and no filters.
+- **Create and Edit.** One column in the form card, as the Project forms: Name, Project, Priority
+  (the cards of the Project form), Description with its counter, Deadline; Create ends with the
+  read-only Progress 0% (GF-01), Edit shows the Project as text that cannot be changed and has no
+  Progress. Errors appear on submit and the button is not disabled. The Unsaved Changes dialog
+  and Enter follow Foundations → Forms.
+- **Create from a Project.** The Project is preselected and stays changeable; the back link and
+  Cancel return to that Project. An unusable `projectId` (not a UUID, missing, archived, foreign)
+  opens the form with no Project selected and one warning banner with the same text for every
+  reason. With no Active Project a block "Create a project first" replaces the form. A Project
+  archived while the form was open is an error under the Project field.
+- **Edit.** Cancel and the back link return to where Edit was opened (D-02-20). The edit URL of an
+  archived Goal or of a Goal in an archived Project opens Goal Details. `409 stale_write` shows
+  the banner of Edit Project.
+- **Details.** Title badges: Priority, Status and, when archived, Archived. Sections: Details
+  (Project as a link, Description, Priority, Status, Deadline), Progress (the value only; the hint
+  for 100% and for a locked Completed Goal) and an empty Contributions section — EPIC-04 fills
+  Contributions, EPIC-05 adds Update Progress and the Progress History; no tabs, no Activity feed
+  (§6.1 correction 8). Actions: Active — Edit and Archive, plus Mark as Completed (primary) only
+  at 100% (BRD FR-019); Completed — Reopen Goal, Edit, Archive, all `outline`; Archived — Restore
+  Goal (primary) only.
+- **Overdue** (BRD FR-021) is a badge next to the Deadline on Goal Details only.
+- **Dialogs.** Mark as Completed and Archive are confirmation dialogs with the consequences as a
+  list; a failure is shown inside the dialog. Archive never looks like Delete (§6.1 correction
+  7). Reopen and Restore run at once, with no confirmation and no success notification: the
+  changed status is the confirmation (BRD FR-049).
+- **Archived parent.** Project archived: a warning banner that names the Project, with the link
+  "Go to the project", and no actions. Goal and Project archived: the banner gives the order
+  (Project first), and Restore Goal stays visible but disabled.
+- **Projects (D-02-01).** The Projects List shows the real Goals count, archived Goals included;
+  below `sm` the line under the Name is a plural message ("1 goal", "3 goals"; "1 ціль", "3
+  цілі", "5 цілей") instead of "Goals: {count}". Project Details lists every Goal of the Project
+  with its own status, archived ones included, in the order of the Goals List, with no row
+  actions or filters; Create Goal is an `outline` button in the section header, a primary button
+  in the empty block, and absent on an archived Project.
 
 ## EPIC-04 — Contributions
 

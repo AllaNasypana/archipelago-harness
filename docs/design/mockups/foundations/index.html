@@ -72,8 +72,8 @@
             `<div class="rounded-md border border-border bg-card px-3 py-2 ${cls}">${text}</div>`;
 
           return `
-          <div class="mx-auto flex w-full max-w-6xl flex-col gap-10">
-            ${ui.pageHeader({ title: 'Design foundations', subtitle: 'The shared parts of every Archipelago screen. Epic boards: <a class="link" href="../epic-02-projects/index.html?lang=' + lang + '">EPIC-02 Projects</a>, <a class="link" href="../system-pages/index.html?lang=' + lang + '">System pages</a>.' })}
+          <div class="page-column gap-10">
+            ${ui.pageHeader({ title: 'Design foundations', subtitle: 'The shared parts of every Archipelago screen. Epic boards: <a class="link" href="../epic-02-projects/index.html?lang=' + lang + '">EPIC-02 Projects</a>, <a class="link" href="../epic-03-goals/index.html?lang=' + lang + '">EPIC-03 Goals</a>, <a class="link" href="../system-pages/index.html?lang=' + lang + '">System pages</a>. Shell: <a class="link" href="app-shell.html?lang=' + lang + '">App shell — header</a>.' })}
 
             ${section(
               'Page templates',
@@ -83,8 +83,19 @@
                 ${frame('List', bar('Title · subtitle <span class="float-right">[ Primary action ]</span>') + bar('( Filter ) ( Filter ) ( Filter )', 'border-0 bg-transparent px-0') + bar('Table in a card<br />or Empty / Loading / Error block', 'py-8'))}
                 ${frame('Details', bar('← Parent<br />Title [badges] <span class="float-right">[ Actions ]</span>') + bar('Banner (only when a state needs it)') + bar('Sections, one card each', 'py-8'))}
                 ${frame('Form (create, edit)', bar('← Parent<br />Title · subtitle') + bar('Form in a card, max-w-3xl<br /><br />────────────<br /><span class="float-right">[ Cancel ] [ Submit ]</span>', 'w-2/3 py-4'))}
-                ${frame('Confirmation', bar('Page stays behind a dimmed overlay', 'opacity-60') + bar('Dialog: icon · title<br />Consequences<br /><span class="float-right">[ Cancel ] [ Confirm ]</span>', 'mx-auto w-2/3 py-4 shadow-lg'))}
+                ${frame('Confirmation', bar('Page stays behind a dimmed overlay', 'opacity-60') + bar('Dialog: title<br />One sentence · consequences<br /><span class="float-right">[ Cancel ] [ Confirm ]</span>', 'mx-auto w-2/3 py-4'))}
               </div>`,
+            )}
+
+            ${section(
+              'Mobile and the header',
+              'The design is supported from 320 px (BRD NFR-006): one column below sm (640 px) and no horizontal page scroll at 320 px on any screen. Every mockup is checked at 320, 360, 640, 1024 and 1440 px. A table that does not fit hides columns below sm and shows their values as a muted line under the name; it never scrolls the page.',
+              box(`
+              <div class="flex flex-col gap-2 text-sm">
+                <p><strong class="font-medium">320–359 px:</strong> the header shows the languages as a menu — a button with the current language (EN or УКР) and a chevron.</p>
+                <p><strong class="font-medium">From 360 px:</strong> the header shows the EN / УКР toggle (BRD FR-045, D34).</p>
+                <p>The logo, the language control and the profile button stay in one row at every width. <a class="link" href="app-shell.html?lang=${lang}">App shell — header</a> draws the closed and the open menu.</p>
+              </div>`),
             )}
 
             ${section('Color tokens', 'Only these names are used; no raw color in a component.', box(TOKENS.map(swatch).join('')))}
@@ -118,39 +129,41 @@
 
             ${section(
               'Badges',
-              'Priority: P1 accent, P2 warning, P3 neutral — the label always carries the meaning. Status: Active success, Archived neutral.',
+              'Priority: P1 accent, P2 warning, P3 neutral — the label always carries the meaning. Status: Active success, Archived neutral; Completed and Overdue are proposed by the EPIC-03 mockups.',
               box(`
               <span class="badge badge-accent">P1</span><span class="badge badge-warning">P2</span><span class="badge badge-neutral">P3</span>
-              <span class="badge badge-success">Active</span><span class="badge badge-neutral">Archived</span><span class="badge badge-info">Info</span>`),
+              <span class="badge badge-success">Active</span><span class="badge badge-neutral">Archived</span><span class="badge badge-info">Completed</span><span class="badge badge-warning">Overdue</span>`),
             )}
 
             ${section(
               'Filters',
               'A filter that lives in the URL is a row of links; the current one has aria-current. No counts.',
-              box(`
-              <a href="#" aria-current="page" class="focus-ring inline-flex h-8 items-center rounded-full border border-primary bg-primary-soft px-3 text-sm font-medium text-primary">Active</a>
-              <a href="#" class="focus-ring inline-flex h-8 items-center rounded-full border border-input bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted active:bg-pressed">Archived</a>
-              <a href="#" class="focus-ring inline-flex h-8 items-center rounded-full border border-input bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted active:bg-pressed">All</a>`),
+              box(
+                ui.pill({ href: '#', label: 'Active', selected: true }) +
+                  ui.pill({ href: '#', label: 'Archived' }) +
+                  ui.pill({ href: '#', label: 'All' }),
+              ),
             )}
 
             ${section(
               'Fields',
-              'Label above, error text under the field, required marked with *. Selectable cards for a small required choice.',
+              'Label above, hint and error text under the field, required marked with *. Selectable cards for a small required choice. Enter in a create or edit form (BRD FR-051): in a single-line field or a group of options it moves the focus to the next field and does not submit; in a multi-line field it is a new line; the form is submitted by its button or Ctrl/Cmd+Enter. Sign in, registration and the password forms keep Enter as submit. Leaving a changed form by anything but Cancel opens the Unsaved Changes dialog: Stay on Page / Discard Changes (BRD FR-050).',
               `<div class="card grid max-w-3xl gap-6 p-6 sm:grid-cols-2">
               ${ui.field({ id: 'f1', label: 'Label', required: true, control: `<input id="f1" class="${ui.input}" placeholder="Placeholder" />` })}
               ${ui.field({ id: 'f2', label: 'Invalid', required: true, error: 'This value is too short.', control: `<input id="f2" aria-invalid="true" value="A" class="${ui.input}" />` })}
+              ${ui.field({ id: 'f3', label: 'With a hint', hint: 'A hint is one short line under the control.', control: `<input id="f3" class="${ui.input}" />` })}
             </div>`,
             )}
 
             ${section(
               'Messages',
-              'Toast (top right, at header level) for the result of an action; banner for a lasting state of the page; state block instead of the content.',
+              'A toast (top right, just below the header) reports a failed action only and disappears after 10 seconds; a success shows none — the result is the confirmation (BRD FR-049). A banner is a lasting state of the page; a state block replaces the content.',
               `
               <div class="grid gap-4 md:grid-cols-2">
                 ${ui.banner({ tone: 'info', title: 'Info banner', description: 'A lasting state, e.g. an archived project.' })}
                 ${ui.banner({ tone: 'warning', title: 'Warning banner', description: 'Something the user must act on.' })}
-                ${ui.banner({ tone: 'success', title: 'Success (toast tone)', description: 'Project restored · Changes saved' })}
-                ${ui.banner({ tone: 'destructive', title: 'Error (toast tone)', description: 'Something went wrong. Please try again.' })}
+                ${ui.banner({ tone: 'destructive', title: 'Error banner', description: 'A failure shown inside a dialog, where a toast is not reachable.' })}
+                <div class="[&>div]:static [&>div]:justify-start">${ui.toast({ title: 'Error toast', description: 'Something went wrong. Please try again.' })}</div>
                 ${ui.stateBlock({ icon: 'layers', tone: 'bg-primary-soft text-primary', title: 'Empty', text: 'What belongs here and the action that creates it.', action: `<button class="${ui.button()}">${ui.icon('plus')}Create</button>` })}
                 ${ui.stateBlock({ icon: 'circle-alert', tone: 'bg-muted text-destructive', title: "Couldn't load", text: 'Check your connection and try again.', action: `<button class="${ui.button('outline')}">${ui.icon('refresh-cw')}Try again</button>` })}
               </div>`,

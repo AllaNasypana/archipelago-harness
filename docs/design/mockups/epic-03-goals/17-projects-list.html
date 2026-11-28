@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>17 Projects List — Goals count — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="goals.js"></script>
+  </head>
+  <body>
+    <script>
+      const { GOALS_COUNT, formatPlural } = Goals;
+      const { PROJECTS, priorityBadge, archivedBadge } = Projects;
+      // Every Goal of the Project counts, archived ones too (PRJ-BR-012). Illustrative numbers.
+      const COUNT = { b3f1: 3, c8a2: 1, d41e: 5, e907: 2 };
+
+      Mockup.page({
+        epic: 'EPIC-03 Goals',
+        screen: '17 · Projects List — real Goals count (EPIC-02 hand-off, D-02-01)',
+        nav: 'projects',
+        states: [
+          {
+            id: 'active',
+            label: 'Active',
+            url: '/projects',
+            note: 'Not in the EPIC-03 §6 inventory: the part EPIC-02 left for this epic (D-02-01). The Goals column shows the number of Goals of the Project, archived Goals included (PRJ-BR-012, PRJ-AC-012); everything else is the built Projects List. Approved 2026-11-28: below 640 px the line under the Name becomes a plural message of ADR-020 — "1 goal", "3 goals"; "1 ціль", "3 цілі", "5 цілей" — as the design README words it; the built string is "Goals: {count}" / "Цілі: {count}". Option: keep the built string.',
+          },
+          {
+            id: 'all',
+            label: 'All',
+            url: '/projects?status=all',
+            note: 'An archived Project keeps its count.',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const filter = state === 'all' ? 'all' : 'active';
+          const rows = PROJECTS.filter((p) => filter === 'all' || p.status === filter);
+          const tab = (id, label) =>
+            ui.pill({
+              href: id === 'archived' ? '#' : query({ state: id }),
+              label,
+              selected: id === filter,
+            });
+
+          const row = (p) => {
+            const href = `18-project-details.html${query({ state: p.status === 'archived' ? 'archived' : 'active' })}`;
+            return `
+            <tr class="group border-b border-border last:border-0 hover:bg-muted">
+              <td class="px-4 py-3">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <a href="${href}" class="link wrap-anywhere font-medium">${ui.escape(p.name)}</a>
+                  ${filter === 'all' && p.status === 'archived' ? archivedBadge(t) : ''}
+                </span>
+                <p class="numeric mt-0.5 text-xs text-muted-foreground group-hover:text-foreground sm:hidden">${formatPlural(lang, COUNT[p.id], GOALS_COUNT)}</p>
+              </td>
+              <td class="px-2 py-3 sm:px-4">${priorityBadge(p.priority)}</td>
+              <td class="numeric hidden px-2 py-3 sm:table-cell sm:px-4">${COUNT[p.id]}</td>
+              <td class="px-2 py-1.5">
+                <span class="flex justify-end gap-1">
+                  <a href="${href}" aria-label="${t('View', 'Переглянути')} ${ui.escape(p.name)}" class="${ui.button('ghost', 'icon', 'hidden text-muted-foreground sm:inline-flex')}">${ui.icon('eye')}</a>
+                  ${
+                    p.status === 'active'
+                      ? `<a href="../epic-02-projects/04-edit-project.html${query({ state: 'default' })}" aria-label="${t('Edit', 'Редагувати')} ${ui.escape(p.name)}" class="${ui.button('ghost', 'icon', 'text-muted-foreground')}">${ui.icon('pencil')}</a>`
+                      : ''
+                  }
+                </span>
+              </td>
+            </tr>`;
+          };
+
+          return `
+          <div class="page-column">
+            ${ui.pageHeader({
+              title: t('Projects', 'Проєкти'),
+              subtitle: t(
+                'Manage your main areas of focus.',
+                'Керуйте своїми головними сферами фокусу.',
+              ),
+              actions: `<a href="../epic-02-projects/02-create-project.html${query({ state: 'default' })}" class="${ui.button('default', 'default', 'w-full sm:w-auto')}">${ui.icon('plus')}${t('Create Project', 'Створити проєкт')}</a>`,
+            })}
+            <nav aria-label="${t('Project status', 'Статус проєктів')}" class="flex flex-wrap gap-2">
+              ${tab('active', t('Active', 'Активні'))}${tab('archived', t('Archived', 'Архівні'))}${tab('all', t('All', 'Усі'))}
+            </nav>
+            <div class="card overflow-hidden p-0">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                    <th scope="col" class="px-4 py-2.5 font-medium">${t('Name', 'Назва')}</th>
+                    <th scope="col" class="w-20 px-2 py-2.5 font-medium sm:w-24 sm:px-4">${t('Priority', 'Пріоритет')}</th>
+                    <th scope="col" class="hidden px-2 py-2.5 font-medium sm:table-cell sm:w-24 sm:px-4">${t('Goals', 'Цілі')}</th>
+                    <th scope="col" class="w-14 px-2 py-2.5 text-right font-medium sm:w-24 sm:px-4">${t('Actions', 'Дії')}</th>
+                  </tr>
+                </thead>
+                <tbody>${rows.map(row).join('')}</tbody>
+              </table>
+            </div>
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>

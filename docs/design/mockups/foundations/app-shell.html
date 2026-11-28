@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>App shell — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <script>
+      const BREAKPOINT =
+        'Approved 2026-11-28 (technical): 360 px is not a default Tailwind breakpoint. It is one theme variable, --breakpoint-xs: 22.5rem in the @theme of apps/web/src/styles/theme.css, which gives the xs: variant. The header renders both controls and CSS shows one (toggle: hidden xs:flex; menu: xs:hidden), so no script measures the width and nothing jumps on hydration. Other options: arbitrary variants min-[360px]: in the two components, or a matchMedia hook.';
+      const FIT =
+        'Below 360 px three paddings shrink so that one row fits 320 px with the longer label УКР: header px-2 (px-4 from xs), logo link px-1 (px-2), profile button px-0 (px-1); the Menu button does not shrink. Measured at 320 px: Menu 8–44, logo 48–212, language 221–276, profile 280–312, 9 px free.';
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: 'index.html',
+        screen: 'App shell · header',
+        nav: 'projects',
+        states: [
+          {
+            id: 'narrow',
+            shell: false,
+            label: '320–359 px · menu closed',
+            url: '',
+            note:
+              'BRD FR-045, D34: below 360 px the languages are a menu; its button shows the current language (EN or УКР, BRD A4) and a chevron, and is named "Language: EN". ' +
+              FIT +
+              ' ' +
+              BREAKPOINT,
+          },
+          {
+            id: 'narrow-open',
+            shell: false,
+            label: '320–359 px · menu open',
+            url: '',
+            note: 'The current language has a check mark, the accent surface and aria-current="true". Approved 2026-11-28 (keyboard and focus, the disclosure of the built profile menu): the button has aria-expanded and aria-controls; Enter, Space or a click opens and closes the panel, ArrowDown opens it, and the focus stays on the button; Tab goes through the two options and on to the profile button; Escape closes the panel and returns the focus to the button; a click outside closes it. Choosing a language closes the menu and changes the locale as the toggle does; on a changed form it first opens Unsaved Changes (BRD FR-050). Option: a menu with role="menu" and arrow-key navigation (needs a Radix dropdown-menu dependency).',
+          },
+          {
+            id: 'toggle',
+            shell: false,
+            label: 'From 360 px · toggle',
+            url: '',
+            note: 'From 360 px the header keeps the built EN / УКР toggle, unchanged. Found while measuring, not redesigned here: at 360–374 px the built row is 14 px too wide, so the Menu button shrinks to 22 px (below the 24 px target of WCAG 2.5.8); from 375 px it fits. A story of EPIC-03 fixes it.',
+          },
+          {
+            id: 'page',
+            label: 'Live shell',
+            url: '/projects',
+            note: 'The shell as every mockup page draws it; resize the window to cross 360 px. The frames of the other states load this state.',
+          },
+        ],
+        render({ state, t, ui, lang }) {
+          if (state === 'page') {
+            return `
+            <div class="page-column">
+              ${ui.pageHeader({ title: t('Projects', 'Проєкти'), subtitle: t('Manage your main areas of focus.', 'Керуйте своїми головними сферами фокусу.') })}
+              <div class="card text-sm text-muted-foreground">${t('Page content', 'Вміст сторінки')}</div>
+            </div>`;
+          }
+          const frame = (width, language, menu = false) => `
+            <figure class="flex flex-col gap-2">
+              <figcaption class="text-xs font-medium text-muted-foreground">${width} px · ${language === 'uk' ? 'УКР' : 'EN'}${menu ? ' · open' : ''}</figcaption>
+              <iframe title="App shell at ${width} px" src="app-shell.html?state=page&lang=${language}&bar=0${menu ? '&menu=lang' : ''}" width="${width}" height="300" class="rounded-lg border border-input bg-card"></iframe>
+            </figure>`;
+          const frames = {
+            narrow: frame(320, 'en') + frame(320, 'uk') + frame(359, 'uk'),
+            'narrow-open': frame(320, 'en', true) + frame(320, 'uk', true),
+            toggle: frame(360, 'uk') + frame(375, 'uk') + frame(768, 'uk'),
+          }[state];
+          return `
+          <div class="page-column">
+            ${ui.pageHeader({ title: 'App shell — header', subtitle: 'Logo, language control and profile button in one row from 320 px. Each frame is a real viewport of that width, so every breakpoint behaves as on a device.' })}
+            <div class="flex flex-wrap items-start gap-6 overflow-x-auto">${frames}</div>
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>

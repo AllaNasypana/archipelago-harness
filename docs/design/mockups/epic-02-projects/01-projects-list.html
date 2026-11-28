@@ -18,7 +18,7 @@
     <script>
       const { PROJECTS, priorityBadge, archivedBadge } = Projects;
       const GOALS_NOTE =
-        'Goals column (D-02-01, option b): every Project shows 0 until EPIC-03 delivers Goals and the real count, which includes archived Goals (PRJ-BR-012).';
+        'Goals column (D-02-01, option b): every Project shows 0 until EPIC-03 delivers Goals and the real count, which includes archived Goals (PRJ-BR-012); the EPIC-03 mockup 17 draws it. Below 640 px the Goals column is hidden and the count is the line under the Name (PRJ-BR-002), so the table fits 320 px.';
 
       Mockup.page({
         epic: 'EPIC-02 Projects',
@@ -62,40 +62,41 @@
                 : 'active';
           const rows = PROJECTS.filter((p) => filter === 'all' || p.status === filter);
 
-          const tab = (id, label) => `
-            <a href="${query({ state: id })}" ${id === filter ? 'aria-current="page"' : ''} class="focus-ring inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors ${
-              id === filter
-                ? 'border-primary bg-primary-soft font-medium text-primary'
-                : 'border-input bg-card text-foreground hover:bg-muted active:bg-pressed'
-            }">${label}</a>`;
+          const tab = (id, label) =>
+            ui.pill({ href: query({ state: id }), label, selected: id === filter });
 
-          const row = (p) => `
-            <tr class="border-b border-border last:border-0 hover:bg-muted">
+          // features/projects ProjectTable: below `sm` the Goals count is a line under the Name.
+          const row = (p) => {
+            const href = `03-project-details.html${query({ state: p.status === 'archived' ? 'archived' : 'active' })}`;
+            return `
+            <tr class="group border-b border-border last:border-0 hover:bg-muted">
               <td class="px-4 py-3">
                 <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <a href="03-project-details.html${query({ state: p.status === 'archived' ? 'archived' : 'active' })}" class="link break-words font-medium">${ui.escape(p.name)}</a>
+                  <a href="${href}" class="link wrap-anywhere font-medium">${ui.escape(p.name)}</a>
                   ${filter === 'all' && p.status === 'archived' ? archivedBadge(t) : ''}
                 </span>
+                <p class="mt-0.5 text-xs text-muted-foreground group-hover:text-foreground sm:hidden">${t('Goals: 0', 'Цілі: 0')}</p>
               </td>
               <td class="px-2 py-3 sm:px-4">${priorityBadge(p.priority)}</td>
-              <td class="numeric px-2 py-3 sm:px-4">0</td>
+              <td class="numeric hidden px-2 py-3 sm:table-cell sm:px-4">0</td>
               <td class="px-2 py-1.5">
                 <span class="flex justify-end gap-1">
-                  <a href="03-project-details.html${query({ state: p.status === 'archived' ? 'archived' : 'active' })}" aria-label="${t('View', 'Переглянути')} ${ui.escape(p.name)}" title="${t('View', 'Переглянути')}" class="${ui.button('ghost', 'icon', 'hidden text-muted-foreground sm:inline-flex')}">${ui.icon('eye')}</a>
+                  <a href="${href}" aria-label="${t('View', 'Переглянути')} ${ui.escape(p.name)}" class="${ui.button('ghost', 'icon', 'hidden text-muted-foreground sm:inline-flex')}">${ui.icon('eye')}</a>
                   ${
                     p.status === 'active'
-                      ? `<a href="04-edit-project.html${query({ state: 'default' })}" aria-label="${t('Edit', 'Редагувати')} ${ui.escape(p.name)}" title="${t('Edit', 'Редагувати')}" class="${ui.button('ghost', 'icon', 'text-muted-foreground')}">${ui.icon('pencil')}</a>`
+                      ? `<a href="04-edit-project.html${query({ state: 'default' })}" aria-label="${t('Edit', 'Редагувати')} ${ui.escape(p.name)}" class="${ui.button('ghost', 'icon', 'text-muted-foreground')}">${ui.icon('pencil')}</a>`
                       : ''
                   }
                 </span>
               </td>
             </tr>`;
+          };
 
           const skeletonRow = (width) => `
             <tr class="border-b border-border last:border-0">
-              <td class="px-4 py-4">${ui.skeleton(`h-4 ${width}`)}</td>
+              <td class="px-4 py-4">${ui.skeleton(`h-4 ${width}`)}${ui.skeleton('mt-2 h-3 w-16 sm:hidden')}</td>
               <td class="px-2 py-4 sm:px-4">${ui.skeleton('h-5 w-9 rounded-full')}</td>
-              <td class="px-2 py-4 sm:px-4">${ui.skeleton('h-4 w-4')}</td>
+              <td class="hidden px-2 py-4 sm:table-cell sm:px-4">${ui.skeleton('h-4 w-4')}</td>
               <td class="px-4 py-4">${ui.skeleton('ml-auto h-4 w-14')}</td>
             </tr>`;
 
@@ -106,16 +107,17 @@
                   <tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
                     <th scope="col" class="px-4 py-2.5 font-medium">${t('Name', 'Назва')}</th>
                     <th scope="col" class="w-20 px-2 py-2.5 font-medium sm:w-24 sm:px-4">${t('Priority', 'Пріоритет')}</th>
-                    <th scope="col" class="w-12 px-2 py-2.5 font-medium sm:w-24 sm:px-4">${t('Goals', 'Цілі')}</th>
+                    <th scope="col" class="hidden px-2 py-2.5 font-medium sm:table-cell sm:w-24 sm:px-4">${t('Goals', 'Цілі')}</th>
                     <th scope="col" class="w-14 px-2 py-2.5 text-right font-medium sm:w-24 sm:px-4">${t('Actions', 'Дії')}</th>
                   </tr>
                 </thead>
                 <tbody>${body}</tbody>
               </table>
-              ${busy ? `<p class="sr-only">${t('Loading…', 'Завантаження…')}</p>` : ''}
-            </div>`;
+            </div>
+            ${busy ? `<p role="status" class="sr-only">${t('Loading…', 'Завантаження…')}</p>` : ''}`;
 
-          const createButton = `<a href="02-create-project.html${query({ state: 'default' })}" class="${ui.button()}">${ui.icon('plus')}${t('Create Project', 'Створити проєкт')}</a>`;
+          const createButton = (extra = '') =>
+            `<a href="02-create-project.html${query({ state: 'default' })}" class="${ui.button('default', 'default', extra)}">${ui.icon('plus')}${t('Create Project', 'Створити проєкт')}</a>`;
 
           const body = {
             empty: ui.stateBlock({
@@ -126,7 +128,7 @@
                 'Projects are your main areas of focus. Create the first one to start adding goals.',
                 'Проєкти — це ваші головні сфери фокусу. Створіть перший, щоб почати додавати цілі.',
               ),
-              action: createButton,
+              action: createButton(),
             }),
             'empty-archived': ui.stateBlock({
               icon: 'archive',
@@ -136,7 +138,10 @@
                 'Тут зʼявляються проєкти, які ви архівуєте.',
               ),
             }),
-            loading: table(['w-40', 'w-56', 'w-32'].map(skeletonRow).join(''), true),
+            loading: table(
+              ['w-3/4 sm:w-40', 'w-full sm:w-56', 'w-1/2 sm:w-32'].map(skeletonRow).join(''),
+              true,
+            ),
             error: ui.stateBlock({
               icon: 'circle-alert',
               tone: 'bg-muted text-destructive',
@@ -150,14 +155,14 @@
           }[state];
 
           return `
-          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+          <div class="page-column">
             ${ui.pageHeader({
               title: t('Projects', 'Проєкти'),
               subtitle: t(
                 'Manage your main areas of focus.',
                 'Керуйте своїми головними сферами фокусу.',
               ),
-              actions: state === 'empty' ? '' : createButton,
+              actions: state === 'empty' ? '' : createButton('w-full sm:w-auto'),
             })}
             ${
               state === 'empty'

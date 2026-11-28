@@ -97,7 +97,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 | Goals List | `/goals` | Filters represented by query parameters. |
 | Create Goal | `/goals/create` | User selects Project manually when entered from Goals List. |
 | Create Goal from Project Details | `/goals/create?projectId=123` | Same Create route; preselect eligible parent Project. |
-| Goal Details | `/goals/[id]` | Active, Completed, Archived, parent-archived and success states. |
+| Goal Details | `/goals/[id]` | Active, Completed, Archived and parent-archived states; the state after Restore and Reopen. |
 | Edit Goal | `/goals/[id]/edit` | Metadata only, no progress editor. |
 
 `123` and `[id]` are illustrative: real IDs are UUIDs (ADR-005), so `projectId` is validated as a UUID. Routes are written without the locale prefix; every UI route lives under `/<locale>/` (`apps/web/docs/web-patterns.md` §10, D-01-10). The sample domain in mockups is not an approved production hostname.
@@ -183,7 +183,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 1. Open eligible Completed Goal.
 2. Choose Reopen Goal.
 3. Status changes to Active, progress stays unchanged (including 100%).
-4. Display success feedback; subsequent Contributions/progress updates are subject to normal Active Goal rules.
+4. The Active status is the confirmation; no success notification is shown (BRD FR-049). Subsequent Contributions/progress updates are subject to normal Active Goal rules.
 
 ### GF-07 — Archive Goal
 
@@ -348,7 +348,7 @@ These do not override the approved rules:
 - Goal lifecycle transitions are authorized and validated on the backend.
 - UI follows approved Archipelago light/orange design and documented corrections.
 - Archive/Restore preserve cross-epic historical integrity.
-- Loading, Empty, Validation Error, Server Error and success states are implemented.
+- Loading, Empty, Validation Error and Server Error states are implemented; a success shows the changed state and no notification (BRD FR-049).
 - Cross-Workspace, concurrency and archived-parent edge cases are covered by automated tests.
 - EPIC-04/05/06/08 responsibilities remain isolated and are not silently implemented as part of EPIC-03.
 
@@ -378,3 +378,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: UUID IDs and locale prefix noted; Goal lifecycle history contract for EPIC-04 and the "today" dependency stated; EPIC-01 carry-over and mobile gate listed. No business rule changed | ADR-005, D-01-09/10, BR-014, D13, NFR-006 |
 | 2026-11-27: Goals List read on the server, not through TanStack Query keys (§3.1, dependencies). No business rule changed | ADR-019 |
 | 2026-11-28: mobile gate width 360 → 320 px; Enter in the Goal forms (§ tests) | BRD D33, D36 (NFR-006) |
+| 2026-11-28: "success feedback" / "success states" reworded (§3, GF-06 step 4, §10): the changed state is the confirmation. No business rule changed | BRD FR-049 (D31) |

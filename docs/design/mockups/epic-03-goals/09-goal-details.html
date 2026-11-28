@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>09 Goal Details — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="goals.js"></script>
+  </head>
+  <body>
+    <script>
+      const {
+        GOALS,
+        NOTES,
+        formatDate,
+        formatPercent,
+        statusBadge,
+        archivedBadge,
+        projectArchivedBadge,
+        overdueBadge,
+        progress,
+        errorText,
+      } = Goals;
+      const { PROJECTS, HINTS, priorityBadge } = Projects;
+      const goal = GOALS[0];
+      const URL = '/goals/[id]';
+
+      // What each state draws: status, archive flags, progress, and the overlay on top of it.
+      const VIEW = {
+        active: { status: 'active', progress: 72 },
+        overdue: { status: 'active', progress: 40, deadline: '2026-11-23', overdue: true },
+        'active-100': { status: 'active', progress: 100 },
+        complete: { status: 'active', progress: 100, dialog: 'complete' },
+        'complete-pending': { status: 'active', progress: 100, dialog: 'complete', pending: true },
+        'complete-error': { status: 'active', progress: 100, dialog: 'complete', failed: true },
+        completed: { status: 'completed', progress: 100 },
+        reopening: { status: 'completed', progress: 100, pending: true },
+        reopened: { status: 'active', progress: 100 },
+        'reopen-error': { status: 'completed', progress: 100, toast: true },
+        archive: { status: 'completed', progress: 100, dialog: 'archive' },
+        'archive-pending': { status: 'completed', progress: 100, dialog: 'archive', pending: true },
+        'archive-error': { status: 'completed', progress: 100, dialog: 'archive', failed: true },
+        archived: { status: 'completed', progress: 100, archived: true },
+        restoring: { status: 'completed', progress: 100, archived: true, pending: true },
+        restored: { status: 'completed', progress: 100 },
+        'restore-error': { status: 'completed', progress: 100, archived: true, toast: true },
+        'project-archived': { status: 'active', progress: 72, parentArchived: true },
+        'both-archived': {
+          status: 'completed',
+          progress: 100,
+          archived: true,
+          parentArchived: true,
+        },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-03 Goals',
+        screen:
+          '09 · Goal Details (incl. 10 Complete, 11 Completed, 12 Archived, 14 Archive, 15 Restore, 16 Project archived, Reopen)',
+        nav: 'goals',
+        states: [
+          {
+            id: 'active',
+            label: 'Active',
+            url: URL,
+            note:
+              'Below 100% there is no Mark as Completed (BRD FR-019: visible only at 100%). Title badges: Priority and Status; actions Edit and Archive are outline, as on Project Details. ' +
+              NOTES.contributions +
+              ' ' +
+              NOTES.formats,
+          },
+          {
+            id: 'overdue',
+            label: 'Active · overdue',
+            url: URL,
+            note: 'BRD FR-021, D13: Overdue is shown for an Active, non-archived Goal whose Deadline is before today in the profile timezone; it never changes the status. Approved 2026-11-28: the badge sits next to the Deadline on Goal Details only — the Goals List has no Deadline column (GOAL-AC-12). Option: also next to the Name in the list.',
+          },
+          {
+            id: 'active-100',
+            label: '09 Active at 100%',
+            url: URL,
+            note: 'Progress at 100% does not complete the Goal (GOAL-AC-22). Mark as Completed appears and is the one primary action of the page (GOAL-AC-23).',
+          },
+          {
+            id: 'complete',
+            label: '10 Completion confirmation',
+            url: URL,
+            note: 'Local dialog state, no URL change. Cancel, Esc and a click outside close it and the Goal stays Active at 100% (GOAL-AC-24, GOAL-AC-43). Focus starts on Cancel. The Weekly Focus line follows §2.4: the plan changes only in Weekly Focus, never in Reflection (C13).',
+          },
+          { id: 'complete-pending', label: '10 Completing', url: URL },
+          {
+            id: 'complete-error',
+            label: '10 Completion error',
+            url: URL,
+            note: 'As the Archive failure of EPIC-02: the error is shown inside the dialog, because a toast behind a modal dialog is not reachable; nothing is retried.',
+          },
+          {
+            id: 'completed',
+            label: '11 Completed',
+            url: URL,
+            note: 'Progress is locked and says how to unlock it (§2.2 rule 7). Edit opens /goals/[id]/edit (§6.1 correction 4); Reopen Goal, Edit and Archive are outline — the page has no primary action. No notification after Mark as Completed: the Completed status is the confirmation (BRD FR-049).',
+          },
+          {
+            id: 'reopening',
+            label: 'Reopening',
+            url: URL,
+            note: 'Reopen Goal runs at once, with no confirmation (GF-06).',
+          },
+          {
+            id: 'reopened',
+            label: 'Reopened',
+            url: URL,
+            note: 'The additional reviewed state of §6: Active again with the progress kept, here 100%, so Mark as Completed is offered again (GOAL-AC-26). No success notification (BRD FR-049); The changed status is the confirmation (GF-06 step 4).',
+          },
+          {
+            id: 'reopen-error',
+            label: 'Reopen error',
+            url: URL,
+            note: 'The Goal stays Completed; the error toast disappears after 10 seconds.',
+          },
+          {
+            id: 'archive',
+            label: '14 Archive confirmation',
+            url: URL,
+            note: 'Offered for an Active and for a Completed Goal (GOAL-AC-27); drawn over the Completed one. The text names the effect on Contributions, progress and Weekly Focus (GOAL-AC-28) and says nothing is deleted; the icon and the button are Archive, never Delete or red (§6.1 correction 7). No "remove it in Reflection" (§6.1 correction 9).',
+          },
+          { id: 'archive-pending', label: '14 Archiving', url: URL },
+          { id: 'archive-error', label: '14 Archive error', url: URL },
+          {
+            id: 'archived',
+            label: '12 Archived',
+            url: URL,
+            note: "Read-only: no Edit, no Archive, no Reopen. The Archived badge is added to the Goal's own status, which is kept (GOAL-AC-30). The Project is Active, so Restore Goal is the only action (§6.1 correction 6).",
+          },
+          {
+            id: 'restoring',
+            label: '15 Restoring',
+            url: URL,
+            note: 'Restore Goal runs at once, with no confirmation (GOAL-AC-33).',
+          },
+          {
+            id: 'restored',
+            label: '15 Restored',
+            url: URL,
+            note: 'Inventory row 15: the status and the progress the Goal had before Archive are back — here Completed at 100% — and no success toast is shown (GOAL-AC-33, BRD FR-049). The page equals state 11.',
+          },
+          {
+            id: 'restore-error',
+            label: '15 Restore error',
+            url: URL,
+            note: 'The Goal stays Archived; the error toast disappears after 10 seconds.',
+          },
+          {
+            id: 'project-archived',
+            label: '16 Project archived',
+            url: URL,
+            note: 'The Goal itself is not archived, its Project is: no Edit, Archive, Mark as Completed or Reopen while the Project stays archived (§2.4). The banner names the Project and leads to it, where Restore is (§6.1 correction 6). Approved 2026-11-28: the link under the banner text — the built Banner has a title and a text only, so it gets an action slot.',
+          },
+          {
+            id: 'both-archived',
+            label: '16 Goal and Project archived',
+            url: URL,
+            note: 'Restore Project → Restore Goal (§2.3 rules 8 and 10, GOAL-AC-34). Approved 2026-11-28: Restore Goal stays visible but disabled (aria-disabled, still focusable, described by the banner) rather than hidden, so the order of the two steps is clear (GF-08 step 4: "disable/block").',
+          },
+          { id: 'loading', label: 'Loading', url: URL },
+          {
+            id: 'error',
+            label: 'Error',
+            url: URL,
+            note: 'An unknown ID or another Workspace\'s Goal is the Not Found page in the Resource shape of the system pages ("Goal not found"), not this state.',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const text = errorText(t);
+          const back = {
+            href: `01-goals-list.html${query({ state: 'default' })}`,
+            label: t('Goals', 'Цілі'),
+          };
+
+          if (state === 'loading' || state === 'error') {
+            return `
+            <div class="page-column">
+              ${
+                state === 'loading'
+                  ? `<div class="flex flex-col gap-3" aria-busy="true">
+                      ${ui.skeleton('h-4 w-16')}${ui.skeleton('h-8 w-72 max-w-full')}
+                      <p role="status" class="sr-only">${t('Loading…', 'Завантаження…')}</p>
+                    </div>
+                    <div class="card flex flex-col gap-4 p-6">${ui.skeleton('h-5 w-24')}${ui.skeleton('h-4 w-48')}${ui.skeleton('h-4 w-full max-w-md')}${ui.skeleton('h-4 w-40')}</div>
+                    <div class="card flex flex-col gap-4 p-6">${ui.skeleton('h-5 w-20')}${ui.skeleton('h-2 w-full max-w-md')}</div>`
+                  : `${ui.pageHeader({ back, title: t('Goal', 'Ціль') })}
+                    ${ui.stateBlock({
+                      icon: 'circle-alert',
+                      tone: 'bg-muted text-destructive',
+                      title: t("Couldn't load the goal", 'Не вдалося завантажити ціль'),
+                      text: t(
+                        'Check your connection and try again.',
+                        'Перевірте зʼєднання та спробуйте ще раз.',
+                      ),
+                      action: `<button type="button" class="${ui.button('outline')}">${ui.icon('refresh-cw')}${t('Try again', 'Спробувати ще раз')}</button>`,
+                    })}`
+              }
+            </div>`;
+          }
+
+          const view = VIEW[state];
+          const project = view.parentArchived ? PROJECTS[3] : PROJECTS[0];
+          const deadline = view.deadline ?? goal.deadline;
+          const isCompleted = view.status === 'completed';
+          const busy = view.pending && !view.dialog;
+          const projectHref = `18-project-details.html${query({ state: view.parentArchived ? 'archived' : 'active' })}`;
+
+          const action = ({
+            variant = 'outline',
+            icon,
+            label,
+            href,
+            isBusy = false,
+            disabled = false,
+          }) =>
+            href
+              ? `<a href="${href}" class="${ui.button(variant)}">${ui.icon(icon)}${label}</a>`
+              : `<button type="button" ${isBusy ? 'aria-disabled="true" aria-busy="true"' : ''} ${disabled ? 'aria-disabled="true" aria-describedby="state-banner"' : ''} class="${ui.button(variant)}">${isBusy ? ui.spinner() : ''}${ui.icon(icon)}${label}</button>`;
+          const edit = action({
+            icon: 'pencil',
+            label: t('Edit', 'Редагувати'),
+            href: `13-edit-goal.html${query({ state: isCompleted ? 'completed' : 'default' })}`,
+          });
+          const archive = action({
+            icon: 'archive',
+            label: t('Archive', 'Архівувати'),
+            href: query({ state: 'archive' }),
+          });
+
+          let actions = '';
+          if (view.archived) {
+            actions = action({
+              variant: 'default',
+              icon: 'archive-restore',
+              label: t('Restore Goal', 'Відновити ціль'),
+              isBusy: busy,
+              disabled: view.parentArchived,
+            });
+          } else if (!view.parentArchived) {
+            actions = isCompleted
+              ? action({
+                  icon: 'rotate-ccw',
+                  label: t('Reopen Goal', 'Відкрити знову'),
+                  isBusy: busy,
+                }) +
+                edit +
+                archive
+              : (view.progress === 100
+                  ? action({
+                      variant: 'default',
+                      icon: 'circle-check',
+                      label: t('Mark as Completed', 'Позначити виконаною'),
+                      href: query({ state: 'complete' }),
+                    })
+                  : '') +
+                edit +
+                archive;
+          }
+
+          const projectLink = `<a href="${projectHref}" class="link inline-flex items-center gap-1">${t('Go to the project', 'Перейти до проєкту')}${ui.icon('arrow-right')}</a>`;
+          let banner = '';
+          if (view.archived && view.parentArchived) {
+            banner = ui.banner({
+              id: 'state-banner',
+              action: projectLink,
+              tone: 'warning',
+              title: t('This goal and its project are archived', 'Ця ціль і її проєкт в архіві'),
+              description: t(
+                `Restore the project “${project.name}” first, then restore the goal.`,
+                `Спочатку відновіть проєкт «${project.name}», а потім — ціль.`,
+              ),
+            });
+          } else if (view.parentArchived) {
+            banner = ui.banner({
+              id: 'state-banner',
+              action: projectLink,
+              tone: 'warning',
+              title: t(
+                `The project “${project.name}” is archived`,
+                `Проєкт «${project.name}» в архіві`,
+              ),
+              description: t(
+                'This goal is read-only until the project is restored. Restore the project first.',
+                'Ця ціль доступна лише для перегляду, доки проєкт не відновлено. Спочатку відновіть проєкт.',
+              ),
+            });
+          } else if (view.archived) {
+            banner = ui.banner({
+              title: t('This goal is archived', 'Ця ціль в архіві'),
+              description: t(
+                "It is read-only: you can't edit it, add contributions or update its progress. Restore it to make changes.",
+                'Вона доступна лише для перегляду: її не можна редагувати, додавати до неї внески чи оновлювати прогрес. Відновіть її, щоб вносити зміни.',
+              ),
+            });
+          }
+
+          const row = (label, value) => `
+            <div class="flex flex-col gap-1 sm:flex-row sm:gap-6">
+              <dt class="shrink-0 text-sm text-muted-foreground sm:w-32">${label}</dt>
+              <dd class="min-w-0 text-sm">${value}</dd>
+            </div>`;
+          const inline = (content) =>
+            `<span class="flex flex-wrap items-center gap-x-2 gap-y-1">${content}</span>`;
+          const progressHint = isCompleted
+            ? `<p class="flex items-start gap-2 text-sm text-muted-foreground">${ui.icon('lock', 'mt-0.5 size-4')}<span>${t('Progress is locked while the goal is completed. Reopen the goal to change it.', 'Прогрес заблоковано, доки ціль виконана. Відкрийте ціль знову, щоб змінити його.')}</span></p>`
+            : view.progress === 100
+              ? `<p class="text-sm text-muted-foreground">${t(`The goal is at ${formatPercent(lang, 100)}. It stays active until you mark it as completed.`, `Ціль досягла ${formatPercent(lang, 100)}. Вона залишається активною, доки ви не позначите її виконаною.`)}</p>`
+              : '';
+
+          const page = `
+          <div class="page-column">
+            ${ui.pageHeader({
+              back,
+              title: ui.escape(goal.name),
+              badges:
+                priorityBadge(goal.priority) +
+                statusBadge(t, view.status) +
+                (view.archived ? archivedBadge(t) : ''),
+              actions: actions ? `<div class="flex flex-wrap gap-2">${actions}</div>` : '',
+            })}
+            ${banner}
+            <section aria-labelledby="details-title" class="card p-6">
+              <h2 id="details-title" class="section-title">${t('Details', 'Деталі')}</h2>
+              <dl class="mt-4 flex flex-col gap-4">
+                ${row(t('Project', 'Проєкт'), inline(`<a href="${projectHref}" class="link wrap-anywhere">${ui.escape(project.name)}</a>${view.parentArchived ? projectArchivedBadge(t) : ''}`))}
+                ${row(t('Description', 'Опис'), `<p class="max-w-2xl whitespace-pre-line break-words">${t(...goal.description)}</p>`)}
+                ${row(t('Priority', 'Пріоритет'), `${goal.priority} · ${t(...HINTS[goal.priority])}`)}
+                ${row(t('Status', 'Статус'), inline(statusBadge(t, view.status) + (view.archived ? archivedBadge(t) : '')))}
+                ${row(t('Deadline', 'Дедлайн'), inline(`<span>${formatDate(lang, deadline)}</span>${view.overdue ? overdueBadge(t) : ''}`))}
+              </dl>
+            </section>
+            <section aria-labelledby="progress-title" class="card flex flex-col gap-4 p-6">
+              <h2 id="progress-title" class="section-title">${t('Progress', 'Прогрес')}</h2>
+              <div class="flex items-center gap-3 text-sm">
+                <span aria-hidden="true" class="block h-2 w-full max-w-md overflow-hidden rounded-full bg-pressed"><span class="block h-full rounded-full bg-primary" style="width: ${view.progress}%"></span></span>
+                <span class="numeric shrink-0 font-medium">${formatPercent(lang, view.progress)}</span>
+              </div>
+              ${progressHint}
+            </section>
+            <section aria-labelledby="contributions-title" class="card p-6">
+              <h2 id="contributions-title" class="section-title">${t('Contributions', 'Внески')}</h2>
+              ${ui.stateBlock({
+                inline: true,
+                icon: 'calendar',
+                title: t('No contributions yet', 'Внесків ще немає'),
+                text: t(
+                  'Time you invest in this goal will appear here.',
+                  'Тут зʼявиться час, який ви вкладете в цю ціль.',
+                ),
+              })}
+            </section>
+          </div>`;
+
+          const bullets = (items) =>
+            `<ul class="list-disc space-y-1 pl-5 text-sm text-foreground">${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
+          const dialogActions = (cancelState, confirmState, label) => `
+            <a href="${query({ state: cancelState })}" ${view.pending ? 'aria-disabled="true"' : ''} class="${ui.button('outline')}">${t('Cancel', 'Скасувати')}</a>
+            <a href="${query({ state: confirmState })}" ${view.pending ? 'aria-disabled="true" aria-busy="true"' : ''} class="${ui.button()}">${view.pending ? ui.spinner() : ''}${label}</a>`;
+          const dialog = {
+            complete: () =>
+              ui.dialog({
+                title: t('Mark this goal as completed?', 'Позначити цю ціль виконаною?'),
+                description: t(
+                  `“${goal.name}” will be marked as completed.`,
+                  `Ціль «${goal.name}» буде позначено виконаною.`,
+                ),
+                body:
+                  bullets([
+                    t(
+                      `Its progress stays at ${formatPercent(lang, 100)} and is locked.`,
+                      `Її прогрес залишиться на рівні ${formatPercent(lang, 100)} і буде заблокований.`,
+                    ),
+                    t(
+                      "You can't add contributions or update progress until you reopen it.",
+                      'Доки ви не відкриєте її знову, не можна додавати внески чи оновлювати прогрес.',
+                    ),
+                    t(
+                      'If it is in your current Weekly Focus, it stays there until you change the plan in Weekly Focus.',
+                      'Якщо вона є в поточному Тижневому фокусі, то залишиться там, доки ви не зміните план у Тижневому фокусі.',
+                    ),
+                    t(
+                      'Nothing is deleted. You can reopen the goal at any time.',
+                      'Нічого не видаляється. Ціль можна відкрити знову будь-коли.',
+                    ),
+                  ]) +
+                  (view.failed
+                    ? ui.banner({
+                        tone: 'destructive',
+                        title: t(
+                          "Couldn't mark the goal as completed. Try again.",
+                          'Не вдалося позначити ціль виконаною. Спробуйте ще раз.',
+                        ),
+                      })
+                    : ''),
+                actions: dialogActions(
+                  'active-100',
+                  'completed',
+                  t('Mark as Completed', 'Позначити виконаною'),
+                ),
+              }),
+            archive: () =>
+              ui.dialog({
+                title: t('Archive this goal?', 'Архівувати цю ціль?'),
+                description: t(
+                  `“${goal.name}” will be archived.`,
+                  `Ціль «${goal.name}» буде архівовано.`,
+                ),
+                body:
+                  bullets([
+                    t(
+                      'It becomes read-only and keeps its status and progress.',
+                      'Вона стане доступною лише для перегляду та збереже свій статус і прогрес.',
+                    ),
+                    t(
+                      "You can't add contributions or update progress until you restore it.",
+                      'Доки ви її не відновите, не можна додавати внески чи оновлювати прогрес.',
+                    ),
+                    t(
+                      'If it is in your current Weekly Focus, it stays there, marked Archived.',
+                      'Якщо вона є в поточному Тижневому фокусі, то залишиться в ньому з позначкою «Архівна».',
+                    ),
+                    t(
+                      'Nothing is deleted. You can restore the goal at any time.',
+                      'Нічого не видаляється. Ціль можна відновити будь-коли.',
+                    ),
+                  ]) +
+                  (view.failed
+                    ? ui.banner({
+                        tone: 'destructive',
+                        title: t(
+                          "Couldn't archive the goal. Try again.",
+                          'Не вдалося архівувати ціль. Спробуйте ще раз.',
+                        ),
+                      })
+                    : ''),
+                actions: dialogActions(
+                  'completed',
+                  'archived',
+                  t('Archive Goal', 'Архівувати ціль'),
+                ),
+              }),
+          }[view.dialog];
+
+          return (
+            page +
+            (dialog ? dialog() : '') +
+            (view.toast ? ui.toast({ title: text.unexpected, close: t('Close', 'Закрити') }) : '')
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

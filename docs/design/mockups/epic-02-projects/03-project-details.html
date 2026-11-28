@@ -28,12 +28,6 @@
         states: [
           { id: 'active', label: '03 Active', url: '/projects/[id]', note: GOALS_NOTE },
           {
-            id: 'saved',
-            label: '04 Save success',
-            url: '/projects/[id]',
-            note: 'After Save Changes on Edit (PRJ-BR-022). The success toast tone is new: the built toast has destructive, warning and info.',
-          },
-          {
             id: 'archive',
             label: '05 Archive confirmation',
             url: '/projects/[id]',
@@ -56,14 +50,13 @@
             id: 'restoring',
             label: '07 Restoring',
             url: '/projects/[id]',
-            note: 'Restore runs at once, no confirmation (PRJ-BR-023).',
+            note: 'Restore runs at once, no confirmation (PRJ-BR-023). On success the page is state 03 Active and no notification is shown: the changed state is the confirmation (BRD FR-049). The same holds after Save Changes on Edit.',
           },
-          { id: 'restored', label: '07 Restore success', url: '/projects/[id]' },
           {
             id: 'restore-error',
             label: '07 Restore error',
             url: '/projects/[id]',
-            note: 'The Project stays Archived.',
+            note: 'The Project stays Archived; the error toast disappears after 10 seconds (BRD FR-049).',
           },
           { id: 'loading', label: 'Loading', url: '/projects/[id]' },
           {
@@ -81,12 +74,12 @@
 
           if (state === 'loading' || state === 'error') {
             return `
-            <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+            <div class="page-column">
               ${
                 state === 'loading'
                   ? `<div class="flex flex-col gap-3" aria-busy="true">
-                      ${ui.skeleton('h-4 w-20')}${ui.skeleton('h-8 w-64')}
-                      <p class="sr-only">${t('Loading…', 'Завантаження…')}</p>
+                      ${ui.skeleton('h-4 w-20')}${ui.skeleton('h-8 w-64 max-w-full')}
+                      <p role="status" class="sr-only">${t('Loading…', 'Завантаження…')}</p>
                     </div>
                     <div class="card flex flex-col gap-4 p-6">${ui.skeleton('h-5 w-24')}${ui.skeleton('h-4 w-full max-w-md')}${ui.skeleton('h-4 w-40')}</div>
                     <div class="card flex flex-col gap-4 p-6">${ui.skeleton('h-5 w-16')}${ui.skeleton('h-4 w-48')}</div>`
@@ -105,12 +98,14 @@
             </div>`;
           }
 
-          const actions = isArchived
-            ? `<button type="button" ${state === 'restoring' ? 'disabled aria-busy="true"' : ''} class="${ui.button()}">${
-                state === 'restoring' ? ui.spinner() : ui.icon('archive-restore')
-              }${state === 'restoring' ? t('Restoring…', 'Відновлення…') : t('Restore', 'Відновити')}</button>`
-            : `<a href="04-edit-project.html${query({ state: 'default' })}" class="${ui.button('outline')}">${ui.icon('pencil')}${t('Edit', 'Редагувати')}</a>
-               <a href="${query({ state: 'archive' })}" class="${ui.button('outline')}">${ui.icon('archive')}${t('Archive', 'Архівувати')}</a>`;
+          const actions = `<div class="flex flex-wrap gap-2">${
+            isArchived
+              ? `<button type="button" ${state === 'restoring' ? 'disabled aria-busy="true"' : ''} class="${ui.button()}">${
+                  (state === 'restoring' ? ui.spinner() : '') + ui.icon('archive-restore')
+                }${t('Restore', 'Відновити')}</button>`
+              : `<a href="04-edit-project.html${query({ state: 'default' })}" class="${ui.button('outline')}">${ui.icon('pencil')}${t('Edit', 'Редагувати')}</a>
+               <a href="${query({ state: 'archive' })}" class="${ui.button('outline')}">${ui.icon('archive')}${t('Archive', 'Архівувати')}</a>`
+          }</div>`;
 
           const row = (label, value) => `
             <div class="flex flex-col gap-1 sm:flex-row sm:gap-6">
@@ -119,7 +114,7 @@
             </div>`;
 
           const page = `
-          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+          <div class="page-column">
             ${ui.pageHeader({
               back,
               title: ui.escape(project.name),
@@ -148,11 +143,15 @@
             </section>
             <section aria-labelledby="goals-title" class="card p-6">
               <h2 id="goals-title" class="section-title">${t('Goals', 'Цілі')}</h2>
-              <div class="flex flex-col items-center px-6 py-8 text-center">
-                <span class="status-icon bg-muted text-muted-foreground">${ui.icon('target', 'size-7')}</span>
-                <p class="text-sm font-medium">${t('No goals yet', 'Цілей ще немає')}</p>
-                <p class="mt-1 max-w-sm text-sm text-muted-foreground">${t('Goals of this project will appear here.', 'Тут зʼявляться цілі цього проєкту.')}</p>
-              </div>
+              ${ui.stateBlock({
+                inline: true,
+                icon: 'target',
+                title: t('No goals yet', 'Цілей ще немає'),
+                text: t(
+                  'Goals of this project will appear here.',
+                  'Тут зʼявляться цілі цього проєкту.',
+                ),
+              })}
             </section>
           </div>`;
 
@@ -162,39 +161,29 @@
               ? ''
               : ui.dialog({
                   title: t('Archive this project?', 'Архівувати цей проєкт?'),
+                  description: t(
+                    `“${project.name}” will be archived.`,
+                    `Проєкт «${project.name}» буде архівовано.`,
+                  ),
                   body: `
-              <p>${t(`“${project.name}” will be archived.`, `Проєкт «${project.name}» буде архівовано.`)}</p>
-              <ul class="flex list-disc flex-col gap-1.5 pl-5">
+              <ul class="list-disc space-y-1 pl-5 text-sm text-foreground">
                 <li>${t('Its goals keep their current statuses.', 'Його цілі збережуть свої поточні статуси.')}</li>
                 <li>${t("You can't create goals, add contributions or update progress until you restore it.", 'Доки ви його не відновите, не можна створювати цілі, додавати внески чи оновлювати прогрес.')}</li>
                 <li>${t('Goals in your current Weekly Focus stay there, marked Archived.', 'Цілі з поточного Тижневого фокусу залишаться в ньому з позначкою «Архівна».')}</li>
                 <li>${t('Nothing is deleted. You can restore the project at any time.', 'Нічого не видаляється. Проєкт можна відновити будь-коли.')}</li>
               </ul>
-              ${state === 'archive-error' ? ui.banner({ tone: 'destructive', role: 'alert', title: t("Couldn't archive the project. Try again.", 'Не вдалося архівувати проєкт. Спробуйте ще раз.') }) : ''}`,
+              ${state === 'archive-error' ? ui.banner({ tone: 'destructive', title: t("Couldn't archive the project. Try again.", 'Не вдалося архівувати проєкт. Спробуйте ще раз.') }) : ''}`,
                   actions: `
               <a href="${query({ state: 'active' })}" ${dialogPending ? 'aria-disabled="true"' : ''} class="${ui.button('outline')}">${t('Cancel', 'Скасувати')}</a>
-              <a href="${query({ state: 'archived' })}" ${dialogPending ? 'aria-disabled="true" aria-busy="true"' : ''} class="${ui.button()}">${dialogPending ? ui.spinner() : ''}${dialogPending ? t('Archiving…', 'Архівування…') : t('Archive Project', 'Архівувати проєкт')}</a>`,
+              <a href="${query({ state: 'archived' })}" ${dialogPending ? 'aria-disabled="true" aria-busy="true"' : ''} class="${ui.button()}">${dialogPending ? ui.spinner() : ''}${t('Archive Project', 'Архівувати проєкт')}</a>`,
                 });
 
-          const toast = {
-            saved: ui.toast({
-              tone: 'success',
-              title: t('Changes saved', 'Зміни збережено'),
-              close: t('Close', 'Закрити'),
-            }),
-            restored: ui.toast({
-              tone: 'success',
-              title: t('Project restored', 'Проєкт відновлено'),
-              close: t('Close', 'Закрити'),
-            }),
-            'restore-error': ui.toast({
-              tone: 'destructive',
-              title: text.unexpected,
-              close: t('Close', 'Закрити'),
-            }),
-          }[state];
+          const toast =
+            state === 'restore-error'
+              ? ui.toast({ title: text.unexpected, close: t('Close', 'Закрити') })
+              : '';
 
-          return page + dialog + (toast ?? '');
+          return page + dialog + toast;
         },
       });
     </script>

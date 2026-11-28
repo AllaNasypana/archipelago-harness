@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>18 Project Details — Goals — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="goals.js"></script>
+  </head>
+  <body>
+    <script>
+      const { GOALS, table } = Goals;
+      const { PROJECTS, HINTS, priorityBadge, archivedBadge } = Projects;
+
+      Mockup.page({
+        epic: 'EPIC-03 Goals',
+        screen: '18 · Project Details — Goals section (EPIC-02 hand-off, D-02-01)',
+        nav: 'projects',
+        states: [
+          {
+            id: 'active',
+            label: 'Active · with goals',
+            url: '/projects/[id]',
+            note: 'Not in the EPIC-03 §6 inventory: the part EPIC-02 left for this epic (D-02-01, PRJ-BR-005, PRJ-AC-013). The Goals section lists every Goal of the Project with its own status, archived Goals included (they are in the Goals count, PRJ-BR-012), in the order of the Goals List; the Name opens Goal Details. Create Goal leads to /goals/create?projectId=<id> (GOAL-AC-10). Approved 2026-11-28: the list has no row actions, filters or Project column, and Create Goal is an outline button in the section header. No aggregate progress of the Project (PRJ-AC-013).',
+          },
+          {
+            id: 'empty',
+            label: 'Active · no goals',
+            url: '/projects/[id]',
+            note: 'The built "No goals yet" block gets the Create Goal action; the text changes from "Goals of this project will appear here." to an invitation.',
+          },
+          {
+            id: 'archived',
+            label: 'Archived',
+            url: '/projects/[id]',
+            note: 'An archived Project shows its Goals read-only and has no Create Goal (EPIC-02 §3, PRJ-AC-029). The Goals keep their own status and archive flag.',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const isArchived = state === 'archived';
+          const project = isArchived ? PROJECTS[3] : PROJECTS[0];
+          const goals = state === 'empty' ? [] : GOALS.filter((g) => g.projectId === project.id);
+          const back = {
+            href: `17-projects-list.html${query({ state: isArchived ? 'all' : 'active' })}`,
+            label: t('Projects', 'Проєкти'),
+          };
+          const createGoal = (variant) =>
+            `<a href="06-create-goal.html${query({ state: 'from-project' })}" class="${ui.button(variant)}">${ui.icon('plus')}${t('Create Goal', 'Створити ціль')}</a>`;
+          const actions = `<div class="flex flex-wrap gap-2">${
+            isArchived
+              ? `<button type="button" class="${ui.button()}">${ui.icon('archive-restore')}${t('Restore', 'Відновити')}</button>`
+              : `<a href="../epic-02-projects/04-edit-project.html${query({ state: 'default' })}" class="${ui.button('outline')}">${ui.icon('pencil')}${t('Edit', 'Редагувати')}</a>
+                 <a href="../epic-02-projects/03-project-details.html${query({ state: 'archive' })}" class="${ui.button('outline')}">${ui.icon('archive')}${t('Archive', 'Архівувати')}</a>`
+          }</div>`;
+          const row = (label, value) => `
+            <div class="flex flex-col gap-1 sm:flex-row sm:gap-6">
+              <dt class="shrink-0 text-sm text-muted-foreground sm:w-32">${label}</dt>
+              <dd class="min-w-0 text-sm">${value}</dd>
+            </div>`;
+
+          const goalsSection = goals.length
+            ? `<section aria-labelledby="goals-title" class="card overflow-hidden p-0">
+                <div class="flex flex-wrap items-center justify-between gap-3 p-6 pb-4">
+                  <h2 id="goals-title" class="section-title">${t('Goals', 'Цілі')}</h2>
+                  ${isArchived ? '' : createGoal('outline')}
+                </div>
+                <div class="border-t border-border">${table({ t, lang, query, goals, showArchivedBadge: true, inProject: true })}</div>
+              </section>`
+            : `<section aria-labelledby="goals-title" class="card p-6">
+                <h2 id="goals-title" class="section-title">${t('Goals', 'Цілі')}</h2>
+                ${ui.stateBlock({
+                  inline: true,
+                  icon: 'target',
+                  title: t('No goals yet', 'Цілей ще немає'),
+                  text: t(
+                    'Create the first goal of this project.',
+                    'Створіть першу ціль цього проєкту.',
+                  ),
+                  action: createGoal('default'),
+                })}
+              </section>`;
+
+          return `
+          <div class="page-column">
+            ${ui.pageHeader({
+              back,
+              title: ui.escape(project.name),
+              badges: priorityBadge(project.priority) + (isArchived ? archivedBadge(t) : ''),
+              actions,
+            })}
+            ${
+              isArchived
+                ? ui.banner({
+                    title: t('This project is archived', 'Цей проєкт в архіві'),
+                    description: t(
+                      'It is read-only. Restore it to edit it or to work on its goals.',
+                      'Він доступний лише для перегляду. Відновіть його, щоб редагувати або працювати з його цілями.',
+                    ),
+                  })
+                : ''
+            }
+            <section aria-labelledby="details-title" class="card p-6">
+              <h2 id="details-title" class="section-title">${t('Details', 'Деталі')}</h2>
+              <dl class="mt-4 flex flex-col gap-4">
+                ${row(t('Description', 'Опис'), project.description ? `<p class="max-w-2xl whitespace-pre-line break-words">${t(...project.description)}</p>` : `<p class="text-muted-foreground">${t('No description', 'Без опису')}</p>`)}
+                ${row(t('Priority', 'Пріоритет'), `${project.priority} · ${t(...HINTS[project.priority])}`)}
+                ${row(t('Status', 'Статус'), isArchived ? archivedBadge(t) : `<span class="badge badge-success">${t('Active', 'Активний')}</span>`)}
+              </dl>
+            </section>
+            ${goalsSection}
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>
