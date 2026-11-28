@@ -307,7 +307,7 @@ describe('ForgotPassword Resend (AC-4, AC-5, AC-6)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('after 60 s posts the same email and shows the info toast (AC-5)', async () => {
+  it('after 60 s posts the same email, shows no toast and restarts the countdown (AC-5)', async () => {
     const user = await inboxWithFakeClock();
     await advance(61_000);
     expect(resend()).toHaveTextContent(/^Resend$/);
@@ -315,10 +315,12 @@ describe('ForgotPassword Resend (AC-4, AC-5, AC-6)', () => {
 
     await user.click(resend());
 
-    await within(toastRegion()).findByText('We sent a new link.');
+    await waitFor(() => expect(resend()).toHaveTextContent('Resend (60s)'));
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(bodyOf(1)).toEqual({ email: 'a@b.c', locale: 'en' });
-    expect(resend()).toHaveTextContent('Resend (60s)');
+    expect(resend()).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByText('We sent a new link.')).toBeNull();
+    expect(toast.getToasts()).toHaveLength(0);
   });
 
   it('keeps focus on the pending Resend button with the loading name (AC-4)', async () => {

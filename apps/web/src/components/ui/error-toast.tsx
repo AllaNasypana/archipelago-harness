@@ -1,13 +1,14 @@
 'use client';
 
-import { CircleAlert, CircleCheck, Clock, Info, X } from 'lucide-react';
+import { CircleAlert, Clock, Info, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/features/i18n';
+import { useToastLifetime } from '@/hooks/use-toast-lifetime';
 import { cn } from '@/lib/utils/cn';
 import { buttonVariants } from './button-variants';
 
 export type ErrorToastContent = {
-  tone: 'destructive' | 'warning' | 'info' | 'success';
+  tone: 'destructive' | 'warning' | 'info';
   title: string;
   description?: string;
 };
@@ -21,11 +22,6 @@ const TONES = {
     icon: 'text-warning',
   },
   info: { Icon: Info, box: 'border-info bg-info-soft text-foreground', icon: 'text-info' },
-  success: {
-    Icon: CircleCheck,
-    box: 'border-success bg-success-soft text-foreground',
-    icon: 'text-success',
-  },
 };
 
 export function ErrorToast({
@@ -63,10 +59,17 @@ export function ErrorToast({
   );
 }
 
+/** The toast of `showErrorToast`: it dismisses itself after its lifetime (FR-049). */
+function TimedErrorToast({ id, ...content }: { id: ToastId } & ErrorToastContent) {
+  const dismiss = () => toast.dismiss(id);
+  useToastLifetime(dismiss);
+  return <ErrorToast {...content} onDismiss={dismiss} />;
+}
+
 /** Every call makes a new toast, so a repeated error is an addition to the live region again. */
 export function showErrorToast(content: ErrorToastContent): ToastId {
-  return toast.custom((id) => <ErrorToast {...content} onDismiss={() => toast.dismiss(id)} />, {
-    duration: Infinity,
+  return toast.custom((id) => <TimedErrorToast id={id} {...content} />, {
+    duration: Infinity, // the lifetime is `useToastLifetime`: sonner's timer cannot pause on focus
     dismissible: false, // only the Close button dismisses; no swipe or pointer capture
   });
 }

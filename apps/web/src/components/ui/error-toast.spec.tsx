@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { ErrorToast, dismissErrorToast, showErrorToast } from './error-toast';
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { Toaster } from './toaster';
 
 afterEach(async () => {
@@ -86,7 +87,6 @@ describe('ErrorToast', () => {
     ['destructive', 'border-destructive'],
     ['warning', 'border-warning'],
     ['info', 'border-info'],
-    ['success', 'border-success'],
   ] as const)('uses the %s tone border without relying on color alone (AC-4)', (tone, border) => {
     const { container } = renderWithI18n(
       <ErrorToast tone={tone} title="Message" onDismiss={vi.fn()} />,
@@ -146,7 +146,7 @@ describe('ErrorToast info tone (US-01-08-web AC-2)', () => {
     expect(warning.container.querySelector('svg.text-warning')).not.toBeNull();
   });
 
-  it('is shown through showErrorToast and stays until closed', async () => {
+  it('is shown through showErrorToast with its own look', async () => {
     renderToaster();
 
     act(() => {
@@ -159,51 +159,20 @@ describe('ErrorToast info tone (US-01-08-web AC-2)', () => {
   });
 });
 
-describe('ErrorToast success tone (US-00-08-web AC-2)', () => {
-  it('uses the success surface, one decorative success-coloured icon, the title and one Close button', () => {
-    const { container } = renderWithI18n(
-      <ErrorToast tone="success" title="Changes saved" onDismiss={vi.fn()} />,
-    );
-
-    expect(container.querySelector('.bg-success-soft')).not.toBeNull();
-    expect(container.querySelector('.border-success')).not.toBeNull();
-    expect(container.querySelectorAll('svg[aria-hidden="true"].text-success')).toHaveLength(1);
-    expect(screen.getByText('Changes saved')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
-  });
-
-  it('is shown through showErrorToast, stays after 10 minutes and is removed by Close', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    renderToaster();
-    act(() => {
-      showErrorToast({ tone: 'success', title: 'Saved' });
-    });
-    expect(await within(region()).findByText('Saved')).toBeInTheDocument();
-    expect(region().querySelector('.border-success.bg-success-soft')).not.toBeNull();
-
-    await act(() => vi.advanceTimersByTimeAsync(10 * 60 * 1000));
-    expect(screen.getByText('Saved')).toBeInTheDocument();
-    expect(toast.getToasts()).toHaveLength(1);
-
-    vi.useRealTimers();
-    const user = userEvent.setup();
-    await user.click(within(region()).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByText('Saved')).toBeNull());
-  });
-
-  it('is removed by dismissErrorToast(id)', async () => {
+describe('dismissErrorToast', () => {
+  it('removes the toast of the given id', async () => {
     renderToaster();
     let id: ReturnType<typeof showErrorToast> | undefined;
     act(() => {
-      id = showErrorToast({ tone: 'success', title: 'Restored' });
+      id = showErrorToast({ tone: 'info', title: 'Notice' });
     });
-    await screen.findByText('Restored');
+    await screen.findByText('Notice');
 
     act(() => {
       dismissErrorToast(id as NonNullable<typeof id>);
     });
 
-    await waitFor(() => expect(screen.queryByText('Restored')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Notice')).toBeNull());
   });
 });
 
@@ -233,20 +202,6 @@ describe('showErrorToast / dismissErrorToast', () => {
     expect(second).toBeDefined();
     expect(first).not.toBe(second);
     await waitFor(() => expect(toast.getToasts()).toHaveLength(2));
-  });
-
-  it('never closes by itself (AC-4, WCAG 2.2.1)', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    renderToaster();
-    act(() => {
-      showErrorToast({ tone: 'destructive', title: 'Stays' });
-    });
-    await screen.findByText('Stays');
-
-    await act(() => vi.advanceTimersByTimeAsync(10 * 60 * 1000));
-
-    expect(screen.getByText('Stays')).toBeInTheDocument();
-    expect(toast.getToasts()).toHaveLength(1);
   });
 
   it('removes only the toast whose id is dismissed (AC-4)', async () => {
@@ -280,5 +235,123 @@ describe('showErrorToast / dismissErrorToast', () => {
     await user.click(within(region()).getByRole('button', { name: 'Close' }));
 
     await waitFor(() => expect(screen.queryByText('Closable')).toBeNull());
+  });
+});
+
+describe('toast lifetime (US-00-12-web AC-1)', () => {
+  const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  // Sonner removes the node a frame and 200 ms after the dismissal; the frame needs real time.
+  const gone = async (text: string) => {
+    await tick(300);
+    await waitFor(() => expect(screen.queryByText(text)).toBeNull(), { timeout: 3_000 });
+  };
+
+  async function showFake(content: Parameters<typeof showErrorToast>[0]) {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderToaster();
+    act(() => {
+      showErrorToast(content);
+    });
+    await tick(50);
+  }
+
+  it.each([
+    ['destructive', 'Failed'],
+    ['warning', 'Slow down'],
+    ['info', 'Your email is already verified.'],
+  ] as const)('removes a %s toast by itself after 10 s, not before (AC-1)', async (tone, title) => {
+    await showFake({ tone, title });
+
+    await tick(9_000);
+    expect(screen.getByText(title)).toBeInTheDocument();
+    await tick(1_000);
+
+    await gone(title);
+  });
+
+  it('is removed earlier by Close, and nothing is left to fire later (AC-1)', async () => {
+    await showFake({ tone: 'destructive', title: 'Failed' });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    await user.click(within(region()).getByRole('button', { name: 'Close' }));
+    await gone('Failed');
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('gives a replacing toast its own full 10 s; the first timer does not touch it (AC-1)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    function Form() {
+      const errorToast = useErrorToast();
+      return (
+        <button
+          type="button"
+          onClick={() => errorToast.show({ tone: 'destructive', title: 'Again' })}
+        >
+          Try
+        </button>
+      );
+    }
+    render(
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <Form />
+        <Toaster />
+      </I18nProvider>,
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole('button', { name: 'Try' }));
+    await tick(6_000);
+    await user.click(screen.getByRole('button', { name: 'Try' }));
+    await tick(300);
+    await waitFor(() => expect(screen.getAllByText('Again')).toHaveLength(1), { timeout: 3_000 });
+    await tick(8_500);
+    expect(screen.getByText('Again')).toBeInTheDocument();
+    await tick(1_500);
+
+    await gone('Again');
+  });
+
+  it('removes the toast of a form when the form unmounts (AC-1)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    function Form() {
+      const errorToast = useErrorToast();
+      return (
+        <button
+          type="button"
+          onClick={() => errorToast.show({ tone: 'destructive', title: 'Bye' })}
+        >
+          Try
+        </button>
+      );
+    }
+    const { rerender } = render(
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <Form />
+        <Toaster />
+      </I18nProvider>,
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole('button', { name: 'Try' }));
+    await tick(50);
+    expect(screen.getByText('Bye')).toBeInTheDocument();
+
+    rerender(
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <Toaster />
+      </I18nProvider>,
+    );
+
+    await gone('Bye');
+  });
+
+  it('never removes the inline ErrorToast by itself (AC-1)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onDismiss = vi.fn();
+    renderWithI18n(<ErrorToast tone="destructive" title="Inline" onDismiss={onDismiss} />);
+
+    await tick(60_000);
+
+    expect(screen.getByText('Inline')).toBeInTheDocument();
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 });

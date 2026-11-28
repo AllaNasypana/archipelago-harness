@@ -257,7 +257,7 @@ describe('ProjectStateActions Restore (AC-4)', () => {
   });
 
   it.each(['en', 'uk'] as const)(
-    'shows the %s success toast and the Active actions once the re-read ends, with focus on the title (AC-4)',
+    'shows the %s Active actions once the re-read ends, with focus on the title and no toast (AC-4)',
     async (locale) => {
       fetchMock.mockResolvedValue(bff(200, { id: 'p-1' }));
       const end = holdRefresh();
@@ -265,13 +265,13 @@ describe('ProjectStateActions Restore (AC-4)', () => {
 
       await user.click(restoreButton(locale));
       await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-      expect(screen.queryByText(T(locale).restored)).toBeNull();
       showStatus('active');
       await end();
 
-      expect(await screen.findByText(T(locale).restored)).toBeInTheDocument();
-      expect(archiveButton(locale)).toBeVisible();
+      await waitFor(() => expect(archiveButton(locale)).toBeVisible());
       expect(heading()).toHaveFocus();
+      expect(screen.queryByText(T(locale).restored)).toBeNull();
+      expect(toast.getToasts()).toHaveLength(0);
     },
   );
 

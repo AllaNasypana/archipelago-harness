@@ -95,7 +95,6 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
       return;
     }
     if (call.reached) {
-      showToast({ tone: 'success', title: messages.projects.details.restored });
       focusProjectTitle();
     } else if (status === 'active') {
       focusProjectTitle();

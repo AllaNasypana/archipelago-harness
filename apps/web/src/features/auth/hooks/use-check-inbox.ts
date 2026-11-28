@@ -15,7 +15,6 @@ export function useCheckInbox(email: string) {
   const errorToast = useErrorToast();
   const isLocked = useRef(false);
   const mutation = usePasswordResetRequest();
-  const { forgotPassword } = messages.auth;
 
   /** The first request was just sent, so Resend starts waiting (BR-004). */
   useMountEffect(() => {
@@ -31,7 +30,6 @@ export function useCheckInbox(email: string) {
       const outcome = await mutation.mutateAsync(email);
       if (outcome.ok) {
         countdown.start(RESEND_COOLDOWN_SECONDS);
-        errorToast.show({ tone: 'info', title: forgotPassword.inbox.resendSent });
         return;
       }
       if (outcome.kind === 'rate_limited' && outcome.seconds !== null) {

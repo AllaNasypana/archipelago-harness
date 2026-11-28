@@ -32,7 +32,7 @@ features/<feature>/
   (e.g. `postSignIn`), and the hook imports it. A helper for `components/ui`, `components/layout`
   or `src/hooks` lives in `src/lib/utils/` (e.g. `focusFirstControl`, `runQuietly`). Exception:
   the imperative API of a `components/ui` primitive that renders it (`showErrorToast`,
-  `dismissErrorToast`) stays in its file.
+  `dismissErrorToast`) stays in its file, together with the private component it renders (`TimedErrorToast`), which would otherwise import it back. (US-00-12-web)
 - An effect that must run once after the first render uses `useMountEffect` (`src/hooks`); no
   hook disables `react-hooks/exhaustive-deps` itself.
 - Shared code: a hook, type or util used by ≥2 features moves to `src/hooks/`, `src/types/` or

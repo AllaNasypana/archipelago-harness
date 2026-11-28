@@ -242,7 +242,7 @@ describe('useEditProjectForm success (AC-3)', () => {
   });
 
   it.each(['en', 'uk'] as const)(
-    'shows the %s success toast first, then replaces the URL with Details (AC-3)',
+    'replaces the URL with the %s Details page and shows no toast (AC-3)',
     async (locale) => {
       fetchMock.mockResolvedValue(updated());
       const hook = renderForm({ locale });
@@ -250,20 +250,14 @@ describe('useEditProjectForm success (AC-3)', () => {
 
       await submit(hook);
 
-      expect(showMock).toHaveBeenCalledExactlyOnceWith({
-        tone: 'success',
-        title: locale === 'en' ? 'Changes saved' : 'Зміни збережено',
-      });
       expect(replace).toHaveBeenCalledExactlyOnceWith(`/${locale}/projects/p-1`);
-      expect(showMock.mock.invocationCallOrder[0]).toBeLessThan(
-        replace.mock.invocationCallOrder[0]!,
-      );
+      expect(showMock).not.toHaveBeenCalled();
       expect(bodyOf()).toMatchObject({ name: 'Renamed', version: 3 });
     },
   );
 
   it.each(['/en/projects', '/en/projects?status=all', '/uk/projects?status=all'])(
-    'shows the success toast first, then replaces the URL with the return target %s (AC-3)',
+    'replaces the URL with the return target %s and shows no toast (AC-3)',
     async (returnHref) => {
       fetchMock.mockResolvedValue(updated());
       const hook = renderForm({ returnHref });
@@ -271,9 +265,7 @@ describe('useEditProjectForm success (AC-3)', () => {
       await submit(hook);
 
       expect(replace).toHaveBeenCalledExactlyOnceWith(returnHref);
-      expect(showMock.mock.invocationCallOrder[0]).toBeLessThan(
-        replace.mock.invocationCallOrder[0]!,
-      );
+      expect(showMock).not.toHaveBeenCalled();
     },
   );
 

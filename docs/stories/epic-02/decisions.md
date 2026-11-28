@@ -1,9 +1,15 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 20
-updated_at: 2026-11-27T21:10:00Z
+version: 21
+updated_at: 2026-11-28T13:30:07Z
 produced_by: backlog-sync
+feedback:
+  - {
+      at: 2026-11-28T13:12:48Z,
+      from: HUMAN_EPIC_ACCEPTANCE,
+      comment: 'Owner decisions BRD v1.4 (FR-049, FR-050): error-only toasts gone after 10 s; unsaved-changes guard for Create and Edit Project; record both as decisions that supersede the old ones',
+    }
 ---
 
 # EPIC-02 — Decisions
@@ -197,6 +203,8 @@ createdAt }`; `name_key` is never returned. Create answers `201` with it (no `Lo
   US-00-08-web CLARIFICATION Q1, Q2, 2026-11-26
 - **Affects:** US-00-08-web, US-02-04-web (Save), US-02-05-web (Restore), every later story that
   shows a toast
+- **Superseded in part by D-02-22** (2026-11-28): the `success` tone and the "stays until Close"
+  lifetime are withdrawn; the position stays as decided here.
 
 ### D-02-15 — Projects list filter parameter
 
@@ -299,3 +307,42 @@ WHERE id = $1 AND version = $2 AND archived_at IS NULL`; when it changes zero ro
   no usable locale (Not Found under a missing or unknown locale).
 - **Source:** human, US-00-10-web CLARIFICATION Q1, 2026-11-27; story AC-3, mockup 03 "App error"
 - **Affects:** US-00-10-web
+
+### D-02-22 — Notifications only for errors, gone after 10 seconds
+
+- **Status:** DECIDED
+- **Decision:** A toast is shown only when an action fails (form-level, server or unexpected
+  error); field errors stay under their fields. Every toast disappears by itself 10 seconds after
+  it appears; the countdown pauses while the pointer or the keyboard focus is on it, and Close
+  dismisses it earlier. A success shows no notification: the result is the confirmation (the page
+  opened after Save, the Active state after Restore, a closed dialog with refreshed data). Banners,
+  inline alerts and inline save status are not notifications and are unchanged. The `success`
+  toast tone is withdrawn. Supersedes the lifetime part of D-01-20 (EPIC-01; that file is not
+  edited) and of D-02-14, and the success part of PRJ-BR-022, PRJ-BR-023, PRJ-AC-019, PRJ-AC-031
+  as they read before epic revision 9dd7937. The position of D-02-14 stays. D-01-20 kept toasts
+  until dismissed for WCAG 2.2.1; the owner chose 10 s with pause on hover and focus instead.
+- **Source:** BRD v1.4 FR-049 (Q32/D31); EPIC-02 PRJ-BR-022…024, PRJ-AC-019, PRJ-AC-031,
+  PRJ-AC-042; design README Foundations "Messages"; human, HUMAN_EPIC_ACCEPTANCE comment
+  2026-11-28T13:12:48Z
+- **Affects:** US-00-12-web; the delivered US-00-05-web, US-00-08-web, US-02-04-web, US-02-05-web
+  and EPIC-01 resend toasts (changed by US-00-12-web); every later story that shows a toast
+- **Hands off to:** EPIC-03, EPIC-04, EPIC-05 (no success toast on Restore Goal, Reopen,
+  Contribution save, Progress save; their epics already say so)
+
+### D-02-23 — Unsaved-changes guard on create and edit forms
+
+- **Status:** DECIDED
+- **Decision:** A create or edit page form whose values differ from the ones it opened with asks
+  before an in-app exit (a link, the navigation, browser Back, the language toggle, Log out): the
+  Unsaved Changes dialog with **Stay on Page** (keeps the edits) and **Discard Changes** (leaves
+  and drops them), no Save action. Closing or reloading the tab shows the browser's own
+  confirmation. Cancel, an unchanged form and a just-saved form leave without a question. The
+  guard is one reusable piece outside any feature folder, built by US-02-07-web for Create
+  Project and reused by US-02-08-web (Edit Project) and the later create and edit page forms.
+  Forms in dialogs are not covered (BRD §14, open before EPIC-04).
+- **Source:** BRD v1.4 FR-050 (Q33/D32); EPIC-02 PRJ-BR-025, PRJ-AC-043…045; design README
+  EPIC-02 "Unsaved changes"; human, HUMAN_EPIC_ACCEPTANCE comment 2026-11-28T13:12:48Z
+- **Affects:** US-02-07-web, US-02-08-web
+- **Hands off to:** EPIC-03 (Create and Edit Goal reuse the guard); EPIC-06 (the Weekly Focus
+  dialog of FR-030 may reuse it; whether the onboarding Create step of D-01-09 is guarded is
+  asked at US-02-07-web CLARIFICATION C4)

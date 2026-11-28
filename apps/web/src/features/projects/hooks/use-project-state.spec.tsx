@@ -305,29 +305,22 @@ describe('useProjectState Restore (AC-4)', () => {
     expect(hook.result.current.isBusy).toBe(true);
   });
 
-  it.each([
-    ['en', 'Project restored'],
-    ['uk', 'Проєкт відновлено'],
-  ] as const)(
-    'shows the %s success toast and focuses the title only after the re-read ends (AC-4)',
-    async (locale, text) => {
-      done();
-      const end = holdRefresh();
-      const hook = renderState({ status: 'archived', locale });
+  it('focuses the title only after the re-read ends and shows no toast (AC-4)', async () => {
+    done();
+    const end = holdRefresh();
+    const hook = renderState({ status: 'archived' });
 
-      await run(hook, 'restore');
-      await waitForRefresh();
-      expect(hook.result.current.isBusy).toBe(true);
-      expect(showMock).not.toHaveBeenCalled();
+    await run(hook, 'restore');
+    await waitForRefresh();
+    expect(hook.result.current.isBusy).toBe(true);
 
-      await end(hook, 'active');
-      hook.rerender({ current: 'active' });
+    await end(hook, 'active');
+    hook.rerender({ current: 'active' });
 
-      expect(hook.result.current.isBusy).toBe(false);
-      expect(showMock).toHaveBeenCalledExactlyOnceWith({ tone: 'success', title: text });
-      expect(title).toHaveFocus();
-    },
-  );
+    expect(hook.result.current.isBusy).toBe(false);
+    expect(showMock).not.toHaveBeenCalled();
+    expect(title).toHaveFocus();
+  });
 
   it('shows a destructive toast, re-reads once and shows no success toast on a failure (AC-4)', async () => {
     fails();

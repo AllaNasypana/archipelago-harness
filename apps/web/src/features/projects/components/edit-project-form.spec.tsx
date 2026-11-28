@@ -256,7 +256,8 @@ describe('EditProjectForm submit (AC-3, AC-6)', () => {
       description: 'Draft text',
       version: 3,
     });
-    expect(await screen.findByText('Changes saved')).toBeInTheDocument();
+    expect(screen.queryByText('Changes saved')).toBeNull();
+    expect(toast.getToasts()).toHaveLength(0);
   });
 
   it.each(['/en/projects', '/en/projects?status=all'])(
@@ -282,15 +283,16 @@ describe('EditProjectForm submit (AC-3, AC-6)', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/en/projects/p-1'));
   });
 
-  it('shows the success toast in Ukrainian (AC-3)', async () => {
+  it('lands on the Ukrainian Details page and shows no toast (AC-3)', async () => {
     fetchMock.mockResolvedValue(bff(200, { id: 'p-1' }));
     const user = userEvent.setup();
     renderForm({ locale: 'uk' });
 
     await user.click(submitButton('uk'));
 
-    expect(await screen.findByText('Зміни збережено')).toBeInTheDocument();
-    expect(replace).toHaveBeenCalledWith('/uk/projects/p-1');
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/uk/projects/p-1'));
+    expect(screen.queryByText('Зміни збережено')).toBeNull();
+    expect(toast.getToasts()).toHaveLength(0);
   });
 
   it('shows the archived warning toast and lands on Details for a 409 project_archived (AC-5)', async () => {

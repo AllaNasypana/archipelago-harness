@@ -78,7 +78,6 @@
         "text": "If an account exists for {email}, we've sent a reset link. It expires in 30 minutes.",
         "resend": "Resend",
         "resendWaiting": "Resend ({seconds}s)",
-        "resendSent": "We sent a new link.",
         "differentEmail": "Use a different email"
       }
     },
@@ -316,7 +315,6 @@
       "subtitle": "Change the name, priority or description.",
       "submit": "Save Changes",
       "submitting": "Saving…",
-      "saved": "Changes saved",
       "archivedNotSaved": "This project was archived, so your changes weren't saved.",
       "stale": {
         "title": "This project was changed somewhere else",
@@ -329,7 +327,6 @@
       "edit": "Edit",
       "archive": "Archive",
       "restore": "Restore",
-      "restored": "Project restored",
       "archiveDialog": {
         "title": "Archive this project?",
         "intro": "“{name}” will be archived.",

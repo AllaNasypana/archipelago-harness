@@ -95,9 +95,8 @@ export function useEditProjectForm({
     };
   };
 
-  function leaveFor(href: string, tone: 'success' | 'warning', title: string) {
+  function leaveFor(href: string) {
     hasLeft.current = true;
-    showErrorToast({ tone, title });
     router.replace(href);
   }
 
@@ -107,14 +106,11 @@ export function useEditProjectForm({
 
     switch (outcome.kind) {
       case 'updated':
-        leaveFor(returnHref, 'success', messages.projects.edit.saved);
+        leaveFor(returnHref);
         return;
       case 'archived':
-        leaveFor(
-          `/${locale}/projects/${project.id}`,
-          'warning',
-          messages.projects.edit.archivedNotSaved,
-        );
+        showErrorToast({ tone: 'warning', title: messages.projects.edit.archivedNotSaved });
+        leaveFor(`/${locale}/projects/${project.id}`);
         return;
       case 'stale':
         onStale();
