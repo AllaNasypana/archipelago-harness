@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-02
-version: 6
+version: 7
 status: APPROVED
-updated_at: 2026-11-28T14:11:41Z
+updated_at: 2026-11-28T18:27:54Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-02_Projects_Management.md, commit: d5c51b779901 }
