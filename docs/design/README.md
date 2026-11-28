@@ -1,6 +1,6 @@
-# Design — Desktop Mockups
+# Design — Mockups
 
-Approved desktop mockups for the MVP, grouped by epic. Light theme, white/gray surfaces with an
+Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-03…08) and HTML mockups (EPIC-02 onwards). Light theme, white/gray surfaces with an
 orange accent, Grafana-inspired compact layout.
 
 **Mockups are visual references, not requirements.** When a mockup disagrees with an epic
@@ -9,6 +9,110 @@ design corrections; sample names, numbers, dates, IDs and domains in mockups are
 
 Originals are archived unchanged in `start/docs/input/` (outside this repo); the "Source" column
 gives the original filename so the trace back is unambiguous.
+
+## HTML mockups (EPIC-02 onwards)
+
+From EPIC-02 on, the layout reference of an epic is a set of **HTML mockups**, not a PNG. They are
+built from the real color tokens (`apps/web/src/styles/theme.css`) and the same Tailwind classes
+as `apps/web`, and each screen shows its URL, screen name and UI state (EPIC-02 §4).
+
+- Open a file in a browser (internet access is needed for the Tailwind and icon scripts). The dark
+  bar on top is the annotation, not part of the product: it switches the **state** and carries
+  the notes of that state. The **EN / УКР** toggle in the page header switches the language.
+  Resize the window to check 360–1440 px.
+- Start at [foundations/index.html](mockups/foundations/index.html); each epic folder has an
+  `index.html` with every screen and state.
+- **Precedence is unchanged:** BRD → epic → PRD decide behavior. The HTML mockup decides layout,
+  component choice, spacing and copy where those documents are silent. A note marked
+  **PROPOSAL** is not approved until the story's clarification confirms it.
+- When an epic's HTML mockups are approved, its PNG boards are removed. EPIC-01 keeps its PNG
+  mockups and corrections as they are.
+- A design change after approval is made in the mockup first, then in the story.
+- `mockups/_shared/mockup.js` holds the app shell and copies of the shared class strings
+  (`button-variants.ts`, `field-surface.ts`, `utilities.css`, `components.css`). Stories never
+  write `docs/design/` (`stage-map.yaml` → `write_paths`), so the copies are brought in line with
+  `apps/web` when the next epic's mockups are prepared (step 1 below).
+
+## Preparing an epic's mockups (before `/so:epic`)
+
+The delivery workflow draws nothing: `BACKLOG_SYNC` and the web stages only read this file and
+the mockups. An epic with screens therefore gets its HTML mockups **before** it is sliced.
+Mockups approved after the backlog cost rework stories (EPIC-02: US-02-06-web, US-00-08-web).
+The owner does this with an agent in an ordinary session; it is not a workflow stage.
+
+1. **Sync the shared copies.** Bring `mockups/_shared/mockup.js` in line with `apps/web` as it
+   is now (`button-variants.ts`, `field-surface.ts`, `utilities.css`, `components.css`, the
+   tokens of `theme.css`).
+2. **Draw** `mockups/epic-<nn>-<slug>/`: one HTML file per screen of the epic's screen
+   inventory with every UI state it lists, an `index.html`, and one `<slug>.js` with the sample
+   data and render functions. Sources: the epic (inventory, flows, design corrections), the
+   Foundations and the app shell from `_shared`. The PNG boards are a hint for content only.
+   Where the epic is silent the mockup proposes, and the note is marked **PROPOSAL**.
+3. **Owner review.** Corrections go into the mockup. A correction that changes behavior goes
+   into the epic first (precedence above).
+4. **Approve.** Rewrite the epic's section below in the EPIC-02 shape: the line
+   `**Reference: the HTML mockups**` with the index link and the approval date, the screen table
+   (file, route, states) and the decisions the mockups make where the epic is silent. Remove the
+   epic's PNG boards. A rule every later epic must follow goes to Foundations.
+5. **Commit** as `docs(design): …` on `dev`, or on the current epic branch while an epic is
+   still in delivery (it reaches `dev` with that epic). `/so:epic` looks for the line of step 4
+   and asks when it is missing (`story-orchestrator` → `epic-flow.md` → Preconditions).
+
+## Foundations
+
+Shown in [foundations/index.html](mockups/foundations/index.html). They bind every page inside
+the app shell from EPIC-02 on.
+
+- **Page column.** Page content is `mx-auto flex w-full max-w-6xl flex-col gap-6`, so the title
+  starts at the same left edge on every page. A form card is `w-full max-w-3xl` inside it.
+- **Page header.** `h1.page-title` with its badges, `p.page-subtitle` under it, the page actions
+  on the right from `sm` and stacked full-width below. A page under a list (create, details,
+  edit) has a **back link** above the title that names its parent; there are no breadcrumbs.
+- **Templates.** List: header, filter row, a table in `.card` (`p-0`). Details: header, optional
+  banner, one `.card` per section. Form: header, the form in `.card p-6 sm:p-8`, fields
+  `gap-6`, the actions last with no divider line, Cancel left of the submit. Confirmation: a
+  centered dialog (`max-w-md`) over a dimmed page, Cancel and one confirm action.
+- **Actions.** One primary (`default`) action per page or dialog; other actions are `outline`;
+  icon actions in a table row are `ghost` `icon` links with an accessible name.
+- **Badges.** Priority: P1 `badge-accent`, P2 `badge-warning`, P3 `badge-neutral`. Status:
+  Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
+  color alone.
+- **Filters in the URL** are a row of pill links with `aria-current`; no counts.
+- **Messages.** A toast (top right, at header level, on every page) reports a failed action only and disappears
+  after 10 seconds (pause on hover and focus, Close stays); a success shows no toast (BRD FR-049). Where a mockup
+  draws a success toast, this correction wins. A banner reports a lasting
+  state of the page; a state block (icon, title, text, optional action) replaces the content for
+  Empty, load Error, and skeleton rows for Loading.
+- **Mobile.** One column below `sm`; no horizontal page scroll at 360 px (NFR-006).
+
+## System pages
+
+Pages no epic owns: what the user sees when a URL matches nothing, a resource is not theirs, or
+the app fails. Index: [system-pages/index.html](mockups/system-pages/index.html). Drawn on
+2026-11-27; **owner review pending**, so every decision below is a **PROPOSAL** until the story's
+clarification confirms it.
+
+| #   | File                                                                | Shown when                                        | States                                       |
+| --- | ------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| 01  | [01-not-found.html](mockups/system-pages/01-not-found.html)         | a URL matches no route; a resource does not exist | Unknown page, Resource (as built), No locale |
+| 02  | [02-access-denied.html](mockups/system-pages/02-access-denied.html) | NestJS answers `403 forbidden` (ADR-011)          | Access denied                                |
+| 03  | [03-error.html](mockups/system-pages/03-error.html)                 | an unexpected error is thrown while rendering     | Page error, Retrying, App error              |
+
+- **One block, two frames.** A page-level state is a status icon, the code (`404`, `403`; none
+  on Error), the `h1.page-title`, one sentence and at most two actions. Inside the app shell it
+  is a `.card` in the page column; without the shell it sits in the `AuthLayout` card under the
+  logo.
+- **Shell or not.** A signed-in user keeps the app shell on Not Found, Access Denied and a page
+  Error. The frame without the shell is only for a URL with no usable locale (English, no
+  toggle) and for an error of the shell itself.
+- **Actions.** Not Found and Access Denied: **Go to Dashboard** (primary). Page Error: **Try
+  again** (primary) and Go to Dashboard (`outline`). App Error: Try again only.
+- **Access Denied changes a built rule.** Today the web shows `403`, `404` and `400` of a
+  resource read alike as "not found" (web-patterns §6, US-02-03-web). Screen 02 would show `403`
+  as its own page; it names no resource and shows nothing of it.
+- **Error is not the load-error state.** A read that fails in an expected way stays the Error
+  state block of its page (Foundations → Messages). Screen 03 is for a thrown error only and
+  shows no error text, code or stack.
 
 ## App shell — the only correct layout
 
@@ -32,8 +136,10 @@ Decision: BRD Q19 / D17 (FR-045, A9).
 
 ## Naming
 
-`docs/design/mockups/<epic-folder>/<screen-or-set>.png`, kebab-case, no spaces.
-Multi-screen boards whose header says "Set N/4" keep that number as `-set-N`.
+HTML: `docs/design/mockups/epic-<nn>-<slug>/<NN>-<screen>.html` (`NN` = the screen's number in the
+epic's inventory), plus `index.html` and `<slug>.js`. PNG:
+`docs/design/mockups/<epic-folder>/<screen-or-set>.png`. Kebab-case, no spaces. Multi-screen
+boards whose header says "Set N/4" keep that number as `-set-N`.
 
 ## General
 
@@ -92,11 +198,45 @@ explicit consent checkbox for the email form (REG-01) and the language toggle on
 
 ## EPIC-02 — Projects
 
-Spec: [EPIC-02](../epics/EPIC-02_Projects_Management.md) (mockup table + approved design corrections).
+Spec: [EPIC-02](../epics/EPIC-02_Projects_Management.md) (§10 screen inventory + approved design corrections).
 
-| File                                                                        | Source                                           |
-| --------------------------------------------------------------------------- | ------------------------------------------------ |
-| [projects-management.png](mockups/epic-02-projects/projects-management.png) | `Archipelago Projects Management UI Collage.png` |
+**Reference: the HTML mockups**, index [epic-02-projects/index.html](mockups/epic-02-projects/index.html).
+Approved by the owner on 2026-11-26; the earlier PNG collage was removed.
+
+| #         | File                                                                        | Route                 | States                                                                                                                 |
+| --------- | --------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 01        | [01-projects-list.html](mockups/epic-02-projects/01-projects-list.html)     | `/projects`           | Active, Archived, All, Empty, Empty · Archived, Loading, Error                                                         |
+| 02        | [02-create-project.html](mockups/epic-02-projects/02-create-project.html)   | `/projects/create`    | Default, Validation, Duplicate name, Loading, Error                                                                    |
+| 03, 05–07 | [03-project-details.html](mockups/epic-02-projects/03-project-details.html) | `/projects/[id]`      | Active, Save success, Archive dialog (+ pending, error), Archived, Restore (+ pending, success, error), Loading, Error |
+| 04        | [04-edit-project.html](mockups/epic-02-projects/04-edit-project.html)       | `/projects/[id]/edit` | Default, Validation, Duplicate name, Loading, Error, Changed elsewhere                                                 |
+
+Decisions these mockups make where the epic is silent:
+
+- **List.** Columns: Name, Priority, Goals, Actions (PRJ-BR-002). Below `sm` (640 px) the Goals
+  column is hidden and the count is a small muted line under the Name ("3 goals"), so the table
+  fits 360 px (owner, 2026-11-28; no mockup, this correction wins). The Name is the link to
+  Details. Actions are View (always; hidden below `sm`, where the Name link is the way in) and
+  Edit (Active rows only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter
+  an Archived row has the Archived badge. No filter counts, no sort control, no "N projects"
+  footer.
+- **Goals (D-02-01, option b).** The Goals column shows `0` and Details has a Goals section with
+  "No goals yet" until EPIC-03 delivers Goals, the real count (PRJ-BR-012) and Create Goal.
+  Details has no Activity tab, no aggregate progress and no "Last updated" (PRJ-BR-005).
+- **Details.** Priority badge next to the title; Edit and Archive as `outline` actions. Archived:
+  Archived badge, an info banner, and Restore as the only action.
+- **Create and Edit.** One form; no divider line above the actions. The page column is
+  left-aligned (`max-w-6xl`, card `max-w-3xl`), with a back link to Projects above the title
+  (Create was brought in line by US-02-06-web).
+- **Toasts** are top right for the whole product (built by US-00-08-web, web-patterns §7) and
+  shown only for errors (BRD FR-049, D-02-22). The mockup states "Save success" and Restore
+  "success" still show the withdrawn success toast: the built pages show none, and the states
+  are removed when the next epic's mockups are prepared.
+- **Unsaved changes** (BRD FR-050): leaving Create or Edit with changed values opens the Unsaved
+  Changes dialog (Stay on Page / Discard Changes); Cancel leaves without it. No mockup yet.
+- **Approved** (owner, 2026-11-26): the row actions above and the Archive failure shown inside
+  the dialog. The `success` toast tone for Save and Restore was withdrawn on 2026-11-28 (BRD
+  FR-049, D31). The message after `409 stale_write` on Edit was settled by US-02-04-web
+  (web-patterns §7).
 
 ## EPIC-03 — Goals
 
@@ -176,7 +316,7 @@ mockups below are content references for the Default/Empty states.
 
 ## EPIC-08 — Weekly Reflection & Finalization
 
-Spec: [EPIC-08](../epics/EPIC-08_Weekly_Reflection.md) §10 (16 UI states). **Set 1/4 (states 1–4) is
+Spec: [EPIC-08](../epics/EPIC-08_Weekly_Reflection.md) §10 (16 UI states).
 Sets 1–3 use the correct app shell; set 4 still has the old shell. The "History" tab is out of MVP scope; Screen 15's 100% Unplanned
 Attention is corrected in the spec.
 

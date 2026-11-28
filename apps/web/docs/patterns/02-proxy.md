@@ -12,7 +12,7 @@
 - `/reset-password` is in `PUBLIC_PATHS` only (not `AUTH_PATHS`): it renders with or without a session cookie and carries `Referrer-Policy: no-referrer` from `next.config.ts` `headers()`, like `/verify-email`. (US-01-10-web, D-01-13)
 
 The session redirects live in `redirectBySession(request, locale)`
-(`features/auth/utils/redirect-by-session.ts`, exported from `@/features/auth`); `proxy.ts`
+(`features/auth/utils/redirect-by-session.ts`, exported from `@/features/auth/server`); `proxy.ts`
 only runs the locale redirect and then calls it. Proxy logic goes into feature utils, not into
 `proxy.ts`.
 

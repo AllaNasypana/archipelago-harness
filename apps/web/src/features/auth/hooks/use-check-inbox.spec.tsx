@@ -89,14 +89,13 @@ describe('useCheckInbox countdown (AC-5)', () => {
     expect(lastBody()).toEqual({ email: EMAIL, locale: 'en' });
   });
 
-  it('shows an info toast on 204 and restarts the 60 s (AC-5)', async () => {
+  it('shows no toast on 204 and restarts the 60 s (AC-5)', async () => {
     fetchMock.mockResolvedValue(bff(204));
     const hook = await renderReady();
 
     await resend(hook);
 
-    expect(showMock).toHaveBeenCalledTimes(1);
-    expect(showMock).toHaveBeenCalledWith({ tone: 'info', title: 'We sent a new link.' });
+    expect(showMock).not.toHaveBeenCalled();
     expect(hook.result.current.isWaiting).toBe(true);
     expect(hook.result.current.seconds).toBe(60);
   });

@@ -50,20 +50,18 @@ spec win over the image. Next.js APIs: as `stage-contract.md` → What to read (
    or an AC has no test, stop and return `CHANGES_REQUIRED` + `test_gap` naming each test and
    why. REVIEW reads the diff of every repaired file; an unrecorded or non-technical change is
    blocking.
-9. Finish with `pnpm --filter @archipelago/web lint typecheck test`.
+9. A manual check in `tests.md` (`stage-contract.md` → Manual checks): perform it only if your
+   tools can, and record the result with its evidence; otherwise leave it `not met`.
+10. Finish with `pnpm --filter @archipelago/web lint typecheck test`. Format only the files you
+    changed (`pnpm exec prettier --write <files>`).
 
 A web story never changes NestJS code or the api contract; a contract gap → `BLOCKED`.
 
 ## Code bar
 
-Small components with explicit props, hooks with one purpose (`useX`), handlers `handleX`,
-kebab-case files, no `any` or non-null assertions, no abstraction without a second use.
-File roles (web-patterns §8): UI files only render; state, effects and side-effect handlers in
-`hooks/`, pure helpers in `utils/`, Server Functions in `actions/`, types in `types.ts` (only
-`<Component>Props` next to the component); `page.tsx` / `layout.tsx` only compose; other modules
-import the feature through its `index.ts`. Styles (web-patterns §9): a class set used a second
-time moves to its one home (`theme.css`, `utilities.css`, `components.css` or a `components/ui`
-component), never copied.
+`apps/web/AGENTS.md` → "Web code principles" and "Styling", `web-patterns.md` §8 (file roles) and
+§9 (styles): they are in your `rules`, and REVIEW blocks on a line that breaks them. No
+abstraction without a second use.
 
 ## `implementation.md`
 

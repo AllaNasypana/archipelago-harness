@@ -1,0 +1,200 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
+import type { TransactionContext } from '../../../common/unit-of-work.js';
+import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
+import {
+  ProjectRepository,
+  type NewProject,
+  type ProjectChange,
+  type ProjectView,
+} from '../application/project-repository.js';
+import type { ProjectCursor } from '../application/project-cursor.js';
+import type { ProjectStatusFilter } from '../domain/project-status-filter.js';
+import { ProjectNameTakenError } from '../domain/errors.js';
+import { priorityToColumn } from './priority-column.js';
+import { toProjectView } from './prisma-project-row.js';
+
+/** Under `@prisma/adapter-pg` the violated constraint is in `meta.driverAdapterError.cause`, not `meta.target`. */
+function isNameKeyConflict(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  if (error.code !== 'P2002') return false;
+  const cause = (
+    error.meta as
+      { driverAdapterError?: { cause?: { constraint?: unknown } } } | undefined
+  )?.driverAdapterError?.cause;
+  const constraint = cause?.constraint as
+    { fields?: unknown; index?: unknown } | undefined;
+  return (
+    (Array.isArray(constraint?.fields) &&
+      constraint.fields.includes('name_key')) ||
+    constraint?.index === 'projects_workspace_id_name_key_key'
+  );
+}
+
+const PROJECT_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  priority: true,
+  version: true,
+  archivedAt: true,
+  createdAt: true,
+} as const;
+
+@Injectable()
+export class PrismaProjectRepository extends ProjectRepository {
+  /** No pre-check: the unique index on `(workspace_id, name_key)` is the only arbiter (ADR-015). */
+  async create(
+    project: NewProject,
+    tx: TransactionContext,
+  ): Promise<ProjectView> {
+    try {
+      const row = await prismaClientOf(tx).project.create({
+        data: { ...project, priority: priorityToColumn(project.priority) },
+        select: PROJECT_SELECT,
+      });
+      return toProjectView(row);
+    } catch (error) {
+      if (isNameKeyConflict(error)) throw new ProjectNameTakenError();
+      throw error;
+    }
+  }
+
+  /** ADR-013 keyset over (priority, name, id), ADR-018 `uk-x-icu` on every name comparison; bound parameters only. */
+  async list(
+    query: {
+      workspaceId: string;
+      status: ProjectStatusFilter;
+      after: ProjectCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<ProjectView[]> {
+    const status = {
+      active: Prisma.sql`AND archived_at IS NULL`,
+      archived: Prisma.sql`AND archived_at IS NOT NULL`,
+      all: Prisma.empty,
+    }[query.status];
+    const { after } = query;
+    const keyset = after
+      ? Prisma.sql`AND (
+          priority > ${priorityToColumn(after.priority)}::smallint
+          OR (priority = ${priorityToColumn(after.priority)}::smallint
+            AND name COLLATE "uk-x-icu" > ${after.name}::text COLLATE "uk-x-icu")
+          OR (priority = ${priorityToColumn(after.priority)}::smallint
+            AND name COLLATE "uk-x-icu" = ${after.name}::text COLLATE "uk-x-icu"
+            AND id > ${after.id}::uuid)
+        )`
+      : Prisma.empty;
+    const rows = await prismaClientOf(tx).$queryRaw<
+      {
+        id: string;
+        name: string;
+        description: string | null;
+        priority: number;
+        version: number;
+        archived_at: Date | null;
+        created_at: Date;
+      }[]
+    >`
+      SELECT id::text AS id, name, description, priority, version, archived_at, created_at
+      FROM app.projects
+      WHERE workspace_id = ${query.workspaceId}::uuid ${status} ${keyset}
+      ORDER BY priority ASC, name COLLATE "uk-x-icu" ASC, id ASC
+      LIMIT ${query.take}`;
+    return rows.map((row) =>
+      toProjectView({
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        priority: Number(row.priority),
+        version: Number(row.version),
+        archivedAt: row.archived_at,
+        createdAt: row.created_at,
+      }),
+    );
+  }
+
+  async findById(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; project: ProjectView } | null> {
+    const row = await prismaClientOf(tx).project.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        workspaceId: true,
+        name: true,
+        description: true,
+        priority: true,
+        version: true,
+        archivedAt: true,
+        createdAt: true,
+      },
+    });
+    if (!row) return null;
+    const { workspaceId, ...rest } = row;
+    return { workspaceId, project: toProjectView(rest) };
+  }
+
+  /** Matches only an Active row at `version`; the unique index decides a taken name key (ADR-012, ADR-015). */
+  async update(
+    change: ProjectChange,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null> {
+    const client = prismaClientOf(tx);
+    try {
+      const { count } = await client.project.updateMany({
+        where: { id: change.id, version: change.version, archivedAt: null },
+        data: {
+          name: change.name,
+          nameKey: change.nameKey,
+          description: change.description,
+          priority: priorityToColumn(change.priority),
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) return null;
+    } catch (error) {
+      if (isNameKeyConflict(error)) throw new ProjectNameTakenError();
+      throw error;
+    }
+    const row = await client.project.findUniqueOrThrow({
+      where: { id: change.id },
+      select: PROJECT_SELECT,
+    });
+    return toProjectView(row);
+  }
+
+  /** Matches only an Active row, so a repeat writes nothing (ADR-016 §4). */
+  archive(
+    id: string,
+    archivedAt: Date,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null> {
+    return this.setArchivedAt(id, archivedAt, tx);
+  }
+
+  /** Matches only an Archived row, so a repeat writes nothing (ADR-016 §4). */
+  restore(id: string, tx: TransactionContext): Promise<ProjectView | null> {
+    return this.setArchivedAt(id, null, tx);
+  }
+
+  private async setArchivedAt(
+    id: string,
+    archivedAt: Date | null,
+    tx: TransactionContext,
+  ): Promise<ProjectView | null> {
+    const client = prismaClientOf(tx);
+    const { count } = await client.project.updateMany({
+      where: { id, archivedAt: archivedAt ? null : { not: null } },
+      data: { archivedAt, version: { increment: 1 } },
+    });
+    if (count === 0) return null;
+    const row = await client.project.findUniqueOrThrow({
+      where: { id },
+      select: PROJECT_SELECT,
+    });
+    return toProjectView(row);
+  }
+}

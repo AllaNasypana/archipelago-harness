@@ -14,27 +14,28 @@ Where this file and `AGENTS.md` disagree, `AGENTS.md` wins and this file has a b
 
 ## Documentation
 
-| What                                                                  | Where                                                                                                                        |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Project-wide rules: architecture boundaries, conventions, security    | [`AGENTS.md`](AGENTS.md)                                                                                                     |
-| Rules per area                                                        | [`apps/api/AGENTS.md`](apps/api/AGENTS.md), [`apps/web/AGENTS.md`](apps/web/AGENTS.md), [`infra/AGENTS.md`](infra/AGENTS.md) |
-| Established patterns                                                  | [`api-patterns.md`](apps/api/docs/api-patterns.md), [`web-patterns.md`](apps/web/docs/web-patterns.md)                       |
-| Business requirements (BRD v1.3) — resolves conflicts between sources | [`docs/product/archipelago-business-requirements.md`](docs/product/archipelago-business-requirements.md)                     |
-| Product requirements (PRD v1.2)                                       | [`docs/product/Archipelago_PRD_v1.2.md`](docs/product/Archipelago_PRD_v1.2.md)                                               |
-| Epic specifications EPIC-01…11                                        | [`docs/epics/`](docs/epics/)                                                                                                 |
-| Desktop mockups by epic (visual reference; specs win on conflict)     | [`docs/design/`](docs/design/README.md)                                                                                      |
-| Architecture decisions (ADR-001…017; only `Accepted` ones bind)       | [`docs/adr/`](docs/adr/)                                                                                                     |
-| Modules, workflows and web features: what exists, what is planned     | [`docs/architecture/module-map.md`](docs/architecture/module-map.md)                                                         |
-| Delivery workflow (stages, gates, artifacts)                          | [`docs/workflow/stages.md`](docs/workflow/stages.md)                                                                         |
-| Story artifacts per epic (backlog, decisions, specs, reviews)         | [`docs/stories/`](docs/stories/)                                                                                             |
-| Runbooks                                                              | `docs/runbooks/` (empty until EPIC-10 and EPIC-11)                                                                           |
+| What                                                               | Where                                                                                                                        |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Project-wide rules: architecture boundaries, conventions, security | [`AGENTS.md`](AGENTS.md)                                                                                                     |
+| Rules per area                                                     | [`apps/api/AGENTS.md`](apps/api/AGENTS.md), [`apps/web/AGENTS.md`](apps/web/AGENTS.md), [`infra/AGENTS.md`](infra/AGENTS.md) |
+| Established patterns                                               | [`api-patterns.md`](apps/api/docs/api-patterns.md), [`web-patterns.md`](apps/web/docs/web-patterns.md)                       |
+| Business requirements (BRD) — resolves conflicts between sources   | [`docs/product/archipelago-business-requirements.md`](docs/product/archipelago-business-requirements.md)                     |
+| Product requirements (PRD v1.2)                                    | [`docs/product/Archipelago_PRD_v1.2.md`](docs/product/Archipelago_PRD_v1.2.md)                                               |
+| Epic specifications EPIC-01…11                                     | [`docs/epics/`](docs/epics/)                                                                                                 |
+| Desktop mockups by epic (visual reference; specs win on conflict)  | [`docs/design/`](docs/design/README.md)                                                                                      |
+| Architecture decisions (only `Accepted` ones bind)                 | [`docs/adr/`](docs/adr/)                                                                                                     |
+| Modules, workflows and web features: what exists, what is planned  | [`docs/architecture/module-map.md`](docs/architecture/module-map.md)                                                         |
+| Delivery workflow (stages, gates, artifacts)                       | [`docs/workflow/stages.md`](docs/workflow/stages.md)                                                                         |
+| Story artifacts per epic (backlog, decisions, specs, reviews)      | [`docs/stories/`](docs/stories/)                                                                                             |
+| Runbooks                                                           | `docs/runbooks/` (empty until EPIC-10 and EPIC-11)                                                                           |
 
 Precedence when documents disagree: BRD → epic → PRD (`AGENTS.md` §5.1); `AGENTS.md` holds no product rules.
 
 ## Status
 
-EPIC-01 (authentication and onboarding) is delivered on `dev`. EPIC-02…11 are specified and not
-started; the project-wide conventions they need are decided (ADR-011…017).
+EPIC-01 (authentication and onboarding) and EPIC-02 (Projects) are delivered. EPIC-03…11 are
+specified and not started. The project-wide conventions they need are decided (`AGENTS.md` §5),
+except locale-aware date, number and plural formatting in the web app.
 
 ## Tech stack
 

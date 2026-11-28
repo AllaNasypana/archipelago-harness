@@ -29,9 +29,17 @@ concurrency, names, idempotency — follow them where the plan is silent), `spec
    Cross-module use cases live in `workflows/` with one Unit of Work.
 3. DTOs: `class-validator` with the spec's explicit rules; Swagger decorators so the generated
    OpenAPI matches the spec exactly. Responses are DTOs/read models, never Prisma types.
-4. Prisma: change only the `app` schema; create the migration the plan names
-   (`prisma migrate dev --name <name>`), regenerate the client. Enforce invariants in the database
-   too (unique index, FK) where the spec says so.
+4. Prisma: change only the `app` schema; create the migration the plan names with
+   `prisma migrate dev --create-only --name <name>`, read its SQL against the spec, regenerate
+   the client. Do not apply it to the dev database `archipelago`: `test:int` and `test:e2e`
+   apply it to `archipelago_test`, the human applies it to dev after acceptance. Enforce
+   invariants in the database too (unique index, FK) where the spec says so.
+   **Redoing this story's own, uncommitted migration** after the tests applied it: delete its
+   directory, generate it again, and drop only the test database —
+   `pnpm db:psql -c 'DROP DATABASE archipelago_test'`; the next test run recreates and migrates
+   it. This is the one database command of that kind you may run. Never drop or alter a table by
+   hand, never touch `_prisma_migrations`, the dev database, `pnpm db:reset` or a committed
+   migration; record the redo under Deviations.
 5. Side effects (email, events) only through the outbox after commit.
 6. If the story changes an endpoint, regenerate `packages/api-client` with the project's
    generator; never edit generated files.
@@ -45,7 +53,10 @@ concurrency, names, idempotency — follow them where the plan is silent), `spec
    or an AC has no test, stop and return `CHANGES_REQUIRED` + `test_gap` naming each test and
    why. REVIEW reads the diff of every repaired file; an unrecorded or non-technical change is
    blocking.
-8. Finish with `pnpm --filter @archipelago/api lint typecheck test` and `test:e2e` when relevant.
+8. A manual check in `tests.md` (`stage-contract.md` → Manual checks): perform it only if your
+   tools can, and record the result with its evidence; otherwise leave it `not met`.
+9. Finish with `pnpm --filter @archipelago/api lint typecheck test` and `test:e2e` when relevant.
+   Format only the files you changed (`pnpm exec prettier --write <files>`).
 
 ## Code bar
 

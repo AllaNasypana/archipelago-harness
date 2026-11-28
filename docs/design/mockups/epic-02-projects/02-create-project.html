@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>02 Create Project — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="projects.js"></script>
+  </head>
+  <body>
+    <script>
+      const { form, errorText } = Projects;
+
+      Mockup.page({
+        epic: 'EPIC-02 Projects',
+        screen: '02 · Create Project',
+        nav: 'projects',
+        states: [
+          {
+            id: 'default',
+            label: 'Default',
+            url: '/projects/create',
+            note: 'No Priority is preselected (PRJ-BR-011). Built in US-02-01-web; this mockup adds the back link and aligns the page to the left edge.',
+          },
+          {
+            id: 'validation',
+            label: 'Validation',
+            url: '/projects/create',
+            note: 'Name "A", no Priority, 1001-character Description. Errors appear on submit, the first failing field is focused, no request is sent.',
+          },
+          {
+            id: 'duplicate',
+            label: 'Duplicate name',
+            url: '/projects/create',
+            note: '409 project_name_taken: the text is under Name, Name is focused, every value stays (PRJ-AC-003).',
+          },
+          {
+            id: 'loading',
+            label: 'Loading',
+            url: '/projects/create',
+            note: 'The submit cannot be repeated (PRJ-AC-008). On success: Project Details.',
+          },
+          {
+            id: 'error',
+            label: 'Error',
+            url: '/projects/create',
+            note: 'Server failure or timeout: toast, values stay, button back to idle (PRJ-AC-040).',
+          },
+        ],
+        render({ state, t, ui, query }) {
+          const text = errorText(t);
+          const filled = {
+            name: 'Build a portfolio',
+            priority: 'P1',
+            description: t(
+              'Develop and showcase my work, skills, and case studies.',
+              'Розвивати й показувати свої роботи, навички та кейси.',
+            ),
+          };
+          const values = {
+            default: {},
+            validation: { name: 'A', description: 'x'.repeat(1001) },
+            duplicate: filled,
+            loading: filled,
+            error: filled,
+          }[state];
+          const errors = {
+            validation: { name: text.tooShort, priority: text.priority, description: text.tooLong },
+            duplicate: { name: text.taken },
+          }[state];
+
+          return `
+          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+            ${ui.pageHeader({
+              back: {
+                href: `01-projects-list.html${query({ state: 'active' })}`,
+                label: t('Projects', 'Проєкти'),
+              },
+              title: t('Create Project', 'Створити проєкт'),
+              subtitle: t(
+                'Add a new area of focus to organize your goals.',
+                'Додайте нову сферу фокусу, щоб упорядкувати свої цілі.',
+              ),
+            })}
+            <div class="card w-full max-w-3xl p-6 sm:p-8">
+              ${form({
+                t,
+                values,
+                errors,
+                loading: state === 'loading',
+                cancelHref: `01-projects-list.html${query({ state: 'active' })}`,
+                submit: {
+                  label: t('Create Project', 'Створити проєкт'),
+                  loadingLabel: t('Creating…', 'Створення…'),
+                },
+              })}
+            </div>
+          </div>
+          ${state === 'error' ? ui.toast({ tone: 'destructive', title: text.unexpected, close: t('Close', 'Закрити') }) : ''}`;
+        },
+      });
+    </script>
+  </body>
+</html>

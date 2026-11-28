@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { ResendVerification } from './resend-verification';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const original = window.location;
 const replace = vi.fn();
@@ -36,10 +37,12 @@ function renderResend(locale: Locale = 'en') {
   const client = new QueryClient();
   return render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <ResendVerification email={EMAIL} />
-      </QueryClientProvider>
-      <Toaster />
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <ResendVerification email={EMAIL} />
+        </QueryClientProvider>
+        <Toaster />
+      </LeaveGuardProvider>
     </I18nProvider>,
   );
 }

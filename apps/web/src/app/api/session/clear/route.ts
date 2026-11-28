@@ -1,9 +1,10 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { internalReturnPath, sessionExpiredPath } from '@/features/auth';
-import { defaultLocale, isLocale } from '@/features/i18n';
+import { defaultLocale, isLocale } from '@/features/i18n/server';
 import { getAccount } from '@/lib/api/get-account';
 import { endSession } from '@/lib/auth/session';
+import { internalReturnPath } from '@/lib/utils/internal-return-path';
 import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
+import { sessionExpiredPath } from '@/lib/utils/session-expired-path';
 
 /**
  * Ends the BFF session where NestJS or the row says it is over, and sends the user to Login
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
   if (isSessionEndedCode(code)) {
     await endSession();
     return redirectTo(
-      sessionExpiredPath(locale, code, internalReturnPath(searchParams.get('returnTo'))),
+      sessionExpiredPath(locale, code, internalReturnPath(searchParams.get('returnTo'), isLocale)),
     );
   }
   return redirectTo(`/${locale}/dashboard`);

@@ -85,14 +85,14 @@ models:
 # What each artifact leaves out to fit: stage-contract.md -> Size.
 # -----------------------------------------------------------------------------
 limits:
-  context: 24000
-  clarification: 10000
-  specification: 12000
-  specification_review: 6000
-  implementation_plan: 10000
-  test_report: 8000
-  implementation_report: 6000
-  review: 8000
+  context: 36000
+  clarification: 16000
+  specification: 18000
+  specification_review: 8000
+  implementation_plan: 15000
+  test_report: 12000
+  implementation_report: 8000
+  review: 12000
 
 # -----------------------------------------------------------------------------
 # Write paths. After every automated stage the harness compares the working

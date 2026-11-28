@@ -6,15 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegister } from 'react-hook-form';
 import { useMountEffect } from '@/hooks/use-mount-effect';
-import { formatMessage, useI18n } from '@/features/i18n';
+import { errorText, formatMessage, useI18n } from '@/features/i18n';
 import { postSignIn } from '../requests/post-sign-in';
 import { signInSchema } from '../schemas/sign-in-schema';
 import type { SignInOutcome, SignInRecovery, SignInValues } from '../types';
 import { recoveryDestination } from '../utils/recovery-destination';
-import { errorText } from '../utils/sign-in-failure';
 import { toastOf } from '../utils/sign-in-toast';
-import { nextMacrotask } from '../utils/next-macrotask';
-import { useErrorToast } from './use-error-toast';
+import { nextMacrotask } from '@/lib/utils/next-macrotask';
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useRetryCountdown } from './use-retry-countdown';
 
 export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) {

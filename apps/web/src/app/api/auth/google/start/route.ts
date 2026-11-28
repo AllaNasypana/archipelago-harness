@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { googleFailurePath, googleStartQuerySchema, internalReturnPath } from '@/features/auth';
+import { googleFailurePath, googleStartQuerySchema } from '@/features/auth/server';
+import { isLocale } from '@/features/i18n/server';
 import { beginGoogleFlow } from '@/lib/auth/google-flow';
+import { internalReturnPath } from '@/lib/utils/internal-return-path';
 
 /**
  * Starts the Google flow: stores `state`, `nonce` and the PKCE verifier in a `bff` row behind an
@@ -9,7 +11,7 @@ import { beginGoogleFlow } from '@/lib/auth/google-flow';
  */
 export async function GET(request: NextRequest) {
   const query = googleStartQuerySchema.parse(Object.fromEntries(request.nextUrl.searchParams));
-  const returnTo = internalReturnPath(query.returnTo ?? null) ?? undefined;
+  const returnTo = internalReturnPath(query.returnTo ?? null, isLocale) ?? undefined;
 
   const googleUrl = await beginGoogleFlow({
     origin: query.from,

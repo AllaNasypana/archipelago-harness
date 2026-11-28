@@ -99,12 +99,22 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['foreground', 'muted', 4.5],
     ['foreground', 'pressed', 4.5],
     ['destructive-active', 'card', 4.5],
+    // Create Project page (US-02-01-web): Priority cards, counter, errors, hover border.
+    ['foreground', 'card', 4.5],
+    ['muted-foreground', 'card', 4.5],
+    ['muted-foreground', 'background', 4.5],
+    ['destructive', 'background', 4.5],
+    ['input', 'muted', 3],
+    ['destructive', 'muted', 3],
   ] as const)('%s on %s reaches %s:1 (AC-1)', (foreground, background, threshold) => {
     expect(contrastRatio(token(foreground), token(background))).toBeGreaterThanOrEqual(threshold);
   });
 
   it('draws the logo mark in accent-bright, not primary (AC-1)', () => {
-    const logo = readFileSync(resolve(process.cwd(), 'src/components/layout/logo.tsx'), 'utf8');
+    const logo = readFileSync(
+      resolve(process.cwd(), 'src/components/layout/logo-mark.tsx'),
+      'utf8',
+    );
 
     expect(logo).toContain('text-accent-bright');
     expect(logo).not.toContain('text-primary');
@@ -117,7 +127,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
       .sort();
 
     expect(users).toEqual([
-      'components/layout/logo.tsx',
+      'components/layout/logo-mark.tsx',
       'styles/theme.css',
       'styles/utilities.css',
     ]);
@@ -157,4 +167,51 @@ describe('field and link utilities (US-00-05-web AC-2, AC-3)', () => {
     expect(body).toContain('focus-ring');
     expect(body).not.toMatch(/hover:text-/);
   });
+});
+
+describe('state-block and page-column classes (US-00-09-web AC-1, AC-5, AC-6)', () => {
+  const components = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
+  const read = (path: string) => readFileSync(resolve(process.cwd(), 'src', path), 'utf8');
+
+  it('defines .state-block as a centered column without padding (AC-5)', () => {
+    const body = components.match(/\.state-block\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toMatch(/flex/);
+    expect(body).toMatch(/flex-col/);
+    expect(body).toMatch(/items-center/);
+    expect(body).toMatch(/text-center/);
+    expect(body).not.toMatch(/\bp[xy]?-\d/);
+  });
+
+  it('sizes the status icon svg inside .state-block at size-7 (AC-6)', () => {
+    expect(components).toMatch(/\.state-block\s+\.status-icon\s*>\s*svg\s*\{[^}]*size-7/);
+  });
+
+  it('defines .page-column as the 6xl centered column (AC-1)', () => {
+    const body = components.match(/\.page-column\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toMatch(/mx-auto/);
+    expect(body).toMatch(/max-w-6xl/);
+    expect(body).toMatch(/gap-6/);
+  });
+
+  it.each([
+    'app/[locale]/(protected)/[...rest]/layout.tsx',
+    'app/[locale]/(protected)/projects/layout.tsx',
+  ])('%s uses .page-column instead of a copied string (AC-1, AC-6)', (path) => {
+    const source = read(path);
+
+    expect(source).toContain('page-column');
+    expect(source).not.toContain('max-w-6xl');
+  });
+
+  it.each(['components/ui/state-block.tsx', 'components/ui/page-state-block.tsx'])(
+    '%s uses .state-block and no size-7 on the icon (AC-6)',
+    (path) => {
+      const source = read(path);
+
+      expect(source).toContain("'state-block");
+      expect(source).not.toContain('size-7');
+    },
+  );
 });

@@ -5,7 +5,8 @@ named by role. Subfolders are created only when they have a file.
 
 ```text
 features/<feature>/
-├── index.ts            # public API: the only import path for app/, proxy.ts and other features
+├── index.ts            # public API for app/ pages, layouts and components
+├── server.ts           # server-safe public API (no components/, hooks/, 'use client'): the import path for proxy.ts, app/api route handlers and files reached from a server.ts
 ├── types.ts            # the feature's types and interfaces
 ├── constants.ts        # the feature's constants
 ├── components/         # UI only (+ <Component>Props next to the component)
@@ -16,14 +17,14 @@ features/<feature>/
 └── schemas/            # Zod schemas (§4)
 ```
 
-| File                      | Contains                                                                                                        | Does not contain                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `page.tsx`, `layout.tsx`  | `await params`, one feature helper call, feature components, static markup with message texts                   | branching, data mapping, `if (…) notFound()` inline |
-| component (`.tsx`)        | markup, one hook call (plus context hooks), `<Component>Props`, trivial inline handlers, `map`                  | `useState`/`useEffect`, async handlers, navigation  |
-| hook (`use-*.ts`)         | state, effects, router, Server Function / query / mutation calls; returns a small typed API                     | JSX                                                 |
-| util (`utils/*.ts`)       | pure functions, tested without rendering (ADR-001)                                                              | React hooks                                         |
-| request (`requests/*.ts`) | one `fetch` to a same-origin BFF route, mapped to the feature's `<Name>Outcome` type; never rejects, never logs | React hooks, state, navigation                      |
-| `types.ts`                | types and interfaces of the feature                                                                             | runtime code                                        |
+| File                      | Contains                                                                                                                          | Does not contain                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `page.tsx`, `layout.tsx`  | `await params` (not under a dynamic segment: §6), one feature helper call, feature components, static markup with message texts   | branching, data mapping, `if (…) notFound()` inline |
+| component (`.tsx`)        | markup, one hook call (plus context hooks), `<Component>Props`, trivial inline handlers, `map`                                    | `useState`/`useEffect`, async handlers, navigation  |
+| hook (`use-*.ts`)         | state, effects, router, Server Function / query / mutation calls, derived values beyond one expression; returns a small typed API | JSX                                                 |
+| util (`utils/*.ts`)       | pure functions, tested without rendering (ADR-001)                                                                                | React hooks                                         |
+| request (`requests/*.ts`) | one `fetch` to a same-origin BFF route, mapped to the feature's `<Name>Outcome` type; never rejects, never logs                   | React hooks, state, navigation                      |
+| `types.ts`                | types and interfaces of the feature                                                                                               | runtime code                                        |
 
 - A hook or component file declares only its hook or component (plus `<Component>Props` and
   constants). Every other function lives in a file named by its role: a pure or browser helper in
@@ -31,7 +32,7 @@ features/<feature>/
   (e.g. `postSignIn`), and the hook imports it. A helper for `components/ui`, `components/layout`
   or `src/hooks` lives in `src/lib/utils/` (e.g. `focusFirstControl`, `runQuietly`). Exception:
   the imperative API of a `components/ui` primitive that renders it (`showErrorToast`,
-  `dismissErrorToast`) stays in its file.
+  `dismissErrorToast`) stays in its file, together with the private component it renders (`TimedErrorToast`), which would otherwise import it back. (US-00-12-web)
 - An effect that must run once after the first render uses `useMountEffect` (`src/hooks`); no
   hook disables `react-hooks/exhaustive-deps` itself.
 - Shared code: a hook, type or util used by ≥2 features moves to `src/hooks/`, `src/types/` or
@@ -41,14 +42,15 @@ features/<feature>/
   (`useI18n`) and `LocaleToggle`, so callers never pass labels such as the loading text. A `components/ui` file may export the argument type of its render prop, and the argument and return types of its exported functions, next to it (e.g. `FieldControlProps` in `field.tsx`, `ErrorToastContent` and `ToastId` in `error-toast.tsx`). (US-00-03-web, US-00-05-web)
 - `lib` never imports a feature: features depend on `lib`, never the reverse.
   `SESSION_COOKIE` lives in `lib/auth/constants.ts`. (US-00-04-web)
+  `src/hooks` may import `@/features/i18n` (its `index.ts` only), as `components/ui` does. A `lib/utils` helper that needs a feature check takes it as a parameter (`internalReturnPath(value, isLocale)`). A form that another page reuses renders no surface (`.card`); the page that places it owns the surface. (US-02-01-web)
+  A create or edit page form arms the leave guard with `useUnsavedChangesGuard(hasChanges, onDiscard)` (`src/hooks`), where `hasChanges` compares the raw values with the opening ones. Its own exits (Cancel, the redirect after a save or a refusal) await `leave()` before navigating. An edit form answering `409 stale_write` awaits `dropSentinel()` before the re-read, and arms again if the re-read brings no new version. Exits owned elsewhere consult `useLeaveGuard()`: links use `GuardedLink`, actions wrap their body in `request(...)`, and the application's own full-document exits call `disarm()` first. (US-02-07-web, US-02-08-web)
   - Hooks used only by `components/layout` or `components/ui` live in `src/hooks` and import no
     feature. When a layout component needs a feature's Server Function, the route passes it in
     as a prop (`onCollapsedChange={setSidebarCookie}`), so the component never imports the
     feature. (US-00-04-web)
-- Naming: `type` by default, `interface` only for a contract meant to be extended; no `I`/`E`
-  prefixes; props types are `<Component>Props`.
 - `index.ts` exports only what other modules use; files inside the feature import each other
   directly, never through `index.ts`. No `index.ts` inside subfolders.
+- A feature used by `proxy.ts` or `app/api` route handlers adds `server.ts`, re-exporting only server or pure code; `proxy.ts`, route handlers and any file reached from a `server.ts` import a feature through its `server.ts`; pages and components keep `index.ts`. `src/features/server-entries.spec.ts` fails if a `server.ts` reaches client code. Not marked `server-only` (pure code also bundled for the client). (US-00-06-web)
 - Tests sit next to the file they test (`utils/locale.spec.ts`, `components/locale-toggle.spec.tsx`).
 
 Example — `features/i18n`:

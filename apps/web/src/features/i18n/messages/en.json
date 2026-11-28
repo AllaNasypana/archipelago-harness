@@ -20,7 +20,22 @@
   },
   "notFound": {
     "title": "Page not found",
+    "pageTitle": "Page not found · Archipelago",
+    "text": "The page you are looking for doesn't exist or has been moved.",
+    "goToDashboard": "Go to Dashboard",
     "backHome": "Go to home page"
+  },
+  "accessDenied": {
+    "title": "You don't have access to this page",
+    "text": "It belongs to another workspace. Check the link, or go back to your Dashboard.",
+    "pageTitle": "Access denied · Archipelago"
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "pageTitle": "Something went wrong · Archipelago",
+    "pageText": "We couldn't load this page. Try again, or come back in a moment.",
+    "appText": "We couldn't load Archipelago. Try again in a moment.",
+    "tryAgain": "Try again"
   },
   "auth": {
     "signIn": {
@@ -63,7 +78,6 @@
         "text": "If an account exists for {email}, we've sent a reset link. It expires in 30 minutes.",
         "resend": "Resend",
         "resendWaiting": "Resend ({seconds}s)",
-        "resendSent": "We sent a new link.",
         "differentEmail": "Use a different email"
       }
     },
@@ -241,6 +255,113 @@
       "alreadyVerified": "Your email is already verified."
     }
   },
+  "projects": {
+    "list": {
+      "pageTitle": "Projects · Archipelago",
+      "heading": "Projects",
+      "subtitle": "Manage your main areas of focus.",
+      "create": "Create Project",
+      "filterLabel": "Project status",
+      "filters": { "active": "Active", "archived": "Archived", "all": "All" },
+      "columns": { "name": "Name", "priority": "Priority", "goals": "Goals", "actions": "Actions" },
+      "goalsCount": "Goals: {count}",
+      "view": "View {name}",
+      "edit": "Edit {name}",
+      "empty": {
+        "title": "No projects yet",
+        "text": "Projects are your main areas of focus. Create the first one to start adding goals."
+      },
+      "emptyArchived": {
+        "title": "No archived projects",
+        "text": "Projects you archive appear here."
+      },
+      "loadError": {
+        "title": "Couldn't load projects",
+        "text": "Check your connection and try again."
+      }
+    },
+    "create": {
+      "pageTitle": "Create Project · Archipelago",
+      "heading": "Create Project",
+      "subtitle": "Add a new area of focus to organize your goals."
+    },
+    "form": {
+      "name": "Project name",
+      "namePlaceholder": "e.g. Build a portfolio",
+      "priority": "Priority",
+      "priorityOptions": {
+        "P1": {
+          "label": "P1",
+          "hint": "High focus"
+        },
+        "P2": {
+          "label": "P2",
+          "hint": "Medium focus"
+        },
+        "P3": {
+          "label": "P3",
+          "hint": "Lower focus"
+        }
+      },
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "What is this project about?",
+      "descriptionCounter": "{count} / {max}",
+      "cancel": "Cancel",
+      "submit": "Create Project",
+      "submitting": "Creating…"
+    },
+    "edit": {
+      "pageTitle": "Edit Project · Archipelago",
+      "heading": "Edit Project",
+      "subtitle": "Change the name, priority or description.",
+      "submit": "Save Changes",
+      "submitting": "Saving…",
+      "archivedNotSaved": "This project was archived, so your changes weren't saved.",
+      "stale": {
+        "title": "This project was changed somewhere else",
+        "text": "The form now shows the latest saved values. Make your changes again and save."
+      }
+    },
+    "details": {
+      "pageTitle": "Project · Archipelago",
+      "heading": "Project",
+      "edit": "Edit",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archiveDialog": {
+        "title": "Archive this project?",
+        "intro": "“{name}” will be archived.",
+        "keepsStatuses": "Its goals keep their current statuses.",
+        "blocksWork": "You can't create goals, add contributions or update progress until you restore it.",
+        "weeklyFocus": "Goals in your current Weekly Focus stay there, marked Archived.",
+        "nothingDeleted": "Nothing is deleted. You can restore the project at any time.",
+        "cancel": "Cancel",
+        "confirm": "Archive Project",
+        "error": "Couldn't archive the project. Try again."
+      },
+      "detailsTitle": "Details",
+      "description": "Description",
+      "noDescription": "No description",
+      "priority": "Priority",
+      "status": "Status",
+      "statusActive": "Active",
+      "statusArchived": "Archived",
+      "archivedTitle": "This project is archived",
+      "archivedText": "It is read-only. Restore it to edit it or to work on its goals.",
+      "goalsTitle": "Goals",
+      "goalsEmptyTitle": "No goals yet",
+      "goalsEmptyText": "Goals of this project will appear here.",
+      "loadError": {
+        "title": "Couldn't load the project",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "notFound": {
+        "title": "Project not found",
+        "text": "Check the link, or open it from your Projects."
+      }
+    }
+  },
   "toast": {
     "dismiss": "Close",
     "region": "Notifications"
@@ -251,11 +372,19 @@
     "equals": "Accept the Terms of Service and Privacy Policy to continue.",
     "invalid_credentials": "Invalid email or password.",
     "is_email": "Enter a valid email address.",
+    "is_in": "Choose a priority.",
     "is_not_empty": "This field is required.",
     "matches_password": "Passwords do not match.",
     "max_length": "This value is too long.",
     "min_length": "This value is too short.",
     "password_policy": "The password does not meet every requirement in the list.",
+    "project_name_taken": "A project with this name already exists. Archived projects count too.",
     "unexpected": "Something went wrong. Please try again."
+  },
+  "unsavedChanges": {
+    "title": "Unsaved changes",
+    "description": "You have changes that are not saved. If you leave this page, they will be lost.",
+    "stay": "Stay on Page",
+    "discard": "Discard Changes"
   }
 }

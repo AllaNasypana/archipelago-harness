@@ -1,0 +1,105 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Link from 'next/link';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
+import { renderWithI18n as render } from '@/test/render-with-i18n';
+import { ProjectPageHeader } from './project-page-header';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+const BACK = { en: 'Projects', uk: 'Проєкти' } as const;
+
+function renderHeader(locale: 'en' | 'uk', subtitle?: string) {
+  return render(
+    <ProjectPageHeader
+      backHref={`/${locale}/projects`}
+      backLabel={BACK[locale]}
+      title="New project"
+      subtitle={subtitle}
+    >
+      <span>badge</span>
+    </ProjectPageHeader>,
+  );
+}
+
+describe('ProjectPageHeader', () => {
+  it.each(['en', 'uk'] as const)(
+    'offers a back link named for the Projects list in %s (AC-2)',
+    (locale) => {
+      renderHeader(locale);
+
+      expect(screen.getByRole('link', { name: BACK[locale] })).toHaveAttribute(
+        'href',
+        `/${locale}/projects`,
+      );
+    },
+  );
+
+  it('puts the back link before the title in DOM order, so it is first in the tab order (AC-2)', () => {
+    renderHeader('en');
+
+    const link = screen.getByRole('link', { name: 'Projects' });
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(link.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders the subtitle in the same wrapper as the h1, after it (AC-2)', () => {
+    renderHeader('en', 'Pick a name');
+
+    const title = screen.getByRole('heading', { level: 1 });
+    const subtitle = screen.getByText('Pick a name');
+    expect(subtitle.tagName).toBe('P');
+    expect(subtitle).toHaveClass('page-subtitle');
+    expect(subtitle.parentElement).toBe(title.parentElement);
+    expect(title.compareDocumentPosition(subtitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.parentElement).toHaveClass('min-w-0');
+  });
+
+  it('renders no paragraph without a subtitle (AC-2)', () => {
+    const { container } = renderHeader('en');
+
+    expect(container.querySelector('p')).toBeNull();
+  });
+
+  it('keeps the children inside the h1 (AC-4)', () => {
+    renderHeader('en');
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('badge');
+  });
+
+  it('renders no back link when backHref and backLabel are omitted (AC-7)', () => {
+    render(<ProjectPageHeader title="Projects" />);
+
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
+  });
+
+  it('renders the actions slot after the title block (AC-1, AC-7)', () => {
+    render(
+      <ProjectPageHeader
+        title="Projects"
+        subtitle="Sub"
+        actions={<Link href="/en/projects/create">Create Project</Link>}
+      />,
+    );
+
+    const title = screen.getByRole('heading', { level: 1 });
+    const action = screen.getByRole('link', { name: 'Create Project' });
+    expect(title.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('Sub')).toBeVisible();
+  });
+
+  it('asks the leave guard before the back link navigates while armed (AC-1)', async () => {
+    const guard = fakeLeaveGuard({ isArmed: vi.fn(() => true) });
+    const Guard = guardWrapper(guard);
+    render(
+      <Guard>
+        <ProjectPageHeader backHref="/en/projects" backLabel="Projects" title="New project" />
+      </Guard>,
+    );
+
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Projects' }));
+
+    expect(guard.request).toHaveBeenCalledTimes(1);
+  });
+});

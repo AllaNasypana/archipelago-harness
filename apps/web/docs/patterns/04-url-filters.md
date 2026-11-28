@@ -1,7 +1,7 @@
 # 4. Filters and list state in the URL
 
-Filters, sorting, selected week and pagination live in URL search params, so a view is shareable
-and survives refresh.
+Filters, sorting and selected week live in URL search params, so a view is shareable and survives
+refresh. A pagination cursor is query state, never a URL parameter (ADR-013).
 
 ```ts
 // Illustrative: parameter names and defaults come from the owning epic (EPIC-04 §5: from, to, projectId, goalId).
@@ -26,3 +26,10 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
 - Update the URL with `router.replace` (or `push` when Back should step through filters) inside
   `startTransition` (§6).
 - Server Components read the same schema from the page's `searchParams` prop.
+- Whether a list is read on the server or with TanStack Query is decided by
+  [ADR-019](../../../../docs/adr/ADR-019-list-reads.md), not per story.
+- A list read on the server (no TanStack Query) changes its filter with `Link`s (a new history
+  entry): its gate parses `searchParams`, its filter hook parses
+  `searchParamsRecord(useSearchParams())` with the same schema, so a repeated key gives the same
+  value on both sides (`projects/page.tsx`).
+- A page that must return to where it was opened (an edit page) gets its origin as a query (`from=list` plus the list filter), parsed by a Zod schema with `.catch(undefined)` into one of a few fixed destinations. Unknown or tampered values fall back to the default page, and no query value becomes a path. (US-02-04-web, D-02-20)

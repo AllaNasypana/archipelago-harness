@@ -33,7 +33,7 @@ Projects represent the user's major areas of importance and group related Goals.
 | ID | Rule |
 |---|---|
 | PRJ-BR-001 | A Project belongs to a Workspace and groups Goals. |
-| PRJ-BR-002 | Projects List is a table with Name, Priority, Goals Count and Actions. |
+| PRJ-BR-002 | Projects List is a table with Name, Priority, Goals Count and Actions. Below 640 px the Goals Count has no column of its own: it is shown under the Project name. |
 | PRJ-BR-003 | Default ordering is Priority P1 → P2 → P3, then Name A–Z within each Priority. |
 | PRJ-BR-004 | Projects List provides Active, Archived and All filters; Active is the default when no filter is specified (D14). |
 | PRJ-BR-005 | Project Details shows Project information and associated Goals, without an additional Activity tab. |
@@ -53,8 +53,10 @@ Projects represent the user's major areas of importance and group related Goals.
 | PRJ-BR-019 | Changing Project Priority affects current attention recommendations, but does not rewrite saved Weekly Plan versions. |
 | PRJ-BR-020 | Archiving/restoring does not delete Contributions, Progress Events or historical/finalized Weekly Reflections. |
 | PRJ-BR-021 | After Create Project, navigate to Project Details. |
-| PRJ-BR-022 | After Save Changes, navigate to Project Details with a success message. |
-| PRJ-BR-023 | Restore requires no confirmation; show a success notification when complete. |
+| PRJ-BR-022 | After Save Changes, navigate to Project Details; no success notification (BRD FR-049). |
+| PRJ-BR-023 | Restore requires no confirmation; the Active state is the confirmation, no success notification (BRD FR-049). |
+| PRJ-BR-024 | Notifications are shown only for errors and disappear after 10 seconds (BRD FR-049). |
+| PRJ-BR-025 | Leaving Create or Edit Project with unsaved changes asks **Stay on Page** / **Discard Changes**; Cancel leaves without a question (BRD FR-050). |
 
 **Priority representation:** P1–P3 are the approved UI labels; integer persistence follows the architecture baseline. Mapping and API representations are to be defined in implementation contracts.
 
@@ -87,7 +89,7 @@ An archived parent does not overwrite a child's own status. After restoration, a
 | Edit Project (Default / Validation / Loading / Error) | `/projects/[id]/edit` | Save or Cancel → `/projects/[id]`. |
 | Archive Confirmation | `/projects/[id]` | Modal dialog; Cancel preserves Active; Confirm archives. |
 | Project Details (Archived / read-only) | `/projects/[id]` | View Goals and Restore action; no Edit/Create Goal. |
-| Restore Success | `/projects/[id]` | Restored Active state and success notification. |
+| Restore Success | `/projects/[id]` | Restored Active state. |
 
 URLs in this epic are written without the locale prefix: every UI route lives under `/<locale>/` (`/en/projects`, `/uk/projects`; `apps/web/docs/web-patterns.md` §10, D-01-10). The Next.js `(protected)` route group is not part of the public URL. `[id]` is a UUID (ADR-005); example IDs/domains in mockups are illustrative, not production commitments. **Every future Archipelago mockup must display URL, screen name and UI state.**
 
@@ -122,7 +124,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 1. From `/projects/[id]`, select **Edit** → `/projects/[id]/edit`.
 2. Edit Name, Description and/or Priority.
 3. Validate the same constraints as creation; submit.
-4. On success, return to Details and show a success message.
+4. On success, return to Details.
 5. Changing Priority updates current recommendations but does not rewrite saved plan versions.
 6. If the Project has become Archived before save, reject the update and show its current state.
 
@@ -141,7 +143,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 ### UF-06 — Restore Project
 1. From Archived Project Details, select **Restore**.
 2. Restore executes immediately, without confirmation.
-3. Project becomes Active; show **Project restored** success notification.
+3. Project becomes Active; no success notification is shown.
 4. Goals retain their individual statuses; Weekly Focus and finalized history remain unchanged.
 
 ## 6. Acceptance criteria
@@ -157,7 +159,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 - **PRJ-AC-008:** Loading state prevents duplicate submission from repeated clicks; a server failure does not show a false success state.
 
 ### 6.2 List and details
-- **PRJ-AC-009:** Projects List displays Name, Priority, Goals Count and Actions.
+- **PRJ-AC-009:** Projects List displays Name, Priority, Goals Count and Actions. Below 640 px the Goals Count is shown under the Project name instead of in its own column, and the table fits the screen without horizontal scroll down to 360 px (NFR-006).
 - **PRJ-AC-010:** Default ordering is Priority P1→P2→P3 and then Name A–Z.
 - **PRJ-AC-011:** Active / Archived / All filters work and Archived Projects remain discoverable.
 - **PRJ-AC-012:** Goals Count includes archived Goals.
@@ -169,7 +171,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 - **PRJ-AC-016:** Name, Description and Priority can be edited while Project is Active.
 - **PRJ-AC-017:** Editing applies the same name, description, uniqueness and priority rules as creation.
 - **PRJ-AC-018:** Updating a Project does not change its ID or its Goal associations.
-- **PRJ-AC-019:** On success, navigate to Details and show a success message.
+- **PRJ-AC-019:** On success, navigate to Details; no success notification is shown.
 - **PRJ-AC-020:** An Archived Project cannot be edited, including by direct API request.
 - **PRJ-AC-021:** Priority changes update current recommendations without rewriting stored Weekly Plan versions.
 
@@ -185,10 +187,16 @@ apps/web/src/app/[locale]/(protected)/projects/
 
 ### 6.5 Restore
 - **PRJ-AC-030:** Restore is available for Archived Projects and requires no confirmation dialog.
-- **PRJ-AC-031:** Restore changes the Project to Active and shows a success notification.
+- **PRJ-AC-031:** Restore changes the Project to Active; no success notification is shown.
 - **PRJ-AC-032:** Restore does not change individual Goal states or automatically change Weekly Focus.
 - **PRJ-AC-033:** After Restore, editing and Goal operations are available only insofar as their own business rules permit.
 - **PRJ-AC-034:** Restore does not rewrite finalized historical records.
+
+### 6.5a Notifications and unsaved changes (BRD FR-049, FR-050)
+- **PRJ-AC-042:** A notification is shown only for an error; it disappears after 10 seconds, pauses while hovered or focused and can be closed earlier.
+- **PRJ-AC-043:** Leaving Create or Edit Project with changed values by an in-app navigation (link, navigation, browser Back, language toggle, Log out) shows the Unsaved Changes dialog: Stay on Page keeps the edits, Discard Changes leaves.
+- **PRJ-AC-044:** Closing or reloading the tab with changed values shows the browser's confirmation.
+- **PRJ-AC-045:** Cancel, an unchanged form and a saved form leave without a question.
 
 ### 6.6 Security and consistency
 - **PRJ-AC-035:** All Project operations require a valid authenticated session.
@@ -269,10 +277,10 @@ These paths are **proposals**, not approved implementation contracts. The public
 | 01 | Projects List | `/projects` | Active / Archived / All, sorting, Empty, Loading, Error |
 | 02 | Create Project | `/projects/create` | Default, required Priority unselected, Validation, Duplicate Name, Loading, Error |
 | 03 | Project Details | `/projects/[id]` | Active, Project information and Goals list, Edit, Archive |
-| 04 | Edit Project | `/projects/[id]/edit` | Default, Validation, Duplicate Name, Loading, Error, Save success |
+| 04 | Edit Project | `/projects/[id]/edit` | Default, Validation, Duplicate Name, Loading, Error (no success notification, BRD FR-049) |
 | 05 | Archive Confirmation | `/projects/[id]` | Modal warning, Cancel, Confirm, pending/error feedback |
 | 06 | Archived Project Details | `/projects/[id]` | Archived badge, read-only, individual Goal statuses, Restore |
-| 07 | Restore Success | `/projects/[id]` | Active state, success toast, preserved Goal statuses |
+| 07 | Restore Success | `/projects/[id]` | Active state, preserved Goal statuses (no success toast, BRD FR-049) |
 
 **Approved design corrections:** No Project Details Activity tab; do not fabricate aggregate progress; use full inline validation; retain archived Goals' own statuses; Restore requires no confirmation; include Empty/Error/Loading states. All mockups use the light Grafana-inspired Archipelago system (white/gray surfaces, orange accents, shared authenticated header and sidebar). URL, screen name and state are mandatory annotations for subsequent mockups.
 
@@ -297,7 +305,9 @@ These paths are **proposals**, not approved implementation contracts. The public
 | Concurrent create of same normalized Name | At most one succeeds in Workspace |
 | Access another Workspace's Project ID | Denied |
 | Cancel Archive dialog | Project remains Active |
-| Restore Archived Project | Immediate restoration and success notification |
+| Restore Archived Project | Immediate restoration, no success notification |
+| Leave Create or Edit Project with changed values | Stay on Page / Discard Changes dialog; Cancel leaves without it |
+| A failed action | Error notification that disappears after 10 seconds |
 
 ## 12. Definition of Done
 
@@ -352,3 +362,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: §13.4 closed — repeated transitions succeed, no automatic retry | BRD D30, ADR-016 |
 | 2026-11-25: name storage and comparison settled (inner spaces, case, NFC, apostrophes); §13.2 closed | BRD D29, ADR-015 |
 | 2026-11-25: route structure aligned with `[locale]/(protected)` and UUID IDs; §8 stale "archived names" note closed; operation matrix completed from BR-011 and C10; EPIC-01 carry-overs and mobile gate listed; project-wide conventions referenced. No business rule changed | D-01-09/10/35/37, ADR-005, BR-011, C10, NFR-006 |
+| 2026-11-28: §10 row 04 — "Save success" removed from the Edit Project states | BRD FR-049, D-02-22 |

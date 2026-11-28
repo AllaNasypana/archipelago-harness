@@ -5,15 +5,14 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
-import { useI18n } from '@/features/i18n';
+import { errorText, useI18n } from '@/features/i18n';
 import { postConfirmPasswordReset } from '../requests/post-confirm-password-reset';
 import { confirmPasswordResetSchema } from '../schemas/confirm-password-reset-schema';
 import type { ConfirmPasswordResetLinkFailure, ConfirmPasswordResetValues } from '../types';
 import { passwordChecks } from '../utils/password-checks';
 import { passwordUpdatedPath } from '../utils/password-updated-path';
-import { errorText } from '../utils/sign-in-failure';
-import { nextMacrotask } from '../utils/next-macrotask';
-import { useErrorToast } from './use-error-toast';
+import { nextMacrotask } from '@/lib/utils/next-macrotask';
+import { useErrorToast } from '@/hooks/use-error-toast';
 
 const FIELDS = ['password', 'passwordConfirmation'] as const;
 

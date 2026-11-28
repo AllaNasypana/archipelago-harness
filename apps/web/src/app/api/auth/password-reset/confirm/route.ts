@@ -1,4 +1,4 @@
-import { parseConfirmPasswordResetBody } from '@/features/auth';
+import { parseConfirmPasswordResetBody } from '@/features/auth/server';
 import { confirmPasswordReset, invalidResetLink } from '@/lib/api/confirm-password-reset';
 import { bffErrorResponse } from '@/lib/api/errors';
 import { signOut } from '@/lib/api/sign-out';

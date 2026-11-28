@@ -1,4 +1,4 @@
-import { defaultLocale, isLocale, type Locale } from '@/features/i18n';
+import { defaultLocale, isLocale, type Locale } from '@/features/i18n/server';
 import { GOOGLE_FLOW_ORIGINS } from '../constants';
 import type { GoogleErrorKind, GoogleFlowDestinationInput, GoogleFlowOrigin } from '../types';
 import { recoveryDestination } from './recovery-destination';

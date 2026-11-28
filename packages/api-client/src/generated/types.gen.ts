@@ -23,6 +23,12 @@ export type ConfirmPasswordResetRequestDto = {
     token: string;
 };
 
+export type CreateProjectRequestDto = {
+    description?: string | null;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+};
+
 export type GoogleSignInRequestDto = {
     /**
      * Authorization code from Google; opaque.
@@ -64,6 +70,21 @@ export type GoogleSignInResponseDto = {
      * Absolute session deadline
      */
     sessionExpiresAt: string;
+};
+
+export type ProjectPageResponseDto = {
+    items: Array<ProjectResponseDto>;
+    nextCursor: string | null;
+};
+
+export type ProjectResponseDto = {
+    createdAt: string;
+    description: string | null;
+    id: string;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    status: 'active' | 'archived';
+    version: number;
 };
 
 export type RefreshSessionRequestDto = {
@@ -139,6 +160,13 @@ export type SignInResponseDto = {
      * Absolute session deadline
      */
     sessionExpiresAt: string;
+};
+
+export type UpdateProjectRequestDto = {
+    description?: string | null;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    version: number;
 };
 
 export type VerifyEmailRequestDto = {
@@ -416,3 +444,196 @@ export type VerifyEmailResponses = {
 };
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
+
+export type ListProjectsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        status?: 'active' | 'archived' | 'all';
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/projects';
+};
+
+export type ListProjectsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListProjectsError = ListProjectsErrors[keyof ListProjectsErrors];
+
+export type ListProjectsResponses = {
+    200: ProjectPageResponseDto;
+};
+
+export type ListProjectsResponse = ListProjectsResponses[keyof ListProjectsResponses];
+
+export type CreateProjectData = {
+    body: CreateProjectRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/projects';
+};
+
+export type CreateProjectErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `project_name_taken` (PRJ-BR-009), with `fieldErrors.name`.
+     */
+    409: ApiError;
+};
+
+export type CreateProjectError = CreateProjectErrors[keyof CreateProjectErrors];
+
+export type CreateProjectResponses = {
+    201: ProjectResponseDto;
+};
+
+export type CreateProjectResponse = CreateProjectResponses[keyof CreateProjectResponses];
+
+export type GetProjectData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{id}';
+};
+
+export type GetProjectErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Project belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `project_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetProjectError = GetProjectErrors[keyof GetProjectErrors];
+
+export type GetProjectResponses = {
+    200: ProjectResponseDto;
+};
+
+export type GetProjectResponse = GetProjectResponses[keyof GetProjectResponses];
+
+export type UpdateProjectData = {
+    body: UpdateProjectRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{id}';
+};
+
+export type UpdateProjectErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Project belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `project_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `project_name_taken` (PRJ-BR-009), with `fieldErrors.name`; `project_archived` (PRJ-AC-020); `stale_write` (ADR-012).
+     */
+    409: ApiError;
+};
+
+export type UpdateProjectError = UpdateProjectErrors[keyof UpdateProjectErrors];
+
+export type UpdateProjectResponses = {
+    200: ProjectResponseDto;
+};
+
+export type UpdateProjectResponse = UpdateProjectResponses[keyof UpdateProjectResponses];
+
+export type ArchiveProjectData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{id}/archive';
+};
+
+export type ArchiveProjectErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Project belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `project_not_found`.
+     */
+    404: ApiError;
+};
+
+export type ArchiveProjectError = ArchiveProjectErrors[keyof ArchiveProjectErrors];
+
+export type ArchiveProjectResponses = {
+    200: ProjectResponseDto;
+};
+
+export type ArchiveProjectResponse = ArchiveProjectResponses[keyof ArchiveProjectResponses];
+
+export type RestoreProjectData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{id}/restore';
+};
+
+export type RestoreProjectErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Project belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `project_not_found`.
+     */
+    404: ApiError;
+};
+
+export type RestoreProjectError = RestoreProjectErrors[keyof RestoreProjectErrors];
+
+export type RestoreProjectResponses = {
+    200: ProjectResponseDto;
+};
+
+export type RestoreProjectResponse = RestoreProjectResponses[keyof RestoreProjectResponses];

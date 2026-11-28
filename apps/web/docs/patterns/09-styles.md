@@ -13,9 +13,7 @@ the home below; it is never copied.
 
 - Text sizes and spacing use the Tailwind scale; no custom typography tokens.
 - Two oranges (D-01-19, D-01-21, D-01-22). `--primary` / `--ring` `#c2410c` is the AA-safe orange for button fills, links in every state, the required asterisk, the active nav item on `--primary-soft`, accents on the canvas and sidebar, and the one 2px focus ring of buttons and links on every surface. `--accent-bright` `#ff5a00` (3.13:1 on white, non-text only) is used only on white surfaces: the input focus border and the logo mark; it is never text. The resting input border `--input` `#868e96` reaches 3:1 on white (WCAG 1.4.11). `src/styles/theme.spec.ts` asserts the values and every used pair (4.5:1 text, 3:1 non-text). Orange is never an error color: errors use `destructive` plus text (NFR-007). (US-00-05-web)
-- Conditional classes: `cn()` from `src/lib/utils/cn.ts` (`clsx` + `tailwind-merge`). It and
-  `class-variance-authority` are added by the first story that creates a `components/ui`
-  component; until then a template string is allowed.
+- Conditional classes: `cn()` from `src/lib/utils/cn.ts` (`clsx` + `tailwind-merge`).
 - Not used: `style={{}}`, CSS Modules, `!important`, raw hex values, `@apply` inside component
   files.
 - `globals.css` only imports `tailwindcss`, `theme.css`, `utilities.css`, `components.css` and
@@ -36,6 +34,14 @@ the home below; it is never copied.
 - Navigation that looks like a button is a link, not a `<button>`: use `ButtonLink`
   (`src/components/ui/button-link.tsx`, `next/link` + `buttonVariants`, same `variant`/`size`).
   `buttonVariants` lives in the directive-free `src/components/ui/button-variants.ts`, so both
-  `Button` (`'use client'`) and Server Components use it; never copy its classes onto a `Link`. Exception: a control that starts a GET with side effects (the Google start route writes a row and sets a cookie) is a `<button type="button">`, never a `Link` or `ButtonLink` (§13). (US-01-11-web)
-  (US-01-02-web)
+  `Button` (`'use client'`) and Server Components use it; never copy its classes onto a `Link`. Exception: a control that starts a GET with side effects (the Google start route writes a row and sets a cookie) is a `<button type="button">`, never a `Link` or `ButtonLink` (§13). (US-01-02-web, US-01-11-web)
 - A round state icon above a page heading uses `.status-icon` (`components.css`: size, centring, `rounded-full`, no color); the caller adds the token pair with `cn()`, e.g. `cn('status-icon', 'bg-success-soft text-success')`. A decorative state icon is `aria-hidden` and the heading text names the state, so its pair is not asserted in `theme.spec.ts` (WCAG 1.4.11). (US-01-06-web)
+- A state that replaces the whole page (404, 403, Error) uses `PageStateBlock` (`components/ui`: icon,
+  optional code, `h1`, sentence, at most two actions it sizes full width below `sm`): a `.card`
+  in the shell, `bare` inside `AuthFrame` (`components/layout`) without the shell. A state of
+  one section (Empty, load Error) uses `StateBlock`. Both share `.state-block` (layout, `size-7`
+  icon); callers add padding. A signed-in segment's page column is `.page-column`.
+  (US-00-09-web)
+- A lasting notice uses `Banner` (`components/ui/banner.tsx`): `tone="info"` (default, `role="status"`) or `tone="warning"` (`role="alert"`, `TriangleAlert`, e.g. a conflict); `tone="destructive"` (`role="alert"`, `CircleAlert`, `border-destructive bg-card`) for a failure shown inside a dialog; `description` is optional (title only). (US-02-03-web, US-02-04-web, US-02-05-web)
+- A loading placeholder uses `.skeleton` (`components.css`) and the caller sets its size. (US-02-03-web)
+- A user-authored name in an auto-layout table cell uses `wrap-anywhere` (not `break-words`, which leaves the min-content width at the longest word), so an unbroken name wraps instead of widening the table at 360 px (NFR-006). Skeleton bars in a shrinking cell use percentage widths below `sm` (`w-3/4 sm:w-40`). A fixed width sets the column's min-content. (US-02-09-web)

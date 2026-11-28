@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>03 Error — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="system-pages.js"></script>
+  </head>
+  <body>
+    <script>
+      const { pageState, inShell, frame, action } = SystemPages;
+
+      Mockup.page({
+        epic: 'System pages',
+        screen: '03 · Error (500)',
+        nav: 'projects',
+        states: [
+          {
+            id: 'page',
+            label: 'Page error',
+            url: '/projects',
+            note: 'An unexpected error thrown while a page renders (error.tsx). The app shell and the active nav item stay; Try again re-renders the page. No error text, code or stack is shown (AGENTS.md §7). An expected read failure is not this page: it is the Error state block of the page itself (web-patterns §6).',
+          },
+          {
+            id: 'retrying',
+            label: 'Retrying',
+            url: '/projects',
+          },
+          {
+            id: 'global',
+            shell: false,
+            label: 'App error',
+            url: '/projects',
+            note: 'An error in the root layout or the shell itself (global-error.tsx): no shell, no language toggle; the text follows the locale of the URL. Try again reloads the document.',
+          },
+        ],
+        render({ state, t, ui }) {
+          const title = t('Something went wrong', 'Щось пішло не так');
+          const retrying = state === 'retrying';
+          const retry = `<button type="button" ${retrying ? 'aria-disabled="true" aria-busy="true"' : ''} class="${ui.button('default', 'default', 'w-full sm:w-auto')}">${retrying ? ui.spinner() : ui.icon('refresh-cw')}${t('Try again', 'Спробувати ще раз')}</button>`;
+
+          if (state === 'global') {
+            return frame({
+              content: pageState({
+                surface: false,
+                icon: 'circle-alert',
+                tone: 'bg-muted text-destructive',
+                title,
+                text: t(
+                  "We couldn't load Archipelago. Try again in a moment.",
+                  'Не вдалося завантажити Archipelago. Спробуйте ще раз за хвилину.',
+                ),
+                actions: retry,
+              }),
+            });
+          }
+          return inShell(
+            pageState({
+              icon: 'circle-alert',
+              tone: 'bg-muted text-destructive',
+              title,
+              text: t(
+                "We couldn't load this page. Try again, or come back in a moment.",
+                'Не вдалося завантажити цю сторінку. Спробуйте ще раз або поверніться за хвилину.',
+              ),
+              actions:
+                retry +
+                action(
+                  'outline',
+                  '',
+                  t('Go to Dashboard', 'Перейти до дашборду'),
+                  'w-full sm:w-auto',
+                ),
+            }),
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

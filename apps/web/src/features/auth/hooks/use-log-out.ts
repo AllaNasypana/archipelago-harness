@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { dismissErrorToast, showErrorToast, type ToastId } from '@/components/ui/error-toast';
 import { useI18n } from '@/features/i18n';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { postSignOut } from '../requests/post-sign-out';
 import { signedOutPath } from '../utils/signed-out-path';
 import { broadcastSignedOut } from '../utils/session-channel';
@@ -13,6 +14,7 @@ export function useLogOut() {
   const toastId = useRef<ToastId | null>(null);
   const isLocked = useRef(false);
   const mutation = useMutation({ mutationFn: postSignOut });
+  const { request } = useLeaveGuard();
 
   function clearToast() {
     if (toastId.current !== null) dismissErrorToast(toastId.current);
@@ -22,7 +24,7 @@ export function useLogOut() {
   useEffect(() => clearToast, []);
 
   /** The lock is set synchronously; it and `isPending` stay set after success, as the page is about to be replaced. */
-  async function handleLogOut() {
+  async function logOut() {
     if (isLocked.current) return;
     isLocked.current = true;
     clearToast();
@@ -34,6 +36,10 @@ export function useLogOut() {
     }
     toastId.current = showErrorToast({ tone: 'destructive', title: messages.errors.unexpected });
     isLocked.current = false;
+  }
+
+  function handleLogOut() {
+    request(() => void logOut());
   }
 
   const isPending = mutation.isPending || mutation.data === 'signed-out';

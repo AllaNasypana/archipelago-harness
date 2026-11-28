@@ -1,6 +1,5 @@
 import type { z } from 'zod';
-import type { Locale } from '@/features/i18n';
-import type { SESSION_ENDED_CODES } from '@/lib/utils/session-ended';
+import type { Locale } from '@/features/i18n/server';
 import type { BffError } from '@/types/bff-error';
 import type {
   EMAIL_VERIFIED_MESSAGE,
@@ -68,7 +67,7 @@ export type LogOutOutcome = 'signed-out' | 'failed';
 export type DismissOutcome = 'dismissed' | 'session-ended' | 'failed';
 export type SessionMessage = typeof SIGNED_OUT_MESSAGE | typeof EMAIL_VERIFIED_MESSAGE;
 
-export type SessionEndedCode = (typeof SESSION_ENDED_CODES)[number];
+export type { SessionEndedCode } from '@/lib/utils/session-ended';
 
 /** Sign-in on Session Expired: where to go after success (`returnTo` may be absent). */
 export type SignInRecovery = { returnTo: string | undefined };

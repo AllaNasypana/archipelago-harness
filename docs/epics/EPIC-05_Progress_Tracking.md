@@ -87,7 +87,7 @@ Each successful change produces exactly one immutable Progress Event containing:
 - For invalid typed values such as `105`, the numeric field shows the invalid input/error while the slider remains within its valid 0–100 range; do not render the slider beyond 100.
 - Optional Note with a 500-character maximum and visible length feedback.
 - **Save Progress** disabled for invalid or unchanged values.
-- On successful Save: close dialog, update current progress and history without full-page reload, show success toast.
+- On successful Save: close dialog, update current progress and history without full-page reload; no success toast (BRD FR-049).
 - On server error: keep dialog open, preserve entered percentage and Note, show error with retry available.
 
 ### 3.3 Concurrent Update Conflict
@@ -105,7 +105,7 @@ Each successful change produces exactly one immutable Progress Event containing:
 3. Set new absolute percentage using slider or numeric input; optionally enter Note.
 4. Validate and Save.
 5. Backend atomically updates Goal progress and appends one Event.
-6. Dialog closes; progress/history refresh without page reload; success toast appears.
+6. Dialog closes; progress/history refresh without page reload; no success toast.
 
 ### PF-02 — Decrease Progress
 1. Open Update Progress dialog on an Active Goal.
@@ -175,7 +175,7 @@ Each successful change produces exactly one immutable Progress Event containing:
 - **PRG-AC-08:** Saving an unchanged value is disabled and creates no Event.
 - **PRG-AC-09:** Invalid, fractional, nonnumeric and out-of-range values show inline errors; slider remains in range.
 - **PRG-AC-10:** Successful Save updates Progress and History without full-page reload.
-- **PRG-AC-11:** Successful Save closes dialog and shows success notification.
+- **PRG-AC-11:** Successful Save closes dialog; no success notification is shown (BRD FR-049).
 
 ### B. Progress Events & History
 - **PRG-AC-12:** Every successful Progress change creates exactly one Progress Event.
@@ -234,7 +234,7 @@ All screens use `/goals/[id]` (mockup example `/goals/456`), a **light white/gra
 | 12 | Goal Details | Finalized History | Per-Event Finalized markers; mixed weeks supported |
 | 13 | Goal Details | Empty Progress History | Empty-state explanation and eligible Update action |
 | 14 | Update Progress | Server Error | Preserve dialog and input; show error |
-| 15 | Goal Details | Update Success | Updated percentage/history and toast |
+| 15 | Goal Details | Update Success | Updated percentage/history (no toast, BRD FR-049) |
 | 16 | Update Progress | Concurrent Conflict — Reload | Show latest value and Reload action; Save blocked |
 
 **Design corrections incorporated:**
@@ -294,7 +294,7 @@ All screens use `/goals/[id]` (mockup example `/goals/456`), a **light white/gra
 - [ ] Weekly baseline uses the last pre-week value, otherwise 0%.
 - [ ] Stale Save is rejected; Save disabled until Reload Current Progress.
 - [ ] Save failure preserves input and produces no partial Goal/Event write.
-- [ ] Successful Save closes dialog, updates UI without reload and shows toast.
+- [ ] Successful Save closes dialog, updates UI without reload; no success toast.
 - [ ] Workspace authorization prevents cross-workspace access and mutations.
 - [ ] Contribution changes never modify progress or event history.
 

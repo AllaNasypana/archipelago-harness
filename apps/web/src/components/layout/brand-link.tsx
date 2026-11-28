@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button-variants';
+import { GuardedLink } from '@/components/ui/guarded-link';
 import { useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
 import { Logo } from './logo';
@@ -11,12 +11,12 @@ export function BrandLink() {
   const { locale, messages } = useI18n();
 
   return (
-    <Link
+    <GuardedLink
       href={`/${locale}/dashboard`}
       className={cn(buttonVariants({ variant: 'ghost' }), 'px-2 text-xl font-semibold')}
     >
       <Logo />
       <span className="sr-only">, {messages.appShell.nav.dashboard}</span>
-    </Link>
+    </GuardedLink>
   );
 }

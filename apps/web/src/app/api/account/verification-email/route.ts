@@ -1,4 +1,4 @@
-import { parseResendVerificationBody } from '@/features/auth';
+import { parseResendVerificationBody } from '@/features/auth/server';
 import { clientIpFrom } from '@/lib/api/client-ip';
 import { bffErrorResponse, unexpectedFailure } from '@/lib/api/errors';
 import { requestVerificationEmail } from '@/lib/api/request-verification-email';

@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { SessionRecovery } from './session-recovery';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
@@ -30,12 +31,14 @@ async function renderRecovery(query: Query = {}, locale: Locale = 'en') {
   await act(async () => {
     render(
       <I18nProvider locale={locale} messages={getMessages(locale)}>
-        <QueryClientProvider client={client}>
-          <Suspense fallback={null}>
-            <SessionRecovery query={Promise.resolve(query)} />
-          </Suspense>
-        </QueryClientProvider>
-        <Toaster />
+        <LeaveGuardProvider>
+          <QueryClientProvider client={client}>
+            <Suspense fallback={null}>
+              <SessionRecovery query={Promise.resolve(query)} />
+            </Suspense>
+          </QueryClientProvider>
+          <Toaster />
+        </LeaveGuardProvider>
       </I18nProvider>,
     );
   });

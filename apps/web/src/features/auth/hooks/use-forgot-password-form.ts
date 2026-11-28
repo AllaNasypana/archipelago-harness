@@ -4,13 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegister } from 'react-hook-form';
 import { useMountEffect } from '@/hooks/use-mount-effect';
-import { formatMessage, useI18n } from '@/features/i18n';
+import { errorText, formatMessage, useI18n } from '@/features/i18n';
 import { forgotPasswordSchema } from '../schemas/forgot-password-schema';
 import type { ForgotPasswordValues } from '../types';
 import { toPasswordResetToast } from '../utils/password-reset-outcome';
-import { errorText } from '../utils/sign-in-failure';
-import { nextMacrotask } from '../utils/next-macrotask';
-import { useErrorToast } from './use-error-toast';
+import { nextMacrotask } from '@/lib/utils/next-macrotask';
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { usePasswordResetRequest } from './use-password-reset-request';
 import { useRetryCountdown } from './use-retry-countdown';
 

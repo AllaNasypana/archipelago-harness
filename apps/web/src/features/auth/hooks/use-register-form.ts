@@ -5,16 +5,15 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
-import { formatMessage, useI18n } from '@/features/i18n';
+import { errorText, formatMessage, useI18n } from '@/features/i18n';
 import { REGISTER_FIELDS } from '../constants';
 import { postRegister } from '../requests/post-register';
 import { registerSchema } from '../schemas/register-schema';
 import type { RegisterFormInput, RegisterValues } from '../types';
 import { passwordChecks } from '../utils/password-checks';
 import { registerToastOf } from '../utils/register-toast';
-import { errorText } from '../utils/sign-in-failure';
-import { nextMacrotask } from '../utils/next-macrotask';
-import { useErrorToast } from './use-error-toast';
+import { nextMacrotask } from '@/lib/utils/next-macrotask';
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useRetryCountdown } from './use-retry-countdown';
 
 export function useRegisterForm() {

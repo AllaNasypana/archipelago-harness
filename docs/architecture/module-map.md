@@ -16,7 +16,7 @@ decision yet.
 | --------------- | ------------------------------------------------------------------------------------------------- | --------- | ------------- | ------------------------------ |
 | `identity`      | Accounts, credentials, sessions, email verification, password reset, external (Google) identities | delivered | EPIC-01       | ADR-002, ADR-009, ADR-010      |
 | `workspaces`    | Workspace, Membership; resolves the caller's Workspace for every other module                     | delivered | EPIC-01       | D-01-27, ADR-011               |
-| `projects`      | Projects and their lifecycle                                                                      | planned   | EPIC-02       | ADR-011, ADR-012, ADR-015      |
+| `projects`      | Projects and their lifecycle                                                                      | delivered | EPIC-02       | ADR-011, ADR-012, ADR-015      |
 | `goals`         | Goals, their lifecycle history, progress value and Progress Events                                | planned   | EPIC-03, 05   | ADR-012, ADR-015               |
 | `weeks`         | Per-week timezone, week identity and boundaries, "today", finalized state                         | planned   | EPIC-04       | ADR-014, ADR-017               |
 | `contributions` | Contributions                                                                                     | planned   | EPIC-04       | ADR-013, ADR-016               |
@@ -26,7 +26,11 @@ decision yet.
 
 Dependencies point one way (root `AGENTS.md` §3.7). Decided:
 
-- Every module that stores Workspace data depends on the `workspaces` contract (ADR-011).
+- Every module that stores Workspace data depends on the `workspaces` contract (ADR-011):
+  `CallerWorkspace` resolves the caller's Workspace, `assertWorkspaceResource` answers for a
+  resource read by ID.
+- `projects` publishes no contract yet (`contracts/` is empty); the first EPIC-03 api story adds
+  the method `goals` needs for the parent Project's state (D-02-02).
 - `contributions`, `goals` (progress), `focus`, `analytics` and `reflections` depend on `weeks`;
   `weeks` depends on no domain module (ADR-014).
 - A reference to another module's resource (a `projectId` in a Goal, a `goalId` in a
@@ -59,13 +63,17 @@ A feature mirrors a product area, not a backend module one to one.
 | `i18n`          | Locale routing, messages, the language toggle                      | delivered | EPIC-01       |
 | `app-shell`     | Header, sidebar, profile menu                                      | delivered | EPIC-01       |
 | `auth`          | Registration, sign-in, Google, verification, reset, session expiry | delivered | EPIC-01       |
-| `projects`      | Projects pages and forms                                           | planned   | EPIC-02       |
+| `projects`      | Projects pages and forms                                           | delivered | EPIC-02       |
 | `goals`         | Goals pages and forms, Update Progress, Progress History           | planned   | EPIC-03, 05   |
 | `contributions` | Contributions list and dialogs                                     | planned   | EPIC-04       |
 | `focus`         | Weekly Focus planning                                              | planned   | EPIC-06       |
 | `analytics`     | Alignment Dashboard                                                | planned   | EPIC-07       |
 | `reflections`   | Weekly Reflection and finalization                                 | planned   | EPIC-08       |
 | `workspaces`    | Account and Settings pages                                         | candidate | EPIC-09       |
+
+Shared by every create and edit page form, not a feature: the unsaved-changes leave guard
+(`providers/leave-guard-provider`, `hooks/use-unsaved-changes-guard`, `hooks/use-leave-guard`,
+`components/ui/guarded-link`; BRD FR-050, D-02-23). EPIC-03 and EPIC-06 forms reuse it.
 
 Route groups under `app/[locale]/`: `(public)`, `(auth)`, `(onboarding)`, `(protected)`. BFF
 route handlers live under `app/api/` and are not localized.

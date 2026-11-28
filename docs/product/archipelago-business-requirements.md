@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: 1.3
-updated: 2026-11-25
+version: 1.4
+updated: 2026-11-28
 interview_language: uk
 ---
 
@@ -447,7 +447,7 @@ erDiagram
 
 #### FR-015 — Archive and restore Project
 - **Priority:** Must · **Phase:** EPIC-02
-- **Acceptance criteria:** Archive requires confirmation explaining effects; Cancel changes nothing; restore is immediate with a toast; Goals keep their own states.
+- **Acceptance criteria:** Archive requires confirmation explaining effects; Cancel changes nothing; restore is immediate, without a confirmation or a success notification (FR-049); Goals keep their own states.
 - **Related rules:** BR-009 · **Source:** S2 PRJ-AC-022–034
 
 ### 8.4 Goals (EPIC-03)
@@ -488,7 +488,7 @@ erDiagram
 #### FR-022 — Add Contribution
 - **Priority:** Must · **Phase:** EPIC-04
 - **Acceptance criteria:**
-  - Given an eligible Goal, when Goal/Date/Duration are entered in the dialog (from `/contributions` or Goal Details), then it is saved, the dialog closes, aggregates refresh and a toast appears.
+  - Given an eligible Goal, when Goal/Date/Duration are entered in the dialog (from `/contributions` or Goal Details), then it is saved, the dialog closes, and aggregates refresh; no success notification (FR-049).
   - Given the day total would exceed 24 h, then a warning is shown and saving is still allowed.
   - Given a finalized week, a future date, or a historically inactive Goal, then specific errors appear ("Week finalized", "Future dates are not allowed", "Goal was not active on this date").
 - **Related rules:** BR-012–BR-015 · **Source:** S4 CF-01–02, CF-06, CON-AC-01–17
@@ -636,6 +636,25 @@ erDiagram
   - Given a Visitor or the Welcome/onboarding screens, then no sidebar is shown.
 - **Source:** S1 §8; S10 §13; S11 §5.1; C11, C12; A3, A9; Q19/D17
 
+#### FR-049 — Notifications of action results
+- **Priority:** Must · **Phase:** cross-cutting (from EPIC-02)
+- **Acceptance criteria:**
+  - Given an action fails (a form-level, server or unexpected error), then a toast notification states the error; field errors stay under their fields.
+  - Given an error notification is shown, then it disappears by itself after 10 seconds; the countdown pauses while the pointer or the keyboard focus is on it, and Close dismisses it earlier.
+  - Given an action succeeds, then no notification is shown: the result itself is the confirmation (the page opened after a save, the closed dialog with refreshed data, the changed status).
+  - The inline status of a page is not a notification and is not changed by this rule: banners, Saving… / Saved / Save Failed (FR-042), the "Updated" notice (FR-039).
+- **Related rules:** NFR-005 · **Source:** Q32/D31
+
+#### FR-050 — Unsaved changes in create and edit forms
+- **Priority:** Must · **Phase:** cross-cutting (from EPIC-02)
+- **Acceptance criteria:**
+  - Given a create or edit form whose values differ from the ones it opened with, when the user starts to leave the page inside the application (a link, the navigation, the browser Back button, the language toggle, Log out), then an Unsaved Changes dialog offers **Stay on Page** and **Discard Changes**; Stay keeps the edits, Discard leaves and drops them. The dialog has no Save action.
+  - Given the same form, when the user closes or reloads the tab or leaves the application, then the browser's own confirmation is shown.
+  - Given the user presses **Cancel** on the form, then the form is left without a question.
+  - Given the values equal the ones the form opened with, or the form has just been saved, then no question is asked.
+- **Not covered:** Weekly Focus has the same dialog by FR-030; Reflection answers are autosaved (FR-042); forms in dialogs — see §14.
+- **Source:** Q33/D32
+
 ## 9. Non-functional requirements (business-facing)
 
 ### NFR-001 — Credential isolation
@@ -692,7 +711,7 @@ erDiagram
 - **No admin surface (Q7/D7):** no `app/admin/` routes or `administration` module in MVP.
 - **Documentation language:** English; agent conversation language: Ukrainian (S11; skill convention).
 - **Localization:** en default + uk mandatory at first launch (S9).
-- **Harness:** delivery follows the artifact-driven workflow from `ai/customer-portal` (story → clarification → spec → API/DB design → review → impact → plan → tests → implementation → verification → security → reconciliation → PR), adapted from Spring Boot to the stack above.
+- **Harness:** delivery follows the artifact-driven workflow defined in `docs/workflow/` (`stages.md`; root `AGENTS.md` §8).
 
 ## 11. Conflicts between sources
 
@@ -815,17 +834,17 @@ erDiagram
 |---|---|---|
 | EPIC-09 Settings & Localization spec is missing but referenced by EPIC-01 and needed for timezone/language | Week boundaries and language switching undefined | Resolved: FR-008–011, FR-046 (D2, D5, D6) |
 | PRD v1.1 not formally approved; AGENTS.md carries stale PRD rules | Agents may implement backdating or exact-100% rules | Resolved: corrected PRD v1.2 + AGENTS.md in `docs/output/` (D4) |
-| Referenced ADR-011/015/016 and `docs/architecture/` do not exist | Agents cannot verify architectural decisions | Create ADRs in harness bootstrap (later task) |
+| Referenced ADR-011/015/016 and `docs/architecture/` do not exist | Agents cannot verify architectural decisions | Resolved: ADR-001…019 in `docs/adr/`, `docs/architecture/module-map.md` |
 | Terms of Service / Privacy Policy documents required by registration consent don't exist | Registration can't link to real content | Deferred — owner: user (placeholder pages acceptable for dev) |
 | SMTP provider needed in production for verification/reset | Auth emails not delivered | Q8/D8 — Mailpit locally; choose provider before deploy |
 | Account hard delete vs. outbox/backups | Deleted data may linger in backups or queued emails | A8; purge pending outbox messages on deletion |
-| Harness skills in `start/docs/.claude/skills` are Spring Boot/IntelliJ-specific | Downstream automation won't fit the stack | Next harness step after BRD approval |
+| Harness skills in `start/docs/.claude/skills` are Spring Boot/IntelliJ-specific | Downstream automation won't fit the stack | Resolved: the harness skills in `.claude/skills/` are written for this stack |
 | Google OAuth client (Google Cloud project, consent screen, redirect URIs per environment) must exist | Continue with Google unavailable | Owner: user; before US-01-11 implementation |
 | Google outage or changed OIDC behavior | Users who only have Google cannot sign in | Forgot Password sets a password (D20); email sign-in stays available |
 
 ## 14. Open and deferred questions
 
-All questions Q1–Q31 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision). Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
+All questions Q1–Q33 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision, Q32–Q33 the 2026-11-28 one). Open: whether closing a dialog form with changes (Contribution, Progress) asks about unsaved changes — FR-050 covers page forms; to be answered before EPIC-04 is sliced. Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
 
 ## Appendix A. Interview log
 
@@ -1086,12 +1105,30 @@ All questions Q1–Q31 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Answer:** Recommended options accepted.
 - **Decision:** D30 — No duplicate Contribution on a repeated save; a repeated Archive / Restore / Complete / Reopen / Finalize succeeds without further effect; no automatic repeat of a change. Mechanism: ADR-016. Affects NFR-003, BR-029, EPIC-02…EPIC-08.
 
+### Q32 [ux] — Notifications of action results
+- **Status:** answered
+- **Round:** 7
+- **Question:** Toasts stayed until closed and a success toast followed Save and Restore. Which results get a notification, and for how long?
+- **Recommended:** keep success toasts, 5 seconds; errors 10 seconds; pause on hover and focus.
+- **Answer:** "Variant B, 10 s": notifications for errors only.
+- **Decision:** D31 — A toast is shown only for an error and disappears after 10 seconds (pause on hover/focus, Close stays); a success shows no notification. Adds FR-049. Affects FR-015, FR-022, EPIC-02…EPIC-05, design README.
+
+### Q33 [ux] — Leaving a create or edit form with unsaved changes
+- **Status:** answered
+- **Round:** 7
+- **Question:** A changed form was lost silently on any navigation. What must happen, and does Cancel ask too?
+- **Recommended:** the Stay on Page / Discard Changes dialog already used by Weekly Focus (FR-030).
+- **Answer:** Two-button dialog; Cancel without a dialog.
+- **Decision:** D32 — Leaving a changed create or edit form asks Stay on Page / Discard Changes; Cancel leaves without a question. Adds FR-050. Affects EPIC-02, EPIC-03.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.4 | 2026-11-28 | Q32/D31: notifications only for errors, 10 s (FR-049; FR-015, FR-022). Q33/D32: unsaved changes in create and edit forms (FR-050) |
+| 1.4 | 2026-11-28 | Documentation only, no requirement changed: §10 Harness points to `docs/workflow/`; §13 two risks marked resolved (the ADRs and the harness skills exist) |
 | 1.3 | 2026-11-25 | Q31/D30: repeated actions after an unclear failure (NFR-003; ADR-016) |
 | 1.3 | 2026-11-25 | Q30/D29: stored form and comparison of Project and Goal names (BR-007, BR-008; ADR-015) |
 | 1.3 | 2026-11-25 | Post-delivery revision Q23a–Q29/D22–D28: week timezone fixed at week start (BR-018); historical check reads only the Goal, edit/delete for a Completed Goal (BR-014); FR-048 security notification emails; 30-day retention of expired authentication records (NFR-011); EPIC-09 epic document, EPIC-10, EPIC-11 (§3.1, §8.2); header logo links to the Dashboard (FR-045) |

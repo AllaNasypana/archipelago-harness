@@ -67,7 +67,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 3. Archived Goals are read-only: no metadata edits, new Contributions, or progress updates.
 4. Archive preserves Goal status, progress, Contributions, Progress Events, Weekly Focus membership and finalized history.
 5. An archived Goal remains in current Weekly Focus with an **Archived** warning; it is not automatically removed.
-6. Restore Goal is immediate (no confirmation) and shows a success notification.
+6. Restore Goal is immediate (no confirmation); no success notification is shown (BRD FR-049).
 7. Restore preserves the Goal's previous Active/Completed status and progress.
 8. Restore Goal is prohibited while its parent Project is archived. Restore the Project first.
 9. Restoring a Project does not automatically restore Goals that were independently archived.
@@ -120,7 +120,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - Refresh and browser Back/Forward restore filter state from the URL.
 - Clear filters removes filter query parameters.
 - Invalid or unknown values are handled gracefully without crashing the page.
-- TanStack Query keys incorporate the normalized filter state to avoid stale or incorrectly shared cached results.
+- The list is read on the server with the normalized filter state of the URL on every request, so no stale or incorrectly shared result is shown (ADR-019: the Goals List shows every row and is not a TanStack Query list).
 - Default Goals List sorting is **Priority P1 → P2 → P3**, then **Name A–Z** within each priority.
 
 **Approved default (D14):** when `view` is absent the list behaves as `view=active`. **Implementation detail to define:** whether an invalid value is ignored or removed from the URL. These choices must be consistent across UI, API and tests; they are not separate approved product rules.
@@ -196,7 +196,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 
 1. Open Archived Goal.
 2. If parent Project is Active, choose Restore Goal.
-3. Restore immediately and show success toast; previous status and progress remain.
+3. Restore immediately, without a success toast; previous status and progress remain.
 4. If parent Project is Archived, disable/block Restore Goal and direct user to Restore Project first.
 
 ## 5. Acceptance Criteria
@@ -244,7 +244,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - **GOAL-AC-30:** Archive preserves the underlying Active/Completed status and progress.
 - **GOAL-AC-31:** Archive retains Goal in current Weekly Focus with Archived warning.
 - **GOAL-AC-32:** Completed Goals remain in current Weekly Focus until a manual plan change in Weekly Focus (Reflection does not modify plans).
-- **GOAL-AC-33:** Restore Goal requires no confirmation, displays success notification and preserves status/progress.
+- **GOAL-AC-33:** Restore Goal requires no confirmation, shows no success notification (BRD FR-049) and preserves status/progress.
 - **GOAL-AC-34:** Restore Goal is prohibited while the parent Project is archived.
 - **GOAL-AC-35:** Restoring Project never automatically restores independently archived Goals.
 - **GOAL-AC-36:** Archive, Restore, Complete and Reopen do not rewrite finalized Contributions, Progress Events, weekly plan versions or Reflections.
@@ -282,10 +282,10 @@ Every mockup must visibly include **URL, Screen Name and UI State**. Sample Proj
 | 12 | Goal Details | `/goals/[id]` | Archived read-only; Restore Goal if parent Active. |
 | 13 | Edit Goal | `/goals/[id]/edit` | Name, Description, Priority, Deadline; Project immutable; **no Progress editor**. |
 | 14 | Archive Confirmation | `/goals/[id]` | Confirmation and impact warning. |
-| 15 | Restore Goal | `/goals/[id]` | Success toast, status/progress preserved. |
+| 15 | Restore Goal | `/goals/[id]` | Status/progress preserved; no success toast (BRD FR-049). |
 | 16 | Goal Details | `/goals/[id]` | Parent Project archived, restricted operations, Restore Project first. |
 
-**Additional reviewed state:** Reopen Success on `/goals/[id]`, showing Active status with retained progress (including 100%) and success notification. It may be delivered as a variant of the Goal Details state rather than a separate route.
+**Additional reviewed state:** Reopen Success on `/goals/[id]`, showing Active status with retained progress (including 100%); no success notification (BRD FR-049). It may be delivered as a variant of the Goal Details state rather than a separate route.
 
 ### 6.1 Mandatory Design Corrections
 
@@ -305,7 +305,7 @@ Every mockup must visibly include **URL, Screen Name and UI State**. Sample Proj
 - **NestJS:** sole authority for business rules, lifecycle transitions, validation and authorization.
 - **PostgreSQL/Prisma:** persistence and concurrency-safe Goal name uniqueness scoped to Project.
 - **Frontend forms:** React Hook Form and Zod may mirror server-side constraints; server validation is authoritative.
-- **TanStack Query:** normalized filter-dependent query keys; invalidate affected Goal, list, Project Details and related view queries after mutations.
+- **Fresh data after mutations:** the Goals List and Goal Details are read on the server (ADR-019) and show the saved state after every mutation; views read with TanStack Query invalidate their affected queries.
 - **Cross-module coordination:** honor the established modular-monolith contracts and preserve historical data; do not directly mutate other modules' historical records during Goal transitions.
 - **Goal lifecycle history (contract for EPIC-04):** Contribution eligibility needs to know whether a Goal was Active and not Archived during part of a past date (BRD BR-014, EPIC-04 §3). The Goals module therefore keeps the time of every Complete, Reopen, Archive and Restore transition and answers that question through its `contracts/`; other modules never read Goal tables. Recording starts with the first transition story of this epic, so no history is missing when EPIC-04 arrives. The storage design is an engineering choice.
 - **Overdue and "today":** the Overdue indicator (§2.5) compares the Deadline with today in the profile timezone. "Today" comes from the `weeks` module contract (ADR-014), which owns timezone arithmetic; the story that shows Overdue depends on the first slice of that module, so the backlog orders it accordingly. Workspace scoping, `version` and the list envelope follow ADR-011, ADR-012 and ADR-013.
@@ -329,7 +329,7 @@ This document intentionally does **not** prescribe endpoint names, database inde
 - Verify Restore Goal is blocked while Project archived; Restore Project then Restore Goal works without automatic child restoration.
 - Verify finalized Contributions, Progress Events and Reflections are never rewritten by Goal lifecycle actions.
 - Verify unauthorized cross-Workspace reads/mutations are rejected server-side.
-- Verify Empty, Loading, Validation Error, Server Error, retry and success notification states.
+- Verify Empty, Loading, Validation Error, Server Error, retry and error notification states; Create and Edit Goal guard unsaved changes (BRD FR-049, FR-050).
 
 ## 9. Open Implementation Questions (Not Product Approvals)
 
@@ -376,3 +376,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | Activity feed declared out of scope | A7 |
 | 2026-11-25: name storage and comparison follow ADR-015 | BRD D29 |
 | 2026-11-25: UUID IDs and locale prefix noted; Goal lifecycle history contract for EPIC-04 and the "today" dependency stated; EPIC-01 carry-over and mobile gate listed. No business rule changed | ADR-005, D-01-09/10, BR-014, D13, NFR-006 |
+| 2026-11-27: Goals List read on the server, not through TanStack Query keys (§3.1, dependencies). No business rule changed | ADR-019 |

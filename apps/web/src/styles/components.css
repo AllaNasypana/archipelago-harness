@@ -27,6 +27,20 @@
     @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full;
   }
 
+  /* Centered status block (icon, heading, sentence, action); the caller adds padding. */
+  .state-block {
+    @apply flex flex-col items-center text-center;
+  }
+
+  .state-block .status-icon > svg {
+    @apply size-7;
+  }
+
+  /* Centered page content column of a signed-in segment. */
+  .page-column {
+    @apply mx-auto flex w-full max-w-6xl flex-col gap-6;
+  }
+
   .section-title {
     @apply text-base font-semibold text-foreground;
   }
@@ -50,6 +64,11 @@
   }
   .badge-info {
     @apply bg-info-soft text-info;
+  }
+
+  /* Loading placeholder block; the caller sets its size. */
+  .skeleton {
+    @apply block animate-pulse rounded-sm bg-pressed;
   }
 
   /* Aligned digits for durations, percentages and totals in tables. */

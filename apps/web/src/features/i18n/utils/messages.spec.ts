@@ -96,4 +96,40 @@ describe('message files', () => {
       expect(read(uk)).not.toBe(read(en));
     },
   );
+
+  it.each([
+    'projects.list.pageTitle',
+    'projects.list.heading',
+    'projects.list.subtitle',
+    'projects.list.create',
+    'projects.list.filterLabel',
+    'projects.list.filters.active',
+    'projects.list.filters.archived',
+    'projects.list.filters.all',
+    'projects.list.columns.name',
+    'projects.list.columns.priority',
+    'projects.list.columns.goals',
+    'projects.list.columns.actions',
+    'projects.list.goalsCount',
+    'projects.list.view',
+    'projects.list.empty.title',
+    'projects.list.empty.text',
+    'projects.list.emptyArchived.title',
+    'projects.list.emptyArchived.text',
+    'projects.list.loadError.title',
+    'projects.list.loadError.text',
+  ])('%s is real, non-empty text in en and in uk (AC-7)', (key) => {
+    const read = (messages: object) =>
+      key
+        .split('.')
+        .reduce<unknown>(
+          (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+          messages,
+        );
+
+    expect(read(en)).toEqual(expect.any(String));
+    expect(read(en)).not.toBe('');
+    expect(read(uk)).toEqual(expect.any(String));
+    expect(read(uk)).not.toBe('');
+  });
 });

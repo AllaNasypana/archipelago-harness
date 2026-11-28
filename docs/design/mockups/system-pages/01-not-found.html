@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 Not Found — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="system-pages.js"></script>
+  </head>
+  <body>
+    <script>
+      const { pageState, inShell, frame, action } = SystemPages;
+
+      Mockup.page({
+        epic: 'System pages',
+        screen: '01 · Not Found (404)',
+        nav: '',
+        states: [
+          {
+            id: 'page',
+            label: 'Unknown page',
+            url: '/unknown-page',
+            note: 'A signed-in user opens a URL that matches no route. The app shell stays, no nav item is active, and the primary action leads to Dashboard. A signed-out visitor never sees this state: the proxy sends them to Login.',
+          },
+          {
+            id: 'resource',
+            label: 'Resource',
+            url: '/projects/[id]',
+            note: 'As built for Projects (US-02-03-web): the page header with its back link stays, the block names the resource. Every later resource page (Goal, Contribution…) uses this shape with its own noun.',
+          },
+          {
+            id: 'no-shell',
+            shell: false,
+            label: 'No locale',
+            url: '',
+            note: 'The URL has no usable locale, so there is no shell, no language toggle and the text is English (global-not-found.tsx). The link leads to /en.',
+          },
+        ],
+        render({ state, t, ui }) {
+          if (state === 'no-shell') {
+            return frame({
+              content: pageState({
+                surface: false,
+                icon: 'search-x',
+                code: '404',
+                title: 'Page not found',
+                text: "The page you are looking for doesn't exist or has been moved.",
+                actions: action('default', '', 'Go to home page', 'w-full sm:w-auto'),
+              }),
+            });
+          }
+          if (state === 'resource') {
+            return inShell(`
+              ${ui.pageHeader({
+                back: { href: '#', label: t('Projects', 'Проєкти') },
+                title: t('Project', 'Проєкт'),
+              })}
+              ${ui.stateBlock({
+                icon: 'search-x',
+                title: t('Project not found', 'Проєкт не знайдено'),
+                text: t(
+                  "It may not exist, or you can't open it.",
+                  'Можливо, його не існує або у вас немає до нього доступу.',
+                ),
+              })}`);
+          }
+          return inShell(
+            pageState({
+              icon: 'search-x',
+              code: '404',
+              title: t('Page not found', 'Сторінку не знайдено'),
+              text: t(
+                "The page you are looking for doesn't exist or has been moved.",
+                'Сторінки, яку ви шукаєте, не існує або її перемістили.',
+              ),
+              actions: action('default', '', t('Go to Dashboard', 'Перейти до дашборду')),
+            }),
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

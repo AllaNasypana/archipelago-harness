@@ -20,6 +20,8 @@ Settled in US-00-01-api. Code: `src/common/unit-of-work.ts` (port),
 - Slow work (password hashing) runs outside the transaction. A decision based on data read
   before it is re-checked by a conditional write in the transaction, such as
   `UPDATE … WHERE <column> = <value read> RETURNING`; 0 rows aborts the use case.
+- An edit of a resource with a `version` (ADR-012) is one conditional write in the use case's transaction: `updateMany({ where: { id, version, archivedAt: null }, data: { …, version: { increment: 1 } } })`. Count 0 → the port returns `null`, and the use case re-reads in the same `tx`: a row in a blocking state (e.g. Archived) → that resource's own `409` code (ADR-016 §4), which wins over a stale version (D-02-17); otherwise `409 stale_write` with no `fieldErrors`. The name is never pre-checked: a stale write matches no row, so the unique index cannot fire. The request DTO bounds `version` with `@IsInt @Min(1) @Max(2147483647)` (PostgreSQL `integer`) (US-02-04-api).
+- A payload-free state transition (archive, restore, complete, reopen) takes no `version`. It is one `updateMany({ where: { id, <start state> }, data: { <target>, version: { increment: 1 } } })` after the load-then-check. When the count is 0, the port returns `null` and the use case re-reads in the same `tx`. A Project at its target state, or one that a concurrent opposite transition moved, gets `200` with the re-read resource. A state the transition is not allowed from gets the resource's own `409` (ADR-016 §4). Neither case retries. The route is `POST /<resource>/:id/<verb>` with `@HttpCode(200)` (US-02-05-api).
 
 ```ts
 // Illustrative: workflows/registration — one Unit of Work across modules (AGENTS.md §3.9)

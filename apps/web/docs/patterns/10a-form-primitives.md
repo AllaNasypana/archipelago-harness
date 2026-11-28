@@ -1,6 +1,6 @@
 # 10a. Form primitives
 
-Settled in US-00-03-web. Form fields compose `Field` with `Input` or `PasswordInput` from
+Settled in US-00-03-web. Form fields compose `Field` with `Input`, `PasswordInput` or `Textarea` from
 `components/ui`: `<Field label={…} error={errors.email?.message}>{(c) => <Input {...c}
 {...register('email')} />}</Field>`; the render prop carries `id`, `required`, `aria-invalid`
 and `aria-describedby`, so a field never sets them itself. `Field` is a Client Component taking
@@ -17,3 +17,7 @@ Zod messages are the api's field error codes (`is_string`, `is_not_empty`, `max_
 The D-01-11 email rule has one home: `emailField` in `features/auth/schemas/email-field.ts` (`trim`, `EMAIL_PATTERN` → `is_email`, ≤ 254 UTF-16 units → `max_length`, non-string → `is_string`). Every schema with an email field imports it, and its specs iterate `emailVectors` (ADR-004). (US-01-09-web)
 
 A field error clears with its `aria-invalid` as soon as the field is edited (the hook wraps `register` so `onChange` calls `clearErrors(name)`), and `useForm({ reValidateMode: 'onSubmit' })` validates again only on the next submit. (D-01-20, US-00-05-web)
+
+`Input` and `Textarea` share one surface, `fieldSurface` (`components/ui/field-surface.ts`), and add only their sizing. A form calls `register()` in tab order, also for a field rendered by a child component (pass the registration down). react-hook-form focuses the first failing field in registration order. (US-02-01-web)
+
+A form that navigates away after success stays mounted and hidden under Activity (`cacheComponents`). Its hook resets the form, the mutation and the "succeeded" lock in a `useLayoutEffect` cleanup guarded by that ref, so a finished submit starts fresh and an unsubmitted draft survives (`02-guides/preserving-ui-state.md` → Resetting stale status messages). Test it in `<Activity mode>` toggled hidden → visible. (US-02-02-web) An edit form bound to a resource `version` resets on **every** hide, with no "succeeded" guard. An outcome that resolves while hidden is dropped, and the invalidation still runs. (US-02-04-web)

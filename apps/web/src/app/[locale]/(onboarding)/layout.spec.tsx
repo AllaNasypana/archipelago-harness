@@ -1,7 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { AuthLayout } from '@/components/layout/auth-layout';
 import { SignedOutListener } from '@/features/auth';
-import OnboardingLayout, { instant } from './layout';
+import OnboardingLayout from './layout';
 
 vi.mock('@/features/auth', () => ({ SignedOutListener: () => null }));
 
@@ -41,9 +41,5 @@ describe('(onboarding) layout', () => {
     const listener = children.findIndex((node) => node.type === SignedOutListener);
     expect(listener).toBeGreaterThanOrEqual(0);
     expect(children.indexOf(child)).toBeGreaterThan(listener);
-  });
-
-  it('opts out of the static shell like (protected), so requireAccount can read the cookie (AC-1, AC-5)', () => {
-    expect(instant).toBe(false);
   });
 });

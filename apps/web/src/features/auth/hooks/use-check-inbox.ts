@@ -5,7 +5,7 @@ import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useI18n } from '@/features/i18n';
 import { RESEND_COOLDOWN_SECONDS } from '../constants';
 import { toPasswordResetToast } from '../utils/password-reset-outcome';
-import { useErrorToast } from './use-error-toast';
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { usePasswordResetRequest } from './use-password-reset-request';
 import { useRetryCountdown } from './use-retry-countdown';
 
@@ -15,7 +15,6 @@ export function useCheckInbox(email: string) {
   const errorToast = useErrorToast();
   const isLocked = useRef(false);
   const mutation = usePasswordResetRequest();
-  const { forgotPassword } = messages.auth;
 
   /** The first request was just sent, so Resend starts waiting (BR-004). */
   useMountEffect(() => {
@@ -31,7 +30,6 @@ export function useCheckInbox(email: string) {
       const outcome = await mutation.mutateAsync(email);
       if (outcome.ok) {
         countdown.start(RESEND_COOLDOWN_SECONDS);
-        errorToast.show({ tone: 'info', title: forgotPassword.inbox.resendSent });
         return;
       }
       if (outcome.kind === 'rate_limited' && outcome.seconds !== null) {

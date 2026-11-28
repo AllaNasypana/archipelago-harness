@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defaultLocale, isLocale } from '@/features/i18n';
+import { defaultLocale, isLocale } from '@/features/i18n/server';
 import { GOOGLE_FLOW_ORIGINS } from '../constants';
 import type { GoogleStartQuery } from '../types';
 

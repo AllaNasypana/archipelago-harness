@@ -9,9 +9,9 @@ import { ACCOUNT_EMAIL_HEADING_ID, RESEND_COOLDOWN_SECONDS } from '../constants'
 import { postResendVerification } from '../requests/post-resend-verification';
 import type { ResendOutcome } from '../types';
 import { toResendToast } from '../utils/resend-outcome';
-import { useErrorToast } from './use-error-toast';
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useRetryCountdown } from './use-retry-countdown';
-import { useSessionEndedRedirect } from './use-session-ended-redirect';
+import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 
 export function useResendVerification() {
   const { locale, messages } = useI18n();

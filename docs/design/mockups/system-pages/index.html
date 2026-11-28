@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>System pages — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="system-pages.js"></script>
+  </head>
+  <body>
+    <script>
+      const SCREENS = [
+        [
+          '01-not-found.html',
+          '01 · Not Found (404)',
+          '/unknown-page · /projects/[id]',
+          ['page', 'resource', 'no-shell'],
+        ],
+        ['02-access-denied.html', '02 · Access Denied (403)', '/projects/[id]', ['page']],
+        ['03-error.html', '03 · Error (500)', 'any page', ['page', 'retrying', 'global']],
+      ];
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: '../foundations/index.html',
+        screen: 'System pages · screen index',
+        shell: false,
+        states: [
+          {
+            id: 'index',
+            label: 'Index',
+            url: '',
+            note: 'Pages no epic owns: what the user sees when a URL matches nothing, a resource is not theirs, or the app fails. Add &lang=uk for Ukrainian or use the EN / УКР toggle in the page header.',
+          },
+        ],
+        render({ ui, lang }) {
+          const row = ([file, screen, url, states]) => `
+            <tr class="border-b border-border last:border-0 align-top">
+              <td class="px-4 py-3 font-medium">${screen}</td>
+              <td class="px-4 py-3 font-mono text-xs text-muted-foreground">${url}</td>
+              <td class="px-4 py-3"><span class="flex flex-wrap gap-x-4 gap-y-1">${states
+                .map((s) => `<a class="link" href="${file}?state=${s}&lang=${lang}">${s}</a>`)
+                .join('')}</span></td>
+            </tr>`;
+          return `
+          <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+            ${ui.pageHeader({ title: 'System pages', subtitle: 'Not Found, Access Denied and Error. One block, two frames: inside the app shell and without it.' })}
+            <div class="card overflow-x-auto p-0">
+              <table class="w-full text-sm">
+                <thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Screen</th><th class="px-4 py-2.5 font-medium">URL</th><th class="px-4 py-2.5 font-medium">States</th>
+                </tr></thead>
+                <tbody>${SCREENS.map(row).join('')}</tbody>
+              </table>
+            </div>
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>

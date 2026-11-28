@@ -33,7 +33,11 @@ try {
     path: local(input.file_path ?? input.path ?? input.notebook_path),
     range: input.offset || input.limit ? [input.offset ?? 0, input.limit ?? null] : undefined,
     pattern: input.pattern?.slice(0, 80),
-    command: input.command?.split('\n')[0].slice(0, 60),
+    // Without the leading `cd <dir> &&`, which would use up the 60 characters.
+    command: input.command
+      ?.split('\n')[0]
+      .replace(/^(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)\s*(?:&&|;)\s*)+/, '')
+      .slice(0, 60),
     skill: input.skill,
     subagent: input.subagent_type,
     model: input.model,

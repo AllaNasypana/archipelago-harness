@@ -56,8 +56,22 @@ running again first marks every blocking finding of its previous version `resolv
 - Quote rule IDs (BR-, FR-, NFR-, epic AC IDs, `D-<epic>-<nn>`, ADR numbers) so every claim is
   traceable; do not copy the rule text again — it is in `context.md`.
 - Never edit `docs/workflow/**`, `.claude/**` or an `AGENTS.md`; never commit, push, branch or
-  stash; never run a destructive database command; never start another agent or ask the human
-  (only `CLARIFICATION` talks to them).
+  stash; never run a destructive database command (one exception: `nest-implementor` → Prisma,
+  the test database); never start another agent or ask the human (only `CLARIFICATION` talks to
+  them).
+- Format only the files you changed (`pnpm exec prettier --write <files>`); never run a
+  formatter over the repository or over `docs/`.
+
+## Manual checks
+
+A check no command can make (a real browser, a real provider) is planned like a test: a row in
+the plan's AC → test matrix, then a row in `tests.md` with its exact steps and the evidence to
+capture, recorded as `not met`. `IMPLEMENTATION` performs it only if its tools can and records
+the result with the evidence; it never reports a check it did not make. `REVIEW` treats a manual
+check without evidence as not made. In an ops story that is blocking. In an api or web story it
+is a non-blocking finding when automated tests cover the same AC, and the review lists its steps
+first under "For the human" as **Before accepting** and names it in the envelope `summary`: the
+human makes it at `HUMAN_ACCEPTANCE`.
 
 ## Size
 

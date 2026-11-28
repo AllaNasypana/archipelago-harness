@@ -4,8 +4,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '@/features/i18n';
 import { postDismissUnverifiedBanner } from '../requests/post-dismiss-unverified-banner';
-import { useErrorToast } from './use-error-toast';
-import { useSessionEndedRedirect } from './use-session-ended-redirect';
+import { useErrorToast } from '@/hooks/use-error-toast';
+import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 
 /** Hides at once and posts once; a failed request brings the banner back with a toast and focus. */
 export function useUnverifiedBanner() {

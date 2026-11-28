@@ -1,4 +1,4 @@
-import { parseRegisterBody } from '@/features/auth';
+import { parseRegisterBody } from '@/features/auth/server';
 import { clientIpFrom } from '@/lib/api/client-ip';
 import { bffErrorResponse } from '@/lib/api/errors';
 import { register, sessionNotEstablished } from '@/lib/api/register';

@@ -1,11 +1,11 @@
-import { swapLocale, type Locale } from '@/features/i18n';
-import { internalReturnPath } from './internal-return-path';
+import { isLocale, swapLocale, type Locale } from '@/features/i18n/server';
+import { internalReturnPath } from '@/lib/utils/internal-return-path';
 import { isAuthPath } from './session-paths';
 
 /** Where to go after signing in on Session Expired; any rejected `returnTo` leads to Dashboard. */
 export function recoveryDestination(returnTo: string | undefined, locale: Locale): string {
   const dashboard = `/${locale}/dashboard`;
-  const path = internalReturnPath(returnTo ?? null);
+  const path = internalReturnPath(returnTo ?? null, isLocale);
   if (path === null) return dashboard;
 
   const queryStart = path.indexOf('?');

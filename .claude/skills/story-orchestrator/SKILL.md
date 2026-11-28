@@ -108,4 +108,5 @@ Blocking:       none
 Next:           /so:approve [comment] or /so:reject [CONTEXT|CLARIFICATION|SPECIFICATION] <comment>
 ```
 
-At a gate, put the Gate Summary of `human-gates.md` above it.
+At a gate, put the Gate Summary of `human-gates.md` above it. After an approval, `Next:` comes
+from `human-gates.md` → Next after an approval (it starts with `/clear` where that table says so).

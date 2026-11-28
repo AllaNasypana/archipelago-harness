@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     globalNotFound: true,
+    authInterrupts: true,
   },
   // The emailed links carry a one-time token; the pages must never leak it in a Referer
   // (US-01-06-web AC-7, US-01-10-web AC-5).

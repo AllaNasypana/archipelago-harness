@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { LogOutButton } from './log-out-button';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const original = window.location;
 const replace = vi.fn();
@@ -15,10 +16,12 @@ function renderButton(locale: Locale = 'en') {
   const client = new QueryClient();
   return render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <LogOutButton />
-      </QueryClientProvider>
-      <Toaster />
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <LogOutButton />
+        </QueryClientProvider>
+        <Toaster />
+      </LeaveGuardProvider>
     </I18nProvider>,
   );
 }

@@ -27,21 +27,10 @@ and are not inputs here.
 
 ## 1. Run the checks
 
-From the repo root, in order; record each command, exit code and a trimmed output:
-
-```bash
-pnpm db:up
-pnpm --filter @archipelago/api prisma:generate
-pnpm --filter @archipelago/web prisma:generate
-pnpm format:check
-pnpm turbo run lint typecheck test build
-pnpm --filter @archipelago/api test:int   # api stories
-pnpm --filter @archipelago/api test:e2e   # api stories
-pnpm --filter @archipelago/web test:int   # web stories
-```
-
-The orchestrator passes this list for the story's layer (`stage-map.yaml` → `REVIEW.checks`);
-that list wins if it differs. Plus any command under `plan.md` → Checks. Send each command's
+From the repo root, run the commands the orchestrator passes under **Checks**, in order (the
+list for the story's layer; its one home is `stage-map.yaml` → `story_stages.REVIEW.checks` — read
+that block if the prompt carries none), plus any command under `plan.md` → Checks. Record each
+command, exit code and a trimmed output. Send each command's
 output to a file and read only its tail (`… > /tmp/<name>.log 2>&1; tail -n 30 /tmp/<name>.log`):
 a passing run needs its counts, a failing one its first failure. A check that cannot run is
 reported as not run, with the reason — never as passed.
@@ -95,7 +84,9 @@ human" as an ADR to propose. Approving the story applies these verbatim.
 
 ## For the human
 
-What to look at in the diff, residual risks, follow-ups for later stories.
+**Before accepting** first, when a manual check of `tests.md` has no evidence: its steps, for the
+human to make (`stage-contract.md` → Manual checks). Then what to look at in the diff, residual
+risks, follow-ups for later stories.
 ```
 
 ## Verdict

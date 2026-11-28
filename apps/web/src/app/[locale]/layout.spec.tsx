@@ -1,6 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { I18nProvider } from '@/features/i18n';
 import { Toaster } from '@/components/ui/toaster';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import { QueryProvider } from '@/providers/query-provider';
 import RootLayout from './layout';
 
@@ -59,8 +60,19 @@ describe('[locale] RootLayout', () => {
     expect(findElement(query?.props.children, 'p')).toBeDefined();
   });
 
+  it('mounts one LeaveGuardProvider inside the i18n Provider around the QueryProvider and the Toaster (AC-1)', async () => {
+    const i18n = findElement(await renderLayout('en'), I18nProvider);
+    const guard = findElement(i18n?.props.children, LeaveGuardProvider);
+
+    expect(guard).toBeDefined();
+    expect([i18n?.props.children].flat()).toContain(guard);
+    expect(findElement(guard?.props.children, QueryProvider)).toBeDefined();
+    expect(findElement(guard?.props.children, Toaster)).toBeDefined();
+    expect(findElement(guard?.props.children, 'p')).toBeDefined();
+  });
+
   it('mounts one Toaster after the QueryProvider inside the i18n Provider (US-00-05-web AC-4, AC-5)', async () => {
-    const provider = findElement(await renderLayout('en'), I18nProvider);
+    const provider = findElement(await renderLayout('en'), LeaveGuardProvider);
     const children = [provider?.props.children].flat();
 
     const toasters = children.filter((child) => isValidElement(child) && child.type === Toaster);

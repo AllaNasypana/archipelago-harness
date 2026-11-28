@@ -136,7 +136,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 - From Goal Details, Goal is preselected.
 - Save validates fields, date, week status, current Goal/Project status and applicable historical eligibility (with the pre-creation exception).
 - If daily aggregate exceeds 24 hours, display a warning but permit Save.
-- On success: close dialog, remain on originating page, refresh relevant data, show success notification.
+- On success: close dialog, remain on originating page, refresh relevant data; no success notification (BRD FR-049).
 - On server error: keep dialog open, preserve entered data, show an error message.
 
 ### Edit Contribution dialog
@@ -157,7 +157,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 2. Select **Add Contribution**.
 3. Choose eligible Goal, Date, Hours/Minutes, and optional Note.
 4. Validate all rules; display warnings or inline errors.
-5. Save; remain on List and show success notification.
+5. Save; remain on List; no success notification (BRD FR-049).
 
 ### CF-02 — Create from Goal Details
 1. Open `/goals/[id]`.
@@ -274,7 +274,7 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 | 13 | Delete Contribution | `/contributions` | Confirmation Dialog |
 | 14 | Contribution Row | `/contributions` | Finalized / Read-only |
 | 15 | Contribution Row | `/contributions` | Archived Goal / Project Restriction |
-| 16 | Contributions Feedback | `/contributions` | Success / Server Error Notifications |
+| 16 | Contributions Feedback | `/contributions` | Server Error Notification (no success notification, BRD FR-049) |
 
 **Approved design refinements:** numeric Hours/Minutes inputs and strict 24-hour boundary; specific historical-date errors; contextual Restore Goal/Restore Project action (Project first if both archived); Delete confirmation explicitly preserves Progress Events.
 

@@ -7,7 +7,7 @@ come from one place; a component never invents its own.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Button, icon button, toggle    | `buttonVariants` (`components/ui/button-variants.ts`): `Button`, `ButtonLink`, or `cn(buttonVariants({ … }), …)` on a raw `<button>` that cannot be `Button`                                                                                |
 | Text link, link-styled button  | the `link` utility                                                                                                                                                                                                                          |
-| Text field                     | `Input` / `PasswordInput` (`field-focus`)                                                                                                                                                                                                   |
+| Text field                     | `Input` / `PasswordInput` / `Textarea` (`fieldSurface`, `field-focus`)                                                                                                                                                                      |
 | Navigation item                | `components/layout/sidebar-nav.tsx`                                                                                                                                                                                                         |
 | Header brand (logo + app name) | `BrandLink` (`components/layout/brand-link.tsx`): one `Link` to `/<locale>/dashboard` with the `ghost` variant; its name starts with the visible app name (WCAG 2.5.3). Only the signed-in shell uses it; auth pages show the plain `Logo`. |
 
@@ -44,7 +44,8 @@ States, the same for every element of a kind:
   `aria-pressed`, `aria-expanded`, `aria-current`, `aria-busy`, `aria-invalid`, never by color
   alone (WCAG 1.4.1).
 - Keyboard (WCAG 2.1.1, 2.4.3, 2.4.11): everything works with Tab, Enter and Space, in visual
-  order; a menu, dialog or tooltip closes on Escape and returns focus to its trigger; focus is
+  order; a menu, dialog or tooltip closes on Escape and returns focus to its trigger; when the action removes its trigger (a state change such as Archive
+  or Restore), focus moves to the page title (`h1` with `tabIndex={-1}`) instead (US-02-05-web); focus is
   never hidden behind a sticky header or panel.
 - Motion: state changes use `transition-colors` only; nothing animates size or position.
 - Exception: the Show/Hide control inside `PasswordInput` has no hover or ring of its own; the
