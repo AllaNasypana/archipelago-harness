@@ -119,9 +119,16 @@ pnpm dev
 Google sign-in needs a real OAuth client in both `.env` files; with the placeholders everything
 else works and Continue with Google fails with its normal error message.
 
+The web dev server runs on HTTPS (`next dev --experimental-https`): the session cookies are
+`__Host-` + `Secure`, and Safari drops `Secure` cookies on `http://localhost`. The first start
+creates a local certificate with mkcert and asks for the system password once to trust it, so run
+`pnpm --filter @archipelago/web dev` in a terminal that time, then quit and reopen the browsers: a
+running Chrome does not see the new certificate authority. The Google OAuth client must list
+`https://localhost:3000/api/auth/google/callback` as an authorized redirect URI.
+
 | Service           | URL                                      |
 | ----------------- | ---------------------------------------- |
-| Web (Next.js)     | http://localhost:3000                    |
+| Web (Next.js)     | https://localhost:3000                   |
 | API (NestJS)      | http://localhost:3001                    |
 | PostgreSQL        | `127.0.0.1:5432`, database `archipelago` |
 | Mailpit UI / SMTP | http://127.0.0.1:8025 / `127.0.0.1:1025` |

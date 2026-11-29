@@ -73,7 +73,7 @@ Run from the repo root (`pnpm dev` starts web and api together) or here:
 
 | Command                                          | What it does                            |
 | ------------------------------------------------ | --------------------------------------- |
-| `pnpm --filter @archipelago/web dev`             | Dev server on http://localhost:3000     |
+| `pnpm --filter @archipelago/web dev`             | Dev server on https://localhost:3000    |
 | `pnpm --filter @archipelago/web build`           | Production build                        |
 | `pnpm --filter @archipelago/web start`           | Serve the production build              |
 | `pnpm --filter @archipelago/web lint`            | ESLint                                  |
