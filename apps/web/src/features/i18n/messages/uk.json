@@ -16,7 +16,8 @@
   "localeToggle": {
     "label": "Мова",
     "en": "EN",
-    "uk": "УКР"
+    "uk": "УКР",
+    "menu": "Мова: {language}"
   },
   "notFound": {
     "title": "Сторінку не знайдено",

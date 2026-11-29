@@ -6,9 +6,8 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { BrandLink } from '@/components/layout/brand-link';
-import { ProfileMenu } from '@/components/layout/profile-menu';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
-import { LogOutButton } from '@/features/auth/components/log-out-button';
+import { ShellProfileMenu } from '@/features/auth/components/shell-profile-menu';
 import { LocaleToggle } from '@/features/i18n/components/locale-toggle';
 import { TestProviders } from '@/test/render-with-i18n';
 import { CreateProjectForm } from './create-project-form';
@@ -399,7 +398,7 @@ describe('CreateProjectForm leave guard (US-02-07-web)', () => {
           <BrandLink />
           <SidebarNav />
           <LocaleToggle />
-          <ProfileMenu fullName="Ada Lovelace" logOut={<LogOutButton />} />
+          <ShellProfileMenu fullName="Ada Lovelace" />
           <main>
             <ProjectPageHeader
               backHref="/en/projects"
@@ -471,7 +470,7 @@ describe('CreateProjectForm leave guard (US-02-07-web)', () => {
     await user.type(nameInput(), 'A');
     await user.click(screen.getByRole('button', { name: 'Ada Lovelace' }));
 
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
 
     expect(await findDialog()).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -570,18 +569,18 @@ describe('CreateProjectForm leave guard (US-02-07-web)', () => {
     await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   });
 
-  it('keeps the page usable after Log out and Stay on Page: no pointer lock, focus on the title (F5)', async () => {
+  it('keeps the page usable after Log out and Stay on Page: no pointer lock, focus on the menu button (F5, US-00-13-web AC-4)', async () => {
     const { user } = renderPage();
     await user.type(nameInput(), 'A');
     await user.click(screen.getByRole('button', { name: 'Ada Lovelace' }));
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
     await findDialog();
 
     await stay(user);
 
     await waitFor(() => expect(unsavedDialog()).toBeNull());
     await waitFor(() => expect(document.body.style.pointerEvents).not.toBe('none'));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ada Lovelace' })).toHaveFocus());
     await user.type(nameInput(), 'B');
     expect(nameInput()).toHaveValue('AB');
   });

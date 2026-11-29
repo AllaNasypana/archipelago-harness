@@ -1,6 +1,5 @@
-import { ProfileMenu } from '@/components/layout/profile-menu';
 import { requireAccount } from '../utils/require-account';
-import { LogOutButton } from './log-out-button';
+import { ShellProfileMenu } from './shell-profile-menu';
 import { ShellProfile } from './shell-profile';
 
 vi.mock('../utils/require-account', () => ({ requireAccount: vi.fn() }));
@@ -12,7 +11,7 @@ beforeEach(() => {
 });
 
 describe('ShellProfile', () => {
-  it('renders ProfileMenu with the account Full Name (AC-1)', async () => {
+  it('renders ShellProfileMenu with the account Full Name (AC-2)', async () => {
     account.mockResolvedValue({
       fullName: 'Олена Петренко',
       email: 'o@example.com',
@@ -21,24 +20,18 @@ describe('ShellProfile', () => {
 
     const element = await ShellProfile({ locale: 'uk' });
 
-    expect(element.type).toBe(ProfileMenu);
-    expect(element.props).toEqual({
-      fullName: 'Олена Петренко',
-      logOut: expect.objectContaining({ type: LogOutButton }),
-    });
+    expect(element.type).toBe(ShellProfileMenu);
+    expect(element.props).toEqual({ fullName: 'Олена Петренко' });
     expect(account).toHaveBeenCalledWith('uk');
   });
 
-  it('renders the neutral ProfileMenu when the account could not be read (AC-7)', async () => {
+  it('renders the neutral ShellProfileMenu when the account could not be read (AC-2)', async () => {
     account.mockResolvedValue(null);
 
     const element = await ShellProfile({ locale: 'en' });
 
-    expect(element.type).toBe(ProfileMenu);
-    expect(element.props).toEqual({
-      fullName: null,
-      logOut: expect.objectContaining({ type: LogOutButton }),
-    });
+    expect(element.type).toBe(ShellProfileMenu);
+    expect(element.props).toEqual({ fullName: null });
   });
 
   it('lets a redirect from requireAccount propagate (AC-6)', async () => {

@@ -12,6 +12,47 @@ function renderHeader(locale: 'en' | 'uk' = 'en') {
   return renderWithI18n(<AppHeader profile={<div>profile slot</div>} />, locale);
 }
 
+describe('AppHeader language controls and widths (AC-3, AC-5)', () => {
+  it('renders both language controls: the toggle and the menu button', () => {
+    renderHeader();
+
+    expect(screen.getByRole('group', { name: 'Language' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Language: EN' })).toHaveAttribute(
+      'aria-haspopup',
+      'menu',
+    );
+  });
+
+  it('shows the toggle from xs and the menu below it, by CSS only', () => {
+    renderHeader();
+
+    const toggle = screen.getByRole('group', { name: 'Language' }).closest('.xs\\:flex');
+    expect(toggle).toHaveClass('hidden');
+    const menu = screen.getByRole('button', { name: 'Language: EN' }).closest('.xs\\:hidden');
+    expect(menu).not.toBeNull();
+  });
+
+  it('names the menu in uk', () => {
+    renderHeader('uk');
+
+    expect(screen.getByRole('button', { name: 'Мова: УКР' })).toBeInTheDocument();
+  });
+
+  it('has the narrow padding below sm and the built one from sm', () => {
+    renderHeader();
+
+    const header = screen.getByRole('banner');
+    expect(header).toHaveClass('px-2', 'sm:px-4');
+    expect(header).not.toHaveClass('px-4');
+  });
+
+  it('keeps the Menu button at its size at every width', () => {
+    renderHeader();
+
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveClass('shrink-0');
+  });
+});
+
 describe('AppHeader', () => {
   it('is a banner with the logo, the EN / УКР toggle and the profile slot (AC-1)', () => {
     renderHeader();

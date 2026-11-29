@@ -13,11 +13,11 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('../actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
 
-function renderToggle() {
+function renderToggle(locale: 'en' | 'uk' = 'en') {
   const guard = fakeLeaveGuard({ request: vi.fn() });
   const Guard = guardWrapper(guard);
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <I18nProvider locale="en" messages={getMessages('en')}>
+    <I18nProvider locale={locale} messages={getMessages(locale)}>
       <Guard>{children}</Guard>
     </I18nProvider>
   );
@@ -57,5 +57,27 @@ describe('useLocaleToggle with the leave guard (AC-3)', () => {
 
     await act(async () => result.current.handleSelect('uk'));
     expect(guard.request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useLocaleToggle menu labels (AC-3)', () => {
+  it.each([
+    ['en', 'EN', 'Language: EN'],
+    ['uk', 'УКР', 'Мова: УКР'],
+  ] as const)('in %s returns activeLabel %s and menuName %s', (locale, activeLabel, menuName) => {
+    const { result } = renderToggle(locale);
+
+    expect(result.current.activeLabel).toBe(activeLabel);
+    expect(result.current.menuName).toBe(menuName);
+  });
+
+  it('keeps label and options as before', () => {
+    const { result } = renderToggle();
+
+    expect(result.current.label).toBe('Language');
+    expect(result.current.options).toEqual([
+      { locale: 'en', label: 'EN', isActive: true },
+      { locale: 'uk', label: 'УКР', isActive: false },
+    ]);
   });
 });

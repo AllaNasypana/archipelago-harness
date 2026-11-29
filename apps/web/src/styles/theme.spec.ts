@@ -79,6 +79,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['primary', 'card', 4.5],
     ['primary', 'primary-soft', 4.5],
     ['foreground', 'primary-soft', 4.5],
+    ['accent-foreground', 'primary-soft', 4.5],
     ['primary', 'background', 4.5],
     ['destructive', 'card', 4.5],
     ['foreground', 'success-soft', 4.5],
@@ -214,4 +215,10 @@ describe('state-block and page-column classes (US-00-09-web AC-1, AC-5, AC-6)', 
       expect(source).not.toContain('size-7');
     },
   );
+});
+
+describe('header breakpoint (US-00-13-web AC-3)', () => {
+  it('defines --breakpoint-xs as 22.5rem (360 px)', () => {
+    expect(css).toMatch(/--breakpoint-xs:\s*22\.5rem/);
+  });
 });

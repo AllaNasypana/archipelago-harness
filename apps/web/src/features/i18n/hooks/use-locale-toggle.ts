@@ -5,6 +5,7 @@ import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { setLocaleCookie } from '../actions/set-locale-cookie';
 import { locales } from '../constants';
 import type { Locale, LocaleOption } from '../types';
+import { formatMessage } from '../utils/format-message';
 import { swapLocale } from '../utils/locale';
 import { useI18n } from './use-i18n';
 
@@ -34,5 +35,8 @@ export function useLocaleToggle() {
     request(() => void select(next));
   }
 
-  return { label: messages.localeToggle.label, options, handleSelect };
+  const activeLabel = messages.localeToggle[current];
+  const menuName = formatMessage(messages.localeToggle.menu, { language: activeLabel });
+
+  return { label: messages.localeToggle.label, activeLabel, menuName, options, handleSelect };
 }

@@ -1,4 +1,5 @@
 export { I18nProvider } from './components/i18n-provider';
+export { LocaleMenu } from './components/locale-menu';
 export { LocaleToggle } from './components/locale-toggle';
 export { defaultLocale, LOCALE_COOKIE, locales } from './constants';
 export { useI18n } from './hooks/use-i18n';

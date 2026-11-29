@@ -2,28 +2,18 @@
 # Writer: scripts/harness.mjs ONLY (called by story-orchestrator). Never edit by hand.
 version: 2
 epic:
-  id: EPIC-02
-  status: DONE
-  backlog: docs/stories/epic-02/backlog.md
-  branch: epic/02-projects-management
-  activated_at: 2026-11-26T09:53:34Z
+  id: EPIC-03
+  status: IN_DELIVERY
+  backlog: docs/stories/epic-03/backlog.md
+  branch: epic/03-goals-management
+  activated_at: 2026-11-29T19:06:15Z
 story: null
 status: IDLE
 current_stage: null
-previous_stage: HUMAN_EPIC_ACCEPTANCE
+previous_stage: HUMAN_ACCEPTANCE
 attempt: 1
-last_result:
-  stage: HUMAN_EPIC_ACCEPTANCE
-  verdict: EPIC_ACCEPTED
-  recorded_at: 2026-11-28T20:03:47Z
-  artifacts:
-    - type: epic_review
-      path: docs/stories/epic-02/epic-review.md
-      version: 4
-  loop_back_key: null
-  blocking_issues: []
-  comment: "Manual passes by the owner, Chrome, 2026-11-28: toasts (10 s, pause on hover and focus, no success toast), unsaved changes on Create and Edit incl. stale_write, 360 px in en and uk — all ok. Not run: Safari, list load Error state, system pages, keyboard pass of Archive/Restore. F3 → mock fetch, story in EPIC-03. F8, F9 → EPIC-03. The epic-review v4 input commit of the epic file was corrected by hand on the owner's instruction (89d0ba7 → 6713c3d, the file's last commit; content identical)."
+last_result: null
 pending_human_gate: null
 blocking_issues: []
-non_blocking_findings: 28
-updated_at: 2026-11-28T20:03:47Z
+non_blocking_findings: 0
+updated_at: 2026-11-29T21:34:48Z

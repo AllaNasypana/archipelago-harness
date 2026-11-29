@@ -1,12 +1,19 @@
 'use client';
 
-import { ChevronDown, CircleUser } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ChevronDown, CircleUser, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useI18n } from '@/features/i18n';
-import { useProfileMenu } from '@/hooks/use-profile-menu';
+import { initialsOf } from '@/lib/utils/initials';
 
-export type ProfileMenuProps = { fullName: string | null; logOut: ReactNode };
+export type ProfileMenuProps = { fullName: string | null; onLogOut: () => void };
 
 function Avatar({ initials }: { initials: string }) {
   return (
@@ -19,50 +26,41 @@ function Avatar({ initials }: { initials: string }) {
   );
 }
 
-export function ProfileMenu({ fullName, logOut }: ProfileMenuProps) {
+export function ProfileMenu({ fullName, onLogOut }: ProfileMenuProps) {
   const { locale, messages } = useI18n();
   const { appShell } = messages;
-  const { isOpen, toggle, panelId, buttonRef, rootRef, handleKeyDown, initials } = useProfileMenu(
-    fullName,
-    locale,
-  );
+  const initials = fullName ? initialsOf(fullName, locale) : '';
 
   return (
-    <div ref={rootRef} onKeyDown={handleKeyDown} className="relative">
-      <Button
-        ref={buttonRef}
-        type="button"
-        variant="ghost"
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        aria-label={fullName === null ? appShell.profile : undefined}
-        onClick={toggle}
-        className="px-1"
-      >
-        <Avatar initials={initials} />
-        {fullName !== null ? (
-          <span className="sr-only text-sm font-medium md:not-sr-only">{fullName}</span>
-        ) : null}
-        <ChevronDown aria-hidden="true" className="hidden size-4 md:block" />
-      </Button>
-      {isOpen ? (
-        <div
-          id={panelId}
-          className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-lg border border-border bg-card p-3 text-card-foreground shadow-md"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={fullName === null ? appShell.profile : undefined}
+          className="px-0 sm:px-1"
         >
-          <div className="flex items-center gap-3">
-            {fullName !== null ? <Avatar initials={initials} /> : null}
-            <div className="min-w-0">
-              {fullName !== null ? (
-                <p className="truncate text-sm font-medium">{fullName}</p>
-              ) : null}
-              <p className="text-sm text-muted-foreground">{appShell.personalWorkspace}</p>
-            </div>
+          <Avatar initials={initials} />
+          {fullName !== null ? (
+            <span className="sr-only text-sm font-medium md:not-sr-only">{fullName}</span>
+          ) : null}
+          <ChevronDown aria-hidden="true" className="hidden size-4 md:block" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuLabel className="flex items-center gap-3">
+          {fullName !== null ? <Avatar initials={initials} /> : null}
+          <div className="min-w-0">
+            {fullName !== null ? <p className="truncate text-sm font-medium">{fullName}</p> : null}
+            <p className="text-sm text-muted-foreground">{appShell.personalWorkspace}</p>
           </div>
-          <div className="my-2 border-t border-border" />
-          {logOut}
-        </div>
-      ) : null}
-    </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="danger" onChoose={onLogOut}>
+          <LogOut aria-hidden="true" className="size-4" />
+          {appShell.logOut}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

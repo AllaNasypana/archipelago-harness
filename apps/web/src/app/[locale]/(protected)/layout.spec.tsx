@@ -1,8 +1,7 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
-import { ProfileMenu } from '@/components/layout/profile-menu';
 import { readSidebarCollapsed, setSidebarCookie } from '@/features/app-shell';
-import { LogOutButton, ShellProfile, SignedOutListener } from '@/features/auth';
+import { ShellProfile, ShellProfileMenu, SignedOutListener } from '@/features/auth';
 import ProtectedLayout, { instant } from './layout';
 
 vi.mock('next/navigation', () => ({
@@ -16,7 +15,7 @@ vi.mock('@/features/app-shell', () => ({
 }));
 vi.mock('@/features/auth', () => ({
   ShellProfile: () => null,
-  LogOutButton: () => null,
+  ShellProfileMenu: () => null,
   SignedOutListener: () => null,
 }));
 
@@ -76,15 +75,14 @@ describe('(protected) layout', () => {
     expect(findElement(profile, SignedOutListener)).toBeUndefined();
   });
 
-  it('streams only the profile: Suspense with a neutral ProfileMenu fallback around ShellProfile (AC-6, AC-7)', async () => {
+  it('streams only the profile: Suspense with a neutral ShellProfileMenu fallback around ShellProfile (AC-2, AC-6)', async () => {
     const shell = findElement(await render('uk'), AppShell);
 
     const profile = shell?.props.profile as ReactElement<Props>;
     expect(profile.type).toBe(Suspense);
     const fallback = profile.props.fallback as ReactElement<Props>;
-    expect(fallback.type).toBe(ProfileMenu);
+    expect(fallback.type).toBe(ShellProfileMenu);
     expect(fallback.props.fullName).toBeNull();
-    expect((fallback.props.logOut as ReactElement).type).toBe(LogOutButton);
     const content = profile.props.children as ReactElement<Props>;
     expect(content.type).toBe(ShellProfile);
     expect(content.props.locale).toBe('uk');

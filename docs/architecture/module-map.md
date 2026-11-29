@@ -58,18 +58,18 @@ Use cases that must be atomic across modules: one Unit of Work, one transaction 
 
 A feature mirrors a product area, not a backend module one to one.
 
-| Feature         | Covers                                                             | Status    | Introduced by |
-| --------------- | ------------------------------------------------------------------ | --------- | ------------- |
-| `i18n`          | Locale routing, messages, the language toggle                      | delivered | EPIC-01       |
-| `app-shell`     | Header, sidebar, profile menu                                      | delivered | EPIC-01       |
-| `auth`          | Registration, sign-in, Google, verification, reset, session expiry | delivered | EPIC-01       |
-| `projects`      | Projects pages and forms                                           | delivered | EPIC-02       |
-| `goals`         | Goals pages and forms, Update Progress, Progress History           | planned   | EPIC-03, 05   |
-| `contributions` | Contributions list and dialogs                                     | planned   | EPIC-04       |
-| `focus`         | Weekly Focus planning                                              | planned   | EPIC-06       |
-| `analytics`     | Alignment Dashboard                                                | planned   | EPIC-07       |
-| `reflections`   | Weekly Reflection and finalization                                 | planned   | EPIC-08       |
-| `workspaces`    | Account and Settings pages                                         | candidate | EPIC-09       |
+| Feature         | Covers                                                                            | Status    | Introduced by |
+| --------------- | --------------------------------------------------------------------------------- | --------- | ------------- |
+| `i18n`          | Locale routing, messages, the language toggle and the narrow-header language menu | delivered | EPIC-01       |
+| `app-shell`     | Header, sidebar, profile menu                                                     | delivered | EPIC-01       |
+| `auth`          | Registration, sign-in, Google, verification, reset, session expiry                | delivered | EPIC-01       |
+| `projects`      | Projects pages and forms                                                          | delivered | EPIC-02       |
+| `goals`         | Goals pages and forms, Update Progress, Progress History                          | planned   | EPIC-03, 05   |
+| `contributions` | Contributions list and dialogs                                                    | planned   | EPIC-04       |
+| `focus`         | Weekly Focus planning                                                             | planned   | EPIC-06       |
+| `analytics`     | Alignment Dashboard                                                               | planned   | EPIC-07       |
+| `reflections`   | Weekly Reflection and finalization                                                | planned   | EPIC-08       |
+| `workspaces`    | Account and Settings pages                                                        | candidate | EPIC-09       |
 
 Shared by every create and edit page form, not a feature: the unsaved-changes leave guard
 (`providers/leave-guard-provider`, `hooks/use-unsaved-changes-guard`, `hooks/use-leave-guard`,
