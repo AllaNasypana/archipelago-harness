@@ -68,7 +68,8 @@ recorded at the next `CLARIFICATION`, or reject to `CLARIFICATION` now.
 `review.md` → **Promote** lists conventions this story settled that stories of other features
 must follow, each with its target file and the exact text. Approving the story approves them:
 insert each text verbatim at the named place (a topic under `apps/<layer>/docs/patterns/` plus
-its one-line entry in the index, `infra/AGENTS.md`, or `AGENTS.md`). A comment that names items
+its one-line entry in the index, `infra/AGENTS.md`, `AGENTS.md`, or a row of
+`docs/architecture/module-map.md`). A comment that names items
 to skip (`no promote`, `skip P2`) excludes them. A convention that needs an ADR is never
 promoted: the review names it as an ADR to propose.
 

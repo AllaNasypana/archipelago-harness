@@ -75,7 +75,9 @@ reported as not run, with the reason — never as passed.
 ## `epic-review.md`
 
 Front matter per `artifact-schema.md` → Epic review (`reviewed_commit` = `git rev-parse
---short=12 HEAD`, `base_commit` = the `dev` commit previewed against). Body:
+--short=12 HEAD`, `base_commit` = the `dev` commit previewed against; the `commit` of each
+document under `inputs` is that file's own last commit, `git log -1 --format=%h --abbrev=12 --
+<path>`, not `HEAD`). Body:
 
 ```markdown
 ## Verdict

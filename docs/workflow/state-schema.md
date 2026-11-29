@@ -106,7 +106,9 @@ pending_human_gate:
 5. Entering a human gate sets `WAITING_FOR_HUMAN` and fills `pending_human_gate`. `/so:approve`
    → `on_approve`; `/so:reject` → `on_reject` or a listed `reject_targets` stage.
 6. A stale artifact of the active story (`artifact-lifecycle.md` §1) moves `current_stage` back
-   to the earliest stage whose output is stale: one `STALE_INPUT` event, never forward.
+   to the earliest stage whose output is stale: one `STALE_INPUT` event, never forward. The
+   epic gates do the same: a stale backlog returns `HUMAN_BACKLOG_APPROVAL` to `BACKLOG_SYNC`,
+   a stale epic review returns `HUMAN_EPIC_ACCEPTANCE` to `EPIC_REVIEW`.
 7. A review `PASS` is never human approval. Auto Mode never passes a gate or runs `CLARIFICATION`.
 8. Reaching `DONE` sets the story `DONE` in `backlog.md` and resets `story`, `current_stage`,
    `previous_stage`, `last_result`, `blocking_issues` and `non_blocking_findings`; `status: IDLE`.

@@ -263,6 +263,16 @@ function openDecisions(state) {
 
 // --- staleness -------------------------------------------------------------------
 const lastCommit = (path) => git('log', '-1', '--format=%h', '--abbrev=12', '--', path);
+// A pin is current when it is the file's last commit, or any commit the file has not changed since.
+function unchangedSince(path, commit) {
+  if (lastCommit(path) === commit) return true;
+  try {
+    execFileSync('git', ['diff', '--quiet', commit, 'HEAD', '--', path], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
 const squash = (text) =>
   text
     .replace(/\s+/g, ' ')
@@ -309,7 +319,7 @@ function staleReasons(path) {
       const current = frontMatter(input.path)?.version;
       if (current > input.version)
         reasons.push(`${input.path} is v${current}, read at v${input.version}`);
-    } else if (input.commit && lastCommit(input.path) !== String(input.commit))
+    } else if (input.commit && !unchangedSince(input.path, String(input.commit)))
       reasons.push(`${input.path} changed since ${input.commit}`);
   }
   if (data.artifact_type === 'context') reasons.push(...brokenQuotes(path));
@@ -337,6 +347,10 @@ function staleRoute(state) {
     const path = artifactPath('backlog', state);
     const reasons = exists(path) ? staleReasons(path) : [];
     if (reasons.length) return { stage: 'BACKLOG_SYNC', artifact: path, reasons };
+  } else if (stage === 'HUMAN_EPIC_ACCEPTANCE') {
+    const path = artifactPath('epic_review', state);
+    const reasons = exists(path) ? staleReasons(path) : [];
+    if (reasons.length) return { stage: 'EPIC_REVIEW', artifact: path, reasons };
   }
   return null;
 }

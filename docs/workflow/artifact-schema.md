@@ -179,7 +179,9 @@ inputs:
 ```
 
 `/so:approve` at `HUMAN_EPIC_ACCEPTANCE` refuses when the epic branch HEAD is no longer
-`reviewed_commit` (work landed after the review).
+`reviewed_commit` (work landed after the review). `/so:next` then routes back to `EPIC_REVIEW`.
+An input's `commit` is that file's own last commit (`git log -1 --format=%h --abbrev=12 --
+<path>`).
 
 ## Files without front matter
 

@@ -37,7 +37,10 @@ Rules:
     file under its `rules` has a newer commit. A change elsewhere in the BRD, the epic or an ADR
     does **not** make the story stale: only the passages that bind it are watched;
   - a backlog is stale when a document under its `inputs` has a newer commit, until it is
-    approved; an epic review is stale when `HEAD` moved past its `reviewed_commit`.
+    approved; an epic review is stale when `HEAD` moved past its `reviewed_commit`, and its
+    gate then routes back to `EPIC_REVIEW`;
+  - a commit pin is current while the file has not changed since that commit: the file's own
+    last commit, or any later one.
     A loop-back that revises an approved artifact therefore sends the story through that artifact's
     gate again — routing in `stage-map.yaml` already does this.
 - **Stale routing:** on every step (also at a gate) the harness checks the active story's

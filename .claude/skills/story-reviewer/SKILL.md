@@ -77,7 +77,9 @@ Conventions this story settled that **a story of another feature or module** mus
 pattern, a test level, a config rule), each as: `P<n>` — target topic file under
 `apps/<layer>/docs/patterns/` (or `infra/AGENTS.md`) and section — the exact text to insert, at
 most five lines — and the one-line entry for the index (`<layer>-patterns.md`) if the rule is
-new. Not for promotion: how this feature works (that is its code and the module map), a rule an
+new. A story that adds or changes a backend module, a module contract, a cross-module workflow
+or a web feature also lists the row of `docs/architecture/module-map.md` to add or change (the
+full row, status `delivered`). Not for promotion: how this feature works (that is its code), a rule an
 ADR or `AGENTS.md` already states, a one-off. Prefer editing an existing rule over adding one.
 "None" is the usual answer. A project-wide convention that needs an ADR goes under "For the
 human" as an ADR to propose. Approving the story applies these verbatim.
