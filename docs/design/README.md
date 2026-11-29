@@ -74,6 +74,16 @@ the app shell from EPIC-02 on.
   centered dialog (`max-w-md`) over a dimmed page, Cancel and one confirm action.
 - **Actions.** One primary (`default`) action per page or dialog; other actions are `outline`;
   icon actions in a table row are `ghost` `icon` links with an accessible name.
+- **Tables** (BRD NFR-005, D39). A native `table` with a name (a visually hidden `caption`, or
+  `aria-labelledby` the page title), `th scope="col"` headers and the item's name cell as
+  `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
+  and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
+  `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
+  semantics.
+- **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
+  is inert. A confirmation opens with the focus on Cancel. On close the focus returns to the
+  control that opened the dialog, or to the page title when the action removed that control;
+  Unsaved Changes opened over a dialog form returns it to that form.
 - **Badges.** Priority: P1 `badge-accent`, P2 `badge-warning`, P3 `badge-neutral`. Status:
   Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
   color alone.
@@ -88,9 +98,11 @@ the app shell from EPIC-02 on.
   Empty and load Error, and skeleton rows for Loading.
 - **Forms.** Leaving a changed create or edit form by anything but Cancel opens the Unsaved
   Changes dialog, Stay on Page / Discard Changes (BRD FR-050, D-02-23…25). Enter in a single-line
-  field or a group of options moves the focus to the next field and does not submit; in a
-  multi-line field it is a new line; the form is submitted by its button or Ctrl/Cmd+Enter (BRD
-  FR-051). Sign in, registration and the password forms keep Enter as submit. A choice from a
+  field or a group of options moves the focus to the next field and does not submit (from a
+  group of options it leaves the group; arrows choose inside it); with no field after it, the
+  focus moves to the submit button (D37); in a multi-line field it is a new line; the form is
+  submitted by its button or Ctrl/Cmd+Enter (BRD FR-051). Enter is left alone on a button, a
+  link and a native `select`, and while an input method is composing text. Sign in, registration and the password forms keep Enter as submit. A choice from a
   list is a native `select` and a date a native date input, both with the field surface.
 - **Mobile.** The design is supported from 320 px (BRD NFR-006, D33): one column below `sm`, no
   horizontal page scroll at 320 px on any screen. Every mockup is checked at 320, 360, 640, 1024
@@ -146,10 +158,8 @@ content area only**.
   The toggle is labelled **EN / УКР**, not "EN / UK" as drawn (BRD A4).
 - **Header below 360 px** (BRD FR-045, D34): at 320–359 px the languages are a menu. Its button
   shows the current language (EN or УКР) and a chevron and is named "Language: EN"; the panel
-  lists EN and УКР, the current one with a check mark and `aria-current`. It is a disclosure like
-  the profile menu: Enter, Space or a click toggles it, ArrowDown opens it, the focus stays on the
-  button, Tab goes through the options, Escape closes it and returns the focus, a click outside
-  closes it. Choosing a language acts as the toggle does (Unsaved Changes first on a changed
+  lists EN and УКР as `menuitemradio`, the current one with a check mark and `aria-checked`. It
+  is a menu button like the profile menu (Header menus below). Choosing a language acts as the toggle does (Unsaved Changes first on a changed
   form). The breakpoint is the theme variable `--breakpoint-xs: 22.5rem` (`xs:`); both controls
   are rendered and CSS shows one. Below 360 px the header is `px-2`, the logo link `px-1`, the
   profile button `px-0` and the Menu button does not shrink, so the logo, the language control
@@ -157,6 +167,15 @@ content area only**.
 - **Known gap of the built header, 360–374 px:** the row is 14 px too wide and the Menu button
   shrinks to 22 px (WCAG 2.5.8 asks for 24 px); the mockup does not redesign it, a story of
   EPIC-03 fixes it together with the narrow header.
+- **Header menus** (BRD FR-045, D38; replaces the disclosure built by EPIC-01): the profile menu
+  and the languages menu are menu buttons built on one primitive
+  (`@radix-ui/react-dropdown-menu`, approved by the owner on 2026-11-29). Enter, Space,
+  ArrowDown or a click opens the menu and the focus moves to its first option; ArrowUp and
+  ArrowDown move between the options, Home and End go to the first and the last, a typed letter
+  goes to the option that starts with it; Enter or Space chooses; Escape or a click outside
+  closes it and returns the focus to the button; Tab closes it and moves on. The name and
+  "Personal Workspace" are a label of the menu, not an option. The sidebar is navigation, not a
+  menu: a list of links reached with Tab.
 - **Profile dropdown:** name + "Personal Workspace"; Account Settings, Security, Email, Preferences; **Log out** (the only logout entry point).
 - **Sidebar:** Dashboard, Projects, Goals, Contributions, Weekly Focus, Reflection; a **Workspace** group with Settings and Account;
   Collapse control at the bottom.

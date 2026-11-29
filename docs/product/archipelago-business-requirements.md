@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: 1.5
-updated: 2026-11-28
+version: 1.6
+updated: 2026-11-29
 interview_language: uk
 ---
 
@@ -630,12 +630,13 @@ erDiagram
 - **Priority:** Must · **Phase:** cross-cutting
 - **Description:** Authenticated app shell (reference mockups: `docs/design/mockups/general/alignment-dashboard*.png`): a top header with the logo, the EN / УКР language toggle and the profile menu; a collapsible left sidebar with the main destinations Dashboard, Projects, Goals, Contributions, Weekly Focus, Reflection, and a separate **Workspace** group with Settings and Account. Auth pages and Welcome use a centered layout without sidebar.
 - **Acceptance criteria:**
+  - Given a menu of the header (the profile menu, the languages menu at 320–359 px) is opened from the keyboard, then the focus moves to its first option; the Up and Down arrows move between the options, Home and End go to the first and the last one, Enter or Space chooses, Escape closes the menu and returns the focus to its button, and Tab closes it and moves on (D38).
   - Given a signed-in user, then the sidebar shows the six main destinations in this order, followed by the Workspace group (Settings, Account), and a Collapse control.
   - Given a signed-in user clicks the logo or product name in the header, then the Dashboard opens (D28).
   - Given the user clicks the avatar/name in the header, then a dropdown opens with the user's name and "Personal Workspace" and a **Log out** action (FR-004) — the only logout entry point; it also offers shortcuts Account Settings, Security, Email (→ Account) and Preferences (→ Settings) per A9.
   - Given the viewport is narrower than 360 px (320–359 px), then the header offers the languages as a dropdown menu; from 360 px it shows the EN / УКР toggle (D34).
   - Given a Visitor or the Welcome/onboarding screens, then no sidebar is shown.
-- **Source:** S1 §8; S10 §13; S11 §5.1; C11, C12; A3, A9; Q19/D17; Q35/D34
+- **Source:** S1 §8; S10 §13; S11 §5.1; C11, C12; A3, A9; Q19/D17; Q35/D34; Q39/D38
 
 #### FR-049 — Notifications of action results
 - **Priority:** Must · **Phase:** cross-cutting (from EPIC-02)
@@ -661,10 +662,11 @@ erDiagram
 - **Priority:** Must · **Phase:** cross-cutting (from EPIC-03; the Project forms of EPIC-02 are brought in line)
 - **Acceptance criteria:**
   - Given a create or edit form, on a page or in a dialog, when the user presses Enter in a single-line field or in a group of options, then the focus moves to the next field of the form and the form is not submitted.
+  - Given the last single-line field or group of options of the form with no field after it, when the user presses Enter, then the focus moves to the submit button and the form is not submitted; Enter on the button submits it (D37).
   - Given a multi-line text field, then Enter adds a new line.
   - Given any field of the form, when the user presses Ctrl+Enter (Cmd+Enter on macOS) or activates the submit button, then the form is submitted.
   - Sign in, registration and the password forms are not changed: Enter submits them.
-- **Related rules:** NFR-005 · **Source:** Q37/D36
+- **Related rules:** NFR-005 · **Source:** Q37/D36; Q38/D37
 
 ## 9. Non-functional requirements (business-facing)
 
@@ -687,7 +689,13 @@ erDiagram
 
 ### NFR-005 — Accessibility
 - **Requirement:** WCAG 2.2 AA target; keyboard operation, visible focus, status not conveyed by color alone, accessible charts/tables.
-- **Source:** S10 §13
+- **Keyboard operation (D38, D39):**
+  - Forms: the Tab order follows the visual order; Enter follows FR-051.
+  - Menus: arrow-key navigation as in FR-045.
+  - Dialogs: while a dialog is open the focus stays inside it and the page behind it cannot be reached; when it closes, the focus returns to the control that opened it, or to the page title when that control no longer exists.
+  - Tables: a data table is a semantic table with a name, column headers and a row header (the name of the row's item); its links and actions are reached with Tab. Cells are not navigated with arrow keys.
+  - Browsers: keyboard operation is verified in the current versions of Chrome, Safari and Firefox.
+- **Source:** S10 §13; Q39/D38; Q40/D39
 
 ### NFR-006 — Devices
 - **Requirement:** Responsive web. Login, Add Contribution, Dashboard and Reflection fully usable at 320 px width; no screen has horizontal page scroll at 320 px.
@@ -1163,12 +1171,37 @@ All questions Q1–Q37 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Answer:** Recommended options accepted.
 - **Decision:** D36 — In create and edit forms Enter in a single-line field or a group of options moves the focus to the next field; in a multi-line field it is a new line; the form is submitted by its button or Ctrl/Cmd+Enter. Sign in, registration and the password forms keep Enter as submit. Adds FR-051. Affects EPIC-02 (delivered Project forms), EPIC-03 and every later form.
 
+### Q38 [ux] — Enter in the last single-line field
+- **Status:** answered
+- **Round:** 9
+- **Question:** D36 moves the focus to the next field. Where does it go when no field follows?
+- **Recommended:** to the submit button; the next Enter submits.
+- **Answer:** Recommended option accepted. Enter in a group of options stays as D36 (the focus leaves the group for the next field).
+- **Decision:** D37 — Enter in the last single-line field or group of options moves the focus to the submit button and does not submit. Extends FR-051.
+
+### Q39 [ux] — Keyboard navigation in menus
+- **Status:** answered
+- **Round:** 9
+- **Question:** The profile menu keeps the focus on its button and its options are reached with Tab. How are menus operated from the keyboard?
+- **Recommended:** a menu button: the focus moves into the menu, arrow keys, Home / End, Escape returns the focus, Tab closes.
+- **Answer:** Recommended option accepted; the profile menu and the languages menu are changed together at the start of EPIC-03.
+- **Decision:** D38 — Header menus are navigated with the arrow keys (FR-045). Supersedes the "Tab goes through the options" behaviour of the delivered profile menu and of D34's languages menu. Affects FR-045, NFR-005, the design README; delivered by a foundation story of EPIC-03.
+
+### Q40 [ux] — Keyboard accessibility of forms, tables and dialogs; browsers
+- **Status:** answered
+- **Round:** 9
+- **Question:** What does NFR-005 require of forms, tables and dialogs, and in which browsers is it checked?
+- **Recommended:** semantic tables without arrow-key cell navigation; dialogs keep the focus inside and return it on close; a manual pass in Chrome, Safari and Firefox now, automated browser tests considered at EPIC-11.
+- **Answer:** Recommended options accepted. The changes to the screens of EPIC-01 go to EPIC-10, those of EPIC-02 to the start of EPIC-03.
+- **Decision:** D39 — NFR-005 lists the keyboard rules for forms, menus, dialogs and tables and names Chrome, Safari and Firefox. Affects EPIC-10 (HARD-11, HARD-09), EPIC-03 (foundation stories), EPIC-11 (accessibility gate), every later epic.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.6 | 2026-11-29 | Q38/D37: Enter in the last single-line field goes to the submit button (FR-051). Q39/D38: arrow-key navigation in the header menus (FR-045). Q40/D39: keyboard rules for forms, menus, dialogs and tables, verified in Chrome, Safari and Firefox (NFR-005) |
 | 1.5 | 2026-11-28 | Q34/D33: design supported from 320 px (NFR-006). Q35/D34: languages as a dropdown menu in the header at 320–359 px (FR-045). Q36/D35: unsaved changes in dialog forms (FR-050). Q37/D36: Enter in create and edit forms (FR-051) |
 | 1.4 | 2026-11-28 | Q32/D31: notifications only for errors, 10 s (FR-049; FR-015, FR-022). Q33/D32: unsaved changes in create and edit forms (FR-050) |
 | 1.4 | 2026-11-28 | Documentation only, no requirement changed: §10 Harness points to `docs/workflow/`; §13 two risks marked resolved (the ADRs and the harness skills exist) |

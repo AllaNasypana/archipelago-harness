@@ -29,6 +29,7 @@ Outcome: the authentication delivered by EPIC-01 can be deployed to production w
 - Integration and e2e tests in CI.
 - A production runbook holding the EPIC-01 deploy prerequisites (D-01-36, F7, environment, SMTP, Google OAuth client, client-IP trust).
 - The manual verification the EPIC-01 review lists as "not verified by any run".
+- Keyboard accessibility of the screens EPIC-01 delivered (BRD NFR-005, D39).
 
 ### Excluded
 
@@ -118,6 +119,18 @@ _Requirement:_ each check below is run on a production-like build (`next start`)
 4. After verifying the email, the Unverified banner disappears on the verifying tab's next navigation and in another open tab.
 5. Back-forward cache: a page restored after sign-out shows no protected content.
 6. Delivery of both emails through the real SMTP provider (with HARD-08.5).
+7. Keyboard only, in the current Chrome, Safari and Firefox (BRD NFR-005, D39): every EPIC-01 screen is completed without a pointer — the forms of HARD-11, the mobile navigation drawer, the header menus. Safari is checked with "Press Tab to highlight each item on a webpage" off and on.
+
+### 3.5 Keyboard accessibility of the EPIC-01 screens
+
+**HARD-11 — Keyboard pass of the authentication screens** · `web`  
+_Source:_ BRD NFR-005 (D39), FR-051; WCAG 2.2 — 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11, 1.3.5, 3.3.8.  
+_Now:_ the forms and the navigation drawer were built keyboard-operable story by story, with no single criterion and no check outside Chrome. The header menus are not part of this requirement: the profile menu is rebuilt with the languages menu by a foundation story of EPIC-03 (BRD D38).  
+_Requirement:_
+- Sign in, registration, Forgot Password, Reset Password and Check Your Inbox: the Tab order follows the visual order, including Show/Hide of a password field and the links under the form; Enter submits (FR-051 leaves these forms unchanged); after a failed submit the focus is on the first field with an error.
+- Every field of these forms carries the `autocomplete` value of its purpose (WCAG 1.3.5), and a password field accepts paste and a password manager (WCAG 3.3.8).
+- The mobile navigation drawer follows the dialog rule of NFR-005: the focus stays inside it, Escape closes it, and the focus returns to the Menu button.
+- A defect found by HARD-09 item 7 in Safari or Firefox is fixed here.
 
 ## 4. Acceptance criteria
 
@@ -147,6 +160,10 @@ _Requirement:_ each check below is run on a production-like build (`next start`)
 - **HARD-AC-14:** CI uses the same PostgreSQL version, schemas and roles as `infra/docker`, and no secret or production value.
 - **HARD-AC-15:** `docs/runbooks/` contains the authentication runbook with the seven checklist items of HARD-08, each with how to verify it.
 - **HARD-AC-16:** Every check of HARD-09 has a recorded result (pass, or the story that fixes it) before this epic is accepted.
+
+### Keyboard accessibility
+- **HARD-AC-21:** Each authentication form is completed and submitted with the keyboard alone, in visual Tab order; a failed submit puts the focus on the first field with an error; every field has its `autocomplete` value and the password fields accept paste.
+- **HARD-AC-22:** The navigation drawer keeps the focus inside while open and returns it to the Menu button on close; the keyboard pass of HARD-09 item 7 has a recorded result for Chrome, Safari and Firefox.
 
 ## 5. Security and privacy notes
 
@@ -192,7 +209,7 @@ Found in the same review; both now have an owner (BRD D27, 2026-11-25).
 
 ## 10. Definition of Done
 
-- HARD-AC-01…20 are covered by an automated test or by a recorded manual result where the criterion says so.
+- HARD-AC-01…22 are covered by an automated test or by a recorded manual result where the criterion says so.
 - PD-1…PD-4 are answered and recorded in the BRD (§6); PD-5 stays post-MVP.
 - Conventions settled here are promoted to the pattern documents, AGENTS.md §6 describes the new CI, and the runbook exists.
 - No EPIC-01 acceptance criterion regresses: the full EPIC-01 test suites pass in CI.
@@ -208,3 +225,4 @@ Any user-facing text this epic adds (a rate-limit message, the notification emai
 | 2026-11-25: created from the review of EPIC-01 after delivery | epic review v4 (F5–F13, "For the human"), D-01-16, D-01-36, code check on `dev` @ `33d8300` |
 | 2026-11-25: owner's answers applied — HARD-10 and HARD-AC-17…20 added (security notification emails), retention set to 30 days, PWD-01 kept, header logo link recorded; `ops` layer and EPIC-09 / EPIC-11 referenced | BRD FR-048, NFR-011, FR-045, D25–D28 |
 | 2026-11-28: EPIC-01 screens checked at 320 px, not 360 | BRD D33 (NFR-006) |
+| 2026-11-29: HARD-11, HARD-09 item 7 and HARD-AC-21…22 added (keyboard accessibility of the EPIC-01 screens; Chrome, Safari, Firefox) | BRD D39 (NFR-005) |

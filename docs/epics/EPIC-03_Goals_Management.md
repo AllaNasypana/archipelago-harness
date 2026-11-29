@@ -329,7 +329,7 @@ This document intentionally does **not** prescribe endpoint names, database inde
 - Verify Restore Goal is blocked while Project archived; Restore Project then Restore Goal works without automatic child restoration.
 - Verify finalized Contributions, Progress Events and Reflections are never rewritten by Goal lifecycle actions.
 - Verify unauthorized cross-Workspace reads/mutations are rejected server-side.
-- Verify Empty, Loading, Validation Error, Server Error, retry and error notification states; Create and Edit Goal guard unsaved changes (BRD FR-049, FR-050); Enter moves between the fields and does not submit (BRD FR-051).
+- Verify Empty, Loading, Validation Error, Server Error, retry and error notification states; Create and Edit Goal guard unsaved changes (BRD FR-049, FR-050); Enter moves between the fields and does not submit (BRD FR-051); the Goals table, menus and dialogs follow the keyboard rules of BRD NFR-005.
 
 ## 9. Open Implementation Questions (Not Product Approvals)
 
@@ -355,6 +355,18 @@ These do not override the approved rules:
 ## Carried over from EPIC-01
 
 D-01-09 ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md)): the Create Goal form is built so the onboarding wizard (delivered with EPIC-06, D-01-01) reuses it — the step wraps it with the progress indicator and Skip Setup, and a successful save continues to the next step instead of the form's own navigation.
+
+## Carried over: keyboard accessibility (BRD NFR-005, D37–D39)
+
+Delivered by foundation stories at the start of this epic, before the Goal screens, so Goals are built on them:
+
+- **Enter in forms** (BRD FR-051, D36, D37): one shared form behaviour, applied to the delivered Create and Edit Project forms and used by the Goal forms. Enter in a single-line field or a group of options moves the focus to the next field; from the last one, to the submit button; Ctrl/Cmd+Enter submits.
+- **Header menus** (BRD FR-045, D38): one menu-button primitive on `@radix-ui/react-dropdown-menu` (dependency approved by the owner, 2026-11-29); the delivered profile menu is moved to it and the languages menu of 320–359 px (D34) is built on it, in the same story.
+- **Semantic table** (NFR-005): the delivered Projects table gets a name and row headers; the Goals table follows the same rule (`docs/design/README.md` → Tables).
+- **Dialogs** (NFR-005): the focus rules of `docs/design/README.md` → Dialogs are covered by tests for Archive Project and Unsaved Changes, and apply to the Goal dialogs.
+- **Browsers:** an `ops` story records a keyboard-only pass of the EPIC-02 screens and the header menus in Chrome, Safari and Firefox; the Goal screens are added to it before the epic review. Automated browser tests are considered at EPIC-11.
+
+The rules settled by these stories are promoted to `apps/web/docs/patterns/09a-interactive-elements.md` and `10a-form-primitives.md` at their acceptance.
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
