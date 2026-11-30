@@ -10,6 +10,10 @@ const state = vi.hoisted(() => ({
   jar: undefined as unknown as ReturnType<typeof import('@/test/fake-cookies').fakeCookies>,
 }));
 vi.mock('next/headers', () => ({ cookies: async () => state.jar.store }));
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  connection: async () => undefined,
+}));
 
 const COOKIE = '__Host-session';
 const origin = 'http://localhost:3000';

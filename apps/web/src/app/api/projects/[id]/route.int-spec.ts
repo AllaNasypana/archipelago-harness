@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   jar: undefined as unknown as ReturnType<typeof import('@/test/fake-cookies').fakeCookies>,
 }));
 vi.mock('next/headers', () => ({ cookies: async () => state.jar.store }));
+vi.mock('next/server', () => ({ connection: async () => undefined }));
 
 const origin = process.env.APP_ORIGIN as string;
 const run = Date.now().toString(36);
