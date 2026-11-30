@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('next/headers', () => ({ cookies: async () => state.jar.store }));
+vi.mock('next/server', () => ({ connection: async () => undefined }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`);

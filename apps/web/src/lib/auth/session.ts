@@ -1,6 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import {
   deleteLockedSession,
   deleteSessionByHash,
@@ -32,13 +33,24 @@ function currentHash(store: CookieJar): string | null {
 
 type RowLookup = { state: 'absent' } | { state: 'ended' } | { state: 'active'; row: SessionRow };
 
-/** The clock is read after the request-time reads: `new Date()` first would break Cache Components prerendering. */
+/**
+ * The request's clock. Cookies alone do not end a prerender (a runtime prefetch resolves them),
+ * so `connection()` defers the read to the request itself, as Cache Components requires.
+ */
+async function requestTime(): Promise<Date> {
+  await connection();
+  return new Date();
+}
+
 async function lookupRow(now?: Date): Promise<RowLookup> {
   const store = await cookies();
   if (!store.has(SESSION_COOKIE)) return { state: 'absent' };
   const hash = currentHash(store);
   const row = hash ? await findSessionByHash(hash) : null;
-  return row && row.expiresAt > (now ?? new Date()) ? { state: 'active', row } : { state: 'ended' };
+  if (!row) return { state: 'ended' };
+  return row.expiresAt > (now ?? (await requestTime()))
+    ? { state: 'active', row }
+    : { state: 'ended' };
 }
 
 /** The deadline is capped at 30 days (SES-02); a session shorter than 1 s is refused before any write. */
@@ -98,7 +110,7 @@ export async function renewSessionCredentials<F extends { ok: false }>(
   const hash = currentHash(await cookies());
   if (!hash) return null;
 
-  const at = now ?? new Date();
+  const at = now ?? (await requestTime());
   return withLockedSession(hash, at, async (row, save) => {
     if (!row) return null;
     if (!needsRenewal(row.accessTokenExpiresAt, at)) {
