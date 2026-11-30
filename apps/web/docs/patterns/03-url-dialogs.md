@@ -27,6 +27,10 @@ app/[locale]/(protected)/goals/
   `components/ui/tooltip.tsx` (Radix Tooltip: hover and keyboard focus, Escape). Radix
   primitives are hand-written shadcn-style files, and each `@radix-ui/*` package is pinned
   exact. (US-00-04-web)
+- Every dialog is a Radix modal (`ConfirmDialog`, `UnsavedChangesDialog`, `Sheet`): content outside
+  it is `aria-hidden`, the focus is trapped and loops, pointer events are blocked. That is the
+  "inert" page of design README → Dialogs; no HTML `inert` attribute is added (D-03-08).
+  (US-00-15-web)
 
 Docs: `03-api-reference/03-file-conventions/intercepting-routes.md`, `parallel-routes.md`,
 `default.md`.

@@ -74,14 +74,14 @@ the app shell from EPIC-02 on.
   centered dialog (`max-w-md`) over a dimmed page, Cancel and one confirm action.
 - **Actions.** One primary (`default`) action per page or dialog; other actions are `outline`;
   icon actions in a table row are `ghost` `icon` links with an accessible name.
-- **Tables** (BRD NFR-005, D39). A native `table` with a name (a visually hidden `caption`, or
-  `aria-labelledby` the page title), `th scope="col"` headers and the item's name cell as
+- **Tables** (BRD NFR-005, D39). A native `table` with a name (`aria-labelledby` the heading of the
+  page or section that shows it, D-03-08), `th scope="col"` headers and the item's name cell as
   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
   semantics.
 - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
-  is inert. A confirmation opens with the focus on Cancel. On close the focus returns to the
+  is inert (the Radix modal behaviour; no `inert` attribute, D-03-08). A confirmation opens with the focus on Cancel. On close the focus returns to the
   control that opened the dialog, or to the page title when the action removed that control;
   Unsaved Changes opened over a dialog form returns it to that form.
 - **Badges.** Priority: P1 `badge-accent`, P2 `badge-warning`, P3 `badge-neutral`. Status:

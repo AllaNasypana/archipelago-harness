@@ -15,3 +15,9 @@
   `apps/web/.env` `DATABASE_URL`; they need `pnpm db:up`.
 - `sonner` keeps toasts in a module-level store: a spec that shows a toast dismisses all in `afterEach` (`act(() => { toast.dismiss(); })`) and waits with `waitFor`/`findBy`, because dismissal runs in an animation frame. A spec that switches back from fake timers first advances them (`act(() => vi.advanceTimersByTimeAsync(50))`), otherwise jsdom's animation-frame loop stops and later dismissals never reach the DOM. (US-00-05-web) A spec that waits for a toast to expire renders the real `<Toaster />` and uses `vi.useFakeTimers({ shouldAdvanceTime: true })`, advancing past 10 s and then 300 ms before `waitFor` its removal; a spec that crosses 10 s asserts its toast before then. (US-00-12-web)
 - A spec of an open `DropdownMenu` (modal: `body` has `pointer-events: none`) clicks outside with `userEvent.setup({ pointerEventsCheck: 0 })`. It asserts the focus after a close with `waitFor`, because `onCloseAutoFocus` runs in a `setTimeout(0)`. Radix menus need no jsdom stub beyond `ResizeObserver`. (US-00-13-web)
+- A spec of a new or changed dialog asserts: the initial focus; Tab and Shift+Tab wrap; content
+  outside is inside an `[aria-hidden="true"]` ancestor while the dialog content is not; `.focus()`
+  on an outside control (wrapped in `act`) is pulled back inside (`waitFor`); on close the focus
+  returns to the trigger, or to the page title when the trigger is gone. Render one focusable
+  control outside the dialog for the last checks. Examples: `project-state-actions.spec.tsx`,
+  `unsaved-changes-dialog.spec.tsx`. Existing dialog specs are not back-filled. (US-00-15-web)
