@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
 import { renderWithI18n } from '@/test/render-with-i18n';
+import { PROJECT_TITLE_ID } from '../constants';
 import { ProjectTableFallback } from './project-table-fallback';
 
 describe('ProjectTableFallback', () => {
@@ -61,6 +62,44 @@ describe('ProjectTableFallback', () => {
         ['w-full', 'sm:w-56'],
         ['w-1/2', 'sm:w-32'],
       ]);
+    });
+  });
+
+  describe('semantics (US-00-15-web)', () => {
+    it.each([
+      ['en', 'Projects', ['Name', 'Priority', 'Goals', 'Actions']],
+      ['uk', 'Проєкти', ['Назва', 'Пріоритет', 'Цілі', 'Дії']],
+    ] as const)(
+      'is named by the %s page title with four column headers (AC-2)',
+      (locale, title, headers) => {
+        renderWithI18n(
+          <>
+            <h1 id={PROJECT_TITLE_ID}>{title}</h1>
+            <ProjectTableFallback />
+          </>,
+          locale,
+        );
+
+        const table = screen.getByRole('table', { name: title });
+        expect(table).toHaveAttribute('aria-labelledby', PROJECT_TITLE_ID);
+        expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+          ...headers,
+        ]);
+      },
+    );
+
+    it('has no row header: skeleton cells stay td, and aria-busy is kept (AC-2)', () => {
+      const { container } = renderWithI18n(
+        <>
+          <h1 id={PROJECT_TITLE_ID}>Projects</h1>
+          <ProjectTableFallback />
+        </>,
+      );
+
+      expect(screen.queryAllByRole('rowheader')).toHaveLength(0);
+      expect(container.querySelectorAll('tbody th')).toHaveLength(0);
+      expect(container.querySelectorAll('tbody tr:first-child td')).toHaveLength(4);
+      expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
     });
   });
 });

@@ -163,6 +163,51 @@ describe('ProjectStateActions Archive dialog (AC-1, AC-2)', () => {
   });
 });
 
+describe('ProjectStateActions Archive dialog focus trap (US-00-15-web AC-4)', () => {
+  const dialogContent = () => screen.getByRole('dialog', { name: T().dialog });
+  it('wraps Tab from Archive to Cancel and Shift+Tab from Cancel to Archive (AC-4)', async () => {
+    const { user } = renderActions();
+    await user.click(archiveButton());
+    await waitFor(() => expect(cancel()).toHaveFocus());
+
+    await user.tab();
+    expect(confirm()).toHaveFocus();
+    await user.tab();
+    expect(cancel()).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(confirm()).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(cancel()).toHaveFocus();
+  });
+
+  it('hides everything outside the dialog from assistive technology (AC-4)', async () => {
+    const { user } = renderActions();
+    const outside = archiveButton();
+    const title = heading();
+    await user.click(outside);
+
+    await waitFor(() => expect(outside.closest('[aria-hidden="true"]')).not.toBeNull());
+    expect(title.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(document.body).not.toHaveAttribute('aria-hidden');
+    expect(dialogContent().closest('[aria-hidden="true"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: T().archive })).toBeNull();
+  });
+
+  it('does not keep the focus on a control outside the dialog (AC-4)', async () => {
+    const { user } = renderActions();
+    const outside = archiveButton();
+    await user.click(outside);
+    await waitFor(() => expect(cancel()).toHaveFocus());
+
+    act(() => outside.focus());
+
+    await waitFor(() =>
+      expect(dialogContent()).toContainElement(document.activeElement as HTMLElement),
+    );
+    expect(outside).not.toHaveFocus();
+  });
+});
+
 describe('ProjectStateActions Archive confirm (AC-3)', () => {
   it('POSTs the archive route; the dialog stays open and non-closable until the re-read ends (AC-2, AC-3)', async () => {
     fetchMock.mockResolvedValue(bff(200, { id: 'p-1' }));

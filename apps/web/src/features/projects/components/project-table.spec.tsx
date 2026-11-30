@@ -1,7 +1,9 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import type { ProjectSummary } from '@/lib/api/get-project';
+import { PROJECT_TITLE_ID } from '../constants';
 import { ProjectTable } from './project-table';
 
 const projects = [
@@ -17,6 +19,7 @@ const projects = [
   { id: 'id-c', name: 'Mid', description: null, priority: 'P2', status: 'active', version: 1 },
 ] as const;
 
+const TITLES = { en: 'Projects', uk: 'Проєкти' } as const;
 const HEADERS = {
   en: ['Name', 'Priority', 'Goals', 'Actions'],
   uk: ['Назва', 'Пріоритет', 'Цілі', 'Дії'],
@@ -29,12 +32,15 @@ function render(
   rows: readonly ProjectSummary[] = projects,
 ) {
   return renderWithI18n(
-    <ProjectTable
-      locale={locale}
-      projects={[...rows]}
-      showArchivedBadge={showArchivedBadge}
-      status={status}
-    />,
+    <>
+      <h1 id={PROJECT_TITLE_ID}>{TITLES[locale]}</h1>
+      <ProjectTable
+        locale={locale}
+        projects={[...rows]}
+        showArchivedBadge={showArchivedBadge}
+        status={status}
+      />
+    </>,
     locale,
   );
 }
@@ -59,7 +65,7 @@ describe('ProjectTable', () => {
     render();
 
     expect(bodyRows()).toHaveLength(3);
-    expect(bodyRows().map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual([
+    expect(bodyRows().map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
       expect.stringContaining('Zeta'),
       expect.stringContaining('Alpha Plan'),
       expect.stringContaining('Mid'),
@@ -187,7 +193,7 @@ describe('ProjectTable', () => {
   });
 
   describe('Goals count under the name below sm (US-02-09)', () => {
-    const nameCell = (row: HTMLElement) => within(row).getAllByRole('cell')[0]!;
+    const nameCell = (row: HTMLElement) => within(row).getByRole('rowheader');
 
     it.each([
       ['en', 'Goals: 0'],
@@ -229,7 +235,7 @@ describe('ProjectTable', () => {
       const header = screen.getByRole('columnheader', { name: 'Goals' });
       expect(header).toHaveClass('hidden', 'sm:table-cell');
       for (const row of bodyRows()) {
-        const cell = within(row).getAllByRole('cell')[2]!;
+        const cell = within(row).getAllByRole('cell')[1]!;
         expect(cell).toHaveTextContent(/^0$/);
         expect(cell).toHaveClass('hidden', 'sm:table-cell');
       }
@@ -253,5 +259,108 @@ describe('ProjectTable', () => {
       expect(link).not.toHaveClass('break-words');
       expect(screen.getByRole('link', { name: `Edit ${name}` })).toBeInTheDocument();
     });
+  });
+});
+
+describe('ProjectTable semantics (US-00-15-web)', () => {
+  const TABLE_ELEMENTS = 'table, thead, tbody, tr, th, td';
+  const DISPLAY = /(^|:)(block|inline|inline-block|inline-flex|flex|grid|contents)$/;
+
+  it.each(['en', 'uk'] as const)('is named by the %s page title (AC-1)', (locale) => {
+    const { container } = render(locale);
+
+    const table = screen.getByRole('table', { name: TITLES[locale] });
+    expect(table).toHaveAttribute('aria-labelledby', PROJECT_TITLE_ID);
+    expect(container.querySelector('caption')).toBeNull();
+  });
+
+  it('makes the name cell of each Project a row header, the other cells plain cells (AC-1)', () => {
+    render();
+
+    expect(screen.getAllByRole('rowheader')).toHaveLength(3);
+    for (const row of bodyRows()) {
+      const header = within(row).getByRole('rowheader');
+      expect(header.tagName).toBe('TH');
+      expect(header).toHaveAttribute('scope', 'row');
+      expect(header).toHaveClass('text-left', 'font-normal');
+      expect(header.querySelector('a')).not.toBeNull();
+      expect(within(row).getAllByRole('cell')).toHaveLength(3);
+      for (const cell of within(row).getAllByRole('cell')) expect(cell.tagName).toBe('TD');
+    }
+  });
+
+  it('starts each row header with the Project name and keeps the Archived badge inside it (AC-1)', () => {
+    render('en', true);
+
+    const rows = bodyRows();
+    expect(within(rows[0]!).getByRole('rowheader').textContent).toMatch(/^Zeta/);
+    const archived = within(rows[1]!).getByRole('rowheader');
+    expect(archived.textContent).toMatch(/^Alpha Plan/);
+    expect(within(archived).getByText('Archived')).toBeInTheDocument();
+  });
+
+  it('keeps Priority and Actions as cells and Goals hidden below sm as th and td (AC-1)', () => {
+    render();
+
+    const header = screen.getByRole('columnheader', { name: 'Goals' });
+    expect(header).toHaveClass('hidden', 'sm:table-cell');
+    for (const row of bodyRows()) {
+      const [priority, goals, actions] = within(row).getAllByRole('cell');
+      expect(priority).toHaveTextContent(/^P[123]$/);
+      expect(goals).toHaveClass('hidden', 'sm:table-cell');
+      expect(actions).toContainElement(within(row).getByRole('link', { name: /^View / }));
+      expect(within(row).getByRole('rowheader').querySelector('p')).toHaveClass('sm:hidden');
+    }
+  });
+
+  it('gives no table element a display utility besides hidden with sm:table-cell (AC-1)', () => {
+    const { container } = render('en', true, 'all');
+
+    for (const element of container.querySelectorAll(TABLE_ELEMENTS)) {
+      const tokens = [...element.classList];
+      expect(tokens.filter((token) => DISPLAY.test(token))).toEqual([]);
+      if (tokens.includes('hidden')) expect(tokens).toContain('sm:table-cell');
+    }
+  });
+
+  it('visits the name link, View, then Edit of each row with Tab; an Archived row has no Edit (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    render('en', true);
+    const title = screen.getByRole('heading', { level: 1 });
+    title.setAttribute('tabindex', '-1');
+    title.focus();
+
+    const stops: (string | null)[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      await user.tab();
+      stops.push(document.activeElement?.getAttribute('href') ?? null);
+    }
+
+    expect(stops).toEqual([
+      '/en/projects/id-b',
+      '/en/projects/id-b',
+      '/en/projects/id-b/edit?from=list',
+      '/en/projects/id-a',
+      '/en/projects/id-a',
+      '/en/projects/id-c',
+      '/en/projects/id-c',
+      '/en/projects/id-c/edit?from=list',
+    ]);
+  });
+
+  it('makes no row clickable and moves nothing with the arrow keys (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    render();
+    const link = screen.getByRole('link', { name: 'Zeta' });
+    link.focus();
+
+    await user.keyboard('{ArrowDown}{ArrowRight}{ArrowLeft}{ArrowUp}');
+    expect(link).toHaveFocus();
+
+    const href = window.location.href;
+    await user.click(within(bodyRows()[2]!).getAllByRole('cell')[0]!);
+    expect(window.location.href).toBe(href);
+    expect(bodyRows().every((row) => row.getAttribute('onclick') === null)).toBe(true);
+    expect(bodyRows().every((row) => !row.hasAttribute('tabindex'))).toBe(true);
   });
 });

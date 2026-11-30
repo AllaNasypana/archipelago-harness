@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PROJECT_TITLE_ID } from '../constants';
 
 export type ProjectTableFrameProps = {
   columns: Record<'name' | 'priority' | 'goals' | 'actions', string>;
@@ -10,7 +11,7 @@ export type ProjectTableFrameProps = {
 export function ProjectTableFrame({ columns, busy, children }: ProjectTableFrameProps) {
   return (
     <div className="card overflow-hidden p-0" aria-busy={busy || undefined}>
-      <table className="w-full text-sm">
+      <table aria-labelledby={PROJECT_TITLE_ID} className="w-full text-sm">
         <thead>
           <tr className="border-b border-border bg-muted text-left text-xs text-muted-foreground">
             <th scope="col" className="px-4 py-2.5 font-medium">

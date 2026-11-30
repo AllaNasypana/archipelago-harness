@@ -29,7 +29,7 @@ export function ProjectTable({
         const href = `/${locale}/projects/${id}`;
         return (
           <tr key={id} className="group border-b border-border last:border-0 hover:bg-muted">
-            <td className="px-4 py-3">
+            <th scope="row" className="px-4 py-3 text-left font-normal">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Link href={href} className="link wrap-anywhere font-medium">
                   {name}
@@ -41,7 +41,7 @@ export function ProjectTable({
               <p className="mt-0.5 text-xs text-muted-foreground group-hover:text-foreground sm:hidden">
                 {formatMessage(text.list.goalsCount, { count: 0 })}
               </p>
-            </td>
+            </th>
             <td className="px-2 py-3 sm:px-4">
               <PriorityBadge priority={priority} />
             </td>

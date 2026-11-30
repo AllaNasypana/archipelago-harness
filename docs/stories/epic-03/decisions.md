@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 1
-updated_at: 2026-11-29T19:14:56Z
+version: 2
+updated_at: 2026-11-30T12:25:00Z
 produced_by: backlog-sync
 ---
 
@@ -143,3 +143,15 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
 - **Decision:**
 - **Source:** BRD BR-011, EPIC-03 §2.3–2.4; design README → EPIC-03; backlog-sync, 2026-11-29
 - **Affects:** US-03-07-api, US-03-07-web
+
+### D-03-08 — Table name and the "inert" page behind a dialog
+
+- **Status:** DECIDED
+- **Decision:** (1) A data table is named with `aria-labelledby` pointing at the heading of the
+  page or section that shows it, not a hidden caption; no new strings. (2) The Radix modal
+  behaviour — content outside the dialog `aria-hidden`, focus trapped and looping, pointer
+  events blocked — satisfies "the page behind is inert" (README → Dialogs) and "cannot be
+  reached" (NFR-005); no HTML `inert` attribute is added. Tests assert that behaviour.
+- **Source:** owner, US-00-15-web CLARIFICATION Q1 and Q2, 2026-11-30; BRD NFR-005, D39; design
+  README → Foundations "Tables", "Dialogs"
+- **Affects:** US-00-15-web, US-03-04-web, US-03-07-web, US-03-08-web, US-03-10-web

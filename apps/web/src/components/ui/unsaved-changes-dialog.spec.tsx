@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Locale } from '@/features/i18n';
 import { renderWithI18n, TestProviders } from '@/test/render-with-i18n';
@@ -27,12 +27,15 @@ function renderDialog(locale: Locale = 'en', open = true) {
   return {
     user: userEvent.setup({ pointerEventsCheck: 0 }),
     ...renderWithI18n(
-      <UnsavedChangesDialog
-        open={open}
-        onStay={onStay}
-        onDiscard={onDiscard}
-        onCloseAutoFocus={onCloseAutoFocus}
-      />,
+      <>
+        <button type="button">Outside</button>
+        <UnsavedChangesDialog
+          open={open}
+          onStay={onStay}
+          onDiscard={onDiscard}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />
+      </>,
       locale,
     ),
   };
@@ -111,6 +114,7 @@ describe('UnsavedChangesDialog', () => {
 
     view.rerender(
       <TestProviders>
+        <button type="button">Outside</button>
         <UnsavedChangesDialog
           open={false}
           onStay={onStay}
@@ -121,5 +125,53 @@ describe('UnsavedChangesDialog', () => {
     );
 
     await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledTimes(1));
+  });
+
+  describe('focus trap and inert page (US-00-15-web AC-5)', () => {
+    const stay = () => screen.getByRole('button', { name: 'Stay on Page' });
+    const discard = () => screen.getByRole('button', { name: 'Discard Changes' });
+
+    it('wraps Tab from Discard Changes to Stay on Page and Shift+Tab back (AC-5)', async () => {
+      const { user } = renderDialog();
+      await waitFor(() => expect(stay()).toHaveFocus());
+
+      await user.tab();
+      expect(discard()).toHaveFocus();
+      await user.tab();
+      expect(stay()).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(discard()).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(stay()).toHaveFocus();
+    });
+
+    it('hides everything outside the dialog from assistive technology (AC-5)', async () => {
+      renderDialog();
+      const dialog = screen.getByRole('dialog');
+      const outsideChildren = () =>
+        [...document.body.children].filter(
+          (child) => !child.contains(dialog) && !child.hasAttribute('data-radix-focus-guard'),
+        );
+
+      await waitFor(() => expect(outsideChildren().length).toBeGreaterThan(0));
+      for (const child of outsideChildren()) expect(child).toHaveAttribute('aria-hidden', 'true');
+      expect(document.body).not.toHaveAttribute('aria-hidden');
+      expect(dialog.closest('[aria-hidden="true"]')).toBeNull();
+      const outside = screen.getByRole('button', { name: 'Outside', hidden: true });
+      expect(outside.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(screen.queryByRole('button', { name: 'Outside' })).toBeNull();
+    });
+
+    it('does not keep the focus on a control outside the dialog (AC-5)', async () => {
+      renderDialog();
+      const dialog = screen.getByRole('dialog');
+      const outside = screen.getByRole('button', { name: 'Outside', hidden: true });
+      await waitFor(() => expect(stay()).toHaveFocus());
+
+      act(() => outside.focus());
+
+      await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+      expect(outside).not.toHaveFocus();
+    });
   });
 });
