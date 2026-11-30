@@ -35,6 +35,13 @@ describe('ProjectPageHeader', () => {
     },
   );
 
+  it('wraps an unbroken back-link label at 320 px (US-00-16 AC-3)', () => {
+    const name = 'A'.repeat(100);
+    render(<ProjectPageHeader backHref="/en/projects/p-1" backLabel={name} title="Edit Project" />);
+
+    expect(screen.getByRole('link', { name })).toHaveClass('wrap-anywhere');
+  });
+
   it('puts the back link before the title in DOM order, so it is first in the tab order (AC-2)', () => {
     renderHeader('en');
 

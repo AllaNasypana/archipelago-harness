@@ -44,12 +44,14 @@ describe('BrandLink', () => {
     expect(link.className).not.toMatch(/hover:(text-(xl|lg|sm)|font-|p[xy]?-|border-\d|scale)/);
   });
 
-  it('has the narrow padding below sm and the built one from sm (AC-5)', () => {
+  it('has no horizontal padding below sm and the built one from sm (US-00-16 AC-8)', () => {
     renderWithI18n(<BrandLink />);
 
     const link = screen.getByRole('link');
-    expect(link).toHaveClass('px-1', 'sm:px-2');
+    expect(link).toHaveClass('px-0', 'sm:px-2', 'text-xl', 'font-semibold');
+    expect(link).not.toHaveClass('px-1');
     expect(link).not.toHaveClass('px-2');
+    expect(link).not.toHaveClass('px-4');
   });
 
   it('asks the leave guard first and holds the navigation while armed (AC-1)', async () => {

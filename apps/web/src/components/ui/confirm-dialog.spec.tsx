@@ -46,6 +46,15 @@ describe('ConfirmDialog', () => {
     expect(screen.getByText('Nothing is deleted.')).toBeVisible();
   });
 
+  it('wraps an unbroken title and description at 320 px (US-00-16 AC-3)', () => {
+    renderDialog();
+
+    expect(screen.getByRole('heading', { name: 'Archive this project?' })).toHaveClass(
+      'wrap-anywhere',
+    );
+    expect(screen.getByText('“Health Plan” will be archived.')).toHaveClass('wrap-anywhere');
+  });
+
   it('renders nothing while closed (AC-1)', () => {
     renderDialog({ open: false });
 

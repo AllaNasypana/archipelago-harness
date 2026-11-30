@@ -26,7 +26,7 @@ export function ProjectPageHeader({
       {backHref && backLabel ? (
         <GuardedLink
           href={backHref}
-          className="link inline-flex items-center gap-1 self-start text-sm"
+          className="link inline-flex items-center gap-1 self-start text-sm wrap-anywhere"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {backLabel}

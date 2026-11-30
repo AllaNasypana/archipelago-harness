@@ -13,7 +13,7 @@ export function BrandLink() {
   return (
     <GuardedLink
       href={`/${locale}/dashboard`}
-      className={cn(buttonVariants({ variant: 'ghost' }), 'px-1 text-xl font-semibold sm:px-2')}
+      className={cn(buttonVariants({ variant: 'ghost' }), 'px-0 text-xl font-semibold sm:px-2')}
     >
       <Logo />
       <span className="sr-only">, {messages.appShell.nav.dashboard}</span>

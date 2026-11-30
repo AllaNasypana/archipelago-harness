@@ -161,7 +161,7 @@ content area only**.
   lists EN and УКР as `menuitemradio`, the current one with a check mark and `aria-checked`. It
   is a menu button like the profile menu (Header menus below). Choosing a language acts as the toggle does (Unsaved Changes first on a changed
   form). The breakpoint is the theme variable `--breakpoint-xs: 22.5rem` (`xs:`); both controls
-  are rendered and CSS shows one. Below 360 px the header is `px-2`, the logo link `px-1`, the
+  are rendered and CSS shows one. Below 360 px the header is `px-2`, the logo link `px-0`, the
   profile button `px-0` and the Menu button does not shrink, so the logo, the language control
   and the profile button fit one row at 320 px.
 - **Known gap of the built header, 360–374 px:** the row is 14 px too wide and the Menu button
