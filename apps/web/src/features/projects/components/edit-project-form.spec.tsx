@@ -341,6 +341,119 @@ describe('EditProjectForm submit (AC-3, AC-6)', () => {
   });
 });
 
+describe('EditProjectForm keyboard (US-00-14-web AC-1, AC-3, AC-4, AC-6)', () => {
+  const focusOn = (element: HTMLElement) =>
+    act(() => {
+      element.focus();
+    });
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Shift+Enter', '{Shift>}{Enter}{/Shift}'],
+    ['Alt+Enter', '{Alt>}{Enter}{/Alt}'],
+  ])('%s in Name focuses the checked radio and sends nothing (AC-1)', async (_n, keys) => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.clear(nameInput());
+    await user.type(nameInput(), 'A');
+
+    await user.keyboard(keys);
+
+    expect(radio(/^P2/)).toHaveFocus();
+    expect(radio(/^P2/)).toBeChecked();
+    expect(screen.queryByText('This value is too short.')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Enter in a Priority radio moves the focus to Description (AC-1)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    focusOn(radio(/^P2/));
+
+    await user.keyboard('{Enter}');
+
+    expect(description()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Enter in Description adds a line and sends nothing (AC-3)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.clear(description());
+
+    await user.type(description(), 'a{Enter}b');
+
+    expect(description()).toHaveValue('a\nb');
+    expect(description()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Ctrl+Enter', '{Control>}{Enter}{/Control}'],
+    ['Cmd+Enter', '{Meta>}{Enter}{/Meta}'],
+  ])(
+    '%s in Description with a too short Name shows the Name error and focuses Name (AC-4)',
+    async (_n, keys) => {
+      const user = userEvent.setup();
+      renderForm();
+      await user.clear(nameInput());
+      await user.type(nameInput(), 'A');
+      focusOn(description());
+
+      await user.keyboard(keys);
+
+      expect(await screen.findByText('This value is too short.')).toBeInTheDocument();
+      await waitFor(() => expect(nameInput()).toHaveFocus());
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('Ctrl+Enter sends one request even when pressed twice while pending (AC-4)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderForm();
+    focusOn(description());
+
+    await user.keyboard('{Control>}{Enter}{Enter}{/Control}');
+
+    await screen.findByRole('button', { name: /^Saving…/ });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('Cmd+Enter sends the values with the version (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(200, { id: 'p-1' }));
+    const user = userEvent.setup();
+    renderForm();
+    focusOn(description());
+
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/projects/p-1'));
+    expect(bodyOf()).toMatchObject({ name: 'Health Plan', version: 3 });
+  });
+
+  it('uses the shared form-actions row with Cancel before Save in the DOM (AC-6)', () => {
+    renderForm();
+
+    const cancel = screen.getByRole('link', { name: 'Cancel' });
+    expect(cancel.parentElement).toHaveClass('form-actions');
+    expect(
+      cancel.compareDocumentPosition(submitButton()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('Tab from Description reaches Cancel, then Save (AC-6)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    focusOn(description());
+
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveFocus();
+    await user.tab();
+    expect(submitButton()).toHaveFocus();
+  });
+});
+
 describe('EditProjectForm hidden by Activity (AC-1)', () => {
   it('shows the stored values again after a hide, not the draft (AC-1)', async () => {
     const user = userEvent.setup();

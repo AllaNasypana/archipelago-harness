@@ -285,6 +285,9 @@ Decisions these mockups make where the epic is silent:
   Changes dialog (Stay on Page / Discard Changes); Cancel leaves without it. Drawn as the state
   "Unsaved changes" of mockups 02 and 04.
 - **Enter** in Create and Edit Project follows BRD FR-051 (Foundations → Forms).
+- **Actions row.** Cancel then Submit at every width: below `sm` Cancel sits above Submit, in
+  DOM and Tab order (`.form-actions`, US-00-14-web; owner, 2026-11-30). Mockups 02 and 04 and the
+  Goal forms of EPIC-03 are drawn this way.
 - **Approved** (owner, 2026-11-26): the row actions above and the Archive failure shown inside
   the dialog. The `success` toast tone for Save and Restore was withdrawn on 2026-11-28 (BRD
   FR-049, D31). The message after `409 stale_write` on Edit was settled by US-02-04-web

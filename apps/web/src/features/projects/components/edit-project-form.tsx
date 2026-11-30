@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ButtonLink } from '@/components/ui/button-link';
 import { useI18n } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
+import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
 import { isModifiedClick } from '@/lib/utils/is-modified-click';
 import { useEditProjectForm } from '../hooks/use-edit-project-form';
 import { ProjectFields } from './project-fields';
@@ -37,14 +38,19 @@ export function EditProjectForm({
   } = useEditProjectForm({ project, returnHref, isStale, onStale, onSubmitStart });
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+    <form
+      noValidate
+      onSubmit={onSubmit}
+      onKeyDown={handleFormEnterKeyDown}
+      className="flex flex-col gap-6"
+    >
       <ProjectFields
         register={register}
         fieldErrors={fieldErrors}
         descriptionLength={descriptionLength}
         isDescriptionOverLimit={isDescriptionOverLimit}
       />
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="form-actions">
         <ButtonLink
           href={returnHref}
           variant="outline"

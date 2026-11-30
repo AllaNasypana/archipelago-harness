@@ -1,11 +1,10 @@
+import { isHidden } from './is-hidden';
+
 const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]';
 
 function isTabbable(element: HTMLElement): boolean {
   if (element.tabIndex < 0 || element.matches(':disabled')) return false;
-  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
-    if (node.hidden || getComputedStyle(node).display === 'none') return false;
-  }
-  return true;
+  return !isHidden(element);
 }
 
 /** The next or previous tabbable element in document order, or `null` at the end of the page. */

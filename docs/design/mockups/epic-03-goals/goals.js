@@ -356,7 +356,7 @@
             </div>`
           : ''
       }
-      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
         <a href="${cancelHref}" class="${ui.button('outline')}">${t('Cancel', 'Скасувати')}</a>
         <button type="submit" ${loading ? 'disabled aria-busy="true"' : ''} class="${ui.button()}">
           ${loading ? ui.spinner() : ''}${loading ? submit.loadingLabel : submit.label}${ui.icon(submit.icon)}

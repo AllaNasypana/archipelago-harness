@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ButtonLink } from '@/components/ui/button-link';
 import { useI18n } from '@/features/i18n';
+import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
 import { isModifiedClick } from '@/lib/utils/is-modified-click';
 import type { CreatedProject } from '@/types/project';
 import { useCreateProjectForm } from '../hooks/use-create-project-form';
@@ -25,14 +26,19 @@ export function CreateProjectForm({ onCreated }: CreateProjectFormProps) {
   } = useCreateProjectForm(onCreated);
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+    <form
+      noValidate
+      onSubmit={onSubmit}
+      onKeyDown={handleFormEnterKeyDown}
+      className="flex flex-col gap-6"
+    >
       <ProjectFields
         register={register}
         fieldErrors={fieldErrors}
         descriptionLength={descriptionLength}
         isDescriptionOverLimit={isDescriptionOverLimit}
       />
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="form-actions">
         <ButtonLink
           href={`/${locale}/projects`}
           variant="outline"
