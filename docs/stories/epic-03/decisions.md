@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 6
-updated_at: 2026-12-02T09:48:07Z
+version: 7
+updated_at: 2026-12-02T10:15:00Z
 produced_by: backlog-sync
 ---
 
@@ -247,3 +247,15 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
   `epic-03-goals/goals.js`.
 - **Source:** owner, 2026-12-02 (US-00-19-web CLARIFICATION Q1: "Yes, 1px (Recommended)")
 - **Affects:** US-00-19-web, US-00-18-ops, US-03-13-ops; every Goal web story with an option card
+
+### D-03-13 — What the keyboard pass records about the focus ring
+
+- **Status:** DECIDED
+- **Decision:** The keyboard pass checks only what a keyboard shows. Its visible-focus rows expect
+  the ring of D-03-11 / D-03-12 (2px, `#cf6a36`, 1px offset) on buttons, links, pills, the toggle,
+  menu items and the Priority option card, and the `field-focus` border (no ring) on text fields;
+  the rows that land the focus on a page title record in words what the title shows. "No ring on
+  a mouse click" and forced colors, handed over by US-00-19-web, are not rows of the pass: they
+  are considered at EPIC-11 (the accessibility gate, D39).
+- **Source:** owner, 2026-12-02 (US-00-18-ops CLARIFICATION Q11: "(a) + (d) (Recommended)")
+- **Affects:** US-00-18-ops, US-03-13-ops; EPIC-11

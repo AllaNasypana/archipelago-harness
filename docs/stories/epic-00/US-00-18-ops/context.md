@@ -2,12 +2,12 @@
 artifact_type: context
 story: US-00-18-ops
 layer: ops
-version: 5
-status: DRAFT
-updated_at: 2026-12-02T08:28:48Z
+version: 7
+status: APPROVED
+updated_at: 2026-12-02T10:01:24Z
 produced_by: context-builder
 inputs:
-  - { path: docs/stories/epic-00/US-00-18-ops/story.md, version: 4 }
+  - { path: docs/stories/epic-00/US-00-18-ops/story.md, version: 5 }
 feedback:
   - { at: 2026-11-30T15:41:35Z, from: SPEC_REVIEW, key: context_gap }
   - { at: 2026-11-30T15:47:15Z, from: SPEC_REVIEW, key: context_gap }
@@ -16,7 +16,7 @@ feedback:
 rules:
   - { path: AGENTS.md, commit: d9920eda5a3f }
   - { path: infra/AGENTS.md, commit: d20b2d6c45c0 }
-  - { path: apps/web/docs/patterns/09a-interactive-elements.md, commit: 6e8712bb30ba }
+  - { path: apps/web/docs/patterns/09a-interactive-elements.md, commit: 295a30111f24 }
   - { path: apps/web/docs/patterns/10a-form-primitives.md, commit: 7f2e51c438ba }
 ---
 
@@ -25,20 +25,20 @@ rules:
 ## Story in one line
 
 A recorded, keyboard-only manual pass (no app code) over the delivered EPIC-02 screens, the
-sidebar and both header menus, in current Chrome, Firefox and Safari on macOS (Safari with "Press
-Tab to highlight each item on a webpage" off and on), written as a reusable runbook checklist that
-US-03-13-ops later extends with the Goal screens; every `not met` names its defect and owning layer
-and becomes a web story (D-03-01 item 6, D-03-02, NFR-005 D39). The implementor writes the
-checklist and an empty results template; the owner runs the pass before REVIEW: the full checklist
-in Chrome, Firefox and Safari with "Press Tab to highlight" on, six smoke rows with Option+Tab in
-default Safari, results recorded by exception per group and column (D-03-09, revised 2026-12-02).
-After a locale switch the focus stays on the language control (D-03-10).
+sidebar, the nav drawer and both header menus, in current Chrome, Firefox and Safari on macOS,
+written as a reusable runbook checklist that US-03-13-ops later extends with the Goal screens;
+every `not met` names its defect and owning layer and becomes a web story (D-03-01 item 6,
+D-03-02, NFR-005 D39). The implementor writes the checklist and an empty results template; the
+owner runs the pass before REVIEW: the full checklist in Chrome, Firefox and Safari with "Press
+Tab to highlight" on, six smoke rows with Option+Tab in default Safari, results by exception per
+group and column (D-03-09). After a locale switch the focus stays on the language control
+(D-03-10). The pass now runs after US-00-19-web, so the visible focus it records is the softer
+ring of D-03-11 / D-03-12 (2px `#cf6a36`, 1px offset); fields keep their border.
 
-Rule files: `infra/AGENTS.md` (Runbooks, Manual verification) governs the artifact; the
-expected results come from the BRD and `docs/design/README.md` passages quoted below (Tables,
-Dialogs, Forms, Header below 360 px, Header menus), with web topics 09a (menu button, dialog
-focus, table, keyboard, focus ring) and 10a (Enter, `.form-actions` Tab order) as the built
-detail.
+Rule files: `infra/AGENTS.md` (Runbooks, Manual verification) governs the artifact; the expected
+results come from the BRD and `docs/design/README.md` passages quoted below, with web topics 09a
+(menu button, dialog focus, table, keyboard, Focus row) and 10a (Enter, `.form-actions` Tab
+order) as the built detail.
 
 ## Sources
 
@@ -144,6 +144,13 @@ detail.
 >   one `ops` story at the end, finds foundation defects only after every Goal screen is built.
 >   A defect either pass finds becomes a web story (infra/AGENTS.md → Manual verification).
 
+#### D-03-08 — Decision (2): inert page behind a dialog
+
+> (2) The Radix modal
+> behaviour — content outside the dialog `aria-hidden`, focus trapped and looping, pointer
+> events blocked — satisfies "the page behind is inert" (README → Dialogs) and "cannot be
+> reached" (NFR-005); no HTML `inert` attribute is added. Tests assert that behaviour.
+
 #### D-03-09 — Decision
 
 > - **Decision:** (1) The implementor writes the runbook checklist and an empty results template;
@@ -176,12 +183,30 @@ detail.
 >   keyboard pass checks it as an expected result (rows M-4, M-5, M-9), no longer as an
 >   observation.
 
-#### D-03-08 — Decision (2): inert page behind a dialog
+#### D-03-11 — Decision
 
-> (2) The Radix modal
-> behaviour — content outside the dialog `aria-hidden`, focus trapped and looping, pointer
-> events blocked — satisfies "the page behind is inert" (README → Dialogs) and "cannot be
-> reached" (NFR-005); no HTML `inert` attribute is added. Tests assert that behaviour.
+> - **Decision:** The focus ring of buttons and links (the `focus-ring` utility) stays 2px, its
+>   offset becomes 1px (was 2px), and `--ring` becomes `#cf6a36`, a muted orange (was `#c2410c`);
+>   `--ring` no longer follows `--primary`, which stays `#c2410c`. The `field-focus` border of
+>   inputs is unchanged. The ring keeps 3:1 on every surface a button or link sits on. Delivered by
+>   US-00-19-web, before the keyboard pass (US-00-18-ops depends on it). Supersedes the ring color
+>   of D-01-22 ("one 2px focus ring in `#c2410c`"); EPIC-01's file is not edited.
+
+#### D-03-12 — Decision
+
+> - **Decision:** The focus ring of the Priority option card (`priority-field.tsx`) gets a 1px
+>   offset (was 2px), the same as `focus-ring`; it takes the new `--ring` color through the token.
+>   The card keeps its own `has-focus-visible:` ring classes on the label, with `ring-offset-1`, and
+>   does not take the `focus-ring` utility.
+
+#### D-03-13 — Decision
+
+> - **Decision:** The keyboard pass checks only what a keyboard shows. Its visible-focus rows expect
+>   the ring of D-03-11 / D-03-12 (2px, `#cf6a36`, 1px offset) on buttons, links, pills, the toggle,
+>   menu items and the Priority option card, and the `field-focus` border (no ring) on text fields;
+>   the rows that land the focus on a page title record in words what the title shows. "No ring on
+>   a mouse click" and forced colors, handed over by US-00-19-web, are not rows of the pass: they
+>   are considered at EPIC-11 (the accessibility gate, D39).
 
 ### docs/design/README.md
 
@@ -190,7 +215,9 @@ detail.
 > - **Tables** (BRD NFR-005, D39). A native `table` with a name (`aria-labelledby` the heading of the
 >   page or section that shows it, D-03-08), `th scope="col"` headers and the item's name cell as
 >   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
->   and a row is never clickable as a whole.
+>   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
+>   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
+>   semantics.
 
 #### Foundations — Dialogs
 
@@ -233,93 +260,81 @@ detail.
 ## Existing code
 
 What the pass checks (all delivered; the story changes none of it, infra/AGENTS.md → Scope).
+Paths under `apps/web/src/` unless stated.
 
-| What                                      | Where                                                                                                                     | Use in the checklist                                                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Menu-button primitive (Radix, modal)      | `apps/web/src/components/ui/dropdown-menu.tsx`                                                                            | expected menu behaviour per 09a "A header menu is a menu button" (also typeahead, outside click)        |
-| Profile menu                              | `apps/web/src/components/layout/profile-menu.tsx`                                                                         | AC-2 at 320–359 px and from 360 px; name + "Personal Workspace" are a label, not options                |
-| Languages: menu below 360 px, toggle from | `apps/web/src/features/i18n/components/locale-menu.tsx`, `locale-toggle.tsx`; `app-header.tsx` (`xs:` split)              | AC-2 menu rows at 320–359 px; the toggle from 360 px is a Tab stop, not a menu                          |
-| Enter in forms                            | `apps/web/src/lib/utils/form-enter-keydown.ts`, used by `create-project-form.tsx`, `edit-project-form.tsx`                | AC-3 expected steps per 10a (group = one stop, last field → Submit, Ctrl/Cmd+Enter, textarea newline)   |
-| Project form fields                       | `features/projects/components/project-fields.tsx`: Name (input), Priority (radio group), Description (`Textarea`)         | AC-3: the form ends with a textarea, so FR-051's last-field → Submit path (D37) cannot occur (R12)      |
-| Enter on Submit                           | `form-enter-keydown.ts`: Enter on Submit is left to the browser (submits); a repeated Enter (`event.repeat`) is ignored   | AC-3: Enter on Submit submits once; holding Enter does not submit twice (FR-051, 10a)                   |
-| Leave guard and Cancel                    | `features/projects/hooks/use-create-project-form.ts`, `use-edit-project-form.ts` (`handleCancel` "exempt from the guard") | AC-4 Unsaved Changes rows: opened by link, nav, Back, language, Log out; never by Cancel (FR-050, R11)  |
-| Actions row order                         | `.form-actions` (10a)                                                                                                     | AC-3 Tab order: Cancel then Submit                                                                      |
-| Confirmation dialog                       | `apps/web/src/components/ui/confirm-dialog.tsx` (`onOpenAutoFocus={focusFirstControl}`)                                   | AC-4: opens on the first control (Cancel / Stay on Page); Escape and outside click blocked while busy   |
-| Archive and Unsaved Changes dialogs       | `features/projects/components/archive-project-dialog.tsx`, `components/ui/unsaved-changes-dialog.tsx`                     | AC-4 dialog rows; D-03-08 defines "cannot be reached"                                                   |
-| Focus target after Archive / Restore      | `features/projects/components/project-page-header.tsx` (`h1` `tabIndex={-1}`)                                             | AC-4: the trigger is removed, focus goes to the page title (09a Keyboard)                               |
-| Projects table                            | `features/projects/components/project-table.tsx`                                                                          | AC-4 table rows: name, `th scope="col"`, row header, links by Tab, no arrow-key cells                   |
-| Sidebar and drawer                        | `components/layout/app-sidebar.tsx` (`md:flex`, Collapse control), `nav-drawer.tsx` (Radix Dialog `Sheet`, below `md`)    | AC-4 sidebar rows; the drawer is a dialog below 768 px                                                  |
-| Dependency (last foundation web story)    | `docs/stories/epic-00/US-00-16-web/spec.md`                                                                               | its Out of scope sends "Safari and Firefox" to this story (see Q5); header changed only in `brand-link` |
-| Runbook (this story, untracked draft)     | `docs/runbooks/keyboard-verification.md`: §1 vocabulary, §2–4 setup, §5 groups M, F, T, V, D, N, §6 results template      | revise to D-03-09 (2)–(7), D-03-10; US-03-13-ops extends it (D-03-02)                                   |
-| Local run                                 | `README.md`: `pnpm db:up`; web `https://localhost:3000` (`next dev --experimental-https`), api `:3001`                    | environment steps of the runbook; no seed script exists in `package.json` / `apps/api/package.json`     |
+| What                              | Where                                                                                                                          | Use in the checklist                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Menu-button primitive (Radix)     | `components/ui/dropdown-menu.tsx`                                                                                              | expected menu behaviour per 09a "A header menu is a menu button" (typeahead too)                                          |
+| Profile menu                      | `components/layout/profile-menu.tsx`                                                                                           | AC-2; name + "Personal Workspace" are a label, not options                                                                |
+| Languages menu / toggle           | `features/i18n/components/locale-menu.tsx`, `locale-toggle.tsx`; `app-header.tsx`                                              | AC-2 menu at 320–359 px; the toggle from 360 px is a Tab stop, not a menu                                                 |
+| Enter in forms                    | `lib/utils/form-enter-keydown.ts` (Create / Edit Project forms)                                                                | AC-3 per 10a; Enter on Submit left to the browser; `event.repeat` ignored                                                 |
+| Project form fields               | `features/projects/components/project-fields.tsx`: Name, Priority group, Description                                           | AC-3: a textarea is last, so FR-051's last-field → Submit path cannot occur (R12)                                         |
+| Leave guard, Cancel               | `features/projects/hooks/use-create-project-form.ts`, `use-edit-project-form.ts`                                               | AC-4 Unsaved Changes rows; `handleCancel` is exempt from the guard (R11)                                                  |
+| Actions row order                 | `.form-actions` (10a)                                                                                                          | AC-3 Tab order: Cancel then Submit                                                                                        |
+| Confirmation dialog               | `components/ui/confirm-dialog.tsx` (`onOpenAutoFocus={focusFirstControl}`)                                                     | AC-4: opens on Cancel / Stay on Page                                                                                      |
+| Archive, Unsaved Changes dialogs  | `features/projects/components/archive-project-dialog.tsx`, `components/ui/unsaved-changes-dialog.tsx`                          | AC-4 dialog rows; D-03-08 (2) defines "cannot be reached"                                                                 |
+| Focus after Archive / Restore     | `features/projects/components/project-page-header.tsx` (`h1` `tabIndex={-1}`)                                                  | AC-4: trigger removed, focus on the page title (09a Keyboard)                                                             |
+| Projects table                    | `features/projects/components/project-table.tsx`                                                                               | AC-4 table rows                                                                                                           |
+| Sidebar and drawer                | `components/layout/app-sidebar.tsx` (Collapse), `nav-drawer.tsx` (Radix `Sheet`)                                               | AC-4; the drawer is a dialog below `md`                                                                                   |
+| Ring token (D-03-11)              | `styles/theme.css` `--ring: #cf6a36` (not `--primary` `#c2410c`)                                                               | visible-focus rows expect this ring color                                                                                 |
+| `focus-ring` utility (D-03-11)    | `styles/utilities.css`: `focus-visible:` 2px ring, `ring-offset-1`, `outline-hidden`                                           | buttons, links (`link` utility), pills, toggle, menu items                                                                |
+| Priority card ring (D-03-12)      | `features/projects/components/priority-field.tsx`: `has-focus-visible:ring-offset-1`                                           | F-2: the option card shows the same 2px / 1px ring                                                                        |
+| Field focus                       | `field-focus` (unchanged): 2px `accent-bright` border, no ring                                                                 | F-2: Name and Description show a border, not a ring                                                                       |
+| Heading outline                   | `app/globals.css` `outline-ring/50` (follows `--ring`)                                                                         | what the focused `h1` shows after Archive / Restore (D-4, D-5); see Q1                                                    |
+| Dependency `US-00-19-web/spec.md` | Out of scope, Tests "Manual", Open points                                                                                      | hands to this pass: visible 2px / 1px ring, no ring on mouse click, forced colors, Safari, `outline-ring/50` heading (Q1) |
+| Runbook (committed in `295a301`)  | `docs/runbooks/keyboard-verification.md`: §1 vocabulary and marks, §2–4 setup, §5 groups M, F, T, V, D, N, §6 results template | reflects D-03-09, D-03-10; no ring expectation of D-03-11 / D-03-12 yet; US-03-13-ops extends it                          |
+| Local run                         | `README.md`: `pnpm db:up`; web `https://localhost:3000` (`next dev --experimental-https`)                                      | environment rows; no seed script exists                                                                                   |
 
 ## Answered by the repository
 
-| #   | Question                                                       | Answer                                                                                                                                                                                                                                                                                   | Source                                    |
-| --- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| R1  | Is a `not met` fixed in this story?                            | No; it names the defect and owning layer and becomes a web story by a backlog amend                                                                                                                                                                                                      | story AC-5, infra/AGENTS.md, D-03-02      |
-| R2  | Are the EPIC-01 auth screens in the pass?                      | No (EPIC-10)                                                                                                                                                                                                                                                                             | D-03-01, story Notes                      |
-| R3  | Automated browser tests (Playwright)?                          | Not approved; considered at EPIC-11                                                                                                                                                                                                                                                      | D-03-01 item 6                            |
-| R4  | Which browser versions?                                        | The exact versions of the three browsers, in the results header with the check date, the role "owner" and dev-tools Tab stop yes / no; no macOS version or Keyboard navigation state                                                                                                     | D-03-09 (3)                               |
-| R5  | What does "the page behind cannot be reached" mean?            | Radix modal: outside content `aria-hidden`, focus trapped and looping, pointer blocked; no `inert`                                                                                                                                                                                       | D-03-08 (2)                               |
-| R6  | Where does a dialog open its focus?                            | A confirmation opens on Cancel (README → Dialogs); the built `confirm-dialog.tsx` focuses its first control, which is Cancel in Archive and Stay on Page in Unsaved Changes                                                                                                              | README → Dialogs, `confirm-dialog.tsx`    |
-| R7  | Runbook form                                                   | One file under `docs/runbooks/`, English, kebab-case; each step: action, expected result, what if it differs; no secret, real hostname or personal data                                                                                                                                  | infra/AGENTS.md → Runbooks                |
-| R8  | A check without evidence?                                      | Results by exception: one line per checklist group and column with the result and what was observed; each `not met` (defect, layer) and `not run` (reason, who) on its own line; observation rows answered in words; no screenshots; a group line without an observation is not evidence | infra/AGENTS.md, D-03-09 (4)              |
-| R9  | Can the agent change app code or `.env` here?                  | No app code; secrets by name only                                                                                                                                                                                                                                                        | infra/AGENTS.md → Scope, Rules            |
-| R10 | Is the checklist promoted?                                     | Candidate: `infra/AGENTS.md` → Manual verification, at HUMAN_ACCEPTANCE, if it settles a rule                                                                                                                                                                                            | epic-03 backlog → Promote table           |
-| R11 | Does Cancel on a changed form open Unsaved Changes?            | No: Cancel leaves with no dialog; the dialog opens on a link, the navigation, Back, the language toggle or Log out; Stay keeps, Discard drops, no Save                                                                                                                                   | FR-050, D32, `handleCancel`               |
-| R12 | Expected result of "Enter in the last field" (D37)?            | Not applicable to the Project forms: Description, a textarea, is last, where Enter adds a line; a row kept for it is `n/a` with this reason in the runbook row                                                                                                                           | FR-051, `project-fields.tsx`, D-03-09 (5) |
-| R13 | Focus after a dialog whose opener is gone?                     | The page title (NFR-005 Dialogs); not taken from the code                                                                                                                                                                                                                                | NFR-005, README → Dialogs                 |
-| R14 | Focus after choosing EN / УКР?                                 | Expected result, not an observation: it stays on the language control (the chosen toggle option from 360 px, the menu button at 320–359 px); a landing elsewhere is a `web` defect                                                                                                       | D-03-10                                   |
-| R15 | How is a header menu opened from the keyboard?                 | Enter, Space or ArrowDown opens it, focus on the first option; each opening key is a checklist step for both menus                                                                                                                                                                       | README → Header menus, FR-045             |
-| R16 | Is a table row an activation target?                           | No: a row is never clickable as a whole; only its links and actions are Tab stops and act                                                                                                                                                                                                | README → Tables                           |
-| R17 | Focus after Stay when a header control opened Unsaved Changes? | The control itself: the EN / УКР toggle; for a menu choice, the menu's button (languages menu, profile button), as a choice runs after the menu closes with the focus on the button                                                                                                      | README → Dialogs, 09a menu button         |
-| R18 | Safari with "Press Tab to highlight" off?                      | Six smoke rows with Option+Tab (a link, a button, a menu button, a form's Tab order, a dialog's focus loop, Escape returns the focus); its other cells are `n/a`; a plain-Tab skip is browser behaviour, a control Option+Tab does not reach is a defect (AC-5 path)                     | D-03-09 (2)                               |
-| R19 | Result vocabulary?                                             | `met`, `not met`, `not run`, `n/a` (the row does not apply to the build or the column; reason in the runbook row)                                                                                                                                                                        | D-03-09 (5)                               |
-| R20 | Must every row run in every column?                            | Each row is `browser-only` or `covered`; `browser-only` runs in every full column, `covered` in at least one, `n/a` in the others                                                                                                                                                        | D-03-09 (6)                               |
-| R21 | Rows the checklist must add?                                   | Focused control not hidden behind the sticky header (09a, WCAG 2.4.11); Shift+Tab reverses a form's order; Cmd+R and Cmd+W on a changed form show the browser's own confirmation                                                                                                         | D-03-09 (7), FR-050                       |
+| #   | Question                                                  | Answer                                                                                                                         | Source                                    |
+| --- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| R1  | Is a `not met` fixed in this story?                       | No; defect + owning layer, a web story by backlog amend                                                                        | story AC-5, infra/AGENTS.md, D-03-02      |
+| R2  | EPIC-01 auth screens in the pass?                         | No (EPIC-10)                                                                                                                   | D-03-01, story Notes                      |
+| R3  | Automated browser tests?                                  | Not approved; EPIC-11                                                                                                          | D-03-01 item 6                            |
+| R4  | Results header?                                           | Check date, role "owner", exact versions of the three browsers, dev-tools Tab stop yes / no; no macOS version                  | D-03-09 (3), story AC-1                   |
+| R5  | "The page behind cannot be reached"?                      | Radix modal: outside `aria-hidden`, focus trapped and looping, pointer blocked; no `inert`                                     | D-03-08 (2)                               |
+| R6  | Where does a dialog open its focus?                       | On Cancel (Archive) / Stay on Page (Unsaved Changes), the first control                                                        | README → Dialogs, `confirm-dialog.tsx`    |
+| R7  | Runbook form                                              | One English kebab-case file; each step: action, expected result, what if it differs; no secret, hostname or personal data      | infra/AGENTS.md → Runbooks                |
+| R8  | Evidence                                                  | By exception: one line per group and column with what was observed; each `not met` / `not run` on its own line; no screenshots | D-03-09 (4), story AC-1                   |
+| R9  | App code or `.env` here?                                  | No app code; secrets by name only                                                                                              | infra/AGENTS.md → Scope, Rules            |
+| R10 | What is promoted at HUMAN_ACCEPTANCE?                     | The texts already written in D-03-09 "Promote" (`infra/AGENTS.md`, `12-tests.md`) and D-03-10 "Promote" (09a, design README)   | decisions.md D-03-09, D-03-10             |
+| R11 | Does Cancel open Unsaved Changes?                         | No; link, navigation, Back, language, Log out do; Stay keeps, Discard drops, no Save                                           | FR-050, D32, `handleCancel`               |
+| R12 | "Enter in the last field" (D37)?                          | Not applicable: Description, a textarea, is last; the row is `n/a` with this reason                                            | FR-051, `project-fields.tsx`, D-03-09 (5) |
+| R13 | Focus after a dialog whose opener is gone?                | The page title                                                                                                                 | NFR-005, README → Dialogs                 |
+| R14 | Focus after choosing EN / УКР?                            | Stays on the language control (chosen toggle option from 360 px, menu button at 320–359 px); elsewhere is a `web` defect       | D-03-10                                   |
+| R15 | Opening keys of a header menu?                            | Enter, Space, ArrowDown; focus on the first option                                                                             | README → Header menus, FR-045             |
+| R16 | Is a table row an activation target?                      | No; only its links and actions                                                                                                 | README → Tables                           |
+| R17 | Focus after Stay when a header control opened the dialog? | The control: the toggle; for a menu choice the menu's button                                                                   | README → Dialogs, 09a menu button         |
+| R18 | Default Safari?                                           | Six Option+Tab smoke rows; other cells `n/a`; a plain-Tab skip is browser behaviour, an Option+Tab miss is a defect            | D-03-09 (2), story AC-1                   |
+| R19 | Result vocabulary?                                        | `met`, `not met`, `not run`, `n/a` (reason in the runbook row); no whole browser `not run`                                     | D-03-09 (5), story AC-1                   |
+| R20 | Must every row run in every column?                       | `browser-only` in every full column; `covered` in at least one                                                                 | D-03-09 (6)                               |
+| R21 | Rows the checklist must add?                              | Sticky header never hides the focus; Shift+Tab reverses a form; Cmd+R / Cmd+W show the browser's confirmation                  | D-03-09 (7), FR-050                       |
+| R22 | Widths                                                    | AC-2 at 320–359 px and from 360 px; AC-3, AC-4 at 1280 px, sidebar expanded and collapsed; the drawer at 360 px                | story AC-2…AC-4                           |
+| R23 | Locale, data, states                                      | `en` with a switch to УКР and back; error and loading states are out (unit tests, US-00-15-web)                                | story Notes                               |
+| R24 | 320 px layout check (handed by US-00-16-web)?             | Not a checklist of its own; an overflow seen along the way follows the AC-5 path                                               | story Notes, AC-5                         |
+| R25 | Is the ring's 3:1 contrast a manual row?                  | No; `theme.spec.ts` asserts `--ring` against every surface (US-00-19-web AC-3)                                                 | D-03-11, `theme.spec.ts`                  |
+| R26 | Is the 360–374 px Menu-button shrink a known gap?         | No; fixed by US-00-13-web (`shrink-0`); a shrink seen at 360 px is `not met`, layer `web` (AC-5); N-5 drops the gap note       | D-03-01 item 1, `nav-drawer.tsx`          |
 
 ## Questions for the human
 
-Q1–Q4 and Q7 are decided by D-03-09 (quoted above, revised again 2026-12-02); Q5, Q6 and Q8 are
-answered in `clarification.md`. Later stages apply the decided answers, not an earlier recommendation.
+### Q1 [scope] — blocking
 
-| #   | Category     | Question                                                  | Decided                                                                              |
-| --- | ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Q1  | manual       | Who makes the pass, when?                                 | D-03-09 (1): implementor writes checklist + empty template; owner runs before REVIEW |
-| Q2  | verification | Expected result with Safari "Press Tab to highlight" off? | D-03-09 (2), R18                                                                     |
-| Q3  | environments | Pin macOS Keyboard navigation?                            | D-03-09 (3): not required; exact browser versions are (R4)                           |
-| Q4  | environments | Dev server or production build?                           | D-03-09 (1): dev server over HTTPS; dev-tools Tab stop ignored, noted once           |
-| Q7  | verification | Where do results live, what evidence?                     | D-03-09 (4), R8; the results are in `implementation.md` (story AC-1)                 |
-
-### Q5 [scope]
-
-- **Question:** US-00-16-web's Out of scope sends "Safari and Firefox" (320 px layout) to this
-  story; this story's ACs are keyboard only. Is a 320 px layout check in Safari and Firefox part
-  of the pass?
-- **Why it matters:** widens the checklist.
-- **Recommended:** keyboard only; a layout overflow seen along the way is recorded as an
-  observation with page, width and browser (AC-5 path), not a separate checklist.
-
-### Q6 [scope]
-
-- **Question:** At which widths are AC-3 and AC-4 made, and does "the sidebar" of AC-4 include
-  the drawer below `md` (768 px), which is a Radix dialog?
-- **Why it matters:** the drawer gets the dialog rules of NFR-005; widths multiply rows.
-- **Recommended:** AC-3 and AC-4 at a desktop width (1280 px) with the sidebar expanded and
-  collapsed; the drawer at 360 px with the dialog rules (focus inside, Escape returns to Menu);
-  AC-2 at 320 px and 360 px as the story says.
-
-### Q8 [scope]
-
-- **Question:** Which states are in the pass, in which locale, and with what data? No seed script
-  exists; Archive error and loading states need a failing or slow api.
-- **Why it matters:** sizes the checklist and its preparation steps.
-- **Recommended:** `en` (plus choosing УКР and back in the languages menu); preparation through
-  the UI: one account, an Active and an Archived Project, a changed form for Unsaved Changes
-  (leave by sidebar link, Back, language and Log out); error and loading states are out — unit
-  tests cover their focus (US-00-15-web). Typeahead (09a) is one row per menu.
-- **Answer:** in `clarification.md`; D-03-10 now makes the locale-switch landing an expected result.
+- **Question:** What does the pass record about the new focus ring (D-03-11, D-03-12)? The
+  dependency spec (US-00-19-web, Out of scope and Tests "Manual") hands this story "the visible
+  ring, the absence of a ring on mouse click and Safari", and "forced colors"; its Open points say
+  the `outline-ring/50` outline of a programmatically focused heading is seen by "the keyboard
+  pass". The story Notes say "The pass is keyboard only". Which of these join the checklist:
+  (a) the visible-focus rows expect the ring of D-03-11 — 2px, muted orange, a 1px gap — on
+  buttons, links, pills, the toggle, menu items and the Priority option card, and the field
+  border (no ring) on Name and Description; (b) one row: a mouse click on a button shows no ring;
+  (c) one forced-colors row; (d) D-4 / D-5 record in words what the focused page title shows?
+- **Why it matters:** (a) and (d) change the expected text of F-2, V-1, N-1, D-4, D-5; (b) and (c)
+  add rows outside "keyboard only".
+- **Recommended:** take (a) and (d), leave (b) and (c) out. (a) and (d) are keyboard-observable
+  and AC-3 asks for "the focus is visible on every control". (b) is a pointer check and (c) a
+  display mode: the story Notes say "The pass is keyboard only", and D39 names EPIC-11 (the
+  accessibility gate) for later checks; the US-00-19-web handoff of (b) and (c) goes there.
 
 ## Needs an ADR
 
@@ -330,23 +345,13 @@ None.
 - ADR-001 item 3 plans Playwright for sign in, Contribution and finalize journeys; D-03-01 item 6
   (owner, later) defers automated browser tests to EPIC-11 and none of those journeys is in this
   story.
-- **`story.md` v3 AC-1 vs D-03-09 (revised 2026-12-02).** AC-1 says versions are recorded as
-  "current stable", "one shared owner evidence note", and Safari-off rows "need no Option+Tab
-  result, no `not run` reason". D-03-09 — the owner's later revision, which AC-1 cites — governs:
-  exact versions (3), results by exception per group and column (4), six Option+Tab smoke rows in
-  default Safari with the other cells `n/a` (2), (5). "No whole browser is `not run`", "results in
-  `implementation.md`" and the dev server over HTTPS still bind. AC-1 needs a backlog amend.
 - **`infra/AGENTS.md` → Manual verification vs D-03-09 (4), (5).** The rule knows `met` /
   `not met` / `not run`; D-03-09 adds `n/a` and evidence by group line, as an owner decision for
-  US-00-18-ops and US-03-13-ops. Every `not run` keeps its reason and who can run it (the earlier
-  Safari-off waiver is gone). D-03-09 names the promotion text for HUMAN_ACCEPTANCE (R10).
-
-## Feedback addressed
-
-| Re-entry (stale: D-03-09 changed)             | What changed                                                                              |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| D-03-09 revised by the owner, 2026-12-02      | Re-quoted verbatim; Story in one line updated                                             |
-| D-03-10 (new, Affects US-00-18-ops)           | Quoted; R14 is now an expected result, not an observation                                 |
-| D-03-09 (7) cites FR-050 browser confirmation | FR-050 "closes or reloads the tab" quoted                                                 |
-| Dependent answers                             | R4, R8, R12, R18 revised; R19–R21 added; Decided table; runbook row in Existing code      |
-| Drift                                         | AC-1 vs revised D-03-09 restated; infra/AGENTS.md drift now `n/a` and group-line evidence |
+  US-00-18-ops and US-03-13-ops; its Promote text updates `infra/AGENTS.md` at this story's
+  HUMAN_ACCEPTANCE (R10).
+- **US-00-19-web spec vs story Notes "keyboard only"** — the dependency hands a mouse-click and a
+  forced-colors check to this pass; settled by Q1.
+- **design README "Known gap of the built header, 360–374 px" vs D-03-01 item 1.** D-03-01 says
+  US-00-13-web fixes the gap (DONE); the built Menu button is `shrink-0`
+  (`components/layout/nav-drawer.tsx`). The README line is stale; runbook N-5 still says "note
+  the 360-374 px Menu-button shrink as a known gap" (R26).

@@ -2,16 +2,16 @@
 artifact_type: clarification
 story: US-00-18-ops
 layer: ops
-version: 3
+version: 4
 status: APPROVED
 interview: done
-updated_at: 2026-12-02T08:35:00Z
+updated_at: 2026-12-02T10:10:00Z
 feedback:
   - "2026-11-30: re-entry after the owner revised D-03-09 following REVIEW (R1–R4); context.md v4 Drift: story.md AC-1 still requires macOS version, Keyboard navigation state and an Option+Tab result, and infra/AGENTS.md's not-run reason is waived for Safari-off rows."
   - "2026-12-02: re-entry after the owner revised D-03-09 again and added D-03-10; context.md v5 Drift: story.md v3 AC-1 still says 'current stable' versions, one shared evidence note and no Option+Tab result in default Safari."
 produced_by: story-clarifier
 inputs:
-  - { path: docs/stories/epic-00/US-00-18-ops/story.md, version: 4 }
+  - { path: docs/stories/epic-00/US-00-18-ops/story.md, version: 5 }
 ---
 
 # US-00-18-ops — Clarification
@@ -138,7 +138,22 @@ inputs:
 - **Decision:** AC-1 is rewritten and AC-2, AC-3, AC-4 extended per D-03-09 (2026-12-02) and
   D-03-10 (text under Story changes). Q2, Q3, Q7 and Q9 are superseded where they conflict.
 
+### Q11 [scope] — The focus ring of D-03-11 / D-03-12 in the pass
+
+- **Status:** answered
+- **Question:** US-00-19-web hands this pass (a) the visible ring (2px `#cf6a36`, 1px offset;
+  fields keep their border), (b) no ring on a mouse click, (c) forced colors, (d) what the
+  focused page title shows (D-4, D-5). Which join the checklist? (context.md v6 Q1)
+- **Why it matters:** (a), (d) change F-2, V-1, N-1, D-4, D-5; (b), (c) are not keyboard checks.
+- **Recommended:** (a) and (d) in; (b) and (c) out, to EPIC-11.
+- **Answer:** "(a) + (d) (Recommended)"
+- **Decision:** The visible-focus rows expect the D-03-11 / D-03-12 ring (field border on Name
+  and Description); D-4 and D-5 record in words what the focused title shows; no mouse-click or
+  forced-colors row (EPIC-11). Recorded as D-03-13.
+
 ## Decisions
+
+- D-03-13 (owner, 2026-12-02, Q11): the pass checks the ring only as a keyboard shows it.
 
 - D-03-09 revised by the owner, 2026-12-02 (Q10): exact browser versions; full checklist in
   Chrome, Firefox and Safari-on, six Option+Tab smoke rows in default Safari, other cells `n/a`;
@@ -168,6 +183,7 @@ inputs:
 - A 320 px layout checklist in Safari and Firefox (C1).
 - Error and loading states (A1); the `uk` locale beyond switching to it and back (C3).
 - EPIC-01 auth screens (EPIC-10); automated browser tests (EPIC-11); fixing any `not met` (AC-5).
+- "No ring on a mouse click" and forced colors (D-03-13; EPIC-11).
 
 ## Needs an ADR
 
@@ -193,16 +209,22 @@ inputs:
   Project at 1280 px), AC-4 (Projects List, Project Details, Archive and Unsaved Changes dialogs,
   sidebar expanded/collapsed at 1280 px, drawer at 360 px), each with its expected result from
   NFR-005, FR-045, FR-051 and web topics 09a/10a.
-- Safari-off expectations per the revised D-03-09 (2): expected behaviour, no Option+Tab result,
-  no `not run` reason, no defect entry (Q9).
-- Evidence per the revised D-03-09 (5): one shared owner note, "current stable" versions and the
-  check date in the results header (Q9).
-- Results table template for `implementation.md` (step × browser × Safari mode, status,
-  evidence, versions, date); how a `not met` names defect and owning layer (AC-5).
+- Q11 (D-03-13): F-2, V-1, N-1 expect the 2px `#cf6a36` ring with a 1px offset on buttons,
+  links, pills, the toggle, menu items and the Priority card, and a border without a ring on
+  Name and Description; D-4, D-5 ask for the focused title's look in words; no mouse-click or
+  forced-colors row; N-5 drops the 360–374 px "known gap" note (context R26).
+- Results template for `implementation.md` per D-03-09 (3), (4); how a `not met` names defect
+  and owning layer (AC-5).
 - The owner's pass as the manual verification step before REVIEW (D-03-09 (1)).
 
 ## Story changes
 
+- Q11 (v5 of story.md): AC-3 "the focus is visible on every control" becomes "the focus is
+  visible on every control: the ring of D-03-11 / D-03-12 on buttons, links and the Priority
+  option card, the field border on Name and Description". AC-4 adds: "after Archive and Restore
+  what the focused page title shows is recorded in words". Notes add: "No ring on a mouse click
+  and forced colors are not rows of the pass (D-03-13, EPIC-11)." `depends_on` text unchanged;
+  `epic_refs` add D-03-11, D-03-12, D-03-13.
 - Q10 (v4 of story.md): AC-1 changed to: Given a runbook checklist in `docs/runbooks/` with exact
   steps, each row marked `browser-only` or `covered`, when the owner makes the pass on macOS (dev
   server over HTTPS) — the full checklist in Chrome, Firefox and Safari with "Press Tab to
@@ -215,25 +237,8 @@ inputs:
   reverses the order; Cmd+R and Cmd+W on a changed form show the browser's own confirmation
   (FR-050). AC-4 adds: the focused control is never hidden behind the sticky header (09a).
   `brd_refs` add FR-050; `epic_refs` add D-03-10.
-- Q9 (v3 of story.md): AC-1 changed to: Given a runbook checklist in `docs/runbooks/` with exact steps, when the owner
-  makes the pass in the current stable Chrome, Firefox and Safari on macOS (dev server over
-  HTTPS), with Safari's "Press Tab to highlight each item on a webpage" both off and on, then
-  every step has a result `met` / `not met` / `not run` in `implementation.md` with one shared
-  owner evidence note; versions are recorded as "current stable" on the check date; Safari-off
-  rows are expected browser behaviour and need no Option+Tab result, no `not run` reason and no
-  defect entry; no whole browser is `not run`. _(NFR-005 D39; D-03-09 revised; infra/AGENTS.md →
-  Manual verification, Safari-off waiver)_
-- Earlier (v2 of story.md):
-- AC-1 changed to: Given a runbook checklist in `docs/runbooks/` with exact steps, when the owner
-  makes the pass in the current Chrome, Firefox and Safari on macOS (browser and macOS versions
-  recorded, macOS Keyboard navigation on, dev server over HTTPS), with Safari's "Press Tab to
-  highlight each item on a webpage" both off (Option+Tab reaches links and buttons) and on, then
-  every step has a result `met` / `not met` / `not run` with its evidence in `implementation.md`;
-  no whole browser is `not run`. _(NFR-005 D39; D-03-09; infra/AGENTS.md → Manual verification)_
-- AC-3 adds: at 1280 px.
-- AC-4 changed to: Given the Projects List, Project Details, the Archive and Unsaved Changes
-  dialogs and the sidebar expanded and collapsed at 1280 px, and the nav drawer at 360 px, then
-  the table, dialog and navigation rules of NFR-005 are recorded. _(NFR-005)_
-- Notes add: keyboard only (no layout checklist); `en` with a switch to УКР and back; error and
-  loading states out.
-- `epic_refs` add D-03-09.
+- Q9 (v3 of story.md, superseded by v4): AC-1 rewritten per D-03-09 as revised on 2026-11-30.
+- v2 of story.md: AC-1 rewritten per the original D-03-09; AC-3 adds "at 1280 px"; AC-4 names
+  the dialogs, the sidebar expanded and collapsed at 1280 px and the drawer at 360 px; Notes add
+  keyboard only, `en` with a switch to УКР and back, error and loading states out; `epic_refs`
+  add D-03-09.

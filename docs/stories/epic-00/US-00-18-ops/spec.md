@@ -2,35 +2,36 @@
 artifact_type: specification
 story: US-00-18-ops
 layer: ops
-version: 6
+version: 8
 status: APPROVED
-updated_at: 2026-12-02T08:39:50Z
+updated_at: 2026-12-02T19:54:22Z
 produced_by: spec-writer
 risk: normal
 inputs:
-  - { path: docs/stories/epic-00/US-00-18-ops/story.md, version: 4 }
-  - { path: docs/stories/epic-00/US-00-18-ops/context.md, version: 5 }
-  - { path: docs/stories/epic-00/US-00-18-ops/clarification.md, version: 3 }
-  - { path: docs/stories/epic-00/US-00-16-web/spec.md, version: 3 }
+  - { path: docs/stories/epic-00/US-00-18-ops/story.md, version: 5 }
+  - { path: docs/stories/epic-00/US-00-18-ops/context.md, version: 7 }
+  - { path: docs/stories/epic-00/US-00-18-ops/clarification.md, version: 4 }
+  - { path: docs/stories/epic-00/US-00-19-web/spec.md, version: 1 }
 feedback:
   - { at: 2026-11-30T15:41:35Z, from: SPEC_REVIEW, key: context_gap }
   - { at: 2026-11-30T15:47:15Z, from: SPEC_REVIEW, key: context_gap }
   - { at: 2026-11-30, from: REVIEW, key: stale_input }
   - { at: 2026-12-02T08:35:00Z, from: SPECIFICATION, key: stale_input }
   - { at: 2026-12-02T08:38:29Z, from: SPEC_REVIEW, key: changes_required }
+  - { at: 2026-12-02T10:25:00Z, from: CONTEXT, key: stale_input }
+  - at: 2026-12-02T19:52:09Z
+    from: HUMAN_ACCEPTANCE
+    comment: 'Додати в scope: turbo.json, build outputs — виключити .next/dev/** з кешу Turborepo, бо відновлення з кешу під час REVIEW перезаписує файли запущеного dev-сервера (500/404). AC: після turbo build з кешу запущений next dev відповідає 200'
 ---
 
 # US-00-18-ops — Verify the EPIC-02 screens and header menus by keyboard
 
 ## Summary
 
-One runbook, `docs/runbooks/keyboard-verification.md`, holds exact keyboard steps and expected
-results for the delivered EPIC-02 screens, sidebar, drawer and both header menus; every row is
-marked `browser-only` or `covered`. The owner runs it in Chrome, Firefox and Safari with "Press Tab
-to highlight" on (full checklist) and six smoke rows with Option+Tab in default Safari, and records
-the result by exception in `implementation.md` (D-03-09). A `not met` names a defect and its
-owning layer and becomes a web story. No app code changes; US-03-13-ops adds Goal sections to the
-same file (D-03-02).
+A runbook of keyboard steps for the EPIC-02 screens, sidebar, drawer and header menus; the owner
+runs it in three browsers and records results by exception in `implementation.md` (D-03-09); a
+`not met` becomes a web story. `turbo.json` stops caching `.next/dev`, so a cached build no longer
+breaks a running `next dev`.
 
 ## Acceptance criteria
 
@@ -48,19 +49,27 @@ same file (D-03-02).
   after a language switch the focus stays on the language control (menu button at 320 px, the chosen
   toggle option at 360 px) as an expected result. _(FR-045, D38, D34, D-03-10)_
 - **AC-3** Given Create and Edit Project at 1280 px, then F-rows record: Tab order follows the
-  visual order and Shift+Tab reverses it, focus visible on every control, Enter per FR-051,
-  Ctrl/Cmd+Enter submits, Cancel asks nothing, Cmd+R and Cmd+W on a changed form show the browser's
-  own confirmation. _(NFR-005, FR-051, FR-050, D37, D-03-09 (7))_
+  visual order and Shift+Tab reverses it, focus visible on every control (the ring of D-03-11 /
+  D-03-12 on buttons, links and the Priority option card, the field border on Name and
+  Description), Enter per FR-051, Ctrl/Cmd+Enter submits, Cancel asks nothing, Cmd+R and Cmd+W on
+  a changed form show the browser's own confirmation. _(NFR-005, FR-051, FR-050, D37, D-03-09 (7),
+  D-03-11, D-03-12, D-03-13)_
 - **AC-4** Given the Projects List, Project Details, the Archive and Unsaved Changes dialogs and
   the sidebar expanded and collapsed at 1280 px, and the nav drawer at 360 px, then T-, V-, D- and
   N-rows record the NFR-005 table, dialog and navigation rules and the FR-050 leave dialog; the
-  focused control is never hidden behind the sticky header. _(NFR-005, FR-050, D32, D-03-08,
-  D-03-09 (7); 09a Keyboard)_
+  focused control is never hidden behind the sticky header; after Archive and Restore what the
+  focused page title shows is recorded in words (D-4, D-5). _(NFR-005, FR-050, D32, D-03-08,
+  D-03-09 (7), D-03-13; 09a Keyboard)_
 - **AC-5** Given a `not met`, then its exception line names the defect, page, width, column and
   the owning layer (`web`, `api`, `ops`); it is not fixed here and goes to a backlog amend. A
   layout overflow seen along the way is listed the same way (C1). A plain-Tab skip of a link or
   button in Safari-default is browser behaviour, not an entry; a control Option+Tab does not reach
   is. _(infra/AGENTS.md → Manual verification, D-03-02, D-03-09 (2))_
+- **AC-6** Given `next dev` of `@archipelago/web` running and answering 200, when
+  `pnpm turbo run build --filter @archipelago/web` replays the web build from the Turborepo cache
+  (`cache hit`), then the running dev server still answers 200 on the same page and the replayed
+  cache entry holds no path under `apps/web/.next/dev`; `turbo.json` → `tasks.build.outputs`
+  excludes `.next/dev/**`. _(owner, HUMAN_ACCEPTANCE 2026-12-02; review.md v6 Checks)_
 
 ## Out of scope
 
@@ -68,18 +77,33 @@ same file (D-03-02).
   switching to it and back (A1, C3); EPIC-01 auth screens (D-03-01, EPIC-10); automated browser
   tests (D-03-01 item 6, EPIC-11).
 - Fixing a `not met` (AC-5); the Goal screens (US-03-13-ops); any app, Prisma or `.env` change.
-- Screenshots, the macOS version, the Keyboard navigation state (D-03-09 (3), (4)).
+- Screenshots, macOS version, Keyboard navigation state (D-03-09 (3), (4)).
+- Rows for "no ring on a mouse click" and forced colors, handed over by US-00-19-web (D-03-13;
+  EPIC-11). The ring's 3:1 contrast: asserted by `theme.spec.ts` (US-00-19-web AC-3), not a row.
+- Changing the ring (US-00-19-web); the stale design README "Known gap, 360-374 px" line.
+- Other Turborepo outputs or tasks, `distDir`, CI caching (AC-6 names only `.next/dev`).
 
 ## Design — ops
 
 ### Scope
 
-Environment: local (owner) for both files.
+- `docs/runbooks/keyboard-verification.md` (local): committed draft (`295a301`) revised; steps,
+  marks, expected results only, no run data.
+- `docs/stories/epic-00/US-00-18-ops/implementation.md` (local): header, group lines, exception
+  lists; the implementor writes the empty template, the owner fills it in.
+- `turbo.json` (local, CI): `tasks.build.outputs` adds `"!.next/dev/**"` after
+  `"!.next/cache/**"`; nothing else changes (AC-6).
 
-- `docs/runbooks/keyboard-verification.md`: untracked draft revised; steps, marks and expected results only, no run data.
-- `docs/stories/epic-00/US-00-18-ops/implementation.md`: header, group lines, exception lists (the implementor writes the empty template; the owner fills it in).
+US-03-13-ops adds `## Goals` sections (D-03-02). CI caches only the pnpm store and runs no dev
+server: the glob has no CI effect.
 
-The file is named for the pass; US-03-13-ops adds `## Goals` sections and keeps its own results (D-03-02).
+### Turborepo build outputs (AC-6)
+
+- Why: `next dev` keeps its state in `.next/dev` (Next docs `02-guides/building.md`; `upgrading/version-16.md` → "Concurrent `dev` and `build`").
+  `.next/**` puts it in the cache entry; a replay writes stale files over the running server's.
+- The task hash covers the task's `outputs`, so the first build after the change is a miss and
+  stores an entry without `.next/dev`; older entries are no longer replayed.
+- `turbo` is pinned at `2.11.10` (root `package.json`); no version change.
 
 ### Runbook structure
 
@@ -92,38 +116,40 @@ lacks is `not met`, never skipped.
 
 - **Vocabulary:** `met`, `not met`, `not run` (reason, who can run it), `n/a` (the row does not
   apply to the build or the column; reason in the runbook row) (D-03-09 (5)).
-- **Marks (D-03-09 (6)):** the kind of check decides. A row is `B` when any part of its expected
-  result is visible focus, real Tab order (what Tab or Shift+Tab reaches, a focus loop, focus
-  moving on), browser Back, key repeat, typeahead or the accessibility panel; a Tab used only to
-  reach the control under test does not count. Every other row is `C` only when a spec proves it:
-  it cites that spec (table below); a row no spec proves is `B`. `B` rows run in every full
-  column; `C` rows in at least one (Chrome) and may be `n/a` in the others.
-- **Conventions:** macOS key names; "Tab" is plain Tab in full columns; in Safari-default the
-  smoke rows use Option+Tab for links and buttons and the actions that open a dialog or menu are
-  setup, not results. A Next.js dev-tools Tab stop is skipped and noted once in the header
+- **Marks (D-03-09 (6)):** `B` when any part of the expected result is visible focus, real Tab
+  order (what Tab / Shift+Tab reaches, a focus loop, focus moving on), browser Back, key repeat,
+  typeahead or the accessibility panel (a Tab only to reach the control does not count); else `C`
+  only when a spec proves it and the row cites it (below), otherwise `B`. `B` rows run in every full column; `C` rows in at least one (Chrome)
+  and may be `n/a` in the others.
+- **Visible focus (D-03-13), defined once in section 4:** a button, link, pill, the EN / УКР
+  toggle, a menu item and the Priority option card show a 2px ring in `#cf6a36` with a 1px gap; Name
+  and Description show the 2px `accent-bright` field border, no ring. A control with no visible
+  cue is `not met`, layer `web`.
+- **Conventions:** macOS key names; plain Tab in full columns; Safari-default smoke rows use
+  Option+Tab for links and buttons, and opening a dialog or menu there is setup, not a result. A Next.js dev-tools Tab stop is skipped and noted once in the header
   (D-03-09 (1)). Control names as built: Edit, Archive, Restore, Collapse / Expand, Menu, Log out,
-  Stay on Page, Discard Changes (O2).
+  Stay on Page, Discard Changes.
 
-Covering specs for `C` rows (the implementor confirms each in code):
+Covering specs for `C` rows (the implementor confirms each in code; paths under `apps/web/src/`):
 
-- M: `components/ui/dropdown-menu.spec.tsx`, `layout/profile-menu.spec.tsx`, `i18n/components/locale-menu.spec.tsx`, `locale-toggle.spec.tsx`
-- F: `lib/utils/form-enter-keydown.spec.tsx`, `projects/components/create-project-form.spec.tsx`, `edit-project-form.spec.tsx`, `priority-field.spec.tsx`
-- T, V: `projects/components/project-table.spec.tsx`, `project-page-header.spec.tsx`, `project-state-actions.spec.tsx`
-- D: `components/ui/confirm-dialog.spec.tsx`, `unsaved-changes-dialog.spec.tsx`, `projects/components/archive-project-dialog.spec.tsx`
-- N: `components/layout/app-sidebar.spec.tsx`, `nav-drawer.spec.tsx`
+- M: `components/ui/dropdown-menu`, `components/layout/profile-menu`, `features/i18n/components/locale-menu`, `locale-toggle` (`.spec.tsx`)
+- F: `lib/utils/form-enter-keydown`, `features/projects/components/create-project-form`, `edit-project-form`, `priority-field`
+- T, V: `features/projects/components/project-table`, `project-page-header`, `project-state-actions`
+- D: `components/ui/confirm-dialog`, `unsaved-changes-dialog`, `features/projects/components/archive-project-dialog`
+- N: `components/layout/app-sidebar`, `nav-drawer`
 
 ### Environment and data rows
 
-| ID  | Action                                                                                     | Expected                                |
-| --- | ------------------------------------------------------------------------------------------ | --------------------------------------- |
-| S-1 | `pnpm db:up`; start api and web per `README.md`; open the HTTPS origin                     | sign-in page over HTTPS                 |
-| S-2 | Note the check date and each browser's exact version                                       | header can be filled                    |
-| S-3 | Safari Settings > Advanced > "Press Tab to highlight each item on a webpage": on, then off | Safari-on and Safari-default columns    |
-| S-4 | Fresh window, zoom 100%, no key-handling extension; locale `en`                            | UI in English                           |
-| P-1 | Create one account through the UI; sign in                                                 | Dashboard                               |
-| P-2 | Create Project "Alpha" (P1, with a description) and "Beta" (P2); archive "Beta"            | Alpha under Active, Beta under Archived |
+Row: action → expected.
 
-A failed S-1 or P-1 makes dependent rows `not run` with the reason. All browsers reuse the account and data.
+- S-1: `pnpm db:up`; start api and web per `README.md`; open the HTTPS origin → sign-in page over HTTPS.
+- S-2: note the check date and each browser's exact version → the header can be filled.
+- S-3: Safari Settings > Advanced > "Press Tab to highlight each item on a webpage" on, then off → Safari-on and Safari-default columns.
+- S-4: fresh window, zoom 100%, no key-handling extension; locale `en` → UI in English.
+- P-1: create one account through the UI; sign in → Dashboard.
+- P-2: create Project "Alpha" (P1, with a description) and "Beta" (P2); archive "Beta" → Alpha under Active, Beta under Archived.
+
+A failed S-1 or P-1 makes dependent rows `not run` with the reason.
 S-4 "if it differs" adds: Firefox follows the macOS Keyboard navigation setting (off: Tab skips
 links); check it before recording a Firefox link skip; its state is not recorded (D-03-09 (3)).
 
@@ -138,14 +164,11 @@ for Create and Edit; T-1…T-6; V-1…V-3; D-1…D-8; N-1…N-8. Marks:
 - **M** `B`: M-1, M-4, M-5, M-7, M-8, M-9, M-10, M-12, M-13; `C`: M-2, M-3, M-6, M-11.
 - **F** `B`: F-1, F-2, F-8, F-10, F-11, F-12; `C`: F-3, F-4, F-5, F-6, F-9; F-7 `n/a` everywhere.
 - **T** `B`: T-1, T-2, T-4, T-5, T-6; `C`: T-3. **V** `B`: V-1, V-2, V-3.
-- **D** `B`: D-2, D-6a…D-6d, D-7b, D-7c; `C`: D-1, D-3, D-4, D-5, D-7a, D-7d, D-8.
+- **D** `B`: D-2, D-4, D-5, D-6a…D-6d, D-7b, D-7c; `C`: D-1, D-3, D-7a, D-7d, D-8.
 - **N** `B`: N-1, N-2, N-3, N-4, N-6; `C`: N-5, N-7, N-8. Safari-default: N is `n/a` (D-03-09 (2)).
 
-Why `B`: Tab order or focus moving on (M-7, M-12, T-4, T-5, V-2, F-10), a focus loop (D-2,
-D-6a…D-6d, N-6), typeahead (M-8, M-13), Back (D-7b), visible focus or cue (F-2, V-1, N-4); the
-landing after a locale switch (M-4, M-5, M-9, D-7c) is a real page change the `locale-menu` /
-`locale-toggle` specs mock, so no spec proves it; no spec asserts the focus after Collapse (N-2);
-M-10 is `B` like the other reach rows of the smoke set (T-1, V-1).
+Why `B` beyond the Marks rule: the locale-switch landing is only mocked in the `locale-*` specs
+(M-4, M-5, M-9, D-7c); no spec asserts the focus after Collapse (N-2); M-10 is a smoke reach row.
 
 Smoke rows, one per D-03-09 (2) item: link T-1, button V-1, menu button M-10, form Tab order F-1,
 dialog focus loop D-2 (dialog opened as setup), Escape returns the focus D-3.
@@ -156,25 +179,32 @@ Changes to the draft rows:
 - **T-1:** Tab order as built: Create Project (page header), the filter, then per row the name link and its actions (first review R5). The arrow-key statement moves to T-5: arrows do not move focus between cells.
 - **F-1, V-2:** "visual order", not "the picture's order" (first review R7).
 - **F-7** (D37): `n/a` in every column, reason in the row: Description, a textarea, is last, so no single-line field is last (R12); not a defect, not `not run`.
-- **T-2:** where a browser has no accessibility panel, `not run` with the reason; Safari's table semantics are answered in words.
+- **F-2, V-1, N-1, N-3, M-1, M-10** name the D-03-13 cue: F-2 ring on buttons, links, Priority
+  card, field border on Name and Description; V-1, N-1, N-3 ring; M-1, M-10 ring on the first item.
+- **D-4, D-5** (marks `C` → `B`): the focus is on the page title (`h1`); record in words what the
+  focused title shows (an outline or nothing, as seen); no appearance is expected, so neither is
+  `not met` for how it looks.
+- **N-5:** drops "note the 360-374 px Menu-button shrink as a known gap" (fixed by US-00-13-web, R26);
+  a shrink seen at 360 px is `not met`, layer `web`.
+- **T-2:** no accessibility panel → `not run` with the reason; Safari's table semantics in words.
 
 New rows:
 
-| ID   | Mark | Width / state         | Action                                                    | Expected                                                                                               |
-| ---- | ---- | --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| F-10 | B    | 1280, changed form    | Tab to the last control, then Shift+Tab back to the first | the exact reverse of F-1; focus visible throughout (NFR-005)                                           |
-| F-11 | B    | 1280, changed form    | Cmd+R, then (after Stay) Cmd+W                            | the browser's own confirmation both times, no Unsaved Changes dialog (FR-050); an unchanged form: none |
-| F-12 | B    | 1280 x ~500 px window | Tab through the form with the page scrolled               | every focused control fully visible, never under the sticky header (09a, WCAG 2.4.11)                  |
-| T-6  | B    | 1280 x ~500 px window | Tab down the Projects List, then Shift+Tab up             | same as F-12                                                                                           |
-| V-3  | B    | 1280 x ~500 px window | Tab through Project Details                               | same as F-12                                                                                           |
+New rows, all `B` (ID, width / state: action → expected):
 
-All five run in every full column and are `n/a` in Safari-default. D-rows get no sticky row: a
-Radix modal's controls cannot sit behind the header.
+- F-10, 1280, changed form: Tab to the last control, then Shift+Tab back to the first → the exact reverse of F-1; focus visible throughout (NFR-005).
+- F-11, 1280, changed form: Cmd+R, then (after Stay) Cmd+W → the browser's own confirmation both times, no Unsaved Changes dialog (FR-050); an unchanged form: none.
+- F-12, 1280 x ~500 px window: Tab through the form with the page scrolled → every focused control fully visible, never under the sticky header (09a, WCAG 2.4.11).
+- T-6, same window: Tab down the Projects List, then Shift+Tab up → as F-12.
+- V-3, same window: Tab through Project Details → as F-12.
+
+All five run in every full column, `n/a` in Safari-default. No D sticky row: a Radix modal
+cannot sit behind the header.
 
 ### Results template (runbook section 6; copied into `implementation.md`, empty)
 
 1. **Header:** check date; role `owner`; exact version of Chrome, Firefox, Safari; dev-tools Tab stop seen (yes / no).
-2. **Group lines:** one line per group (M, F, T, V, D, N) and column (Chrome, Firefox, Safari-on, Safari-default): result (`met`, `not met`, `not run`, `n/a`, or `met except <IDs>` when every listed ID is on the Not met or Not run list) and what was observed in words (what the focus did, the landing the rows ask for: D-6b, N-4, T-2). A line without an observation is not evidence (D-03-09 (4)). Safari-default has lines for M, F, T, V, D only; N is `n/a`.
+2. **Group lines:** one line per group (M, F, T, V, D, N) and column (Chrome, Firefox, Safari-on, Safari-default): result (`met`, `not met`, `not run`, `n/a`, or `met except <IDs>` when every listed ID is on the Not met or Not run list) and what was observed in words (incl. the landings of D-4, D-5, D-6b, N-4, T-2). A line without an observation is not evidence (D-03-09 (4)). Safari-default has lines for M, F, T, V, D only; N is `n/a`.
 3. **Not met list:** ID, row, column, page and width, one-line defect, owning layer.
 4. **Not run list:** ID, row, column, reason, who can run it.
 
@@ -182,59 +212,63 @@ No per-cell table, no screenshot (D-03-09 (4)).
 
 ### Steps in order
 
-1. IMPLEMENTATION revises the runbook per this design and writes the empty template; it enters no
-   result in any column (D-03-09 (1), AC-1).
-2. The owner runs sections 2–5 and fills the header, group lines and exception lists before REVIEW.
-3. REVIEW treats a group line without an observation, or a missing header field, as not made
-   (stage-contract → Manual checks).
+1. IMPLEMENTATION changes `turbo.json` (AC-6) and runs its check (Verification, AC-6).
+2. IMPLEMENTATION revises the runbook per this design and writes the empty template; it enters no
+   result in any column (D-03-09 (1), AC-1). The owner's recorded pass is kept unless a row changes.
+3. The owner runs sections 2–5 and fills the header, group lines and exception lists before REVIEW.
 
 ### Configuration
 
-None: no variable, secret or `.env` key. The test account's credentials are the owner's and are
-never written down; "test account" only.
+None: no variable, secret or `.env` key; "test account" only.
 
 ### Failure
 
-A failed row is `not met` and the run continues. A wholly `not run` browser blocks acceptance
-(AC-1). Rollback of the documents is a Git revert; the manual run changes only local data.
+- A failed row is `not met`; the run continues (AC-5). A wholly `not run` browser blocks
+  acceptance (AC-1).
+- Dev 500 / 404 after a cached build: the exclusion is wrong; stop dev, delete
+  `apps/web/.next/dev`, restart, fix the glob.
+- Rollback: Git revert (the old `outputs` hash then replays old entries again).
 
 ### Verification
 
-| AC   | Proof                                                                                                                                                                 |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC-1 | runbook: every checklist row has a mark and every `C` row names its spec; `implementation.md`: header complete, a group line with an observation per group and column |
-| AC-2 | rows M-1…M-13 covered by group lines M; M-4, M-5, M-9 results stated as expected results                                                                              |
-| AC-3 | rows F-1…F-12 for Create and Edit in the F lines                                                                                                                      |
-| AC-4 | rows T-, V-, D-, N- in their lines, including T-6 and V-3                                                                                                             |
-| AC-5 | every `not met` in a group line is on the Not met list with a layer; no file under `apps/` or `packages/` changed                                                     |
-| all  | `pnpm exec prettier --check docs/runbooks/keyboard-verification.md`; `git diff --name-only` shows nothing under `apps/` or `packages/`                                |
+- AC-1: runbook: every checklist row has a mark, every `C` row names its spec; `implementation.md`: header complete, a group line with an observation per group and column.
+- AC-2: rows M-1…M-13 in the M lines; M-4, M-5, M-9 stated as expected results.
+- AC-3: rows F-1…F-12 for Create and Edit in the F lines; runbook F-2 names the D-03-13 ring and field border.
+- AC-4: T-, V-, D-, N-rows in their lines, incl. T-6, V-3; D-4, D-5 lines say in words what the title shows.
+- AC-5: every `not met` is on the Not met list with a layer.
+- AC-6: the command check below; `turbo.json` build `outputs` hold `!.next/dev/**`.
+- All: `pnpm exec prettier --check` on the changed files; `git diff --name-only` shows nothing under `apps/`, `packages/`.
 
-AC-1…AC-4 are manual checks: AC → test matrix rows; `tests.md` records them `not met` with steps and the evidence to capture.
+AC-6 command check (implementor; evidence: the line proving each step):
+
+1. `pnpm db:up`; start `pnpm --filter @archipelago/web dev`; wait until
+   `curl -sk -o /dev/null -w '%{http_code}' https://localhost:3000/en/login` prints `200`.
+2. `pnpm turbo run build --filter @archipelago/web` twice; the second run's
+   `@archipelago/web#build` line says `cache hit` and names its hash. Without it the check is
+   `not run` (reason), never `met`.
+3. The same `curl` prints `200`.
+4. The archive of that hash under `.turbo/cache` lists no `.next/dev/` path (count: 0).
+5. Stop the dev server.
+
+AC-1…AC-4 are manual checks: matrix rows; `tests.md` records them `not met` with steps and evidence.
 
 ### Security
 
-No permission is granted. No credential, session identifier or token goes into the runbook or
-`implementation.md`; no email address is recorded (root §7). Nothing needs a separate review under §7 or §9.
+No permission granted. No credential, session identifier, token or email in the runbook,
+`implementation.md` or AC-6 evidence (root §7); the `curl` sends no cookie.
 
 ## Open points
 
 - **O1** NFR-005 returns focus to "the control that opened" a dialog; a leave by browser Back has no
   such control, so D-6b expects the page title (the fallback) and records the actual landing; a
   landing elsewhere is `not met`, judged by the web owner.
-- **O2** The planner fixes control names from `project-page-header.tsx`, `app-sidebar.tsx`, `nav-drawer.tsx`; the rows stay.
-- **O3** `infra/AGENTS.md` → Manual verification knows only `met` / `not met` / `not run` and
-  per-check evidence; `n/a` and group-line evidence are owner decisions of D-03-09 for this pass and
-  US-03-13-ops. Promotion at HUMAN_ACCEPTANCE (R10).
-- **O4** The ~500 px window height of F-12, T-6, V-3 makes the page scroll with two Projects; the
-  planner may pick another height that does.
 
 ## Feedback addressed
 
-Round: SPEC_REVIEW v5, 2026-12-02T08:38:29Z.
+Comment of HUMAN_ACCEPTANCE 2026-12-02T19:52:09Z:
 
-- F1: Marks decide by the kind of check (D-03-09 (6)); every row's mark is listed. F-10, T-4, V-2, M-13, M-7, M-12, T-5 → `B`; so are M-4, M-5, M-9, M-10, N-2, D-7c and D-6a…D-6d (Why `B`).
-- F2: D-7c expects the focus on the EN / УКР toggle (D-03-10).
-- F3: Steps 1: the implementor enters no result.
-- F4: N-6 is `B` like D-2 (same loop check).
-- F5: S-4 note on Firefox and macOS Keyboard navigation.
-- F6: `met except <IDs>` allowed only when each ID is on an exception list.
+- "`turbo.json` build outputs in scope, exclude `.next/dev/**`" → Scope `turbo.json`; section
+  "Turborepo build outputs"; Out of scope names what stays.
+- "after `turbo build` from cache a running `next dev` answers 200" → AC-6; Verification AC-6
+  check; Failure; Steps 1.
+- Rest unchanged in substance; wide tables became lists and O3 was dropped, for size.
