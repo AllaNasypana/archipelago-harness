@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-03
-version: 3
+version: 4
 status: APPROVED
-updated_at: 2026-12-02T09:43:03Z
+updated_at: 2026-12-02T20:35:53Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-03_Goals_Management.md, commit: 93566ea252bc }
@@ -36,11 +36,13 @@ inputs:
   - { path: docs/architecture/module-map.md, commit: 53bf44b262fc }
   - { path: apps/web/AGENTS.md, commit: 6713c3d23d6b }
   - { path: apps/web/docs/web-patterns.md, commit: 8bf84095236b }
-  - { path: infra/AGENTS.md, commit: d20b2d6c45c0 }
+  - { path: infra/AGENTS.md, commit: a520ad4a945a }
   - { path: docs/stories/epic-01/decisions.md, version: 30 }
   - { path: docs/stories/epic-02/decisions.md, version: 24 }
   - { path: docs/stories/epic-02/backlog.md, version: 7 }
   - { path: docs/stories/epic-02/epic-review.md, version: 4 }
+  - { path: docs/stories/epic-00/US-00-18-ops/review.md, version: 7 }
+  - { path: docs/stories/epic-00/US-00-18-ops/implementation.md, version: 11 }
 feedback:
   - {
       at: 2026-11-29T19:14:56Z,
@@ -58,14 +60,19 @@ feedback:
       key: STALE_INPUT,
       comment: 'docs/design/README.md, docs/architecture/module-map.md, apps/web/docs/web-patterns.md changed since the pinned commits; re-read and re-pin every input.',
     }
+  - {
+      at: 2026-12-02T20:35:53Z,
+      from: owner,
+      comment: 'Amend: add one web foundation story: after a locale switch the focus returns to the languages menu button (M-4, M-5), stays on the chosen EN / УКР toggle option (M-9) and on the toggle after Discard (D-7c), D-03-10; first step is to find the cause (likely use-locale-toggle.ts, not established). Promote P3 (D-03-10 to 09a-interactive-elements.md and the design README) at its acceptance. Source: US-00-18-ops review.md R1, implementation.md Not met.',
+    }
 ---
 
 # EPIC-03 Goals Management — Backlog
 
-28 stories: 7 foundation (`US-00`, folder `epic-00/`) and 21 epic stories; 9 `api`, 17 `web`,
+29 stories: 8 foundation (`US-00`, folder `epic-00/`) and 21 epic stories; 9 `api`, 18 `web`,
 2 `ops`. 2 `risk: high` (US-03-01-api Create a Goal: new module plus a `projects` contract
 method; US-03-11-api first slice of `weeks`: registration workflow, data backfill, new
-dependency), 26 `normal`. The foundation stories come first (owner, D-03-01), so every Goal
+dependency), 27 `normal`. The foundation stories come first (owner, D-03-01), so every Goal
 screen is built on the menus, the Enter behaviour, the semantic table and the dialog rules.
 Deferred: what Goal states do to Contributions, Progress updates, Weekly Focus and finalized
 history (D-03-05, owned by EPIC-04, 05, 06, 08). Two product questions are `OPEN`: Goal
@@ -73,36 +80,37 @@ Description normalization (D-03-06) and archiving a Goal of an archived Project 
 
 ## Stories
 
-| ID                                               | Layer | Title                                                       | Depends on   | Risk   | BRD refs                         | Epic refs                                         | ACs | Status   |
-| ------------------------------------------------ | ----- | ----------------------------------------------------------- | ------------ | ------ | -------------------------------- | ------------------------------------------------- | --- | -------- |
-| [US-00-13-web](../epic-00/US-00-13-web/story.md) | web   | Build the header menus on one menu-button primitive         | —            | normal | FR-045, FR-050, NFR-005, NFR-006 | D-03-01                                           | 5   | DONE     |
-| [US-00-14-web](../epic-00/US-00-14-web/story.md) | web   | Move the focus with Enter in create and edit forms          | —            | normal | FR-051, NFR-005                  | D-03-01                                           | 5   | DONE     |
-| [US-00-15-web](../epic-00/US-00-15-web/story.md) | web   | Make the Projects table semantic and test the dialog focus  | —            | normal | NFR-005                          | D-03-01                                           | 5   | DONE     |
-| [US-00-16-web](../epic-00/US-00-16-web/story.md) | web   | Fit the delivered pages at 320 px                           | —            | normal | NFR-006, FR-044                  | D-03-01                                           | 5   | DONE     |
-| [US-00-17-web](../epic-00/US-00-17-web/story.md) | web   | Run the Edit Project BFF integration test on a mocked fetch | —            | normal | FR-014                           | D-03-01, EPIC-02 epic-review F3                   | 3   | DONE     |
-| [US-00-19-web](../epic-00/US-00-19-web/story.md) | web   | Soften the focus ring of buttons and links                  | —            | normal | NFR-005, NFR-007                 | D-03-01, D-03-11                                  | 5   | DONE     |
-| [US-00-18-ops](../epic-00/US-00-18-ops/story.md) | ops   | Verify the EPIC-02 screens and header menus by keyboard     | US-00-19-web | normal | NFR-005                          | D-03-01, D-03-02                                  | 5   | DONE     |
-| [US-03-01-api](US-03-01-api/story.md)            | api   | Create a Goal                                               | —            | high   | FR-016, BR-008, NFR-002, NFR-003 | GOAL-AC-01…07, 09, 11, 39…41, 44                  | 5   | READY    |
-| [US-03-02-api](US-03-02-api/story.md)            | api   | Get a Goal by ID                                            | —            | normal | FR-016, BR-010, BR-011, NFR-002  | GOAL-AC-22, 37, 39                                | 4   | READY    |
-| [US-03-02-web](US-03-02-web/story.md)            | web   | Goal Details page                                           | US-03-02-api | normal | FR-016, BR-011, NFR-005, NFR-006 | GOAL-AC-22, 29, 37, 39, 42                        | 5   | READY    |
-| [US-03-01-web](US-03-01-web/story.md)            | web   | Create Goal page                                            | US-03-01-api | normal | FR-016, FR-050, FR-051, BR-008   | GOAL-AC-02…08, 10, 11, 41, 42, D-01-09            | 5   | READY    |
-| [US-03-03-web](US-03-03-web/story.md)            | web   | Preselect the Project on Create Goal                        | US-03-01-api | normal | FR-016, BR-011, NFR-002          | GOAL-AC-10, 42, 44                                | 5   | READY    |
-| [US-03-04-api](US-03-04-api/story.md)            | api   | List Goals with filters                                     | —            | normal | FR-017, NFR-002                  | GOAL-AC-12…15, 18, 39                             | 5   | READY    |
-| [US-03-04-web](US-03-04-web/story.md)            | web   | Goals List page                                             | US-03-04-api | normal | FR-017, NFR-005, NFR-006         | GOAL-AC-12, 13, 19, 42                            | 5   | READY    |
-| [US-03-05-web](US-03-05-web/story.md)            | web   | Filter the Goals List through the URL                       | US-03-04-api | normal | FR-017, NFR-005, NFR-006         | GOAL-AC-14…19, 42                                 | 5   | READY    |
-| [US-03-06-api](US-03-06-api/story.md)            | api   | Edit a Goal                                                 | —            | normal | FR-018, BR-008, BR-011, NFR-003  | GOAL-AC-09, 20, 21, 29, 39…41                     | 5   | READY    |
-| [US-03-06-web](US-03-06-web/story.md)            | web   | Edit Goal page                                              | US-03-06-api | normal | FR-018, FR-050, FR-051, NFR-003  | GOAL-AC-11, 20, 21, 29, 42                        | 5   | READY    |
-| [US-03-07-api](US-03-07-api/story.md)            | api   | Archive and restore a Goal                                  | —            | normal | FR-020, BR-011, NFR-003          | GOAL-AC-27, 30, 33…37, 39…41                      | 5   | READY    |
-| [US-03-07-web](US-03-07-web/story.md)            | web   | Archive and restore on Goal Details                         | US-03-07-api | normal | FR-020, FR-049, NFR-005          | GOAL-AC-27, 28, 33, 34, 42, 43                    | 5   | READY    |
-| [US-03-08-api](US-03-08-api/story.md)            | api   | Complete and reopen a Goal                                  | —            | normal | FR-019, BR-010, BR-011, NFR-003  | GOAL-AC-22, 23, 25, 26, 36, 39…41                 | 5   | READY    |
-| [US-03-08-web](US-03-08-web/story.md)            | web   | Complete and reopen on Goal Details                         | US-03-08-api | normal | FR-019, FR-049, NFR-005          | GOAL-AC-23…26, 42, 43                             | 5   | READY    |
-| [US-03-09-api](US-03-09-api/story.md)            | api   | Count the Goals of each Project                             | —            | normal | FR-013, NFR-002                  | EPIC-02 PRJ-AC-012, D-02-01, D-03-04              | 3   | READY    |
-| [US-03-09-web](US-03-09-web/story.md)            | web   | Show the real Goals count in the Projects List              | US-03-09-api | normal | FR-013, NFR-006, BR-032          | EPIC-02 PRJ-AC-009, 012, D-02-01, D-03-04         | 4   | READY    |
-| [US-03-10-web](US-03-10-web/story.md)            | web   | List a Project's Goals on Project Details                   | US-03-04-api | normal | FR-013, FR-016, NFR-005          | EPIC-02 PRJ-AC-013, 014, 029, GOAL-AC-10, D-02-01 | 5   | READY    |
-| [US-03-11-api](US-03-11-api/story.md)            | api   | Start the weeks module with the timezone of each week       | —            | high   | BR-018, FR-021                   | epic §7, D-03-03                                  | 5   | READY    |
-| [US-03-12-api](US-03-12-api/story.md)            | api   | Report a Goal as Overdue                                    | —            | normal | FR-021                           | GOAL-AC-38, D-03-03                               | 4   | READY    |
-| [US-03-12-web](US-03-12-web/story.md)            | web   | Show Overdue on Goal Details                                | US-03-12-api | normal | FR-021, NFR-005                  | GOAL-AC-38                                        | 3   | READY    |
-| [US-03-13-ops](US-03-13-ops/story.md)            | ops   | Verify the Goal screens by keyboard                         | US-03-12-web | normal | NFR-005                          | D-03-01, D-03-02                                  | 4   | READY    |
+| ID                                               | Layer | Title                                                        | Depends on   | Risk   | BRD refs                         | Epic refs                                         | ACs | Status   |
+| ------------------------------------------------ | ----- | ------------------------------------------------------------ | ------------ | ------ | -------------------------------- | ------------------------------------------------- | --- | -------- |
+| [US-00-13-web](../epic-00/US-00-13-web/story.md) | web   | Build the header menus on one menu-button primitive          | —            | normal | FR-045, FR-050, NFR-005, NFR-006 | D-03-01                                           | 5   | DONE     |
+| [US-00-14-web](../epic-00/US-00-14-web/story.md) | web   | Move the focus with Enter in create and edit forms           | —            | normal | FR-051, NFR-005                  | D-03-01                                           | 5   | DONE     |
+| [US-00-15-web](../epic-00/US-00-15-web/story.md) | web   | Make the Projects table semantic and test the dialog focus   | —            | normal | NFR-005                          | D-03-01                                           | 5   | DONE     |
+| [US-00-16-web](../epic-00/US-00-16-web/story.md) | web   | Fit the delivered pages at 320 px                            | —            | normal | NFR-006, FR-044                  | D-03-01                                           | 5   | DONE     |
+| [US-00-17-web](../epic-00/US-00-17-web/story.md) | web   | Run the Edit Project BFF integration test on a mocked fetch  | —            | normal | FR-014                           | D-03-01, EPIC-02 epic-review F3                   | 3   | DONE     |
+| [US-00-19-web](../epic-00/US-00-19-web/story.md) | web   | Soften the focus ring of buttons and links                   | —            | normal | NFR-005, NFR-007                 | D-03-01, D-03-11                                  | 5   | DONE     |
+| [US-00-18-ops](../epic-00/US-00-18-ops/story.md) | ops   | Verify the EPIC-02 screens and header menus by keyboard      | US-00-19-web | normal | NFR-005                          | D-03-01, D-03-02                                  | 5   | DONE     |
+| [US-00-20-web](../epic-00/US-00-20-web/story.md) | web   | Keep the focus on the language control after a locale switch | —            | normal | NFR-005, FR-045, FR-050          | D-03-01, D-03-10                                  | 5   | DONE     |
+| [US-03-01-api](US-03-01-api/story.md)            | api   | Create a Goal                                                | —            | high   | FR-016, BR-008, NFR-002, NFR-003 | GOAL-AC-01…07, 09, 11, 39…41, 44                  | 5   | READY    |
+| [US-03-02-api](US-03-02-api/story.md)            | api   | Get a Goal by ID                                             | —            | normal | FR-016, BR-010, BR-011, NFR-002  | GOAL-AC-22, 37, 39                                | 4   | READY    |
+| [US-03-02-web](US-03-02-web/story.md)            | web   | Goal Details page                                            | US-03-02-api | normal | FR-016, BR-011, NFR-005, NFR-006 | GOAL-AC-22, 29, 37, 39, 42                        | 5   | READY    |
+| [US-03-01-web](US-03-01-web/story.md)            | web   | Create Goal page                                             | US-03-01-api | normal | FR-016, FR-050, FR-051, BR-008   | GOAL-AC-02…08, 10, 11, 41, 42, D-01-09            | 5   | READY    |
+| [US-03-03-web](US-03-03-web/story.md)            | web   | Preselect the Project on Create Goal                         | US-03-01-api | normal | FR-016, BR-011, NFR-002          | GOAL-AC-10, 42, 44                                | 5   | READY    |
+| [US-03-04-api](US-03-04-api/story.md)            | api   | List Goals with filters                                      | —            | normal | FR-017, NFR-002                  | GOAL-AC-12…15, 18, 39                             | 5   | READY    |
+| [US-03-04-web](US-03-04-web/story.md)            | web   | Goals List page                                              | US-03-04-api | normal | FR-017, NFR-005, NFR-006         | GOAL-AC-12, 13, 19, 42                            | 5   | READY    |
+| [US-03-05-web](US-03-05-web/story.md)            | web   | Filter the Goals List through the URL                        | US-03-04-api | normal | FR-017, NFR-005, NFR-006         | GOAL-AC-14…19, 42                                 | 5   | READY    |
+| [US-03-06-api](US-03-06-api/story.md)            | api   | Edit a Goal                                                  | —            | normal | FR-018, BR-008, BR-011, NFR-003  | GOAL-AC-09, 20, 21, 29, 39…41                     | 5   | READY    |
+| [US-03-06-web](US-03-06-web/story.md)            | web   | Edit Goal page                                               | US-03-06-api | normal | FR-018, FR-050, FR-051, NFR-003  | GOAL-AC-11, 20, 21, 29, 42                        | 5   | READY    |
+| [US-03-07-api](US-03-07-api/story.md)            | api   | Archive and restore a Goal                                   | —            | normal | FR-020, BR-011, NFR-003          | GOAL-AC-27, 30, 33…37, 39…41                      | 5   | READY    |
+| [US-03-07-web](US-03-07-web/story.md)            | web   | Archive and restore on Goal Details                          | US-03-07-api | normal | FR-020, FR-049, NFR-005          | GOAL-AC-27, 28, 33, 34, 42, 43                    | 5   | READY    |
+| [US-03-08-api](US-03-08-api/story.md)            | api   | Complete and reopen a Goal                                   | —            | normal | FR-019, BR-010, BR-011, NFR-003  | GOAL-AC-22, 23, 25, 26, 36, 39…41                 | 5   | READY    |
+| [US-03-08-web](US-03-08-web/story.md)            | web   | Complete and reopen on Goal Details                          | US-03-08-api | normal | FR-019, FR-049, NFR-005          | GOAL-AC-23…26, 42, 43                             | 5   | READY    |
+| [US-03-09-api](US-03-09-api/story.md)            | api   | Count the Goals of each Project                              | —            | normal | FR-013, NFR-002                  | EPIC-02 PRJ-AC-012, D-02-01, D-03-04              | 3   | READY    |
+| [US-03-09-web](US-03-09-web/story.md)            | web   | Show the real Goals count in the Projects List               | US-03-09-api | normal | FR-013, NFR-006, BR-032          | EPIC-02 PRJ-AC-009, 012, D-02-01, D-03-04         | 4   | READY    |
+| [US-03-10-web](US-03-10-web/story.md)            | web   | List a Project's Goals on Project Details                    | US-03-04-api | normal | FR-013, FR-016, NFR-005          | EPIC-02 PRJ-AC-013, 014, 029, GOAL-AC-10, D-02-01 | 5   | READY    |
+| [US-03-11-api](US-03-11-api/story.md)            | api   | Start the weeks module with the timezone of each week        | —            | high   | BR-018, FR-021                   | epic §7, D-03-03                                  | 5   | READY    |
+| [US-03-12-api](US-03-12-api/story.md)            | api   | Report a Goal as Overdue                                     | —            | normal | FR-021                           | GOAL-AC-38, D-03-03                               | 4   | READY    |
+| [US-03-12-web](US-03-12-web/story.md)            | web   | Show Overdue on Goal Details                                 | US-03-12-api | normal | FR-021, NFR-005                  | GOAL-AC-38                                        | 3   | READY    |
+| [US-03-13-ops](US-03-13-ops/story.md)            | ops   | Verify the Goal screens by keyboard                          | US-03-12-web | normal | NFR-005                          | D-03-01, D-03-02                                  | 4   | READY    |
 
 - **Order.** Foundation first (D-03-01): the header menus (US-00-13-web) before the 320 px pass
   (US-00-16-web), which then checks the header as built and does not change it; Enter
@@ -110,8 +118,10 @@ Description normalization (D-03-06) and archiving a Goal of an archived Project 
   the keyboard pass (US-00-18-ops) after all of them, so it checks what the Goal screens inherit.
   US-00-17-web touches only one test and may go anywhere before US-00-18-ops. The softer focus
   ring (US-00-19-web, D-03-11) comes right before the keyboard pass, which depends on it so it
-  checks the final ring. None of the six foundation web stories calls a new endpoint
-  (`depends_on: null`); this note carries the order.
+  checks the final ring. The locale-switch focus fix (US-00-20-web, D-03-10) comes from that
+  pass's Not met list and goes before the Goal web stories, which inherit the header; US-03-13-ops
+  re-checks it through the shared runbook. None of the seven foundation web stories calls a new
+  endpoint (`depends_on: null`); this note carries the order.
 - **Goals.** Create and Get api first; Goal Details before Create Goal (Create lands on Details);
   the Project preselection after the plain Create page; then the list and its filters; Edit; the
   two transition pairs (Archive/Restore first: it starts the lifecycle history, D-03-05); the
@@ -133,6 +143,7 @@ Description normalization (D-03-06) and archiving a Goal of an archived Project 
   | Web int specs mock `fetch` (EPIC-02 F3)            | US-00-17-web                      | `12-tests.md`                                          |
   | Softer focus ring, `--ring` apart from `--primary` | US-00-19-web                      | in-story `09a`, `09-styles.md`; `mockup.js` (D-03-11)  |
   | Keyboard pass checklist (NFR-005)                  | US-00-18-ops                      | `infra/AGENTS.md` → Manual verification, if it settles |
+  | Focus after a locale switch (D-03-10)              | US-00-20-web                      | `09a` → Keyboard; design README → Header menus         |
   | ADR-020 dates and percentages, the `Intl` scan     | US-03-02-web (Deadline, Progress) | web-patterns §10                                       |
   | ADR-020 plurals (`formatPlural`)                   | US-03-09-web                      | web-patterns §10                                       |
   | `projects` contract for the parent state (D-02-02) | US-03-01-api                      | module map                                             |
@@ -201,19 +212,20 @@ Description normalization (D-03-06) and archiving a Goal of an archived Project 
 
 Requirements outside §5 that need a home:
 
-| Requirement                                                           | Covered by                                                | Note                                                            |
-| --------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------- |
-| Carried over: keyboard accessibility (epic section; NFR-005, D37–D39) | US-00-13…16-web, US-00-19-web, US-00-18-ops, US-03-13-ops | Goal forms, table and dialogs follow them (each Goal web story) |
-| FR-045 header menus, D34 languages menu, header gap 360–374 px        | US-00-13-web                                              | design README → App shell                                       |
-| FR-051 Enter in forms (Goal forms, Project forms)                     | US-00-14-web; US-03-01-web, US-03-06-web                  | sign in, registration, password forms unchanged                 |
-| FR-050 unsaved changes (Goal forms)                                   | US-03-01-web, US-03-06-web                                | the delivered guard (D-02-23…25)                                |
-| FR-049 no success notification                                        | US-03-01-web, 06-web, 07-web, 08-web                      | D-02-22                                                         |
-| NFR-006 / D33 mobile gate at 320 px                                   | US-00-16-web (EPIC-01/02 pages); every Goal web story     | manual check at acceptance; widths 320, 360, 640, 1024, 1440    |
-| Localization gate (BR-032, FR-044)                                    | every web story                                           | `en` + `uk` in the same change (web-patterns §10)               |
-| Epic §7 Goal lifecycle history (contract for EPIC-04)                 | US-03-07-api (starts), US-03-08-api                       | the eligibility query is added by EPIC-04 (D-03-05)             |
-| Epic §7 Overdue and "today" from `weeks`                              | US-03-11-api, US-03-12-api                                | D-03-03                                                         |
-| EPIC-02 F3 web int spec on a live NestJS                              | US-00-17-web                                              | D-03-01 item 7                                                  |
-| Design README → EPIC-03 mockups 17, 18 (Projects pages)               | US-03-09-web, US-03-10-web                                | D-02-01, D-03-04                                                |
+| Requirement                                                           | Covered by                                                              | Note                                                            |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Carried over: keyboard accessibility (epic section; NFR-005, D37–D39) | US-00-13…16-web, US-00-19-web, US-00-18-ops, US-00-20-web, US-03-13-ops | Goal forms, table and dialogs follow them (each Goal web story) |
+| US-00-18-ops Not met: M-4, M-5, M-9, D-7c (D-03-10)                   | US-00-20-web                                                            | review R1; F-6, T-1, V-1 (Firefox): Open questions              |
+| FR-045 header menus, D34 languages menu, header gap 360–374 px        | US-00-13-web                                                            | design README → App shell                                       |
+| FR-051 Enter in forms (Goal forms, Project forms)                     | US-00-14-web; US-03-01-web, US-03-06-web                                | sign in, registration, password forms unchanged                 |
+| FR-050 unsaved changes (Goal forms)                                   | US-03-01-web, US-03-06-web                                              | the delivered guard (D-02-23…25)                                |
+| FR-049 no success notification                                        | US-03-01-web, 06-web, 07-web, 08-web                                    | D-02-22                                                         |
+| NFR-006 / D33 mobile gate at 320 px                                   | US-00-16-web (EPIC-01/02 pages); every Goal web story                   | manual check at acceptance; widths 320, 360, 640, 1024, 1440    |
+| Localization gate (BR-032, FR-044)                                    | every web story                                                         | `en` + `uk` in the same change (web-patterns §10)               |
+| Epic §7 Goal lifecycle history (contract for EPIC-04)                 | US-03-07-api (starts), US-03-08-api                                     | the eligibility query is added by EPIC-04 (D-03-05)             |
+| Epic §7 Overdue and "today" from `weeks`                              | US-03-11-api, US-03-12-api                                              | D-03-03                                                         |
+| EPIC-02 F3 web int spec on a live NestJS                              | US-00-17-web                                                            | D-03-01 item 7                                                  |
+| Design README → EPIC-03 mockups 17, 18 (Projects pages)               | US-03-09-web, US-03-10-web                                              | D-02-01, D-03-04                                                |
 
 ### Carried over
 
@@ -235,33 +247,37 @@ are in this epic's [decisions.md](decisions.md).
 
 **Handed off by this backlog:** D-03-03 → EPIC-04; D-03-05 → EPIC-04, 05, 06, 08.
 
-## Amendment (owner 2026-12-02)
+## Amendment (owner 2026-12-02, after US-00-18-ops)
 
-- **Added:** US-00-19-web, `PROPOSED`, before US-00-18-ops (D-03-11).
-- **Changed in a started story:** only `depends_on` of US-00-18-ops (`US-00-16-web` →
-  `US-00-19-web`), at the owner's request; its `story.md` stays at version 4, so the artifacts
-  that pin it stay current. Its runbook row F-2 ("visible ring or field border") names no color
-  or offset, so the checklist needs no change.
+- **Added:** US-00-20-web, `PROPOSED`, after US-00-18-ops and before the Goal stories (D-03-10).
+  Its first step is to find the cause of M-4, M-5, M-9 and D-7c (review R1: one cause is plausible,
+  not established); the human re-runs those rows in three browsers at its acceptance.
+- **Changed in a started story:** none. US-03-13-ops (`READY`) is not edited: the shared runbook
+  already expects D-03-10 in M-4, M-5, M-9 and D-7c.
+- **decisions.md v8:** D-03-10 Promote moves from US-00-18-ops to US-00-20-web acceptance
+  (owner), and its Affects names the new story.
 - **Drop on approval:** none.
 
-### Feedback addressed (STALE_INPUT, 2026-12-02)
+### Feedback addressed (owner amend, 2026-12-02)
 
-- Re-read the three changed inputs and re-pinned every input at its own last commit. Changes since
-  the old pins: design README (table name `aria-labelledby` D-03-08, Radix modal inert, header
-  logo `px-0`, form actions row), module map (`i18n` row names the language menu), web-patterns
-  index (§9a "data table", §12 `fetch` stub). None touches the focus ring, `--ring` or
-  `field-focus`; US-00-19-web, D-03-11 and the backlog row stand unchanged.
+- One web foundation story for M-4, M-5 (menu button), M-9 (toggle option), D-7c (toggle after
+  Discard), D-03-10 → US-00-20-web, AC-1…AC-4; AC-5 keeps D-6c (Stay on Page) as it is.
+- "First step: find the cause (likely `use-locale-toggle.ts`, not established)" → story Notes;
+  no cause is named in an AC.
+- "Promote P3 at its acceptance" → D-03-10 Promote, story Notes, First implementations row.
+- Re-pinned `infra/AGENTS.md` at `a520ad4a945a` (P1 "Recorded pass" promoted); every other input
+  matches its pin.
+- Open questions: removed the ring-offset and `#cf6a36` contrast items (settled by D-03-12 and
+  US-00-19-web, `DONE`); added the unsliced Firefox rows.
 
 ## Open questions
 
 Nothing blocks slicing.
 
-- **Priority option card ring offset** (D-03-11, US-00-19-web CLARIFICATION): the card has its
-  own ring (`ring-offset-2`), not `focus-ring`; it takes the new color from `--ring`. Does its
-  offset become 1px as well?
-- **Contrast of `#cf6a36`:** ≥3:1 on every surface a button or link sits on (3.30–3.64:1); below
-  3:1 on `--pressed` and `--border` (2.94:1), which are a control's own fill and a line, not a
-  surface around a control. The spec confirms no control sits on them.
+- **US-00-18-ops Not met, not sliced** (the owner asked for one story): F-6 Firefox (Ctrl+Enter;
+  review R3: FR-051 may already be met by Cmd+Enter, a rule decision first), T-1 and V-1 Firefox
+  (review R2: the title was clicked before Tab; repeat from a keyboard landing first). They wait
+  for the owner's call; a later amend can slice them.
 
 - **OPEN product decisions** (asked at the named CLARIFICATION): D-03-06 Goal Description
   normalization (US-03-01-api); D-03-07 archiving a Goal whose Project is archived

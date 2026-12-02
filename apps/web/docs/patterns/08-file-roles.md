@@ -58,7 +58,7 @@ Example — `features/i18n`:
 ```tsx
 // components/locale-toggle.tsx — UI only
 export function LocaleToggle() {
-  const { label, options, handleSelect } = useLocaleToggle();
+  const { label, options, handleSelect } = useLocaleToggle('toggle');
   return (
     <div role="group" aria-label={label}>
       {options.map((option) => (

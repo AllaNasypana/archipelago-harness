@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import { renderWithI18n } from '@/test/render-with-i18n';
+import { LocaleSwitchHarness, pushToLocale } from '@/test/locale-switch-harness';
 import { getMessages } from '../utils/messages';
 import { I18nProvider } from './i18n-provider';
 import { LocaleMenu } from './locale-menu';
 import { setLocaleCookie } from '../actions/set-locale-cookie';
+import { clearLocaleFocus } from '../utils/pending-locale-focus';
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
@@ -26,6 +28,7 @@ function renderMenu(locale: 'en' | 'uk' = 'en') {
 beforeEach(() => {
   window.history.replaceState({}, '', '/en/projects/create?tab=2');
   push.mockReset();
+  clearLocaleFocus();
   vi.mocked(setLocaleCookie).mockReset().mockResolvedValue(undefined);
 });
 
@@ -203,5 +206,51 @@ describe('LocaleMenu with the leave guard (AC-4)', () => {
     await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(within(document.body).queryByText('Unsaved changes')).toBeNull();
+  });
+});
+
+describe('LocaleMenu focus after a locale switch (AC-1, AC-2, AC-5)', () => {
+  function renderSwitching(locale: 'en' | 'uk') {
+    push.mockImplementation((path: string) => pushToLocale(path));
+    render(<LocaleSwitchHarness initialLocale={locale} />);
+    return userEvent.setup({ pointerEventsCheck: 0 });
+  }
+
+  it('focuses the languages menu button of the new page after Enter on УКР (AC-1, AC-5)', async () => {
+    const user = renderSwitching('en');
+    trigger().focus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(radio('EN')).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    expect(radio('УКР')).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(trigger('Мова: УКР')).toHaveFocus());
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger('Мова: УКР')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'УКР', pressed: true })).not.toHaveFocus();
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('focuses the languages menu button after Space on EN in uk, then again on a revisited locale (AC-2, AC-5)', async () => {
+    const user = renderSwitching('uk');
+    trigger('Мова: УКР').focus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(radio('EN')).toHaveFocus());
+
+    await user.keyboard(' ');
+
+    await waitFor(() => expect(trigger('Language: EN')).toHaveFocus());
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(radio('EN')).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    expect(radio('УКР')).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(trigger('Мова: УКР')).toHaveFocus());
+    expect(document.activeElement).not.toBe(document.body);
   });
 });

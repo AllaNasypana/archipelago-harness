@@ -175,7 +175,8 @@ content area only**.
   goes to the option that starts with it; Enter or Space chooses; Escape or a click outside
   closes it and returns the focus to the button; Tab closes it and moves on. The name and
   "Personal Workspace" are a label of the menu, not an option. The sidebar is navigation, not a
-  menu: a list of links reached with Tab.
+  menu: a list of links reached with Tab. After a locale switch the focus stays on the language
+  control (D-03-10).
 - **Profile dropdown:** name + "Personal Workspace"; Account Settings, Security, Email, Preferences; **Log out** (the only logout entry point).
 - **Sidebar:** Dashboard, Projects, Goals, Contributions, Weekly Focus, Reflection; a **Workspace** group with Settings and Account;
   Collapse control at the bottom.

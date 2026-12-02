@@ -15,12 +15,12 @@ import { useLocaleToggle } from '../hooks/use-locale-toggle';
 /** The languages below 360 px: a menu button named "Language: EN". */
 export function LocaleMenu() {
   const { locale } = useI18n();
-  const { activeLabel, menuName, options, handleSelect } = useLocaleToggle();
+  const { activeLabel, menuName, options, handleSelect, focusRef } = useLocaleToggle('menu');
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" aria-label={menuName}>
+        <Button ref={focusRef} type="button" variant="ghost" size="sm" aria-label={menuName}>
           {activeLabel}
           <ChevronDown aria-hidden="true" className="size-4" />
         </Button>

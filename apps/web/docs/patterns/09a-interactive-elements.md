@@ -52,7 +52,9 @@ States, the same for every element of a kind:
 - Keyboard (WCAG 2.1.1, 2.4.3, 2.4.11): everything works with Tab, Enter and Space, in visual
   order; a menu, dialog or tooltip closes on Escape and returns focus to its trigger; when the action removes its trigger (a state change such as Archive
   or Restore), focus moves to the page title (`h1` with `tabIndex={-1}`) instead (US-02-05-web); focus is
-  never hidden behind a sticky header or panel.
+  never hidden behind a sticky header or panel. After a locale switch the focus stays on the language control (D-03-10). Default
+  Safari skips links and buttons on Tab (Option+Tab reaches them): never add `tabindex` to make
+  up for it.
 - A header menu is a menu button (D38): opening focuses the first option; arrows stop at the ends; Home/End and typeahead work; Escape or an outside click returns the focus to the button; Tab closes the menu and moves on from the button. A choice runs after the menu closes, with the focus on the button, so the leave guard records the button. A list of links (the sidebar) is navigation, not a menu. (US-00-13-web)
 - Motion: state changes use `transition-colors` only; nothing animates size or position.
 - Exception: the Show/Hide control inside `PasswordInput` has no hover or ring of its own; the

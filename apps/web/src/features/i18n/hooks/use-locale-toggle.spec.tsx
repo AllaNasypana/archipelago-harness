@@ -4,6 +4,8 @@ import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import { setLocaleCookie } from '../actions/set-locale-cookie';
 import { getMessages } from '../utils/messages';
 import { I18nProvider } from '../components/i18n-provider';
+import type { LocaleControl } from '../types';
+import { clearLocaleFocus, markLocaleFocus } from '../utils/pending-locale-focus';
 import { useLocaleToggle } from './use-locale-toggle';
 
 const push = vi.hoisted(() => vi.fn());
@@ -12,8 +14,12 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
 }));
 vi.mock('../actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
+vi.mock('../utils/pending-locale-focus', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/pending-locale-focus')>();
+  return { ...actual, markLocaleFocus: vi.fn(actual.markLocaleFocus) };
+});
 
-function renderToggle(locale: 'en' | 'uk' = 'en') {
+function renderToggle(locale: 'en' | 'uk' = 'en', kind: LocaleControl = 'toggle') {
   const guard = fakeLeaveGuard({ request: vi.fn() });
   const Guard = guardWrapper(guard);
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -21,12 +27,14 @@ function renderToggle(locale: 'en' | 'uk' = 'en') {
       <Guard>{children}</Guard>
     </I18nProvider>
   );
-  return { guard, ...renderHook(() => useLocaleToggle(), { wrapper }) };
+  return { guard, ...renderHook(() => useLocaleToggle(kind), { wrapper }) };
 }
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/en/projects/create');
   push.mockReset();
+  clearLocaleFocus();
+  vi.mocked(markLocaleFocus).mockClear();
   vi.mocked(setLocaleCookie).mockReset().mockResolvedValue(undefined);
 });
 
@@ -79,5 +87,44 @@ describe('useLocaleToggle menu labels (AC-3)', () => {
       { locale: 'en', label: 'EN', isActive: true },
       { locale: 'uk', label: 'УКР', isActive: false },
     ]);
+  });
+});
+
+describe('useLocaleToggle remembers the control for the new page (AC-1..AC-4)', () => {
+  it.each(['toggle', 'menu'] as const)(
+    'marks { kind: %s, locale: next } after the cookie and just before push',
+    async (kind) => {
+      const { guard, result } = renderToggle('en', kind);
+      await act(async () => result.current.handleSelect('uk'));
+      expect(markLocaleFocus).not.toHaveBeenCalled();
+
+      vi.mocked(guard.request).mock.calls[0]?.[0]();
+
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+      expect(markLocaleFocus).toHaveBeenCalledExactlyOnceWith({ kind, locale: 'uk' });
+      const mark = vi.mocked(markLocaleFocus).mock.invocationCallOrder[0] as number;
+      expect(vi.mocked(setLocaleCookie).mock.invocationCallOrder[0]).toBeLessThan(mark);
+      expect(mark).toBeLessThan(push.mock.invocationCallOrder[0] as number);
+    },
+  );
+
+  it('marks the target even when saving the cookie fails', async () => {
+    vi.mocked(setLocaleCookie).mockRejectedValue(new Error('network'));
+    const { guard, result } = renderToggle('uk', 'menu');
+    await act(async () => result.current.handleSelect('en'));
+
+    vi.mocked(guard.request).mock.calls[0]?.[0]();
+
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+    expect(markLocaleFocus).toHaveBeenCalledExactlyOnceWith({ kind: 'menu', locale: 'en' });
+  });
+
+  it('marks nothing and does not navigate for the active locale', async () => {
+    const { result } = renderToggle();
+
+    await act(async () => result.current.handleSelect('en'));
+
+    expect(markLocaleFocus).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 });

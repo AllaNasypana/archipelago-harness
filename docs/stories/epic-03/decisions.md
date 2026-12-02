@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 7
-updated_at: 2026-12-02T10:15:00Z
+version: 8
+updated_at: 2026-12-02T20:35:53Z
 produced_by: backlog-sync
 ---
 
@@ -206,14 +206,17 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
   control: the chosen option of the EN / УКР toggle from 360 px, the menu button at 320–359 px.
   It does not move to the page title. A landing elsewhere is a defect of the `web` layer. The
   keyboard pass checks it as an expected result (rows M-4, M-5, M-9), no longer as an
-  observation.
-- **Promote at US-00-18-ops HUMAN_ACCEPTANCE:** `apps/web/docs/patterns/09a-interactive-elements.md`
+  observation. The pass found the build breaks it (M-4, M-5, M-9, D-7c in every full column);
+  US-00-20-web fixes it.
+- **Promote at US-00-20-web HUMAN_ACCEPTANCE** (moved from US-00-18-ops by the owner, 2026-12-02,
+  so the rule and the behaviour land together): `apps/web/docs/patterns/09a-interactive-elements.md`
   → Keyboard: "After a locale switch the focus stays on the language control (D-03-10). Default
   Safari skips links and buttons on Tab (Option+Tab reaches them): never add `tabindex` to make
   up for it."; the same sentence about the locale switch in design README → App shell, Header
   menus.
-- **Source:** owner, 2026-12-02; spec of US-00-18-ops, R14 (no rule named the landing)
-- **Affects:** US-00-18-ops, US-03-13-ops; every later page with the header
+- **Source:** owner, 2026-12-02; spec of US-00-18-ops, R14 (no rule named the landing); Promote
+  moved by the owner, 2026-12-02 (US-00-18-ops review "For the human" item 1, R1)
+- **Affects:** US-00-18-ops, US-00-20-web, US-03-13-ops; every later page with the header
 
 ### D-03-11 — A softer focus ring for buttons and links
 
