@@ -1,5 +1,5 @@
 import type { ProjectView } from '../application/project-repository.js';
-import { priorityFromColumn } from './priority-column.js';
+import { priorityFromColumn } from '../../../common/priority.js';
 
 export interface ProjectRow {
   id: string;

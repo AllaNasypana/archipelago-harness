@@ -1,4 +1,4 @@
-import { priorityFromColumn, priorityToColumn } from './priority-column.js';
+import { priorityFromColumn, priorityToColumn } from './priority.js';
 
 describe('priority column mapping (D-02-06)', () => {
   it.each([

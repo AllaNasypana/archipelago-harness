@@ -16,6 +16,14 @@ import { ProjectRepository, type ProjectView } from './project-repository.js';
 const PROJECT_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
 
 class FakeProjectRepository extends ProjectRepository {
+  findForShare(): Promise<{
+    id: string;
+    workspaceId: string;
+    archived: boolean;
+  } | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   archive(): Promise<ProjectView | null> {
     return Promise.reject(new Error('unused'));
   }

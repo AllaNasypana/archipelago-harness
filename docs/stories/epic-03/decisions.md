@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 8
-updated_at: 2026-12-02T20:35:53Z
+version: 12
+updated_at: 2026-12-02T21:21:00Z
 produced_by: backlog-sync
 ---
 
@@ -118,7 +118,7 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
 
 ### D-03-06 — Goal Description normalization
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** BR-008 says only "Description ≤1,000". The Project Description rule is D-02-07
   (trim both ends only, empty → `NULL`, ≤1,000 UTF-16 units after trim) and D-02-12 (control
   characters other than tab, line feed and carriage return rejected). Does the Goal Description
@@ -126,8 +126,13 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
   - (a) **Recommended:** yes, the same rules and the shared `descriptionVectors` set; Goals and
     Projects behave alike.
   - (b) Another rule for Goals (name it).
-- **Decision:**
-- **Source:** BRD BR-008, EPIC-03 §2.1; D-02-07, D-02-12; backlog-sync, 2026-11-29
+- **Decision:** (a). The Goal Description follows D-02-07 and D-02-12: trimmed at both ends
+  only; empty or whitespace-only after trim, `null` and absent are stored as `NULL`; ≤1,000
+  UTF-16 units on the trimmed text; a `\p{Cc}` character other than tab, LF or CR is
+  `400 validation_failed`, code `control_characters` on `description`. The api and the web reuse
+  the shared `descriptionVectors` set; no Goal-specific set.
+- **Source:** BRD BR-008, EPIC-03 §2.1; D-02-07, D-02-12; backlog-sync, 2026-11-29; owner,
+  2026-12-02 (US-03-01-api CLARIFICATION Q1: "Same as Project")
 - **Affects:** US-03-01-api, US-03-06-api, US-03-01-web, US-03-06-web
 
 ### D-03-07 — Archiving a Goal whose Project is archived
@@ -262,3 +267,41 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
   are considered at EPIC-11 (the accessibility gate, D39).
 - **Source:** owner, 2026-12-02 (US-00-18-ops CLARIFICATION Q11: "(a) + (d) (Recommended)")
 - **Affects:** US-00-18-ops, US-03-13-ops; EPIC-11
+
+### D-03-14 — Creating under a Project that is being archived
+
+- **Status:** DECIDED
+- **Decision:** The `projects` contract method that `goals` uses to resolve the parent Project
+  reads the Project row `FOR SHARE` inside the caller's Unit of Work. A concurrent Archive
+  Project then either waits for the Goal to commit, or the create waits for the archive and
+  answers `409 project_archived`; a Goal is never committed under a Project archived before it
+  (BR-009, GOAL-AC-40, NFR-003). An integration test proves the order. Whether the later Goal
+  mutations that depend on the Project's state (BR-011) use the same locking read is asked at
+  their own CLARIFICATION.
+- **Source:** owner, 2026-12-02 (US-03-01-api CLARIFICATION Q2: "Lock the Project row")
+- **Affects:** US-03-01-api; later `goals` stories that read the Project's state
+
+### D-03-15 — Goal response shape
+
+- **Status:** DECIDED
+- **Decision:** A Goal in an API response is `{ id, projectId, name (stored form), description:
+string | null, priority: "P1"|"P2"|"P3", status: "active"|"completed", archived: boolean,
+progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`. `status` and
+  `archived` are separate fields (epic §2.1); `name_key` is never returned; the shape carries no
+  Project name or Project state, and a read story adds what its screen needs. Create answers
+  `201` with it and no `Location` header (D-02-10 precedent).
+- **Source:** owner, 2026-12-02 (US-03-01-api CLARIFICATION Q4: "This shape"); D-02-10, ADR-012,
+  ADR-006
+- **Affects:** every `api` and `web` story of EPIC-03 that returns or reads a Goal
+
+### D-03-16 — Goal Deadline format and vectors
+
+- **Status:** DECIDED
+- **Decision:** The Deadline is absent or `null` (no deadline), or a `YYYY-MM-DD` string that is
+  a real Gregorian date with year `0001`–`9999`; past, today and future are all valid. Anything
+  else (`2026-02-30`, `2026-1-1`, a time part, `""`, `0000-01-01`) is `400 validation_failed` on
+  `deadline`. The rule has a shared vector set `deadlineVectors` (ADR-004): US-03-01-api writes
+  it, the web stories import it.
+- **Source:** owner, 2026-12-02 (US-03-01-api CLARIFICATION Q6: "Rule + shared vectors");
+  GOAL-AC-06, GOAL-AC-11, ADR-006
+- **Affects:** US-03-01-api, US-03-06-api, US-03-01-web, US-03-06-web

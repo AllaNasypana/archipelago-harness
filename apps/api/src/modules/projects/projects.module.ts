@@ -12,6 +12,7 @@ import { CreateProject } from './application/create-project.js';
 import { GetProject } from './application/get-project.js';
 import { ListProjects } from './application/list-projects.js';
 import { UpdateProject } from './application/update-project.js';
+import { ProjectReferences } from './application/project-references.js';
 import { ProjectRepository } from './application/project-repository.js';
 import { PrismaProjectRepository } from './infrastructure/prisma-project-repository.js';
 import { ProjectsController } from './presentation/projects.controller.js';
@@ -33,6 +34,8 @@ import { ProjectsController } from './presentation/projects.controller.js';
       Clock,
     ]),
     provide(RestoreProject, [UnitOfWork, CallerWorkspace, ProjectRepository]),
+    provide(ProjectReferences, [ProjectRepository]),
   ],
+  exports: [ProjectReferences],
 })
 export class ProjectsModule {}

@@ -1,0 +1,28 @@
+import { Module } from '@nestjs/common';
+import { provide } from '../../common/provide.js';
+import { UnitOfWork } from '../../common/unit-of-work.js';
+import { DatabaseModule } from '../../infrastructure/database/database.module.js';
+import { IdentityModule } from '../identity/identity.module.js';
+import { ProjectReferences } from '../projects/contracts/index.js';
+import { ProjectsModule } from '../projects/projects.module.js';
+import { CallerWorkspace } from '../workspaces/contracts/index.js';
+import { WorkspacesModule } from '../workspaces/workspaces.module.js';
+import { CreateGoal } from './application/create-goal.js';
+import { GoalRepository } from './application/goal-repository.js';
+import { PrismaGoalRepository } from './infrastructure/prisma-goal-repository.js';
+import { GoalsController } from './presentation/goals.controller.js';
+
+@Module({
+  imports: [DatabaseModule, IdentityModule, WorkspacesModule, ProjectsModule],
+  controllers: [GoalsController],
+  providers: [
+    { provide: GoalRepository, useClass: PrismaGoalRepository },
+    provide(CreateGoal, [
+      UnitOfWork,
+      CallerWorkspace,
+      ProjectReferences,
+      GoalRepository,
+    ]),
+  ],
+})
+export class GoalsModule {}

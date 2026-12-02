@@ -8,7 +8,7 @@ import {
   ProjectArchivedError,
   ProjectStaleWriteError,
 } from '../domain/errors.js';
-import type { Priority } from '../domain/priority.js';
+import type { Priority } from '../../../common/priority.js';
 import type { ProjectRepository, ProjectView } from './project-repository.js';
 
 /** FR-014: edits an Active Project of the caller's Workspace, conditional on `version` (ADR-012). */

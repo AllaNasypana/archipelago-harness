@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { ProjectView } from '../application/project-repository.js';
-import { PRIORITIES, type Priority } from '../domain/priority.js';
+import { PRIORITIES, type Priority } from '../../../common/priority.js';
 
 /** D-02-10: the one Project shape of every Project endpoint. */
 export class ProjectResponseDto {

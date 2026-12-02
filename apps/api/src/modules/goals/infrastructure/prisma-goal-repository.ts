@@ -1,0 +1,87 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
+import {
+  priorityFromColumn,
+  priorityToColumn,
+} from '../../../common/priority.js';
+import type { TransactionContext } from '../../../common/unit-of-work.js';
+import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
+import {
+  GoalRepository,
+  type GoalView,
+  type NewGoal,
+} from '../application/goal-repository.js';
+import { GoalNameTakenError } from '../domain/errors.js';
+
+/** A raw query reports a unique violation as `P2010`; the index is in `meta.driverAdapterError.cause`. */
+function isGoalNameConflict(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  if (error.code !== 'P2010') return false;
+  const cause = (
+    error.meta as
+      | {
+          driverAdapterError?: {
+            cause?: { kind?: unknown; constraint?: { index?: unknown } };
+          };
+        }
+      | undefined
+  )?.driverAdapterError?.cause;
+  return (
+    cause?.kind === 'UniqueConstraintViolation' &&
+    cause.constraint?.index === 'goals_project_id_name_key_key'
+  );
+}
+
+interface GoalRow {
+  id: string;
+  project_id: string;
+  name: string;
+  description: string | null;
+  priority: number;
+  status: GoalView['status'];
+  archived: boolean;
+  progress: number;
+  deadline: string | null;
+  version: number;
+  created_at: Date;
+}
+
+function toGoalView(row: GoalRow): GoalView {
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    name: row.name,
+    description: row.description,
+    priority: priorityFromColumn(Number(row.priority)),
+    status: row.status,
+    archived: row.archived,
+    progress: Number(row.progress),
+    deadline: row.deadline,
+    version: Number(row.version),
+    createdAt: row.created_at,
+  };
+}
+
+@Injectable()
+export class PrismaGoalRepository extends GoalRepository {
+  /**
+   * Raw insert: the typed client maps `date` to `DateTime`, so `deadline` stays a `YYYY-MM-DD`
+   * string (ADR-006). No pre-check: the unique index on `(project_id, name_key)` arbitrates (ADR-015).
+   */
+  async create(goal: NewGoal, tx: TransactionContext): Promise<GoalView> {
+    try {
+      const rows = await prismaClientOf(tx).$queryRaw<GoalRow[]>`
+        INSERT INTO app.goals (workspace_id, project_id, name, name_key, description, priority, deadline)
+        VALUES (
+          ${goal.workspaceId}::uuid, ${goal.projectId}::uuid, ${goal.name}, ${goal.nameKey},
+          ${goal.description}, ${priorityToColumn(goal.priority)}::smallint, ${goal.deadline}::date)
+        RETURNING id::text AS id, project_id::text AS project_id, name, description, priority,
+          status::text AS status, archived_at IS NOT NULL AS archived, progress,
+          to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
+      return toGoalView(rows[0]!);
+    } catch (error) {
+      if (isGoalNameConflict(error)) throw new GoalNameTakenError();
+      throw error;
+    }
+  }
+}

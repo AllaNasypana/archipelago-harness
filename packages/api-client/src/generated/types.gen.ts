@@ -23,10 +23,32 @@ export type ConfirmPasswordResetRequestDto = {
     token: string;
 };
 
+export type CreateGoalRequestDto = {
+    deadline?: string | null;
+    description?: string | null;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    projectId: string;
+};
+
 export type CreateProjectRequestDto = {
     description?: string | null;
     name: string;
     priority: 'P1' | 'P2' | 'P3';
+};
+
+export type GoalResponseDto = {
+    archived: boolean;
+    createdAt: string;
+    deadline: string | null;
+    description: string | null;
+    id: string;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    progress: number;
+    projectId: string;
+    status: 'active' | 'completed';
+    version: number;
 };
 
 export type GoogleSignInRequestDto = {
@@ -444,6 +466,41 @@ export type VerifyEmailResponses = {
 };
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
+
+export type CreateGoalData = {
+    body: CreateGoalRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/goals';
+};
+
+export type CreateGoalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Project belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `project_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `project_archived` (BR-009), or `goal_name_taken` (BR-008) with `fieldErrors.name`.
+     */
+    409: ApiError;
+};
+
+export type CreateGoalError = CreateGoalErrors[keyof CreateGoalErrors];
+
+export type CreateGoalResponses = {
+    201: GoalResponseDto;
+};
+
+export type CreateGoalResponse = CreateGoalResponses[keyof CreateGoalResponses];
 
 export type ListProjectsData = {
     body?: never;

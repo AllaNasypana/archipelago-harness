@@ -174,6 +174,7 @@ model Workspace {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   memberships Membership[]
   projects    Project[]
+  goals       Goal[]
 
   @@map("workspaces")
 }
@@ -208,7 +209,38 @@ model Project {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  goals       Goal[]
 
   @@unique([workspaceId, nameKey], map: "projects_workspace_id_name_key_key")
   @@map("projects")
+}
+
+enum GoalStatus {
+  active
+  completed
+
+  @@map("goal_status")
+}
+
+/// Owned by the goals module. `deadline` is a calendar date: written and read only through raw SQL as `YYYY-MM-DD` (ADR-006).
+model Goal {
+  id          String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  projectId   String     @map("project_id") @db.Uuid
+  name        String
+  nameKey     String     @map("name_key")
+  description String?
+  priority    Int        @db.SmallInt
+  status      GoalStatus @default(active)
+  archivedAt  DateTime?  @map("archived_at") @db.Timestamptz(3)
+  progress    Int        @default(0) @db.SmallInt
+  deadline    DateTime?  @db.Date
+  version     Int        @default(1)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, nameKey], map: "goals_project_id_name_key_key")
+  @@map("goals")
 }

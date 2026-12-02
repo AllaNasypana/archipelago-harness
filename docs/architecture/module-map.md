@@ -17,7 +17,7 @@ decision yet.
 | `identity`      | Accounts, credentials, sessions, email verification, password reset, external (Google) identities | delivered | EPIC-01       | ADR-002, ADR-009, ADR-010      |
 | `workspaces`    | Workspace, Membership; resolves the caller's Workspace for every other module                     | delivered | EPIC-01       | D-01-27, ADR-011               |
 | `projects`      | Projects and their lifecycle                                                                      | delivered | EPIC-02       | ADR-011, ADR-012, ADR-015      |
-| `goals`         | Goals, their lifecycle history, progress value and Progress Events                                | planned   | EPIC-03, 05   | ADR-012, ADR-015               |
+| `goals`         | Goals, their lifecycle history, progress value and Progress Events                                | delivered | EPIC-03, 05   | ADR-012, ADR-015               |
 | `weeks`         | Per-week timezone, week identity and boundaries, "today", finalized state                         | planned   | EPIC-04       | ADR-014, ADR-017               |
 | `contributions` | Contributions                                                                                     | planned   | EPIC-04       | ADR-013, ADR-016               |
 | `focus`         | Weekly Plans and their versions                                                                   | planned   | EPIC-06       | ADR-012                        |
@@ -29,8 +29,7 @@ Dependencies point one way (root `AGENTS.md` §3.7). Decided:
 - Every module that stores Workspace data depends on the `workspaces` contract (ADR-011):
   `CallerWorkspace` resolves the caller's Workspace, `assertWorkspaceResource` answers for a
   resource read by ID.
-- `projects` publishes no contract yet (`contracts/` is empty); the first EPIC-03 api story adds
-  the method `goals` needs for the parent Project's state (D-02-02).
+- `projects` publishes `ProjectReferences` (`contracts/`): `lockForNewChild` resolves and locks the parent Project of a new Goal (D-02-02, D-03-14).
 - `contributions`, `goals` (progress), `focus`, `analytics` and `reflections` depend on `weeks`;
   `weeks` depends on no domain module (ADR-014).
 - A reference to another module's resource (a `projectId` in a Goal, a `goalId` in a
