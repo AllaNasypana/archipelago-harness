@@ -77,10 +77,10 @@ Every automated or interactive stage ends with one result envelope — the block
 
 The harness may record something else than the Skill returned:
 
-| Recorded  | When                                                                                                                                | Then                                                              |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `REWORK`  | The verdict was `PASS`, but an output is over its size limit or a quote in `context.md` is not in its source.                       | The same stage runs again with that list as its re-entry.         |
-| `BLOCKED` | An output is missing or its front matter is wrong, the loop-back key is unknown, or a file outside the stage's write paths changed. | Held; the human decides (`/so:next continue`, or accepts a path). |
+| Recorded  | When                                                                                                                                                                     | Then                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `REWORK`  | The verdict was `PASS`, but an output is over its size limit, a quote in `context.md` is not in its source, or `inputs` lists the artifact of the same or a later stage. | The same stage runs again with that list as its re-entry.         |
+| `BLOCKED` | An output is missing or its front matter is wrong, the loop-back key is unknown, or a file outside the stage's write paths changed.                                      | Held; the human decides (`/so:next continue`, or accepts a path). |
 
 `CLARIFICATION` returns its envelope only when the interview ends. An interrupted interview
 returns nothing: the state stays `IN_PROGRESS` and the next `/so:next` resumes from

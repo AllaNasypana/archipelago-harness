@@ -8,8 +8,8 @@ its stage. This file and that `SKILL.md` are all a stage needs from the harness:
 
 `story-orchestrator` passes: epic, story ID, layer, risk, stage, the resolved **input paths**, the
 **output paths** with their size limits, and — when the stage was re-entered — the **re-entry**:
-`at`, `from`, and either a loop-back `key` with `blocking_issues`, a `REWORK` list (too long, or
-a quote that is not in its source), or the human's `comment`. Never hard-code a path.
+`at`, `from`, and either a loop-back `key` with `blocking_issues`, a `REWORK` list (too long, a
+quote that is not in its source, or an input from a later stage), or the human's `comment`. Never hard-code a path.
 
 ## What to read
 
@@ -109,7 +109,9 @@ feedback: # only after a re-entry: one entry per round, appended, never removed
 ```
 
 `inputs` lists workflow artifacts only (`docs/stories/**`); rule files and product documents are
-pinned once, in `context.md`. `feedback` copies `at` and `from` from the re-entry, with its `key`
+pinned once, in `context.md`. Never list your own artifact or the artifact of a later stage (the
+review or rejection that sent the work back): `feedback` records it, and the script sends such an
+artifact back (`REWORK`). `feedback` copies `at` and `from` from the re-entry, with its `key`
 or `comment`. Reviews add `verdict`, the same value as the envelope.
 
 ## Result envelope

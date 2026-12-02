@@ -577,8 +577,24 @@ function strayPaths(state, def, allowed) {
   return { stray };
 }
 
+// Inputs of a story artifact that are the primary output of its own or a later stage. Such a pin makes
+// the artifact stale as soon as that stage writes again: what sent the work back goes to `feedback`.
+function laterInputs(state, def, data) {
+  if (!state.story) return [];
+  const order = map.story_stage_order;
+  const from = order.findIndex((id) => map.story_stages[id] === def);
+  if (from < 0) return [];
+  const later = new Map();
+  for (const id of order.slice(from)) {
+    const key = map.story_stages[id].outputs?.[0];
+    if (key) later.set(artifactPath(key, state), id);
+  }
+  return (data.inputs ?? []).filter((input) => later.has(input.path)).map((input) => input.path);
+}
+
 // Checks the outputs of the current stage. `hard` problems block; `rework` problems (too
-// long, a quote that is not in its source) send the artifact back to its owner.
+// long, a quote that is not in its source, an input from a later stage) send the artifact back
+// to its owner.
 function verify(state, def, verdict, allowed = [], checkPaths = true) {
   const hard = [];
   const rework = [];
@@ -613,6 +629,13 @@ function verify(state, def, verdict, allowed = [], checkPaths = true) {
         ),
       );
     }
+    if (index === 0)
+      rework.push(
+        ...laterInputs(state, def, data).map(
+          (path) =>
+            `${output.path}: \`inputs\` lists ${path}, written by this or a later stage: remove it, \`feedback\` records it (stage-contract.md → Front matter)`,
+        ),
+      );
     const size = statSync(at(output.path)).size;
     if (verdict === 'PASS' && output.limit && size > output.limit)
       rework.push(
