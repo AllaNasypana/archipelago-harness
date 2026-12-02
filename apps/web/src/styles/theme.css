@@ -44,7 +44,7 @@
 
   --border: #e5e7eb;
   --input: #868e96;
-  --ring: #c2410c; /* one ring color on every surface, follows --primary */
+  --ring: #cf6a36; /* muted orange, not --primary; 3:1 on every control surface (theme.spec.ts) */
 
   --radius: 0.75rem;
 }

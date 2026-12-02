@@ -12,7 +12,7 @@ the home below; it is never copied.
 | A style used in one component only             | Tailwind classes in that component's JSX            | `flex items-center gap-1`             |
 
 - Text sizes and spacing use the Tailwind scale; no custom typography tokens.
-- Two oranges (D-01-19, D-01-21, D-01-22). `--primary` / `--ring` `#c2410c` is the AA-safe orange for button fills, links in every state, the required asterisk, the active nav item on `--primary-soft`, accents on the canvas and sidebar, and the one 2px focus ring of buttons and links on every surface. `--accent-bright` `#ff5a00` (3.13:1 on white, non-text only) is used only on white surfaces: the input focus border and the logo mark; it is never text. The resting input border `--input` `#868e96` reaches 3:1 on white (WCAG 1.4.11). `src/styles/theme.spec.ts` asserts the values and every used pair (4.5:1 text, 3:1 non-text). Orange is never an error color: errors use `destructive` plus text (NFR-007). (US-00-05-web)
+- Two oranges (D-01-19, D-01-21, D-01-22). `--primary` `#c2410c` is the AA-safe orange for button fills, links in every state, the required asterisk, the active nav item on `--primary-soft`, accents on the canvas and sidebar on every surface. `--ring` `#cf6a36` (a third, muted orange, D-03-11) is the 2px focus ring of buttons and links with a 1px offset (D-03-12, US-00-19-web). `--accent-bright` `#ff5a00` (3.13:1 on white, non-text only) is used only on white surfaces: the input focus border and the logo mark; it is never text. The resting input border `--input` `#868e96` reaches 3:1 on white (WCAG 1.4.11). `src/styles/theme.spec.ts` asserts the values and every used pair (4.5:1 text, 3:1 non-text). Orange is never an error color: errors use `destructive` plus text (NFR-007). (US-00-05-web)
 - Conditional classes: `cn()` from `src/lib/utils/cn.ts` (`clsx` + `tailwind-merge`).
 - Not used: `style={{}}`, CSS Modules, `!important`, raw hex values, `@apply` inside component
   files.
@@ -22,7 +22,7 @@ the home below; it is never copied.
 ```css
 /* styles/utilities.css */
 @utility focus-ring {
-  @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1;
 }
 ```
 

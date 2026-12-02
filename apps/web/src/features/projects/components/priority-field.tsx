@@ -32,7 +32,7 @@ export function PriorityField({ legend, error, registration }: PriorityFieldProp
             <label
               key={priority}
               htmlFor={radioId}
-              className="group flex cursor-pointer items-start gap-3 rounded-md border border-input bg-card p-3 transition-colors hover:not-has-checked:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-aria-invalid:border-destructive"
+              className="group flex cursor-pointer items-start gap-3 rounded-md border border-input bg-card p-3 transition-colors hover:not-has-checked:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-1 has-aria-invalid:border-destructive"
             >
               <input
                 {...registration}

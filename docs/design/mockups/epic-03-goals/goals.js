@@ -281,7 +281,7 @@
     const invalid = (key) => (errors[key] ? 'aria-invalid="true"' : '');
 
     const priorityCard = (priority) => `
-      <label for="priority-${priority}" class="group flex cursor-pointer items-start gap-3 rounded-md border border-input bg-card p-3 transition-colors hover:not-has-checked:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-aria-invalid:border-destructive">
+      <label for="priority-${priority}" class="group flex cursor-pointer items-start gap-3 rounded-md border border-input bg-card p-3 transition-colors hover:not-has-checked:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-1 has-aria-invalid:border-destructive">
         <input id="priority-${priority}" type="radio" name="priority" value="${priority}" ${
           values.priority === priority ? 'checked' : ''
         } ${invalid('priority')} class="mt-0.5 accent-primary outline-hidden" />

@@ -80,6 +80,21 @@ describe('PriorityField', () => {
     expect(screen.getByRole('radio', { name: /^P2/ })).toBeChecked();
   });
 
+  it('rings the card with 2px --ring and a 1px offset on keyboard focus, not via focus-ring (AC-1b)', () => {
+    renderField();
+
+    for (const radio of radios()) {
+      const label = radio.closest('label');
+      expect(label).toHaveClass(
+        'has-focus-visible:ring-2',
+        'has-focus-visible:ring-ring',
+        'has-focus-visible:ring-offset-1',
+      );
+      expect(label).not.toHaveClass('has-focus-visible:ring-offset-2');
+      expect(label).not.toHaveClass('focus-ring');
+    }
+  });
+
   it('shows no error and marks nothing invalid by default (AC-1)', () => {
     renderField();
 

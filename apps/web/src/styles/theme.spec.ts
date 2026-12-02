@@ -45,9 +45,9 @@ describe('contrastRatio helper', () => {
 });
 
 describe('theme tokens', () => {
-  it('uses the AA-safe orange for --primary and --ring (AC-4, AC-6)', () => {
+  it('uses the AA-safe orange for --primary and the softer #cf6a36 for --ring (AC-2)', () => {
     expect(token('primary')).toBe('#c2410c');
-    expect(token('ring')).toBe('#c2410c');
+    expect(token('ring')).toBe('#cf6a36');
   });
 
   it('button label on primary has contrast >= 4.5 (AC-4)', () => {
@@ -67,9 +67,10 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     expect(css).toMatch(/--color-accent-bright:\s*var\(--accent-bright\)/);
   });
 
-  it('keeps --primary and --ring #c2410c (AC-1)', () => {
+  it('keeps --primary #c2410c and makes --ring #cf6a36, different from --primary (AC-2)', () => {
     expect(token('primary')).toBe('#c2410c');
-    expect(token('ring')).toBe('#c2410c');
+    expect(token('ring')).toBe('#cf6a36');
+    expect(token('ring')).not.toBe(token('primary'));
   });
 
   // Not listed: the decorative state icons (aria-hidden, the heading names the state) on
@@ -92,6 +93,13 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['ring', 'card', 3],
     ['ring', 'background', 3],
     ['ring', 'primary-soft', 3],
+    ['ring', 'popover', 3],
+    ['ring', 'accent', 3],
+    ['ring', 'muted', 3],
+    ['ring', 'secondary', 3],
+    ['ring', 'success-soft', 3],
+    ['ring', 'info-soft', 3],
+    ['ring', 'warning-soft', 3],
     // Interaction states (web-patterns §9a).
     ['primary-foreground', 'primary-hover', 4.5],
     ['primary-foreground', 'primary-active', 4.5],
@@ -132,6 +140,18 @@ describe('two oranges (US-00-05-web AC-1)', () => {
       'styles/theme.css',
       'styles/utilities.css',
     ]);
+  });
+});
+
+describe('focus-ring utility (US-00-19-web AC-1)', () => {
+  it('draws a 2px --ring ring with a 1px offset and keeps outline-hidden (AC-1)', () => {
+    const body = utilityBody('focus-ring');
+
+    expect(body).toContain('focus-visible:ring-2');
+    expect(body).toContain('focus-visible:ring-ring');
+    expect(body).toContain('focus-visible:ring-offset-1');
+    expect(body).toContain('focus-visible:outline-hidden');
+    expect(body).not.toContain('ring-offset-2');
   });
 });
 

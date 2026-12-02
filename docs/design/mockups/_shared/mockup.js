@@ -51,7 +51,7 @@
 }
 
 @utility focus-ring {
-  @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1;
 }
 @utility field-focus {
   @apply outline-none focus-visible:border-2 focus-visible:border-accent-bright focus-visible:pl-[calc(0.75rem-1px)] group-has-[button:focus-visible]:border-2 group-has-[button:focus-visible]:border-accent-bright group-has-[button:focus-visible]:pl-[calc(0.75rem-1px)] aria-invalid:focus-visible:border-destructive aria-invalid:group-has-[button:focus-visible]:border-destructive;

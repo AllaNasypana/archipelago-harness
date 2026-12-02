@@ -8,7 +8,7 @@
  * `outline-hidden` keeps a transparent outline, so forced-colors mode still draws the focus.
  */
 @utility focus-ring {
-  @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1;
 }
 
 /* Field focus: a 2px border instead of a ring; the left padding gives back the 1px so text stays put. */

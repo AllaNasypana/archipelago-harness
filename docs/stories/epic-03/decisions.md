@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 2
-updated_at: 2026-11-30T12:25:00Z
+version: 6
+updated_at: 2026-12-02T09:48:07Z
 produced_by: backlog-sync
 ---
 
@@ -155,3 +155,95 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
 - **Source:** owner, US-00-15-web CLARIFICATION Q1 and Q2, 2026-11-30; BRD NFR-005, D39; design
   README → Foundations "Tables", "Dialogs"
 - **Affects:** US-00-15-web, US-03-04-web, US-03-07-web, US-03-08-web, US-03-10-web
+
+### D-03-09 — How the keyboard pass is run and recorded
+
+- **Status:** DECIDED
+- **Decision:** (1) The implementor writes the runbook checklist and an empty results template;
+  the owner runs the pass before REVIEW on the dev server over HTTPS (README); a Next.js
+  dev-tools Tab stop is ignored and noted once. (2) Chrome, Firefox and Safari with "Press Tab to
+  highlight each item on a webpage" on run the full checklist. Default Safari (the setting off)
+  runs six smoke rows with Option+Tab for links and buttons: reach a link, a button and a menu
+  button, the Tab order of a form, the focus loop of a dialog, Escape returns the focus. Its
+  other cells are `n/a`. A plain-Tab skip of a link or button there is browser behaviour; a
+  control Option+Tab does not reach is a defect. (3) The results header has the check date, the
+  role "owner", the exact versions of the three browsers and dev-tools Tab stop yes / no; no
+  macOS version or Keyboard navigation state. (4) Results are recorded by exception, not per
+  cell: one line per checklist group and column with the result and what was observed; every
+  `not met` (defect, owning layer) and `not run` (reason, who can run it) on its own line; the
+  rows that ask for an observation answered in words. No screenshots. A group line without an
+  observation is not evidence. (5) `n/a` joins the vocabulary: the row does not apply to the
+  build or the column, with the reason in the runbook row (F-7). (6) Every row is marked
+  `browser-only` (visible focus, real Tab order, browser Back, key repeat, typeahead, the
+  accessibility panel) or `covered` (a spec proves the logic). `browser-only` rows run in every
+  full column; a `covered` row runs in at least one and may be `n/a` in the others. (7) The
+  checklist adds: the focused control is not hidden behind the sticky header (09a, WCAG 2.4.11);
+  Shift+Tab through a form reverses the order; Cmd+R and Cmd+W on a changed form show the
+  browser's own confirmation (FR-050).
+- **Promote at US-00-18-ops HUMAN_ACCEPTANCE** (text prepared with the owner, 2026-12-02):
+  - `infra/AGENTS.md` → Manual verification: "**Recorded pass** (a checklist a human runs in real
+    browsers): the runbook holds steps and expected results only; the implementor writes an empty
+    results template into `implementation.md`, the owner runs the pass before `REVIEW` and enters
+    the results. Results are recorded by exception: a header (date, role, exact browser
+    versions), one line per checklist group and column with what was observed, and every
+    `not met` / `not run` on its own line; `n/a` marks a row that does not apply, with the reason
+    in the runbook. A group line without an observation is not evidence. A keyboard pass runs the
+    full checklist in Chrome, Firefox and Safari with "Press Tab to highlight each item on a
+    webpage" on; default Safari runs the smoke rows with Option+Tab."
+  - `apps/web/docs/patterns/12-tests.md`: "Keyboard rules: a jsdom spec proves the logic (key
+    handling, focus moves, the focus trap). Only the keyboard pass
+    (`docs/runbooks/keyboard-verification.md`) proves the visible ring, the real Tab order,
+    browser Back and Safari; the epic's keyboard-pass story checks every new focusable control."
+- **Source:** owner, US-00-18-ops CLARIFICATION Q1–Q4, Q7, 2026-11-30; revised by the owner after
+  US-00-18-ops REVIEW, 2026-11-30; revised again by the owner, 2026-12-02 (smoke rows for default
+  Safari, evidence by group, exact versions, `n/a`, three added rows); BRD NFR-005, D39
+- **Affects:** US-00-18-ops, US-03-13-ops
+
+### D-03-10 — Where the focus is after a locale switch
+
+- **Status:** DECIDED
+- **Decision:** After the language is changed from the header, the focus stays on the language
+  control: the chosen option of the EN / УКР toggle from 360 px, the menu button at 320–359 px.
+  It does not move to the page title. A landing elsewhere is a defect of the `web` layer. The
+  keyboard pass checks it as an expected result (rows M-4, M-5, M-9), no longer as an
+  observation.
+- **Promote at US-00-18-ops HUMAN_ACCEPTANCE:** `apps/web/docs/patterns/09a-interactive-elements.md`
+  → Keyboard: "After a locale switch the focus stays on the language control (D-03-10). Default
+  Safari skips links and buttons on Tab (Option+Tab reaches them): never add `tabindex` to make
+  up for it."; the same sentence about the locale switch in design README → App shell, Header
+  menus.
+- **Source:** owner, 2026-12-02; spec of US-00-18-ops, R14 (no rule named the landing)
+- **Affects:** US-00-18-ops, US-03-13-ops; every later page with the header
+
+### D-03-11 — A softer focus ring for buttons and links
+
+- **Status:** DECIDED
+- **Decision:** The focus ring of buttons and links (the `focus-ring` utility) stays 2px, its
+  offset becomes 1px (was 2px), and `--ring` becomes `#cf6a36`, a muted orange (was `#c2410c`);
+  `--ring` no longer follows `--primary`, which stays `#c2410c`. The `field-focus` border of
+  inputs is unchanged. The ring keeps 3:1 on every surface a button or link sits on. Delivered by
+  US-00-19-web, before the keyboard pass (US-00-18-ops depends on it). Supersedes the ring color
+  of D-01-22 ("one 2px focus ring in `#c2410c`"); EPIC-01's file is not edited.
+- **Open for US-00-19-web CLARIFICATION:** the Priority option card has its own ring
+  (`ring-offset-2`); it takes the new color with the token; does its offset become 1px too?
+- **Promote at US-00-19-web HUMAN_ACCEPTANCE:** `docs/design/mockups/_shared/mockup.js` — the
+  `focus-ring` copy (`ring-offset-1`) and the `--ring` value wherever the mockups set it; the
+  Priority card strings in `epic-02-projects/projects.js` and `epic-03-goals/goals.js` only if
+  CLARIFICATION changes their offset (design README → "Preparing an epic's mockups", step 1;
+  stories never write `docs/design/`).
+- **Source:** owner, 2026-12-02 (feedback to `/so:epic EPIC-03`); BRD NFR-005, NFR-007; 09a
+  Focus and Contrast
+- **Affects:** US-00-19-web, US-00-18-ops, US-03-13-ops; every Goal web story (buttons and links)
+
+### D-03-12 — The Priority option card takes the 1px ring offset
+
+- **Status:** DECIDED
+- **Decision:** The focus ring of the Priority option card (`priority-field.tsx`) gets a 1px
+  offset (was 2px), the same as `focus-ring`; it takes the new `--ring` color through the token.
+  The card keeps its own `has-focus-visible:` ring classes on the label, with `ring-offset-1`, and
+  does not take the `focus-ring` utility.
+  Delivered by US-00-19-web. Resolves the item D-03-11 left open for CLARIFICATION; the Promote of
+  D-03-11 therefore includes the Priority card strings in `epic-02-projects/projects.js` and
+  `epic-03-goals/goals.js`.
+- **Source:** owner, 2026-12-02 (US-00-19-web CLARIFICATION Q1: "Yes, 1px (Recommended)")
+- **Affects:** US-00-19-web, US-00-18-ops, US-03-13-ops; every Goal web story with an option card
