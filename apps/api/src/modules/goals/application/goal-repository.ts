@@ -1,5 +1,7 @@
 import type { Priority } from '../../../common/priority.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
+import type { GoalArchiveView, GoalStatus } from '../domain/goal-filters.js';
+import type { GoalCursor } from './goal-cursor.js';
 
 export interface NewGoal {
   workspaceId: string;
@@ -17,7 +19,7 @@ export interface GoalView {
   name: string;
   description: string | null;
   priority: Priority;
-  status: 'active' | 'completed';
+  status: GoalStatus;
   archived: boolean;
   progress: number;
   deadline: string | null;
@@ -39,4 +41,18 @@ export abstract class GoalRepository {
     id: string,
     tx: TransactionContext,
   ): Promise<{ workspaceId: string; goal: GoalView } | null>;
+
+  /** Goals of one Workspace in the total order (priority, name `uk-x-icu`, id), at most `take`, after the cursor tuple. */
+  abstract list(
+    query: {
+      workspaceId: string;
+      view: GoalArchiveView;
+      status: GoalStatus | null;
+      projectId: string | null;
+      priority: Priority | null;
+      after: GoalCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<GoalView[]>;
 }

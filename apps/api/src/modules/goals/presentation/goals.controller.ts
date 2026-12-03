@@ -5,6 +5,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -31,16 +32,20 @@ import {
 } from '../../workspaces/contracts/index.js';
 import { CreateGoal } from '../application/create-goal.js';
 import { GetGoal } from '../application/get-goal.js';
+import { parseGoalCursor } from '../application/goal-cursor.js';
+import { ListGoals } from '../application/list-goals.js';
 import {
   GoalNameTakenError,
   GoalProjectArchivedError,
 } from '../domain/errors.js';
 import { CreateGoalRequestDto } from './create-goal.request.dto.js';
 import { GoalIdParamDto } from './goal-id.param.dto.js';
+import { GoalPageResponseDto } from './goal-page.response.dto.js';
 import {
   GoalDetailsResponseDto,
   GoalResponseDto,
 } from './goal.response.dto.js';
+import { ListGoalsQueryDto } from './list-goals.query.dto.js';
 
 @ApiTags('goals')
 @Controller('goals')
@@ -48,7 +53,35 @@ export class GoalsController {
   constructor(
     private readonly createGoalUseCase: CreateGoal,
     private readonly getGoalUseCase: GetGoal,
+    private readonly listGoalsUseCase: ListGoals,
   ) {}
+
+  @Get()
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'listGoals' })
+  @ApiOkResponse({ type: GoalPageResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  async list(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Query() query: ListGoalsQueryDto,
+  ): Promise<GoalPageResponseDto> {
+    const page = await this.listGoalsUseCase.execute({
+      userId: principal.userId,
+      view: query.view ?? 'active',
+      status: query.status ?? null,
+      projectId: query.projectId ?? null,
+      priority: query.priority ?? null,
+      limit: query.limit ?? 100,
+      after: query.cursor ? parseGoalCursor(query.cursor) : null,
+    });
+    return GoalPageResponseDto.from(page);
+  }
 
   @Get(':id')
   @UseGuards(SessionGuard)

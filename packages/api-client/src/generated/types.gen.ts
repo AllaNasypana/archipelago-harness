@@ -52,6 +52,11 @@ export type GoalDetailsResponseDto = {
     version: number;
 };
 
+export type GoalPageResponseDto = {
+    items: Array<GoalDetailsResponseDto>;
+    nextCursor: string | null;
+};
+
 export type GoalProjectDto = {
     archived: boolean;
     id: string;
@@ -487,6 +492,39 @@ export type VerifyEmailResponses = {
 };
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
+
+export type ListGoalsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        view?: 'active' | 'archived' | 'all';
+        status?: 'active' | 'completed';
+        projectId?: string;
+        priority?: 'P1' | 'P2' | 'P3';
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/goals';
+};
+
+export type ListGoalsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListGoalsError = ListGoalsErrors[keyof ListGoalsErrors];
+
+export type ListGoalsResponses = {
+    200: GoalPageResponseDto;
+};
+
+export type ListGoalsResponse = ListGoalsResponses[keyof ListGoalsResponses];
 
 export type CreateGoalData = {
     body: CreateGoalRequestDto;

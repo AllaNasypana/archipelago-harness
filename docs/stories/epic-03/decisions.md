@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 15
-updated_at: 2026-12-03T13:02:00Z
+version: 17
+updated_at: 2026-12-03T15:24:00Z
 produced_by: backlog-sync
 ---
 
@@ -341,3 +341,35 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-01-web CLARIFICATION Q1: "Error if partly typed
   (Recommended)"); D-03-16
 - **Affects:** US-03-01-web, US-03-06-web
+
+### D-03-20 — Invalid Goals list filter values
+
+- **Status:** DECIDED
+- **Decision:** The Goals list read answers an invalid filter value (unknown archive view or
+  `status`, a `priority` outside the allowed set, a non-UUID `projectId`) with
+  `400 validation_failed` and `fieldErrors.<param>` (`is_in`, `is_uuid`), as D-02-15 does for
+  Projects. The web normalizes the page URL, always sends a known value and shows the default for
+  an unknown one (epic §3.1, GOAL-AC-18 "handled gracefully" stays on the page).
+- **Source:** owner, 2026-12-03 (US-03-04-api CLARIFICATION Q1: "400 validation_failed
+  (Recommended)"); D-02-15, epic §3.1, GOAL-AC-18
+- **Affects:** US-03-04-api, US-03-05-web, US-03-10-web
+
+### D-03-21 — The Goals archive view filters only the Goal's own flag
+
+- **Status:** DECIDED
+- **Decision:** The archive view of the Goals list read (`active` default, `archived`, `all`)
+  filters only the Goal's own archive flag. A non-archived Goal of an archived Project is listed
+  in `active` (and `all`), not in `archived`; its item carries `project.archived: true` so the UI
+  can mark it. Project Details of an archived Project lists its Goals by their own flags.
+- **Source:** owner, 2026-12-03 (US-03-04-api CLARIFICATION Q3: "Yes, Goal's own flag only
+  (Recommended)"); epic §3.1 `view`, §2.4, BR-009
+- **Affects:** US-03-04-api, US-03-04-web, US-03-05-web, US-03-10-web
+
+### D-03-22 — Goals list item shape
+
+- **Status:** DECIDED
+- **Decision:** An item of the Goals list read is the D-03-17 Goal details shape (D-03-15 plus
+  `project: { id, name, archived }`), the same DTO as `GET /goals/:id`.
+- **Source:** owner, 2026-12-03 (US-03-04-api CLARIFICATION Q4: "D-03-17 details shape
+  (Recommended)"); D-03-15, D-03-17
+- **Affects:** US-03-04-api, US-03-04-web, US-03-05-web, US-03-10-web, US-03-12-api

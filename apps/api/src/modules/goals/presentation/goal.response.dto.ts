@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { PRIORITIES, type Priority } from '../../../common/priority.js';
+import { GOAL_STATUSES, type GoalStatus } from '../domain/goal-filters.js';
 import type {
   GoalDetailsView,
   GoalView,
@@ -22,8 +23,8 @@ export class GoalResponseDto {
   @ApiProperty({ enum: PRIORITIES })
   priority!: Priority;
 
-  @ApiProperty({ enum: ['active', 'completed'] })
-  status!: 'active' | 'completed';
+  @ApiProperty({ enum: GOAL_STATUSES })
+  status!: GoalStatus;
 
   @ApiProperty()
   archived!: boolean;

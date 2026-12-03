@@ -74,6 +74,13 @@ export abstract class ProjectRepository {
     tx: TransactionContext,
   ): Promise<{ id: string; workspaceId: string; archived: boolean } | null>;
 
+  /** Id, name and archived state of the given Projects of one Workspace; no lock. Other IDs yield no row. */
+  abstract findSummaries(
+    ids: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; archived: boolean }[]>;
+
   /** Archived -> Active, `version` + 1; `null` when no Archived row matched. */
   abstract restore(
     id: string,

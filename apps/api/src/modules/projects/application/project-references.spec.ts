@@ -13,6 +13,22 @@ const tx: TransactionContext = { kind: 'transaction' };
 type Row = { id: string; workspaceId: string; archived: boolean } | null;
 
 class FakeProjectRepository extends ProjectRepository {
+  readonly summaryReads: {
+    ids: string[];
+    workspaceId: string;
+    tx: TransactionContext;
+  }[] = [];
+  summaries: { id: string; name: string; archived: boolean }[] = [];
+
+  findSummaries(
+    ids: string[],
+    workspaceId: string,
+    context: TransactionContext,
+  ) {
+    this.summaryReads.push({ ids, workspaceId, tx: context });
+    return Promise.resolve(this.summaries);
+  }
+
   readonly shared: { id: string; tx: TransactionContext }[] = [];
   failure: Error | null = null;
   row: Row = null;
@@ -200,5 +216,69 @@ describe('ProjectReferences.summaryOf (US-03-02-api AC-1, AC-3)', () => {
     await expect(summary(references)).rejects.toBeInstanceOf(
       WorkspaceAccessDeniedError,
     );
+  });
+});
+
+describe('ProjectReferences.summariesOf (US-03-04-api AC-4)', () => {
+  const OTHER_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c22';
+  const rows = [
+    { id: PROJECT_ID, name: 'Health', archived: false },
+    { id: OTHER_ID, name: 'Career', archived: true },
+  ];
+
+  function batchSetup(found = rows) {
+    const projects = new FakeProjectRepository();
+    projects.summaries = found;
+    return { projects, references: new ProjectReferences(projects) };
+  }
+
+  const summaries = (references: ProjectReferences, projectIds: string[]) =>
+    references.summariesOf({ projectIds, caller }, tx);
+
+  it('answers an empty map and reads nothing for no IDs (AC-4)', async () => {
+    const { projects, references } = batchSetup();
+
+    const result = await summaries(references, []);
+
+    expect(result.size).toBe(0);
+    expect(projects.summaryReads).toEqual([]);
+  });
+
+  it('reads all IDs in ONE call with the caller Workspace and transaction (AC-4)', async () => {
+    const { projects, references } = batchSetup();
+
+    await summaries(references, [PROJECT_ID, OTHER_ID]);
+
+    expect(projects.summaryReads).toHaveLength(1);
+    expect(projects.summaryReads[0]).toEqual({
+      ids: [PROJECT_ID, OTHER_ID],
+      workspaceId: 'ws-1',
+      tx,
+    });
+    expect(projects.summaryReads[0]!.tx).toBe(tx);
+  });
+
+  it('answers id, stored name and archived keyed by Project ID (AC-4)', async () => {
+    const { references } = batchSetup();
+
+    const result = await summaries(references, [PROJECT_ID, OTHER_ID]);
+
+    expect(result.get(PROJECT_ID)).toEqual(rows[0]);
+    expect(result.get(OTHER_ID)).toEqual(rows[1]);
+    expect(result.size).toBe(2);
+  });
+
+  it('throws a plain Error, not a caller error, when a requested ID has no row (missing or foreign, A1)', async () => {
+    const { references } = batchSetup([rows[0]!]);
+
+    const error: unknown = await summaries(references, [
+      PROJECT_ID,
+      OTHER_ID,
+    ]).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(WorkspaceResourceNotFoundError);
+    expect(error).not.toBeInstanceOf(WorkspaceAccessDeniedError);
+    expect((error as Error).message).not.toBe('not implemented');
   });
 });

@@ -50,4 +50,31 @@ export class ProjectReferences {
     });
     return { archived: found!.archived };
   }
+
+  /**
+   * Reads many Projects' name and state in one query, filtered by the caller's Workspace. A
+   * missing or foreign ID is an invariant breach (a Goal always has its Project): plain `Error`,
+   * `500`, no `403` — a list never answers `403` (ADR-011).
+   */
+  async summariesOf(
+    ref: {
+      projectIds: string[];
+      caller: { userId: string; workspaceId: string };
+    },
+    tx: TransactionContext,
+  ): Promise<
+    ReadonlyMap<string, { id: string; name: string; archived: boolean }>
+  > {
+    if (ref.projectIds.length === 0) return new Map();
+    const rows = await this.projects.findSummaries(
+      ref.projectIds,
+      ref.caller.workspaceId,
+      tx,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    for (const id of ref.projectIds) {
+      if (!byId.has(id)) throw new Error(`Project ${id} is missing`);
+    }
+    return byId;
+  }
 }

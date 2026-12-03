@@ -18,6 +18,10 @@ import {
 } from './project-repository.js';
 
 class FakeProjectRepository extends ProjectRepository {
+  findSummaries(): Promise<{ id: string; name: string; archived: boolean }[]> {
+    return Promise.reject(new Error('unused'));
+  }
+
   findForShare(): Promise<{
     id: string;
     workspaceId: string;

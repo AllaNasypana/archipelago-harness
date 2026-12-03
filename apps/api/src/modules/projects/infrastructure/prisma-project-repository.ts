@@ -215,4 +215,17 @@ export class PrismaProjectRepository extends ProjectRepository {
     });
     return toProjectView(row);
   }
+
+  async findSummaries(
+    ids: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; archived: boolean }[]> {
+    return prismaClientOf(tx).$queryRaw<
+      { id: string; name: string; archived: boolean }[]
+    >`
+      SELECT id::text AS id, name, archived_at IS NOT NULL AS archived
+      FROM app.projects
+      WHERE workspace_id = ${workspaceId}::uuid AND id = ANY(${ids}::uuid[])`;
+  }
 }
