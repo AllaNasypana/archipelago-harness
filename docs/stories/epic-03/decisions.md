@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 17
-updated_at: 2026-12-03T15:24:00Z
+version: 18
+updated_at: 2026-12-03T16:05:00Z
 produced_by: backlog-sync
 ---
 
@@ -373,3 +373,14 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-04-api CLARIFICATION Q4: "D-03-17 details shape
   (Recommended)"); D-03-15, D-03-17
 - **Affects:** US-03-04-api, US-03-04-web, US-03-05-web, US-03-10-web, US-03-12-api
+
+### D-03-23 — Empty default Goals list read
+
+- **Status:** DECIDED
+- **Decision:** The Goals List page shows "No goals yet" with Create Goal for any empty default
+  (`view=active`, no filter) read, including a Workspace whose Goals are all archived; it makes no
+  second read. US-03-05-web, which brings the filters and their empty states, may refine that case
+  (e.g. the filtered-empty block with a second read).
+- **Source:** owner, 2026-12-03 (US-03-04-web CLARIFICATION Q1: "No goals yet (Recommended)");
+  `ProjectListEmpty`, design README → Empty states
+- **Affects:** US-03-04-web, US-03-05-web

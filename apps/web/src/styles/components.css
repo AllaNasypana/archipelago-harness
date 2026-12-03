@@ -22,6 +22,39 @@
     @apply rounded-lg border border-border bg-card p-5 text-card-foreground;
   }
 
+  /* Data table (Projects, Goals): `card data-table-card` wraps `data-table`; widths and hide classes stay local. */
+  .data-table-card {
+    @apply overflow-hidden p-0;
+  }
+  .data-table {
+    @apply w-full text-sm;
+  }
+  .data-table-head {
+    @apply border-b border-border bg-muted text-left text-xs text-muted-foreground;
+  }
+  .data-table-head > th {
+    @apply py-2.5 font-medium;
+  }
+  /* Used as `group data-table-row`. */
+  .data-table-row {
+    @apply border-b border-border last:border-0 hover:bg-muted;
+  }
+  .data-table-skeleton-row {
+    @apply border-b border-border last:border-0;
+  }
+  /* Muted line under a row's name; the caller adds the breakpoint that hides it. */
+  .data-table-meta {
+    @apply mt-0.5 text-xs text-muted-foreground group-hover:text-foreground;
+  }
+  /* Name cell: the link and its badges. */
+  .data-table-tags {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-1;
+  }
+  /* Actions cell: the row's buttons, right-aligned. */
+  .data-table-actions {
+    @apply flex justify-end gap-1;
+  }
+
   /* Size of a create-form card; used as `card form-card` so the padding beats the card's. */
   .form-card {
     @apply w-full max-w-3xl p-6 sm:p-8;
@@ -86,9 +119,12 @@
     @apply block animate-pulse rounded-sm bg-pressed;
   }
 
-  /* Native progress bar; the caller sets nothing but the value. */
+  /* Native progress bar; the caller sets the value, the size and the placement. */
   .progress-bar {
     @apply h-2 w-full max-w-md appearance-none overflow-hidden rounded-full bg-pressed;
+  }
+  .progress-bar-sm {
+    @apply h-1.5 w-16 shrink-0;
   }
   .progress-bar::-webkit-progress-bar {
     @apply bg-pressed;

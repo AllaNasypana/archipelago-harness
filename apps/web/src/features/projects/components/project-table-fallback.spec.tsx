@@ -29,6 +29,20 @@ describe('ProjectTableFallback', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
+  it('uses the shared data-table classes on the frame, header row and skeleton rows (F1)', () => {
+    const { container } = renderWithI18n(<ProjectTableFallback />);
+
+    expect(container.querySelector('[aria-busy="true"]')).toHaveClass('card', 'data-table-card');
+    expect(container.querySelector('table')).toHaveClass('data-table');
+    expect(container.querySelector('thead tr')).toHaveClass('data-table-head');
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row).toHaveClass('data-table-skeleton-row');
+      expect(row).not.toHaveClass('border-b');
+    }
+  });
+
   describe('narrow layout (US-02-09)', () => {
     const rows = (container: HTMLElement) => [...container.querySelectorAll('tbody tr')];
 

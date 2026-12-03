@@ -27,4 +27,24 @@ describe('ProgressBar', () => {
     expect(bar).toHaveClass('progress-bar');
     expect(bar).not.toHaveAttribute('style');
   });
+
+  it('adds progress-bar-sm for size sm and not for the default size (AC-3)', () => {
+    const { container, rerender } = render(<ProgressBar value={50} />);
+    expect(container.querySelector('progress')).not.toHaveClass('progress-bar-sm');
+
+    rerender(<ProgressBar value={50} size="default" />);
+    expect(container.querySelector('progress')).not.toHaveClass('progress-bar-sm');
+
+    rerender(<ProgressBar value={50} size="sm" />);
+    expect(container.querySelector('progress')).toHaveClass('progress-bar', 'progress-bar-sm');
+  });
+
+  it('merges a placement className and keeps progress-bar (AC-3)', () => {
+    const { container } = render(<ProgressBar value={50} size="sm" className="hidden lg:block" />);
+
+    const bar = container.querySelector('progress');
+    expect(bar).toHaveClass('progress-bar', 'progress-bar-sm', 'hidden', 'lg:block');
+    expect(bar).toHaveAttribute('aria-hidden', 'true');
+    expect(bar).not.toHaveAttribute('style');
+  });
 });

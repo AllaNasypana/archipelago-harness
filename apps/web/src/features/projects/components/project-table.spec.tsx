@@ -245,9 +245,9 @@ describe('ProjectTable', () => {
       render();
 
       const line = screen.getAllByText('Goals: 0')[0]!;
-      expect(line).toHaveClass('sm:hidden', 'text-xs', 'text-muted-foreground');
-      expect(line).toHaveClass('group-hover:text-foreground');
-      for (const row of bodyRows()) expect(row).toHaveClass('group');
+      expect(line).toHaveClass('sm:hidden', 'data-table-meta');
+      expect(line).not.toHaveClass('text-xs', 'text-muted-foreground');
+      for (const row of bodyRows()) expect(row).toHaveClass('group', 'data-table-row');
     });
 
     it('wraps a 100-character unbroken name inside the Name cell (AC-3)', () => {
@@ -259,6 +259,40 @@ describe('ProjectTable', () => {
       expect(link).not.toHaveClass('break-words');
       expect(screen.getByRole('link', { name: `Edit ${name}` })).toBeInTheDocument();
     });
+  });
+});
+
+describe('ProjectTable shared data-table classes (F1)', () => {
+  it('uses the shared classes for the card, table, header row and name tags, not the copied utilities', () => {
+    const { container } = render();
+
+    const card = screen.getByRole('table').parentElement!;
+    expect(card).toHaveClass('card', 'data-table-card');
+    expect(card).not.toHaveClass('overflow-hidden', 'p-0');
+    expect(screen.getByRole('table')).toHaveClass('data-table');
+    expect(screen.getByRole('table')).not.toHaveClass('w-full', 'text-sm');
+    const head = screen.getAllByRole('row')[0]!;
+    expect(head).toHaveClass('data-table-head');
+    expect(head).not.toHaveClass('bg-muted', 'border-b');
+    for (const th of screen.getAllByRole('columnheader')) {
+      expect(th).not.toHaveClass('py-2.5', 'font-medium');
+    }
+    for (const row of bodyRows()) {
+      expect(row).not.toHaveClass('border-b', 'hover:bg-muted');
+      expect(row.querySelector('th span')).toHaveClass('data-table-tags');
+    }
+    expect(container.querySelectorAll('.data-table-tags')).toHaveLength(3);
+  });
+
+  it('puts the row actions in a data-table-actions wrapper, not the copied utilities (R1)', () => {
+    const { container } = render();
+
+    const wrappers = container.querySelectorAll('.data-table-actions');
+    expect(wrappers).toHaveLength(3);
+    for (const wrapper of wrappers) {
+      expect(wrapper).not.toHaveClass('flex', 'justify-end', 'gap-1');
+      expect(wrapper.closest('td')).not.toBeNull();
+    }
   });
 });
 

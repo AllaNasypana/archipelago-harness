@@ -4,3 +4,6 @@ export { CreateGoalGate } from './components/create-goal-gate';
 export { GoalDetailsFallback } from './components/goal-details-fallback';
 export { GoalDetailsGate } from './components/goal-details-gate';
 export { GoalNotFound } from './components/goal-not-found';
+export { GoalListCreateAction } from './components/goal-list-create-action';
+export { GoalListGate } from './components/goal-list-gate';
+export { GoalTableFallback } from './components/goal-table-fallback';

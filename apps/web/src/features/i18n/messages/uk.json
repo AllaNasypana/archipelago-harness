@@ -384,6 +384,27 @@
       "submit": "Створити ціль",
       "submitting": "Створення…"
     },
+    "list": {
+      "pageTitle": "Цілі · Archipelago",
+      "heading": "Цілі",
+      "subtitle": "Конкретні результати у ваших проєктах.",
+      "create": "Створити ціль",
+      "columns": {
+        "name": "Назва",
+        "project": "Проєкт",
+        "priority": "Пріоритет",
+        "status": "Статус",
+        "progress": "Прогрес",
+        "actions": "Дії"
+      },
+      "view": "Переглянути {name}",
+      "projectArchivedSuffix": "(архівний)",
+      "empty": {
+        "title": "Цілей ще немає",
+        "text": "Цілі — це конкретні результати у ваших проєктах. Створіть першу, щоб почати працювати над нею."
+      },
+      "loadError": { "title": "Не вдалося завантажити цілі" }
+    },
     "details": {
       "pageTitle": "Ціль · Archipelago",
       "heading": "Ціль",

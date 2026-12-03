@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-03-04-api
 brd_refs: [FR-017, NFR-005, NFR-006, BR-032]
 epic_refs: [GOAL-AC-12, GOAL-AC-13, GOAL-AC-19, GOAL-AC-42]
-version: 1
+version: 2
 ---
 
 # US-03-04-web — Goals List page
@@ -23,10 +23,13 @@ open any of them.
   US-00-15-web rule)_
 - **AC-3** Given a narrow viewport, then below `sm` the table has Name, Priority and Actions with a
   muted line "Project · Status · Progress" under the Name, Progress appears from `sm`, Status and
-  the progress bar from `lg`, Project from `xl`; no horizontal scroll at 320 px. _(NFR-006;
-  design README → EPIC-03 "List")_
-- **AC-4** Given a Goal of an archived Project, then "Archived" is shown next to its Project; with
-  no Goal in the Workspace, "No goals yet" with Create Goal replaces the table. _(GOAL-AC-42)_
+  the progress bar from `lg`, Project from `xl`; the Actions column stays at every width (its
+  cells are empty below `sm` until US-03-06-web); no horizontal scroll at 320 px. _(NFR-006;
+  design README → EPIC-03 "List"; C1)_
+- **AC-4** Given a Goal of an archived Project, then "Archived" is shown next to its Project; given
+  an empty default (Active) read — no Goal in the Workspace, or only archived ones — then "No goals
+  yet" with Create Goal replaces the table and the header Create Goal is hidden. _(GOAL-AC-42,
+  D-03-23)_
 - **AC-5** Given the page loading, then skeleton rows are shown; a failed read shows the Error
   state with Try again; the list is read on the server on every request. _(GOAL-AC-42,
   GOAL-AC-19, ADR-019)_

@@ -384,6 +384,27 @@
       "submit": "Create Goal",
       "submitting": "Creating…"
     },
+    "list": {
+      "pageTitle": "Goals · Archipelago",
+      "heading": "Goals",
+      "subtitle": "Concrete outcomes within your projects.",
+      "create": "Create Goal",
+      "columns": {
+        "name": "Name",
+        "project": "Project",
+        "priority": "Priority",
+        "status": "Status",
+        "progress": "Progress",
+        "actions": "Actions"
+      },
+      "view": "View {name}",
+      "projectArchivedSuffix": "(archived)",
+      "empty": {
+        "title": "No goals yet",
+        "text": "Goals are concrete outcomes within your projects. Create the first one to start working toward it."
+      },
+      "loadError": { "title": "Couldn't load goals" }
+    },
     "details": {
       "pageTitle": "Goal · Archipelago",
       "heading": "Goal",
