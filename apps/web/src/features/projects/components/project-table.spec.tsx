@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import type { ProjectSummary } from '@/lib/api/get-project';
-import { PROJECT_TITLE_ID } from '../constants';
+import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { ProjectTable } from './project-table';
 
 const projects = [
@@ -33,7 +33,7 @@ function render(
 ) {
   return renderWithI18n(
     <>
-      <h1 id={PROJECT_TITLE_ID}>{TITLES[locale]}</h1>
+      <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
       <ProjectTable
         locale={locale}
         projects={[...rows]}
@@ -270,7 +270,7 @@ describe('ProjectTable semantics (US-00-15-web)', () => {
     const { container } = render(locale);
 
     const table = screen.getByRole('table', { name: TITLES[locale] });
-    expect(table).toHaveAttribute('aria-labelledby', PROJECT_TITLE_ID);
+    expect(table).toHaveAttribute('aria-labelledby', PAGE_TITLE_ID);
     expect(container.querySelector('caption')).toBeNull();
   });
 

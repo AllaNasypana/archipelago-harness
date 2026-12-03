@@ -1,5 +1,6 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { CreateProjectForm, ProjectPageHeader } from '@/features/projects';
+import { PageHeader } from '@/components/ui/page-header';
+import { CreateProjectForm } from '@/features/projects';
 import CreateProjectPage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -26,7 +27,7 @@ describe('create project page', () => {
     ['uk', 'Проєкти'],
   ])('renders one header with the back link to Projects in %s (AC-2)', async (locale, back) => {
     const headers = collect(await CreateProjectPage(params(locale))).filter(
-      (element) => element.type === ProjectPageHeader,
+      (element) => element.type === PageHeader,
     );
 
     expect(headers).toHaveLength(1);
@@ -47,8 +48,8 @@ describe('create project page', () => {
       collect(card?.props.children).some((element) => element.type === CreateProjectForm),
     ).toBe(true);
     const types = elements.map((element) => element.type);
-    expect(types.indexOf(ProjectPageHeader)).toBeGreaterThanOrEqual(0);
-    expect(elements.indexOf(card!)).toBeGreaterThan(types.indexOf(ProjectPageHeader));
+    expect(types.indexOf(PageHeader)).toBeGreaterThanOrEqual(0);
+    expect(elements.indexOf(card!)).toBeGreaterThan(types.indexOf(PageHeader));
     expect(elements.some((element) => element.props.className?.includes('max-w-6xl'))).toBe(false);
   });
 

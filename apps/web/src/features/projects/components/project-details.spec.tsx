@@ -249,7 +249,7 @@ describe('ProjectDetails state actions (AC-1, AC-4)', () => {
   it('gives the title the id the focus moves to (AC-3, AC-4)', () => {
     render(<ProjectDetails locale="en" project={active} />);
 
-    expect(title()).toHaveAttribute('id', 'project-title');
+    expect(title()).toHaveAttribute('id', 'page-title');
     expect(title()).toHaveAttribute('tabindex', '-1');
   });
 

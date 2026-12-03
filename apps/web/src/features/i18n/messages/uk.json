@@ -290,20 +290,6 @@
       "name": "Назва проєкту",
       "namePlaceholder": "напр., Створити портфоліо",
       "priority": "Пріоритет",
-      "priorityOptions": {
-        "P1": {
-          "label": "P1",
-          "hint": "Високий фокус"
-        },
-        "P2": {
-          "label": "P2",
-          "hint": "Середній фокус"
-        },
-        "P3": {
-          "label": "P3",
-          "hint": "Нижчий фокус"
-        }
-      },
       "description": "Опис (необов'язково)",
       "descriptionPlaceholder": "Про що цей проєкт?",
       "descriptionCounter": "{count} / {max}",
@@ -361,6 +347,60 @@
         "title": "Проєкт не знайдено",
         "text": "Перевірте посилання або відкрийте його зі списку проєктів."
       }
+    }
+  },
+  "goals": {
+    "details": {
+      "pageTitle": "Ціль · Archipelago",
+      "heading": "Ціль",
+      "detailsTitle": "Деталі",
+      "project": "Проєкт",
+      "description": "Опис",
+      "noDescription": "Без опису",
+      "priority": "Пріоритет",
+      "status": "Статус",
+      "deadline": "Дедлайн",
+      "noDeadline": "Без дедлайну",
+      "statusActive": "Активна",
+      "statusCompleted": "Виконана",
+      "archived": "Архівна",
+      "projectArchived": "Архівний",
+      "progressTitle": "Прогрес",
+      "progressLocked": "Прогрес заблоковано, доки ціль виконана. Відкрийте ціль знову, щоб змінити його.",
+      "progressAtMax": "Ціль досягла {percent}. Вона залишається активною, доки ви не позначите її виконаною.",
+      "contributionsTitle": "Внески",
+      "contributionsEmptyTitle": "Внесків ще немає",
+      "contributionsEmptyText": "Тут зʼявиться час, який ви вкладете в цю ціль.",
+      "archivedTitle": "Ця ціль в архіві",
+      "archivedText": "Вона доступна лише для перегляду: її не можна редагувати, додавати до неї внески чи оновлювати прогрес. Відновіть її, щоб вносити зміни.",
+      "projectArchivedTitle": "Проєкт «{project}» в архіві",
+      "projectArchivedText": "Ця ціль доступна лише для перегляду, доки проєкт не відновлено. Спочатку відновіть проєкт.",
+      "bothArchivedTitle": "Ця ціль і її проєкт в архіві",
+      "bothArchivedText": "Спочатку відновіть проєкт «{project}», а потім — ціль.",
+      "goToProject": "Перейти до проєкту",
+      "loadError": {
+        "title": "Не вдалося завантажити ціль",
+        "text": "Перевірте зʼєднання та спробуйте ще раз.",
+        "retry": "Спробувати ще раз"
+      },
+      "notFound": {
+        "title": "Ціль не знайдено",
+        "text": "Перевірте посилання або відкрийте її зі списку цілей."
+      }
+    }
+  },
+  "priorityOptions": {
+    "P1": {
+      "label": "P1",
+      "hint": "Високий фокус"
+    },
+    "P2": {
+      "label": "P2",
+      "hint": "Середній фокус"
+    },
+    "P3": {
+      "label": "P3",
+      "hint": "Нижчий фокус"
     }
   },
   "toast": {

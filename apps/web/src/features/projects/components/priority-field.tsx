@@ -15,7 +15,7 @@ export function PriorityField({ legend, error, registration }: PriorityFieldProp
   const { messages } = useI18n();
   const id = useId();
   const errorId = `${id}-error`;
-  const options = messages.projects.form.priorityOptions;
+  const options = messages.priorityOptions;
 
   return (
     <fieldset className="flex flex-col gap-1.5">

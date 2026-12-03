@@ -132,4 +132,78 @@ describe('message files', () => {
     expect(read(uk)).toEqual(expect.any(String));
     expect(read(uk)).not.toBe('');
   });
+
+  const GOAL_DETAILS_KEYS = [
+    'pageTitle',
+    'heading',
+    'detailsTitle',
+    'project',
+    'description',
+    'noDescription',
+    'priority',
+    'status',
+    'deadline',
+    'noDeadline',
+    'statusActive',
+    'statusCompleted',
+    'archived',
+    'projectArchived',
+    'progressTitle',
+    'progressLocked',
+    'progressAtMax',
+    'contributionsTitle',
+    'contributionsEmptyTitle',
+    'contributionsEmptyText',
+    'archivedTitle',
+    'archivedText',
+    'projectArchivedTitle',
+    'projectArchivedText',
+    'bothArchivedTitle',
+    'bothArchivedText',
+    'goToProject',
+    'loadError.title',
+    'loadError.text',
+    'loadError.retry',
+    'notFound.title',
+    'notFound.text',
+  ].map((key) => `goals.details.${key}`);
+
+  it.each([
+    ...GOAL_DETAILS_KEYS,
+    'priorityOptions.P1.label',
+    'priorityOptions.P1.hint',
+    'priorityOptions.P2.hint',
+    'priorityOptions.P3.hint',
+  ])('%s is real, non-empty text in en and in uk (AC-5, AC-7)', (key) => {
+    const read = (messages: object) =>
+      key
+        .split('.')
+        .reduce<unknown>(
+          (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+          messages,
+        );
+
+    expect(read(en)).toEqual(expect.any(String));
+    expect(read(en)).not.toBe('');
+    expect(read(uk)).toEqual(expect.any(String));
+    expect(read(uk)).not.toBe('');
+  });
+
+  it('moves the priority labels from projects.form to the top level (AC-7)', () => {
+    expect(en).not.toHaveProperty('projects.form.priorityOptions');
+    expect(uk).not.toHaveProperty('projects.form.priorityOptions');
+    expect(en).toHaveProperty('priorityOptions.P1.hint', 'High focus');
+    expect(uk).toHaveProperty('priorityOptions.P1.hint', 'Високий фокус');
+  });
+
+  it('keeps the placeholders of the goal strings in both locales (AC-5)', () => {
+    const goals = (messages: unknown) =>
+      (messages as { goals: { details: Record<string, string> } }).goals.details;
+    expect(goals(en).progressAtMax).toContain('{percent}');
+    expect(goals(uk).progressAtMax).toContain('{percent}');
+    for (const key of ['projectArchivedTitle', 'bothArchivedText'] as const) {
+      expect(goals(en)[key]).toContain('{project}');
+      expect(goals(uk)[key]).toContain('{project}');
+    }
+  });
 });

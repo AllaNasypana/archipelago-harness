@@ -1,10 +1,10 @@
 import type { z } from 'zod';
 import type { CreatedProject } from '@/types/project';
-import type { CREATE_PROJECT_FIELDS, PRIORITIES, PROJECT_STATUS_FILTERS } from './constants';
+import type { CREATE_PROJECT_FIELDS, PROJECT_STATUS_FILTERS } from './constants';
 import type { createProjectSchema } from './schemas/create-project-schema';
 import type { updateProjectSchema } from './schemas/update-project-schema';
 
-export type Priority = (typeof PRIORITIES)[number];
+export type { Priority } from '@/types/priority';
 export type ProjectStatusFilter = (typeof PROJECT_STATUS_FILTERS)[number];
 /** One status filter link of the Projects list. */
 export type StatusPill = { value: ProjectStatusFilter; href: string; selected: boolean };

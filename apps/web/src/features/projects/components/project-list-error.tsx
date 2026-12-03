@@ -3,13 +3,13 @@
 import { CircleAlert, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/features/i18n';
-import { useRetryProjectLoad } from '../hooks/use-retry-project-load';
+import { useRetryLoad } from '@/hooks/use-retry-load';
 import { StateBlock } from '@/components/ui/state-block';
 
 export function ProjectListError() {
   const { messages } = useI18n();
   const { loadError } = messages.projects.list;
-  const { retry, isPending } = useRetryProjectLoad();
+  const { retry, isPending } = useRetryLoad();
 
   return (
     <StateBlock

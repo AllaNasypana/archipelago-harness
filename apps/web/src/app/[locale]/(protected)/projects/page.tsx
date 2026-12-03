@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
+import { PageHeader } from '@/components/ui/page-header';
 import { getMessages, resolveLocale } from '@/features/i18n';
 import {
   ProjectListCreateAction,
   ProjectListGate,
-  ProjectPageHeader,
   ProjectStatusFilter,
   ProjectStatusFilterFallback,
   ProjectTableFallback,
@@ -23,7 +23,7 @@ export default async function ProjectsPage({
 
   return (
     <>
-      <ProjectPageHeader
+      <PageHeader
         title={text.heading}
         subtitle={text.subtitle}
         actions={

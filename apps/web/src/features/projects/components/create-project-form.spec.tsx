@@ -11,7 +11,7 @@ import { ShellProfileMenu } from '@/features/auth/components/shell-profile-menu'
 import { LocaleToggle } from '@/features/i18n/components/locale-toggle';
 import { TestProviders } from '@/test/render-with-i18n';
 import { CreateProjectForm } from './create-project-form';
-import { ProjectPageHeader } from './project-page-header';
+import { PageHeader } from '@/components/ui/page-header';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
@@ -516,11 +516,7 @@ describe('CreateProjectForm leave guard (US-02-07-web)', () => {
           <LocaleToggle />
           <ShellProfileMenu fullName="Ada Lovelace" />
           <main>
-            <ProjectPageHeader
-              backHref="/en/projects"
-              backLabel="Back to projects"
-              title="New project"
-            />
+            <PageHeader backHref="/en/projects" backLabel="Back to projects" title="New project" />
             <Activity mode={mode}>
               <CreateProjectForm />
             </Activity>

@@ -1,9 +1,11 @@
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { GuardedLink } from '@/components/ui/guarded-link';
-import { PROJECT_TITLE_ID } from '../constants';
 
-type ProjectPageHeaderProps = {
+/** The `id` of the page `h1`; focus moves to it after an action removed its own trigger. */
+export const PAGE_TITLE_ID = 'page-title';
+
+type PageHeaderProps = {
   backHref?: string;
   backLabel?: string;
   title: string;
@@ -13,14 +15,14 @@ type ProjectPageHeaderProps = {
   actions?: ReactNode;
 };
 
-export function ProjectPageHeader({
+export function PageHeader({
   backHref,
   backLabel,
   title,
   subtitle,
   children,
   actions,
-}: ProjectPageHeaderProps) {
+}: PageHeaderProps) {
   return (
     <header className="flex flex-col gap-3">
       {backHref && backLabel ? (
@@ -35,7 +37,7 @@ export function ProjectPageHeader({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1
-            id={PROJECT_TITLE_ID}
+            id={PAGE_TITLE_ID}
             className="page-title flex flex-wrap items-center gap-x-3 gap-y-2 break-words"
             tabIndex={-1}
           >

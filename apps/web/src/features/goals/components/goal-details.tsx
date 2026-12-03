@@ -1,0 +1,86 @@
+import { Calendar } from 'lucide-react';
+import { DescriptionText } from '@/components/ui/description-text';
+import { DetailRow } from '@/components/ui/detail-row';
+import { PageHeader } from '@/components/ui/page-header';
+import { PriorityBadge } from '@/components/ui/priority-badge';
+import { StateBlock } from '@/components/ui/state-block';
+import { GuardedLink } from '@/components/ui/guarded-link';
+import { formatCalendarDate, getMessages, type Locale } from '@/features/i18n';
+import type { Goal } from '@/lib/api/get-goal';
+import { GoalBanner } from './goal-banner';
+import { GoalProgress } from './goal-progress';
+import { GoalStatusBadge } from './goal-status-badge';
+
+type GoalDetailsProps = { locale: Locale; goal: Goal };
+
+export function GoalDetails({ locale, goal }: GoalDetailsProps) {
+  const messages = getMessages(locale);
+  const text = messages.goals.details;
+  const priority = messages.priorityOptions[goal.priority];
+  const archivedBadge = <span className="badge badge-neutral">{text.archived}</span>;
+
+  return (
+    <>
+      <PageHeader
+        backHref={`/${locale}/goals`}
+        backLabel={messages.appShell.nav.goals}
+        title={goal.name}
+      >
+        <PriorityBadge priority={goal.priority} />
+        <GoalStatusBadge status={goal.status} />
+        {goal.archived ? archivedBadge : null}
+      </PageHeader>
+      <GoalBanner locale={locale} goal={goal} />
+      <section aria-labelledby="details-title" className="card p-6">
+        <h2 id="details-title" className="section-title">
+          {text.detailsTitle}
+        </h2>
+        <dl className="mt-4 flex flex-col gap-4">
+          <DetailRow label={text.project}>
+            <div className="flex flex-wrap items-center gap-2">
+              <GuardedLink
+                href={`/${locale}/projects/${goal.project.id}`}
+                className="link wrap-anywhere"
+              >
+                {goal.project.name}
+              </GuardedLink>
+              {goal.project.archived ? (
+                <span className="badge badge-neutral">{text.projectArchived}</span>
+              ) : null}
+            </div>
+          </DetailRow>
+          <DetailRow label={text.description}>
+            <DescriptionText text={goal.description} emptyText={text.noDescription} />
+          </DetailRow>
+          <DetailRow label={text.priority}>{`${priority.label} · ${priority.hint}`}</DetailRow>
+          <DetailRow label={text.status}>
+            <div className="flex flex-wrap items-center gap-2">
+              <GoalStatusBadge status={goal.status} />
+              {goal.archived ? archivedBadge : null}
+            </div>
+          </DetailRow>
+          <DetailRow label={text.deadline}>
+            {goal.deadline === null ? (
+              <span className="text-muted-foreground">{text.noDeadline}</span>
+            ) : (
+              formatCalendarDate(locale, goal.deadline)
+            )}
+          </DetailRow>
+        </dl>
+      </section>
+      <GoalProgress locale={locale} goal={goal} />
+      <section aria-labelledby="contributions-title" className="card p-6">
+        <h2 id="contributions-title" className="section-title">
+          {text.contributionsTitle}
+        </h2>
+        <StateBlock
+          inline
+          icon={Calendar}
+          tone="bg-muted text-muted-foreground"
+          title={text.contributionsEmptyTitle}
+          text={text.contributionsEmptyText}
+        />
+      </section>
+    </>
+  );
+}

@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import { PROJECT_TITLE_ID } from '../constants';
+import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { ProjectTableFallback } from './project-table-fallback';
 
 describe('ProjectTableFallback', () => {
@@ -74,14 +74,14 @@ describe('ProjectTableFallback', () => {
       (locale, title, headers) => {
         renderWithI18n(
           <>
-            <h1 id={PROJECT_TITLE_ID}>{title}</h1>
+            <h1 id={PAGE_TITLE_ID}>{title}</h1>
             <ProjectTableFallback />
           </>,
           locale,
         );
 
         const table = screen.getByRole('table', { name: title });
-        expect(table).toHaveAttribute('aria-labelledby', PROJECT_TITLE_ID);
+        expect(table).toHaveAttribute('aria-labelledby', PAGE_TITLE_ID);
         expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
           ...headers,
         ]);
@@ -91,7 +91,7 @@ describe('ProjectTableFallback', () => {
     it('has no row header: skeleton cells stay td, and aria-busy is kept (AC-2)', () => {
       const { container } = renderWithI18n(
         <>
-          <h1 id={PROJECT_TITLE_ID}>Projects</h1>
+          <h1 id={PAGE_TITLE_ID}>Projects</h1>
           <ProjectTableFallback />
         </>,
       );

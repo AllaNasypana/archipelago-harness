@@ -6,7 +6,7 @@ import type { Project } from '@/lib/api/get-project';
 import { useEditProject } from '../hooks/use-edit-project';
 import type { EditReturnTarget } from '../types';
 import { EditProjectForm } from './edit-project-form';
-import { ProjectPageHeader } from './project-page-header';
+import { PageHeader } from '@/components/ui/page-header';
 
 type EditProjectProps = { project: Project; returnTo: EditReturnTarget };
 
@@ -17,7 +17,7 @@ export function EditProject({ project, returnTo }: EditProjectProps) {
 
   return (
     <>
-      <ProjectPageHeader
+      <PageHeader
         backHref={returnTo.href}
         backLabel={returnTo.toList ? messages.appShell.nav.projects : project.name}
         title={text.heading}

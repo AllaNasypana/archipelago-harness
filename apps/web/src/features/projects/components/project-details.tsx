@@ -1,11 +1,12 @@
 import { Target } from 'lucide-react';
 import { Banner } from '@/components/ui/banner';
+import { DescriptionText } from '@/components/ui/description-text';
+import { DetailRow } from '@/components/ui/detail-row';
+import { PageHeader } from '@/components/ui/page-header';
+import { PriorityBadge } from '@/components/ui/priority-badge';
 import { getMessages, type Locale } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
-import { DetailRow } from './detail-row';
-import { PriorityBadge } from './priority-badge';
 import { ProjectEditLink } from './project-edit-link';
-import { ProjectPageHeader } from './project-page-header';
 import { ProjectStateActions } from './project-state-actions';
 import { StateBlock } from '@/components/ui/state-block';
 
@@ -13,13 +14,13 @@ type ProjectDetailsProps = { locale: Locale; project: Project };
 
 export function ProjectDetails({ locale, project }: ProjectDetailsProps) {
   const messages = getMessages(locale);
-  const { details: text, form } = messages.projects;
+  const { details: text } = messages.projects;
   const isArchived = project.status === 'archived';
-  const priority = form.priorityOptions[project.priority];
+  const priority = messages.priorityOptions[project.priority];
 
   return (
     <>
-      <ProjectPageHeader
+      <PageHeader
         backHref={`/${locale}/projects`}
         backLabel={messages.appShell.nav.projects}
         title={project.name}
@@ -32,7 +33,7 @@ export function ProjectDetails({ locale, project }: ProjectDetailsProps) {
       >
         <PriorityBadge priority={project.priority} />
         {isArchived ? <span className="badge badge-neutral">{text.statusArchived}</span> : null}
-      </ProjectPageHeader>
+      </PageHeader>
       {isArchived ? <Banner title={text.archivedTitle} description={text.archivedText} /> : null}
       <section aria-labelledby="details-title" className="card p-6">
         <h2 id="details-title" className="section-title">
@@ -40,11 +41,7 @@ export function ProjectDetails({ locale, project }: ProjectDetailsProps) {
         </h2>
         <dl className="mt-4 flex flex-col gap-4">
           <DetailRow label={text.description}>
-            {project.description === null ? (
-              <p className="text-muted-foreground">{text.noDescription}</p>
-            ) : (
-              <p className="max-w-2xl whitespace-pre-line break-words">{project.description}</p>
-            )}
+            <DescriptionText text={project.description} emptyText={text.noDescription} />
           </DetailRow>
           <DetailRow label={text.priority}>{`${priority.label} · ${priority.hint}`}</DetailRow>
           <DetailRow label={text.status}>

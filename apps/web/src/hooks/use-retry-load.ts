@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
-export function useRetryProjectLoad(): { retry: () => void; isPending: boolean } {
+export function useRetryLoad(): { retry: () => void; isPending: boolean } {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 

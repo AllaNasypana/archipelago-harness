@@ -42,7 +42,7 @@ const tree = (status: Status, locale: Locale) => (
   <I18nProvider locale={locale} messages={getMessages(locale)}>
     <LeaveGuardProvider>
       <QueryClientProvider client={client}>
-        <h1 id="project-title" tabIndex={-1}>
+        <h1 id="page-title" tabIndex={-1}>
           Health Plan
         </h1>
         <ProjectStateActions id="p-1" name="Health Plan" status={status} />

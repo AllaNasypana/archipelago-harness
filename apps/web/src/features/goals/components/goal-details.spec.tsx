@@ -1,0 +1,301 @@
+import { screen, within } from '@testing-library/react';
+import type { Goal } from '@/lib/api/get-goal';
+import { renderWithI18n } from '@/test/render-with-i18n';
+import { GoalDetails } from './goal-details';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+const active: Goal = {
+  id: 'g-1',
+  name: 'Run a marathon',
+  description: 'Train weekly.\nRest well.',
+  priority: 'P1',
+  status: 'active',
+  archived: false,
+  progress: 72,
+  deadline: '2026-11-23',
+  project: { id: 'p-7', name: 'Health Plan', archived: false },
+};
+const withProjectArchived = (goal: Goal): Goal => ({
+  ...goal,
+  project: { ...goal.project, archived: true },
+});
+
+const TEXTS = {
+  en: {
+    back: 'Goals',
+    details: 'Details',
+    project: 'Project',
+    description: 'Description',
+    none: 'No description',
+    priority: 'Priority',
+    hint: 'High focus',
+    status: 'Status',
+    deadline: 'Deadline',
+    noDeadline: 'No deadline',
+    date: 'Nov 23, 2026',
+    active: 'Active',
+    completed: 'Completed',
+    archived: 'Archived',
+    projectArchived: 'Archived',
+    progress: 'Progress',
+    contributions: 'Contributions',
+    empty: 'No contributions yet',
+    emptyText: 'Time you invest in this goal will appear here.',
+  },
+  uk: {
+    back: 'Цілі',
+    details: 'Деталі',
+    project: 'Проєкт',
+    description: 'Опис',
+    none: 'Без опису',
+    priority: 'Пріоритет',
+    hint: 'Високий фокус',
+    status: 'Статус',
+    deadline: 'Дедлайн',
+    noDeadline: 'Без дедлайну',
+    date: '23 лист. 2026 р.',
+    active: 'Активна',
+    completed: 'Виконана',
+    archived: 'Архівна',
+    projectArchived: 'Архівний',
+    progress: 'Прогрес',
+    contributions: 'Внески',
+    empty: 'Внесків ще немає',
+    emptyText: 'Тут зʼявиться час, який ви вкладете в цю ціль.',
+  },
+} as const;
+const title = () => screen.getByRole('heading', { level: 1 });
+const section = (name: string) => within(screen.getByRole('region', { name }));
+
+describe('GoalDetails (Active)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows a back link to the Goals list and the name as h1 with Priority and Status badges in %s (AC-1)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={active} />, locale);
+
+      expect(screen.getByRole('link', { name: TEXTS[locale].back })).toHaveAttribute(
+        'href',
+        `/${locale}/goals`,
+      );
+      expect(title()).toHaveTextContent('Run a marathon');
+      expect(within(title()).getByText('P1')).toHaveClass('badge', 'badge-accent');
+      expect(within(title()).getByText(TEXTS[locale].active)).toHaveClass('badge-success');
+      expect(within(title()).queryByText(TEXTS[locale].archived)).toBeNull();
+    },
+  );
+
+  it('gives the h1 the page-title id and a tab index for focus (AC-1)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={active} />);
+
+    expect(title()).toHaveAttribute('id', 'page-title');
+    expect(title()).toHaveAttribute('tabindex', '-1');
+  });
+
+  it.each(['en', 'uk'] as const)('shows every Details row in %s (AC-1, AC-5)', (locale) => {
+    renderWithI18n(<GoalDetails locale={locale} goal={active} />, locale);
+
+    const details = section(TEXTS[locale].details);
+    expect(details.getByText(TEXTS[locale].project)).toBeVisible();
+    expect(details.getByRole('link', { name: 'Health Plan' })).toHaveAttribute(
+      'href',
+      `/${locale}/projects/p-7`,
+    );
+    expect(details.getByText(TEXTS[locale].description)).toBeVisible();
+    expect(details.getByText(/Train weekly\./)).toHaveTextContent('Train weekly.\nRest well.', {
+      normalizeWhitespace: false,
+    });
+    expect(details.getByText(TEXTS[locale].priority)).toBeVisible();
+    expect(details.getByText(`P1 · ${TEXTS[locale].hint}`)).toBeVisible();
+    expect(details.getByText(TEXTS[locale].status)).toBeVisible();
+    expect(details.getByText(TEXTS[locale].active)).toHaveClass('badge-success');
+    expect(details.getByText(TEXTS[locale].deadline)).toBeVisible();
+    expect(details.getByText(TEXTS[locale].date)).toBeVisible();
+  });
+
+  it('lays Details out as a description list (AC-1)', () => {
+    const { container } = renderWithI18n(<GoalDetails locale="en" goal={active} />);
+
+    expect(container.querySelectorAll('dl')).toHaveLength(1);
+    expect(container.querySelectorAll('dt')).toHaveLength(5);
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'shows a muted "no description" and "no deadline" for null values in %s (AC-1)',
+    (locale) => {
+      renderWithI18n(
+        <GoalDetails locale={locale} goal={{ ...active, description: null, deadline: null }} />,
+        locale,
+      );
+
+      const details = section(TEXTS[locale].details);
+      expect(details.getByText(TEXTS[locale].none)).toHaveClass('text-muted-foreground');
+      expect(details.getByText(TEXTS[locale].noDeadline)).toHaveClass('text-muted-foreground');
+    },
+  );
+
+  it('wraps a long Project name link (AC-5)', () => {
+    const name = 'P'.repeat(120);
+    renderWithI18n(
+      <GoalDetails locale="en" goal={{ ...active, project: { ...active.project, name } }} />,
+    );
+
+    expect(section('Details').getByRole('link', { name })).toHaveClass('link', 'wrap-anywhere');
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'shows the Progress section and the empty Contributions block in %s (AC-1)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={active} />, locale);
+
+      expect(section(TEXTS[locale].progress).getByText('72%')).toBeVisible();
+      const contributions = section(TEXTS[locale].contributions);
+      expect(contributions.getByText(TEXTS[locale].empty)).toBeVisible();
+      expect(contributions.getByText(TEXTS[locale].emptyText)).toBeVisible();
+    },
+  );
+
+  it.each([
+    ['P1', 'badge-accent'],
+    ['P2', 'badge-warning'],
+    ['P3', 'badge-neutral'],
+  ] as const)('colors the %s title badge %s (AC-1)', (priority, cls) => {
+    renderWithI18n(<GoalDetails locale="en" goal={{ ...active, priority }} />);
+
+    expect(within(title()).getByText(priority)).toHaveClass(cls);
+  });
+
+  it('shows no banner, button, tab, Activity feed or Delete, and only two links (AC-1)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={active} />);
+
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    for (const word of [/activity/i, /delete/i, /restore/i, /edit/i, /overdue/i]) {
+      expect(screen.queryByText(word)).toBeNull();
+    }
+  });
+
+  it('shows the name and description as stored, never translated (AC-1)', () => {
+    renderWithI18n(<GoalDetails locale="uk" goal={active} />, 'uk');
+
+    expect(title()).toHaveTextContent('Run a marathon');
+    expect(section('Деталі').getByText(/Train weekly\./)).toBeVisible();
+  });
+});
+
+describe('GoalDetails (Completed)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows the Completed badge with a check icon in the title and in Status in %s (AC-2)',
+    (locale) => {
+      renderWithI18n(
+        <GoalDetails locale={locale} goal={{ ...active, status: 'completed', progress: 100 }} />,
+        locale,
+      );
+
+      const badge = within(title()).getByText(TEXTS[locale].completed);
+      expect(badge).toHaveClass('badge-info');
+      expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(section(TEXTS[locale].details).getByText(TEXTS[locale].completed)).toBeVisible();
+      expect(within(title()).queryByText(TEXTS[locale].active)).toBeNull();
+    },
+  );
+
+  it('shows the locked-progress hint and no 100% hint (AC-2)', () => {
+    renderWithI18n(
+      <GoalDetails locale="en" goal={{ ...active, status: 'completed', progress: 100 }} />,
+    );
+
+    expect(section('Progress').getByText(/Progress is locked/)).toBeVisible();
+    expect(screen.queryByText(/stays active/)).toBeNull();
+  });
+
+  it('shows the 100% hint for an Active Goal at 100 (AC-2)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={{ ...active, progress: 100 }} />);
+
+    expect(
+      section('Progress').getByText(/It stays active until you mark it as completed\./),
+    ).toBeVisible();
+  });
+});
+
+describe('GoalDetails (archived Goal)', () => {
+  const archived: Goal = { ...active, archived: true };
+
+  it.each(['en', 'uk'] as const)(
+    'shows the Archived badge in the title and in Status and an info banner in %s (AC-3)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={archived} />, locale);
+
+      expect(within(title()).getByText(TEXTS[locale].archived)).toHaveClass('badge-neutral');
+      expect(section(TEXTS[locale].details).getByText(TEXTS[locale].archived)).toHaveClass(
+        'badge-neutral',
+      );
+      expect(screen.getByRole('status')).toBeVisible();
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  it('shows no Archived badge beside the Project link (AC-3)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={archived} />);
+
+    const link = section('Details').getByRole('link', { name: 'Health Plan' });
+    expect(within(link.parentElement!).queryByText('Archived')).toBeNull();
+  });
+});
+
+describe('GoalDetails (archived Project)', () => {
+  const underArchived = withProjectArchived(active);
+
+  it.each(['en', 'uk'] as const)(
+    'shows a warning banner and an Archived badge beside the Project link, none on the Goal, in %s (AC-3)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={underArchived} />, locale);
+
+      expect(screen.getByRole('alert')).toBeVisible();
+      expect(screen.queryByRole('status')).toBeNull();
+      const link = section(TEXTS[locale].details).getByRole('link', { name: 'Health Plan' });
+      expect(within(link.parentElement!).getByText(TEXTS[locale].projectArchived)).toHaveClass(
+        'badge-neutral',
+      );
+      expect(within(title()).queryByText(TEXTS[locale].archived)).toBeNull();
+    },
+  );
+
+  it('shows no 100% hint for an Active Goal at 100 (AC-2)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={{ ...underArchived, progress: 100 }} />);
+
+    expect(screen.queryByText(/stays active/)).toBeNull();
+  });
+});
+
+describe('GoalDetails (Goal and Project archived)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows both Archived badges and the restore-the-project-first banner in %s (AC-3)',
+    (locale) => {
+      renderWithI18n(
+        <GoalDetails locale={locale} goal={withProjectArchived({ ...active, archived: true })} />,
+        locale,
+      );
+
+      expect(within(title()).getByText(TEXTS[locale].archived)).toBeVisible();
+      const details = section(TEXTS[locale].details);
+      const badges = details.getAllByText(
+        new RegExp(`^(${TEXTS[locale].archived}|${TEXTS[locale].projectArchived})$`),
+      );
+      expect(badges).toHaveLength(2);
+      const banner = within(screen.getByRole('alert'));
+      expect(
+        banner.getByRole('heading', {
+          level: 2,
+          name:
+            locale === 'en'
+              ? 'This goal and its project are archived'
+              : 'Ця ціль і її проєкт в архіві',
+        }),
+      ).toBeVisible();
+    },
+  );
+});

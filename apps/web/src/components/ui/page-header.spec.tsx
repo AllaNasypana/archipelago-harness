@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import Link from 'next/link';
 import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import { renderWithI18n as render } from '@/test/render-with-i18n';
-import { ProjectPageHeader } from './project-page-header';
+import { PAGE_TITLE_ID, PageHeader } from './page-header';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -11,18 +11,18 @@ const BACK = { en: 'Projects', uk: 'Проєкти' } as const;
 
 function renderHeader(locale: 'en' | 'uk', subtitle?: string) {
   return render(
-    <ProjectPageHeader
+    <PageHeader
       backHref={`/${locale}/projects`}
       backLabel={BACK[locale]}
       title="New project"
       subtitle={subtitle}
     >
       <span>badge</span>
-    </ProjectPageHeader>,
+    </PageHeader>,
   );
 }
 
-describe('ProjectPageHeader', () => {
+describe('PageHeader', () => {
   it.each(['en', 'uk'] as const)(
     'offers a back link named for the Projects list in %s (AC-2)',
     (locale) => {
@@ -37,7 +37,7 @@ describe('ProjectPageHeader', () => {
 
   it('wraps an unbroken back-link label at 320 px (US-00-16 AC-3)', () => {
     const name = 'A'.repeat(100);
-    render(<ProjectPageHeader backHref="/en/projects/p-1" backLabel={name} title="Edit Project" />);
+    render(<PageHeader backHref="/en/projects/p-1" backLabel={name} title="Edit Project" />);
 
     expect(screen.getByRole('link', { name })).toHaveClass('wrap-anywhere');
   });
@@ -75,7 +75,7 @@ describe('ProjectPageHeader', () => {
   });
 
   it('renders no back link when backHref and backLabel are omitted (AC-7)', () => {
-    render(<ProjectPageHeader title="Projects" />);
+    render(<PageHeader title="Projects" />);
 
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
@@ -83,7 +83,7 @@ describe('ProjectPageHeader', () => {
 
   it('renders the actions slot after the title block (AC-1, AC-7)', () => {
     render(
-      <ProjectPageHeader
+      <PageHeader
         title="Projects"
         subtitle="Sub"
         actions={<Link href="/en/projects/create">Create Project</Link>}
@@ -101,12 +101,23 @@ describe('ProjectPageHeader', () => {
     const Guard = guardWrapper(guard);
     render(
       <Guard>
-        <ProjectPageHeader backHref="/en/projects" backLabel="Projects" title="New project" />
+        <PageHeader backHref="/en/projects" backLabel="Projects" title="New project" />
       </Guard>,
     );
 
     await userEvent.setup().click(screen.getByRole('link', { name: 'Projects' }));
 
     expect(guard.request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PAGE_TITLE_ID', () => {
+  it('is the id of the one h1 of a page, focusable by script (AC-7)', () => {
+    renderHeader('en');
+
+    expect(PAGE_TITLE_ID).toBe('page-title');
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title).toHaveAttribute('id', PAGE_TITLE_ID);
+    expect(title).toHaveAttribute('tabindex', '-1');
   });
 });

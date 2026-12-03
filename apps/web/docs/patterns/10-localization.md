@@ -28,8 +28,7 @@ localized.
 - Placeholders `{name}` are filled with `formatMessage(template, values)` from `@/features/i18n` (`String(value)`, no `Intl`, no plurals); `uk` texts avoid plural forms (e.g. "{seconds} с"). (US-01-01-web)
 - Locale-aware date, number and plural formatting follows
   [ADR-020](../../../../docs/adr/ADR-020-locale-aware-formatting.md): the built-in `Intl` behind
-  functions of `features/i18n`, with the key structure kept. Not built yet: the first story that
-  needs it adds the functions and writes the rule here.
+  functions of `features/i18n`, with the key structure kept. Dates and numbers are formatted with `formatCalendarDate(locale, 'YYYY-MM-DD')` (`medium`, read as UTC) and `formatPercent(locale, 0-100)` from `@/features/i18n`; `LOCALE_TAGS` maps `en` → `en-US`, `uk` → `uk-UA`. A new style is a new function there, with its `en` / `uk` expectation in its spec. `features/i18n/utils/intl-scan.spec.ts` fails on an `Intl.*` or `toLocale*String(` call in non-spec `src` files outside `features/i18n`; its one exception is `features/auth/utils/browser-time-zone.ts` (time-zone detection). (US-03-02-web)
 
 **Proxy matcher.** `['/((?!api|_next|.*\\..*).*)']`: page routes only, no BFF, Next internals or
 files with an extension.

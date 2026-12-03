@@ -1,8 +1,8 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
+import { PageHeader } from '@/components/ui/page-header';
 import {
   ProjectListCreateAction,
   ProjectListGate,
-  ProjectPageHeader,
   ProjectStatusFilter,
   ProjectStatusFilterFallback,
   ProjectTableFallback,
@@ -41,22 +41,22 @@ describe('projects list page', () => {
     async (locale, title, subtitle) => {
       const tree = collect(await ProjectsPage(input(locale)));
 
-      const headers = tree.filter((element) => element.type === ProjectPageHeader);
+      const headers = tree.filter((element) => element.type === PageHeader);
       expect(headers).toHaveLength(1);
       expect(headers[0]?.props).toMatchObject({ title, subtitle });
       expect(headers[0]?.props.backHref).toBeUndefined();
       expect(headers[0]?.props.backLabel).toBeUndefined();
       const gateBoundary = suspenseAround(tree, ProjectListGate);
-      expect(
-        collect(gateBoundary?.props.children).some((el) => el.type === ProjectPageHeader),
-      ).toBe(false);
+      expect(collect(gateBoundary?.props.children).some((el) => el.type === PageHeader)).toBe(
+        false,
+      );
     },
   );
 
   it('puts the Create action in the header actions slot behind its own Suspense with a null fallback (AC-5a)', async () => {
     const tree = collect(await ProjectsPage(input('uk')));
 
-    const header = tree.find((element) => element.type === ProjectPageHeader);
+    const header = tree.find((element) => element.type === PageHeader);
     const actions = header?.props.actions as ReactElement<Props>;
     expect(actions.type).toBe(Suspense);
     expect(actions.props.fallback).toBeNull();
@@ -73,7 +73,7 @@ describe('projects list page', () => {
     const boundary = suspenseAround(tree, ProjectStatusFilter);
     expect((boundary?.props.fallback as ReactElement).type).toBe(ProjectStatusFilterFallback);
     expect(tree.indexOf(boundary!)).toBeGreaterThan(
-      tree.findIndex((element) => element.type === ProjectPageHeader),
+      tree.findIndex((element) => element.type === PageHeader),
     );
   });
 

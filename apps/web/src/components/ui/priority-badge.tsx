@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils/cn';
-import type { Priority } from '../types';
-import { priorityBadgeClass } from '../utils/priority-badge-class';
+import { priorityBadgeClass } from '@/lib/utils/priority-badge-class';
+import type { Priority } from '@/types/priority';
 
 type PriorityBadgeProps = { priority: Priority };
 

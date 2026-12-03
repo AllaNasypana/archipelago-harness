@@ -1,10 +1,10 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import { useRetryProjectLoad } from '../hooks/use-retry-project-load';
+import { useRetryLoad } from '@/hooks/use-retry-load';
 import { ProjectListError } from './project-list-error';
 
-vi.mock('../hooks/use-retry-project-load', () => ({ useRetryProjectLoad: vi.fn() }));
+vi.mock('@/hooks/use-retry-load', () => ({ useRetryLoad: vi.fn() }));
 
 const retry = vi.fn();
 const TEXTS = {
@@ -22,7 +22,7 @@ const TEXTS = {
 
 beforeEach(() => {
   retry.mockReset();
-  vi.mocked(useRetryProjectLoad).mockReturnValue({ retry, isPending: false });
+  vi.mocked(useRetryLoad).mockReturnValue({ retry, isPending: false });
 });
 
 describe('ProjectListError', () => {
@@ -53,7 +53,7 @@ describe('ProjectListError', () => {
   });
 
   it('shows the button busy and disabled while the retry is pending (AC-5b)', async () => {
-    vi.mocked(useRetryProjectLoad).mockReturnValue({ retry, isPending: true });
+    vi.mocked(useRetryLoad).mockReturnValue({ retry, isPending: true });
     renderWithI18n(<ProjectListError />);
 
     const button = screen.getByRole('button', { name: /Try again/ });

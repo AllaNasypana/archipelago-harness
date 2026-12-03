@@ -1,4 +1,4 @@
-import type { Priority } from '../types';
+import type { Priority } from '@/types/priority';
 
 const BADGE_CLASS: Record<Priority, string> = {
   P1: 'badge-accent',

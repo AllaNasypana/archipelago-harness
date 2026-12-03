@@ -290,20 +290,6 @@
       "name": "Project name",
       "namePlaceholder": "e.g. Build a portfolio",
       "priority": "Priority",
-      "priorityOptions": {
-        "P1": {
-          "label": "P1",
-          "hint": "High focus"
-        },
-        "P2": {
-          "label": "P2",
-          "hint": "Medium focus"
-        },
-        "P3": {
-          "label": "P3",
-          "hint": "Lower focus"
-        }
-      },
       "description": "Description (optional)",
       "descriptionPlaceholder": "What is this project about?",
       "descriptionCounter": "{count} / {max}",
@@ -361,6 +347,60 @@
         "title": "Project not found",
         "text": "Check the link, or open it from your Projects."
       }
+    }
+  },
+  "goals": {
+    "details": {
+      "pageTitle": "Goal · Archipelago",
+      "heading": "Goal",
+      "detailsTitle": "Details",
+      "project": "Project",
+      "description": "Description",
+      "noDescription": "No description",
+      "priority": "Priority",
+      "status": "Status",
+      "deadline": "Deadline",
+      "noDeadline": "No deadline",
+      "statusActive": "Active",
+      "statusCompleted": "Completed",
+      "archived": "Archived",
+      "projectArchived": "Archived",
+      "progressTitle": "Progress",
+      "progressLocked": "Progress is locked while the goal is completed. Reopen the goal to change it.",
+      "progressAtMax": "The goal is at {percent}. It stays active until you mark it as completed.",
+      "contributionsTitle": "Contributions",
+      "contributionsEmptyTitle": "No contributions yet",
+      "contributionsEmptyText": "Time you invest in this goal will appear here.",
+      "archivedTitle": "This goal is archived",
+      "archivedText": "It is read-only: you can't edit it, add contributions or update its progress. Restore it to make changes.",
+      "projectArchivedTitle": "The project “{project}” is archived",
+      "projectArchivedText": "This goal is read-only until the project is restored. Restore the project first.",
+      "bothArchivedTitle": "This goal and its project are archived",
+      "bothArchivedText": "Restore the project “{project}” first, then restore the goal.",
+      "goToProject": "Go to the project",
+      "loadError": {
+        "title": "Couldn't load the goal",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "notFound": {
+        "title": "Goal not found",
+        "text": "Check the link, or open it from your Goals."
+      }
+    }
+  },
+  "priorityOptions": {
+    "P1": {
+      "label": "P1",
+      "hint": "High focus"
+    },
+    "P2": {
+      "label": "P2",
+      "hint": "Medium focus"
+    },
+    "P3": {
+      "label": "P3",
+      "hint": "Lower focus"
     }
   },
   "toast": {

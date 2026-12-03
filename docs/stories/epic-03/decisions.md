@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 13
-updated_at: 2026-12-03T11:25:00Z
+version: 14
+updated_at: 2026-12-03T11:58:00Z
 produced_by: backlog-sync
 ---
 
@@ -318,3 +318,14 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   later single-Goal"); D-03-15, D-02-10, BR-011, epic §6 item 6
 - **Affects:** US-03-02-api, every later single-Goal api story of EPIC-03 and the web stories
   that read them
+
+### D-03-18 — How Goal progress is drawn
+
+- **Status:** DECIDED
+- **Decision:** Goal progress is shown as the formatted percentage text (ADR-020) plus a
+  decorative native `<progress max="100" value={n}>` marked `aria-hidden`, styled once as a shared
+  primitive (no inline `style`, pattern 09). The text carries the value for assistive
+  technology; every Goal view that draws progress (Details, Goals List) reuses the primitive.
+- **Source:** owner, 2026-12-03 (US-03-02-web CLARIFICATION Q2: "<progress> (Recommended)");
+  mockup 09, design README → Details, pattern 09
+- **Affects:** US-03-02-web, US-03-04-web

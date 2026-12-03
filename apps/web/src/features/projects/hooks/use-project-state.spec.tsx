@@ -86,7 +86,7 @@ beforeEach(() => {
     value: { pathname: '/en/projects/p-1', search: '', replace: locationReplace },
   });
   title = document.body.appendChild(document.createElement('h1'));
-  title.id = 'project-title';
+  title.id = 'page-title';
   title.tabIndex = -1;
 });
 afterEach(async () => {

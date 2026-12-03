@@ -4,7 +4,7 @@ import { ButtonLink } from '@/components/ui/button-link';
 import { formatMessage, getMessages, type Locale } from '@/features/i18n';
 import type { ProjectSummary } from '@/lib/api/get-project';
 import type { ProjectStatusFilter } from '../types';
-import { PriorityBadge } from './priority-badge';
+import { PriorityBadge } from '@/components/ui/priority-badge';
 import { ProjectTableFrame } from './project-table-frame';
 
 type ProjectTableProps = {
