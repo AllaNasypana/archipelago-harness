@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 18
-updated_at: 2026-12-03T16:05:00Z
+version: 19
+updated_at: 2026-12-03T17:14:00Z
 produced_by: backlog-sync
 ---
 
@@ -384,3 +384,15 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-04-web CLARIFICATION Q1: "No goals yet (Recommended)");
   `ProjectListEmpty`, design README → Empty states
 - **Affects:** US-03-04-web, US-03-05-web
+
+### D-03-24 — Empty default Goals list read with archived Goals (refines D-03-23)
+
+- **Status:** DECIDED
+- **Decision:** When the default Goals list read (`view=active`, no filter) is empty, the page
+  reads `view=all` once (one item is enough). No Goal in the Workspace → "No goals yet" with
+  Create Goal and no filter row (D-03-23 unchanged for that case). Some Goal exists (all
+  archived) → the filter row, "No goals match these filters" without Clear filters (no parameter
+  to clear), and Create Goal in the header. No second read when the default read has rows.
+- **Source:** owner, 2026-12-03 (US-03-05-web CLARIFICATION Q2: "Second read when empty
+  (Recommended)"); D-03-23, design README → EPIC-03 Empty states
+- **Affects:** US-03-05-web

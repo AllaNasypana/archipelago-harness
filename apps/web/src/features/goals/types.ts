@@ -29,3 +29,24 @@ export type CreateGoalOrigin =
   | { kind: 'goals'; href: string }
   | { kind: 'unavailable'; href: string }
   | { kind: 'project'; href: string; project: ProjectOption };
+
+/** The archive view of the Goals List (README → EPIC-03 "Filters"). */
+export type GoalView = 'active' | 'archived' | 'all';
+
+/** The normalized URL state of the Goals List; an absent filter is `undefined`, never `""`. */
+export type GoalListFilters = {
+  view: GoalView;
+  status?: 'active' | 'completed';
+  projectId?: string;
+  priority?: '1' | '2' | '3';
+};
+
+export type ViewPill = { value: GoalView; href: string; selected: boolean };
+
+/** A Project the filter can pick, archived ones included. */
+export type ProjectFilterOption = { id: string; name: string; archived: boolean };
+
+export type GoalFilterControl = 'view' | 'status' | 'projectId' | 'priority';
+
+/** The filter control that changed the URL to `href` and keeps focus once it renders. */
+export type GoalFilterFocusTarget = { control: GoalFilterControl; href: string };

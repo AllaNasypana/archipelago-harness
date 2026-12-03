@@ -386,3 +386,65 @@ describe('GoalTable semantics (AC-2)', () => {
     }
   });
 });
+
+describe('GoalTable archived badge (US-03-05-web AC-5)', () => {
+  const archivedGoal: Goal = {
+    ...goals[0]!,
+    id: 'g-arch',
+    name: 'Shelved Goal',
+    status: 'completed',
+    archived: true,
+    progress: 55,
+    project: { id: 'p-2', name: 'Old Plan', archived: true },
+  };
+  const rows = [archivedGoal, goals[2]!];
+
+  function renderBadge(showArchivedBadge: boolean, locale: 'en' | 'uk' = 'en') {
+    return renderWithI18n(
+      <>
+        <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
+        <GoalTable locale={locale} goals={rows} showArchivedBadge={showArchivedBadge} />
+      </>,
+      locale,
+    );
+  }
+
+  it.each([
+    ['en', 'Archived'],
+    ['uk', 'Архівна'],
+  ] as const)(
+    'shows the %s badge next to the name of an archived Goal when asked (AC-5)',
+    (locale, text) => {
+      renderBadge(true, locale);
+
+      const header = within(bodyRows()[0]!).getByRole('rowheader');
+      const badge = within(header).getByText(text);
+      expect(badge).toHaveClass('badge', 'badge-neutral');
+      expect(badge.parentElement).toHaveClass('data-table-tags');
+      expect(within(header).getByRole('link', { name: 'Shelved Goal' })).toBeVisible();
+    },
+  );
+
+  it('keeps Status, Progress and the Project mark on that row (AC-5)', () => {
+    renderBadge(true);
+
+    const row = bodyRows()[0]!;
+    expect(within(row).getByText('Completed', { selector: ':not(p *)' })).toBeInTheDocument();
+    expect(row).toHaveTextContent('55%');
+    expect(squash(mutedLine(row).textContent)).toContain('Old Plan (archived)');
+  });
+
+  it('shows no badge on an Active Goal in the same list (AC-5)', () => {
+    renderBadge(true);
+
+    const header = within(bodyRows()[1]!).getByRole('rowheader');
+    expect(within(header).queryByText('Archived')).not.toBeInTheDocument();
+  });
+
+  it('shows no badge without the flag, even for an archived Goal (AC-5)', () => {
+    renderBadge(false);
+
+    const header = within(bodyRows()[0]!).getByRole('rowheader');
+    expect(within(header).queryByText('Archived')).not.toBeInTheDocument();
+  });
+});

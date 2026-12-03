@@ -3,7 +3,7 @@
 Settled in US-00-03-web. Form fields compose `Field` with `Input`, `PasswordInput` or `Textarea` from
 `components/ui`: `<Field label={…} error={errors.email?.message}>{(c) => <Input {...c}
 {...register('email')} />}</Field>`; the render prop carries `id`, `required`, `aria-invalid`
-and `aria-describedby`, so a field never sets them itself. A choice from a list is `Select` (`components/ui/select.tsx`, native, `fieldSurface`, an empty `disabled hidden` placeholder option); a date is `Input type="date"`. Fields shared by Project and Goal forms live once: `PriorityField`, `DescriptionField` (`components/ui`, the counter from `fields.descriptionCounter`) and the Zod `nameField`, `descriptionField`, `priorityField`, `PRIORITIES` (`lib/utils/form-fields.ts`). (US-03-01-web) `Field` is a Client Component taking
+and `aria-describedby`, so a field never sets them itself. A choice from a list is `Select` (`components/ui/select.tsx`, native, `fieldSurface`, an empty `disabled hidden` placeholder option); a date is `Input type="date"`. A filter select whose `""` option is a real choice ("All …") passes `plainEmpty` and has no `disabled hidden` placeholder. (US-03-05-web) Fields shared by Project and Goal forms live once: `PriorityField`, `DescriptionField` (`components/ui`, the counter from `fields.descriptionCounter`) and the Zod `nameField`, `descriptionField`, `priorityField`, `PRIORITIES` (`lib/utils/form-fields.ts`). (US-03-01-web) `Field` is a Client Component taking
 a function child, so it is rendered from Client Components (the form) only. Every `<form>` sets
 `noValidate` (`Field required` sets the native attribute), the submit `Button` gets
 `isLoading={formState.isSubmitting}`, and the submit handler also guards against a double

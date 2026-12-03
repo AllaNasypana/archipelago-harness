@@ -403,7 +403,28 @@
         "title": "No goals yet",
         "text": "Goals are concrete outcomes within your projects. Create the first one to start working toward it."
       },
-      "loadError": { "title": "Couldn't load goals" }
+      "loadError": { "title": "Couldn't load goals" },
+      "filterLabel": "Archive view",
+      "views": { "active": "Active", "archived": "Archived", "all": "All" },
+      "filters": {
+        "statusLabel": "Status",
+        "allStatuses": "All statuses",
+        "statusActive": "Active",
+        "statusCompleted": "Completed",
+        "projectLabel": "Project",
+        "allProjects": "All projects",
+        "priorityLabel": "Priority",
+        "allPriorities": "All priorities",
+        "clear": "Clear filters"
+      },
+      "emptyArchived": {
+        "title": "No archived goals",
+        "text": "Goals you archive appear here."
+      },
+      "emptyFiltered": {
+        "title": "No goals match these filters",
+        "text": "Change or clear the filters to see more goals."
+      }
     },
     "details": {
       "pageTitle": "Goal · Archipelago",

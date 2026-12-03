@@ -1,6 +1,12 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
-import { GoalListCreateAction, GoalListGate, GoalTableFallback } from '@/features/goals';
+import {
+  GoalFilterFallback,
+  GoalFilterGate,
+  GoalListCreateAction,
+  GoalListGate,
+  GoalTableFallback,
+} from '@/features/goals';
 import en from '@/features/i18n/messages/en.json';
 import uk from '@/features/i18n/messages/uk.json';
 import { messageKeys } from '@/features/i18n/utils/messages';
@@ -21,7 +27,8 @@ function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactEleme
   return found;
 }
 
-const input = (locale: string) => ({ params: Promise.resolve({ locale }) });
+const searchParams = Promise.resolve({ view: 'all' });
+const input = (locale: string) => ({ params: Promise.resolve({ locale }), searchParams });
 const suspenseAround = (tree: ReactElement<Props>[], type: unknown) =>
   tree.find(
     (element) =>
@@ -57,6 +64,28 @@ describe('goals list page', () => {
     expect(actions.props.fallback).toBeNull();
     const action = collect(actions.props.children).find((el) => el.type === GoalListCreateAction);
     expect(action?.props.locale).toBe('uk');
+    expect(action?.props.searchParams).toBe(searchParams);
+  });
+
+  it('passes the unawaited searchParams to the list gate (AC-2, AC-3)', async () => {
+    const tree = collect(await GoalsPage(input('en') as never));
+
+    expect(tree.find((el) => el.type === GoalListGate)?.props.searchParams).toBe(searchParams);
+  });
+
+  it('renders the filter gate in its own Suspense with the filter fallback, before the list (AC-1, AC-5)', async () => {
+    const tree = collect(await GoalsPage(input('uk') as never));
+
+    const boundary = suspenseAround(tree, GoalFilterGate);
+    expect((boundary?.props.fallback as ReactElement).type).toBe(GoalFilterFallback);
+    const gate = tree.find((el) => el.type === GoalFilterGate);
+    expect(gate?.props.locale).toBe('uk');
+    expect(gate?.props.searchParams).toBe(searchParams);
+    expect(boundary).not.toBe(suspenseAround(tree, GoalListGate));
+    expect(tree.indexOf(boundary!)).toBeGreaterThan(
+      tree.findIndex((element) => element.type === PageHeader),
+    );
+    expect(tree.indexOf(boundary!)).toBeLessThan(tree.indexOf(suspenseAround(tree, GoalListGate)!));
   });
 
   it('renders the list gate in its own Suspense with the table fallback, after the header (AC-5)', async () => {
@@ -106,6 +135,23 @@ describe('goals.list strings', () => {
     'empty.title',
     'empty.text',
     'loadError.title',
+    'filterLabel',
+    'views.active',
+    'views.archived',
+    'views.all',
+    'filters.statusLabel',
+    'filters.allStatuses',
+    'filters.statusActive',
+    'filters.statusCompleted',
+    'filters.projectLabel',
+    'filters.allProjects',
+    'filters.priorityLabel',
+    'filters.allPriorities',
+    'filters.clear',
+    'emptyArchived.title',
+    'emptyArchived.text',
+    'emptyFiltered.title',
+    'emptyFiltered.text',
   ];
 
   it('has the same goals.list keys in en and uk, including every required key (AC-1)', () => {

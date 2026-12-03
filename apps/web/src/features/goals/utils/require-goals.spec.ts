@@ -33,6 +33,8 @@ const goals = [
     project: { id: 'p-1', name: 'Health Plan', archived: false },
   },
 ] as const;
+const DEFAULT = { view: 'active' } as const;
+const PROJECT = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const SESSION_CODES = ['session_invalid', 'session_expired', 'session_missing'];
 
 beforeEach(() => {
@@ -52,19 +54,19 @@ describe('requireGoals', () => {
   it('returns the Goals of an ok result (AC-1)', async () => {
     read.mockResolvedValue({ ok: true, data: [...goals] });
 
-    expect(await requireGoals('uk')).toEqual(goals);
+    expect(await requireGoals('uk', DEFAULT)).toEqual(goals);
   });
 
   it('returns an empty array as data, not null (AC-4)', async () => {
     read.mockResolvedValue({ ok: true, data: [] });
 
-    expect(await requireGoals('en')).toEqual([]);
+    expect(await requireGoals('en', DEFAULT)).toEqual([]);
   });
 
   it.each(SESSION_CODES)('lets the session redirect of %s propagate (AC-6)', async (code) => {
     fail(401, code);
 
-    await expect(requireGoals('en')).rejects.toThrow('NEXT_REDIRECT');
+    await expect(requireGoals('en', DEFAULT)).rejects.toThrow('NEXT_REDIRECT');
     expect(redirectIfSessionEnded).toHaveBeenCalledWith('en', code);
   });
 
@@ -75,14 +77,53 @@ describe('requireGoals', () => {
   ])('returns null for %i %s (AC-5)', async (status, code) => {
     fail(status, code);
 
-    expect(await requireGoals('en')).toBeNull();
+    expect(await requireGoals('en', DEFAULT)).toBeNull();
   });
 
   it('shares one adapter call between two callers in one render (AC-5)', async () => {
     read.mockResolvedValue({ ok: true, data: [...goals] });
 
-    await Promise.all([requireGoals('en'), requireGoals('en')]);
+    await Promise.all([requireGoals('en', DEFAULT), requireGoals('en', DEFAULT)]);
 
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads with the view and every filter it was given (AC-2)', async () => {
+    read.mockResolvedValue({ ok: true, data: [] });
+
+    await requireGoals('en', { view: 'archived', status: 'completed', projectId: PROJECT });
+
+    expect(read).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ view: 'archived', status: 'completed', projectId: PROJECT }),
+    );
+  });
+
+  it('shares one read between callers with equal filters, even as separate objects (AC-2)', async () => {
+    read.mockResolvedValue({ ok: true, data: [...goals] });
+
+    await Promise.all([
+      requireGoals('en', { view: 'all', status: 'active', priority: '2' }),
+      requireGoals('en', { view: 'all', status: 'active', priority: '2' }),
+      requireGoals('uk', { view: 'all', status: 'active', priority: '2' }),
+    ]);
+
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [{ view: 'all' }, { view: 'archived' }],
+    [{ view: 'active' }, { view: 'active', status: 'completed' }],
+    [
+      { view: 'active', priority: '1' },
+      { view: 'active', priority: '2' },
+    ],
+    [{ view: 'active', projectId: PROJECT }, { view: 'active' }],
+  ] as const)('reads again for different filters (AC-2)', async (a, b) => {
+    read.mockResolvedValue({ ok: true, data: [] });
+
+    await requireGoals('en', a);
+    await requireGoals('en', b);
+
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });

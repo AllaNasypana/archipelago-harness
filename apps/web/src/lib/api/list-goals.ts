@@ -8,7 +8,19 @@ import type { Result } from './types';
 
 const GOALS_PATH = '/api/v1/goals' satisfies ListGoalsData['url'];
 
+type Query = { view: View; status?: Status; projectId?: string; priority?: '1' | '2' | '3' };
+type View = NonNullable<NonNullable<ListGoalsData['query']>['view']>;
+type Status = NonNullable<NonNullable<ListGoalsData['query']>['status']>;
 type Page = { items: Goal[]; nextCursor: string | null };
+
+/** Only the known filters, so an unknown key or an absent filter never reaches the api. */
+function toParams({ view, status, projectId, priority }: Query): URLSearchParams {
+  const params = new URLSearchParams({ view });
+  if (status) params.set('status', status);
+  if (projectId) params.set('projectId', projectId);
+  if (priority) params.set('priority', `P${priority}`);
+  return params;
+}
 
 function toGoal({
   id,
@@ -45,10 +57,9 @@ function toPage(body: unknown): Page | null {
 async function readPage(
   baseUrl: string,
   token: string,
-  cursor: string | null,
+  params: URLSearchParams,
 ): Promise<Result<Page>> {
-  const query = cursor === null ? '' : `?${new URLSearchParams({ cursor })}`;
-  const response = await fetch(`${baseUrl}${GOALS_PATH}${query}`, {
+  const response = await fetch(`${baseUrl}${GOALS_PATH}?${params}`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
@@ -67,11 +78,28 @@ async function readPage(
   return page ? { ok: true, data: page } : unexpectedFailure;
 }
 
+/** Whether the Workspace has any Goal, archived included: one `view=all&limit=1` page. */
+export async function hasAnyGoal(): Promise<Result<boolean>> {
+  try {
+    const token = await getLiveAccessToken();
+    if (!token.ok) return token;
+
+    const page = await readPage(
+      parseApiBaseUrl(process.env),
+      token.data,
+      new URLSearchParams({ view: 'all', limit: '1' }),
+    );
+    return page.ok ? { ok: true, data: page.data.items.length > 0 } : page;
+  } catch {
+    return unexpectedFailure;
+  }
+}
+
 /**
- * Every Goal of the default view in API order, following `nextCursor`; one failed page fails the read.
+ * Every Goal of the view and filters in API order, following `nextCursor`; one failed page fails the read.
  * Never throws, never retries, never logs (AGENTS.md §7).
  */
-export async function listGoals(): Promise<Result<Goal[]>> {
+export async function listGoals(query: Query): Promise<Result<Goal[]>> {
   try {
     const token = await getLiveAccessToken();
     if (!token.ok) return token;
@@ -80,7 +108,9 @@ export async function listGoals(): Promise<Result<Goal[]>> {
     const goals: Goal[] = [];
     let cursor: string | null = null;
     do {
-      const page: Result<Page> = await readPage(baseUrl, token.data, cursor);
+      const params = toParams(query);
+      if (cursor !== null) params.set('cursor', cursor);
+      const page: Result<Page> = await readPage(baseUrl, token.data, params);
       if (!page.ok) return page;
       goals.push(...page.data.items);
       if (page.data.nextCursor !== null && page.data.nextCursor === cursor)

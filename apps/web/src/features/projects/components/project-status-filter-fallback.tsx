@@ -1,9 +1,5 @@
+import { PillLinkSkeletonRow } from '@/components/ui/pill-link-skeleton-row';
+
 export function ProjectStatusFilterFallback() {
-  return (
-    <div aria-hidden="true" className="flex flex-wrap gap-2">
-      <span className="skeleton h-8 w-20 rounded-full" />
-      <span className="skeleton h-8 w-24 rounded-full" />
-      <span className="skeleton h-8 w-14 rounded-full" />
-    </div>
-  );
+  return <PillLinkSkeletonRow />;
 }

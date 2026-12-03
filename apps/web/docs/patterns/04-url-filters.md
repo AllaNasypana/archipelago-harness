@@ -31,5 +31,5 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
 - A list read on the server (no TanStack Query) changes its filter with `Link`s (a new history
   entry): its gate parses `searchParams`, its filter hook parses
   `searchParamsRecord(useSearchParams())` with the same schema, so a repeated key gives the same
-  value on both sides (`projects/page.tsx`).
+  value on both sides (`projects/page.tsx`). A native select filter of such a list calls `router.push(href, { scroll: false })` inside `startTransition`, where `href` is built from the normalized state by the same pure function as its `Link`s, so every change is one history entry. (US-03-05-web)
 - A page that must return to where it was opened (an edit page) gets its origin as a query (`from=list` plus the list filter), parsed by a Zod schema with `.catch(undefined)` into one of a few fixed destinations. Unknown or tampered values fall back to the default page, and no query value becomes a path. (US-02-04-web, D-02-20)

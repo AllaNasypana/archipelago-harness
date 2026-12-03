@@ -6,3 +6,12 @@ export const CREATE_GOAL_FIELDS = [
   'description',
   'deadline',
 ] as const;
+
+/** The archive views of the Goals List; the first is the default. */
+export const GOAL_VIEWS = ['active', 'archived', 'all'] as const;
+
+/** The Status filter values; "Active" is also a view (design README → EPIC-03 "Filters"). */
+export const GOAL_STATUS_FILTERS = ['active', 'completed'] as const;
+
+/** The Priority filter values in the URL (epic §3.1): `1`–`3`, sent to the api as `P1`–`P3`. */
+export const GOAL_PRIORITY_FILTERS = ['1', '2', '3'] as const;

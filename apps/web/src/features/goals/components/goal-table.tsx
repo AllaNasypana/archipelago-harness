@@ -8,23 +8,28 @@ import type { Goal } from '@/lib/api/get-goal';
 import { GoalStatusBadge } from './goal-status-badge';
 import { GoalTableFrame } from './goal-table-frame';
 
-type GoalTableProps = { locale: Locale; goals: Goal[] };
+type GoalTableProps = { locale: Locale; goals: Goal[]; showArchivedBadge?: boolean };
 
-export function GoalTable({ locale, goals }: GoalTableProps) {
+export function GoalTable({ locale, goals, showArchivedBadge = false }: GoalTableProps) {
   const { list, details } = getMessages(locale).goals;
   const statusText = { active: details.statusActive, completed: details.statusCompleted };
 
   return (
     <GoalTableFrame columns={list.columns}>
-      {goals.map(({ id, name, priority, status, progress, project }) => {
+      {goals.map(({ id, name, priority, status, archived, progress, project }) => {
         const href = `/${locale}/goals/${id}`;
         const percent = formatPercent(locale, progress);
         return (
           <tr key={id} className="group data-table-row">
             <th scope="row" className="px-4 py-3 text-left font-normal">
-              <Link href={href} className="link wrap-anywhere font-medium">
-                {name}
-              </Link>
+              <span className="data-table-tags">
+                <Link href={href} className="link wrap-anywhere font-medium">
+                  {name}
+                </Link>
+                {showArchivedBadge && archived ? (
+                  <span className="badge badge-neutral">{details.archived}</span>
+                ) : null}
+              </span>
               <p className="data-table-meta xl:hidden">
                 <span>
                   {project.name}

@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { fieldSurface } from './field-surface';
 import { Select } from './select';
 
+// The `Select` variant that mutes the text; `fieldSurface` carries an unrelated `placeholder:text-muted-foreground`.
+const MUTED_WHEN_EMPTY = 'has-[option[value=""]:checked]:text-muted-foreground';
+
 function renderSelect(props: Partial<React.ComponentProps<'select'>> = {}) {
   return render(
     <Select aria-label="Project" defaultValue="" {...props}>
@@ -77,5 +80,25 @@ describe('Select (US-03-01-web AC-1, pattern 10a)', () => {
     const chevron = container.querySelector('svg');
     expect(chevron).toHaveAttribute('aria-hidden', 'true');
     expect(chevron).not.toBeNull();
+  });
+
+  it('mutes its text while the empty option is selected by default (AC-1)', () => {
+    renderSelect();
+
+    expect(screen.getByRole('combobox').className).toContain('text-muted-foreground');
+  });
+
+  it('keeps the normal text colour for an "All ..." empty option with plainEmpty (AC-1, C5)', () => {
+    render(
+      <Select aria-label="Status" defaultValue="" plainEmpty>
+        <option value="">All statuses</option>
+        <option value="a">Alpha</option>
+      </Select>,
+    );
+
+    const select = screen.getByRole('combobox', { name: 'Status' });
+    expect(select.className).not.toContain(MUTED_WHEN_EMPTY);
+    expect(select).toHaveClass('h-10', 'cursor-pointer', 'appearance-none', 'pr-9');
+    expect(select).not.toHaveAttribute('plainempty');
   });
 });

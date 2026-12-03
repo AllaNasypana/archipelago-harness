@@ -7,3 +7,5 @@ export { GoalNotFound } from './components/goal-not-found';
 export { GoalListCreateAction } from './components/goal-list-create-action';
 export { GoalListGate } from './components/goal-list-gate';
 export { GoalTableFallback } from './components/goal-table-fallback';
+export { GoalFilterFallback } from './components/goal-filter-fallback';
+export { GoalFilterGate } from './components/goal-filter-gate';

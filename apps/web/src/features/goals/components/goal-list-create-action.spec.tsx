@@ -1,38 +1,29 @@
 import { render, screen } from '@testing-library/react';
-import { requireGoals } from '../utils/require-goals';
+import { requireGoalListFilters } from '../utils/require-goal-list-filters';
+import { requireNoGoalsYet } from '../utils/require-no-goals-yet';
 import { GoalListCreateAction } from './goal-list-create-action';
 
-vi.mock('../utils/require-goals', () => ({ requireGoals: vi.fn() }));
+vi.mock('../utils/require-goal-list-filters', () => ({ requireGoalListFilters: vi.fn() }));
+vi.mock('../utils/require-no-goals-yet', () => ({ requireNoGoalsYet: vi.fn() }));
 
-const read = vi.mocked(requireGoals);
-const one = [
-  {
-    id: 'g-1',
-    name: 'Run a marathon',
-    description: null,
-    priority: 'P1',
-    status: 'active',
-    archived: false,
-    progress: 40,
-    deadline: null,
-    project: { id: 'p-1', name: 'Health Plan', archived: false },
-  },
-] as const;
+const filtersRead = vi.mocked(requireGoalListFilters);
+const noGoals = vi.mocked(requireNoGoalsYet);
 const NAME = { en: 'Create Goal', uk: 'Створити ціль' } as const;
+const searchParams = Promise.resolve({});
 
 beforeEach(() => {
-  read.mockReset();
+  filtersRead.mockReset().mockResolvedValue({ filters: { view: 'all' }, projects: [] });
+  noGoals.mockReset().mockResolvedValue(false);
 });
 
 describe('GoalListCreateAction', () => {
   it.each(['en', 'uk'] as const)(
-    'links Create Goal to /%s/goals/create when there are Goals (AC-1)',
+    'links Create Goal to /%s/goals/create when the Workspace has Goals (AC-5)',
     async (locale) => {
-      read.mockResolvedValue([...one]);
+      render(await GoalListCreateAction({ locale, searchParams }));
 
-      render(await GoalListCreateAction({ locale }));
-
-      expect(read).toHaveBeenCalledExactlyOnceWith(locale);
+      expect(filtersRead).toHaveBeenCalledExactlyOnceWith(locale, searchParams);
+      expect(noGoals).toHaveBeenCalledExactlyOnceWith(locale, { view: 'all' });
       expect(screen.getByRole('link', { name: NAME[locale] })).toHaveAttribute(
         'href',
         `/${locale}/goals/create`,
@@ -40,31 +31,40 @@ describe('GoalListCreateAction', () => {
     },
   );
 
-  it('renders nothing for an empty read: the empty block carries its own Create (AC-4)', async () => {
-    read.mockResolvedValue([]);
+  it('renders nothing only for "No goals yet": the empty block carries its own Create (AC-5)', async () => {
+    noGoals.mockResolvedValue(true);
 
-    expect(await GoalListCreateAction({ locale: 'en' })).toBeNull();
+    expect(await GoalListCreateAction({ locale: 'en', searchParams })).toBeNull();
   });
 
-  it('shows Create Goal when the read failed (AC-5)', async () => {
-    read.mockResolvedValue(null);
+  it('shows Create Goal for a filtered empty result (AC-5)', async () => {
+    filtersRead.mockResolvedValue({ filters: { view: 'archived' }, projects: [] });
+    noGoals.mockResolvedValue(false);
 
-    render(await GoalListCreateAction({ locale: 'en' }));
+    render(await GoalListCreateAction({ locale: 'en', searchParams }));
 
     expect(screen.getByRole('link', { name: 'Create Goal' })).toBeVisible();
   });
 
-  it('is full width below sm and auto width from sm (AC-1)', async () => {
-    read.mockResolvedValue([...one]);
+  it('shows Create Goal when the check failed (AC-5)', async () => {
+    noGoals.mockResolvedValue(null);
 
-    render(await GoalListCreateAction({ locale: 'en' }));
+    render(await GoalListCreateAction({ locale: 'en', searchParams }));
+
+    expect(screen.getByRole('link', { name: 'Create Goal' })).toBeVisible();
+  });
+
+  it('is full width below sm and auto width from sm (AC-5)', async () => {
+    render(await GoalListCreateAction({ locale: 'en', searchParams }));
 
     expect(screen.getByRole('link', { name: 'Create Goal' })).toHaveClass('w-full', 'sm:w-auto');
   });
 
-  it('lets a session redirect propagate (AC-6)', async () => {
-    read.mockRejectedValue(new Error('NEXT_REDIRECT'));
+  it('lets a session redirect propagate (AC-5)', async () => {
+    noGoals.mockRejectedValue(new Error('NEXT_REDIRECT'));
 
-    await expect(GoalListCreateAction({ locale: 'en' })).rejects.toThrow('NEXT_REDIRECT');
+    await expect(GoalListCreateAction({ locale: 'en', searchParams })).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
   });
 });

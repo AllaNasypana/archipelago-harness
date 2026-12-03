@@ -35,6 +35,7 @@ the home below; it is never copied.
   (`src/components/ui/button-link.tsx`, `next/link` + `buttonVariants`, same `variant`/`size`).
   `buttonVariants` lives in the directive-free `src/components/ui/button-variants.ts`, so both
   `Button` (`'use client'`) and Server Components use it; never copy its classes onto a `Link`. Exception: a control that starts a GET with side effects (the Google start route writes a row and sets a cookie) is a `<button type="button">`, never a `Link` or `ButtonLink` (§13). (US-01-02-web, US-01-11-web)
+- A URL filter pill is `PillLink` (`components/ui/pill-link.tsx`: `Link`, `aria-current="page"` when selected, fill and weight not colour alone, optional `onNavigate` on a plain click as `GuardedLink`); its loading row is `PillLinkSkeletonRow` (`components/ui/pill-link-skeleton-row.tsx`). (US-03-05-web)
 - A round state icon above a page heading uses `.status-icon` (`components.css`: size, centring, `rounded-full`, no color); the caller adds the token pair with `cn()`, e.g. `cn('status-icon', 'bg-success-soft text-success')`. A decorative state icon is `aria-hidden` and the heading text names the state, so its pair is not asserted in `theme.spec.ts` (WCAG 1.4.11). (US-01-06-web)
 - A state that replaces the whole page (404, 403, Error) uses `PageStateBlock` (`components/ui`: icon,
   optional code, `h1`, sentence, at most two actions it sizes full width below `sm`): a `.card`

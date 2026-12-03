@@ -3,14 +3,20 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { fieldSurface } from './field-surface';
 
-/** A native select; it is muted while its empty placeholder option shows. */
-export function Select({ className, children, ...props }: ComponentProps<'select'>) {
+type SelectProps = ComponentProps<'select'> & {
+  /** The empty option is a real choice ("All ..."), so it keeps the normal text colour. */
+  plainEmpty?: boolean;
+};
+
+/** A native select; it is muted while its empty placeholder option shows, unless `plainEmpty`. */
+export function Select({ className, children, plainEmpty = false, ...props }: SelectProps) {
   return (
     <div className="relative">
       <select
         className={cn(
           fieldSurface,
-          'h-10 cursor-pointer appearance-none pr-9 has-[option[value=""]:checked]:text-muted-foreground',
+          'h-10 cursor-pointer appearance-none pr-9',
+          !plainEmpty && 'has-[option[value=""]:checked]:text-muted-foreground',
           className,
         )}
         {...props}

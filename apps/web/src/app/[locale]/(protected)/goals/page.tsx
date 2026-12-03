@@ -1,13 +1,20 @@
 import { Suspense } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
-import { GoalListCreateAction, GoalListGate, GoalTableFallback } from '@/features/goals';
+import {
+  GoalFilterFallback,
+  GoalFilterGate,
+  GoalListCreateAction,
+  GoalListGate,
+  GoalTableFallback,
+} from '@/features/goals';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/goals'>) {
   return { title: getMessages(await resolveLocale(params)).goals.list.pageTitle };
 }
 
-export default async function GoalsPage({ params }: PageProps<'/[locale]/goals'>) {
+// `searchParams` is passed on unawaited: it is read only inside <Suspense> (pattern 06).
+export default async function GoalsPage({ params, searchParams }: PageProps<'/[locale]/goals'>) {
   const locale = await resolveLocale(params);
   const { list: text } = getMessages(locale).goals;
 
@@ -18,12 +25,15 @@ export default async function GoalsPage({ params }: PageProps<'/[locale]/goals'>
         subtitle={text.subtitle}
         actions={
           <Suspense fallback={null}>
-            <GoalListCreateAction locale={locale} />
+            <GoalListCreateAction locale={locale} searchParams={searchParams} />
           </Suspense>
         }
       />
+      <Suspense fallback={<GoalFilterFallback />}>
+        <GoalFilterGate locale={locale} searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={<GoalTableFallback />}>
-        <GoalListGate locale={locale} />
+        <GoalListGate locale={locale} searchParams={searchParams} />
       </Suspense>
     </>
   );
