@@ -89,6 +89,11 @@
     @apply flex flex-col gap-3 sm:flex-row sm:justify-end;
   }
 
+  /* Bulleted list of consequences inside a confirmation dialog (Archive Project, Archive Goal). */
+  .consequence-list {
+    @apply list-disc space-y-1 pl-5 text-sm text-foreground;
+  }
+
   .section-title {
     @apply text-base font-semibold text-foreground;
   }

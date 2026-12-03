@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import type { Goal } from '@/lib/api/get-goal';
 import { renderWithI18n } from '@/test/render-with-i18n';
+import { GOAL_BANNER_ID } from '../constants';
 import { GoalBanner } from './goal-banner';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -112,5 +113,17 @@ describe('GoalBanner', () => {
       expect(icon).toHaveAttribute('aria-hidden', 'true');
     }
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('gives only the both-archived banner the id the disabled Restore Goal points to (US-03-07-web AC-4)', () => {
+    const both = renderWithI18n(<GoalBanner locale="en" goal={withProject(true, true)} />);
+    expect(screen.getByRole('alert')).toHaveAttribute('id', GOAL_BANNER_ID);
+    both.unmount();
+
+    for (const goal of [withProject(true, false), withProject(false, true)]) {
+      const view = renderWithI18n(<GoalBanner locale="en" goal={goal} />);
+      expect(document.getElementById(GOAL_BANNER_ID)).toBeNull();
+      view.unmount();
+    }
   });
 });

@@ -14,7 +14,7 @@ import { useI18n } from '@/features/i18n';
 import { PROJECTS_QUERY_KEY } from '../constants';
 import { postProjectTransition } from '../requests/post-project-transition';
 import type { PendingCall, ProjectTransition, ProjectTransitionOutcome } from '../types';
-import { focusProjectTitle } from '../utils/focus-project-title';
+import { focusPageTitle } from '@/lib/utils/focus-page-title';
 
 type UseProjectStateArgs = { id: string; status: 'active' | 'archived' };
 
@@ -88,16 +88,16 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
       closedBySuccess.current = true;
       setDialogOpen(false);
       setHasArchiveError(false);
-      focusProjectTitle();
+      focusPageTitle();
       if (!call.reached) {
         showToast({ tone: 'destructive', title: messages.projects.details.archiveDialog.error });
       }
       return;
     }
     if (call.reached) {
-      focusProjectTitle();
+      focusPageTitle();
     } else if (status === 'active') {
-      focusProjectTitle();
+      focusPageTitle();
     }
   }, [isRefreshing, status, messages]);
 
@@ -127,7 +127,7 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
     event.preventDefault();
     if (closedBySuccess.current) {
       closedBySuccess.current = false;
-      focusProjectTitle();
+      focusPageTitle();
     } else {
       archiveButton.current?.focus();
     }

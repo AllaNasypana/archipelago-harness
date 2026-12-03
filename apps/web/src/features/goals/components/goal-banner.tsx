@@ -3,6 +3,7 @@ import { Banner } from '@/components/ui/banner';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { formatMessage, getMessages, type Locale } from '@/features/i18n';
 import type { Goal } from '@/lib/api/get-goal';
+import { GOAL_BANNER_ID } from '../constants';
 import { bannerKind } from '../utils/goal-view-state';
 
 type GoalBannerProps = { locale: Locale; goal: Goal };
@@ -30,6 +31,7 @@ export function GoalBanner({ locale, goal }: GoalBannerProps) {
 
   return kind === 'both-archived' ? (
     <Banner
+      id={GOAL_BANNER_ID}
       tone="warning"
       title={text.bothArchivedTitle}
       description={formatMessage(text.bothArchivedText, values)}

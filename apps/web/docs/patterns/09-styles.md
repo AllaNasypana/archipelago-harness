@@ -45,6 +45,7 @@ the home below; it is never copied.
   (US-00-09-web)
 - A page header is `PageHeader` (`components/ui/page-header.tsx`: back link, `h1` `id={PAGE_TITLE_ID}` with `tabIndex={-1}`, badges, actions). A Details row is `DetailRow`, a stored description `DescriptionText`, a Priority badge `PriorityBadge`; Priority labels and hints are the top-level `priorityOptions` messages. (US-03-02-web)
 - A lasting notice uses `Banner` (`components/ui/banner.tsx`): `tone="info"` (default, `role="status"`) or `tone="warning"` (`role="alert"`, `TriangleAlert`, e.g. a conflict); `tone="destructive"` (`role="alert"`, `CircleAlert`, `border-destructive bg-card`) for a failure shown inside a dialog; `description` is optional (title only). (US-02-03-web, US-02-04-web, US-02-05-web) An optional `action` (one link, e.g. "Go to the project") sits under the description; title and description wrap with `wrap-anywhere`. (US-03-02-web)
+- The list of consequences in a confirmation dialog uses `.consequence-list` (`components.css`: disc list, `space-y-1`, `pl-5`, `text-sm text-foreground`). (US-03-07-web)
 - A loading placeholder uses `.skeleton` (`components.css`) and the caller sets its size. (US-02-03-web)
 - A data table uses the shared classes in `components.css`:
   - `card data-table-card` around `table.data-table`, with header row `.data-table-head`.

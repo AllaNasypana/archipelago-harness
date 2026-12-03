@@ -470,6 +470,21 @@
       "bothArchivedTitle": "This goal and its project are archived",
       "bothArchivedText": "Restore the project “{project}” first, then restore the goal.",
       "goToProject": "Go to the project",
+      "archive": "Archive",
+      "restore": "Restore Goal",
+      "archiveDialog": {
+        "title": "Archive this goal?",
+        "intro": "“{name}” will be archived.",
+        "readOnly": "It becomes read-only and keeps its status and progress.",
+        "blocksWork": "You can't add contributions or update progress until you restore it.",
+        "weeklyFocus": "If it is in your current Weekly Focus, it stays there, marked Archived.",
+        "nothingDeleted": "Nothing is deleted. You can restore the goal at any time.",
+        "cancel": "Cancel",
+        "confirm": "Archive Goal",
+        "error": "Couldn't archive the goal. Try again."
+      },
+      "archiveProjectArchived": "This goal's project was archived, so the goal wasn't archived.",
+      "restoreProjectArchived": "This goal's project was archived, so the goal wasn't restored.",
       "loadError": {
         "title": "Couldn't load the goal",
         "text": "Check your connection and try again.",

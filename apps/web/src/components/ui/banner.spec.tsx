@@ -93,4 +93,16 @@ describe('Banner', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveClass('wrap-anywhere');
     expect(screen.getByText('D'.repeat(120))).toHaveClass('wrap-anywhere');
   });
+
+  it('puts an id on the root so a control can be described by it (US-03-07-web AC-4)', () => {
+    render(<Banner id="banner-1" title="T" description="D" />);
+
+    expect(screen.getByRole('status')).toHaveAttribute('id', 'banner-1');
+  });
+
+  it('has no id by default (US-03-07-web AC-4)', () => {
+    render(<Banner title="T" description="D" />);
+
+    expect(screen.getByRole('status')).not.toHaveAttribute('id');
+  });
 });

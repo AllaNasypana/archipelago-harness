@@ -67,3 +67,15 @@ export type UpdateGoalOutcome =
 
 /** Where Save, Cancel and the back link of the Edit Goal page lead (D-03-26). */
 export type EditGoalReturnTarget = { href: string; toList: boolean };
+
+export type GoalTransition = 'archive' | 'restore';
+export type GoalTransitionOutcome =
+  | { kind: 'done' }
+  | { kind: 'project_archived' }
+  | { kind: 'session_ended' }
+  | { kind: 'unexpected' };
+/** What the re-read that follows a call has to judge. */
+export type PendingGoalCall = {
+  action: GoalTransition;
+  outcome: 'done' | 'project_archived' | 'unexpected';
+};

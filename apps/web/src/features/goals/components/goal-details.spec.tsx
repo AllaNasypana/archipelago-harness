@@ -1,9 +1,20 @@
-import { screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import type { Goal } from '@/lib/api/get-goal';
-import { renderWithI18n } from '@/test/render-with-i18n';
+import { TestProviders } from '@/test/render-with-i18n';
 import { GoalDetails } from './goal-details';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+
+/** Goal Details always mounts the client island of Archive / Restore, which needs a QueryClient. */
+function renderWithI18n(ui: ReactElement, locale: 'en' | 'uk' = 'en') {
+  return render(
+    <TestProviders locale={locale}>
+      <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+    </TestProviders>,
+  );
+}
 
 const active: Goal = {
   id: 'g-1',
@@ -166,12 +177,12 @@ describe('GoalDetails (Active)', () => {
     expect(within(title()).getByText(priority)).toHaveClass(cls);
   });
 
-  it('shows no banner, button, tab, Activity feed or Delete, and only the back, Edit and Project links (AC-1)', () => {
+  it('shows no banner, tab, Activity feed or Delete, only the Archive button and the back, Edit and Project links (AC-1)', () => {
     renderWithI18n(<GoalDetails locale="en" goal={active} />);
 
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Archive']);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.getAllByRole('link')).toHaveLength(3);
     for (const word of [/activity/i, /delete/i, /restore/i, /overdue/i]) {
@@ -339,5 +350,63 @@ describe('GoalDetails Edit action (AC-1)', () => {
     renderWithI18n(<GoalDetails locale="en" goal={goal} />);
 
     expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
+  });
+});
+
+describe('GoalDetails Archive and Restore actions (US-03-07-web AC-1, AC-3, AC-4)', () => {
+  const archivedGoal: Goal = { ...active, archived: true };
+  const header = () => title().closest('header')!;
+  const buttons = () => screen.queryAllByRole('button').map((button) => button.textContent);
+
+  it.each(['en', 'uk'] as const)(
+    'shows Edit, then Archive, in the page header of an Active Goal in %s (AC-1)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={active} />, locale);
+
+      const edit = screen.getByRole('link', { name: locale === 'en' ? 'Edit' : 'Редагувати' });
+      const archive = screen.getByRole('button', {
+        name: locale === 'en' ? 'Archive' : 'Архівувати',
+      });
+      expect(header()).toContainElement(archive);
+      expect(edit.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /delete|restore/i })).toBeNull();
+    },
+  );
+
+  it('shows Archive for a Completed Goal of an Active Project (AC-1)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={{ ...active, status: 'completed' }} />);
+
+    expect(buttons()).toEqual(['Archive']);
+  });
+
+  it('shows Restore Goal alone, with no Edit and no Archive, for an archived Goal (AC-3)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={archivedGoal} />);
+
+    expect(buttons()).toEqual(['Restore Goal']);
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Restore Goal' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+  });
+
+  it('shows Restore Goal disabled and described by the both-archived banner (AC-4)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={withProjectArchived(archivedGoal)} />);
+
+    const restore = screen.getByRole('button', { name: 'Restore Goal' });
+    expect(buttons()).toEqual(['Restore Goal']);
+    expect(restore).toHaveAttribute('aria-disabled', 'true');
+    expect(restore).toHaveAccessibleDescription(
+      /This goal and its project are archived[\s\S]*Restore the project “Health Plan” first/,
+    );
+  });
+
+  it('shows no action and no empty action wrapper gap for a Goal of an archived Project (AC-4)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={withProjectArchived(active)} />);
+
+    expect(buttons()).toEqual([]);
+    expect(header().querySelector('a[href$="/edit"]')).toBeNull();
+    const wrapper = header().querySelector('[class*="empty:hidden"]');
+    expect(wrapper).not.toBeNull();
+    expect(wrapper).toBeEmptyDOMElement();
   });
 });

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 23
-updated_at: 2026-12-03T20:08:00Z
+version: 24
+updated_at: 2026-12-03T20:35:00Z
 produced_by: backlog-sync
 ---
 
@@ -439,3 +439,18 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-07-api CLARIFICATION Q2: "200, no effect (Recommended)");
   NFR-003 D30, ADR-016 §4, D-03-25
 - **Affects:** US-03-07-api, US-03-07-web, US-03-08-api, US-03-08-web
+
+### D-03-28 — A Goal transition refused with `409 project_archived` on Goal Details
+
+- **Status:** DECIDED
+- **Decision:** When a Goal transition on Goal Details (Archive, Restore Goal, and likewise Mark as
+  Completed and Reopen) answers `409 project_archived` because the Project was archived after the
+  page loaded, the web tells it apart from other failures: the page is re-read, a `warning` toast
+  says the Project was archived so the Goal was not changed (wording as Edit's
+  `projectArchivedNotSaved`), and no "try again" is shown. A confirmation dialog closes and the
+  focus goes to the page title; an immediate action keeps the focus on its (now disabled) control,
+  or the page title when the control is gone. The re-read page's banner says what to do next.
+  The BFF adapter lists `[409, 'project_archived']` as expected (pattern 07).
+- **Source:** owner, 2026-12-03 (US-03-07-web CLARIFICATION Q1: "Specific warning toast
+  (Recommended)"); D-03-07, D-03-25, FR-049
+- **Affects:** US-03-07-web, US-03-08-web

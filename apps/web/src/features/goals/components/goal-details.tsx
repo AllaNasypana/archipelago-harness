@@ -11,6 +11,7 @@ import { isGoalEditable } from '../utils/goal-view-state';
 import { GoalBanner } from './goal-banner';
 import { GoalEditLink } from './goal-edit-link';
 import { GoalProgress } from './goal-progress';
+import { GoalStateActions } from './goal-state-actions';
 import { GoalStatusBadge } from './goal-status-badge';
 
 type GoalDetailsProps = { locale: Locale; goal: Goal };
@@ -27,7 +28,17 @@ export function GoalDetails({ locale, goal }: GoalDetailsProps) {
         backHref={`/${locale}/goals`}
         backLabel={messages.appShell.nav.goals}
         title={goal.name}
-        actions={isGoalEditable(goal) ? <GoalEditLink locale={locale} id={goal.id} /> : null}
+        actions={
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            {isGoalEditable(goal) ? <GoalEditLink locale={locale} id={goal.id} /> : null}
+            <GoalStateActions
+              id={goal.id}
+              name={goal.name}
+              archived={goal.archived}
+              projectArchived={goal.project.archived}
+            />
+          </div>
+        }
       >
         <PriorityBadge priority={goal.priority} />
         <GoalStatusBadge status={goal.status} />

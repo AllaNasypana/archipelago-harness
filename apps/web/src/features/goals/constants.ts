@@ -21,3 +21,6 @@ export const UPDATE_GOAL_FIELDS = ['name', 'priority', 'description', 'deadline'
 
 /** The largest `version` the api accepts (a PostgreSQL integer). */
 export const GOAL_VERSION_MAX = 2147483647;
+
+/** The `id` of the "both archived" banner; the disabled Restore Goal is described by it. */
+export const GOAL_BANNER_ID = 'goal-both-archived-banner';
