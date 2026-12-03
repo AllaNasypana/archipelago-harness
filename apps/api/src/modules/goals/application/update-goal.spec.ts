@@ -46,6 +46,14 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
 type Found = { workspaceId: string; goal: GoalView } | null;
 
 class FakeGoalRepository extends GoalRepository {
+  archive(): Promise<GoalView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restore(): Promise<GoalView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly finds: { id: string; tx: TransactionContext }[] = [];
   readonly updates: { fields: UpdateGoalFields; tx: TransactionContext }[] = [];
   /** Answers of consecutive `findById` calls; the last one repeats. */

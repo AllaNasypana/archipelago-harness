@@ -639,6 +639,80 @@ export type UpdateGoalResponses = {
 
 export type UpdateGoalResponse = UpdateGoalResponses[keyof UpdateGoalResponses];
 
+export type ArchiveGoalData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/goals/{id}/archive';
+};
+
+export type ArchiveGoalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `project_archived` (BR-011): archiving a Goal under an archived Project.
+     */
+    409: ApiError;
+};
+
+export type ArchiveGoalError = ArchiveGoalErrors[keyof ArchiveGoalErrors];
+
+export type ArchiveGoalResponses = {
+    200: GoalDetailsResponseDto;
+};
+
+export type ArchiveGoalResponse = ArchiveGoalResponses[keyof ArchiveGoalResponses];
+
+export type RestoreGoalData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/goals/{id}/restore';
+};
+
+export type RestoreGoalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `project_archived` (BR-011): restoring a Goal under an archived Project.
+     */
+    409: ApiError;
+};
+
+export type RestoreGoalError = RestoreGoalErrors[keyof RestoreGoalErrors];
+
+export type RestoreGoalResponses = {
+    200: GoalDetailsResponseDto;
+};
+
+export type RestoreGoalResponse = RestoreGoalResponses[keyof RestoreGoalResponses];
+
 export type ListProjectsData = {
     body?: never;
     path?: never;

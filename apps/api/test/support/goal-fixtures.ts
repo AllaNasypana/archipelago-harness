@@ -29,6 +29,25 @@ export async function goalRowsOf(projectId: string): Promise<GoalRow[]> {
   return result.rows;
 }
 
+export interface GoalTransitionRow {
+  kind: string;
+  occurred_at: Date;
+  workspace_id: string;
+}
+
+/** The lifecycle history of one Goal, oldest first; empty until the migration creates the table. */
+export async function goalTransitionsOf(
+  goalId: string,
+): Promise<GoalTransitionRow[]> {
+  if (!(await tableExists('goal_transitions'))) return [];
+  const result = await db().query<GoalTransitionRow>(
+    `SELECT kind::text AS kind, occurred_at, workspace_id
+     FROM app.goal_transitions WHERE goal_id = $1 ORDER BY occurred_at, created_at`,
+    [goalId],
+  );
+  return result.rows;
+}
+
 /** Raw insert (also an archived Goal); answers the id. Fixtures set `nameKey` themselves. */
 export async function insertGoal(options: {
   workspaceId: string;

@@ -581,6 +581,40 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it.each([
+    ['archive', 'archiveGoal'],
+    ['restore', 'restoreGoal'],
+  ])(
+    'describes POST /api/v1/goals/{id}/%s as %s with 200 GoalDetailsResponseDto, no body and 409 (US-03-07-api AC-1, AC-2, AC-5)',
+    (action, operationId) => {
+      const operation = document.paths[`/api/v1/goals/{id}/${action}`]?.post as
+        | (Operation & {
+            operationId?: string;
+            tags?: string[];
+            security?: unknown[];
+            requestBody?: unknown;
+          })
+        | undefined;
+      const schemaOf = (status: string) =>
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref;
+
+      expect(operation?.operationId).toBe(operationId);
+      expect(operation?.tags).toEqual(['goals']);
+      expect(operation?.requestBody).toBeUndefined();
+      expect(schemaOf('200')).toBe(
+        '#/components/schemas/GoalDetailsResponseDto',
+      );
+      for (const status of ['400', '401', '403', '404', '409']) {
+        expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
+      }
+      expect(
+        operation?.parameters?.find((parameter) => parameter.name === 'id'),
+      ).toMatchObject({ in: 'path', required: true });
+      expect(operation?.security).toEqual([{ bearer: [] }]);
+    },
+  );
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

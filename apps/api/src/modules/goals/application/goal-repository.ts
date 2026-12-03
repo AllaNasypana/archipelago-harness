@@ -55,6 +55,23 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<GoalView | null>;
 
+  /**
+   * One conditional write: sets `archived_at = at`, `version + 1` where the Goal is not archived and
+   * adds one `archived` history row at `at`; `null` (no write, no row) when no row matches.
+   */
+  abstract archive(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /** Mirror of `archive`: clears `archived_at` where the Goal is archived; history kind `restored`. */
+  abstract restore(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
   /** By ID only: no Workspace and no archive filter; the owner stays beside the view. */
   abstract findById(
     id: string,

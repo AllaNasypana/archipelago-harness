@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 21
-updated_at: 2026-12-03T19:05:00Z
+version: 23
+updated_at: 2026-12-03T20:08:00Z
 produced_by: backlog-sync
 ---
 
@@ -137,7 +137,7 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
 
 ### D-03-07 — Archiving a Goal whose Project is archived
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** BR-011 and epic §2.4 list what an archived Project blocks for its Goals — edit,
   complete, reopen, restore, progress, Contributions — and do not list Archive. The approved
   mockup shows no actions on a Goal of an archived Project (design README → EPIC-03 "Archived
@@ -145,8 +145,11 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
   - (a) **Recommended:** no: `409 project_archived`, like every other change of a Goal under an
     archived Project; the UI and the api agree.
   - (b) Yes: archiving is allowed (the rules do not forbid it); only the UI offers no action.
-- **Decision:**
-- **Source:** BRD BR-011, EPIC-03 §2.3–2.4; design README → EPIC-03; backlog-sync, 2026-11-29
+- **Decision:** (a) No. Archive Goal under an archived Project is `409 project_archived`, like
+  every other change of a Goal under an archived Project; it joins the D-03-25 refusal order
+  (`project_archived` first).
+- **Source:** BRD BR-011, EPIC-03 §2.3–2.4; design README → EPIC-03; backlog-sync, 2026-11-29;
+  owner, 2026-12-03 (US-03-07-api CLARIFICATION Q1: "No — 409 (Recommended)")
 - **Affects:** US-03-07-api, US-03-07-web
 
 ### D-03-08 — Table name and the "inert" page behind a dialog
@@ -423,3 +426,16 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-06-web CLARIFICATION Q1: "Return to origin
   (Recommended)"); D-02-20, story AC-2
 - **Affects:** US-03-06-web
+
+### D-03-27 — A target-state repeat under an archived Project (refines D-03-25)
+
+- **Status:** DECIDED
+- **Decision:** A Goal transition whose target state is already reached answers `200` with the
+  current Goal and no effect (no change, no `version` increment, no history entry) even when its
+  Project is archived: Archive of an archived Goal, Restore of a non-archived Goal, and likewise
+  Complete of a Completed and Reopen of an Active Goal. The D-03-25 order (`project_archived`
+  first) applies only to a transition that would change the Goal (NFR-003 D30, ADR-016 §4; BRD
+  wins over an epic decision).
+- **Source:** owner, 2026-12-03 (US-03-07-api CLARIFICATION Q2: "200, no effect (Recommended)");
+  NFR-003 D30, ADR-016 §4, D-03-25
+- **Affects:** US-03-07-api, US-03-07-web, US-03-08-api, US-03-08-web

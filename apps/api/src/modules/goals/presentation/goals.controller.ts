@@ -34,6 +34,8 @@ import {
 import { CreateGoal } from '../application/create-goal.js';
 import { GetGoal } from '../application/get-goal.js';
 import { parseGoalCursor } from '../application/goal-cursor.js';
+import { ArchiveGoal } from '../application/archive-goal.js';
+import { RestoreGoal } from '../application/restore-goal.js';
 import { UpdateGoal } from '../application/update-goal.js';
 import { ListGoals } from '../application/list-goals.js';
 import {
@@ -60,6 +62,8 @@ export class GoalsController {
     private readonly getGoalUseCase: GetGoal,
     private readonly listGoalsUseCase: ListGoals,
     private readonly updateGoalUseCase: UpdateGoal,
+    private readonly archiveGoalUseCase: ArchiveGoal,
+    private readonly restoreGoalUseCase: RestoreGoal,
   ) {}
 
   @Get()
@@ -250,6 +254,106 @@ export class GoalsController {
         throw new ApiErrorException(409, 'goal_name_taken', {
           name: ['goal_name_taken'],
         });
+      }
+      throw error;
+    }
+  }
+
+  @Post(':id/archive')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'archiveGoal' })
+  @ApiOkResponse({ type: GoalDetailsResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`project_archived` (BR-011): archiving a Goal under an archived Project.',
+  })
+  async archive(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: GoalIdParamDto,
+  ): Promise<GoalDetailsResponseDto> {
+    try {
+      const goal = await this.archiveGoalUseCase.execute({
+        userId: principal.userId,
+        goalId: params.id,
+      });
+      return GoalDetailsResponseDto.from(goal);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'goal_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      if (error instanceof GoalProjectArchivedError) {
+        throw new ApiErrorException(409, 'project_archived');
+      }
+      throw error;
+    }
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'restoreGoal' })
+  @ApiOkResponse({ type: GoalDetailsResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`project_archived` (BR-011): restoring a Goal under an archived Project.',
+  })
+  async restore(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: GoalIdParamDto,
+  ): Promise<GoalDetailsResponseDto> {
+    try {
+      const goal = await this.restoreGoalUseCase.execute({
+        userId: principal.userId,
+        goalId: params.id,
+      });
+      return GoalDetailsResponseDto.from(goal);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'goal_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      if (error instanceof GoalProjectArchivedError) {
+        throw new ApiErrorException(409, 'project_archived');
       }
       throw error;
     }

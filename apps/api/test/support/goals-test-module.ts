@@ -1,4 +1,7 @@
 import type { Clock } from '../../src/common/clock.js';
+import { FakeClock } from './fake-clock.js';
+import { ArchiveGoal } from '../../src/modules/goals/application/archive-goal.js';
+import { RestoreGoal } from '../../src/modules/goals/application/restore-goal.js';
 import { CreateGoal } from '../../src/modules/goals/application/create-goal.js';
 import { GetGoal } from '../../src/modules/goals/application/get-goal.js';
 import { UpdateGoal } from '../../src/modules/goals/application/update-goal.js';
@@ -18,13 +21,16 @@ export interface GoalsTestApp extends ProjectsTestApp {
   getGoal: GetGoal;
   listGoals: ListGoals;
   updateGoal: UpdateGoal;
+  archiveGoal: ArchiveGoal;
+  restoreGoal: RestoreGoal;
 }
 
 /** The projects pieces of `compileProjectsTestModule` plus the real goals adapter, wired by hand. */
 export async function compileGoalsTestModule(
   options: { clock?: Clock } = {},
 ): Promise<GoalsTestApp> {
-  const app = await compileProjectsTestModule(options);
+  const clock = options.clock ?? new FakeClock();
+  const app = await compileProjectsTestModule({ clock });
   const goals = new PrismaGoalRepository();
   const projectReferences = new ProjectReferences(app.projects);
   return {
@@ -54,6 +60,20 @@ export async function compileGoalsTestModule(
       new CallerWorkspace(app.workspaces),
       goals,
       projectReferences,
+    ),
+    archiveGoal: new ArchiveGoal(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      goals,
+      projectReferences,
+      clock,
+    ),
+    restoreGoal: new RestoreGoal(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      goals,
+      projectReferences,
+      clock,
     ),
   };
 }

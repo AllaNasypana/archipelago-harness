@@ -63,6 +63,11 @@ function toGoalView(row: GoalRow): GoalView {
   };
 }
 
+const goalColumns = Prisma.sql`id::text AS id, workspace_id::text AS workspace_id,
+  project_id::text AS project_id, name, description, priority, status::text AS status,
+  archived_at IS NOT NULL AS archived, progress, to_char(deadline, 'YYYY-MM-DD') AS deadline,
+  version, created_at`;
+
 @Injectable()
 export class PrismaGoalRepository extends GoalRepository {
   async findById(
@@ -123,6 +128,48 @@ export class PrismaGoalRepository extends GoalRepository {
       if (isGoalNameConflict(error)) throw new GoalNameTakenError();
       throw error;
     }
+  }
+
+  archive(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null> {
+    return this.transition(id, at, 'archived', tx);
+  }
+
+  restore(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null> {
+    return this.transition(id, at, 'restored', tx);
+  }
+
+  /** One conditional write guarded by the opposite state (pattern 01); the history row follows only when it hit a row. */
+  private async transition(
+    id: string,
+    at: Date,
+    kind: 'archived' | 'restored',
+    tx: TransactionContext,
+  ): Promise<GoalView | null> {
+    const client = prismaClientOf(tx);
+    const rows =
+      kind === 'archived'
+        ? await client.$queryRaw<(GoalRow & { workspace_id: string })[]>`
+          UPDATE app.goals SET archived_at = ${at}, updated_at = now(), version = version + 1
+          WHERE id = ${id}::uuid AND archived_at IS NULL
+          RETURNING ${goalColumns}`
+        : await client.$queryRaw<(GoalRow & { workspace_id: string })[]>`
+          UPDATE app.goals SET archived_at = NULL, updated_at = now(), version = version + 1
+          WHERE id = ${id}::uuid AND archived_at IS NOT NULL
+          RETURNING ${goalColumns}`;
+    const row = rows[0];
+    if (!row) return null;
+    await client.$executeRaw`
+      INSERT INTO app.goal_transitions (workspace_id, goal_id, kind, occurred_at)
+      VALUES (${row.workspace_id}::uuid, ${id}::uuid, ${kind}::app.goal_transition_kind, ${at})`;
+    return toGoalView(row);
   }
 
   /** ADR-013 keyset over (priority, name, id), ADR-018 `uk-x-icu` on every name comparison; bound parameters only. */
