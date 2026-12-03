@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 14
-updated_at: 2026-12-03T11:58:00Z
+version: 15
+updated_at: 2026-12-03T13:02:00Z
 produced_by: backlog-sync
 ---
 
@@ -329,3 +329,15 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-02-web CLARIFICATION Q2: "<progress> (Recommended)");
   mockup 09, design README → Details, pattern 09
 - **Affects:** US-03-02-web, US-03-04-web
+
+### D-03-19 — An empty or partly typed Deadline in the Goal forms
+
+- **Status:** DECIDED
+- **Decision:** In the Create and Edit Goal forms, an empty native date input is no deadline
+  (`null`); an input that reports `validity.badInput` (a date only partly typed) is the
+  `calendar_date` error under Deadline, "Enter a complete date." / "Введіть повну дату.", and the
+  form is not sent. The decision is a pure function of `{ value, badInput }`; the real-browser
+  behaviour is a manual check. The BFF request schema mirrors the api (D-03-16, `""` rejected).
+- **Source:** owner, 2026-12-03 (US-03-01-web CLARIFICATION Q1: "Error if partly typed
+  (Recommended)"); D-03-16
+- **Affects:** US-03-01-web, US-03-06-web

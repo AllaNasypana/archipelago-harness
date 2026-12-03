@@ -13,12 +13,12 @@ import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
+import { DESCRIPTION_MAX, descriptionLength } from '@/lib/utils/description-length';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
-import { CREATE_PROJECT_FIELDS, DESCRIPTION_MAX, PROJECTS_QUERY_KEY } from '../constants';
+import { CREATE_PROJECT_FIELDS, PROJECTS_QUERY_KEY } from '../constants';
 import { patchUpdateProject } from '../requests/patch-update-project';
 import { updateProjectSchema } from '../schemas/update-project-schema';
 import type { UpdateProjectFormInput, UpdateProjectOutcome, UpdateProjectValues } from '../types';
-import { descriptionLength } from '../utils/description-length';
 
 type UseEditProjectFormArgs = {
   project: Project;

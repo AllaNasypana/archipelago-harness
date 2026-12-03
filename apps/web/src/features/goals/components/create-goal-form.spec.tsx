@@ -1,0 +1,824 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Activity } from 'react';
+import { toast } from 'sonner';
+import { Toaster } from '@/components/ui/toaster';
+import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { BrandLink } from '@/components/layout/brand-link';
+import { SidebarNav } from '@/components/layout/sidebar-nav';
+import { ShellProfileMenu } from '@/features/auth/components/shell-profile-menu';
+import { LocaleToggle } from '@/features/i18n/components/locale-toggle';
+import { TestProviders } from '@/test/render-with-i18n';
+import { PageHeader } from '@/components/ui/page-header';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { CreateGoalForm } from './create-goal-form';
+
+const replace = vi.fn();
+const push = vi.fn();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace, push }),
+  usePathname: () => '/en/goals/create',
+}));
+vi.mock('@/features/i18n/actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
+
+const PROJECT_ID = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e5f';
+const OTHER_ID = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e60';
+const PROJECTS = [
+  { id: PROJECT_ID, name: 'Health Plan' },
+  { id: OTHER_ID, name: 'Career' },
+];
+const fetchMock = vi.fn<typeof fetch>();
+type User = ReturnType<typeof userEvent.setup>;
+type Created = { id: string; projectId: string; name: string };
+
+function renderForm(
+  locale: Locale = 'en',
+  onCreated?: (goal: Created) => void,
+  projects = PROJECTS,
+) {
+  const client = new QueryClient();
+  return render(
+    <I18nProvider locale={locale} messages={getMessages(locale)}>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <CreateGoalForm projects={projects} onCreated={onCreated} />
+        </QueryClientProvider>
+        <Toaster />
+      </LeaveGuardProvider>
+    </I18nProvider>,
+  );
+}
+
+const bff = (status: number, body?: unknown) =>
+  new Response(body === undefined ? null : JSON.stringify(body), { status });
+const createdBody = { id: 'g-1', projectId: PROJECT_ID, name: 'Run fast' };
+
+const L = {
+  en: {
+    name: /^Goal name/,
+    project: /^Project/,
+    description: /^Description \(optional\)/,
+    deadline: /^Deadline \(optional\)/,
+    submit: 'Create Goal',
+  },
+  uk: {
+    name: /^Назва цілі/,
+    project: /^Проєкт/,
+    description: /^Опис \(необов'язково\)/,
+    deadline: /^Дедлайн \(необов'язково\)/,
+    submit: 'Створити ціль',
+  },
+} as const;
+
+const nameInput = (locale: Locale = 'en') => screen.getByRole('textbox', { name: L[locale].name });
+const project = (locale: Locale = 'en') =>
+  screen.getByRole('combobox', { name: L[locale].project });
+const description = (locale: Locale = 'en') =>
+  screen.getByRole('textbox', { name: L[locale].description });
+const deadline = (locale: Locale = 'en') =>
+  screen.getByLabelText(L[locale].deadline) as HTMLInputElement;
+const radio = (name: RegExp) => screen.getByRole('radio', { name });
+const submitButton = (locale: Locale = 'en') =>
+  screen.getByRole('button', { name: new RegExp(`^${L[locale].submit}`) });
+const cancelLink = () => screen.getByRole('link', { name: 'Cancel' });
+const focusOn = (element: HTMLElement) =>
+  act(() => {
+    element.focus();
+  });
+const partlyTyped = (input: HTMLInputElement) =>
+  Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true });
+const sentBody = (call = 0) =>
+  JSON.parse((fetchMock.mock.calls[call]?.[1] as RequestInit).body as string);
+
+async function fill(user: User, { priority = /^P1/ }: { priority?: RegExp } = {}) {
+  await user.type(nameInput(), 'Run fast');
+  await user.selectOptions(project(), PROJECT_ID);
+  await user.click(radio(priority));
+  await user.type(description(), 'Notes');
+}
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  replace.mockReset();
+  push.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+});
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  act(() => {
+    toast.dismiss();
+  });
+  await waitFor(() => expect(toast.getToasts()).toHaveLength(0));
+});
+
+describe('CreateGoalForm start state (AC-1)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows empty %s fields, the Project placeholder, three radios none chosen, a zero counter and Progress 0% (AC-1)',
+    (locale) => {
+      renderForm(locale);
+
+      expect(nameInput(locale)).toHaveValue('');
+      expect(project(locale)).toHaveValue('');
+      const radios = screen.getAllByRole('radio');
+      expect(radios).toHaveLength(3);
+      radios.forEach((item) => expect(item).not.toBeChecked());
+      expect(description(locale)).toHaveValue('');
+      expect(deadline(locale)).toHaveValue('');
+      expect(screen.getByText('0 / 1000')).toBeInTheDocument();
+      expect(screen.getAllByText('0%').length).toBeGreaterThan(0);
+      expect(submitButton(locale)).toBeEnabled();
+    },
+  );
+
+  it('lists the Projects in the given order, labelled by their stored names (AC-1, ADR-018)', () => {
+    renderForm('en', undefined, [
+      { id: OTHER_ID, name: 'Zeta' },
+      { id: PROJECT_ID, name: "O'Brien  Plan" },
+    ]);
+
+    expect(
+      within(project())
+        .getAllByRole('option', { hidden: true })
+        .map((option) => option.textContent),
+    ).toEqual(['Select a project', 'Zeta', "O'Brien  Plan"]);
+  });
+
+  it.each([
+    ['en', 'Cancel', '/en/goals'],
+    ['uk', 'Скасувати', '/uk/goals'],
+  ] as const)('links %s Cancel to the Goals list (AC-1)', (locale, label, href) => {
+    renderForm(locale);
+
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
+  });
+
+  it('owns no card surface: the page wraps it (AC-1, AC-5)', () => {
+    const { container } = renderForm();
+
+    expect(container.querySelector('.card')).toBeNull();
+    expect(container.querySelector('form')).not.toHaveClass('card');
+  });
+
+  it('updates the counter with the trimmed length while typing (AC-1)', async () => {
+    renderForm();
+
+    await userEvent.setup().type(description(), '  abc  ');
+
+    expect(screen.getByText('3 / 1000')).toBeInTheDocument();
+  });
+
+  it('tabs Name, Project, Priority, Description, Deadline, Cancel, Submit (AC-1)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    focusOn(nameInput());
+
+    await user.tab();
+    expect(project()).toHaveFocus();
+    await user.tab();
+    expect(screen.getAllByRole('radio')[0]).toHaveFocus();
+    await user.tab();
+    expect(description()).toHaveFocus();
+    await user.tab();
+    expect(deadline()).toHaveFocus();
+    await user.tab();
+    expect(cancelLink()).toHaveFocus();
+    await user.tab();
+    expect(submitButton()).toHaveFocus();
+  });
+
+  it('uses the shared form-actions row with Cancel before Submit (AC-1)', () => {
+    renderForm();
+
+    expect(cancelLink().parentElement).toHaveClass('form-actions');
+    expect(
+      cancelLink().compareDocumentPosition(submitButton()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});
+
+describe('CreateGoalForm validation (AC-2)', () => {
+  it('shows the Name, Project and Priority errors for an empty submit, sends nothing, focuses Name (AC-2)', async () => {
+    renderForm();
+
+    await userEvent.setup().click(submitButton());
+
+    expect(await screen.findByText('This value is too short.')).toBeInTheDocument();
+    expect(screen.getByText('Choose a project.')).toBeInTheDocument();
+    expect(screen.getByText('Choose a priority.')).toBeInTheDocument();
+    expect(nameInput()).toHaveAttribute('aria-invalid', 'true');
+    expect(project()).toHaveAttribute('aria-invalid', 'true');
+    expect(description()).not.toHaveAttribute('aria-invalid');
+    expect(deadline()).not.toHaveAttribute('aria-invalid');
+    await waitFor(() => expect(nameInput()).toHaveFocus());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(submitButton()).toBeEnabled();
+  });
+
+  it('keeps every typed value when the submit is refused (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.selectOptions(project(), OTHER_ID);
+    await user.type(description(), 'Notes');
+
+    await user.click(submitButton());
+
+    await screen.findByText('This value is too short.');
+    expect(project()).toHaveValue(OTHER_ID);
+    expect(description()).toHaveValue('Notes');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('focuses Project when Name is valid and Project fails (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(nameInput(), 'Run fast');
+    await user.click(radio(/^P1/));
+
+    await user.click(submitButton());
+
+    expect(await screen.findByText('Choose a project.')).toBeInTheDocument();
+    await waitFor(() => expect(project()).toHaveFocus());
+  });
+
+  it('focuses Priority, not Description, when both fail after a valid Name and Project (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(nameInput(), 'Run fast');
+    await user.selectOptions(project(), PROJECT_ID);
+    await user.click(description());
+    await user.paste('a'.repeat(1001));
+
+    await user.click(submitButton());
+
+    expect(await screen.findByText('Choose a priority.')).toBeInTheDocument();
+    expect(screen.getByText('This value is too long.')).toBeInTheDocument();
+    expect(screen.getByText('1001 / 1000')).toHaveClass('text-destructive');
+    await waitFor(() => expect(screen.getAllByRole('radio')[0]).toHaveFocus());
+  });
+
+  it('focuses Description when only it fails (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+    await user.click(description());
+    await user.paste('a'.repeat(1001));
+
+    await user.click(submitButton());
+
+    expect(await screen.findByText('This value is too long.')).toBeInTheDocument();
+    await waitFor(() => expect(description()).toHaveFocus());
+  });
+
+  it('shows "Enter a complete date." under a partly typed Deadline, focuses it and sends nothing (AC-2, D-03-19)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+    partlyTyped(deadline());
+
+    await user.click(submitButton());
+
+    expect(await screen.findByText('Enter a complete date.')).toBeInTheDocument();
+    expect(deadline()).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(deadline()).toHaveFocus());
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows the Deadline error in Ukrainian (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm('uk');
+    partlyTyped(deadline('uk'));
+
+    await user.click(submitButton('uk'));
+
+    expect(await screen.findByText('Введіть повну дату.')).toBeInTheDocument();
+  });
+
+  it('focuses Name, not Deadline, when both fail (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    partlyTyped(deadline());
+
+    await user.click(submitButton());
+
+    expect(await screen.findByText('Enter a complete date.')).toBeInTheDocument();
+    await waitFor(() => expect(nameInput()).toHaveFocus());
+  });
+
+  it('sends an empty Deadline as no Deadline (AC-2)', async () => {
+    fetchMock.mockResolvedValue(bff(201, createdBody));
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody()).toMatchObject({ deadline: null });
+  });
+
+  it('clears an error as soon as its field is edited (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(submitButton());
+    await screen.findByText('This value is too short.');
+
+    await user.type(nameInput(), 'R');
+    expect(screen.queryByText('This value is too short.')).not.toBeInTheDocument();
+    expect(screen.getByText('Choose a project.')).toBeInTheDocument();
+
+    await user.selectOptions(project(), PROJECT_ID);
+    expect(screen.queryByText('Choose a project.')).not.toBeInTheDocument();
+    expect(screen.getByText('Choose a priority.')).toBeInTheDocument();
+
+    await user.click(radio(/^P2/));
+    expect(screen.queryByText('Choose a priority.')).not.toBeInTheDocument();
+  });
+});
+
+describe('CreateGoalForm submit (AC-3)', () => {
+  it('sends the typed values in one request and opens the Goal page without a toast (AC-3)', async () => {
+    fetchMock.mockResolvedValue(bff(201, createdBody));
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user, { priority: /^P3/ });
+    await user.type(deadline(), '2026-06-15');
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sentBody()).toEqual({
+      name: 'Run fast',
+      projectId: PROJECT_ID,
+      priority: 'P3',
+      description: 'Notes',
+      deadline: '2026-06-15',
+    });
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('opens the Ukrainian Goal page (AC-3)', async () => {
+    fetchMock.mockResolvedValue(bff(201, createdBody));
+    const user = userEvent.setup();
+    renderForm('uk');
+    await user.type(nameInput('uk'), 'Пробігти півмарафон');
+    await user.selectOptions(project('uk'), PROJECT_ID);
+    await user.click(radio(/^P2/));
+
+    await user.click(submitButton('uk'));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/uk/goals/g-1'));
+  });
+
+  it('shows "Creating…" and sends nothing more on a second click while pending (AC-4)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+
+    await user.click(submitButton());
+    await screen.findByRole('button', { name: /^Creating…/ });
+    await user.click(screen.getByRole('button', { name: /^Creating…/ }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /^Creating…/ })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it.each([
+    ['en', 'A goal with this name already exists in this project. Archived goals count too.'],
+    ['uk', 'Ціль із такою назвою вже існує в цьому проєкті. Архівні цілі теж враховуються.'],
+  ] as const)(
+    'shows the %s duplicate text under Name, focused, with every value kept and no toast (AC-3)',
+    async (locale, text) => {
+      fetchMock.mockResolvedValue(
+        bff(409, { code: 'goal_name_taken', fieldErrors: { name: ['goal_name_taken'] } }),
+      );
+      const user = userEvent.setup();
+      renderForm(locale);
+      await user.type(nameInput(locale), 'Run fast');
+      await user.selectOptions(project(locale), OTHER_ID);
+      await user.click(radio(/^P2/));
+      await user.type(description(locale), 'Notes');
+
+      await user.click(submitButton(locale));
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(nameInput(locale)).toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => expect(nameInput(locale)).toHaveFocus());
+      expect(nameInput(locale)).toHaveValue('Run fast');
+      expect(project(locale)).toHaveValue(OTHER_ID);
+      expect(radio(/^P2/)).toBeChecked();
+      expect(description(locale)).toHaveValue('Notes');
+      expect(replace).not.toHaveBeenCalled();
+      expect(toast.getToasts()).toHaveLength(0);
+      expect(submitButton(locale)).toBeEnabled();
+    },
+  );
+
+  it.each([
+    ['a 500', () => bff(500, { code: 'unexpected' }), 'Something went wrong. Please try again.'],
+    ['a 403', () => bff(403, { code: 'forbidden' }), 'Something went wrong. Please try again.'],
+    [
+      'a 404',
+      () => bff(404, { code: 'project_not_found' }),
+      'Something went wrong. Please try again.',
+    ],
+    [
+      'a 409 project_archived',
+      () => bff(409, { code: 'project_archived' }),
+      'This project was archived. Choose another project.',
+    ],
+  ])(
+    'on %s focuses Name, shows one destructive toast, keeps values, stays usable (AC-3)',
+    async (_name, answer, title) => {
+      fetchMock.mockResolvedValue(answer());
+      const user = userEvent.setup();
+      renderForm();
+      await fill(user);
+
+      await user.click(submitButton());
+
+      const region = screen.getByRole('region', { name: 'Notifications' });
+      expect(await within(region).findByText(title)).toBeInTheDocument();
+      expect(toast.getToasts()).toHaveLength(1);
+      await waitFor(() => expect(nameInput()).toHaveFocus());
+      expect(nameInput()).toHaveValue('Run fast');
+      expect(project()).toHaveValue(PROJECT_ID);
+      expect(radio(/^P1/)).toBeChecked();
+      expect(description()).toHaveValue('Notes');
+      expect(submitButton()).toBeEnabled();
+      expect(replace).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('shows no error under Project for project_archived (R4, R6)', async () => {
+    fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+
+    await user.click(submitButton());
+
+    await screen.findByText('This project was archived. Choose another project.');
+    expect(project()).not.toHaveAttribute('aria-invalid');
+    expect(within(project().parentElement as HTMLElement).queryByText(/archived/)).toBeNull();
+  });
+});
+
+describe('CreateGoalForm keyboard (AC-4)', () => {
+  it('Enter in Name moves to Project, Enter keeps the native select, nothing is sent (AC-4)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(nameInput(), 'A');
+
+    await user.keyboard('{Enter}');
+    expect(project()).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(project()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('Choose a project.')).not.toBeInTheDocument();
+  });
+
+  it('Enter in a Priority radio moves to Description, checking none and sending nothing (AC-4)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(radio(/^P2/));
+
+    await user.keyboard('{Enter}');
+
+    expect(description()).toHaveFocus();
+    expect(radio(/^P2/)).toBeChecked();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Enter in Description adds a line and sends nothing (AC-4)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(description(), 'a{Enter}b');
+
+    expect(description()).toHaveValue('a\nb');
+    expect(description()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Enter in Deadline moves to Submit and never submits (AC-4)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    focusOn(deadline());
+
+    await user.keyboard('{Enter}');
+
+    expect(submitButton()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('This value is too short.')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Ctrl+Enter', '{Control>}{Enter}{/Control}'],
+    ['Cmd+Enter', '{Meta>}{Enter}{/Meta}'],
+  ])(
+    '%s in Description with an empty Name shows the errors and focuses Name (AC-4)',
+    async (_n, keys) => {
+      const user = userEvent.setup();
+      renderForm();
+      focusOn(description());
+
+      await user.keyboard(keys);
+
+      expect(await screen.findByText('This value is too short.')).toBeInTheDocument();
+      await waitFor(() => expect(nameInput()).toHaveFocus());
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('Cmd+Enter sends the typed values (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(201, createdBody));
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('Ctrl+Enter sends one request even when pressed twice while pending (AC-4)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+
+    await user.keyboard('{Control>}{Enter}{Enter}{/Control}');
+
+    await screen.findByRole('button', { name: /^Creating…/ });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CreateGoalForm reused by the wizard (AC-5, D-01-09)', () => {
+  it('hands the Goal to onCreated and does not navigate (AC-5)', async () => {
+    fetchMock.mockResolvedValue(bff(201, createdBody));
+    const onCreated = vi.fn();
+    const user = userEvent.setup();
+    renderForm('en', onCreated);
+    await fill(user);
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledExactlyOnceWith(createdBody));
+    expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('CreateGoalForm hidden by Activity after the navigation (AC-5)', () => {
+  function renderInActivity() {
+    const client = new QueryClient();
+    const view = (mode: 'visible' | 'hidden') => (
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <LeaveGuardProvider>
+          <QueryClientProvider client={client}>
+            <Activity mode={mode}>
+              <CreateGoalForm projects={PROJECTS} />
+            </Activity>
+          </QueryClientProvider>
+        </LeaveGuardProvider>
+      </I18nProvider>
+    );
+    const { rerender } = render(view('visible'));
+    return {
+      hideAndShow: () => {
+        rerender(view('hidden'));
+        rerender(view('visible'));
+      },
+    };
+  }
+
+  it('starts fresh after a create and lets the next Goal be created (AC-5)', async () => {
+    fetchMock.mockImplementation(async () => bff(201, createdBody));
+    const user = userEvent.setup();
+    const { hideAndShow } = renderInActivity();
+    await fill(user);
+    await user.click(submitButton());
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+
+    hideAndShow();
+
+    expect(nameInput()).toHaveValue('');
+    expect(project()).toHaveValue('');
+    expect(description()).toHaveValue('');
+    screen.getAllByRole('radio').forEach((item) => expect(item).not.toBeChecked());
+    expect(screen.getByText('0 / 1000')).toBeInTheDocument();
+    expect(submitButton()).not.toHaveAttribute('aria-busy', 'true');
+    await fill(user);
+    await user.click(submitButton());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps a draft that was not submitted (AC-5)', async () => {
+    const user = userEvent.setup();
+    const { hideAndShow } = renderInActivity();
+    await fill(user);
+
+    hideAndShow();
+
+    expect(nameInput()).toHaveValue('Run fast');
+    expect(project()).toHaveValue(PROJECT_ID);
+    expect(radio(/^P1/)).toBeChecked();
+    expect(description()).toHaveValue('Notes');
+  });
+});
+
+describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
+  let back: ReturnType<typeof vi.spyOn>;
+
+  function renderPage() {
+    const client = new QueryClient();
+    const tree = (mode: 'visible' | 'hidden') => (
+      <TestProviders>
+        <QueryClientProvider client={client}>
+          <BrandLink />
+          <SidebarNav />
+          <LocaleToggle />
+          <ShellProfileMenu fullName="Ada Lovelace" />
+          <main>
+            <PageHeader backHref="/en/goals" backLabel="Back to goals" title="Create Goal" />
+            <Activity mode={mode}>
+              <CreateGoalForm projects={PROJECTS} />
+            </Activity>
+          </main>
+        </QueryClientProvider>
+      </TestProviders>
+    );
+    const view = render(tree('visible'));
+    return {
+      user: userEvent.setup(),
+      hide: () => view.rerender(tree('hidden')),
+      show: () => view.rerender(tree('visible')),
+    };
+  }
+
+  const unsavedDialog = () => screen.queryByRole('dialog', { name: 'Unsaved changes' });
+  const findDialog = () => screen.findByRole('dialog', { name: 'Unsaved changes' });
+  const stay = (user: User) => user.click(screen.getByRole('button', { name: 'Stay on Page' }));
+  const discard = (user: User) =>
+    user.click(screen.getByRole('button', { name: 'Discard Changes' }));
+  const unloadPrevented = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/en/goals/create');
+    back = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      setTimeout(() => {
+        window.history.replaceState({}, '');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }, 0);
+    });
+  });
+  afterEach(() => back.mockRestore());
+
+  it.each([
+    ['the back link', () => screen.getByRole('link', { name: 'Back to goals' })],
+    ['a sidebar link', () => screen.getByRole('link', { name: 'Projects' })],
+    ['the header logo', () => screen.getByRole('link', { name: 'Archipelago, Dashboard' })],
+    ['the language toggle', () => screen.getByRole('button', { name: 'УКР' })],
+  ])(
+    'asks before %s leaves a changed form, not an untouched one (AC-4)',
+    async (_name, control) => {
+      const { user } = renderPage();
+
+      await user.click(control());
+      expect(unsavedDialog()).toBeNull();
+      const callsBefore = push.mock.calls.length;
+      const input = nameInput();
+      await user.type(input, 'A');
+      expect(unloadPrevented()).toBe(true);
+      await user.click(control());
+
+      expect(await findDialog()).toBeInTheDocument();
+      expect(push.mock.calls).toHaveLength(callsBefore);
+      expect(input).toHaveValue('A');
+    },
+  );
+
+  it.each([
+    ['Project', (user: User) => user.selectOptions(project(), PROJECT_ID)],
+    ['Priority', (user: User) => user.click(radio(/^P2/))],
+    ['Description', (user: User) => user.type(description(), ' ')],
+    ['Deadline', (user: User) => user.type(deadline(), '2026-06-15')],
+  ])('a changed %s alone arms the guard (AC-4, R13)', async (_field, change) => {
+    const { user } = renderPage();
+
+    await change(user);
+
+    expect(unloadPrevented()).toBe(true);
+    await user.click(screen.getByRole('link', { name: 'Back to goals' }));
+    expect(await findDialog()).toBeInTheDocument();
+  });
+
+  it('asks before Log out and sends nothing until Discard Changes (AC-4)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'A');
+    await user.click(screen.getByRole('button', { name: 'Ada Lovelace' }));
+
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+    expect(await findDialog()).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('asks on browser Back for a changed form (AC-4)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'A');
+
+    act(() => {
+      window.history.replaceState({}, '');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(await findDialog()).toBeInTheDocument();
+    await discard(user);
+    await waitFor(() => expect(back).toHaveBeenCalled());
+  });
+
+  it('Stay keeps the values and the field errors and returns focus to the link (AC-4)', async () => {
+    const { user } = renderPage();
+    await user.click(submitButton());
+    await screen.findByText('This value is too short.');
+    await user.type(description(), 'Notes');
+
+    await user.click(screen.getByRole('link', { name: 'Projects' }));
+    await findDialog();
+    await stay(user);
+
+    await waitFor(() => expect(unsavedDialog()).toBeNull());
+    expect(description()).toHaveValue('Notes');
+    expect(screen.getByText('This value is too short.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Projects' })).toHaveFocus();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('Discard Changes completes the exit and the form starts empty once hidden and shown (AC-4)', async () => {
+    const { user, hide, show } = renderPage();
+    await fill(user);
+
+    await user.click(screen.getByRole('link', { name: 'Projects' }));
+    await findDialog();
+    await discard(user);
+
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/en/projects'));
+    hide();
+    show();
+    expect(nameInput()).toHaveValue('');
+    expect(project()).toHaveValue('');
+    expect(description()).toHaveValue('');
+    screen.getAllByRole('radio').forEach((item) => expect(item).not.toBeChecked());
+  });
+
+  it('Cancel leaves with no dialog and no browser confirmation (AC-4)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'A');
+    expect(unloadPrevented()).toBe(true);
+
+    await user.click(cancelLink());
+
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals'));
+    expect(unsavedDialog()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it('changing the values back disarms: no dialog, no confirmation, the sentinel popped (AC-4)', async () => {
+    const { user } = renderPage();
+    await user.type(nameInput(), 'A');
+    expect(unloadPrevented()).toBe(true);
+
+    await user.clear(nameInput());
+
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(unloadPrevented()).toBe(false);
+    await user.click(screen.getByRole('link', { name: 'Projects' }));
+    expect(unsavedDialog()).toBeNull();
+  });
+
+  it('a created Goal leaves the sentinel before the page goes to its details, with no dialog (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(201, createdBody));
+    const { user } = renderPage();
+    await fill(user);
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+    expect(unsavedDialog()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(back.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
+    expect(unloadPrevented()).toBe(false);
+  });
+});

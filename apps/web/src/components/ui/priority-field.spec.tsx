@@ -2,11 +2,12 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
-import type { CreateProjectFormInput } from '../types';
 import { PriorityField } from './priority-field';
 
+type PriorityFormInput = { priority?: string };
+
 function Harness({ error }: { error?: string }) {
-  const { register } = useForm<CreateProjectFormInput>();
+  const { register } = useForm<PriorityFormInput>();
   return <PriorityField legend="Priority" error={error} registration={register('priority')} />;
 }
 

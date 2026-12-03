@@ -20,8 +20,9 @@ epic_refs:
     GOAL-AC-41,
     GOAL-AC-42,
     D-01-09,
+    D-03-19,
   ]
-version: 1
+version: 2
 ---
 
 # US-03-01-web — Create Goal page
@@ -36,7 +37,9 @@ can add an outcome and land on its page.
   correction 2)_
 - **AC-2** Given an invalid form, when I submit, then each field shows its error under it (the
   same rules as the server, through the shared vectors), my values are kept and the button is not
-  disabled; a missing Project or Priority is an error. _(GOAL-AC-02, GOAL-AC-04, GOAL-AC-11)_
+  disabled; a missing Project or Priority is an error; an empty Deadline is no deadline and a
+  partly typed one shows "Enter a complete date." under Deadline. _(GOAL-AC-02, GOAL-AC-04,
+  GOAL-AC-11, D-03-19)_
 - **AC-3** Given a valid form, when the create succeeds, then `/goals/[id]` of the new Goal opens
   with no notification; a taken Name shows its error under Name; a server or network failure
   shows an error toast, keeps the values and is never retried by itself. _(GOAL-AC-08,
@@ -46,13 +49,14 @@ can add an outcome and land on its page.
   _(FR-050, FR-051, D-02-23…25)_
 - **AC-5** Given the form, then it hands the created Goal to its caller so the onboarding step can
   continue instead of navigating; loading the Projects shows a skeleton and a failed load the
-  Error state; no horizontal scroll at 320 px; `en` + `uk`. _(D-01-09, GOAL-AC-42, NFR-006)_
+  Error state, both as in Edit Project; no horizontal scroll at 320 px; `en` + `uk`. _(D-01-09, GOAL-AC-42, NFR-006)_
 
 UI: `docs/design/mockups/epic-03-goals/06-create-goal.html` — states Default, Validation,
 Duplicate name, Loading, Error, Unsaved changes. Corrections: §6.1 1, 2; design README → EPIC-03
 "Create and Edit". Strings: `en` + `uk`.
 
 Notes: feature `goals`. Reads the delivered Projects list (status `active`) for the select.
-Imports `storedNameVectors` and the Description set of D-03-06 (ADR-004). The `projectId`
+Imports `storedNameVectors`, `descriptionVectors` (D-03-06) and `deadlineVectors` (D-03-16)
+(ADR-004). The `projectId`
 preselection, an unusable `projectId`, "No active project" and a Project archived meanwhile are
 US-03-03-web.

@@ -3,7 +3,7 @@
 Settled in US-00-03-web. Form fields compose `Field` with `Input`, `PasswordInput` or `Textarea` from
 `components/ui`: `<Field label={…} error={errors.email?.message}>{(c) => <Input {...c}
 {...register('email')} />}</Field>`; the render prop carries `id`, `required`, `aria-invalid`
-and `aria-describedby`, so a field never sets them itself. `Field` is a Client Component taking
+and `aria-describedby`, so a field never sets them itself. A choice from a list is `Select` (`components/ui/select.tsx`, native, `fieldSurface`, an empty `disabled hidden` placeholder option); a date is `Input type="date"`. Fields shared by Project and Goal forms live once: `PriorityField`, `DescriptionField` (`components/ui`, the counter from `fields.descriptionCounter`) and the Zod `nameField`, `descriptionField`, `priorityField`, `PRIORITIES` (`lib/utils/form-fields.ts`). (US-03-01-web) `Field` is a Client Component taking
 a function child, so it is rendered from Client Components (the form) only. Every `<form>` sets
 `noValidate` (`Field required` sets the native attribute), the submit `Button` gets
 `isLoading={formState.isSubmitting}`, and the submit handler also guards against a double
@@ -25,3 +25,5 @@ A form that navigates away after success stays mounted and hidden under Activity
 A create or edit form opts in with `onKeyDown={handleFormEnterKeyDown}` (`lib/utils`) on its `<form>`. Enter, Shift+Enter and Alt+Enter in a single-line field or radio group focus `nextFormField`: a group is one stop; disabled, hidden and read-only fields are skipped; after the last field the focus goes to Submit, unless Submit is disabled.
 Ctrl/Cmd+Enter calls `requestSubmit()`, so the hook's guard applies. A repeated Enter on Submit is ignored. A textarea, `select`, button, link and IME composition keep Enter. Auth forms do not opt in.
 The actions row uses `.form-actions` (`components.css`; Cancel then Submit in the DOM, Cancel drawn first at every width), so Tab follows the picture. (US-00-14-web)
+
+A native date input reports `""` for both an empty and a partly typed date. The form reads `validity.badInput` from the registered input at submit, in a resolver wrapper that adds `calendar_date` to the Zod errors of the same submit, so focus goes to the first failing field (`features/goals/utils/goal-resolver.ts`, D-03-19). Empty is no date. (US-03-01-web)

@@ -1,4 +1,8 @@
-import { descriptionLength } from './description-length';
+import { DESCRIPTION_MAX, descriptionLength } from './description-length';
+
+it('exports the 1000-unit Description limit (R2)', () => {
+  expect(DESCRIPTION_MAX).toBe(1000);
+});
 
 describe('descriptionLength', () => {
   it.each([

@@ -22,6 +22,11 @@
     @apply rounded-lg border border-border bg-card p-5 text-card-foreground;
   }
 
+  /* Size of a create-form card; used as `card form-card` so the padding beats the card's. */
+  .form-card {
+    @apply w-full max-w-3xl p-6 sm:p-8;
+  }
+
   /* Round state icon above a page heading; the caller adds the color pair. */
   .status-icon {
     @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full;

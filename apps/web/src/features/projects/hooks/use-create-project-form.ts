@@ -10,13 +10,13 @@ import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
+import { DESCRIPTION_MAX, descriptionLength } from '@/lib/utils/description-length';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import type { CreatedProject } from '@/types/project';
-import { CREATE_PROJECT_FIELDS, DESCRIPTION_MAX, PROJECTS_QUERY_KEY } from '../constants';
+import { CREATE_PROJECT_FIELDS, PROJECTS_QUERY_KEY } from '../constants';
 import { postCreateProject } from '../requests/post-create-project';
 import { createProjectSchema } from '../schemas/create-project-schema';
 import type { CreateProjectFormInput, CreateProjectOutcome, CreateProjectValues } from '../types';
-import { descriptionLength } from '../utils/description-length';
 
 export function useCreateProjectForm(onCreated?: (project: CreatedProject) => void) {
   const { locale, messages } = useI18n();

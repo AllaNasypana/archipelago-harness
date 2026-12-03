@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { PROJECT_VERSION_MAX } from '../constants';
-import { descriptionField, nameField, priorityField } from './create-project-schema';
+import { descriptionField, nameField, priorityField } from '@/lib/utils/form-fields';
 
 /** The Create fields, not a fork (PRJ-AC-017); `version` is a prop of the form, not a field. */
 export const updateProjectSchema = z.object({

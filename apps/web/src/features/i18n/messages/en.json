@@ -6,7 +6,8 @@
   },
   "fields": {
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "descriptionCounter": "{count} / {max}"
   },
   "home": {
     "tagline": "Choose Focus → Invest Time → Reflect → Adjust",
@@ -292,7 +293,6 @@
       "priority": "Priority",
       "description": "Description (optional)",
       "descriptionPlaceholder": "What is this project about?",
-      "descriptionCounter": "{count} / {max}",
       "cancel": "Cancel",
       "submit": "Create Project",
       "submitting": "Creating…"
@@ -350,6 +350,31 @@
     }
   },
   "goals": {
+    "create": {
+      "pageTitle": "Create Goal · Archipelago",
+      "heading": "Create Goal",
+      "subtitle": "Add a concrete outcome to one of your projects.",
+      "loadError": {
+        "title": "Couldn't load your projects",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      }
+    },
+    "form": {
+      "name": "Goal name",
+      "namePlaceholder": "e.g. Launch the portfolio site",
+      "project": "Project",
+      "projectPlaceholder": "Select a project",
+      "priority": "Priority",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "What outcome do you want to reach?",
+      "deadline": "Deadline (optional)",
+      "progress": "Progress",
+      "progressHint": "A new goal starts at {percent}.",
+      "cancel": "Cancel",
+      "submit": "Create Goal",
+      "submitting": "Creating…"
+    },
     "details": {
       "pageTitle": "Goal · Archipelago",
       "heading": "Goal",
@@ -408,17 +433,21 @@
     "region": "Notifications"
   },
   "errors": {
+    "calendar_date": "Enter a complete date.",
     "control_characters": "Remove line breaks, tabs and other control characters.",
     "email_already_registered": "This email is already registered.",
     "equals": "Accept the Terms of Service and Privacy Policy to continue.",
+    "goal_name_taken": "A goal with this name already exists in this project. Archived goals count too.",
     "invalid_credentials": "Invalid email or password.",
     "is_email": "Enter a valid email address.",
     "is_in": "Choose a priority.",
     "is_not_empty": "This field is required.",
+    "is_uuid": "Choose a project.",
     "matches_password": "Passwords do not match.",
     "max_length": "This value is too long.",
     "min_length": "This value is too short.",
     "password_policy": "The password does not meet every requirement in the list.",
+    "project_archived": "This project was archived. Choose another project.",
     "project_name_taken": "A project with this name already exists. Archived projects count too.",
     "unexpected": "Something went wrong. Please try again."
   },

@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { useI18n } from '@/features/i18n';
-import { PRIORITIES } from '../constants';
+import { PRIORITIES } from '@/lib/utils/form-fields';
 
 type PriorityFieldProps = {
   legend: string;
