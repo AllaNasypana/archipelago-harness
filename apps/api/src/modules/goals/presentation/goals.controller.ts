@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -33,10 +34,13 @@ import {
 import { CreateGoal } from '../application/create-goal.js';
 import { GetGoal } from '../application/get-goal.js';
 import { parseGoalCursor } from '../application/goal-cursor.js';
+import { UpdateGoal } from '../application/update-goal.js';
 import { ListGoals } from '../application/list-goals.js';
 import {
+  GoalArchivedError,
   GoalNameTakenError,
   GoalProjectArchivedError,
+  GoalStaleWriteError,
 } from '../domain/errors.js';
 import { CreateGoalRequestDto } from './create-goal.request.dto.js';
 import { GoalIdParamDto } from './goal-id.param.dto.js';
@@ -46,6 +50,7 @@ import {
   GoalResponseDto,
 } from './goal.response.dto.js';
 import { ListGoalsQueryDto } from './list-goals.query.dto.js';
+import { UpdateGoalRequestDto } from './update-goal.request.dto.js';
 
 @ApiTags('goals')
 @Controller('goals')
@@ -54,6 +59,7 @@ export class GoalsController {
     private readonly createGoalUseCase: CreateGoal,
     private readonly getGoalUseCase: GetGoal,
     private readonly listGoalsUseCase: ListGoals,
+    private readonly updateGoalUseCase: UpdateGoal,
   ) {}
 
   @Get()
@@ -173,6 +179,72 @@ export class GoalsController {
       }
       if (error instanceof GoalProjectArchivedError) {
         throw new ApiErrorException(409, 'project_archived');
+      }
+      if (error instanceof GoalNameTakenError) {
+        throw new ApiErrorException(409, 'goal_name_taken', {
+          name: ['goal_name_taken'],
+        });
+      }
+      throw error;
+    }
+  }
+
+  @Patch(':id')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'updateGoal' })
+  @ApiOkResponse({ type: GoalDetailsResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`project_archived` (BR-011), `goal_archived`, `stale_write` (ADR-012), or `goal_name_taken` (BR-008) with `fieldErrors.name`.',
+  })
+  async update(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: GoalIdParamDto,
+    @Body() body: UpdateGoalRequestDto,
+  ): Promise<GoalDetailsResponseDto> {
+    try {
+      const goal = await this.updateGoalUseCase.execute({
+        userId: principal.userId,
+        goalId: params.id,
+        name: body.name,
+        description: body.description ?? null,
+        priority: body.priority,
+        deadline: body.deadline ?? null,
+        version: body.version,
+      });
+      return GoalDetailsResponseDto.from(goal);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'goal_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      if (error instanceof GoalProjectArchivedError) {
+        throw new ApiErrorException(409, 'project_archived');
+      }
+      if (error instanceof GoalArchivedError) {
+        throw new ApiErrorException(409, 'goal_archived');
+      }
+      if (error instanceof GoalStaleWriteError) {
+        throw new ApiErrorException(409, 'stale_write');
       }
       if (error instanceof GoalNameTakenError) {
         throw new ApiErrorException(409, 'goal_name_taken', {

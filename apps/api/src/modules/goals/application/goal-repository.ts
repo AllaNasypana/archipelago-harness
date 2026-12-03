@@ -13,6 +13,16 @@ export interface NewGoal {
   deadline: string | null;
 }
 
+export interface UpdateGoalFields {
+  id: string;
+  version: number;
+  name: string;
+  nameKey: string;
+  description: string | null;
+  priority: Priority;
+  deadline: string | null;
+}
+
 export interface GoalView {
   id: string;
   projectId: string;
@@ -35,6 +45,15 @@ export type GoalDetailsView = GoalView & {
 export abstract class GoalRepository {
   /** Inserts a Goal; rejects with `GoalNameTakenError` when `(projectId, nameKey)` exists. */
   abstract create(goal: NewGoal, tx: TransactionContext): Promise<GoalView>;
+
+  /**
+   * One conditional write of the four fields: `null` when no row matches id + `version` and a
+   * non-archived Goal; rejects `GoalNameTakenError` when `(projectId, nameKey)` exists.
+   */
+  abstract update(
+    fields: UpdateGoalFields,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
 
   /** By ID only: no Workspace and no archive filter; the owner stays beside the view. */
   abstract findById(

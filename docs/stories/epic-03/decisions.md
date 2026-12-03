@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 19
-updated_at: 2026-12-03T17:14:00Z
+version: 20
+updated_at: 2026-12-03T18:45:00Z
 produced_by: backlog-sync
 ---
 
@@ -396,3 +396,16 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-05-web CLARIFICATION Q2: "Second read when empty
   (Recommended)"); D-03-23, design README → EPIC-03 Empty states
 - **Affects:** US-03-05-web
+
+### D-03-25 — Which refusal wins on a Goal mutation
+
+- **Status:** DECIDED
+- **Decision:** A Goal mutation that BR-011 forbids under an archived Project (Edit, Complete,
+  Reopen, Restore Goal) and that several refusals apply to answers, in this order:
+  `409 project_archived` → the Goal's own state code (`409 goal_archived` for Edit) →
+  `409 stale_write`. Both archived codes are answered whatever the `version` (D-02-17 precedent).
+  The Project's code comes first because recovery is "Restore Project, then Restore Goal" (BR-011).
+- **Source:** owner, 2026-12-03 (US-03-06-api CLARIFICATION Q1: "project_archived first
+  (Recommended)"); BR-011, D-02-17
+- **Affects:** US-03-06-api, US-03-06-web, the later Goal lifecycle api stories (Complete, Reopen,
+  Restore) and their web stories

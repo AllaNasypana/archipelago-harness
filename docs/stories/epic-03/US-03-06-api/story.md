@@ -7,7 +7,7 @@ risk: normal
 depends_on: null
 brd_refs: [FR-018, BR-008, BR-010, BR-011, NFR-002, NFR-003]
 epic_refs: [GOAL-AC-09, GOAL-AC-20, GOAL-AC-21, GOAL-AC-29, GOAL-AC-39, GOAL-AC-40, GOAL-AC-41]
-version: 1
+version: 2
 ---
 
 # US-03-06-api — Edit a Goal
@@ -25,11 +25,12 @@ version: 1
   same Project is `409 goal_name_taken`; a change of case or apostrophe of the Goal's own Name is
   allowed. _(BR-008, GOAL-AC-41, ADR-015)_
 - **AC-4** Given an archived Goal the answer is `409 goal_archived`; a Goal of an Archived Project
-  `409 project_archived`; an older `version` `409 stale_write`; nothing changes. _(GOAL-AC-29,
-  GOAL-AC-40, BR-011, NFR-003)_
+  `409 project_archived`; an older `version` `409 stale_write`; when several apply,
+  `project_archived` wins over `goal_archived`, and both over `stale_write` (D-03-25); the Project is
+  read `FOR SHARE` in the edit's transaction, so an edit never commits under a Project archived
+  concurrently; nothing changes. _(GOAL-AC-29, GOAL-AC-40, BR-011, NFR-003, D-03-25)_
 - **AC-5** Given a Goal of another Workspace the answer is `403 forbidden`, an unknown ID `404
 goal_not_found`, no valid session `401`. _(GOAL-AC-39, ADR-011)_
 
-Notes: module `goals`. Which of `goal_archived`, `project_archived` and `stale_write` wins when
-several apply is settled at CLARIFICATION (Project precedent D-02-17: the archived state wins over
-`stale_write`). The Description rule follows D-03-06.
+Notes: module `goals`. Refusal order D-03-25; Project lock per D-03-14 (clarification C1). The
+Description rule follows D-03-06.

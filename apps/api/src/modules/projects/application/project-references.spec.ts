@@ -282,3 +282,60 @@ describe('ProjectReferences.summariesOf (US-03-04-api AC-4)', () => {
     expect((error as Error).message).not.toBe('not implemented');
   });
 });
+
+describe('ProjectReferences.lockOfChild (US-03-06-api AC-4, AC-5, D-03-14)', () => {
+  const lockOf = (references: ProjectReferences) =>
+    references.lockOfChild({ projectId: PROJECT_ID, caller }, tx);
+
+  it.each([
+    [false, 'an Active'],
+    [true, 'an Archived'],
+  ])(
+    'answers archived %s for %s Project of the caller Workspace and reads it FOR SHARE in the caller transaction',
+    async (archived) => {
+      const { projects, references } = setup({
+        id: PROJECT_ID,
+        workspaceId: 'ws-1',
+        archived,
+      });
+
+      await expect(lockOf(references)).resolves.toEqual({ archived });
+      expect(projects.shared).toEqual([{ id: PROJECT_ID, tx }]);
+      expect(projects.shared[0]!.tx).toBe(tx);
+    },
+  );
+
+  it('throws a plain Error, not a caller error, for a missing Project (invariant breach, 500)', async () => {
+    const { references } = setup(null);
+
+    const error: unknown = await lockOf(references).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(WorkspaceResourceNotFoundError);
+    expect(error).not.toBeInstanceOf(WorkspaceAccessDeniedError);
+    expect((error as Error).message).not.toBe('not implemented');
+  });
+
+  it.each([true, false])(
+    "throws WorkspaceAccessDeniedError for another Workspace's Project (archived %s)",
+    async (archived) => {
+      const { references } = setup({
+        id: PROJECT_ID,
+        workspaceId: 'ws-other',
+        archived,
+      });
+
+      await expect(lockOf(references)).rejects.toBeInstanceOf(
+        WorkspaceAccessDeniedError,
+      );
+    },
+  );
+
+  it('rethrows a repository failure unchanged', async () => {
+    const { projects, references } = setup(null);
+    const failure = new Error('db down');
+    projects.failure = failure;
+
+    await expect(lockOf(references)).rejects.toBe(failure);
+  });
+});

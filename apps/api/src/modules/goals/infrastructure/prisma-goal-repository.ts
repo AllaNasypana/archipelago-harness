@@ -10,6 +10,7 @@ import {
   GoalRepository,
   type GoalView,
   type NewGoal,
+  type UpdateGoalFields,
 } from '../application/goal-repository.js';
 import { GoalNameTakenError } from '../domain/errors.js';
 
@@ -96,6 +97,28 @@ export class PrismaGoalRepository extends GoalRepository {
           status::text AS status, archived_at IS NOT NULL AS archived, progress,
           to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
       return toGoalView(rows[0]!);
+    } catch (error) {
+      if (isGoalNameConflict(error)) throw new GoalNameTakenError();
+      throw error;
+    }
+  }
+
+  /** The guard `archived_at IS NULL` sits in the write itself (pattern 01); the unique index arbitrates names (ADR-015). */
+  async update(
+    fields: UpdateGoalFields,
+    tx: TransactionContext,
+  ): Promise<GoalView | null> {
+    try {
+      const rows = await prismaClientOf(tx).$queryRaw<GoalRow[]>`
+        UPDATE app.goals SET
+          name = ${fields.name}, name_key = ${fields.nameKey}, description = ${fields.description},
+          priority = ${priorityToColumn(fields.priority)}::smallint, deadline = ${fields.deadline}::date,
+          updated_at = now(), version = version + 1
+        WHERE id = ${fields.id}::uuid AND version = ${fields.version} AND archived_at IS NULL
+        RETURNING id::text AS id, project_id::text AS project_id, name, description, priority,
+          status::text AS status, archived_at IS NOT NULL AS archived, progress,
+          to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
+      return rows[0] ? toGoalView(rows[0]) : null;
     } catch (error) {
       if (isGoalNameConflict(error)) throw new GoalNameTakenError();
       throw error;

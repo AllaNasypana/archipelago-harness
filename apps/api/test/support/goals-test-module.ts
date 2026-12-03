@@ -1,6 +1,7 @@
 import type { Clock } from '../../src/common/clock.js';
 import { CreateGoal } from '../../src/modules/goals/application/create-goal.js';
 import { GetGoal } from '../../src/modules/goals/application/get-goal.js';
+import { UpdateGoal } from '../../src/modules/goals/application/update-goal.js';
 import { ListGoals } from '../../src/modules/goals/application/list-goals.js';
 import { PrismaGoalRepository } from '../../src/modules/goals/infrastructure/prisma-goal-repository.js';
 import { ProjectReferences } from '../../src/modules/projects/contracts/index.js';
@@ -16,6 +17,7 @@ export interface GoalsTestApp extends ProjectsTestApp {
   createGoal: CreateGoal;
   getGoal: GetGoal;
   listGoals: ListGoals;
+  updateGoal: UpdateGoal;
 }
 
 /** The projects pieces of `compileProjectsTestModule` plus the real goals adapter, wired by hand. */
@@ -42,6 +44,12 @@ export async function compileGoalsTestModule(
       projectReferences,
     ),
     listGoals: new ListGoals(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      goals,
+      projectReferences,
+    ),
+    updateGoal: new UpdateGoal(
       app.unitOfWork,
       new CallerWorkspace(app.workspaces),
       goals,

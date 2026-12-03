@@ -210,6 +210,14 @@ export type SignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type UpdateGoalRequestDto = {
+    deadline?: string | null;
+    description?: string | null;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    version: number;
+};
+
 export type UpdateProjectRequestDto = {
     description?: string | null;
     name: string;
@@ -593,6 +601,43 @@ export type GetGoalResponses = {
 };
 
 export type GetGoalResponse = GetGoalResponses[keyof GetGoalResponses];
+
+export type UpdateGoalData = {
+    body: UpdateGoalRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/goals/{id}';
+};
+
+export type UpdateGoalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `project_archived` (BR-011), `goal_archived`, `stale_write` (ADR-012), or `goal_name_taken` (BR-008) with `fieldErrors.name`.
+     */
+    409: ApiError;
+};
+
+export type UpdateGoalError = UpdateGoalErrors[keyof UpdateGoalErrors];
+
+export type UpdateGoalResponses = {
+    200: GoalDetailsResponseDto;
+};
+
+export type UpdateGoalResponse = UpdateGoalResponses[keyof UpdateGoalResponses];
 
 export type ListProjectsData = {
     body?: never;

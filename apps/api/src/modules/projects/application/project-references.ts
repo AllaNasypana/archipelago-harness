@@ -52,6 +52,28 @@ export class ProjectReferences {
   }
 
   /**
+   * Resolves the Project of an existing child (a Goal always has one: missing is an invariant
+   * breach, plain `Error`, `500`; foreign is `403`, ADR-011) and holds it `FOR SHARE` until `tx`
+   * ends, so a concurrent Archive serializes with the child's write (D-03-14).
+   */
+  async lockOfChild(
+    ref: {
+      projectId: string;
+      caller: { userId: string; workspaceId: string };
+    },
+    tx: TransactionContext,
+  ): Promise<{ archived: boolean }> {
+    const found = await this.projects.findForShare(ref.projectId, tx);
+    if (!found) throw new Error(`Project ${ref.projectId} is missing`);
+    assertWorkspaceResource({
+      resourceType: 'project',
+      resource: { id: found.id, ownerWorkspaceId: found.workspaceId },
+      caller: ref.caller,
+    });
+    return { archived: found.archived };
+  }
+
+  /**
    * Reads many Projects' name and state in one query, filtered by the caller's Workspace. A
    * missing or foreign ID is an invariant breach (a Goal always has its Project): plain `Error`,
    * `500`, no `403` — a list never answers `403` (ADR-011).

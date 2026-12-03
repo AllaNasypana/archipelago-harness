@@ -11,6 +11,7 @@ import { CreateGoal } from './application/create-goal.js';
 import { GetGoal } from './application/get-goal.js';
 import { GoalRepository } from './application/goal-repository.js';
 import { ListGoals } from './application/list-goals.js';
+import { UpdateGoal } from './application/update-goal.js';
 import { PrismaGoalRepository } from './infrastructure/prisma-goal-repository.js';
 import { GoalsController } from './presentation/goals.controller.js';
 
@@ -26,6 +27,12 @@ import { GoalsController } from './presentation/goals.controller.js';
       GoalRepository,
     ]),
     provide(GetGoal, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalRepository,
+      ProjectReferences,
+    ]),
+    provide(UpdateGoal, [
       UnitOfWork,
       CallerWorkspace,
       GoalRepository,

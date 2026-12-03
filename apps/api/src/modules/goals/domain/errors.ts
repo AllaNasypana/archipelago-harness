@@ -1,2 +1,4 @@
 export class GoalNameTakenError extends Error {}
 export class GoalProjectArchivedError extends Error {}
+export class GoalArchivedError extends Error {}
+export class GoalStaleWriteError extends Error {}
