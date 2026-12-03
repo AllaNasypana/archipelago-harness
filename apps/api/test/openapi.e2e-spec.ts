@@ -553,6 +553,34 @@ describe('OpenAPI document (e2e, F15)', () => {
     },
   );
 
+  it('describes GET /api/v1/goals/{id} as getGoal with GoalDetailsResponseDto and has no delete on any Goal path (US-03-02-api AC-1, AC-5)', () => {
+    const operation = document.paths['/api/v1/goals/{id}']?.get as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('getGoal');
+    expect(operation?.tags).toEqual(['goals']);
+    expect(schemaOf('200')).toBe('#/components/schemas/GoalDetailsResponseDto');
+    for (const status of ['400', '401', '403', '404']) {
+      expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
+    }
+    expect(
+      operation?.parameters?.find((parameter) => parameter.name === 'id'),
+    ).toMatchObject({ in: 'path', required: true });
+    expect(operation?.security).toEqual([{ bearer: [] }]);
+    for (const [path, item] of Object.entries(document.paths)) {
+      if (path.startsWith('/api/v1/goals')) {
+        expect(item['delete']).toBeUndefined();
+      }
+    }
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

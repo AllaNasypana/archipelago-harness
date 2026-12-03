@@ -64,6 +64,23 @@ function toGoalView(row: GoalRow): GoalView {
 
 @Injectable()
 export class PrismaGoalRepository extends GoalRepository {
+  async findById(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; goal: GoalView } | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      (GoalRow & { workspace_id: string })[]
+    >`
+      SELECT id::text AS id, workspace_id::text AS workspace_id, project_id::text AS project_id,
+        name, description, priority, status::text AS status, archived_at IS NOT NULL AS archived,
+        progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at
+      FROM app.goals WHERE id = ${id}::uuid`;
+    const row = rows[0];
+    return row
+      ? { workspaceId: row.workspace_id, goal: toGoalView(row) }
+      : null;
+  }
+
   /**
    * Raw insert: the typed client maps `date` to `DateTime`, so `deadline` stays a `YYYY-MM-DD`
    * string (ADR-006). No pre-check: the unique index on `(project_id, name_key)` arbitrates (ADR-015).

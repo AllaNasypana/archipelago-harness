@@ -37,6 +37,27 @@ export type CreateProjectRequestDto = {
     priority: 'P1' | 'P2' | 'P3';
 };
 
+export type GoalDetailsResponseDto = {
+    archived: boolean;
+    createdAt: string;
+    deadline: string | null;
+    description: string | null;
+    id: string;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    progress: number;
+    project: GoalProjectDto;
+    projectId: string;
+    status: 'active' | 'completed';
+    version: number;
+};
+
+export type GoalProjectDto = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
 export type GoalResponseDto = {
     archived: boolean;
     createdAt: string;
@@ -501,6 +522,39 @@ export type CreateGoalResponses = {
 };
 
 export type CreateGoalResponse = CreateGoalResponses[keyof CreateGoalResponses];
+
+export type GetGoalData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/goals/{id}';
+};
+
+export type GetGoalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetGoalError = GetGoalErrors[keyof GetGoalErrors];
+
+export type GetGoalResponses = {
+    200: GoalDetailsResponseDto;
+};
+
+export type GetGoalResponse = GetGoalResponses[keyof GetGoalResponses];
 
 export type ListProjectsData = {
     body?: never;

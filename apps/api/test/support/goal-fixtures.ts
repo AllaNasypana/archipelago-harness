@@ -37,10 +37,17 @@ export async function insertGoal(options: {
   nameKey: string;
   priority: number;
   archived?: boolean;
+  progress?: number;
+  status?: 'active' | 'completed';
+  description?: string | null;
+  /** `YYYY-MM-DD`. */
+  deadline?: string | null;
 }): Promise<string> {
   const result = await db().query<{ id: string }>(
-    `INSERT INTO app.goals (workspace_id, project_id, name, name_key, priority, archived_at)
-     VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END)
+    `INSERT INTO app.goals (workspace_id, project_id, name, name_key, priority, archived_at,
+       progress, status, description, deadline)
+     VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END,
+       $7, $8::app.goal_status, $9, $10::date)
      RETURNING id`,
     [
       options.workspaceId,
@@ -49,6 +56,10 @@ export async function insertGoal(options: {
       options.nameKey,
       options.priority,
       options.archived ?? false,
+      options.progress ?? 0,
+      options.status ?? 'active',
+      options.description ?? null,
+      options.deadline ?? null,
     ],
   );
   return result.rows[0]!.id;

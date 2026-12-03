@@ -29,7 +29,7 @@ Dependencies point one way (root `AGENTS.md` §3.7). Decided:
 - Every module that stores Workspace data depends on the `workspaces` contract (ADR-011):
   `CallerWorkspace` resolves the caller's Workspace, `assertWorkspaceResource` answers for a
   resource read by ID.
-- `projects` publishes `ProjectReferences` (`contracts/`): `lockForNewChild` resolves and locks the parent Project of a new Goal (D-02-02, D-03-14).
+- `projects` publishes `ProjectReferences` (`contracts/`): `lockForNewChild` resolves and locks the parent Project of a new Goal (D-02-02, D-03-14); `summaryOf` reads a Goal's Project id, name and archived state without a lock, checked against the caller's Workspace (D-03-17, US-03-02-api).
 - `contributions`, `goals` (progress), `focus`, `analytics` and `reflections` depend on `weeks`;
   `weeks` depends on no domain module (ADR-014).
 - A reference to another module's resource (a `projectId` in a Goal, a `goalId` in a

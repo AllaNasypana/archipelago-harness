@@ -1,0 +1,181 @@
+import {
+  PassThroughUnitOfWork,
+  type CallLog,
+} from '../../../../test/support/identity-fakes.js';
+import type { TransactionContext } from '../../../common/unit-of-work.js';
+import type { ProjectReferences } from '../../projects/contracts/index.js';
+import {
+  CallerWorkspace,
+  MembershipMissingError,
+  WorkspaceAccessDeniedError,
+  WorkspaceResourceNotFoundError,
+} from '../../workspaces/contracts/index.js';
+import type { WorkspaceRepository } from '../../workspaces/application/workspace-repository.js';
+import { GetGoal } from './get-goal.js';
+import { GoalRepository, type GoalView } from './goal-repository.js';
+
+const GOAL_ID = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c22';
+const PROJECT_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
+
+class FakeGoalRepository extends GoalRepository {
+  readonly finds: { id: string; tx: TransactionContext }[] = [];
+  found: { workspaceId: string; goal: GoalView } | null = null;
+
+  constructor(private readonly log: CallLog) {
+    super();
+  }
+
+  create(): Promise<GoalView> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findById(id: string, tx: TransactionContext) {
+    this.log.push('findById');
+    this.finds.push({ id, tx });
+    return Promise.resolve(this.found);
+  }
+}
+
+const view = (overrides: Partial<GoalView> = {}): GoalView => ({
+  id: GOAL_ID,
+  projectId: PROJECT_ID,
+  name: 'Run',
+  description: null,
+  priority: 'P2',
+  status: 'active',
+  archived: false,
+  progress: 100,
+  deadline: '2026-06-15',
+  version: 4,
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  ...overrides,
+});
+
+const summary = { id: PROJECT_ID, name: 'Health', archived: true };
+
+function setup(workspaceId: string | null = 'ws-1') {
+  const log: CallLog = [];
+  const lookups: { userId: string; tx: TransactionContext }[] = [];
+  const summaries: {
+    ref: {
+      projectId: string;
+      caller: { userId: string; workspaceId: string };
+    };
+    tx: TransactionContext;
+  }[] = [];
+  const workspaces = {
+    findWorkspaceIdOf: (userId: string, tx: TransactionContext) => {
+      log.push('findWorkspaceIdOf');
+      lookups.push({ userId, tx });
+      return Promise.resolve(workspaceId);
+    },
+  } as unknown as WorkspaceRepository;
+  const projectReferences = {
+    summaryOf: (
+      ref: (typeof summaries)[number]['ref'],
+      tx: TransactionContext,
+    ) => {
+      log.push('summaryOf');
+      summaries.push({ ref, tx });
+      return Promise.resolve(summary);
+    },
+  } as unknown as ProjectReferences;
+  const goals = new FakeGoalRepository(log);
+  const useCase = new GetGoal(
+    new PassThroughUnitOfWork(log),
+    new CallerWorkspace(workspaces),
+    goals,
+    projectReferences,
+  );
+  return { log, lookups, summaries, goals, useCase };
+}
+
+const command = { userId: 'user-1', goalId: GOAL_ID };
+
+describe('GetGoal (AC-1, AC-4)', () => {
+  it("returns the stored Goal view with the Project summary of the Goal's Project (AC-1)", async () => {
+    const { goals, useCase } = setup('ws-1');
+    goals.found = { workspaceId: 'ws-1', goal: view() };
+
+    await expect(useCase.execute(command)).resolves.toEqual({
+      ...view(),
+      project: summary,
+    });
+  });
+
+  it('asks for the summary of goal.projectId with the caller, in the same transaction (AC-1)', async () => {
+    const { lookups, summaries, goals, useCase } = setup('ws-9');
+    goals.found = { workspaceId: 'ws-9', goal: view() };
+
+    await useCase.execute(command);
+
+    expect(summaries.map((entry) => entry.ref)).toEqual([
+      {
+        projectId: PROJECT_ID,
+        caller: { userId: 'user-1', workspaceId: 'ws-9' },
+      },
+    ]);
+    expect(summaries[0]!.tx).toBe(lookups[0]!.tx);
+    expect(goals.finds[0]).toMatchObject({ id: GOAL_ID, tx: lookups[0]!.tx });
+  });
+
+  it('runs Workspace lookup, Goal load and Project summary in one UnitOfWork, in that order (AC-1)', async () => {
+    const { log, goals, useCase } = setup();
+    goals.found = { workspaceId: 'ws-1', goal: view() };
+
+    await useCase.execute(command);
+
+    expect(log).toEqual([
+      'uow.begin',
+      'findWorkspaceIdOf',
+      'findById',
+      'summaryOf',
+      'uow.commit',
+    ]);
+  });
+
+  it('keeps stored status and archived flag as they are, not derived from progress (AC-1)', async () => {
+    const { goals, useCase } = setup();
+    goals.found = {
+      workspaceId: 'ws-1',
+      goal: view({ progress: 100, status: 'active', archived: true }),
+    };
+
+    await expect(useCase.execute(command)).resolves.toMatchObject({
+      progress: 100,
+      status: 'active',
+      archived: true,
+    });
+  });
+
+  it('rejects with WorkspaceResourceNotFoundError("goal") for an unknown ID and reads no Project (AC-4)', async () => {
+    const { summaries, useCase } = setup();
+
+    const error: unknown = await useCase
+      .execute(command)
+      .catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(WorkspaceResourceNotFoundError);
+    expect((error as WorkspaceResourceNotFoundError).resourceType).toBe('goal');
+    expect(summaries).toEqual([]);
+  });
+
+  it('rejects with WorkspaceAccessDeniedError for a Goal of another Workspace and reads no Project (AC-4)', async () => {
+    const { summaries, goals, useCase } = setup('ws-1');
+    goals.found = { workspaceId: 'ws-2', goal: view() };
+
+    await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
+    expect(summaries).toEqual([]);
+  });
+
+  it('rethrows MembershipMissingError without loading the Goal (AC-4)', async () => {
+    const { goals, useCase } = setup(null);
+
+    await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+      MembershipMissingError,
+    );
+    expect(goals.finds).toEqual([]);
+  });
+});

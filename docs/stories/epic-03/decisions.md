@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 12
-updated_at: 2026-12-02T21:21:00Z
+version: 13
+updated_at: 2026-12-03T11:25:00Z
 produced_by: backlog-sync
 ---
 
@@ -305,3 +305,16 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-02 (US-03-01-api CLARIFICATION Q6: "Rule + shared vectors");
   GOAL-AC-06, GOAL-AC-11, ADR-006
 - **Affects:** US-03-01-api, US-03-06-api, US-03-01-web, US-03-06-web
+
+### D-03-17 — Goal details shape and which endpoints return it
+
+- **Status:** DECIDED
+- **Decision:** The Goal details shape is the D-03-15 shape unchanged (`projectId` kept) plus
+  `project: { id, name (stored form), archived: boolean }`, read through the `projects` contract.
+  `GET /goals/:id` and every later single-Goal endpoint (Edit, Archive, Restore, Complete,
+  Reopen) return it; Create keeps the base D-03-15 shape as delivered by US-03-01-api. Amends
+  D-03-15's "a read story adds what its screen needs".
+- **Source:** owner, 2026-12-03 (US-03-02-api CLARIFICATION Q1: "Nested object", Q2: "Read +
+  later single-Goal"); D-03-15, D-02-10, BR-011, epic §6 item 6
+- **Affects:** US-03-02-api, every later single-Goal api story of EPIC-03 and the web stories
+  that read them

@@ -31,8 +31,12 @@ class FakeProjectRepository extends ProjectRepository {
     return Promise.reject(new Error('unused'));
   }
 
-  findById(): Promise<{ workspaceId: string; project: ProjectView } | null> {
-    return Promise.reject(new Error('unused'));
+  readonly finds: { id: string; tx: TransactionContext }[] = [];
+  found: { workspaceId: string; project: ProjectView } | null = null;
+
+  findById(id: string, context: TransactionContext) {
+    this.finds.push({ id, tx: context });
+    return Promise.resolve(this.found);
   }
 
   update(): Promise<ProjectView | null> {
@@ -119,5 +123,82 @@ describe('ProjectReferences.lockForNewChild (AC-5, D-03-14)', () => {
     projects.failure = failure;
 
     await expect(lock(references)).rejects.toBe(failure);
+  });
+});
+
+describe('ProjectReferences.summaryOf (US-03-02-api AC-1, AC-3)', () => {
+  type Found = { workspaceId: string; project: ProjectView } | null;
+
+  const project = (status: 'active' | 'archived'): ProjectView => ({
+    id: PROJECT_ID,
+    name: 'Health',
+    description: null,
+    priority: 'P1',
+    status,
+    version: 1,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  });
+
+  function summarySetup(found: Found) {
+    const projects = new FakeProjectRepository();
+    projects.found = found;
+    return { projects, references: new ProjectReferences(projects) };
+  }
+
+  const summary = (references: ProjectReferences) =>
+    references.summaryOf({ projectId: PROJECT_ID, caller }, tx);
+
+  it.each([
+    ['active', false],
+    ['archived', true],
+  ] as const)(
+    'answers id, stored name and archived for an %s Project (AC-1, AC-3)',
+    async (status, archived) => {
+      const { references } = summarySetup({
+        workspaceId: 'ws-1',
+        project: project(status),
+      });
+
+      await expect(summary(references)).resolves.toEqual({
+        id: PROJECT_ID,
+        name: 'Health',
+        archived,
+      });
+    },
+  );
+
+  it('reads by ID in the caller transaction and never takes the share lock (AC-1)', async () => {
+    const { projects, references } = summarySetup({
+      workspaceId: 'ws-1',
+      project: project('active'),
+    });
+
+    await summary(references);
+
+    expect(projects.finds).toEqual([{ id: PROJECT_ID, tx }]);
+    expect(projects.finds[0]!.tx).toBe(tx);
+    expect(projects.shared).toEqual([]);
+  });
+
+  it('throws a plain Error, not a caller error, for a missing Project (invariant breach)', async () => {
+    const { references } = summarySetup(null);
+
+    const error: unknown = await summary(references).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(WorkspaceResourceNotFoundError);
+    expect(error).not.toBeInstanceOf(WorkspaceAccessDeniedError);
+    expect((error as Error).message).not.toBe('not implemented');
+  });
+
+  it("throws WorkspaceAccessDeniedError for another Workspace's Project", async () => {
+    const { references } = summarySetup({
+      workspaceId: 'ws-other',
+      project: project('active'),
+    });
+
+    await expect(summary(references)).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
   });
 });

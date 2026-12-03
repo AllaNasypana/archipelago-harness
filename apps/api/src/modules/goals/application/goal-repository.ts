@@ -25,8 +25,18 @@ export interface GoalView {
   createdAt: Date;
 }
 
+export type GoalDetailsView = GoalView & {
+  project: { id: string; name: string; archived: boolean };
+};
+
 // Port.
 export abstract class GoalRepository {
   /** Inserts a Goal; rejects with `GoalNameTakenError` when `(projectId, nameKey)` exists. */
   abstract create(goal: NewGoal, tx: TransactionContext): Promise<GoalView>;
+
+  /** By ID only: no Workspace and no archive filter; the owner stays beside the view. */
+  abstract findById(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; goal: GoalView } | null>;
 }

@@ -1,8 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { PRIORITIES, type Priority } from '../../../common/priority.js';
-import type { GoalView } from '../application/goal-repository.js';
+import type {
+  GoalDetailsView,
+  GoalView,
+} from '../application/goal-repository.js';
 
-/** D-03-15: the one Goal shape of every Goal endpoint. */
+/** D-03-15: the base Goal shape; Create answers with it, single-Goal reads add `project` (D-03-17). */
 export class GoalResponseDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -39,5 +42,35 @@ export class GoalResponseDto {
 
   static from(view: GoalView): GoalResponseDto {
     return Object.assign(new GoalResponseDto(), view);
+  }
+}
+
+export class GoalProjectDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty()
+  archived!: boolean;
+}
+
+export class GoalDetailsResponseDto extends GoalResponseDto {
+  @ApiProperty({ type: GoalProjectDto })
+  project!: GoalProjectDto;
+
+  static override from(view: GoalDetailsView): GoalDetailsResponseDto {
+    return Object.assign(
+      new GoalDetailsResponseDto(),
+      GoalResponseDto.from(view),
+      {
+        project: {
+          id: view.project.id,
+          name: view.project.name,
+          archived: view.project.archived,
+        },
+      },
+    );
   }
 }

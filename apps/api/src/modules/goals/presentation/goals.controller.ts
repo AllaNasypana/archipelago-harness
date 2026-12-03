@@ -1,10 +1,19 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiNotFoundResponse,
   ApiOperation,
   ApiTags,
@@ -21,17 +30,66 @@ import {
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
 import { CreateGoal } from '../application/create-goal.js';
+import { GetGoal } from '../application/get-goal.js';
 import {
   GoalNameTakenError,
   GoalProjectArchivedError,
 } from '../domain/errors.js';
 import { CreateGoalRequestDto } from './create-goal.request.dto.js';
-import { GoalResponseDto } from './goal.response.dto.js';
+import { GoalIdParamDto } from './goal-id.param.dto.js';
+import {
+  GoalDetailsResponseDto,
+  GoalResponseDto,
+} from './goal.response.dto.js';
 
 @ApiTags('goals')
 @Controller('goals')
 export class GoalsController {
-  constructor(private readonly createGoalUseCase: CreateGoal) {}
+  constructor(
+    private readonly createGoalUseCase: CreateGoal,
+    private readonly getGoalUseCase: GetGoal,
+  ) {}
+
+  @Get(':id')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'getGoal' })
+  @ApiOkResponse({ type: GoalDetailsResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  async get(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: GoalIdParamDto,
+  ): Promise<GoalDetailsResponseDto> {
+    try {
+      const goal = await this.getGoalUseCase.execute({
+        userId: principal.userId,
+        goalId: params.id,
+      });
+      return GoalDetailsResponseDto.from(goal);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'goal_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      throw error;
+    }
+  }
 
   @Post()
   @HttpCode(201)

@@ -33,6 +33,10 @@ class FakeGoalRepository extends GoalRepository {
     super();
   }
 
+  findById(): Promise<{ workspaceId: string; goal: GoalView } | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   create(goal: NewGoal, tx: TransactionContext): Promise<GoalView> {
     this.log.push('create');
     this.created.push({ goal, tx });

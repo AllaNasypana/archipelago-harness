@@ -8,6 +8,7 @@ import { ProjectsModule } from '../projects/projects.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { CreateGoal } from './application/create-goal.js';
+import { GetGoal } from './application/get-goal.js';
 import { GoalRepository } from './application/goal-repository.js';
 import { PrismaGoalRepository } from './infrastructure/prisma-goal-repository.js';
 import { GoalsController } from './presentation/goals.controller.js';
@@ -22,6 +23,12 @@ import { GoalsController } from './presentation/goals.controller.js';
       CallerWorkspace,
       ProjectReferences,
       GoalRepository,
+    ]),
+    provide(GetGoal, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalRepository,
+      ProjectReferences,
     ]),
   ],
 })
