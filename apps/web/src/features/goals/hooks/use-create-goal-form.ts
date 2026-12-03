@@ -2,7 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useLayoutEffect, useRef, type BaseSyntheticEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -14,15 +14,30 @@ import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import type { CreatedGoal } from '@/types/goal';
 import { CREATE_GOAL_FIELDS } from '../constants';
 import { postCreateGoal } from '../requests/post-create-goal';
-import type { CreateGoalFormInput, CreateGoalValues } from '../types';
+import type { CreateGoalFormInput, CreateGoalValues, ProjectOption } from '../types';
 import { createGoalResolver } from '../utils/goal-resolver';
 
-export function useCreateGoalForm(onCreated?: (goal: CreatedGoal) => void) {
+type UseCreateGoalFormOptions = {
+  projects: ProjectOption[];
+  initialProjectId?: string;
+  returnHref?: string;
+  onCreated?: (goal: CreatedGoal) => void;
+};
+
+export function useCreateGoalForm({
+  projects,
+  initialProjectId,
+  returnHref,
+  onCreated,
+}: UseCreateGoalFormOptions) {
   const { locale, messages } = useI18n();
   const router = useRouter();
   const errorToast = useErrorToast();
   const redirectIfEnded = useSessionEndedRedirect();
   const { leave } = useLeaveGuard();
+  /** Projects NestJS refused as archived while the form was open; they are no longer offered. */
+  const [refusedProjectIds, setRefusedProjectIds] = useState<string[]>([]);
+  const openingProjectId = initialProjectId ?? '';
   const isLocked = useRef(false);
   const hasSucceeded = useRef(false);
   const isDiscarded = useRef(false);
@@ -38,7 +53,7 @@ export function useCreateGoalForm(onCreated?: (goal: CreatedGoal) => void) {
   const form = useForm<CreateGoalFormInput, unknown, CreateGoalValues>({
     resolver: (values, context, options) =>
       createGoalResolver(readDeadline)(values, context, options),
-    defaultValues: { name: '', projectId: '', description: '', deadline: '' },
+    defaultValues: { name: '', projectId: openingProjectId, description: '', deadline: '' },
     reValidateMode: 'onSubmit',
   });
   const [nameValue, projectIdValue, priorityValue, descriptionValue, deadlineValue] = useWatch({
@@ -46,13 +61,9 @@ export function useCreateGoalForm(onCreated?: (goal: CreatedGoal) => void) {
     name: ['name', 'projectId', 'priority', 'description', 'deadline'],
   });
   /** Raw values against the opening ones: an unchecked radio reads `null`, which RHF's `isDirty` counts as a change. */
-  const hasChanges = [
-    nameValue,
-    projectIdValue,
-    priorityValue,
-    descriptionValue,
-    deadlineValue,
-  ].some(Boolean);
+  const hasChanges =
+    [nameValue, priorityValue, descriptionValue, deadlineValue].some(Boolean) ||
+    (projectIdValue ?? '') !== openingProjectId;
   useUnsavedChangesGuard(hasChanges, () => {
     isDiscarded.current = true;
   });
@@ -118,15 +129,20 @@ export function useCreateGoalForm(onCreated?: (goal: CreatedGoal) => void) {
       return;
     }
 
+    if (outcome.kind === 'project_archived') {
+      setRefusedProjectIds((ids) => [...ids, values.projectId]);
+      form.setValue('projectId', '');
+      form.setError(
+        'projectId',
+        { type: 'server', message: 'project_archived' },
+        { shouldFocus: true },
+      );
+      return;
+    }
+
     form.setFocus('name');
     await nextMacrotask(); // react-hook-form focuses in a timeout; the toast comes after it
-    errorToast.show({
-      tone: 'destructive',
-      title:
-        outcome.kind === 'project_archived'
-          ? messages.errors.project_archived
-          : messages.errors.unexpected,
-    });
+    errorToast.show({ tone: 'destructive', title: messages.errors.unexpected });
   }
 
   /** The lock is set synchronously: a disabled button alone cannot stop two submits in one tick. */
@@ -142,11 +158,13 @@ export function useCreateGoalForm(onCreated?: (goal: CreatedGoal) => void) {
     }
   }
 
-  /** Cancel is exempt from the guard: it takes the sentinel off, then goes to the list. */
+  const cancelHref = returnHref ?? `/${locale}/goals`;
+
+  /** Cancel is exempt from the guard: it takes the sentinel off, then goes back to where the form was opened from. */
   async function handleCancel(event: { preventDefault(): void }) {
     event.preventDefault();
     await leave();
-    router.push(`/${locale}/goals`);
+    router.push(cancelHref);
   }
 
   const textOf = (error?: FieldError) =>
@@ -166,5 +184,7 @@ export function useCreateGoalForm(onCreated?: (goal: CreatedGoal) => void) {
     isLoading: form.formState.isSubmitting || mutation.data?.kind === 'created',
     onSubmit,
     handleCancel,
+    offeredProjects: projects.filter(({ id }) => !refusedProjectIds.includes(id)),
+    cancelHref,
   };
 }

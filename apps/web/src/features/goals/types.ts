@@ -23,3 +23,9 @@ export type CreateGoalOutcome =
 
 /** An Active Project the Goal can be created in. */
 export type ProjectOption = { id: string; name: string };
+
+/** Where Create Goal was opened from and where its back link and Cancel return to. */
+export type CreateGoalOrigin =
+  | { kind: 'goals'; href: string }
+  | { kind: 'unavailable'; href: string }
+  | { kind: 'project'; href: string; project: ProjectOption };

@@ -354,6 +354,15 @@
       "pageTitle": "Create Goal · Archipelago",
       "heading": "Create Goal",
       "subtitle": "Add a concrete outcome to one of your projects.",
+      "unavailable": {
+        "title": "This project is not available",
+        "text": "Goals can be created only in your active projects. Choose one below."
+      },
+      "noProjects": {
+        "title": "Create a project first",
+        "text": "Every goal belongs to an active project, and you have none yet.",
+        "action": "Create Project"
+      },
       "loadError": {
         "title": "Couldn't load your projects",
         "text": "Check your connection and try again.",

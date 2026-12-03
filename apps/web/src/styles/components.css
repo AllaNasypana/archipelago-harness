@@ -27,6 +27,11 @@
     @apply w-full max-w-3xl p-6 sm:p-8;
   }
 
+  /* Page form column: an optional banner above the form card. */
+  .form-column {
+    @apply flex w-full max-w-3xl flex-col gap-6;
+  }
+
   /* Round state icon above a page heading; the caller adds the color pair. */
   .status-icon {
     @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full;

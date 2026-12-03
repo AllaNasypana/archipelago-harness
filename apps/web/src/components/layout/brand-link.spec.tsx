@@ -54,6 +54,29 @@ describe('BrandLink', () => {
     expect(link).not.toHaveClass('px-4');
   });
 
+  it.each([
+    ['en', 'Archipelago'],
+    ['uk', 'Archipelago'],
+  ] as const)(
+    'hides the app name below 360 px but keeps it for the name and from xs in %s (AC-7)',
+    (locale, appName) => {
+      renderWithI18n(<BrandLink />, locale);
+
+      const name = screen.getByText(appName);
+      expect(name).toHaveClass('sr-only', 'xs:not-sr-only');
+      expect(screen.getByRole('link')).toContainElement(name);
+      expect(screen.getByRole('link').querySelector('svg')).toBeVisible();
+    },
+  );
+
+  it('keeps the link target and accessible name with the compact logo (AC-7)', () => {
+    renderWithI18n(<BrandLink />, 'uk');
+
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', '/uk/dashboard');
+    expect(link).toHaveAccessibleName('Archipelago, Дашборд');
+  });
+
   it('asks the leave guard first and holds the navigation while armed (AC-1)', async () => {
     const guard = fakeLeaveGuard({ isArmed: vi.fn(() => true) });
     const Guard = guardWrapper(guard);

@@ -16,6 +16,11 @@ vi.mock('@/components/ui/error-toast', () => ({
 }));
 
 const PROJECT_ID = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e5f';
+const OTHER_ID = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e60';
+const PROJECTS = [
+  { id: PROJECT_ID, name: 'Health Plan' },
+  { id: OTHER_ID, name: 'Career' },
+];
 const UNEXPECTED = 'Something went wrong. Please try again.';
 const fetchMock = vi.fn<typeof fetch>();
 const showMock = vi.mocked(showErrorToast);
@@ -29,11 +34,21 @@ const created = () => bff(201, { id: 'g-1', projectId: PROJECT_ID, name: 'Health
 
 type Setup = {
   locale?: Locale;
+  projects?: typeof PROJECTS;
+  initialProjectId?: string;
+  returnHref?: string;
   onCreated?: (goal: { id: string; projectId: string; name: string }) => void;
   guard?: LeaveGuard;
 };
 
-function renderForm({ locale = 'en', onCreated, guard = fakeLeaveGuard() }: Setup = {}) {
+function renderForm({
+  locale = 'en',
+  projects = PROJECTS,
+  initialProjectId,
+  returnHref,
+  onCreated,
+  guard = fakeLeaveGuard(),
+}: Setup = {}) {
   const Guard = guardWrapper(guard);
   const client = new QueryClient();
   const invalidate = vi.spyOn(client, 'invalidateQueries');
@@ -44,7 +59,10 @@ function renderForm({ locale = 'en', onCreated, guard = fakeLeaveGuard() }: Setu
       </Guard>
     </I18nProvider>
   );
-  const hook = renderHook(() => useCreateGoalForm(onCreated), { wrapper });
+  const hook = renderHook(
+    () => useCreateGoalForm({ projects, initialProjectId, returnHref, onCreated }),
+    { wrapper },
+  );
   return { ...hook, invalidate, guard };
 }
 type Hook = ReturnType<typeof renderForm>;
@@ -506,26 +524,6 @@ describe('useCreateGoalForm failures (AC-3)', () => {
     },
   );
 
-  it.each([
-    ['en', 'This project was archived. Choose another project.'],
-    ['uk', 'Цей проєкт заархівували. Оберіть інший проєкт.'],
-  ] as const)(
-    'shows the %s project_archived text in the toast, with no error under Project (AC-3, R6)',
-    async (locale, title) => {
-      fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
-      const hook = renderForm({ locale });
-      const name = attach(hook, 'name');
-      await enter(hook, valid);
-
-      await submit(hook);
-
-      expect(showMock).toHaveBeenCalledExactlyOnceWith({ tone: 'destructive', title });
-      await waitFor(() => expect(name).toHaveFocus());
-      expect(hook.result.current.fieldErrors.projectId).toBeUndefined();
-      expect(hook.result.current.isLoading).toBe(false);
-    },
-  );
-
   it('sends the entered values again unchanged after a failure (AC-3)', async () => {
     fetchMock.mockResolvedValueOnce(bff(500, { code: 'unexpected' }));
     fetchMock.mockResolvedValueOnce(created());
@@ -554,6 +552,168 @@ describe('useCreateGoalForm failures (AC-3)', () => {
     );
     expect(showMock).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('useCreateGoalForm preselection (AC-1, AC-6)', () => {
+  it('sends the preselected Project when only the other fields are entered (AC-1)', async () => {
+    fetchMock.mockResolvedValue(created());
+    const hook = renderForm({ initialProjectId: PROJECT_ID });
+    await enter(hook, { name: 'Health', priority: 'P1' });
+
+    await submit(hook);
+
+    expect(sentBody()).toMatchObject({ projectId: PROJECT_ID, name: 'Health' });
+  });
+
+  it('does not arm for the preselection alone, arms for a changed Project and leaves when it is changed back (AC-1, R8)', async () => {
+    const hook = renderForm({ initialProjectId: PROJECT_ID });
+    await enter(hook, { description: '', deadline: '' });
+    expect(vi.mocked(hook.guard.arm)).not.toHaveBeenCalled();
+
+    await enter(hook, { projectId: OTHER_ID });
+    await waitFor(() => expect(vi.mocked(hook.guard.arm)).toHaveBeenCalledTimes(1));
+    vi.mocked(hook.guard.leave).mockClear();
+    await enter(hook, { projectId: PROJECT_ID });
+
+    await waitFor(() => expect(hook.guard.leave).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ['en', `/en/projects/${PROJECT_ID}`, `/en/projects/${PROJECT_ID}`],
+    ['uk', `/uk/projects/${PROJECT_ID}`, `/uk/projects/${PROJECT_ID}`],
+  ] as const)(
+    'Cancel in %s with return %s leaves the sentinel, then goes to %s (AC-1, AC-6)',
+    async (locale, returnHref, target) => {
+      const hook = renderForm({ locale, returnHref, initialProjectId: PROJECT_ID });
+      const event = { preventDefault: vi.fn() };
+      vi.mocked(hook.guard.leave).mockClear(); // the unarmed guard leaves once on mount
+
+      expect(hook.result.current.cancelHref).toBe(target);
+      await act(async () => {
+        await hook.result.current.handleCancel(event);
+      });
+
+      expect(hook.guard.leave).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledExactlyOnceWith(target);
+      expect(vi.mocked(hook.guard.leave).mock.invocationCallOrder[0]).toBeLessThan(
+        push.mock.invocationCallOrder[0] as number,
+      );
+    },
+  );
+
+  it('opens the created Goal, not the Project, after a create from a Project (AC-6)', async () => {
+    fetchMock.mockResolvedValue(created());
+    const hook = renderForm({
+      initialProjectId: PROJECT_ID,
+      returnHref: `/en/projects/${PROJECT_ID}`,
+    });
+    await enter(hook, { name: 'Health', priority: 'P1' });
+
+    await submit(hook);
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/en/goals/g-1');
+  });
+});
+
+describe('useCreateGoalForm Project archived meanwhile (AC-4)', () => {
+  const archived = () => fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+
+  it.each([
+    ['en', 'This project was archived. Choose another project.'],
+    ['uk', 'Цей проєкт заархівували. Оберіть інший проєкт.'],
+  ] as const)(
+    'puts the %s text under Project, focuses it, shows no toast and keeps the other values (AC-4)',
+    async (locale, text) => {
+      archived();
+      const hook = renderForm({ locale });
+      const name = attach(hook, 'name');
+      const projectSelect = attach(hook, 'projectId');
+      await enter(hook, valid);
+
+      await submit(hook);
+
+      expect(hook.result.current.fieldErrors.projectId).toBe(text);
+      await waitFor(() => expect(projectSelect).toHaveFocus());
+      expect(name).not.toHaveFocus();
+      expect(showMock).not.toHaveBeenCalled();
+      expect(hook.result.current.fieldErrors.name).toBeUndefined();
+      expect(hook.result.current.isLoading).toBe(false);
+      expect(replace).not.toHaveBeenCalled();
+    },
+  );
+
+  it('stops offering the refused Project and keeps the others, without a re-read (AC-4, C2)', async () => {
+    archived();
+    const hook = renderForm();
+    await enter(hook, valid);
+
+    await submit(hook);
+
+    expect(hook.result.current.offeredProjects).toEqual([{ id: OTHER_ID, name: 'Career' }]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the Project, so the next submit asks for one and sends nothing (AC-4)', async () => {
+    archived();
+    const hook = renderForm();
+    await enter(hook, valid);
+    await submit(hook);
+
+    await submit(hook);
+
+    expect(hook.result.current.fieldErrors.projectId).toBe('Choose a project.');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the kept values with the newly chosen Project (AC-4)', async () => {
+    fetchMock.mockResolvedValueOnce(bff(409, { code: 'project_archived' }));
+    fetchMock.mockResolvedValueOnce(created());
+    const hook = renderForm();
+    await enter(hook, valid);
+    await submit(hook);
+    expect(hook.result.current.fieldErrors.projectId).toBeDefined();
+
+    await enter(hook, { projectId: OTHER_ID });
+    expect(hook.result.current.fieldErrors.projectId).toBeUndefined();
+    await submit(hook);
+
+    expect(sentBody(1)).toEqual({ ...sentBody(0), projectId: OTHER_ID });
+    expect(sentBody(0)).toMatchObject({
+      name: 'Health Plan',
+      priority: 'P1',
+      description: 'Notes',
+      deadline: '2026-06-15',
+    });
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/en/goals/g-1');
+  });
+
+  it('refuses a preselected Project the same way (AC-4)', async () => {
+    archived();
+    const hook = renderForm({ initialProjectId: PROJECT_ID });
+    await enter(hook, { name: 'Health', priority: 'P1' });
+
+    await submit(hook);
+
+    expect(hook.result.current.fieldErrors.projectId).toBe(
+      'This project was archived. Choose another project.',
+    );
+    expect(hook.result.current.offeredProjects.map(({ id }) => id)).toEqual([OTHER_ID]);
+  });
+
+  it('keeps the form and an empty list when no Project is left, with the error (AC-4)', async () => {
+    archived();
+    const hook = renderForm({ projects: [{ id: PROJECT_ID, name: 'Health Plan' }] });
+    await enter(hook, valid);
+
+    await submit(hook);
+
+    expect(hook.result.current.offeredProjects).toEqual([]);
+    expect(hook.result.current.fieldErrors.projectId).toBe(
+      'This project was archived. Choose another project.',
+    );
+    expect(showMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 

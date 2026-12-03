@@ -36,13 +36,14 @@ function renderForm(
   locale: Locale = 'en',
   onCreated?: (goal: Created) => void,
   projects = PROJECTS,
+  origin: { initialProjectId?: string; returnHref?: string } = {},
 ) {
   const client = new QueryClient();
   return render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
       <LeaveGuardProvider>
         <QueryClientProvider client={client}>
-          <CreateGoalForm projects={projects} onCreated={onCreated} />
+          <CreateGoalForm projects={projects} onCreated={onCreated} {...origin} />
         </QueryClientProvider>
         <Toaster />
       </LeaveGuardProvider>
@@ -424,11 +425,6 @@ describe('CreateGoalForm submit (AC-3)', () => {
       () => bff(404, { code: 'project_not_found' }),
       'Something went wrong. Please try again.',
     ],
-    [
-      'a 409 project_archived',
-      () => bff(409, { code: 'project_archived' }),
-      'This project was archived. Choose another project.',
-    ],
   ])(
     'on %s focuses Name, shows one destructive toast, keeps values, stays usable (AC-3)',
     async (_name, answer, title) => {
@@ -452,18 +448,156 @@ describe('CreateGoalForm submit (AC-3)', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     },
   );
+});
 
-  it('shows no error under Project for project_archived (R4, R6)', async () => {
-    fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
+  const ORIGIN = { initialProjectId: PROJECT_ID, returnHref: `/en/projects/${PROJECT_ID}` };
+
+  it('opens with the Project selected and lets another be chosen (AC-1)', async () => {
+    const user = userEvent.setup();
+    renderForm('en', undefined, PROJECTS, ORIGIN);
+
+    expect(project()).toHaveValue(PROJECT_ID);
+    await user.selectOptions(project(), OTHER_ID);
+
+    expect(project()).toHaveValue(OTHER_ID);
+  });
+
+  it('opens with the placeholder when nothing is preselected (AC-2)', () => {
+    renderForm('en', undefined, PROJECTS, { returnHref: '/en/goals' });
+
+    expect(project()).toHaveValue('');
+  });
+
+  it.each([
+    ['en', 'Cancel', `/en/projects/${PROJECT_ID}`],
+    ['uk', 'Скасувати', `/uk/projects/${PROJECT_ID}`],
+  ] as const)('links %s Cancel to the given return target (AC-1)', (locale, label, href) => {
+    renderForm(locale, undefined, PROJECTS, { ...ORIGIN, returnHref: href });
+
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
+  });
+
+  it('sends the preselected Project with the other typed values (AC-1)', async () => {
+    fetchMock.mockResolvedValue(bff(201, createdBody));
+    const user = userEvent.setup();
+    renderForm('en', undefined, PROJECTS, ORIGIN);
+    await user.type(nameInput(), 'Run fast');
+    await user.click(radio(/^P1/));
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+    expect(sentBody().projectId).toBe(PROJECT_ID);
+  });
+
+  it('Cancel goes to the return target with no dialog, also after a change (AC-1, AC-6)', async () => {
+    const user = userEvent.setup();
+    renderForm('en', undefined, PROJECTS, ORIGIN);
+    await user.type(nameInput(), 'A');
+
+    await user.click(cancelLink());
+
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(ORIGIN.returnHref));
+    expect(screen.queryByRole('dialog', { name: 'Unsaved changes' })).toBeNull();
+  });
+});
+
+describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
+  const TEXT = {
+    en: 'This project was archived. Choose another project.',
+    uk: 'Цей проєкт заархівували. Оберіть інший проєкт.',
+  } as const;
+
+  it.each(['en', 'uk'] as const)(
+    'shows the %s error under Project with focus, drops that Project, keeps the other values and shows no toast (AC-4)',
+    async (locale) => {
+      fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+      const user = userEvent.setup();
+      renderForm(locale);
+      await user.type(nameInput(locale), 'Run fast');
+      await user.selectOptions(project(locale), PROJECT_ID);
+      await user.click(radio(/^P1|^П1/));
+      await user.type(description(locale), 'Notes');
+      await user.type(deadline(locale), '2026-06-15');
+
+      await user.click(submitButton(locale));
+
+      expect(await screen.findByText(TEXT[locale])).toBeInTheDocument();
+      expect(project(locale)).toHaveAttribute('aria-invalid', 'true');
+      expect(project(locale)).toHaveAccessibleDescription(TEXT[locale]);
+      await waitFor(() => expect(project(locale)).toHaveFocus());
+      expect(project(locale)).toHaveValue('');
+      expect(
+        within(project(locale))
+          .getAllByRole('option', { hidden: true })
+          .map((option) => option.textContent),
+      ).not.toContain('Health Plan');
+      expect(
+        within(project(locale)).getByRole('option', { name: 'Career', hidden: true }),
+      ).toBeInTheDocument();
+      expect(nameInput(locale)).toHaveValue('Run fast');
+      expect(radio(/^P1|^П1/)).toBeChecked();
+      expect(description(locale)).toHaveValue('Notes');
+      expect(deadline(locale)).toHaveValue('2026-06-15');
+      expect(toast.getToasts()).toHaveLength(0);
+      expect(replace).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(submitButton(locale)).toBeEnabled();
+    },
+  );
+
+  it('creates the Goal in another Project afterwards with the kept values (AC-4)', async () => {
+    fetchMock.mockResolvedValueOnce(bff(409, { code: 'project_archived' }));
+    fetchMock.mockResolvedValueOnce(bff(201, createdBody));
     const user = userEvent.setup();
     renderForm();
+    await fill(user);
+    await user.click(submitButton());
+    await screen.findByText(TEXT.en);
+
+    await user.selectOptions(project(), OTHER_ID);
+    expect(screen.queryByText(TEXT.en)).toBeNull();
+    await user.click(submitButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+    expect(sentBody(1)).toEqual({ ...sentBody(0), projectId: OTHER_ID });
+  });
+
+  it('refuses a preselected Project the same way (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+    const user = userEvent.setup();
+    renderForm('en', undefined, PROJECTS, { initialProjectId: PROJECT_ID });
+    await user.type(nameInput(), 'Run fast');
+    await user.click(radio(/^P1/));
+
+    await user.click(submitButton());
+
+    expect(await screen.findByText(TEXT.en)).toBeInTheDocument();
+    expect(project()).toHaveValue('');
+  });
+
+  it('keeps the form with an empty Project select when no Project is left, and asks for one on the next submit (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+    const user = userEvent.setup();
+    renderForm('en', undefined, [PROJECTS[0] as (typeof PROJECTS)[number]]);
     await fill(user);
 
     await user.click(submitButton());
 
-    await screen.findByText('This project was archived. Choose another project.');
-    expect(project()).not.toHaveAttribute('aria-invalid');
-    expect(within(project().parentElement as HTMLElement).queryByText(/archived/)).toBeNull();
+    expect(await screen.findByText(TEXT.en)).toBeInTheDocument();
+    expect(
+      within(project())
+        .getAllByRole('option', { hidden: true })
+        .map((option) => option.textContent),
+    ).toEqual(['Select a project']);
+    expect(nameInput()).toHaveValue('Run fast');
+    expect(toast.getToasts()).toHaveLength(0);
+
+    await user.click(submitButton());
+
+    expect(await screen.findByText('Choose a project.')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -636,7 +770,7 @@ describe('CreateGoalForm hidden by Activity after the navigation (AC-5)', () => 
 describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
   let back: ReturnType<typeof vi.spyOn>;
 
-  function renderPage() {
+  function renderPage(origin: { initialProjectId?: string; returnHref?: string } = {}) {
     const client = new QueryClient();
     const tree = (mode: 'visible' | 'hidden') => (
       <TestProviders>
@@ -648,7 +782,7 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
           <main>
             <PageHeader backHref="/en/goals" backLabel="Back to goals" title="Create Goal" />
             <Activity mode={mode}>
-              <CreateGoalForm projects={PROJECTS} />
+              <CreateGoalForm projects={PROJECTS} {...origin} />
             </Activity>
           </main>
         </QueryClientProvider>
@@ -720,6 +854,20 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
 
     expect(unloadPrevented()).toBe(true);
     await user.click(screen.getByRole('link', { name: 'Back to goals' }));
+    expect(await findDialog()).toBeInTheDocument();
+  });
+
+  it('asks nothing for a preselected Project alone, but does once another Project is chosen (AC-1, R8)', async () => {
+    const { user } = renderPage({ initialProjectId: PROJECT_ID });
+    expect(project()).toHaveValue(PROJECT_ID);
+    expect(unloadPrevented()).toBe(false);
+
+    await user.click(screen.getByRole('link', { name: 'Projects' }));
+    expect(unsavedDialog()).toBeNull();
+    await user.selectOptions(project(), OTHER_ID);
+    expect(unloadPrevented()).toBe(true);
+    await user.click(screen.getByRole('link', { name: 'Back to goals' }));
+
     expect(await findDialog()).toBeInTheDocument();
   });
 

@@ -13,11 +13,18 @@ import { GoalFields } from './goal-fields';
 
 type CreateGoalFormProps = {
   projects: ProjectOption[];
+  initialProjectId?: string;
+  returnHref?: string;
   onCreated?: (goal: CreatedGoal) => void;
 };
 
-export function CreateGoalForm({ projects, onCreated }: CreateGoalFormProps) {
-  const { locale, messages } = useI18n();
+export function CreateGoalForm({
+  projects,
+  initialProjectId,
+  returnHref,
+  onCreated,
+}: CreateGoalFormProps) {
+  const { messages } = useI18n();
   const { form: texts } = messages.goals;
   const {
     register,
@@ -27,7 +34,9 @@ export function CreateGoalForm({ projects, onCreated }: CreateGoalFormProps) {
     isLoading,
     onSubmit,
     handleCancel,
-  } = useCreateGoalForm(onCreated);
+    offeredProjects,
+    cancelHref,
+  } = useCreateGoalForm({ projects, initialProjectId, returnHref, onCreated });
 
   return (
     <form
@@ -39,13 +48,13 @@ export function CreateGoalForm({ projects, onCreated }: CreateGoalFormProps) {
       <GoalFields
         register={register}
         fieldErrors={fieldErrors}
-        projects={projects}
+        projects={offeredProjects}
         descriptionLength={descriptionLength}
         isDescriptionOverLimit={isDescriptionOverLimit}
       />
       <div className="form-actions">
         <ButtonLink
-          href={`/${locale}/goals`}
+          href={cancelHref}
           variant="outline"
           onClick={(event) => !isModifiedClick(event) && handleCancel(event)}
         >

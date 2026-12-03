@@ -23,7 +23,7 @@ export function EditProject({ project, returnTo }: EditProjectProps) {
         title={text.heading}
         subtitle={text.subtitle}
       />
-      <div className="flex w-full max-w-3xl flex-col gap-6">
+      <div className="form-column">
         {isStale ? (
           <Banner tone="warning" title={text.stale.title} description={text.stale.text} />
         ) : null}
