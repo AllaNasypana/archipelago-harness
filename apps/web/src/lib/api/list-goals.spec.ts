@@ -15,12 +15,12 @@ const goal = (n: number, extra: object = {}) => ({
   archived: false,
   progress: 40,
   deadline: null,
+  version: 3,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   ...extra,
 });
 const apiGoal = (n: number) => ({
   ...goal(n),
-  version: 3,
   createdAt: '2026-11-01T10:00:00.000Z',
   projectId: 'p-1',
   extra: 'dropped',
@@ -214,6 +214,7 @@ describe('listGoals', () => {
     fetchMock.mockResolvedValue(json(page([apiGoal(2), apiGoal(1), apiGoal(3)], null)));
 
     expect(await listGoals(ACTIVE)).toEqual({ ok: true, data: [goal(2), goal(1), goal(3)] });
+    expect(goal(2).version).toBe(3);
   });
 
   it('returns an empty array for an empty page (AC-4)', async () => {
@@ -290,6 +291,10 @@ describe('listGoals', () => {
       'an item whose project has no archived flag',
       page([goal(1, { project: { id: 'p', name: 'x' } })], null),
     ],
+    ['an item without a version (AC-3)', page([goal(1, { version: undefined })], null)],
+    ['an item with version 0 (AC-3)', page([goal(1, { version: 0 })], null)],
+    ['an item with a fractional version (AC-3)', page([goal(1, { version: 1.5 })], null)],
+    ['an item with a string version (AC-3)', page([goal(1, { version: '3' })], null)],
     ['an item that is not an object', page([goal(1), 'x'], null)],
     ['a body without items', { nextCursor: null }],
     ['items that are not an array', { items: {}, nextCursor: null }],

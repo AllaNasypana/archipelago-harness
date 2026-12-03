@@ -12,6 +12,7 @@ const goal: Goal = {
   archived: false,
   progress: 72,
   deadline: null,
+  version: 1,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
 const TEXTS = {

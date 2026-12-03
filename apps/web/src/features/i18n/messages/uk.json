@@ -384,6 +384,20 @@
       "submit": "Створити ціль",
       "submitting": "Створення…"
     },
+    "edit": {
+      "pageTitle": "Редагувати ціль · Archipelago",
+      "heading": "Редагувати ціль",
+      "subtitle": "Змініть назву, пріоритет, опис або дедлайн.",
+      "projectHint": "Проєкт цілі змінити не можна.",
+      "submit": "Зберегти зміни",
+      "submitting": "Збереження…",
+      "goalArchivedNotSaved": "Цю ціль заархівували, тому зміни не збережено.",
+      "projectArchivedNotSaved": "Проєкт цієї цілі заархівували, тому зміни не збережено.",
+      "stale": {
+        "title": "Цю ціль змінили в іншому місці",
+        "text": "Форма показує останні збережені значення. Внесіть зміни ще раз і збережіть."
+      }
+    },
     "list": {
       "pageTitle": "Цілі · Archipelago",
       "heading": "Цілі",
@@ -398,6 +412,7 @@
         "actions": "Дії"
       },
       "view": "Переглянути {name}",
+      "edit": "Редагувати {name}",
       "projectArchivedSuffix": "(архівний)",
       "empty": {
         "title": "Цілей ще немає",
@@ -427,6 +442,7 @@
       }
     },
     "details": {
+      "edit": "Редагувати",
       "pageTitle": "Ціль · Archipelago",
       "heading": "Ціль",
       "detailsTitle": "Деталі",

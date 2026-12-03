@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 20
-updated_at: 2026-12-03T18:45:00Z
+version: 21
+updated_at: 2026-12-03T19:05:00Z
 produced_by: backlog-sync
 ---
 
@@ -409,3 +409,17 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   (Recommended)"); BR-011, D-02-17
 - **Affects:** US-03-06-api, US-03-06-web, the later Goal lifecycle api stories (Complete, Reopen,
   Restore) and their web stories
+
+### D-03-26 — Where a successful Edit Goal returns
+
+- **Status:** DECIDED
+- **Decision:** Save, Cancel and the back link of the Edit Goal page return to the page Edit was
+  started from, as D-02-20 does for Edit Project. Edit on a Goals List row → the Goals List in the
+  filters it showed (`view`, `status`, `projectId`, `priority`), back link "Goals". Edit on Goal
+  Details, an edit URL opened directly, or an unknown or tampered origin → Goal Details.
+  `409 goal_archived` / `project_archived` and the archived-gate redirect always go to Goal
+  Details. Overrides epic §3.2 "Successful Edit Goal → `/goals/[id]`" and GF-04 step 5 for the
+  list origin only.
+- **Source:** owner, 2026-12-03 (US-03-06-web CLARIFICATION Q1: "Return to origin
+  (Recommended)"); D-02-20, story AC-2
+- **Affects:** US-03-06-web

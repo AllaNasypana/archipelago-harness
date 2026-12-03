@@ -16,11 +16,11 @@ const goal = {
   archived: false,
   progress: 72,
   deadline: '2026-11-23',
+  version: 4,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
 const apiBody = {
   ...goal,
-  version: 4,
   createdAt: '2026-11-01T10:00:00.000Z',
   projectId: 'p-1',
   extra: 'dropped',
@@ -81,7 +81,7 @@ describe('getGoal', () => {
     expect(url).toBe('http://localhost:3001/api/v1/goals/a%2Fb%3Fc%23d');
   });
 
-  it('returns only the UI fields from a 200: no version, createdAt or projectId (AC-1)', async () => {
+  it('returns the UI fields and the version from a 200: no createdAt or projectId (AC-3)', async () => {
     reply(apiBody);
 
     expect(await getGoal(ID)).toEqual({ ok: true, data: goal });
@@ -119,6 +119,10 @@ describe('getGoal', () => {
     ['project is null', { project: null }],
     ['project name is missing', { project: { id: 'p-1', archived: false } }],
     ['project archived is a string', { project: { id: 'p-1', name: 'x', archived: 'no' } }],
+    ['version is missing (AC-3)', { version: undefined }],
+    ['version is 0 (AC-3)', { version: 0 }],
+    ['version is a fraction (AC-3)', { version: 1.5 }],
+    ['version is a string (AC-3)', { version: '4' }],
     ['priority is P4', { priority: 'P4' }],
     ['status is archived', { status: 'archived' }],
     ['status is missing', { status: undefined }],

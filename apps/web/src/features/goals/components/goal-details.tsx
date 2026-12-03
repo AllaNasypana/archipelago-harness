@@ -7,7 +7,9 @@ import { StateBlock } from '@/components/ui/state-block';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { formatCalendarDate, getMessages, type Locale } from '@/features/i18n';
 import type { Goal } from '@/lib/api/get-goal';
+import { isGoalEditable } from '../utils/goal-view-state';
 import { GoalBanner } from './goal-banner';
+import { GoalEditLink } from './goal-edit-link';
 import { GoalProgress } from './goal-progress';
 import { GoalStatusBadge } from './goal-status-badge';
 
@@ -25,6 +27,7 @@ export function GoalDetails({ locale, goal }: GoalDetailsProps) {
         backHref={`/${locale}/goals`}
         backLabel={messages.appShell.nav.goals}
         title={goal.name}
+        actions={isGoalEditable(goal) ? <GoalEditLink locale={locale} id={goal.id} /> : null}
       >
         <PriorityBadge priority={goal.priority} />
         <GoalStatusBadge status={goal.status} />

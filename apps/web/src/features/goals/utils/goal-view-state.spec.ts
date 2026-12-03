@@ -1,5 +1,5 @@
 import type { Goal } from '@/lib/api/get-goal';
-import { bannerKind, progressHint } from './goal-view-state';
+import { bannerKind, isGoalEditable, progressHint } from './goal-view-state';
 
 const base: Goal = {
   id: 'g-1',
@@ -10,6 +10,7 @@ const base: Goal = {
   archived: false,
   progress: 50,
   deadline: null,
+  version: 1,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
 const make = (patch: Partial<Omit<Goal, 'project'>>, projectArchived = false): Goal => ({
@@ -51,5 +52,19 @@ describe('bannerKind', () => {
     ['completed, nothing archived', make({ status: 'completed' }), null],
   ])('%s gives %s (AC-3)', (_name, goal, expected) => {
     expect(bannerKind(goal)).toBe(expected);
+  });
+});
+
+describe('isGoalEditable', () => {
+  it.each([
+    ['active, nothing archived', make({}), true],
+    ['completed, nothing archived', make({ status: 'completed' }), true],
+    ['Goal archived', make({ archived: true }), false],
+    ['Project archived', make({}, true), false],
+    ['both archived', make({ archived: true }, true), false],
+    ['completed, Goal archived', make({ status: 'completed', archived: true }), false],
+    ['completed, Project archived', make({ status: 'completed' }, true), false],
+  ])('%s gives %s (AC-1, AC-4)', (_name, goal, expected) => {
+    expect(isGoalEditable(goal)).toBe(expected);
   });
 });

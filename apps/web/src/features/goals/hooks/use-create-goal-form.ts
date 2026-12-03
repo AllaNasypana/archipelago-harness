@@ -15,7 +15,8 @@ import type { CreatedGoal } from '@/types/goal';
 import { CREATE_GOAL_FIELDS } from '../constants';
 import { postCreateGoal } from '../requests/post-create-goal';
 import type { CreateGoalFormInput, CreateGoalValues, ProjectOption } from '../types';
-import { createGoalResolver } from '../utils/goal-resolver';
+import { createGoalSchema } from '../schemas/create-goal-schema';
+import { goalResolver } from '../utils/goal-resolver';
 
 type UseCreateGoalFormOptions = {
   projects: ProjectOption[];
@@ -52,7 +53,7 @@ export function useCreateGoalForm({
   });
   const form = useForm<CreateGoalFormInput, unknown, CreateGoalValues>({
     resolver: (values, context, options) =>
-      createGoalResolver(readDeadline)(values, context, options),
+      goalResolver(createGoalSchema, readDeadline)(values, context, options),
     defaultValues: { name: '', projectId: openingProjectId, description: '', deadline: '' },
     reValidateMode: 'onSubmit',
   });

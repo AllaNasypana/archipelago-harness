@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-03-06-api
 brd_refs: [FR-018, FR-049, FR-050, FR-051, BR-008, BR-011, NFR-003, NFR-006, BR-032]
 epic_refs: [GOAL-AC-11, GOAL-AC-20, GOAL-AC-21, GOAL-AC-29, GOAL-AC-42, D-02-20]
-version: 1
+version: 2
 ---
 
 # US-03-06-web — Edit Goal page
@@ -21,11 +21,11 @@ version: 1
   corrections 3, 4)_
 - **AC-2** Given a valid change, when I save, then I return to where Edit was opened (Goal Details
   or the Goals List in its filters) with no notification; invalid fields show their errors
-  (shared vectors); a taken Name shows its error under Name. _(GOAL-AC-11, D-02-20, FR-049)_
+  (shared vectors); a taken Name shows its error under Name. _(GOAL-AC-11, D-02-20, D-03-26, FR-049)_
 - **AC-3** Given `409 stale_write`, then the "changed elsewhere" banner of Edit Project is shown
-  and the form reloads; `409 goal_archived` or `project_archived`, and the edit URL of an
-  archived Goal or of a Goal of an archived Project, open Goal Details. _(GOAL-AC-29, NFR-003,
-  BR-011)_
+  and the form reloads; `409 goal_archived` or `project_archived` show a warning toast naming the
+  cause and open Goal Details, and the edit URL of an archived Goal or of a Goal of an archived
+  Project opens Goal Details. _(GOAL-AC-29, NFR-003, BR-011)_
 - **AC-4** Given changed values, when I leave by anything but Cancel, then the Unsaved Changes
   dialog asks first; Cancel and the back link return to where Edit was opened; Enter moves
   through the fields and Ctrl/Cmd+Enter submits. _(FR-050, FR-051, D-02-23…25)_

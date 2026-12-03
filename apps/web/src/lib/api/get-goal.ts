@@ -7,10 +7,18 @@ import type { Result } from './types';
 
 const GOAL_PATH = '/api/v1/goals/{id}' satisfies GetGoalData['url'];
 
-/** What Goal Details shows; `version`, `createdAt` and `projectId` are dropped. */
+/** What Goal Details and Edit show; `createdAt` and `projectId` are dropped. */
 export type Goal = Pick<
   GoalDetailsResponseDto,
-  'id' | 'name' | 'description' | 'priority' | 'status' | 'archived' | 'progress' | 'deadline'
+  | 'id'
+  | 'name'
+  | 'description'
+  | 'priority'
+  | 'status'
+  | 'archived'
+  | 'progress'
+  | 'deadline'
+  | 'version'
 > & { project: Pick<GoalProjectDto, 'id' | 'name' | 'archived'> };
 
 const PRIORITIES: readonly unknown[] = ['P1', 'P2', 'P3'] satisfies Goal['priority'][];
@@ -28,8 +36,18 @@ function isGoalProject(project: unknown): project is Goal['project'] {
 
 export function isGoalBody(body: unknown): body is Goal {
   if (typeof body !== 'object' || body === null) return false;
-  const { id, name, description, priority, status, archived, progress, deadline, project } =
-    body as Record<string, unknown>;
+  const {
+    id,
+    name,
+    description,
+    priority,
+    status,
+    archived,
+    progress,
+    deadline,
+    version,
+    project,
+  } = body as Record<string, unknown>;
   return (
     typeof id === 'string' &&
     typeof name === 'string' &&
@@ -41,6 +59,8 @@ export function isGoalBody(body: unknown): body is Goal {
     (progress as number) >= 0 &&
     (progress as number) <= 100 &&
     (deadline === null || (typeof deadline === 'string' && ISO_DATE.test(deadline))) &&
+    Number.isInteger(version) &&
+    (version as number) >= 1 &&
     isGoalProject(project)
   );
 }
@@ -72,7 +92,17 @@ export async function getGoal(id: string): Promise<Result<Goal>> {
 
     const body: unknown = await response.json();
     if (!isGoalBody(body)) return unexpectedFailure;
-    const { id: goalId, name, description, priority, status, archived, progress, deadline } = body;
+    const {
+      id: goalId,
+      name,
+      description,
+      priority,
+      status,
+      archived,
+      progress,
+      deadline,
+      version,
+    } = body;
     const { id: projectId, name: projectName, archived: projectArchived } = body.project;
     return {
       ok: true,
@@ -85,6 +115,7 @@ export async function getGoal(id: string): Promise<Result<Goal>> {
         archived,
         progress,
         deadline,
+        version,
         project: { id: projectId, name: projectName, archived: projectArchived },
       },
     };

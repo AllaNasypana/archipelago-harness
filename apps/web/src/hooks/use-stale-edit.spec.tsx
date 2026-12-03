@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
 import { getMessages, I18nProvider } from '@/features/i18n';
-import { useEditProject } from './use-edit-project';
+import { useStaleEdit } from './use-stale-edit';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const refresh = vi.fn();
@@ -21,16 +21,16 @@ beforeEach(() => {
   refresh.mockReset();
 });
 
-describe('useEditProject (AC-4)', () => {
+describe('useStaleEdit (AC-4)', () => {
   it('starts with no conflict and no refresh in flight', () => {
-    const { result } = renderHook(() => useEditProject(), { wrapper });
+    const { result } = renderHook(() => useStaleEdit(), { wrapper });
 
     expect(result.current.isStale).toBe(false);
     expect(result.current.isRefreshing).toBe(false);
   });
 
   it('onStale raises the flag and re-reads the page once', () => {
-    const { result } = renderHook(() => useEditProject(), { wrapper });
+    const { result } = renderHook(() => useStaleEdit(), { wrapper });
 
     act(() => result.current.onStale());
 
@@ -41,7 +41,7 @@ describe('useEditProject (AC-4)', () => {
   it('is refreshing until the re-read ends (AC-4)', async () => {
     let finish: () => void = () => {};
     refresh.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
-    const { result } = renderHook(() => useEditProject(), { wrapper });
+    const { result } = renderHook(() => useStaleEdit(), { wrapper });
 
     act(() => result.current.onStale());
     expect(result.current.isRefreshing).toBe(true);
@@ -51,7 +51,7 @@ describe('useEditProject (AC-4)', () => {
   });
 
   it('the next submit start clears the flag', () => {
-    const { result } = renderHook(() => useEditProject(), { wrapper });
+    const { result } = renderHook(() => useStaleEdit(), { wrapper });
     act(() => result.current.onStale());
 
     act(() => result.current.onSubmitStart());
@@ -60,7 +60,7 @@ describe('useEditProject (AC-4)', () => {
   });
 
   it('clears the flag when the page is hidden, and does not refresh again (AC-1)', () => {
-    const hook = renderHook(() => useEditProject(), { wrapper });
+    const hook = renderHook(() => useStaleEdit(), { wrapper });
     act(() => hook.result.current.onStale());
     refresh.mockClear();
 

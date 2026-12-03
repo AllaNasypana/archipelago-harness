@@ -1,9 +1,9 @@
 'use client';
 
 import { Banner } from '@/components/ui/banner';
+import { useStaleEdit } from '@/hooks/use-stale-edit';
 import { useI18n } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
-import { useEditProject } from '../hooks/use-edit-project';
 import type { EditReturnTarget } from '../types';
 import { EditProjectForm } from './edit-project-form';
 import { PageHeader } from '@/components/ui/page-header';
@@ -13,7 +13,7 @@ type EditProjectProps = { project: Project; returnTo: EditReturnTarget };
 export function EditProject({ project, returnTo }: EditProjectProps) {
   const { messages } = useI18n();
   const { edit: text } = messages.projects;
-  const { isStale, onStale, onSubmitStart } = useEditProject(project.version);
+  const { isStale, onStale, onSubmitStart } = useStaleEdit(project.version);
 
   return (
     <>

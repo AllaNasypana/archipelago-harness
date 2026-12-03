@@ -13,8 +13,12 @@ type FormShape = {
 type Props = {
   fieldErrors?: Partial<Record<keyof FormShape, string>>;
   projects?: { id: string; name: string }[];
+  project?:
+    | { kind: 'select'; projects: { id: string; name: string }[]; error?: string }
+    | { kind: 'text'; name: string };
   descriptionLength?: number;
   isDescriptionOverLimit?: boolean;
+  onRegister?: (name: string) => void;
 };
 
 const PROJECTS = [
@@ -25,15 +29,21 @@ const PROJECTS = [
 function Harness({
   fieldErrors = {},
   projects = PROJECTS,
+  project: projectProp,
   descriptionLength = 0,
   isDescriptionOverLimit = false,
+  onRegister,
 }: Props) {
-  const { register } = useForm<FormShape>({ defaultValues: { projectId: '' } });
+  const form = useForm<FormShape>({ defaultValues: { projectId: '' } });
+  const register: typeof form.register = (name, options) => {
+    onRegister?.(name);
+    return form.register(name, options);
+  };
   return (
     <GoalFields
       register={register as never}
       fieldErrors={fieldErrors}
-      projects={projects}
+      project={projectProp ?? { kind: 'select', projects, error: fieldErrors.projectId }}
       descriptionLength={descriptionLength}
       isDescriptionOverLimit={isDescriptionOverLimit}
     />
@@ -200,5 +210,104 @@ describe('GoalFields errors (AC-2)', () => {
     renderFields({ descriptionLength: 1001, isDescriptionOverLimit: true });
 
     expect(screen.getByText('1001 / 1000')).toHaveClass('text-destructive');
+  });
+});
+
+describe('GoalFields with the Project as text (AC-1)', () => {
+  const text = { kind: 'text', name: 'Health Plan' } as const;
+
+  it('shows the Project name as text with its hint and no select (AC-1)', () => {
+    const { container } = renderFields({ project: text });
+
+    expect(screen.getByRole('group', { name: 'Project' })).toHaveTextContent('Health Plan');
+    expect(screen.getByText("A goal's project can't be changed.")).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(container.querySelector('select')).toBeNull();
+  });
+
+  it('shows no Progress label, hint or bar (AC-1)', () => {
+    const { container } = renderFields({ project: text });
+
+    expect(screen.queryByText('Progress')).toBeNull();
+    expect(screen.queryByText('A new goal starts at 0%.')).toBeNull();
+    expect(container.querySelector('progress')).toBeNull();
+  });
+
+  it('registers no projectId control: Name, Priority, Description and Deadline only (AC-1)', () => {
+    const { container } = renderFields({ project: text });
+
+    expect(container.querySelector('[name="projectId"]')).toBeNull();
+    expect(container.querySelectorAll('input, select, textarea')).toHaveLength(6);
+    expect(nameInput()).toBeRequired();
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(description()).toBeInTheDocument();
+    expect(deadline()).toHaveAttribute('type', 'date');
+  });
+
+  it('keeps the order Name, Project text, Priority, Description, Deadline (AC-1)', () => {
+    renderFields({ project: text });
+
+    const order = [
+      nameInput(),
+      screen.getByText('Health Plan'),
+      screen.getAllByRole('radio')[0] as HTMLElement,
+      description(),
+      deadline(),
+    ];
+    order.slice(1).forEach((field, index) => {
+      expect(
+        (order[index] as HTMLElement).compareDocumentPosition(field) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  it('shows the errors of the four shared fields under them (AC-2)', () => {
+    renderFields({
+      project: text,
+      fieldErrors: { name: 'This value is too short.', deadline: 'Enter a complete date.' },
+    });
+
+    expect(nameInput()).toHaveAttribute('aria-invalid', 'true');
+    expect(deadline()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('renders the Ukrainian Project text hint (AC-1)', () => {
+    renderFields({ project: text }, 'uk');
+
+    expect(screen.getByRole('group', { name: 'Проєкт' })).toHaveTextContent('Health Plan');
+    expect(screen.getByText('Проєкт цілі змінити не можна.')).toBeInTheDocument();
+  });
+});
+
+describe('GoalFields with the Project select (AC-1)', () => {
+  it('shows the error carried by the select kind under it', () => {
+    renderFields({
+      project: { kind: 'select', projects: PROJECTS, error: 'Choose a project.' },
+    });
+
+    expect(screen.getByText('Choose a project.')).toBeInTheDocument();
+    expect(project()).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('GoalFields registration order (AC-1, AC-2)', () => {
+  const order = (props: Props) => {
+    const names: string[] = [];
+    renderFields({ ...props, onRegister: (name) => names.push(name) });
+    return [...new Set(names)];
+  };
+
+  it('registers Name, projectId, Priority, Description, Deadline for the select, so the first failing field is focused in tab order', () => {
+    expect(order({})).toEqual(['name', 'projectId', 'priority', 'description', 'deadline']);
+  });
+
+  it('registers no projectId for the text', () => {
+    expect(order({ project: { kind: 'text', name: 'Health Plan' } })).toEqual([
+      'name',
+      'priority',
+      'description',
+      'deadline',
+    ]);
   });
 });

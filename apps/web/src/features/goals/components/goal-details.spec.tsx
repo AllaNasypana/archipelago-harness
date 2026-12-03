@@ -14,6 +14,7 @@ const active: Goal = {
   archived: false,
   progress: 72,
   deadline: '2026-11-23',
+  version: 2,
   project: { id: 'p-7', name: 'Health Plan', archived: false },
 };
 const withProjectArchived = (goal: Goal): Goal => ({
@@ -165,15 +166,15 @@ describe('GoalDetails (Active)', () => {
     expect(within(title()).getByText(priority)).toHaveClass(cls);
   });
 
-  it('shows no banner, button, tab, Activity feed or Delete, and only two links (AC-1)', () => {
+  it('shows no banner, button, tab, Activity feed or Delete, and only the back, Edit and Project links (AC-1)', () => {
     renderWithI18n(<GoalDetails locale="en" goal={active} />);
 
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
-    expect(screen.getAllByRole('link')).toHaveLength(2);
-    for (const word of [/activity/i, /delete/i, /restore/i, /edit/i, /overdue/i]) {
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    for (const word of [/activity/i, /delete/i, /restore/i, /overdue/i]) {
       expect(screen.queryByText(word)).toBeNull();
     }
   });
@@ -298,4 +299,45 @@ describe('GoalDetails (Goal and Project archived)', () => {
       ).toBeVisible();
     },
   );
+});
+
+describe('GoalDetails Edit action (AC-1)', () => {
+  const completed: Goal = { ...active, status: 'completed' };
+  const edit = (locale: 'en' | 'uk') => ({ en: 'Edit', uk: 'Редагувати' })[locale];
+
+  it.each(['en', 'uk'] as const)(
+    'shows an Edit link to the edit page of an Active Goal in the page header in %s (AC-1)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={active} />, locale);
+
+      const link = screen.getByRole('link', { name: edit(locale) });
+      expect(link).toHaveAttribute('href', `/${locale}/goals/g-1/edit`);
+      expect(link.getAttribute('href')).not.toContain('?');
+      expect(link.closest('header')).toContainElement(title());
+    },
+  );
+
+  it('shows Edit for a Completed Goal of an Active Project (AC-1)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={completed} />);
+
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/en/goals/g-1/edit',
+    );
+  });
+
+  it.each([
+    ['an archived Goal', { ...active, archived: true }],
+    ['a Goal of an archived Project', withProjectArchived(active)],
+    ['an archived Goal of an archived Project', withProjectArchived({ ...active, archived: true })],
+    ['a Completed Goal of an archived Project', withProjectArchived(completed)],
+  ])('shows no Edit for %s, while an editable one does (AC-1)', (_name, goal) => {
+    const editable = renderWithI18n(<GoalDetails locale="en" goal={active} />);
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
+    editable.unmount();
+
+    renderWithI18n(<GoalDetails locale="en" goal={goal} />);
+
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
+  });
 });

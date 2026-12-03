@@ -14,3 +14,8 @@ export function bannerKind(goal: Goal): BannerKind | null {
   if (goal.project.archived) return 'project-archived';
   return null;
 }
+
+/** Edit is offered for an Active or Completed Goal that is not archived and whose Project is not (BR-010). */
+export function isGoalEditable(goal: Goal): boolean {
+  return !goal.archived && !goal.project.archived;
+}

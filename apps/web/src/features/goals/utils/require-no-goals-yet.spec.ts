@@ -18,6 +18,7 @@ const ROW = {
   archived: false,
   progress: 0,
   deadline: null,
+  version: 1,
   project: { id: 'p-1', name: 'Plan', archived: false },
 } as const;
 

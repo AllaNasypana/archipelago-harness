@@ -24,7 +24,14 @@ export async function GoalListGate({
   const goals = await requireGoals(locale, filters);
   if (!goals || !projects) return <GoalListError />;
   if (goals.length > 0) {
-    return <GoalTable locale={locale} goals={goals} showArchivedBadge={filters.view === 'all'} />;
+    return (
+      <GoalTable
+        locale={locale}
+        goals={goals}
+        filters={filters}
+        showArchivedBadge={filters.view === 'all'}
+      />
+    );
   }
 
   const clearHref = goalListHref(locale, { view: 'active' });

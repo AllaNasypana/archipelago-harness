@@ -9,3 +9,5 @@ export { GoalListGate } from './components/goal-list-gate';
 export { GoalTableFallback } from './components/goal-table-fallback';
 export { GoalFilterFallback } from './components/goal-filter-fallback';
 export { GoalFilterGate } from './components/goal-filter-gate';
+export { EditGoalFallback } from './components/edit-goal-fallback';
+export { EditGoalGate } from './components/edit-goal-gate';

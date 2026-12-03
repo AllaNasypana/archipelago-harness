@@ -30,6 +30,7 @@ const goals = [
     archived: false,
     progress: 40,
     deadline: null,
+    version: 1,
     project: { id: 'p-1', name: 'Health Plan', archived: false },
   },
 ] as const;

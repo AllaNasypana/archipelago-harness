@@ -1,9 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { formatPercent } from '@/features/i18n';
 import type { Goal } from '@/lib/api/get-goal';
 import { renderWithI18n } from '@/test/render-with-i18n';
+import type { GoalListFilters } from '../types';
 import { GoalTable } from './goal-table';
 
 const goals: Goal[] = [
@@ -16,6 +18,7 @@ const goals: Goal[] = [
     archived: false,
     progress: 72,
     deadline: null,
+    version: 1,
     project: { id: 'p-1', name: 'Health Plan', archived: false },
   },
   {
@@ -27,6 +30,7 @@ const goals: Goal[] = [
     archived: false,
     progress: 100,
     deadline: '2026-12-01',
+    version: 1,
     project: { id: 'p-2', name: 'Old Plan', archived: true },
   },
   {
@@ -38,6 +42,7 @@ const goals: Goal[] = [
     archived: false,
     progress: 0,
     deadline: null,
+    version: 1,
     project: { id: 'p-1', name: 'Health Plan', archived: false },
   },
 ];
@@ -48,11 +53,17 @@ const HEADERS = {
   uk: ['Назва', 'Проєкт', 'Пріоритет', 'Статус', 'Прогрес', 'Дії'],
 } as const;
 
-function render(locale: 'en' | 'uk' = 'en', rows: readonly Goal[] = goals) {
+const ACTIVE: GoalListFilters = { view: 'active' };
+
+function render(
+  locale: 'en' | 'uk' = 'en',
+  rows: readonly Goal[] = goals,
+  filters: GoalListFilters = ACTIVE,
+) {
   return renderWithI18n(
     <>
       <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
-      <GoalTable locale={locale} goals={[...rows]} />
+      <GoalTable locale={locale} goals={[...rows]} filters={filters} />
     </>,
     locale,
   );
@@ -305,6 +316,88 @@ describe('GoalTable', () => {
   });
 });
 
+describe('GoalTable Edit action (AC-1)', () => {
+  const FILTERED: GoalListFilters = {
+    view: 'all',
+    status: 'active',
+    projectId: '0f8fad5b-d9cb-469f-a165-70867728950e',
+    priority: '2',
+  };
+
+  it.each([
+    ['en', 'Edit Run a marathon', 'Edit Mid Goal'],
+    ['uk', 'Редагувати Run a marathon', 'Редагувати Mid Goal'],
+  ] as const)(
+    'gives each editable row a %s ghost icon Edit link named with the Goal, to its edit page (AC-1)',
+    (locale, first, third) => {
+      render(locale);
+
+      const link = screen.getByRole('link', { name: first });
+      expect(link).toHaveAttribute('href', `/${locale}/goals/g-b/edit?from=list`);
+      expect(link).toHaveClass(...buttonVariants({ variant: 'ghost', size: 'icon' }).split(' '));
+      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByRole('link', { name: third })).toHaveAttribute(
+        'href',
+        `/${locale}/goals/g-c/edit?from=list`,
+      );
+    },
+  );
+
+  it('offers no Edit on a Goal of an archived Project, though it is Completed (AC-1)', () => {
+    render();
+
+    expect(screen.queryByRole('link', { name: 'Edit Alpha Goal' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /^Edit / })).toHaveLength(2);
+    expect(within(bodyRows()[1]!).queryByRole('link', { name: /^Edit / })).toBeNull();
+  });
+
+  it('offers no Edit on an archived Goal, in either view (AC-1)', () => {
+    render('en', [{ ...goals[0]!, archived: true }, goals[2]!], { view: 'all' });
+
+    expect(screen.queryByRole('link', { name: 'Edit Run a marathon' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Edit Mid Goal' })).toBeInTheDocument();
+  });
+
+  it('offers Edit on a Completed Goal of an active Project (AC-1)', () => {
+    render('en', [{ ...goals[1]!, project: { ...goals[1]!.project, archived: false } }]);
+
+    expect(screen.getByRole('link', { name: 'Edit Alpha Goal' })).toBeInTheDocument();
+  });
+
+  it('carries the non-default filters of the list into the Edit link, as goalListHref keys (AC-1)', () => {
+    render('en', goals, FILTERED);
+
+    expect(
+      screen.getAllByRole('link', { name: /^Edit / }).map((link) => link.getAttribute('href')),
+    ).toEqual([
+      `/en/goals/g-b/edit?from=list&view=all&status=active&projectId=${FILTERED.projectId}&priority=2`,
+      `/en/goals/g-c/edit?from=list&view=all&status=active&projectId=${FILTERED.projectId}&priority=2`,
+    ]);
+  });
+
+  it('does not hide the Edit icon at any width and leaves the hidden View icon unchanged (AC-1)', () => {
+    render();
+
+    expect(screen.getByRole('link', { name: 'Edit Run a marathon' })).not.toHaveClass(
+      'hidden',
+      'sm:inline-flex',
+    );
+    expect(screen.getByRole('link', { name: 'View Run a marathon' })).toHaveClass(
+      'hidden',
+      'sm:inline-flex',
+    );
+  });
+
+  it('puts View before Edit in the row-actions wrapper (AC-1)', () => {
+    render();
+
+    const actions = cells(bodyRows()[0]!)[4]!.firstElementChild as HTMLElement;
+    const [view, edit] = within(actions).getAllByRole('link');
+    expect(view).toHaveAccessibleName('View Run a marathon');
+    expect(edit).toHaveAccessibleName('Edit Run a marathon');
+  });
+});
+
 describe('GoalTable semantics (AC-2)', () => {
   const TABLE_ELEMENTS = 'table, thead, tbody, tr, th, td';
   const DISPLAY = /(^|:)(block|inline|inline-block|inline-flex|flex|grid|contents)$/;
@@ -342,7 +435,7 @@ describe('GoalTable semantics (AC-2)', () => {
     }
   });
 
-  it('visits the Name link, then View, of each row with Tab (AC-2)', async () => {
+  it('visits the Name link, View, then Edit of each row with Tab; a Goal of an archived Project has no Edit (AC-1)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     render();
     const title = screen.getByRole('heading', { level: 1 });
@@ -350,7 +443,7 @@ describe('GoalTable semantics (AC-2)', () => {
     title.focus();
 
     const stops: (string | null)[] = [];
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 8; i += 1) {
       await user.tab();
       const el = document.activeElement;
       stops.push(el?.getAttribute('aria-label') ?? el?.textContent ?? null);
@@ -359,10 +452,12 @@ describe('GoalTable semantics (AC-2)', () => {
     expect(stops).toEqual([
       'Run a marathon',
       'View Run a marathon',
+      'Edit Run a marathon',
       'Alpha Goal',
       'View Alpha Goal',
       'Mid Goal',
       'View Mid Goal',
+      'Edit Mid Goal',
     ]);
   });
 
@@ -382,7 +477,9 @@ describe('GoalTable semantics (AC-2)', () => {
       expect(row.getAttribute('onclick')).toBeNull();
       expect(row).not.toHaveAttribute('tabindex');
       expect(row.closest('a')).toBeNull();
-      expect(within(row).getAllByRole('link')).toHaveLength(2);
+      expect(within(row).getAllByRole('link')).toHaveLength(
+        within(row).queryByRole('link', { name: /^(Edit|Редагувати) / }) ? 3 : 2,
+      );
     }
   });
 });
@@ -403,7 +500,12 @@ describe('GoalTable archived badge (US-03-05-web AC-5)', () => {
     return renderWithI18n(
       <>
         <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
-        <GoalTable locale={locale} goals={rows} showArchivedBadge={showArchivedBadge} />
+        <GoalTable
+          locale={locale}
+          goals={rows}
+          filters={ACTIVE}
+          showArchivedBadge={showArchivedBadge}
+        />
       </>,
       locale,
     );

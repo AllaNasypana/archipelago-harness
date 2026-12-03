@@ -7,11 +7,11 @@ import { useI18n } from '@/features/i18n';
 
 /**
  * The "changed elsewhere" state of the Edit page. It lives above the form, which is keyed by the
- * Project `version`, so it survives the remount that shows the reloaded values (AC-4).
+ * Edit page `version`, so it survives the remount that shows the reloaded values (AC-3).
  * `version` is the one on the page: a re-read that ends with the same one found nothing new,
  * so the flag clears and `errors.unexpected` is shown.
  */
-export function useEditProject(version?: number) {
+export function useStaleEdit(version?: number) {
   const router = useRouter();
   const { messages } = useI18n();
   const errorToast = useErrorToast();
@@ -20,7 +20,7 @@ export function useEditProject(version?: number) {
   const staleVersion = useRef<number | undefined>(undefined);
   const wasRefreshing = useRef(false);
 
-  /** The page is shown again after Activity hid it: no conflict banner (AC-1). */
+  /** The page is shown again after Activity hid it: no conflict banner (AC-3). */
   useLayoutEffect(() => () => setIsStale(false), []);
 
   /** Acts once, on the edge where the re-read started by `onStale` ends. */

@@ -1,22 +1,31 @@
-import { Eye } from 'lucide-react';
+import { Eye, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button-link';
 import { PriorityBadge } from '@/components/ui/priority-badge';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { formatMessage, formatPercent, getMessages, type Locale } from '@/features/i18n';
 import type { Goal } from '@/lib/api/get-goal';
+import type { GoalListFilters } from '../types';
+import { editGoalHref } from '../utils/edit-goal-href';
+import { isGoalEditable } from '../utils/goal-view-state';
 import { GoalStatusBadge } from './goal-status-badge';
 import { GoalTableFrame } from './goal-table-frame';
 
-type GoalTableProps = { locale: Locale; goals: Goal[]; showArchivedBadge?: boolean };
+type GoalTableProps = {
+  locale: Locale;
+  goals: Goal[];
+  filters: GoalListFilters;
+  showArchivedBadge?: boolean;
+};
 
-export function GoalTable({ locale, goals, showArchivedBadge = false }: GoalTableProps) {
+export function GoalTable({ locale, goals, filters, showArchivedBadge = false }: GoalTableProps) {
   const { list, details } = getMessages(locale).goals;
   const statusText = { active: details.statusActive, completed: details.statusCompleted };
 
   return (
     <GoalTableFrame columns={list.columns}>
-      {goals.map(({ id, name, priority, status, archived, progress, project }) => {
+      {goals.map((goal) => {
+        const { id, name, priority, status, archived, progress, project } = goal;
         const href = `/${locale}/goals/${id}`;
         const percent = formatPercent(locale, progress);
         return (
@@ -71,6 +80,17 @@ export function GoalTable({ locale, goals, showArchivedBadge = false }: GoalTabl
                 >
                   <Eye aria-hidden="true" className="size-4" />
                 </ButtonLink>
+                {isGoalEditable(goal) ? (
+                  <ButtonLink
+                    href={editGoalHref(locale, id, filters)}
+                    variant="ghost"
+                    size="icon"
+                    aria-label={formatMessage(list.edit, { name })}
+                    className="text-muted-foreground"
+                  >
+                    <Pencil aria-hidden="true" className="size-4" />
+                  </ButtonLink>
+                ) : null}
               </span>
             </td>
           </tr>

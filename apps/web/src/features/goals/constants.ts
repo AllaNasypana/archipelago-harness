@@ -15,3 +15,9 @@ export const GOAL_STATUS_FILTERS = ['active', 'completed'] as const;
 
 /** The Priority filter values in the URL (epic §3.1): `1`–`3`, sent to the api as `P1`–`P3`. */
 export const GOAL_PRIORITY_FILTERS = ['1', '2', '3'] as const;
+
+/** The Edit form fields in tab order; the BFF and the form report errors for these only. */
+export const UPDATE_GOAL_FIELDS = ['name', 'priority', 'description', 'deadline'] as const;
+
+/** The largest `version` the api accepts (a PostgreSQL integer). */
+export const GOAL_VERSION_MAX = 2147483647;

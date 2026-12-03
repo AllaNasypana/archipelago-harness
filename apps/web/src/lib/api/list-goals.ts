@@ -31,6 +31,7 @@ function toGoal({
   archived,
   progress,
   deadline,
+  version,
   project,
 }: Goal): Goal {
   return {
@@ -42,6 +43,7 @@ function toGoal({
     archived,
     progress,
     deadline,
+    version,
     project: { id: project.id, name: project.name, archived: project.archived },
   };
 }

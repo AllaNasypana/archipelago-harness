@@ -14,6 +14,7 @@ const goal: Goal = {
   archived: false,
   progress: 10,
   deadline: null,
+  version: 1,
   project: { id: 'p-7', name: 'Health Plan', archived: false },
 };
 const withProject = (archived: boolean, project = true): Goal => ({

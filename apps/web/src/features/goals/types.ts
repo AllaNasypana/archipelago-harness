@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 import type { CreatedGoal } from '@/types/goal';
-import type { CREATE_GOAL_FIELDS } from './constants';
+import type { CREATE_GOAL_FIELDS, UPDATE_GOAL_FIELDS } from './constants';
 import type { createGoalSchema } from './schemas/create-goal-schema';
+import type { updateGoalSchema } from './schemas/update-goal-schema';
 
 /** Which archive Banner a Goal shows (README → Archived parent). */
 export type BannerKind = 'archived' | 'project-archived' | 'both-archived';
@@ -50,3 +51,19 @@ export type GoalFilterControl = 'view' | 'status' | 'projectId' | 'priority';
 
 /** The filter control that changed the URL to `href` and keeps focus once it renders. */
 export type GoalFilterFocusTarget = { control: GoalFilterControl; href: string };
+
+export type UpdateGoalField = (typeof UPDATE_GOAL_FIELDS)[number];
+export type UpdateGoalFormInput = z.input<typeof updateGoalSchema>;
+export type UpdateGoalValues = z.output<typeof updateGoalSchema>;
+export type UpdateGoalFieldErrors = Partial<Record<UpdateGoalField, string[]>>;
+
+export type UpdateGoalOutcome =
+  | { kind: 'updated' }
+  | { kind: 'field_errors'; fieldErrors: UpdateGoalFieldErrors }
+  | { kind: 'stale' }
+  | { kind: 'archived'; cause: 'goal' | 'project' }
+  | { kind: 'session_ended' }
+  | { kind: 'unexpected' };
+
+/** Where Save, Cancel and the back link of the Edit Goal page lead (D-03-26). */
+export type EditGoalReturnTarget = { href: string; toList: boolean };

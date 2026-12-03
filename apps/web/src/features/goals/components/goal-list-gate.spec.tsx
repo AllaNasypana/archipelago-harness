@@ -29,6 +29,7 @@ const goals = [
     archived: false,
     progress: 40,
     deadline: null,
+    version: 1,
     project: { id: 'p-1', name: 'Health Plan', archived: false },
   },
 ] as const;
@@ -58,6 +59,22 @@ describe('GoalListGate', () => {
       expect(read).toHaveBeenCalledExactlyOnceWith(locale, { view: 'active', status: 'completed' });
       expect(element.type).toBe(GoalTable);
       expect(element.props).toMatchObject({ locale, goals, showArchivedBadge: false });
+    },
+  );
+
+  it.each([
+    [{ view: 'active' }],
+    [{ view: 'all', status: 'completed', priority: '2' }],
+    [{ view: 'archived', projectId: ID }],
+  ] as const)(
+    'passes the normalized filters %j to the table for the Edit links (AC-1)',
+    async (filters) => {
+      state({ ...filters });
+
+      const element = await GoalListGate({ locale: 'en', searchParams });
+
+      expect(element.type).toBe(GoalTable);
+      expect(element.props).toMatchObject({ filters });
     },
   );
 
