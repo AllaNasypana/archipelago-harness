@@ -676,6 +676,80 @@ export type ArchiveGoalResponses = {
 
 export type ArchiveGoalResponse = ArchiveGoalResponses[keyof ArchiveGoalResponses];
 
+export type CompleteGoalData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/goals/{id}/complete';
+};
+
+export type CompleteGoalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `project_archived` (BR-011), `goal_archived`, `goal_progress_below_100` (BR-010): the Goal cannot be completed, checked in this order.
+     */
+    409: ApiError;
+};
+
+export type CompleteGoalError = CompleteGoalErrors[keyof CompleteGoalErrors];
+
+export type CompleteGoalResponses = {
+    200: GoalDetailsResponseDto;
+};
+
+export type CompleteGoalResponse = CompleteGoalResponses[keyof CompleteGoalResponses];
+
+export type ReopenGoalData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/goals/{id}/reopen';
+};
+
+export type ReopenGoalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `project_archived` (BR-011), `goal_archived`: the Goal cannot be reopened, checked in this order.
+     */
+    409: ApiError;
+};
+
+export type ReopenGoalError = ReopenGoalErrors[keyof ReopenGoalErrors];
+
+export type ReopenGoalResponses = {
+    200: GoalDetailsResponseDto;
+};
+
+export type ReopenGoalResponse = ReopenGoalResponses[keyof ReopenGoalResponses];
+
 export type RestoreGoalData = {
     body?: never;
     path: {

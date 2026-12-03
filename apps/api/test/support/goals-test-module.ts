@@ -1,6 +1,8 @@
 import type { Clock } from '../../src/common/clock.js';
 import { FakeClock } from './fake-clock.js';
 import { ArchiveGoal } from '../../src/modules/goals/application/archive-goal.js';
+import { CompleteGoal } from '../../src/modules/goals/application/complete-goal.js';
+import { ReopenGoal } from '../../src/modules/goals/application/reopen-goal.js';
 import { RestoreGoal } from '../../src/modules/goals/application/restore-goal.js';
 import { CreateGoal } from '../../src/modules/goals/application/create-goal.js';
 import { GetGoal } from '../../src/modules/goals/application/get-goal.js';
@@ -23,6 +25,8 @@ export interface GoalsTestApp extends ProjectsTestApp {
   updateGoal: UpdateGoal;
   archiveGoal: ArchiveGoal;
   restoreGoal: RestoreGoal;
+  completeGoal: CompleteGoal;
+  reopenGoal: ReopenGoal;
 }
 
 /** The projects pieces of `compileProjectsTestModule` plus the real goals adapter, wired by hand. */
@@ -69,6 +73,20 @@ export async function compileGoalsTestModule(
       clock,
     ),
     restoreGoal: new RestoreGoal(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      goals,
+      projectReferences,
+      clock,
+    ),
+    completeGoal: new CompleteGoal(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      goals,
+      projectReferences,
+      clock,
+    ),
+    reopenGoal: new ReopenGoal(
       app.unitOfWork,
       new CallerWorkspace(app.workspaces),
       goals,

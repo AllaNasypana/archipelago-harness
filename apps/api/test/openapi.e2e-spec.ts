@@ -584,8 +584,10 @@ describe('OpenAPI document (e2e, F15)', () => {
   it.each([
     ['archive', 'archiveGoal'],
     ['restore', 'restoreGoal'],
+    ['complete', 'completeGoal'],
+    ['reopen', 'reopenGoal'],
   ])(
-    'describes POST /api/v1/goals/{id}/%s as %s with 200 GoalDetailsResponseDto, no body and 409 (US-03-07-api AC-1, AC-2, AC-5)',
+    'describes POST /api/v1/goals/{id}/%s as %s with 200 GoalDetailsResponseDto, no body and 409 (US-03-07-api AC-1, AC-2, AC-5; US-03-08-api AC-1, AC-3)',
     (action, operationId) => {
       const operation = document.paths[`/api/v1/goals/{id}/${action}`]?.post as
         | (Operation & {

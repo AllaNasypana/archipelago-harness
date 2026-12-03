@@ -75,6 +75,14 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  complete(): Promise<GoalView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  reopen(): Promise<GoalView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   update(): Promise<GoalView | null> {
     return Promise.reject(new Error('unused'));
   }

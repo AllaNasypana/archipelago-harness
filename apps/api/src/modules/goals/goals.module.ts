@@ -9,10 +9,12 @@ import { ProjectsModule } from '../projects/projects.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ArchiveGoal } from './application/archive-goal.js';
+import { CompleteGoal } from './application/complete-goal.js';
 import { CreateGoal } from './application/create-goal.js';
 import { GetGoal } from './application/get-goal.js';
 import { GoalRepository } from './application/goal-repository.js';
 import { ListGoals } from './application/list-goals.js';
+import { ReopenGoal } from './application/reopen-goal.js';
 import { RestoreGoal } from './application/restore-goal.js';
 import { UpdateGoal } from './application/update-goal.js';
 import { PrismaGoalRepository } from './infrastructure/prisma-goal-repository.js';
@@ -50,6 +52,20 @@ import { GoalsController } from './presentation/goals.controller.js';
       Clock,
     ]),
     provide(RestoreGoal, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalRepository,
+      ProjectReferences,
+      Clock,
+    ]),
+    provide(CompleteGoal, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalRepository,
+      ProjectReferences,
+      Clock,
+    ]),
+    provide(ReopenGoal, [
       UnitOfWork,
       CallerWorkspace,
       GoalRepository,

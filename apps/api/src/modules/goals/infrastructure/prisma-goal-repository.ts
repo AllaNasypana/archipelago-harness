@@ -146,24 +146,52 @@ export class PrismaGoalRepository extends GoalRepository {
     return this.transition(id, at, 'restored', tx);
   }
 
+  complete(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null> {
+    return this.transition(id, at, 'completed', tx);
+  }
+
+  reopen(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null> {
+    return this.transition(id, at, 'reopened', tx);
+  }
+
   /** One conditional write guarded by the opposite state (pattern 01); the history row follows only when it hit a row. */
   private async transition(
     id: string,
     at: Date,
-    kind: 'archived' | 'restored',
+    kind: 'archived' | 'restored' | 'completed' | 'reopened',
     tx: TransactionContext,
   ): Promise<GoalView | null> {
     const client = prismaClientOf(tx);
-    const rows =
-      kind === 'archived'
-        ? await client.$queryRaw<(GoalRow & { workspace_id: string })[]>`
-          UPDATE app.goals SET archived_at = ${at}, updated_at = now(), version = version + 1
-          WHERE id = ${id}::uuid AND archived_at IS NULL
-          RETURNING ${goalColumns}`
-        : await client.$queryRaw<(GoalRow & { workspace_id: string })[]>`
-          UPDATE app.goals SET archived_at = NULL, updated_at = now(), version = version + 1
-          WHERE id = ${id}::uuid AND archived_at IS NOT NULL
-          RETURNING ${goalColumns}`;
+    const { set, guard } = {
+      archived: {
+        set: Prisma.sql`archived_at = ${at}`,
+        guard: Prisma.sql`archived_at IS NULL`,
+      },
+      restored: {
+        set: Prisma.sql`archived_at = NULL`,
+        guard: Prisma.sql`archived_at IS NOT NULL`,
+      },
+      completed: {
+        set: Prisma.sql`status = 'completed'::app.goal_status`,
+        guard: Prisma.sql`status = 'active' AND archived_at IS NULL AND progress = 100`,
+      },
+      reopened: {
+        set: Prisma.sql`status = 'active'::app.goal_status`,
+        guard: Prisma.sql`status = 'completed' AND archived_at IS NULL`,
+      },
+    }[kind];
+    const rows = await client.$queryRaw<(GoalRow & { workspace_id: string })[]>`
+      UPDATE app.goals SET ${set}, updated_at = now(), version = version + 1
+      WHERE id = ${id}::uuid AND ${guard}
+      RETURNING ${goalColumns}`;
     const row = rows[0];
     if (!row) return null;
     await client.$executeRaw`

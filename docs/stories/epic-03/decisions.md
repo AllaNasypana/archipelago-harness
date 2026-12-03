@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 24
-updated_at: 2026-12-03T20:35:00Z
+version: 25
+updated_at: 2026-12-03T21:11:00Z
 produced_by: backlog-sync
 ---
 
@@ -454,3 +454,15 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-07-web CLARIFICATION Q1: "Specific warning toast
   (Recommended)"); D-03-07, D-03-25, FR-049
 - **Affects:** US-03-07-web, US-03-08-web
+
+### D-03-29 — A target-state repeat on an archived Goal (refines D-03-27)
+
+- **Status:** DECIDED
+- **Decision:** Complete of a Goal that is already Completed and Reopen of a Goal that is already
+  Active answer `200` with the current Goal and no effect (no change, no `version` increment, no
+  history entry) also when the Goal itself is archived, and whether or not its Project is
+  archived. `409 goal_archived` (and `409 project_archived` before it, D-03-25) applies only to a
+  Complete or Reopen that would change the Goal. Same rule as Archive and Restore (D-03-27).
+- **Source:** owner, 2026-12-03 (US-03-08-api CLARIFICATION Q1: "200, no effect (Recommended)");
+  NFR-003 D30, ADR-016 §4, D-03-27
+- **Affects:** US-03-08-api, US-03-08-web

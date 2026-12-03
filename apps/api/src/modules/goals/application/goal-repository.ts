@@ -72,6 +72,20 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<GoalView | null>;
 
+  /** One guarded write: Active, non-archived, progress 100 becomes Completed, `version + 1`, history kind `completed` at `at`; `null` (no write, no row) when no row matches. */
+  abstract complete(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /** Mirror of `complete`: Completed, non-archived becomes Active, progress kept; history kind `reopened`. */
+  abstract reopen(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
   /** By ID only: no Workspace and no archive filter; the owner stays beside the view. */
   abstract findById(
     id: string,

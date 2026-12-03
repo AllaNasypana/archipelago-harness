@@ -33,7 +33,7 @@ export const postGoalAction = (
   app: INestApplication,
   token: string | undefined,
   id: string,
-  action: 'archive' | 'restore',
+  action: 'archive' | 'restore' | 'complete' | 'reopen',
   body?: object,
 ) => {
   const call = request(app.getHttpServer()).post(`${GOALS}/${id}/${action}`);

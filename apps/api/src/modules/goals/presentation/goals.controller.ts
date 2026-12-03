@@ -35,12 +35,15 @@ import { CreateGoal } from '../application/create-goal.js';
 import { GetGoal } from '../application/get-goal.js';
 import { parseGoalCursor } from '../application/goal-cursor.js';
 import { ArchiveGoal } from '../application/archive-goal.js';
+import { CompleteGoal } from '../application/complete-goal.js';
+import { ReopenGoal } from '../application/reopen-goal.js';
 import { RestoreGoal } from '../application/restore-goal.js';
 import { UpdateGoal } from '../application/update-goal.js';
 import { ListGoals } from '../application/list-goals.js';
 import {
   GoalArchivedError,
   GoalNameTakenError,
+  GoalProgressBelowFullError,
   GoalProjectArchivedError,
   GoalStaleWriteError,
 } from '../domain/errors.js';
@@ -64,6 +67,8 @@ export class GoalsController {
     private readonly updateGoalUseCase: UpdateGoal,
     private readonly archiveGoalUseCase: ArchiveGoal,
     private readonly restoreGoalUseCase: RestoreGoal,
+    private readonly completeGoalUseCase: CompleteGoal,
+    private readonly reopenGoalUseCase: ReopenGoal,
   ) {}
 
   @Get()
@@ -354,6 +359,115 @@ export class GoalsController {
       }
       if (error instanceof GoalProjectArchivedError) {
         throw new ApiErrorException(409, 'project_archived');
+      }
+      throw error;
+    }
+  }
+
+  @Post(':id/complete')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'completeGoal' })
+  @ApiOkResponse({ type: GoalDetailsResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`project_archived` (BR-011), `goal_archived`, `goal_progress_below_100` (BR-010): the Goal cannot be completed, checked in this order.',
+  })
+  async complete(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: GoalIdParamDto,
+  ): Promise<GoalDetailsResponseDto> {
+    try {
+      const goal = await this.completeGoalUseCase.execute({
+        userId: principal.userId,
+        goalId: params.id,
+      });
+      return GoalDetailsResponseDto.from(goal);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'goal_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      if (error instanceof GoalProjectArchivedError) {
+        throw new ApiErrorException(409, 'project_archived');
+      }
+      if (error instanceof GoalArchivedError) {
+        throw new ApiErrorException(409, 'goal_archived');
+      }
+      if (error instanceof GoalProgressBelowFullError) {
+        throw new ApiErrorException(409, 'goal_progress_below_100');
+      }
+      throw error;
+    }
+  }
+
+  @Post(':id/reopen')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'reopenGoal' })
+  @ApiOkResponse({ type: GoalDetailsResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`project_archived` (BR-011), `goal_archived`: the Goal cannot be reopened, checked in this order.',
+  })
+  async reopen(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: GoalIdParamDto,
+  ): Promise<GoalDetailsResponseDto> {
+    try {
+      const goal = await this.reopenGoalUseCase.execute({
+        userId: principal.userId,
+        goalId: params.id,
+      });
+      return GoalDetailsResponseDto.from(goal);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'goal_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      if (error instanceof GoalProjectArchivedError) {
+        throw new ApiErrorException(409, 'project_archived');
+      }
+      if (error instanceof GoalArchivedError) {
+        throw new ApiErrorException(409, 'goal_archived');
       }
       throw error;
     }
