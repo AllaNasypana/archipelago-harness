@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { buttonVariants } from '@/components/ui/button-variants';
@@ -13,7 +13,13 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
-type View = { archived: boolean; projectArchived: boolean };
+type View = {
+  archived: boolean;
+  projectArchived: boolean;
+  progress?: number;
+  canComplete?: boolean;
+  canReopen?: boolean;
+};
 const ACTIVE: View = { archived: false, projectArchived: false };
 const ARCHIVED: View = { archived: true, projectArchived: false };
 const BOTH: View = { archived: true, projectArchived: true };
@@ -57,7 +63,17 @@ const tree = (view: View, locale: Locale) => (
         {view.archived && view.projectArchived ? (
           <p id={GOAL_BANNER_ID}>Restore the project first, then restore the goal.</p>
         ) : null}
-        <GoalStateActions id="g-1" name="Run a marathon" {...view} />
+        <GoalStateActions
+          id="g-1"
+          name="Run a marathon"
+          archived={view.archived}
+          projectArchived={view.projectArchived}
+          progress={view.progress ?? 50}
+          canComplete={view.canComplete ?? false}
+          canReopen={view.canReopen ?? false}
+        >
+          <a href="#edit">{locale === 'en' ? 'Edit' : 'Редагувати'}</a>
+        </GoalStateActions>
       </QueryClientProvider>
       <Toaster />
     </LeaveGuardProvider>
@@ -404,5 +420,369 @@ describe('GoalStateActions Restore (AC-3, AC-5, AC-6)', () => {
     await user.keyboard('{Enter}');
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+const COMPLETABLE: View = { ...ACTIVE, progress: 100, canComplete: true };
+const COMPLETED: View = { ...ACTIVE, progress: 100, canReopen: true };
+const BELOW_100: View = { ...ACTIVE, progress: 99 };
+const COMPLETED_PROJECT_ARCHIVED: View = { ...PROJECT_ARCHIVED, progress: 100 };
+
+const CT = {
+  en: {
+    complete: 'Mark as Completed',
+    reopen: 'Reopen Goal',
+    edit: 'Edit',
+    dialog: 'Mark this goal as completed?',
+    error: "Couldn't mark the goal as completed. Try again.",
+    completeProjectArchived:
+      "This goal's project was archived, so the goal wasn't marked as completed.",
+    reopenProjectArchived: "This goal's project was archived, so the goal wasn't reopened.",
+    changedNotCompleted: "This goal was changed elsewhere, so it wasn't marked as completed.",
+    changedNotReopened: "This goal was changed elsewhere, so it wasn't reopened.",
+  },
+  uk: {
+    complete: 'Позначити виконаною',
+    reopen: 'Відкрити знову',
+    edit: 'Редагувати',
+    dialog: 'Позначити цю ціль виконаною?',
+    error: 'Не вдалося позначити ціль виконаною. Спробуйте ще раз.',
+    completeProjectArchived: 'Проєкт цієї цілі заархівували, тому ціль не позначено виконаною.',
+    reopenProjectArchived: 'Проєкт цієї цілі заархівували, тому ціль не відкрито знову.',
+    changedNotCompleted: 'Цю ціль змінили в іншому місці, тому її не позначено виконаною.',
+    changedNotReopened: 'Цю ціль змінили в іншому місці, тому її не відкрито знову.',
+  },
+} as const;
+const completeTrigger = (locale: Locale = 'en') =>
+  screen.getByRole('button', { name: new RegExp(`^${CT[locale].complete}$`) });
+const reopenButton = (locale: Locale = 'en') =>
+  screen.getByRole('button', { name: new RegExp(`^${CT[locale].reopen}`) });
+const completeDialog = (locale: Locale = 'en') =>
+  screen.queryByRole('dialog', { name: CT[locale].dialog });
+const completeConfirm = (locale: Locale = 'en') =>
+  within(screen.getByRole('dialog', { name: CT[locale].dialog })).getByRole('button', {
+    name: new RegExp(`^${CT[locale].complete}`),
+  });
+
+describe('GoalStateActions lifecycle buttons (US-03-08-web AC-1, AC-4)', () => {
+  it.each(['en', 'uk'] as const)(
+    'renders Mark as Completed (default, circle-check), then Edit, then Archive (outline) for a Goal at 100 in %s (AC-1)',
+    (locale) => {
+      renderActions({ view: COMPLETABLE, locale });
+
+      const complete = completeTrigger(locale);
+      const edit = screen.getByRole('link', { name: CT[locale].edit });
+      const archive = archiveButton(locale);
+      expect(complete).toHaveClass(...buttonVariants({ variant: 'default' }).split(' '));
+      expect(complete.querySelector('svg.lucide-circle-check')).toHaveAttribute(
+        'aria-hidden',
+        'true',
+      );
+      expect(archive).toHaveClass(...buttonVariants({ variant: 'outline' }).split(' '));
+      expect(
+        complete.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(edit.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(completeDialog(locale)).toBeNull();
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'renders Reopen Goal (outline, rotate-ccw), then Edit, then Archive for a Completed Goal in %s (AC-4)',
+    (locale) => {
+      renderActions({ view: COMPLETED, locale });
+
+      const reopen = reopenButton(locale);
+      const edit = screen.getByRole('link', { name: CT[locale].edit });
+      expect(reopen).toHaveClass(...buttonVariants({ variant: 'outline' }).split(' '));
+      expect(reopen.querySelector('svg.lucide-rotate-ccw')).toHaveAttribute('aria-hidden', 'true');
+      expect(reopen.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(
+        edit.compareDocumentPosition(archiveButton(locale)) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.queryByRole('button', { name: new RegExp(CT[locale].complete) })).toBeNull();
+    },
+  );
+
+  it.each([
+    ['below 100', BELOW_100],
+    ['archived', { ...ARCHIVED, progress: 100 }],
+    ['under an archived Project', { ...PROJECT_ARCHIVED, progress: 100 }],
+  ])(
+    'offers neither Mark as Completed nor Reopen Goal for an Active Goal %s (AC-1, AC-4)',
+    (_n, view) => {
+      renderActions({ view });
+
+      expect(screen.queryByRole('button', { name: CT.en.complete })).toBeNull();
+      expect(screen.queryByRole('button', { name: CT.en.reopen })).toBeNull();
+    },
+  );
+
+  it('offers no Reopen Goal for a Completed Goal that is archived or under an archived Project (AC-4)', () => {
+    renderActions({ view: COMPLETED_PROJECT_ARCHIVED });
+
+    expect(screen.queryByRole('button', { name: CT.en.reopen })).toBeNull();
+  });
+});
+
+describe('GoalStateActions Complete dialog (US-03-08-web AC-2, AC-3)', () => {
+  it('opens the dialog on Mark as Completed, with focus on Cancel, and sends nothing (AC-2)', async () => {
+    const { user } = renderActions({ view: COMPLETABLE });
+
+    await user.click(completeTrigger());
+
+    expect(completeDialog()).toBeVisible();
+    expect(cancel()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Cancel', (user: ReturnType<typeof userEvent.setup>) => user.click(cancel())],
+    ['Esc', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+    ['a click outside', (user: ReturnType<typeof userEvent.setup>) => user.click(document.body)],
+  ])(
+    'closes on %s, sends nothing and returns focus to Mark as Completed (AC-2)',
+    async (_n, close) => {
+      const { user } = renderActions({ view: COMPLETABLE });
+      await user.click(completeTrigger());
+
+      await close(user);
+
+      await waitFor(() => expect(completeDialog()).toBeNull());
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
+      expect(completeTrigger()).toHaveFocus();
+    },
+  );
+
+  it('wraps Tab and Shift+Tab inside the dialog (pattern 12, AC-2)', async () => {
+    const { user } = renderActions({ view: COMPLETABLE });
+    await user.click(completeTrigger());
+    await waitFor(() => expect(cancel()).toHaveFocus());
+
+    await user.tab();
+    expect(completeConfirm()).toHaveFocus();
+    await user.tab();
+    expect(cancel()).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(completeConfirm()).toHaveFocus();
+  });
+
+  it('hides everything outside the dialog from assistive technology and pulls the focus back (pattern 12, AC-2)', async () => {
+    const { user } = renderActions({ view: COMPLETABLE });
+    const outside = completeTrigger();
+    const title = heading();
+    await user.click(outside);
+
+    await waitFor(() => expect(outside.closest('[aria-hidden="true"]')).not.toBeNull());
+    expect(title.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(
+      screen.getByRole('dialog', { name: CT.en.dialog }).closest('[aria-hidden="true"]'),
+    ).toBeNull();
+
+    act(() => outside.focus());
+    await waitFor(() =>
+      expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement),
+    );
+  });
+
+  it('shows the dialog in uk with the Goal name as stored (AC-2, AC-10)', async () => {
+    const { user } = renderActions({ view: COMPLETABLE, locale: 'uk' });
+
+    await user.click(completeTrigger('uk'));
+
+    expect(completeDialog('uk')).toBeVisible();
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/Run a marathon/);
+  });
+});
+
+describe('GoalStateActions Complete confirm (US-03-08-web AC-3, AC-6, AC-7, AC-8)', () => {
+  it('POSTs the complete route; the dialog stays open and non-closable until the re-read ends, then shows Completed with the title focused and no toast (AC-3, AC-8)', async () => {
+    fetchMock.mockResolvedValue(bff(200, { id: 'g-1' }));
+    const end = holdRefresh();
+    const { user, show } = renderActions({ view: COMPLETABLE });
+    await user.click(completeTrigger());
+
+    await user.click(completeConfirm());
+
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/goals/g-1/complete');
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).method).toBe('POST');
+    expect(completeConfirm()).toHaveAttribute('aria-busy', 'true');
+    expect(cancel()).toHaveAttribute('aria-disabled', 'true');
+    await user.click(cancel());
+    await user.keyboard('{Escape}');
+    await user.click(document.body);
+    expect(completeDialog()).toBeVisible();
+
+    show(COMPLETED);
+    await end();
+
+    await waitFor(() => expect(completeDialog()).toBeNull());
+    expect(reopenButton()).toBeVisible();
+    expect(screen.queryByRole('button', { name: CT.en.complete })).toBeNull();
+    expect(heading()).toHaveFocus();
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('sends one request for a second confirm click while pending (AC-8)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const { user } = renderActions({ view: COMPLETABLE });
+    await user.click(completeTrigger());
+
+    await user.click(completeConfirm());
+    await user.click(completeConfirm());
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'keeps the dialog open with the %s alert and a usable confirm after a failure while the Goal still offers Complete (AC-6)',
+    async (locale) => {
+      fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+      const end = holdRefresh();
+      const { user } = renderActions({ view: COMPLETABLE, locale });
+      await user.click(completeTrigger(locale));
+
+      await user.click(completeConfirm(locale));
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+      await end();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(CT[locale].error);
+      expect(completeDialog(locale)).toBeVisible();
+      expect(completeConfirm(locale)).not.toHaveAttribute('aria-busy');
+      expect(cancel(locale)).not.toHaveAttribute('aria-disabled');
+      expect(toast.getToasts()).toHaveLength(0);
+    },
+  );
+
+  it('closes the dialog, focuses the title and keeps a destructive toast when the re-read no longer offers Complete after a failure (AC-6)', async () => {
+    fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+    const end = holdRefresh();
+    const { user, show } = renderActions({ view: COMPLETABLE });
+    await user.click(completeTrigger());
+
+    await user.click(completeConfirm());
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    show(COMPLETED);
+    await end();
+
+    await waitFor(() => expect(completeDialog()).toBeNull());
+    expect(heading()).toHaveFocus();
+    expect(await screen.findByText(CT.en.error)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['en', 'project_archived', 'completeProjectArchived', PROJECT_ARCHIVED],
+    ['uk', 'project_archived', 'completeProjectArchived', PROJECT_ARCHIVED],
+    ['en', 'goal_archived', 'changedNotCompleted', ARCHIVED],
+    ['uk', 'goal_archived', 'changedNotCompleted', ARCHIVED],
+    ['en', 'goal_progress_below_100', 'changedNotCompleted', BELOW_100],
+    ['uk', 'goal_progress_below_100', 'changedNotCompleted', BELOW_100],
+  ] as const)(
+    'closes the dialog, focuses the title and only then shows the %s warning toast on a 409 %s (AC-7)',
+    async (locale, code, key, after) => {
+      fetchMock.mockResolvedValue(bff(409, { code }));
+      const end = holdRefresh();
+      const { user, show } = renderActions({ view: COMPLETABLE, locale });
+      await user.click(completeTrigger(locale));
+
+      await user.click(completeConfirm(locale));
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(CT[locale][key])).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      show(after);
+      await end();
+
+      await waitFor(() => expect(completeDialog(locale)).toBeNull());
+      expect(heading()).toHaveFocus();
+      expect(await screen.findByText(CT[locale][key])).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: new RegExp(`^${CT[locale].complete}$`) }),
+      ).toBeNull();
+    },
+  );
+});
+
+describe('GoalStateActions Reopen (US-03-08-web AC-5, AC-6, AC-7, AC-8)', () => {
+  it('runs at once with no dialog, POSTs the reopen route and keeps focus on the loading button (AC-5, AC-8)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const { user } = renderActions({ view: COMPLETED });
+
+    await user.click(reopenButton());
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/goals/g-1/reopen');
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit).method).toBe('POST');
+    expect(reopenButton()).toHaveAttribute('aria-busy', 'true');
+    expect(reopenButton()).toHaveFocus();
+    await user.click(reopenButton());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows Active again once the re-read ends, with the title focused and no toast (AC-5)', async () => {
+    fetchMock.mockResolvedValue(bff(200, { id: 'g-1' }));
+    const end = holdRefresh();
+    const { user, show } = renderActions({ view: COMPLETED });
+
+    await user.click(reopenButton());
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    show(COMPLETABLE);
+    await end();
+
+    await waitFor(() => expect(completeTrigger()).toBeVisible());
+    expect(screen.queryByRole('button', { name: CT.en.reopen })).toBeNull();
+    expect(heading()).toHaveFocus();
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('shows a destructive toast and keeps Reopen Goal, not busy and focused, after a failure (AC-6)', async () => {
+    fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+    const end = holdRefresh();
+    const { user } = renderActions({ view: COMPLETED });
+
+    await user.click(reopenButton());
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    await end();
+
+    expect(await screen.findByText(T().unexpected)).toBeInTheDocument();
+    expect(reopenButton()).not.toHaveAttribute('aria-busy');
+    expect(reopenButton()).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['en', 'project_archived', 'reopenProjectArchived'],
+    ['uk', 'project_archived', 'reopenProjectArchived'],
+    ['en', 'goal_archived', 'changedNotReopened'],
+    ['uk', 'goal_archived', 'changedNotReopened'],
+  ] as const)(
+    'shows the %s warning toast for a 409 %s, re-reads once and sends no second call (AC-7)',
+    async (locale, code, key) => {
+      fetchMock.mockResolvedValue(bff(409, { code }));
+      const end = holdRefresh();
+      const { user, show } = renderActions({ view: COMPLETED, locale });
+
+      await user.click(reopenButton(locale));
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+      show(COMPLETED_PROJECT_ARCHIVED);
+      await end();
+
+      expect(await screen.findByText(CT[locale][key])).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(heading()).toHaveFocus();
+    },
+  );
+
+  it('does not mark Reopen Goal busy while an Archive call of a Completed Goal is pending (plan F4)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const { user } = renderActions({ view: COMPLETED });
+    await user.click(archiveButton());
+
+    await user.click(confirm());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(CT.en.reopen).closest('button')).not.toHaveAttribute('aria-busy');
   });
 });

@@ -15,22 +15,27 @@ import { focusPageTitle } from '@/lib/utils/focus-page-title';
 import { postGoalTransition } from '../requests/post-goal-transition';
 import type { PendingGoalCall, GoalTransition } from '../types';
 
-type UseGoalStateArgs = { id: string; archived: boolean };
+type UseGoalStateArgs = { id: string; archived: boolean; canComplete: boolean; canReopen: boolean };
+type GoalDialog = 'archive' | 'complete';
 
 /**
- * The Archive dialog and the Archive / Restore calls of Goal Details. The page is re-read after
- * every call; the dialog and the outcome are judged once, on the edge where that re-read ends,
- * against the `archived` flag the page then shows (ADR-016 §6, D-03-28).
+ * The Archive and Complete dialogs and the Archive / Restore / Complete / Reopen calls of Goal
+ * Details. The page is re-read after every call; the dialog and the outcome are judged once, on
+ * the edge where that re-read ends, against what the page then offers (ADR-016 §6, D-03-28).
  */
-export function useGoalState({ id, archived }: UseGoalStateArgs) {
+export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalStateArgs) {
   const router = useRouter();
   const { messages } = useI18n();
   const text = messages.goals.details;
   const redirectIfEnded = useSessionEndedRedirect();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [hasArchiveError, setHasArchiveError] = useState(false);
+  const [dialog, setDialog] = useState<GoalDialog | null>(null);
+  const [hasDialogError, setHasDialogError] = useState(false);
+  const [busyAction, setBusyAction] = useState<GoalTransition | null>(null);
   const [isRefreshing, startRefresh] = useTransition();
   const archiveButton = useRef<HTMLButtonElement | null>(null);
+  const completeButton = useRef<HTMLButtonElement | null>(null);
+  /** The dialog opened last: its trigger gets the focus back when it closes. */
+  const lastDialog = useRef<GoalDialog | null>(null);
   const isLocked = useRef(false);
   /** Counts the times Activity hid the page: an outcome of an earlier visit is dropped. */
   const visit = useRef(0);
@@ -56,8 +61,8 @@ export function useGoalState({ id, archived }: UseGoalStateArgs) {
 
   function closeByHook() {
     closeToTitle.current = true;
-    setDialogOpen(false);
-    setHasArchiveError(false);
+    setDialog(null);
+    setHasDialogError(false);
     focusPageTitle();
   }
 
@@ -67,8 +72,9 @@ export function useGoalState({ id, archived }: UseGoalStateArgs) {
       visit.current += 1;
       pending.current = null;
       wasRefreshing.current = false;
-      setDialogOpen(false);
-      setHasArchiveError(false);
+      setDialog(null);
+      setHasDialogError(false);
+      setBusyAction(null);
       resetMutation();
     };
   }, [resetMutation]);
@@ -81,6 +87,7 @@ export function useGoalState({ id, archived }: UseGoalStateArgs) {
     }
     if (!wasRefreshing.current) return;
     wasRefreshing.current = false;
+    setBusyAction(null);
     const call = pending.current;
     pending.current = null;
     if (!call) return;
@@ -95,8 +102,21 @@ export function useGoalState({ id, archived }: UseGoalStateArgs) {
       }
       return;
     }
-    if (call.outcome === 'done' || !archived) focusPageTitle();
-  }, [isRefreshing, archived, text]);
+    if (call.action === 'complete') {
+      if (call.outcome === 'unexpected' && canComplete) return; // the alert stays in the open dialog
+      closeByHook();
+      if (call.outcome === 'project_archived') {
+        showToast({ tone: 'warning', title: text.completeProjectArchived });
+      } else if (call.outcome === 'goal_changed') {
+        showToast({ tone: 'warning', title: text.goalChangedNotCompleted });
+      } else if (call.outcome === 'unexpected') {
+        showToast({ tone: 'destructive', title: text.completeDialog.error });
+      }
+      return;
+    }
+    const stillOffered = call.action === 'reopen' ? canReopen : archived;
+    if (call.outcome === 'done' || !stillOffered) focusPageTitle();
+  }, [isRefreshing, archived, canComplete, canReopen, text]);
 
   /** The lock is set synchronously and held until the re-read ends: a disabled button alone cannot stop two calls. */
   async function run(action: GoalTransition) {
@@ -105,15 +125,27 @@ export function useGoalState({ id, archived }: UseGoalStateArgs) {
     const startedIn = visit.current;
     try {
       clearToast();
-      setHasArchiveError(false);
+      setHasDialogError(false);
+      setBusyAction(action);
       const result = await mutation.mutateAsync(action);
-      if (startedIn !== visit.current || result.kind === 'session_ended') return;
+      if (startedIn !== visit.current || result.kind === 'session_ended') {
+        if (startedIn === visit.current) setBusyAction(null);
+        return;
+      }
       const outcome = result.kind;
+      const hasDialog = action === 'archive' || action === 'complete'; // its toast waits for the re-read
       if (outcome === 'unexpected') {
-        if (action === 'archive') setHasArchiveError(true);
+        if (hasDialog) setHasDialogError(true);
         else showToast({ tone: 'destructive', title: messages.errors.unexpected });
-      } else if (outcome === 'project_archived' && action === 'restore') {
-        showToast({ tone: 'warning', title: text.restoreProjectArchived });
+      } else if (!hasDialog) {
+        if (outcome === 'project_archived') {
+          showToast({
+            tone: 'warning',
+            title: action === 'restore' ? text.restoreProjectArchived : text.reopenProjectArchived,
+          });
+        } else if (outcome === 'goal_changed') {
+          showToast({ tone: 'warning', title: text.goalChangedNotReopened });
+        }
       }
       pending.current = { action, outcome };
       startRefresh(() => router.refresh());
@@ -124,28 +156,37 @@ export function useGoalState({ id, archived }: UseGoalStateArgs) {
 
   function onCloseFocus(event: Event) {
     event.preventDefault();
+    const trigger = lastDialog.current === 'complete' ? completeButton : archiveButton;
     if (closeToTitle.current) {
       closeToTitle.current = false;
       focusPageTitle();
-    } else if (archiveButton.current) {
-      archiveButton.current.focus();
+    } else if (trigger.current) {
+      trigger.current.focus();
     } else {
       focusPageTitle();
     }
   }
 
   return {
-    dialogOpen,
-    openDialog: () => {
-      setHasArchiveError(false);
-      setDialogOpen(true);
+    dialog,
+    openDialog: (kind: GoalDialog) => {
+      lastDialog.current = kind;
+      setHasDialogError(false);
+      setDialog(kind);
     },
-    closeDialog: () => setDialogOpen(false),
+    closeDialog: () => {
+      setDialog(null);
+      setHasDialogError(false);
+    },
     archive: () => run('archive'),
     restore: () => run('restore'),
+    complete: () => run('complete'),
+    reopen: () => run('reopen'),
     isBusy: mutation.isPending || isRefreshing,
-    hasArchiveError,
+    busyAction,
+    hasDialogError,
     archiveButton,
+    completeButton,
     onCloseFocus,
   };
 }

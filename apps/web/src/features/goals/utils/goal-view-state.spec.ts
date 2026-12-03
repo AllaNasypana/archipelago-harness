@@ -1,5 +1,11 @@
 import type { Goal } from '@/lib/api/get-goal';
-import { bannerKind, isGoalEditable, progressHint } from './goal-view-state';
+import {
+  bannerKind,
+  canCompleteGoal,
+  canReopenGoal,
+  isGoalEditable,
+  progressHint,
+} from './goal-view-state';
 
 const base: Goal = {
   id: 'g-1',
@@ -66,5 +72,33 @@ describe('isGoalEditable', () => {
     ['completed, Project archived', make({ status: 'completed' }, true), false],
   ])('%s gives %s (AC-1, AC-4)', (_name, goal, expected) => {
     expect(isGoalEditable(goal)).toBe(expected);
+  });
+});
+
+describe('canCompleteGoal (US-03-08-web AC-1)', () => {
+  it.each([
+    ['active 100, nothing archived', make({ progress: 100 }), true],
+    ['active 99', make({ progress: 99 }), false],
+    ['active 0', make({ progress: 0 }), false],
+    ['active 100, Goal archived', make({ progress: 100, archived: true }), false],
+    ['active 100, Project archived', make({ progress: 100 }, true), false],
+    ['active 100, both archived', make({ progress: 100, archived: true }, true), false],
+    ['completed 100', make({ status: 'completed', progress: 100 }), false],
+  ])('%s gives %s', (_name, goal, expected) => {
+    expect(canCompleteGoal(goal)).toBe(expected);
+  });
+});
+
+describe('canReopenGoal (US-03-08-web AC-4)', () => {
+  it.each([
+    ['completed, nothing archived', make({ status: 'completed', progress: 100 }), true],
+    ['completed 40, nothing archived', make({ status: 'completed', progress: 40 }), true],
+    ['active 100', make({ progress: 100 }), false],
+    ['active 50', make({}), false],
+    ['completed, Goal archived', make({ status: 'completed', archived: true }), false],
+    ['completed, Project archived', make({ status: 'completed' }, true), false],
+    ['completed, both archived', make({ status: 'completed', archived: true }, true), false],
+  ])('%s gives %s', (_name, goal, expected) => {
+    expect(canReopenGoal(goal)).toBe(expected);
   });
 });

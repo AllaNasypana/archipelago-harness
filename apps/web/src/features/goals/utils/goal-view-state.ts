@@ -19,3 +19,13 @@ export function bannerKind(goal: Goal): BannerKind | null {
 export function isGoalEditable(goal: Goal): boolean {
   return !goal.archived && !goal.project.archived;
 }
+
+/** Mark as Completed is offered for an Active Goal at 100% that can be edited (BR-010, FR-019). */
+export function canCompleteGoal(goal: Goal): boolean {
+  return goal.status === 'active' && goal.progress === 100 && isGoalEditable(goal);
+}
+
+/** Reopen is offered for a Completed Goal that can be edited (BR-010). */
+export function canReopenGoal(goal: Goal): boolean {
+  return goal.status === 'completed' && isGoalEditable(goal);
+}

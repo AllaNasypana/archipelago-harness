@@ -1,6 +1,7 @@
 import type { GoalTransition, GoalTransitionOutcome } from '../types';
 
 const PROJECT_ARCHIVED = 'project_archived';
+const GOAL_CHANGED_CODES: readonly unknown[] = ['goal_archived', 'goal_progress_below_100'];
 
 /** Returns failures as values, so `mutateAsync` never rejects. The request has no body. */
 export async function postGoalTransition(
@@ -20,6 +21,12 @@ export async function postGoalTransition(
     if (response.status === 409) {
       const json = (await response.json().catch(() => null)) as { code?: unknown } | null;
       if (json?.code === PROJECT_ARCHIVED) return { kind: 'project_archived' };
+      if (
+        (action === 'complete' || action === 'reopen') &&
+        GOAL_CHANGED_CODES.includes(json?.code)
+      ) {
+        return { kind: 'goal_changed' };
+      }
     }
     return { kind: 'unexpected' };
   } catch {

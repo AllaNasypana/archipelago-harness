@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { buttonVariants } from '@/components/ui/button-variants';
 import type { Goal } from '@/lib/api/get-goal';
 import { TestProviders } from '@/test/render-with-i18n';
 import { GoalDetails } from './goal-details';
@@ -373,10 +374,10 @@ describe('GoalDetails Archive and Restore actions (US-03-07-web AC-1, AC-3, AC-4
     },
   );
 
-  it('shows Archive for a Completed Goal of an Active Project (AC-1)', () => {
+  it('shows Reopen Goal, then Archive, for a Completed Goal of an Active Project (AC-1; US-03-08-web AC-4)', () => {
     renderWithI18n(<GoalDetails locale="en" goal={{ ...active, status: 'completed' }} />);
 
-    expect(buttons()).toEqual(['Archive']);
+    expect(buttons()).toEqual(['Reopen Goal', 'Archive']);
   });
 
   it('shows Restore Goal alone, with no Edit and no Archive, for an archived Goal (AC-3)', () => {
@@ -408,5 +409,95 @@ describe('GoalDetails Archive and Restore actions (US-03-07-web AC-1, AC-3, AC-4
     const wrapper = header().querySelector('[class*="empty:hidden"]');
     expect(wrapper).not.toBeNull();
     expect(wrapper).toBeEmptyDOMElement();
+  });
+});
+
+describe('GoalDetails Complete and Reopen actions (US-03-08-web AC-1, AC-4)', () => {
+  const atMax: Goal = { ...active, progress: 100 };
+  const completed: Goal = { ...active, status: 'completed', progress: 100 };
+  const header = () => title().closest('header')!;
+  const buttons = () => screen.queryAllByRole('button').map((button) => button.textContent);
+  const LABELS = {
+    en: { complete: 'Mark as Completed', reopen: 'Reopen Goal', edit: 'Edit', archive: 'Archive' },
+    uk: {
+      complete: 'Позначити виконаною',
+      reopen: 'Відкрити знову',
+      edit: 'Редагувати',
+      archive: 'Архівувати',
+    },
+  } as const;
+
+  it.each(['en', 'uk'] as const)(
+    'shows Mark as Completed, then Edit, then Archive in the header of an Active Goal at 100 in %s (AC-1)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={atMax} />, locale);
+
+      const complete = screen.getByRole('button', { name: LABELS[locale].complete });
+      const edit = screen.getByRole('link', { name: LABELS[locale].edit });
+      const archive = screen.getByRole('button', { name: LABELS[locale].archive });
+      expect(header()).toContainElement(complete);
+      expect(
+        complete.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(edit.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(buttons()).toEqual([LABELS[locale].complete, LABELS[locale].archive]);
+    },
+  );
+
+  it('shows the at-max hint beside Mark as Completed (AC-1)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={atMax} />);
+
+    expect(
+      section('Progress').getByText(/It stays active until you mark it as completed\./),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ['below 100', active],
+    ['archived', { ...atMax, archived: true }],
+    ['under an archived Project', withProjectArchived(atMax)],
+  ])('shows no Mark as Completed for an Active Goal %s (AC-1)', (_name, goal) => {
+    renderWithI18n(<GoalDetails locale="en" goal={goal} />);
+
+    expect(screen.queryByRole('button', { name: 'Mark as Completed' })).toBeNull();
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'shows Reopen Goal, then Edit, then Archive, all outline, with the locked hint for a Completed Goal in %s (AC-4)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={completed} />, locale);
+
+      const reopen = screen.getByRole('button', { name: LABELS[locale].reopen });
+      const edit = screen.getByRole('link', { name: LABELS[locale].edit });
+      const archive = screen.getByRole('button', { name: LABELS[locale].archive });
+      expect(header()).toContainElement(reopen);
+      expect(reopen.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(edit.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(reopen).toHaveClass(...buttonVariants({ variant: 'outline' }).split(' '));
+      expect(archive).toHaveClass(...buttonVariants({ variant: 'outline' }).split(' '));
+      expect(buttons()).toEqual([LABELS[locale].reopen, LABELS[locale].archive]);
+    },
+  );
+
+  it('shows the locked hint beside Reopen Goal (AC-4)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={completed} />);
+
+    expect(section('Progress').getByText(/Progress is locked/)).toBeVisible();
+  });
+
+  it.each([
+    ['an Active Goal', { ...active, progress: 100 }],
+    ['an archived Completed Goal', { ...completed, archived: true }],
+    ['a Completed Goal under an archived Project', withProjectArchived(completed)],
+  ])('shows no Reopen Goal for %s (AC-4)', (_name, goal) => {
+    renderWithI18n(<GoalDetails locale="en" goal={goal} />);
+
+    expect(screen.queryByRole('button', { name: 'Reopen Goal' })).toBeNull();
+  });
+
+  it('shows Edit inside the actions of a Goal with no lifecycle button, and nothing for an archived Project (AC-1, AC-4)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={active} />);
+    expect(buttons()).toEqual(['Archive']);
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeVisible();
   });
 });

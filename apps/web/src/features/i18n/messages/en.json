@@ -485,6 +485,23 @@
       },
       "archiveProjectArchived": "This goal's project was archived, so the goal wasn't archived.",
       "restoreProjectArchived": "This goal's project was archived, so the goal wasn't restored.",
+      "complete": "Mark as Completed",
+      "reopen": "Reopen Goal",
+      "completeDialog": {
+        "title": "Mark this goal as completed?",
+        "intro": "“{name}” will be marked as completed.",
+        "progressLocked": "Its progress stays at {percent} and is locked.",
+        "blocksWork": "You can't add contributions or update progress until you reopen it.",
+        "weeklyFocus": "If it is in your current Weekly Focus, it stays there until you change the plan in Weekly Focus.",
+        "nothingDeleted": "Nothing is deleted. You can reopen the goal at any time.",
+        "cancel": "Cancel",
+        "confirm": "Mark as Completed",
+        "error": "Couldn't mark the goal as completed. Try again."
+      },
+      "completeProjectArchived": "This goal's project was archived, so the goal wasn't marked as completed.",
+      "reopenProjectArchived": "This goal's project was archived, so the goal wasn't reopened.",
+      "goalChangedNotCompleted": "This goal was changed elsewhere, so it wasn't marked as completed.",
+      "goalChangedNotReopened": "This goal was changed elsewhere, so it wasn't reopened.",
       "loadError": {
         "title": "Couldn't load the goal",
         "text": "Check your connection and try again.",

@@ -159,3 +159,52 @@ describe('callGoalTransition answers (AC-2, AC-3, AC-6)', () => {
     }
   });
 });
+
+describe('callGoalTransition extra expected 409 codes (AC-9)', () => {
+  it.each(['goal_archived', 'goal_progress_below_100'])(
+    'passes a 409 %s through as an expected failure when the caller lists it',
+    async (code) => {
+      reply({ code }, 409);
+
+      expect(
+        await callGoalTransition(ID, PATH, ['goal_archived', 'goal_progress_below_100']),
+      ).toEqual({ ok: false, status: 409, error: { code } });
+    },
+  );
+
+  it.each(['goal_archived', 'goal_progress_below_100'])(
+    'returns unexpected for a 409 %s when the caller lists no extra code (Archive, Restore)',
+    async (code) => {
+      reply({ code }, 409);
+
+      expect(await callGoalTransition(ID, PATH)).toMatchObject(unexpected);
+    },
+  );
+
+  it('returns unexpected for a 409 code the caller did not list', async () => {
+    reply({ code: 'goal_progress_below_100' }, 409);
+
+    expect(await callGoalTransition(ID, PATH, ['goal_archived'])).toMatchObject(unexpected);
+  });
+
+  it('keeps project_archived and the two 401s expected when extra codes are listed', async () => {
+    reply({ code: 'project_archived' }, 409);
+    expect(await callGoalTransition(ID, PATH, ['goal_archived'])).toEqual({
+      ok: false,
+      status: 409,
+      error: { code: 'project_archived' },
+    });
+    reply({ code: 'session_expired' }, 401);
+    expect(await callGoalTransition(ID, PATH, ['goal_archived'])).toEqual({
+      ok: false,
+      status: 401,
+      error: { code: 'session_expired' },
+    });
+  });
+
+  it('does not accept the extra code under another status', async () => {
+    reply({ code: 'goal_archived' }, 500);
+
+    expect(await callGoalTransition(ID, PATH, ['goal_archived'])).toMatchObject(unexpected);
+  });
+});

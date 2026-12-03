@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 25
-updated_at: 2026-12-03T21:11:00Z
+version: 26
+updated_at: 2026-12-03T21:35:00Z
 produced_by: backlog-sync
 ---
 
@@ -466,3 +466,17 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-08-api CLARIFICATION Q1: "200, no effect (Recommended)");
   NFR-003 D30, ADR-016 §4, D-03-27
 - **Affects:** US-03-08-api, US-03-08-web
+
+### D-03-30 — A Goal transition refused by the Goal's own state on Goal Details (extends D-03-28)
+
+- **Status:** DECIDED
+- **Decision:** When Mark as Completed or Reopen on Goal Details answers a `409` with the Goal's
+  own state code because the Goal changed after the page loaded — `goal_archived` (Complete,
+  Reopen) or `goal_progress_below_100` (Complete) — the web handles it like D-03-28: the BFF
+  adapter lists those codes as expected (pattern 07), the page is re-read, a confirmation dialog
+  closes with the focus on the page title, an immediate action keeps the D-03-28 focus rule, and
+  one `warning` toast says the Goal changed elsewhere so it was not changed, with no "try again".
+  The re-read page shows what can be done now.
+- **Source:** owner, 2026-12-03 (US-03-08-web CLARIFICATION Q1: "Like D-03-28 (Recommended)");
+  D-03-28, ADR-016 §6, FR-049
+- **Affects:** US-03-08-web

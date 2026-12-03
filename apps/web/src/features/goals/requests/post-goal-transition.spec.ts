@@ -115,3 +115,80 @@ describe('postGoalTransition', () => {
     },
   );
 });
+
+describe('postGoalTransition complete and reopen (US-03-08-web AC-5, AC-7, AC-9)', () => {
+  it.each(['complete', 'reopen'] as const)(
+    'POSTs %s with no body to the same-origin BFF route and maps a 200 to done (AC-5, AC-8)',
+    async (action) => {
+      reply(200, { id: 'g-1' });
+
+      expect(await postGoalTransition('g-1', action, redirectIfEnded)).toEqual({ kind: 'done' });
+
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe(`/api/goals/g-1/${action}`);
+      expect(init.method).toBe('POST');
+      expect(init.body ?? null).toBeNull();
+    },
+  );
+
+  it.each([
+    ['complete', 'project_archived', 'project_archived'],
+    ['reopen', 'project_archived', 'project_archived'],
+    ['complete', 'goal_archived', 'goal_changed'],
+    ['reopen', 'goal_archived', 'goal_changed'],
+    ['complete', 'goal_progress_below_100', 'goal_changed'],
+  ] as const)('maps a 409 for %s with %s to %s (AC-7)', async (action, code, kind) => {
+    reply(409, { code });
+
+    expect(await postGoalTransition('g-1', action, redirectIfEnded)).toEqual({ kind });
+    expect(redirectIfEnded).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['archive', 'goal_archived'],
+    ['restore', 'goal_archived'],
+    ['archive', 'goal_progress_below_100'],
+    ['restore', 'goal_progress_below_100'],
+  ] as const)(
+    'keeps goal_changed away from %s: a 409 %s is unexpected (AC-7)',
+    async (action, code) => {
+      reply(409, { code });
+
+      expect(await postGoalTransition('g-1', action, redirectIfEnded)).toEqual({
+        kind: 'unexpected',
+      });
+    },
+  );
+
+  it.each(['complete', 'reopen'] as const)(
+    'maps a 401 session_expired to session_ended for %s (AC-9)',
+    async (action) => {
+      reply(401, { code: 'session_expired' });
+      redirectIfEnded.mockReturnValue(true);
+
+      expect(await postGoalTransition('g-1', action, redirectIfEnded)).toEqual({
+        kind: 'session_ended',
+      });
+    },
+  );
+
+  it.each([
+    ['a 409 with another code', () => reply(409, { code: 'stale_write' })],
+    ['a 404', () => reply(404, { code: 'goal_not_found' })],
+    ['a 500', () => reply(500, { code: 'unexpected' })],
+    ['a network error', () => fetchMock.mockRejectedValue(new TypeError('network'))],
+  ])(
+    'resolves to unexpected for %s on complete and reopen, one call each (AC-6)',
+    async (_n, arrange) => {
+      for (const action of ['complete', 'reopen'] as const) {
+        fetchMock.mockReset();
+        arrange();
+
+        await expect(postGoalTransition('g-1', action, redirectIfEnded)).resolves.toEqual({
+          kind: 'unexpected',
+        });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
+});

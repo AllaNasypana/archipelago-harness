@@ -7,7 +7,7 @@ import { StateBlock } from '@/components/ui/state-block';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { formatCalendarDate, getMessages, type Locale } from '@/features/i18n';
 import type { Goal } from '@/lib/api/get-goal';
-import { isGoalEditable } from '../utils/goal-view-state';
+import { canCompleteGoal, canReopenGoal, isGoalEditable } from '../utils/goal-view-state';
 import { GoalBanner } from './goal-banner';
 import { GoalEditLink } from './goal-edit-link';
 import { GoalProgress } from './goal-progress';
@@ -30,13 +30,17 @@ export function GoalDetails({ locale, goal }: GoalDetailsProps) {
         title={goal.name}
         actions={
           <div className="flex flex-wrap gap-2 empty:hidden">
-            {isGoalEditable(goal) ? <GoalEditLink locale={locale} id={goal.id} /> : null}
             <GoalStateActions
               id={goal.id}
               name={goal.name}
               archived={goal.archived}
               projectArchived={goal.project.archived}
-            />
+              progress={goal.progress}
+              canComplete={canCompleteGoal(goal)}
+              canReopen={canReopenGoal(goal)}
+            >
+              {isGoalEditable(goal) ? <GoalEditLink locale={locale} id={goal.id} /> : null}
+            </GoalStateActions>
           </div>
         }
       >

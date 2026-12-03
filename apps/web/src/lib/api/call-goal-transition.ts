@@ -9,6 +9,7 @@ import type { Result } from './types';
 export async function callGoalTransition(
   id: string,
   path: string,
+  expected409: readonly string[] = [],
 ): Promise<Result<{ id: string }>> {
   try {
     const token = await getLiveAccessToken();
@@ -31,6 +32,7 @@ export async function callGoalTransition(
         [401, 'session_invalid'],
         [401, 'session_expired'],
         [409, 'project_archived'],
+        ...expected409.map((code): [number, string] => [409, code]),
       ],
       fields: [],
     });
