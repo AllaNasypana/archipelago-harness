@@ -11,6 +11,7 @@ import { ExternalIdentityRepository } from '../../src/modules/identity/applicati
 import { GoogleIdentityProvider } from '../../src/modules/identity/application/google-identity-provider.js';
 import { RefreshTokenGenerator } from '../../src/modules/identity/application/refresh-token-generator.js';
 import { SessionRepository } from '../../src/modules/identity/application/session-repository.js';
+import { TimeZoneHistoryRepository } from '../../src/modules/weeks/application/time-zone-history-repository.js';
 import { WorkspaceRepository } from '../../src/modules/workspaces/application/workspace-repository.js';
 import { ContinueWithGoogle } from '../../src/workflows/registration/continue-with-google.js';
 import { RegisterAccount } from '../../src/workflows/registration/register-account.js';
@@ -31,6 +32,8 @@ export interface RegistrationOverrides {
   externalIdentities?: ExternalIdentityRepository;
   /** US-01-17-api: lets a link test fail `invalidateUnused`. */
   emailVerifications?: EmailVerificationRepository;
+  /** US-03-11-api: lets a test fail the timezone history write. */
+  timeZoneHistory?: TimeZoneHistoryRepository;
 }
 
 export interface RegistrationTestApp {
@@ -91,6 +94,11 @@ export async function compileRegistrationTestModule(
     builder
       .overrideProvider(EmailVerificationRepository)
       .useValue(override.emailVerifications);
+  }
+  if (override.timeZoneHistory) {
+    builder
+      .overrideProvider(TimeZoneHistoryRepository)
+      .useValue(override.timeZoneHistory);
   }
   if (override.outbox)
     builder.overrideProvider(Outbox).useValue(override.outbox);

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 27
-updated_at: 2026-12-04T09:05:00Z
+version: 29
+updated_at: 2026-12-04T10:25:00Z
 produced_by: backlog-sync
 ---
 
@@ -491,3 +491,32 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-04 (US-03-09-web CLARIFICATION Q2: "Locale first (Recommended)");
   ADR-020 Plurals
 - **Affects:** US-03-09-web and every later story with a count message
+
+### D-03-32 — The `weeks` timezone-history backfill is a one-off SQL migration (exception to ADR-017)
+
+- **Status:** DECIDED
+- **Decision:** Every Workspace that exists before US-03-11-api gets one timezone-history entry
+  through a one-off SQL data migration in `migration.sql` (pattern 06):
+  `effective_from_week = date_trunc('week', users.created_at AT TIME ZONE users.time_zone)::date`
+  with `time_zone = users.time_zone`, for the Workspace's OWNER account. This SQL timezone
+  arithmetic is an accepted one-time exception to ADR-017 (Option D rejected it for the rule);
+  it applies to this backfill only, and every runtime week calculation stays in
+  `modules/weeks/domain/`. An integration test runs the committed SQL and compares its result
+  with the domain function on DST-edge instants; a timezone name PostgreSQL does not know fails
+  the migration loudly. ADR-017 is not changed.
+- **Source:** owner, 2026-12-04 (US-03-11-api CLARIFICATION Q1: "SQL migration (Recommended)",
+  "users.created_at (Recommended)"); ADR-014, ADR-017, D-03-03
+- **Affects:** US-03-11-api
+
+### D-03-33 — Which timezone-history entry owns an instant at a timezone switch
+
+- **Status:** DECIDED
+- **Decision:** For an instant, the Workspace's timezone is that of the entry whose
+  `effective_from_week` Monday 00:00, taken in the entry's **own** timezone, is the latest
+  instant ≤ the given instant. Moving east (overlap) the new entry takes over at its own Monday
+  00:00; moving west (gap) the old entry keeps the instant until the new entry's Monday 00:00.
+  `weeks` implements it in US-03-11-api and unit-tests it with two entries both ways; EPIC-04
+  and EPIC-09 (which writes the second entry) inherit it.
+- **Source:** owner, 2026-12-04 (US-03-11-api CLARIFICATION Q3: "Settle now (Recommended)");
+  BR-018, ADR-014 → Timezone per week
+- **Affects:** US-03-11-api, EPIC-04, EPIC-09

@@ -388,6 +388,14 @@ export async function cleanIdentity(): Promise<void> {
     );
     const workspaceIds = memberships.rows.map((row) => row.workspace_id);
     if (workspaceIds.length > 0) {
+      // Guarded only because TEST_FIRST of US-03-11-api runs before the migration creates the table.
+      // The history rows reference the Workspace with RESTRICT, so they go first.
+      if (await tableExists('workspace_time_zones')) {
+        await db().query(
+          'DELETE FROM app.workspace_time_zones WHERE workspace_id = ANY($1::uuid[])',
+          [workspaceIds],
+        );
+      }
       // Guarded only because TEST_FIRST of US-03-01-api runs before the migration creates the table.
       // History first, then Goals: their FKs to goals, projects and workspaces are RESTRICT.
       // Guarded only because TEST_FIRST of US-03-07-api runs before the migration creates the table.

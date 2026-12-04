@@ -176,6 +176,7 @@ model Workspace {
   projects        Project[]
   goals           Goal[]
   goalTransitions GoalTransition[]
+  timeZones       WorkspaceTimeZoneRecord[]
 
   @@map("workspaces")
 }
@@ -270,4 +271,16 @@ model GoalTransition {
 
   @@index([goalId, occurredAt])
   @@map("goal_transitions")
+}
+
+/// Owned by the weeks module (ADR-014). `effective_from_week` is read and written by raw SQL only (pattern 06); the Monday CHECK lives in the migration.
+model WorkspaceTimeZoneRecord {
+  id                String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId       String    @map("workspace_id") @db.Uuid
+  timeZone          String    @map("time_zone")
+  effectiveFromWeek DateTime  @map("effective_from_week") @db.Date
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, effectiveFromWeek])
+  @@map("workspace_time_zones")
 }

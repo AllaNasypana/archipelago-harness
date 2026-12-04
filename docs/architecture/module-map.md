@@ -12,17 +12,17 @@ decision yet.
 
 ## Backend modules (`apps/api/src/modules/`)
 
-| Module          | Owns                                                                                              | Status    | Introduced by | Decision                       |
-| --------------- | ------------------------------------------------------------------------------------------------- | --------- | ------------- | ------------------------------ |
-| `identity`      | Accounts, credentials, sessions, email verification, password reset, external (Google) identities | delivered | EPIC-01       | ADR-002, ADR-009, ADR-010      |
-| `workspaces`    | Workspace, Membership; resolves the caller's Workspace for every other module                     | delivered | EPIC-01       | D-01-27, ADR-011               |
-| `projects`      | Projects and their lifecycle                                                                      | delivered | EPIC-02       | ADR-011, ADR-012, ADR-015      |
-| `goals`         | Goals, their lifecycle history, progress value and Progress Events                                | delivered | EPIC-03, 05   | ADR-012, ADR-015               |
-| `weeks`         | Per-week timezone, week identity and boundaries, "today", finalized state                         | planned   | EPIC-04       | ADR-014, ADR-017               |
-| `contributions` | Contributions                                                                                     | planned   | EPIC-04       | ADR-013, ADR-016               |
-| `focus`         | Weekly Plans and their versions                                                                   | planned   | EPIC-06       | ADR-012                        |
-| `analytics`     | The attention calculation (Actual, Focus, Unplanned) and the Dashboard read models                | candidate | EPIC-06, 07   | Named in the EPIC-06 api story |
-| `reflections`   | Reflection drafts and finalized Reflections                                                       | planned   | EPIC-08       | ADR-012                        |
+| Module          | Owns                                                                                                                                                     | Status    | Introduced by | Decision                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------- | ------------------------------ |
+| `identity`      | Accounts, credentials, sessions, email verification, password reset, external (Google) identities                                                        | delivered | EPIC-01       | ADR-002, ADR-009, ADR-010      |
+| `workspaces`    | Workspace, Membership; resolves the caller's Workspace for every other module                                                                            | delivered | EPIC-01       | D-01-27, ADR-011               |
+| `projects`      | Projects and their lifecycle                                                                                                                             | delivered | EPIC-02       | ADR-011, ADR-012, ADR-015      |
+| `goals`         | Goals, their lifecycle history, progress value and Progress Events                                                                                       | delivered | EPIC-03, 05   | ADR-012, ADR-015               |
+| `weeks`         | Per-week timezone, week identity and boundaries, "today", finalized state (delivered: timezone history per Workspace and "today"; EPIC-04 adds the rest) | delivered | EPIC-03, 04   | ADR-014, ADR-017, D-03-03      |
+| `contributions` | Contributions                                                                                                                                            | planned   | EPIC-04       | ADR-013, ADR-016               |
+| `focus`         | Weekly Plans and their versions                                                                                                                          | planned   | EPIC-06       | ADR-012                        |
+| `analytics`     | The attention calculation (Actual, Focus, Unplanned) and the Dashboard read models                                                                       | candidate | EPIC-06, 07   | Named in the EPIC-06 api story |
+| `reflections`   | Reflection drafts and finalized Reflections                                                                                                              | planned   | EPIC-08       | ADR-012                        |
 
 Dependencies point one way (root `AGENTS.md` §3.7). Decided:
 
@@ -47,11 +47,11 @@ module or a change of what a module owns needs an ADR (root §3.12).
 
 Use cases that must be atomic across modules: one Unit of Work, one transaction (root §3.9).
 
-| Workflow            | Coordinates                                                                                      | Status    | Introduced by | Decision         |
-| ------------------- | ------------------------------------------------------------------------------------------------ | --------- | ------------- | ---------------- |
-| `registration`      | User + personal Workspace + OWNER Membership + outbox event; the same for a new Google account   | delivered | EPIC-01       | BR-001, D-01-27  |
-| `week-finalization` | The finalized Reflection (`reflections`) and the finalized state of the week (`weeks`)           | planned   | EPIC-08       | ADR-014, ADR-016 |
-| `account-deletion`  | Proof through `identity`, then every module's "delete this Workspace" contract, then the account | planned   | EPIC-09       | EPIC-09 §5       |
+| Workflow            | Coordinates                                                                                                                             | Status    | Introduced by | Decision                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------- | ------------------------ |
+| `registration`      | User + personal Workspace + OWNER Membership + first timezone history entry (`weeks`) + outbox event; the same for a new Google account | delivered | EPIC-01       | BR-001, D-01-27, ADR-014 |
+| `week-finalization` | The finalized Reflection (`reflections`) and the finalized state of the week (`weeks`)                                                  | planned   | EPIC-08       | ADR-014, ADR-016         |
+| `account-deletion`  | Proof through `identity`, then every module's "delete this Workspace" contract, then the account                                        | planned   | EPIC-09       | EPIC-09 §5               |
 
 ## Web features (`apps/web/src/features/`)
 

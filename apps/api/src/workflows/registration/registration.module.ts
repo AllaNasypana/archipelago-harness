@@ -11,6 +11,8 @@ import {
   GoogleSignIn,
 } from '../../modules/identity/contracts/index.js';
 import { IdentityModule } from '../../modules/identity/identity.module.js';
+import { WeekCalendar } from '../../modules/weeks/contracts/index.js';
+import { WeeksModule } from '../../modules/weeks/weeks.module.js';
 import { PersonalWorkspaces } from '../../modules/workspaces/contracts/index.js';
 import { WorkspacesModule } from '../../modules/workspaces/workspaces.module.js';
 import { ContinueWithGoogle } from './continue-with-google.js';
@@ -26,6 +28,7 @@ import { RegistrationController } from './registration.controller.js';
     OutboxModule,
     IdentityModule,
     WorkspacesModule,
+    WeeksModule,
   ],
   controllers: [RegistrationController, GoogleSignInController],
   providers: [
@@ -35,6 +38,7 @@ import { RegistrationController } from './registration.controller.js';
       Clock,
       AccountRegistration,
       PersonalWorkspaces,
+      WeekCalendar,
       Outbox,
     ]),
     provide(ContinueWithGoogle, [
@@ -42,6 +46,7 @@ import { RegistrationController } from './registration.controller.js';
       Clock,
       GoogleSignIn,
       PersonalWorkspaces,
+      WeekCalendar,
       Outbox,
     ]),
   ],

@@ -192,9 +192,27 @@ describe('AccountRegistration.create (AC-1, AC-6)', () => {
       password: PASSWORD,
     });
 
-    await registration.create(pending, { ...DETAILS, timeZone }, TX);
+    const registered = await registration.create(
+      pending,
+      { ...DETAILS, timeZone },
+      TX,
+    );
 
     expect(accounts.inserted[0]!.user.timeZone).toBe('UTC');
+    expect(registered.timeZone).toBe('UTC');
+  });
+
+  it('returns the resolved time zone it stored, for the weeks history (US-03-11-api AC-1, C2)', async () => {
+    const { accounts, registration } = setup();
+    const pending = await registration.begin({
+      clientKey: CLIENT,
+      password: PASSWORD,
+    });
+
+    const registered = await registration.create(pending, DETAILS, TX);
+
+    expect(registered.timeZone).toBe('Europe/Kyiv');
+    expect(registered.timeZone).toBe(accounts.inserted[0]!.user.timeZone);
   });
 
   it('creates a generation 0 session with newSessionTimes(termsAcceptedAt), then clears the throttle, and returns the result (AC-1)', async () => {
@@ -225,6 +243,7 @@ describe('AccountRegistration.create (AC-1, AC-6)', () => {
     expect(counters.row(CLIENT_KEY)).toMatchObject({ failureCount: 0 });
     expect(registered).toEqual({
       userId: 'user-1',
+      timeZone: 'Europe/Kyiv',
       session: {
         sessionId: 'session-1',
         refreshToken: 'refresh-token',

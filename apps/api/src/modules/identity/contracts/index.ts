@@ -11,6 +11,7 @@ export {
 } from '../application/account-registration.js';
 export {
   GoogleSignIn,
+  type CreatedGoogleAccount,
   type PendingGoogleSignIn,
   type SignedInAccount,
 } from '../application/google-sign-in.js';

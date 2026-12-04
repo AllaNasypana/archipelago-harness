@@ -106,6 +106,7 @@ export interface RowCounts {
   auth_sessions: number;
   throttle_counters: number;
   external_identities: number;
+  workspace_time_zones: number;
 }
 
 /**
@@ -130,5 +131,26 @@ export async function rowCounts(): Promise<RowCounts> {
     throttle_counters: await count('throttle_counters'),
     // 0 until the migration of US-01-16-api exists (`count` skips a missing table).
     external_identities: await count('external_identities'),
+    // 0 until the migration of US-03-11-api exists.
+    workspace_time_zones: await count('workspace_time_zones'),
   };
+}
+
+export interface TimeZoneRow {
+  time_zone: string;
+  effective_from_week: string;
+}
+
+/** The timezone history of one Workspace (week as `YYYY-MM-DD`); empty until the migration exists. */
+export async function timeZoneRowsOf(
+  workspaceId: string,
+): Promise<TimeZoneRow[]> {
+  if (!(await tableExists('workspace_time_zones'))) return [];
+  const result = await db().query<TimeZoneRow>(
+    `SELECT time_zone, to_char(effective_from_week, 'YYYY-MM-DD') AS effective_from_week
+       FROM app.workspace_time_zones WHERE workspace_id = $1
+      ORDER BY effective_from_week`,
+    [workspaceId],
+  );
+  return result.rows;
 }

@@ -7,6 +7,7 @@ import {
   type AccountRegistration,
   type RegistrationCredentials,
 } from '../../modules/identity/contracts/index.js';
+import type { WeekCalendar } from '../../modules/weeks/contracts/index.js';
 import type { PersonalWorkspaces } from '../../modules/workspaces/contracts/index.js';
 
 export interface RegisterAccountCommand {
@@ -29,6 +30,7 @@ export class RegisterAccount {
     private readonly clock: Clock,
     private readonly accounts: AccountRegistration,
     private readonly workspaces: PersonalWorkspaces,
+    private readonly weeks: WeekCalendar,
     private readonly outbox: Outbox,
   ) {}
 
@@ -55,7 +57,11 @@ export class RegisterAccount {
           },
           tx,
         );
-        await this.workspaces.createPersonal(account.userId, tx);
+        const { workspaceId } = await this.workspaces.createPersonal(
+          account.userId,
+          tx,
+        );
+        await this.weeks.startHistory(workspaceId, account.timeZone, now, tx);
         await this.outbox.enqueue(
           {
             type: USER_REGISTERED_EVENT,

@@ -507,9 +507,24 @@ describe('GoogleSignIn.create (AC-2, AC-3, AC-5)', () => {
     const s = setup();
     const pending = await pendingFor(s);
 
-    await s.google.create(pending, { timeZone, now: NOW }, TX);
+    const created = await s.google.create(pending, { timeZone, now: NOW }, TX);
 
     expect(s.accounts.inserted[0]!.user.timeZone).toBe('UTC');
+    expect(created.timeZone).toBe('UTC');
+  });
+
+  it('returns the resolved time zone it stored, for the weeks history (US-03-11-api AC-2, C2)', async () => {
+    const s = setup();
+    const pending = await pendingFor(s);
+
+    const created = await s.google.create(
+      pending,
+      { timeZone: 'Europe/Kyiv', now: NOW },
+      TX,
+    );
+
+    expect(created.timeZone).toBe('Europe/Kyiv');
+    expect(created.timeZone).toBe(s.accounts.inserted[0]!.user.timeZone);
   });
 
   it('links the identity with the trimmed email, then creates a generation 0 session, then clears the throttle (AC-2, AC-5)', async () => {
@@ -552,6 +567,7 @@ describe('GoogleSignIn.create (AC-2, AC-3, AC-5)', () => {
     expect(s.counters.row(CLIENT_KEY)).toMatchObject({ failureCount: 0 });
     expect(created).toEqual({
       userId: 'user-1',
+      timeZone: 'UTC',
       session: {
         sessionId: 'session-1',
         generation: 0,
