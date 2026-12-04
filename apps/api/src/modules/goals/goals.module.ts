@@ -10,6 +10,7 @@ import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ArchiveGoal } from './application/archive-goal.js';
 import { CompleteGoal } from './application/complete-goal.js';
+import { CountGoalsByProject } from './application/count-goals-by-project.js';
 import { CreateGoal } from './application/create-goal.js';
 import { GetGoal } from './application/get-goal.js';
 import { GoalRepository } from './application/goal-repository.js';
@@ -72,6 +73,7 @@ import { GoalsController } from './presentation/goals.controller.js';
       ProjectReferences,
       Clock,
     ]),
+    provide(CountGoalsByProject, [UnitOfWork, CallerWorkspace, GoalRepository]),
     provide(ListGoals, [
       UnitOfWork,
       CallerWorkspace,

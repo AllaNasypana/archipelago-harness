@@ -7,7 +7,11 @@ import type { ProjectReferences } from '../../projects/contracts/index.js';
 import { CallerWorkspace } from '../../workspaces/application/caller-workspace.js';
 import type { WorkspaceRepository } from '../../workspaces/application/workspace-repository.js';
 import { formatGoalCursor } from './goal-cursor.js';
-import { GoalRepository, type GoalView } from './goal-repository.js';
+import {
+  GoalRepository,
+  type GoalView,
+  type ProjectGoalCount,
+} from './goal-repository.js';
 import { ListGoals } from './list-goals.js';
 
 type ListQuery = Parameters<GoalRepository['list']>[0];
@@ -47,6 +51,10 @@ class FakeGoalRepository extends GoalRepository {
   }
 
   create(): Promise<GoalView> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  countByProject(): Promise<ProjectGoalCount[]> {
     return Promise.reject(new Error('unused'));
   }
 

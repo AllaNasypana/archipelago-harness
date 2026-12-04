@@ -20,6 +20,7 @@ import { CreateGoal } from './create-goal.js';
 import {
   GoalRepository,
   type GoalView,
+  type ProjectGoalCount,
   type NewGoal,
 } from './goal-repository.js';
 
@@ -55,6 +56,10 @@ class FakeGoalRepository extends GoalRepository {
 
   constructor(private readonly log: CallLog) {
     super();
+  }
+
+  countByProject(): Promise<ProjectGoalCount[]> {
+    return Promise.reject(new Error('unused'));
   }
 
   findById(): Promise<{ workspaceId: string; goal: GoalView } | null> {

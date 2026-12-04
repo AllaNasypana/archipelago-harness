@@ -37,6 +37,10 @@ export type CreateProjectRequestDto = {
     priority: 'P1' | 'P2' | 'P3';
 };
 
+export type GoalCountsResponseDto = {
+    items: Array<ProjectGoalCountResponseDto>;
+};
+
 export type GoalDetailsResponseDto = {
     archived: boolean;
     createdAt: string;
@@ -118,6 +122,11 @@ export type GoogleSignInResponseDto = {
      * Absolute session deadline
      */
     sessionExpiresAt: string;
+};
+
+export type ProjectGoalCountResponseDto = {
+    goalCount: number;
+    projectId: string;
 };
 
 export type ProjectPageResponseDto = {
@@ -568,6 +577,28 @@ export type CreateGoalResponses = {
 };
 
 export type CreateGoalResponse = CreateGoalResponses[keyof CreateGoalResponses];
+
+export type CountGoalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/goals/counts';
+};
+
+export type CountGoalsErrors = {
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type CountGoalsError = CountGoalsErrors[keyof CountGoalsErrors];
+
+export type CountGoalsResponses = {
+    200: GoalCountsResponseDto;
+};
+
+export type CountGoalsResponse = CountGoalsResponses[keyof CountGoalsResponses];
 
 export type GetGoalData = {
     body?: never;

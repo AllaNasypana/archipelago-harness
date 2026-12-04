@@ -41,6 +41,11 @@ export type GoalDetailsView = GoalView & {
   project: { id: string; name: string; archived: boolean };
 };
 
+export interface ProjectGoalCount {
+  projectId: string;
+  goalCount: number;
+}
+
 // Port.
 export abstract class GoalRepository {
   /** Inserts a Goal; rejects with `GoalNameTakenError` when `(projectId, nameKey)` exists. */
@@ -105,4 +110,10 @@ export abstract class GoalRepository {
     },
     tx: TransactionContext,
   ): Promise<GoalView[]>;
+
+  /** Every Goal of the Workspace (any status, archived or not), one row per Project that has any, by `projectId`. */
+  abstract countByProject(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<ProjectGoalCount[]>;
 }

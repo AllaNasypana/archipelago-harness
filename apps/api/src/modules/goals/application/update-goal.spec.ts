@@ -21,6 +21,7 @@ import {
 import {
   GoalRepository,
   type GoalView,
+  type ProjectGoalCount,
   type UpdateGoalFields,
 } from './goal-repository.js';
 import { UpdateGoal } from './update-goal.js';
@@ -79,6 +80,10 @@ class FakeGoalRepository extends GoalRepository {
   }
 
   list(): Promise<GoalView[]> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  countByProject(): Promise<ProjectGoalCount[]> {
     return Promise.reject(new Error('unused'));
   }
 

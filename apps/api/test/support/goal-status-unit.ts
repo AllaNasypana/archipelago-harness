@@ -7,6 +7,7 @@ import {
   GoalRepository,
   type GoalDetailsView,
   type GoalView,
+  type ProjectGoalCount,
 } from '../../src/modules/goals/application/goal-repository.js';
 import {
   GoalArchivedError,
@@ -92,6 +93,10 @@ class FakeGoalRepository extends GoalRepository {
   }
 
   restore(): Promise<GoalView | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  countByProject(): Promise<ProjectGoalCount[]> {
     return Promise.reject(new Error('unused'));
   }
 

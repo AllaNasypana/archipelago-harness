@@ -11,6 +11,7 @@ import {
   type GoalView,
   type NewGoal,
   type UpdateGoalFields,
+  type ProjectGoalCount,
 } from '../application/goal-repository.js';
 import { GoalNameTakenError } from '../domain/errors.js';
 
@@ -239,5 +240,22 @@ export class PrismaGoalRepository extends GoalRepository {
       ORDER BY priority ASC, name COLLATE "uk-x-icu" ASC, id ASC
       LIMIT ${query.take}`;
     return rows.map(toGoalView);
+  }
+
+  /** `COUNT(*)::int` keeps the count a JS number; the group key is ordered as a uuid. */
+  async countByProject(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<ProjectGoalCount[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { project: string; goal_count: number }[]
+    >`
+      SELECT project_id::text AS project, COUNT(*)::int AS goal_count
+      FROM app.goals WHERE workspace_id = ${workspaceId}::uuid
+      GROUP BY project_id ORDER BY project_id`;
+    return rows.map((row) => ({
+      projectId: row.project,
+      goalCount: row.goal_count,
+    }));
   }
 }

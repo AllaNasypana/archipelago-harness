@@ -581,6 +581,57 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it('describes GET /api/v1/goals/counts as countGoals with GoalCountsResponseDto, no parameters and 401 ApiError (US-03-09-api AC-1, AC-4, AC-5)', () => {
+    const operation = document.paths['/api/v1/goals/counts']?.get as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('countGoals');
+    expect(operation?.tags).toEqual(['goals']);
+    expect(operation?.parameters ?? []).toEqual([]);
+    expect(operation?.security).toEqual([{ bearer: [] }]);
+    expect(schemaOf('200')).toBe('#/components/schemas/GoalCountsResponseDto');
+    expect(schemaOf('401')).toBe('#/components/schemas/ApiError');
+    expect(operation?.responses['400']).toBeUndefined();
+    expect(operation?.responses['403']).toBeUndefined();
+    expect(operation?.responses['404']).toBeUndefined();
+  });
+
+  it('describes GoalCountsResponseDto items with a uuid projectId and an integer goalCount of at least 1 (US-03-09-api AC-1)', () => {
+    const schemas = document.components.schemas as Record<
+      string,
+      {
+        required?: string[];
+        properties?: Record<
+          string,
+          { type?: string; format?: string; minimum?: number; items?: unknown }
+        >;
+      }
+    >;
+    const dto = schemas['GoalCountsResponseDto'];
+    const item = schemas['ProjectGoalCountResponseDto'];
+
+    expect(dto?.properties?.['items']?.type).toBe('array');
+    expect(dto?.properties).not.toHaveProperty('nextCursor');
+    expect(item?.properties?.['projectId']).toMatchObject({
+      type: 'string',
+      format: 'uuid',
+    });
+    expect(item?.properties?.['goalCount']).toMatchObject({
+      type: 'number',
+      minimum: 1,
+    });
+    expect(item?.required).toEqual(
+      expect.arrayContaining(['projectId', 'goalCount']),
+    );
+  });
+
   it.each([
     ['archive', 'archiveGoal'],
     ['restore', 'restoreGoal'],

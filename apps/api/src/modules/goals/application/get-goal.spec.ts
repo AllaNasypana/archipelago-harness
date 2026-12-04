@@ -12,7 +12,11 @@ import {
 } from '../../workspaces/contracts/index.js';
 import type { WorkspaceRepository } from '../../workspaces/application/workspace-repository.js';
 import { GetGoal } from './get-goal.js';
-import { GoalRepository, type GoalView } from './goal-repository.js';
+import {
+  GoalRepository,
+  type GoalView,
+  type ProjectGoalCount,
+} from './goal-repository.js';
 
 const GOAL_ID = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c22';
 const PROJECT_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
@@ -50,6 +54,10 @@ class FakeGoalRepository extends GoalRepository {
   }
 
   create(): Promise<GoalView> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  countByProject(): Promise<ProjectGoalCount[]> {
     return Promise.reject(new Error('unused'));
   }
 

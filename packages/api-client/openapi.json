@@ -127,6 +127,20 @@
         ],
         "type": "object"
       },
+      "GoalCountsResponseDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectGoalCountResponseDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "GoalDetailsResponseDto": {
         "properties": {
           "archived": {
@@ -377,6 +391,23 @@
           "refreshToken",
           "sessionExpiresAt",
           "isNewAccount"
+        ],
+        "type": "object"
+      },
+      "ProjectGoalCountResponseDto": {
+        "properties": {
+          "goalCount": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "goalCount"
         ],
         "type": "object"
       },
@@ -1532,6 +1563,43 @@
               }
             },
             "description": "`project_archived` (BR-009), or `goal_name_taken` (BR-008) with `fieldErrors.name`."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "goals"
+        ]
+      }
+    },
+    "/api/v1/goals/counts": {
+      "get": {
+        "operationId": "countGoals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalCountsResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
           }
         },
         "security": [

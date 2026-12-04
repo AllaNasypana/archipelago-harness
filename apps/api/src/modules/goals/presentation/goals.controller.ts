@@ -31,6 +31,7 @@ import {
   WorkspaceAccessDeniedError,
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
+import { CountGoalsByProject } from '../application/count-goals-by-project.js';
 import { CreateGoal } from '../application/create-goal.js';
 import { GetGoal } from '../application/get-goal.js';
 import { parseGoalCursor } from '../application/goal-cursor.js';
@@ -48,6 +49,7 @@ import {
   GoalStaleWriteError,
 } from '../domain/errors.js';
 import { CreateGoalRequestDto } from './create-goal.request.dto.js';
+import { GoalCountsResponseDto } from './goal-counts.response.dto.js';
 import { GoalIdParamDto } from './goal-id.param.dto.js';
 import { GoalPageResponseDto } from './goal-page.response.dto.js';
 import {
@@ -69,6 +71,7 @@ export class GoalsController {
     private readonly restoreGoalUseCase: RestoreGoal,
     private readonly completeGoalUseCase: CompleteGoal,
     private readonly reopenGoalUseCase: ReopenGoal,
+    private readonly countGoalsUseCase: CountGoalsByProject,
   ) {}
 
   @Get()
@@ -96,6 +99,26 @@ export class GoalsController {
       after: query.cursor ? parseGoalCursor(query.cursor) : null,
     });
     return GoalPageResponseDto.from(page);
+  }
+
+  /** Declared before `:id` so `counts` is not parsed as a Goal id. */
+  @Get('counts')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'countGoals' })
+  @ApiOkResponse({ type: GoalCountsResponseDto })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  async count(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+  ): Promise<GoalCountsResponseDto> {
+    const counts = await this.countGoalsUseCase.execute({
+      userId: principal.userId,
+    });
+    return GoalCountsResponseDto.from(counts);
   }
 
   @Get(':id')
