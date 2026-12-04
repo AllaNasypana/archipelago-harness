@@ -42,9 +42,9 @@
   .data-table-skeleton-row {
     @apply border-b border-border last:border-0;
   }
-  /* Muted line under a row's name; the caller adds the breakpoint that hides it. */
+  /* Muted line under a row's name; the caller adds the breakpoint that hides it. It wraps a long user-authored value. */
   .data-table-meta {
-    @apply mt-0.5 text-xs text-muted-foreground group-hover:text-foreground;
+    @apply mt-0.5 text-xs wrap-anywhere text-muted-foreground group-hover:text-foreground;
   }
   /* Name cell: the link and its badges. */
   .data-table-tags {

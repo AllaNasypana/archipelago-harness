@@ -270,3 +270,14 @@ describe('header breakpoint (US-00-13-web AC-3)', () => {
     expect(css).toMatch(/--breakpoint-xs:\s*22\.5rem/);
   });
 });
+
+describe('data table meta line (NFR-006)', () => {
+  const components = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
+
+  it('wraps an unbroken user-authored value instead of widening the table', () => {
+    const body = components.match(/\.data-table-meta\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toContain('wrap-anywhere');
+    expect(body).not.toContain('break-words');
+  });
+});
