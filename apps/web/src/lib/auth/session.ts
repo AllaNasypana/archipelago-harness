@@ -14,13 +14,7 @@ import { needsRenewal } from './renewal';
 import { clearBannerDismissed } from './unverified-banner-cookie';
 import { clearSessionCookie, setSessionCookie } from './session-cookie';
 import { hashSessionId, isWellFormedSessionId, newSessionId } from './session-id';
-import type {
-  NewSession,
-  RenewedCredentials,
-  SessionCredentials,
-  SessionLookup,
-  SessionView,
-} from './types';
+import type { NewSession, RenewedCredentials, SessionCredentials, SessionLookup } from './types';
 
 type CookieJar = Awaited<ReturnType<typeof cookies>>;
 
@@ -74,13 +68,6 @@ export async function createSession(input: NewSession, now: Date = new Date()): 
   );
   setSessionCookie(store, id, maxAge + COOKIE_GRACE_SECONDS);
   clearBannerDismissed(store);
-}
-
-export async function getSession(now?: Date): Promise<SessionView | null> {
-  const lookup = await lookupRow(now);
-  return lookup.state === 'active'
-    ? { userId: lookup.row.userId, expiresAt: lookup.row.expiresAt }
-    : null;
 }
 
 function credentialsOf(row: SessionRow): SessionCredentials {

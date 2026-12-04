@@ -2,10 +2,10 @@
 
 Settled in US-00-02-web (clarification C6, C7).
 
-- The session store is `src/lib/auth/session.ts` (server-only): `createSession`, `getSession`,
+- The session store is `src/lib/auth/session.ts` (server-only): `createSession`,
   `getSessionCredentials` (returns `SessionLookup`: `absent` / `ended` / `active`), `getSessionState()` (the same state only, no row or credential, for routes that need no NestJS call; US-01-07-web), `renewSessionCredentials`, `endSession`. The cookie's `Max-Age` is the row's 30-day cap plus `COOKIE_GRACE_SECONDS` (7 days), so a lapsed row is seen as `ended`, not `absent`; a refresh never changes either value. Renewal runs in `withLockedSession` (`lib/db/session-repository.ts`): one transaction (`maxWait` 5 s, `timeout` 15 s), `SELECT … FOR UPDATE` on the schema-qualified `"bff"."session"` via `lockSessionRow`, re-read, at most one NestJS refresh, then save of the credentials and `access_token_expires_at` only. (US-01-15-web)
-  UI code sees only `SessionView` (no credential field); credentials are read only through
-  `getSessionCredentials` by `lib/api`.
+  UI code never sees a credential: credentials are read only through `getSessionCredentials`
+  by `lib/api`.
 - Session or account state changes only in `app/api` route handlers, never in a Server Action. Exception: credential renewal (a `bff.session` row update only, no cookie, no delete) may run during a Server Component render (US-01-15-web).
   Server Actions are for harmless UI preferences only (e.g. `setLocaleCookie`). `setSidebarCookie` is the second such action. It writes the `sidebar_collapsed` cookie
   (`1`/`0`, `path=/`, `sameSite: 'lax'`, `secure` in production, 1 year, not HttpOnly) and
