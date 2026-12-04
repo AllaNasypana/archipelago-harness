@@ -1,3 +1,4 @@
+import { requireGoalCounts } from '../utils/require-goal-counts';
 import { requireProjects } from '../utils/require-projects';
 import { ProjectListEmpty } from './project-list-empty';
 import { ProjectListError } from './project-list-error';
@@ -5,11 +6,14 @@ import { ProjectListGate } from './project-list-gate';
 import { ProjectTable } from './project-table';
 
 vi.mock('../utils/require-projects', () => ({ requireProjects: vi.fn() }));
+vi.mock('../utils/require-goal-counts', () => ({ requireGoalCounts: vi.fn() }));
 vi.mock('./project-table', () => ({ ProjectTable: () => null }));
 vi.mock('./project-list-empty', () => ({ ProjectListEmpty: () => null }));
 vi.mock('./project-list-error', () => ({ ProjectListError: () => null }));
 
 const read = vi.mocked(requireProjects);
+const readCounts = vi.mocked(requireGoalCounts);
+const goalCounts = new Map([['p-1', 3]]);
 const projects = [
   { id: 'p-1', name: 'Health Plan', description: null, priority: 'P1', status: 'active' },
   { id: 'p-2', name: 'Old', description: null, priority: 'P3', status: 'archived' },
@@ -19,6 +23,7 @@ const search = (value?: string | string[]) =>
 
 beforeEach(() => {
   read.mockReset().mockResolvedValue([...projects]);
+  readCounts.mockReset().mockResolvedValue(goalCounts);
 });
 
 describe('ProjectListGate', () => {
@@ -47,9 +52,62 @@ describe('ProjectListGate', () => {
     expect(element?.props).toEqual({
       locale: 'en',
       projects,
+      goalCounts,
       showArchivedBadge: false,
       status: 'active',
     });
+  });
+
+  it('reads the counts once with the locale, for every status (AC-1)', async () => {
+    await ProjectListGate({ locale: 'uk', searchParams: search('archived') });
+
+    expect(readCounts).toHaveBeenCalledExactlyOnceWith('uk');
+  });
+
+  it('passes the counts Map to the table in every view (AC-1)', async () => {
+    for (const status of ['active', 'archived', 'all']) {
+      const element = await ProjectListGate({ locale: 'en', searchParams: search(status) });
+
+      expect(element?.type).toBe(ProjectTable);
+      expect((element?.props as { goalCounts: unknown }).goalCounts).toBe(goalCounts);
+    }
+  });
+
+  it('renders the error block, never a table or 0, when the counts read failed (AC-3)', async () => {
+    readCounts.mockResolvedValue(null);
+
+    const element = await ProjectListGate({ locale: 'en', searchParams: search() });
+
+    expect(element?.type).toBe(ProjectListError);
+  });
+
+  it.each(['active', 'archived', 'all'] as const)(
+    'renders the empty block for no projects even when the counts read failed, %s (AC-3)',
+    async (status) => {
+      read.mockResolvedValue([]);
+      readCounts.mockResolvedValue(null);
+
+      const element = await ProjectListGate({ locale: 'en', searchParams: search(status) });
+
+      expect(element?.type).toBe(ProjectListEmpty);
+    },
+  );
+
+  it('renders the error block when the projects read failed, whatever the counts (AC-3)', async () => {
+    read.mockResolvedValue(null);
+
+    expect((await ProjectListGate({ locale: 'en', searchParams: search() }))?.type).toBe(
+      ProjectListError,
+    );
+  });
+
+  it('lets a session redirect of the counts read propagate, also for no projects (AC-3)', async () => {
+    read.mockResolvedValue([]);
+    readCounts.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(ProjectListGate({ locale: 'en', searchParams: search() })).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
   });
 
   it('renders the table with the Archived badge on for All (AC-3)', async () => {

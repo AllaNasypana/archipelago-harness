@@ -266,7 +266,7 @@
       "filterLabel": "Project status",
       "filters": { "active": "Active", "archived": "Archived", "all": "All" },
       "columns": { "name": "Name", "priority": "Priority", "goals": "Goals", "actions": "Actions" },
-      "goalsCount": "Goals: {count}",
+      "goalsCount": { "one": "{count} goal", "other": "{count} goals" },
       "view": "View {name}",
       "edit": "Edit {name}",
       "empty": {

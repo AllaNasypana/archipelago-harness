@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 26
-updated_at: 2026-12-03T21:35:00Z
+version: 27
+updated_at: 2026-12-04T09:05:00Z
 produced_by: backlog-sync
 ---
 
@@ -480,3 +480,14 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-03 (US-03-08-web CLARIFICATION Q1: "Like D-03-28 (Recommended)");
   D-03-28, ADR-016 §6, FR-049
 - **Affects:** US-03-08-web
+
+### D-03-31 — The `formatPlural` signature
+
+- **Status:** DECIDED
+- **Decision:** The plural formatter of ADR-020 is `formatPlural(locale, messages, count)`, locale
+  first like the other `features/i18n` formatters (`formatCalendarDate(locale, iso)`,
+  `formatPercent(locale, value)`). ADR-020 marks the signature as a detail, so the ADR is not
+  changed; every later count message calls it this way.
+- **Source:** owner, 2026-12-04 (US-03-09-web CLARIFICATION Q2: "Locale first (Recommended)");
+  ADR-020 Plurals
+- **Affects:** US-03-09-web and every later story with a count message

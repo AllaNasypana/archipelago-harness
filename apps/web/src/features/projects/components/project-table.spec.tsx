@@ -30,6 +30,7 @@ function render(
   showArchivedBadge = false,
   status: 'active' | 'archived' | 'all' = 'active',
   rows: readonly ProjectSummary[] = projects,
+  goalCounts: ReadonlyMap<string, number> = new Map(),
 ) {
   return renderWithI18n(
     <>
@@ -37,6 +38,7 @@ function render(
       <ProjectTable
         locale={locale}
         projects={[...rows]}
+        goalCounts={goalCounts}
         showArchivedBadge={showArchivedBadge}
         status={status}
       />
@@ -192,13 +194,82 @@ describe('ProjectTable', () => {
     expect(screen.queryByText('Archived')).toBeNull();
   });
 
+  describe('real Goals counts (US-03-09)', () => {
+    const counts = new Map([
+      ['id-b', 3],
+      ['id-a', 1],
+      ['unknown', 9],
+    ]);
+    const cellOf = (row: HTMLElement) => within(row).getAllByRole('cell')[1]!;
+    const lineOf = (row: HTMLElement) => within(row).getByRole('rowheader').querySelector('p')!;
+
+    it("shows each Project's count in the cell and the plural line, absent as 0, unknown ignored (AC-1, AC-2)", () => {
+      render('en', true, 'all', projects, counts);
+
+      const [zeta, alpha, mid] = bodyRows();
+      expect([zeta, alpha, mid].map((row) => cellOf(row!).textContent)).toEqual(['3', '1', '0']);
+      expect([zeta, alpha, mid].map((row) => lineOf(row!).textContent)).toEqual([
+        '3 goals',
+        '1 goal',
+        '0 goals',
+      ]);
+      expect(screen.queryByText(/9/)).toBeNull();
+    });
+
+    it('keeps the count of an archived Project in the All list (AC-1)', () => {
+      render('en', true, 'all', projects, counts);
+
+      expect(within(bodyRows()[1]!).getByText('Archived')).toBeInTheDocument();
+      expect(cellOf(bodyRows()[1]!)).toHaveTextContent(/^1$/);
+    });
+
+    it.each([
+      [
+        new Map([
+          ['id-b', 1],
+          ['id-a', 3],
+          ['id-c', 5],
+        ]),
+        ['1 ціль', '3 цілі', '5 цілей'],
+      ],
+      [
+        new Map([
+          ['id-b', 21],
+          ['id-a', 22],
+          ['id-c', 11],
+        ]),
+        ['21 ціль', '22 цілі', '11 цілей'],
+      ],
+    ])('uses the uk plural forms (AC-2)', (map, lines) => {
+      render('uk', false, 'active', projects, map);
+
+      expect(bodyRows().map((row) => lineOf(row).textContent)).toEqual(lines);
+    });
+
+    it('formats a thousand with the locale separator in the cell and the line (AC-1)', () => {
+      render('en', false, 'active', projects, new Map([['id-b', 1234]]));
+
+      expect(cellOf(bodyRows()[0]!)).toHaveTextContent(/^1,234$/);
+      expect(lineOf(bodyRows()[0]!)).toHaveTextContent('1,234 goals');
+    });
+
+    it('keeps the Goals cell and line classes (AC-4)', () => {
+      render('en', false, 'active', projects, counts);
+
+      for (const row of bodyRows()) {
+        expect(cellOf(row)).toHaveClass('hidden', 'sm:table-cell');
+        expect(lineOf(row)).toHaveClass('sm:hidden', 'data-table-meta');
+      }
+    });
+  });
+
   describe('Goals count under the name below sm (US-02-09)', () => {
     const nameCell = (row: HTMLElement) => within(row).getByRole('rowheader');
 
     it.each([
-      ['en', 'Goals: 0'],
-      ['uk', 'Цілі: 0'],
-    ] as const)('shows the %s count line in every Name cell (AC-1, AC-5)', (locale, line) => {
+      ['en', '0 goals'],
+      ['uk', '0 цілей'],
+    ] as const)('shows the %s count line in every Name cell (AC-1, AC-2)', (locale, line) => {
       render(locale);
 
       for (const row of bodyRows()) {
@@ -211,7 +282,7 @@ describe('ProjectTable', () => {
       render();
 
       const cell = nameCell(bodyRows()[0]!);
-      const line = within(cell).getByText('Goals: 0');
+      const line = within(cell).getByText('0 goals');
       const link = within(cell).getByRole('link', { name: 'Zeta' });
       expect(link.contains(line)).toBe(false);
       expect(line.tagName).toBe('P');
@@ -224,7 +295,7 @@ describe('ProjectTable', () => {
 
       const cell = nameCell(bodyRows()[1]!);
       const badge = within(cell).getByText('Archived');
-      const line = within(cell).getByText('Goals: 0');
+      const line = within(cell).getByText('0 goals');
       expect(badge.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(line.parentElement).toBe(cell);
     });
@@ -244,7 +315,7 @@ describe('ProjectTable', () => {
     it('hides the count line from sm up, muted, darkening on row hover (AC-1, AC-2)', () => {
       render();
 
-      const line = screen.getAllByText('Goals: 0')[0]!;
+      const line = screen.getAllByText('0 goals')[0]!;
       expect(line).toHaveClass('sm:hidden', 'data-table-meta');
       expect(line).not.toHaveClass('text-xs', 'text-muted-foreground');
       for (const row of bodyRows()) expect(row).toHaveClass('group', 'data-table-row');

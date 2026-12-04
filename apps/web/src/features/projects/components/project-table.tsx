@@ -1,7 +1,13 @@
 import { Eye, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button-link';
-import { formatMessage, getMessages, type Locale } from '@/features/i18n';
+import {
+  formatInteger,
+  formatMessage,
+  formatPlural,
+  getMessages,
+  type Locale,
+} from '@/features/i18n';
 import type { ProjectSummary } from '@/lib/api/get-project';
 import type { ProjectStatusFilter } from '../types';
 import { PriorityBadge } from '@/components/ui/priority-badge';
@@ -10,6 +16,7 @@ import { ProjectTableFrame } from './project-table-frame';
 type ProjectTableProps = {
   locale: Locale;
   projects: ProjectSummary[];
+  goalCounts: ReadonlyMap<string, number>;
   status: ProjectStatusFilter;
   showArchivedBadge: boolean;
 };
@@ -17,6 +24,7 @@ type ProjectTableProps = {
 export function ProjectTable({
   locale,
   projects,
+  goalCounts,
   status: filter,
   showArchivedBadge,
 }: ProjectTableProps) {
@@ -27,6 +35,7 @@ export function ProjectTable({
     <ProjectTableFrame columns={text.list.columns}>
       {projects.map(({ id, name, priority, status }) => {
         const href = `/${locale}/projects/${id}`;
+        const count = goalCounts.get(id) ?? 0;
         return (
           <tr key={id} className="group data-table-row">
             <th scope="row" className="px-4 py-3 text-left font-normal">
@@ -39,13 +48,15 @@ export function ProjectTable({
                 ) : null}
               </span>
               <p className="data-table-meta sm:hidden">
-                {formatMessage(text.list.goalsCount, { count: 0 })}
+                {formatPlural(locale, text.list.goalsCount, count)}
               </p>
             </th>
             <td className="px-2 py-3 sm:px-4">
               <PriorityBadge priority={priority} />
             </td>
-            <td className="numeric hidden px-2 py-3 sm:table-cell sm:px-4">0</td>
+            <td className="numeric hidden px-2 py-3 sm:table-cell sm:px-4">
+              {formatInteger(locale, count)}
+            </td>
             <td className="px-2 py-1.5">
               <span className="data-table-actions">
                 <ButtonLink
