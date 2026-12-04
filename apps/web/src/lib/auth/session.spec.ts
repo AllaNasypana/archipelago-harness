@@ -15,7 +15,6 @@ import {
   getSessionCredentials,
   getSessionState,
   renewSessionCredentials,
-  requireSession,
   signOutSession,
 } from './session';
 
@@ -25,11 +24,6 @@ const state = vi.hoisted(() => ({
 
 vi.mock('next/headers', () => ({ cookies: async () => state.jar.store }));
 vi.mock('next/server', () => ({ connection: async () => undefined }));
-vi.mock('next/navigation', () => ({
-  redirect: vi.fn((url: string) => {
-    throw new Error(`NEXT_REDIRECT ${url}`);
-  }),
-}));
 vi.mock('@/lib/db/session-repository', () => ({
   insertSession: vi.fn(),
   findSessionByHash: vi.fn(),
@@ -37,8 +31,6 @@ vi.mock('@/lib/db/session-repository', () => ({
   deleteSessionByHash: vi.fn(),
   deleteLockedSession: vi.fn(),
 }));
-
-const { redirect } = await import('next/navigation');
 
 const now = new Date('2026-11-13T10:00:00.000Z');
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -62,7 +54,6 @@ beforeEach(() => {
   vi.mocked(withLockedSession).mockReset();
   vi.mocked(deleteSessionByHash).mockReset();
   vi.mocked(deleteLockedSession).mockReset();
-  vi.mocked(redirect).mockClear();
 });
 
 describe('createSession', () => {
@@ -230,35 +221,7 @@ describe('getSession and getSessionCredentials', () => {
 
     await expect(getSession(now)).rejects.toBe(failure);
     await expect(getSessionCredentials(now)).rejects.toBe(failure);
-    await expect(requireSession('en')).rejects.toBe(failure);
     expect(state.jar.setCalls).toHaveLength(0);
-    expect(redirect).not.toHaveBeenCalled();
-  });
-});
-
-describe('requireSession', () => {
-  it('redirects to the clear route with the locale when there is no session (AC-3d)', async () => {
-    await expect(requireSession('uk')).rejects.toThrow();
-
-    expect(redirect).toHaveBeenCalledWith('/api/session/clear?locale=uk');
-  });
-
-  it('resolves to the view without redirecting when the session is valid (AC-3d)', async () => {
-    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
-    vi.mocked(findSessionByHash).mockResolvedValue({
-      idHash: sha256(OLD_ID),
-      userId: input(0).userId,
-      accessToken: 'a',
-      refreshToken: 'r',
-      accessTokenExpiresAt: null,
-      expiresAt: new Date(Date.now() + DAY),
-      createdAt: new Date(),
-    });
-
-    const view = await requireSession('en');
-
-    expect(view.userId).toBe(input(0).userId);
-    expect(redirect).not.toHaveBeenCalled();
   });
 });
 

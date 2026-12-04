@@ -1,6 +1,5 @@
 import 'server-only';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import {
   deleteLockedSession,
@@ -129,13 +128,6 @@ export async function endSession(): Promise<void> {
   if (hash) await deleteSessionByHash(hash);
   clearBannerDismissed(store);
   clearSessionCookie(store);
-}
-
-/** Cookies cannot change while rendering, so a stale session goes through the clear route handler. */
-export async function requireSession(locale: string): Promise<SessionView> {
-  const session = await getSession();
-  if (!session) redirect(`/api/session/clear?locale=${locale}`);
-  return session;
 }
 
 /** Returns the refresh token to revoke; the cookie is cleared even when the storage throws. */
