@@ -461,6 +461,7 @@
       "noDeadline": "Без дедлайну",
       "statusActive": "Активна",
       "statusCompleted": "Виконана",
+      "overdue": "Прострочено",
       "archived": "Архівна",
       "projectArchived": "Архівний",
       "progressTitle": "Прогрес",

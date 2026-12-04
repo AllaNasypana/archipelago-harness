@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 30
-updated_at: 2026-12-04T11:20:00Z
+version: 31
+updated_at: 2026-12-04T13:40:41Z
 produced_by: backlog-sync
 ---
 
@@ -531,3 +531,16 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-04 (US-03-12-api CLARIFICATION Q1: "Only GET /goals/:id
   (Recommended)"); FR-021, D13, design README → EPIC-03 "Overdue" (Goal Details only)
 - **Affects:** US-03-12-api, US-03-12-web
+
+### D-03-35 — Warning badges get their own text color
+
+- **Status:** DECIDED
+- **Decision:** The text of `.badge-warning` uses a badge-only text token that reaches 4.5:1 on
+  `--warning-soft` (WCAG 1.4.3), and `theme.spec.ts` asserts that pair. `--warning` itself is not
+  changed, so warning banners, toasts and state icons keep their look. The change shows on the
+  Overdue badge and on the P2 Priority badge (Projects and Goals pages). The same gap of
+  `.badge-success` is not fixed here: it goes to the EPIC-11 accessibility gate. The mockup
+  copies follow at the next mockup sync.
+- **Source:** owner, 2026-12-04 (US-03-12-web CLARIFICATION Q1: "Окремий токен для бейджів
+  (Recommended)"); NFR-005, web pattern 9a (contrast)
+- **Affects:** US-03-12-web

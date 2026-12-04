@@ -146,6 +146,7 @@ describe('message files', () => {
     'noDeadline',
     'statusActive',
     'statusCompleted',
+    'overdue',
     'archived',
     'projectArchived',
     'progressTitle',

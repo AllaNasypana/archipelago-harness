@@ -49,6 +49,7 @@ const nestGoal = (overrides: Record<string, unknown> = {}) => ({
   archived: false,
   progress: 10,
   deadline: null,
+  overdue: false,
   version: START_VERSION,
   createdAt: '2026-11-01T10:00:00.000Z',
   projectId: 'p-1',

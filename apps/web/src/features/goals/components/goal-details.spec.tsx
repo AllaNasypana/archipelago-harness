@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { buttonVariants } from '@/components/ui/button-variants';
-import type { Goal } from '@/lib/api/get-goal';
+import type { GoalRead } from '@/lib/api/get-goal';
 import { TestProviders } from '@/test/render-with-i18n';
 import { GoalDetails } from './goal-details';
 
@@ -17,7 +17,7 @@ function renderWithI18n(ui: ReactElement, locale: 'en' | 'uk' = 'en') {
   );
 }
 
-const active: Goal = {
+const active: GoalRead = {
   id: 'g-1',
   name: 'Run a marathon',
   description: 'Train weekly.\nRest well.',
@@ -26,10 +26,11 @@ const active: Goal = {
   archived: false,
   progress: 72,
   deadline: '2026-11-23',
+  overdue: false,
   version: 2,
   project: { id: 'p-7', name: 'Health Plan', archived: false },
 };
-const withProjectArchived = (goal: Goal): Goal => ({
+const withProjectArchived = (goal: GoalRead): GoalRead => ({
   ...goal,
   project: { ...goal.project, archived: true },
 });
@@ -78,6 +79,10 @@ const TEXTS = {
     emptyText: 'Тут зʼявиться час, який ви вкладете в цю ціль.',
   },
 } as const;
+const OVERDUE = { en: 'Overdue', uk: 'Прострочено' } as const;
+const deadlineValue = (locale: 'en' | 'uk') =>
+  section(TEXTS[locale].details).getByText(TEXTS[locale].deadline)
+    .nextElementSibling as HTMLElement;
 const title = () => screen.getByRole('heading', { level: 1 });
 const section = (name: string) => within(screen.getByRole('region', { name }));
 
@@ -235,7 +240,7 @@ describe('GoalDetails (Completed)', () => {
 });
 
 describe('GoalDetails (archived Goal)', () => {
-  const archived: Goal = { ...active, archived: true };
+  const archived: GoalRead = { ...active, archived: true };
 
   it.each(['en', 'uk'] as const)(
     'shows the Archived badge in the title and in Status and an info banner in %s (AC-3)',
@@ -314,7 +319,7 @@ describe('GoalDetails (Goal and Project archived)', () => {
 });
 
 describe('GoalDetails Edit action (AC-1)', () => {
-  const completed: Goal = { ...active, status: 'completed' };
+  const completed: GoalRead = { ...active, status: 'completed' };
   const edit = (locale: 'en' | 'uk') => ({ en: 'Edit', uk: 'Редагувати' })[locale];
 
   it.each(['en', 'uk'] as const)(
@@ -355,7 +360,7 @@ describe('GoalDetails Edit action (AC-1)', () => {
 });
 
 describe('GoalDetails Archive and Restore actions (US-03-07-web AC-1, AC-3, AC-4)', () => {
-  const archivedGoal: Goal = { ...active, archived: true };
+  const archivedGoal: GoalRead = { ...active, archived: true };
   const header = () => title().closest('header')!;
   const buttons = () => screen.queryAllByRole('button').map((button) => button.textContent);
 
@@ -413,8 +418,8 @@ describe('GoalDetails Archive and Restore actions (US-03-07-web AC-1, AC-3, AC-4
 });
 
 describe('GoalDetails Complete and Reopen actions (US-03-08-web AC-1, AC-4)', () => {
-  const atMax: Goal = { ...active, progress: 100 };
-  const completed: Goal = { ...active, status: 'completed', progress: 100 };
+  const atMax: GoalRead = { ...active, progress: 100 };
+  const completed: GoalRead = { ...active, status: 'completed', progress: 100 };
   const header = () => title().closest('header')!;
   const buttons = () => screen.queryAllByRole('button').map((button) => button.textContent);
   const LABELS = {
@@ -499,5 +504,68 @@ describe('GoalDetails Complete and Reopen actions (US-03-08-web AC-1, AC-4)', ()
     renderWithI18n(<GoalDetails locale="en" goal={active} />);
     expect(buttons()).toEqual(['Archive']);
     expect(screen.getByRole('link', { name: 'Edit' })).toBeVisible();
+  });
+});
+
+describe('GoalDetails Overdue badge (US-03-12-web AC-1, AC-2, AC-3)', () => {
+  const overdue: GoalRead = { ...active, deadline: '2026-11-01', overdue: true };
+
+  it.each(['en', 'uk'] as const)(
+    'shows the Overdue badge with a hidden clock icon next to the Deadline date in %s (AC-1, AC-3)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={overdue} />, locale);
+
+      const value = within(deadlineValue(locale));
+      const badge = value.getByText(OVERDUE[locale]);
+      expect(badge).toHaveClass('badge', 'badge-warning');
+      expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(value.getByText(/2026/)).toBeVisible();
+      expect(badge.parentElement).toHaveClass('inline-row');
+      expect(deadlineValue(locale)).toContainElement(badge);
+    },
+  );
+
+  it('shows the badge once and not among the title badges (AC-1)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={overdue} />);
+
+    expect(screen.getAllByText('Overdue')).toHaveLength(1);
+    expect(within(title()).queryByText('Overdue')).toBeNull();
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'keeps the Project and Status rows on the shared inline-row class in %s (AC-3)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={overdue} />, locale);
+
+      const details = section(TEXTS[locale].details);
+      const link = details.getByRole('link', { name: 'Health Plan' });
+      expect(link.parentElement).toHaveClass('inline-row');
+      expect(details.getByText(TEXTS[locale].active).parentElement).toHaveClass('inline-row');
+    },
+  );
+
+  it.each([
+    ['a past deadline', { deadline: '2020-01-01' }],
+    ['a Completed Goal', { status: 'completed', progress: 100 }],
+    ['an archived Goal', { archived: true }],
+    [
+      'a Goal of an archived Project',
+      { project: { id: 'p-7', name: 'Health Plan', archived: true } },
+    ],
+  ] as const)(
+    'shows no Overdue badge when the api reports false, whatever the date: %s (AC-2)',
+    (_name, patch) => {
+      const goal: GoalRead = { ...active, ...patch, overdue: false };
+      renderWithI18n(<GoalDetails locale="en" goal={goal} />);
+
+      expect(screen.queryByText(/overdue/i)).toBeNull();
+    },
+  );
+
+  it('shows "No deadline" and no badge for no deadline and overdue false (AC-2)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={{ ...active, deadline: null }} />);
+
+    expect(screen.getByText('No deadline')).toBeVisible();
+    expect(screen.queryByText(/overdue/i)).toBeNull();
   });
 });

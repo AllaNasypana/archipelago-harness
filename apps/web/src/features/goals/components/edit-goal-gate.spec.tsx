@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import type { Goal } from '@/lib/api/get-goal';
+import type { GoalRead } from '@/lib/api/get-goal';
 import { requireGoal } from '../utils/require-goal';
 import { EditGoal } from './edit-goal';
 import { EditGoalGate } from './edit-goal-gate';
@@ -20,7 +20,7 @@ vi.mock('./goal-load-error', () => ({ GoalLoadError: () => null }));
 
 const read = vi.mocked(requireGoal);
 const redirectMock = vi.mocked(redirect);
-const goal: Goal = {
+const goal: GoalRead = {
   id: 'g-1',
   name: 'Run a marathon',
   description: null,
@@ -30,6 +30,7 @@ const goal: Goal = {
   progress: 40,
   deadline: null,
   version: 2,
+  overdue: false,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
 const params = (locale: string, id = 'g-1') => Promise.resolve({ locale, id });

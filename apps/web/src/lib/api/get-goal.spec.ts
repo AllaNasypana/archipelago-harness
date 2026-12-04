@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { getGoal } from './get-goal';
+import { getGoal, isGoalReadBody } from './get-goal';
 import { getLiveAccessToken } from './live-access-token';
 
 vi.mock('./live-access-token', () => ({ getLiveAccessToken: vi.fn() }));
@@ -16,6 +16,7 @@ const goal = {
   archived: false,
   progress: 72,
   deadline: '2026-11-23',
+  overdue: false,
   version: 4,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
@@ -86,6 +87,31 @@ describe('getGoal', () => {
 
     expect(await getGoal(ID)).toEqual({ ok: true, data: goal });
   });
+
+  it.each([
+    ['overdue true with a deadline', { overdue: true }],
+    ['overdue false with a null deadline', { deadline: null, overdue: false }],
+    ['overdue false with a past deadline', { deadline: '2020-01-01', overdue: false }],
+  ])('returns the flag as sent for %s (AC-4)', async (_name, patch) => {
+    reply({ ...apiBody, ...patch });
+
+    expect(await getGoal(ID)).toEqual({ ok: true, data: { ...goal, ...patch } });
+  });
+
+  it.each([
+    ['overdue is missing', { overdue: undefined }],
+    ['overdue is null', { overdue: null }],
+    ['overdue is the string "true"', { overdue: 'true' }],
+    ['overdue is 1', { overdue: 1 }],
+    ['overdue is true and deadline is null', { overdue: true, deadline: null }],
+  ])(
+    'returns unexpected, never a default false, for a 200 whose %s (AC-4)',
+    async (_name, patch) => {
+      reply({ ...apiBody, ...patch });
+
+      expect(await getGoal(ID)).toMatchObject(unexpected);
+    },
+  );
 
   it.each([
     ['a null deadline', { deadline: null }],
@@ -207,5 +233,17 @@ describe('getGoal', () => {
     for (const method of ['log', 'info', 'warn', 'error'] as const) {
       expect(console[method]).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('isGoalReadBody', () => {
+  it.each([
+    ['overdue false', { overdue: false }, true],
+    ['overdue true with a deadline', { overdue: true }, true],
+    ['overdue false without a deadline', { overdue: false, deadline: null }, true],
+    ['no overdue', { overdue: undefined }, false],
+    ['overdue true without a deadline', { overdue: true, deadline: null }, false],
+  ])('judges a body with %s (AC-4)', (_name, patch, expected) => {
+    expect(isGoalReadBody({ ...goal, ...patch })).toBe(expected);
   });
 });

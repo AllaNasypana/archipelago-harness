@@ -113,10 +113,15 @@
     @apply bg-success-soft text-success;
   }
   .badge-warning {
-    @apply bg-warning-soft text-warning;
+    @apply bg-warning-soft text-warning-text;
   }
   .badge-info {
     @apply bg-info-soft text-info;
+  }
+
+  /* A value with its badges on one row; wraps at narrow widths. */
+  .inline-row {
+    @apply flex flex-wrap items-center gap-2;
   }
 
   /* Loading placeholder block; the caller sets its size. */

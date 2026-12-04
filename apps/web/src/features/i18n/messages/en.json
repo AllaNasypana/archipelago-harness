@@ -456,6 +456,7 @@
       "noDeadline": "No deadline",
       "statusActive": "Active",
       "statusCompleted": "Completed",
+      "overdue": "Overdue",
       "archived": "Archived",
       "projectArchived": "Archived",
       "progressTitle": "Progress",

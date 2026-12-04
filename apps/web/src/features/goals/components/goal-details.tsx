@@ -6,15 +6,16 @@ import { PriorityBadge } from '@/components/ui/priority-badge';
 import { StateBlock } from '@/components/ui/state-block';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { formatCalendarDate, getMessages, type Locale } from '@/features/i18n';
-import type { Goal } from '@/lib/api/get-goal';
+import type { GoalRead } from '@/lib/api/get-goal';
 import { canCompleteGoal, canReopenGoal, isGoalEditable } from '../utils/goal-view-state';
 import { GoalBanner } from './goal-banner';
 import { GoalEditLink } from './goal-edit-link';
+import { GoalOverdueBadge } from './goal-overdue-badge';
 import { GoalProgress } from './goal-progress';
 import { GoalStateActions } from './goal-state-actions';
 import { GoalStatusBadge } from './goal-status-badge';
 
-type GoalDetailsProps = { locale: Locale; goal: Goal };
+type GoalDetailsProps = { locale: Locale; goal: GoalRead };
 
 export function GoalDetails({ locale, goal }: GoalDetailsProps) {
   const messages = getMessages(locale);
@@ -55,7 +56,7 @@ export function GoalDetails({ locale, goal }: GoalDetailsProps) {
         </h2>
         <dl className="mt-4 flex flex-col gap-4">
           <DetailRow label={text.project}>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-row">
               <GuardedLink
                 href={`/${locale}/projects/${goal.project.id}`}
                 className="link wrap-anywhere"
@@ -72,7 +73,7 @@ export function GoalDetails({ locale, goal }: GoalDetailsProps) {
           </DetailRow>
           <DetailRow label={text.priority}>{`${priority.label} · ${priority.hint}`}</DetailRow>
           <DetailRow label={text.status}>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-row">
               <GoalStatusBadge status={goal.status} />
               {goal.archived ? archivedBadge : null}
             </div>
@@ -81,7 +82,10 @@ export function GoalDetails({ locale, goal }: GoalDetailsProps) {
             {goal.deadline === null ? (
               <span className="text-muted-foreground">{text.noDeadline}</span>
             ) : (
-              formatCalendarDate(locale, goal.deadline)
+              <div className="inline-row">
+                {formatCalendarDate(locale, goal.deadline)}
+                {goal.overdue ? <GoalOverdueBadge label={text.overdue} /> : null}
+              </div>
             )}
           </DetailRow>
         </dl>

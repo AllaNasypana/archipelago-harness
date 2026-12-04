@@ -100,6 +100,8 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['ring', 'success-soft', 3],
     ['ring', 'info-soft', 3],
     ['ring', 'warning-soft', 3],
+    // Badge-only warning text (US-03-12-web AC-5, D-03-35).
+    ['warning-text', 'warning-soft', 4.5],
     // Interaction states (web-patterns §9a).
     ['primary-foreground', 'primary-hover', 4.5],
     ['primary-foreground', 'primary-active', 4.5],
@@ -235,6 +237,32 @@ describe('state-block and page-column classes (US-00-09-web AC-1, AC-5, AC-6)', 
       expect(source).not.toContain('size-7');
     },
   );
+});
+
+describe('warning badge text (US-03-12-web AC-5)', () => {
+  const components = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
+
+  it('keeps --warning #d97706 and adds the separate --warning-text token (AC-5)', () => {
+    expect(token('warning')).toBe('#d97706');
+    expect(token('warning-text')).not.toBe(token('warning'));
+    expect(css).toMatch(/--color-warning-text:\s*var\(--warning-text\)/);
+  });
+
+  it('colors .badge-warning text with warning-text, not warning (AC-5)', () => {
+    const body = components.match(/\.badge-warning\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toContain('text-warning-text');
+    expect(body).not.toMatch(/text-warning(?!-)/);
+  });
+
+  it('defines .inline-row as a wrapping, centered row with gap-2 (US-03-12-web AC-3)', () => {
+    const body = components.match(/\.inline-row\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toMatch(/\bflex\b/);
+    expect(body).toContain('flex-wrap');
+    expect(body).toContain('items-center');
+    expect(body).toContain('gap-2');
+  });
 });
 
 describe('header breakpoint (US-00-13-web AC-3)', () => {

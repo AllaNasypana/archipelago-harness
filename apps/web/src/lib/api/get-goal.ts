@@ -1,5 +1,10 @@
 import 'server-only';
-import type { GetGoalData, GoalDetailsResponseDto, GoalProjectDto } from '@archipelago/api-client';
+import type {
+  GetGoalData,
+  GoalDetailsResponseDto,
+  GoalProjectDto,
+  GoalReadResponseDto,
+} from '@archipelago/api-client';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
 import { getLiveAccessToken } from './live-access-token';
@@ -20,6 +25,9 @@ export type Goal = Pick<
   | 'deadline'
   | 'version'
 > & { project: Pick<GoalProjectDto, 'id' | 'name' | 'archived'> };
+
+/** Goal Details read: the Goal plus the api's Overdue flag. */
+export type GoalRead = Goal & Pick<GoalReadResponseDto, 'overdue'>;
 
 const PRIORITIES: readonly unknown[] = ['P1', 'P2', 'P3'] satisfies Goal['priority'][];
 const STATUSES: readonly unknown[] = ['active', 'completed'] satisfies Goal['status'][];
@@ -65,8 +73,15 @@ export function isGoalBody(body: unknown): body is Goal {
   );
 }
 
+/** A Goal body with a boolean `overdue`; `overdue` without a Deadline is a pair the api never sends. */
+export function isGoalReadBody(body: unknown): body is GoalRead {
+  if (!isGoalBody(body)) return false;
+  const { overdue } = body as Record<string, unknown>;
+  return typeof overdue === 'boolean' && !(overdue && body.deadline === null);
+}
+
 /** One authenticated call to NestJS; never throws, never retries, never logs (AGENTS.md §7). */
-export async function getGoal(id: string): Promise<Result<Goal>> {
+export async function getGoal(id: string): Promise<Result<GoalRead>> {
   try {
     const token = await getLiveAccessToken();
     if (!token.ok) return token;
@@ -91,7 +106,7 @@ export async function getGoal(id: string): Promise<Result<Goal>> {
     }
 
     const body: unknown = await response.json();
-    if (!isGoalBody(body)) return unexpectedFailure;
+    if (!isGoalReadBody(body)) return unexpectedFailure;
     const {
       id: goalId,
       name,
@@ -102,6 +117,7 @@ export async function getGoal(id: string): Promise<Result<Goal>> {
       progress,
       deadline,
       version,
+      overdue,
     } = body;
     const { id: projectId, name: projectName, archived: projectArchived } = body.project;
     return {
@@ -116,6 +132,7 @@ export async function getGoal(id: string): Promise<Result<Goal>> {
         progress,
         deadline,
         version,
+        overdue,
         project: { id: projectId, name: projectName, archived: projectArchived },
       },
     };
