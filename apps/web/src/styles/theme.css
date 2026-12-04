@@ -1,8 +1,9 @@
 /*
  * Design tokens — the single source of colors, radii and fonts.
  * Light theme only (no dark mode in MVP). Values follow the reference mockups in
- * docs/design/mockups/general/: white/gray surfaces, two oranges: --primary (text and fills, AA-safe)
- * and --accent-bright (logo mark and field focus border, decorative).
+ * docs/design/mockups/general/: white/gray surfaces, three oranges: --primary (text and fills,
+ * AA-safe), --ring (focus ring of buttons and links) and --accent-bright (logo mark and field
+ * focus border, decorative).
  *
  * Names match shadcn/ui, so generated components pick them up unchanged.
  * Use the Tailwind utilities (bg-primary, text-muted-foreground, border-border, ...),
