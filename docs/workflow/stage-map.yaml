@@ -89,7 +89,7 @@ limits:
   clarification: 16000
   specification: 18000
   specification_review: 8000
-  implementation_plan: 15000
+  implementation_plan: 18000
   test_report: 12000
   implementation_report: 8000
   review: 12000
