@@ -7,7 +7,7 @@ import { listGoals } from '@/lib/api/list-goals';
 import type { GoalListFilters } from '../types';
 
 // One NestJS read per request render and set of filters; React `cache` compares primitives, not objects.
-const readGoals = cache(
+export const readGoals = cache(
   (
     view: GoalListFilters['view'],
     status: GoalListFilters['status'],

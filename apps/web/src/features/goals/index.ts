@@ -11,3 +11,8 @@ export { GoalFilterFallback } from './components/goal-filter-fallback';
 export { GoalFilterGate } from './components/goal-filter-gate';
 export { EditGoalFallback } from './components/edit-goal-fallback';
 export { EditGoalGate } from './components/edit-goal-gate';
+export { GoalTable } from './components/goal-table';
+export { GoalListError } from './components/goal-list-error';
+export { requireGoals } from './utils/require-goals';
+export { preloadGoals } from './utils/preload-goals';
+export { PROJECT_GOALS_TITLE_ID } from './constants';

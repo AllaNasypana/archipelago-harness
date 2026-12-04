@@ -550,3 +550,166 @@ describe('GoalTable archived badge (US-03-05-web AC-5)', () => {
     expect(within(header).queryByText('Archived')).not.toBeInTheDocument();
   });
 });
+
+describe('GoalTable inProject (US-03-10-web)', () => {
+  const SECTION_TITLES = { en: 'Goals', uk: 'Цілі' } as const;
+  const PROJECT_HEADERS = {
+    en: ['Name', 'Priority', 'Status', 'Progress'],
+    uk: ['Назва', 'Пріоритет', 'Статус', 'Прогрес'],
+  } as const;
+  const archivedGoal: Goal = { ...goals[2]!, id: 'g-z', name: 'Old Goal', archived: true };
+
+  function renderInProject(locale: 'en' | 'uk' = 'en', rows: readonly Goal[] = goals) {
+    return renderWithI18n(
+      <>
+        <h2 id="goals-title">{SECTION_TITLES[locale]}</h2>
+        <GoalTable locale={locale} goals={[...rows]} inProject showArchivedBadge />
+      </>,
+      locale,
+    );
+  }
+
+  it.each(['en', 'uk'] as const)(
+    'has four %s column headers, each scope=col, with no Project or Actions (AC-1, AC-4)',
+    (locale) => {
+      renderInProject(locale);
+
+      const headers = screen.getAllByRole('columnheader');
+      expect(headers.map((th) => th.textContent)).toEqual([...PROJECT_HEADERS[locale]]);
+      for (const th of headers) expect(th).toHaveAttribute('scope', 'col');
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'is a table named by the %s section title through aria-labelledby=goals-title (AC-4)',
+    (locale) => {
+      renderInProject(locale);
+
+      const table = screen.getByRole('table', { name: SECTION_TITLES[locale] });
+      expect(table).toHaveAttribute('aria-labelledby', 'goals-title');
+    },
+  );
+
+  it('draws no Project, View or Edit control and keeps the given order (AC-1)', () => {
+    renderInProject();
+
+    expect(bodyRows().map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
+      expect.stringContaining('Run a marathon'),
+      expect.stringContaining('Alpha Goal'),
+      expect.stringContaining('Mid Goal'),
+    ]);
+    for (const row of bodyRows()) expect(cells(row)).toHaveLength(3);
+    expect(screen.queryByText('Health Plan')).toBeNull();
+    expect(screen.queryByText('Old Plan')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^(View|Edit) / })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'links each Name to /%s/goals/<id> and nothing else (AC-1)',
+    (locale) => {
+      renderInProject(locale);
+
+      expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+        `/${locale}/goals/g-b`,
+        `/${locale}/goals/g-a`,
+        `/${locale}/goals/g-c`,
+      ]);
+    },
+  );
+
+  it.each([
+    ['en', 'Archived', 'Active'],
+    ['uk', 'Архівна', 'Активна'],
+  ] as const)(
+    'shows the %s Archived badge beside the Name of an archived Goal, next to its own Status (AC-1)',
+    (locale, badge, status) => {
+      renderInProject(locale, [goals[0]!, archivedGoal]);
+
+      const [live, old] = bodyRows();
+      expect(within(old!).getByText(badge)).toHaveClass('badge', 'badge-neutral');
+      expect(within(within(old!).getByRole('rowheader')).getByText(badge)).toBeVisible();
+      expect(within(cells(old!)[1]!).getByText(status)).toBeInTheDocument();
+      expect(within(live!).queryByText(badge)).toBeNull();
+    },
+  );
+
+  it('shows the status as text in the Status cell, never by color alone (AC-4)', () => {
+    renderInProject();
+
+    expect(within(cells(bodyRows()[0]!)[1]!).getByText('Active')).toBeInTheDocument();
+    expect(within(cells(bodyRows()[1]!)[1]!).getByText('Completed')).toBeInTheDocument();
+  });
+
+  it('reads "Status · Progress" in a muted line shown below lg, with no Project text (AC-1, AC-6)', () => {
+    renderInProject();
+
+    for (const row of bodyRows()) {
+      const line = mutedLine(row);
+      expect(line).toHaveClass('data-table-meta', 'lg:hidden');
+      expect(line).not.toHaveClass('xl:hidden');
+      const [status, percent] = [...line.children];
+      expect(status).toHaveClass('lg:hidden');
+      expect(percent).toHaveClass('numeric', 'sm:hidden');
+    }
+    expect(squash(mutedLine(bodyRows()[0]!).textContent)).toBe('Active · 72%');
+    expect(squash(mutedLine(bodyRows()[1]!).textContent)).toBe('Completed · 100%');
+  });
+
+  it('hides Status below lg and Progress below sm, header and cells alike (AC-6)', () => {
+    renderInProject();
+
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toHaveClass(
+      'hidden',
+      'lg:table-cell',
+    );
+    expect(screen.getByRole('columnheader', { name: 'Progress' })).toHaveClass(
+      'hidden',
+      'sm:table-cell',
+    );
+    for (const row of bodyRows()) {
+      const [priority, status, progress] = cells(row);
+      expect(priority).not.toHaveClass('hidden');
+      expect(status).toHaveClass('hidden', 'lg:table-cell');
+      expect(progress).toHaveClass('hidden', 'sm:table-cell');
+    }
+  });
+
+  it('formats the percentage per locale through formatPercent (ADR-020)', () => {
+    renderInProject('uk');
+
+    expect(cells(bodyRows()[0]!)[2]).toHaveTextContent(formatPercent('uk', 72));
+  });
+
+  it('sits in a borderless-card wrapper: a top border, no card surface (AC-1)', () => {
+    renderInProject();
+
+    const wrapper = screen.getByRole('table').parentElement!;
+    expect(wrapper).toHaveClass('border-t', 'border-border');
+    expect(wrapper).not.toHaveClass('card');
+    expect(screen.getByRole('table')).toHaveClass('data-table');
+    for (const row of bodyRows()) expect(row).toHaveClass('group', 'data-table-row');
+  });
+
+  it('reaches only the Name links with Tab, one stop per Goal, with no clickable row (AC-4)', async () => {
+    const user = userEvent.setup();
+    renderInProject();
+
+    for (const name of ['Run a marathon', 'Alpha Goal', 'Mid Goal']) {
+      await user.tab();
+      expect(screen.getByRole('link', { name })).toHaveFocus();
+    }
+    for (const row of bodyRows()) {
+      expect(row).not.toHaveAttribute('tabindex');
+      expect(row).not.toHaveAttribute('onclick');
+      expect(row).not.toHaveAttribute('role', 'link');
+    }
+  });
+
+  it('wraps a 100-character unbroken name (AC-6)', () => {
+    const name = 'N'.repeat(100);
+    renderInProject('en', [{ ...goals[0]!, name }]);
+
+    expect(screen.getByRole('link', { name })).toHaveClass('wrap-anywhere');
+  });
+});

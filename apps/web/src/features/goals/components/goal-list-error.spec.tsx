@@ -65,3 +65,26 @@ describe('GoalListError', () => {
     expect(retry).not.toHaveBeenCalled();
   });
 });
+
+describe('GoalListError inline (US-03-10-web)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows the %s title, text and Try again inside another card, with no surface or heading (AC-5)',
+    (locale) => {
+      const { container } = renderWithI18n(<GoalListError inline />, locale);
+
+      expect(screen.getByText(TEXTS[locale].title)).toBeVisible();
+      expect(screen.queryByRole('heading')).toBeNull();
+      expect(screen.getByText(TEXTS[locale].text)).toBeVisible();
+      expect(screen.getByRole('button', { name: TEXTS[locale].retry })).toBeEnabled();
+      expect(container.querySelector('.card')).toBeNull();
+    },
+  );
+
+  it('calls the retry action once when Try again is clicked (AC-5)', async () => {
+    renderWithI18n(<GoalListError inline />);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+});

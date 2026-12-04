@@ -14,16 +14,21 @@ import { GoalTableFrame } from './goal-table-frame';
 type GoalTableProps = {
   locale: Locale;
   goals: Goal[];
-  filters: GoalListFilters;
   showArchivedBadge?: boolean;
-};
+} & ({ inProject: true; filters?: never } | { inProject?: false; filters: GoalListFilters });
 
-export function GoalTable({ locale, goals, filters, showArchivedBadge = false }: GoalTableProps) {
+export function GoalTable({
+  locale,
+  goals,
+  filters,
+  inProject = false,
+  showArchivedBadge = false,
+}: GoalTableProps) {
   const { list, details } = getMessages(locale).goals;
   const statusText = { active: details.statusActive, completed: details.statusCompleted };
 
   return (
-    <GoalTableFrame columns={list.columns}>
+    <GoalTableFrame columns={list.columns} inProject={inProject}>
       {goals.map((goal) => {
         const { id, name, priority, status, archived, progress, project } = goal;
         const href = `/${locale}/goals/${id}`;
@@ -39,24 +44,30 @@ export function GoalTable({ locale, goals, filters, showArchivedBadge = false }:
                   <span className="badge badge-neutral">{details.archived}</span>
                 ) : null}
               </span>
-              <p className="data-table-meta xl:hidden">
-                <span>
-                  {project.name}
-                  {project.archived ? ` ${list.projectArchivedSuffix}` : ''}
-                </span>
-                <span className="lg:hidden"> · </span>
+              <p className={inProject ? 'data-table-meta lg:hidden' : 'data-table-meta xl:hidden'}>
+                {inProject ? null : (
+                  <>
+                    <span>
+                      {project.name}
+                      {project.archived ? ` ${list.projectArchivedSuffix}` : ''}
+                    </span>
+                    <span className="lg:hidden"> · </span>
+                  </>
+                )}
                 <span className="lg:hidden">{statusText[status]}</span>
                 <span className="numeric sm:hidden"> · {percent}</span>
               </p>
             </th>
-            <td className="hidden px-4 py-3 xl:table-cell">
-              <span className="data-table-tags">
-                <span className="wrap-anywhere">{project.name}</span>
-                {project.archived ? (
-                  <span className="badge badge-neutral">{details.projectArchived}</span>
-                ) : null}
-              </span>
-            </td>
+            {inProject ? null : (
+              <td className="hidden px-4 py-3 xl:table-cell">
+                <span className="data-table-tags">
+                  <span className="wrap-anywhere">{project.name}</span>
+                  {project.archived ? (
+                    <span className="badge badge-neutral">{details.projectArchived}</span>
+                  ) : null}
+                </span>
+              </td>
+            )}
             <td className="px-2 py-3 sm:px-4">
               <PriorityBadge priority={priority} />
             </td>
@@ -69,30 +80,32 @@ export function GoalTable({ locale, goals, filters, showArchivedBadge = false }:
                 <span className="numeric">{percent}</span>
               </span>
             </td>
-            <td className="px-2 py-1.5">
-              <span className="data-table-actions">
-                <ButtonLink
-                  href={href}
-                  variant="ghost"
-                  size="icon"
-                  aria-label={formatMessage(list.view, { name })}
-                  className="hidden text-muted-foreground sm:inline-flex"
-                >
-                  <Eye aria-hidden="true" className="size-4" />
-                </ButtonLink>
-                {isGoalEditable(goal) ? (
+            {filters ? (
+              <td className="px-2 py-1.5">
+                <span className="data-table-actions">
                   <ButtonLink
-                    href={editGoalHref(locale, id, filters)}
+                    href={href}
                     variant="ghost"
                     size="icon"
-                    aria-label={formatMessage(list.edit, { name })}
-                    className="text-muted-foreground"
+                    aria-label={formatMessage(list.view, { name })}
+                    className="hidden text-muted-foreground sm:inline-flex"
                   >
-                    <Pencil aria-hidden="true" className="size-4" />
+                    <Eye aria-hidden="true" className="size-4" />
                   </ButtonLink>
-                ) : null}
-              </span>
-            </td>
+                  {isGoalEditable(goal) ? (
+                    <ButtonLink
+                      href={editGoalHref(locale, id, filters)}
+                      variant="ghost"
+                      size="icon"
+                      aria-label={formatMessage(list.edit, { name })}
+                      className="text-muted-foreground"
+                    >
+                      <Pencil aria-hidden="true" className="size-4" />
+                    </ButtonLink>
+                  ) : null}
+                </span>
+              </td>
+            ) : null}
           </tr>
         );
       })}

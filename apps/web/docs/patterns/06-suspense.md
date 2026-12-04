@@ -29,6 +29,10 @@ in its own `<Suspense>`. Next.js docs: `02-guides/instant-navigation.md`,
   and exports no `instant`. The proxy treats its paths as protected (they are in neither
   `PUBLIC_PATHS` nor `AUTH_PATHS`), so a signed-in user is not bounced to Dashboard.
   (US-01-02-web, US-00-07-web)
+- A section read in its own nested `<Suspense>` inside a gate's output starts its read from the
+  outer gate with `preload<Resource>(...)` (`server-only`, a `void` call on the same
+  `React.cache` read its `require<Resource>` uses) before the outer `await`, so both reads run
+  together; the section gate then reuses the cached call. (US-03-10-web)
 
 `(auth)` and `(public)` pages have no session gate and keep the same shape: a static frame and
 `<Suspense>` per slow part. `loading.tsx` is for a segment that has no frame to show before its

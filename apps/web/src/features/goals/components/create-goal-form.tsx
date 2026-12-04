@@ -48,7 +48,12 @@ export function CreateGoalForm({
       <GoalFields
         register={register}
         fieldErrors={fieldErrors}
-        project={{ kind: 'select', projects: offeredProjects, error: fieldErrors.projectId }}
+        project={{
+          kind: 'select',
+          projects: offeredProjects,
+          initialId: initialProjectId,
+          error: fieldErrors.projectId,
+        }}
         descriptionLength={descriptionLength}
         isDescriptionOverLimit={isDescriptionOverLimit}
       />

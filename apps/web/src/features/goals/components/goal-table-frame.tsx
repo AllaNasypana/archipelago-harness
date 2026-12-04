@@ -1,25 +1,36 @@
 import type { ReactNode } from 'react';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
+import { PROJECT_GOALS_TITLE_ID } from '../constants';
 
 export type GoalTableFrameProps = {
   columns: Record<'name' | 'project' | 'priority' | 'status' | 'progress' | 'actions', string>;
   busy?: boolean;
+  /** On Project Details: inside the section card, named by its title, without Project and Actions. */
+  inProject?: boolean;
   children: ReactNode;
 };
 
 /** The card, table and header row shared by the Goals table and its loading fallback. */
-export function GoalTableFrame({ columns, busy, children }: GoalTableFrameProps) {
+export function GoalTableFrame({ columns, busy, inProject, children }: GoalTableFrameProps) {
   return (
-    <div className="card data-table-card" aria-busy={busy || undefined}>
-      <table aria-labelledby={PAGE_TITLE_ID} className="data-table">
+    <div
+      className={inProject ? 'border-t border-border' : 'card data-table-card'}
+      aria-busy={busy || undefined}
+    >
+      <table
+        aria-labelledby={inProject ? PROJECT_GOALS_TITLE_ID : PAGE_TITLE_ID}
+        className="data-table"
+      >
         <thead>
           <tr className="data-table-head">
             <th scope="col" className="px-4">
               {columns.name}
             </th>
-            <th scope="col" className="hidden w-48 px-4 xl:table-cell">
-              {columns.project}
-            </th>
+            {inProject ? null : (
+              <th scope="col" className="hidden w-48 px-4 xl:table-cell">
+                {columns.project}
+              </th>
+            )}
             <th scope="col" className="w-20 px-2 sm:w-24 sm:px-4">
               {columns.priority}
             </th>
@@ -29,9 +40,11 @@ export function GoalTableFrame({ columns, busy, children }: GoalTableFrameProps)
             <th scope="col" className="hidden w-24 px-4 sm:table-cell lg:w-36">
               {columns.progress}
             </th>
-            <th scope="col" className="w-14 px-2 text-right sm:w-24 sm:px-4">
-              {columns.actions}
-            </th>
+            {inProject ? null : (
+              <th scope="col" className="w-14 px-2 text-right sm:w-24 sm:px-4">
+                {columns.actions}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>{children}</tbody>

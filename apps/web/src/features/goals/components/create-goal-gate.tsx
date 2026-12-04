@@ -48,6 +48,7 @@ export async function CreateGoalGate({
   }
 
   const origin = resolveCreateGoalOrigin(locale, projects, await searchParams);
+  const initialProjectId = origin.kind === 'project' ? origin.project.id : undefined;
   return (
     <>
       <PageHeader
@@ -65,9 +66,11 @@ export async function CreateGoalGate({
           />
         ) : null}
         <div className="card form-card">
+          {/* Next.js keeps this page across a `?projectId=` change (02-guides/preserving-ui-state.md); a new key restarts the form. */}
           <CreateGoalForm
+            key={initialProjectId ?? ''}
             projects={projects}
-            initialProjectId={origin.kind === 'project' ? origin.project.id : undefined}
+            initialProjectId={initialProjectId}
             returnHref={origin.href}
           />
         </div>

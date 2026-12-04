@@ -85,3 +85,73 @@ describe('GoalTableFallback', () => {
     expect(screen.queryAllByRole('rowheader')).toHaveLength(0);
   });
 });
+
+describe('GoalTableFallback inProject (US-03-10-web)', () => {
+  const TITLES = { en: 'Goals', uk: 'Цілі' } as const;
+  const HEADERS = {
+    en: ['Name', 'Priority', 'Status', 'Progress'],
+    uk: ['Назва', 'Пріоритет', 'Статус', 'Прогрес'],
+  } as const;
+
+  function renderInProject(locale: 'en' | 'uk' = 'en') {
+    return renderWithI18n(
+      <>
+        <h2 id="goals-title">{TITLES[locale]}</h2>
+        <GoalTableFallback inProject />
+      </>,
+      locale,
+    );
+  }
+
+  it.each(['en', 'uk'] as const)(
+    'is named by the %s section title with four column headers and no row header (AC-4, AC-5)',
+    (locale) => {
+      renderInProject(locale);
+
+      expect(screen.getByRole('table', { name: TITLES[locale] })).toHaveAttribute(
+        'aria-labelledby',
+        'goals-title',
+      );
+      expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+        ...HEADERS[locale],
+      ]);
+      expect(screen.queryAllByRole('rowheader')).toHaveLength(0);
+    },
+  );
+
+  it('draws three skeleton rows of four cells with the hide classes of the table (AC-5)', () => {
+    const { container } = renderInProject();
+
+    expect(rows(container)).toHaveLength(3);
+    for (const row of rows(container)) {
+      const tds = row.querySelectorAll('td');
+      expect(row).toHaveClass('data-table-skeleton-row');
+      expect(tds).toHaveLength(4);
+      expect(tds[0]).not.toHaveClass('hidden');
+      expect(tds[1]).not.toHaveClass('hidden');
+      expect(tds[2]).toHaveClass('hidden', 'lg:table-cell');
+      expect(tds[3]).toHaveClass('hidden', 'sm:table-cell');
+    }
+  });
+
+  it('shows the muted skeleton line below lg, not xl (AC-5)', () => {
+    const { container } = renderInProject();
+
+    for (const row of rows(container)) {
+      const line = row.querySelector('td .skeleton.mt-2')!;
+      expect(line).toHaveClass('lg:hidden');
+      expect(line).not.toHaveClass('xl:hidden');
+    }
+  });
+
+  it('is busy, in no card, with one sr-only loading status and no real data (AC-5)', () => {
+    const { container } = renderInProject();
+
+    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(container.querySelector('.card')).toBeNull();
+    expect(screen.getByRole('status')).toHaveClass('sr-only');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+});

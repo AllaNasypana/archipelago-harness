@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Activity } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
@@ -468,6 +470,40 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
 
     expect(project()).toHaveValue('');
   });
+
+  // The second Project, so the browser's own pick (the first enabled option) cannot pass for it.
+  it.each([
+    ['the preselected Project', OTHER_ID, OTHER_ID],
+    ['the placeholder', undefined, ''],
+  ] as const)(
+    'shows %s in the server HTML and keeps it after hydration (AC-1, AC-2)',
+    async (_case, initialProjectId, selected) => {
+      const tree = (
+        <TestProviders>
+          <QueryClientProvider client={new QueryClient()}>
+            <CreateGoalForm projects={PROJECTS} initialProjectId={initialProjectId} />
+          </QueryClientProvider>
+        </TestProviders>
+      );
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(tree);
+      document.body.append(container);
+      const select = () => within(container).getByRole('combobox', { name: L.en.project });
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      expect(select()).toHaveValue(selected);
+      let root: Root | undefined;
+      await act(async () => {
+        root = hydrateRoot(container, tree);
+      });
+
+      expect(select()).toHaveValue(selected);
+      expect(consoleError).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+      act(() => root?.unmount());
+      container.remove();
+    },
+  );
 
   it.each([
     ['en', 'Cancel', `/en/projects/${PROJECT_ID}`],

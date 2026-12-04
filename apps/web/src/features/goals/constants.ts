@@ -24,3 +24,6 @@ export const GOAL_VERSION_MAX = 2147483647;
 
 /** The `id` of the "both archived" banner; the disabled Restore Goal is described by it. */
 export const GOAL_BANNER_ID = 'goal-both-archived-banner';
+
+/** The `id` of the Goals section title on Project Details; the Goals table is named by it. */
+export const PROJECT_GOALS_TITLE_ID = 'goals-title';

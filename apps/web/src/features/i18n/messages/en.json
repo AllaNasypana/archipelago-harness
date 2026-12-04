@@ -337,7 +337,8 @@
       "archivedText": "It is read-only. Restore it to edit it or to work on its goals.",
       "goalsTitle": "Goals",
       "goalsEmptyTitle": "No goals yet",
-      "goalsEmptyText": "Goals of this project will appear here.",
+      "goalsEmptyActiveText": "Create the first goal of this project.",
+      "goalsEmptyArchivedText": "This project has no goals.",
       "loadError": {
         "title": "Couldn't load the project",
         "text": "Check your connection and try again.",

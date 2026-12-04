@@ -19,7 +19,8 @@ type GoalFieldsProps = {
   fieldErrors: Partial<Record<CreateGoalField, string>>;
   /** Create picks the Project and shows Progress; Edit shows the Project as text, no Progress. */
   project:
-    { kind: 'select'; projects: ProjectOption[]; error?: string } | { kind: 'text'; name: string };
+    | { kind: 'select'; projects: ProjectOption[]; initialId?: string; error?: string }
+    | { kind: 'text'; name: string };
   descriptionLength: number;
   isDescriptionOverLimit: boolean;
 };
@@ -59,7 +60,8 @@ export function GoalFields({
       {project.kind === 'select' && fields.projectId ? (
         <Field required label={texts.project} error={project.error}>
           {(control) => (
-            <Select {...control} {...fields.projectId}>
+            // `defaultValue` puts the opening choice into the server HTML; react-hook-form owns it after hydration.
+            <Select {...control} {...fields.projectId} defaultValue={project.initialId ?? ''}>
               <option value="" disabled hidden>
                 {texts.projectPlaceholder}
               </option>
