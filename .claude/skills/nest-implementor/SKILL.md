@@ -17,7 +17,8 @@ Follow `docs/workflow/stage-contract.md` and the `rules` you are given: `AGENTS.
 
 `story`, `context` (the ADR decisions and rules behind the spec: error format, workspace scoping,
 concurrency, names, idempotency — follow them where the plan is silent), `specification`,
-`implementation_plan`, `test_report`, `rules`. Read the code you will touch before changing it.
+`implementation_plan`, `test_report`, `dependency_spec` (when the story has `depends_on`),
+`rules`. Read the code you will touch before changing it.
 
 ## How
 
@@ -49,14 +50,20 @@ concurrency, names, idempotency — follow them where the plan is silent), `spec
    when the test cannot run or cannot reach its assertion as written. Record every repair under
    **Test repairs** (file, what changed, why it is technical). You may never change what a test
    expects: a status code, an error code, a value, a text the spec states, the number of calls,
-   or which cases run; never delete, skip or loosen a test. If the expectation itself is wrong,
+   or which cases run; never delete, skip or loosen a test. The same holds for an existing test
+   that is not in `tests.md`: if the story makes its expectation wrong, that is `test_gap`. If the expectation itself is wrong,
    or an AC has no test, stop and return `CHANGES_REQUIRED` + `test_gap` naming each test and
    why. REVIEW reads the diff of every repaired file; an unrecorded or non-technical change is
    blocking.
 8. A manual check in `tests.md` (`stage-contract.md` → Manual checks): perform it only if your
    tools can, and record the result with its evidence; otherwise leave it `not met`.
-9. Finish with `pnpm --filter @archipelago/api lint typecheck test` and `test:e2e` when relevant.
-   Format only the files you changed (`pnpm exec prettier --write <files>`).
+9. **Pattern self-check** before you finish: read your own diff (`git diff` plus the new files)
+   against every pattern topic in `rules`, the way REVIEW will (`plan.md` → Patterns names what
+   this story must meet): the layer of each file, imports across modules, Prisma types in DTOs,
+   Unit of Work and outbox use, a helper or fixture that already exists. Fix what you find; what
+   the plan or spec makes unavoidable is `plan_gap`.
+10. Finish with `pnpm --filter @archipelago/api lint typecheck test` and `test:e2e` when relevant.
+    Format only the files you changed (`pnpm exec prettier --write <files>`).
 
 ## Code bar
 

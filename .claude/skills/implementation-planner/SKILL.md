@@ -30,6 +30,33 @@ forbid. Web: `apps/web/AGENTS.md` and the pattern topics; every file in Changes 
 Ops: `infra/AGENTS.md`; Changes lists workflow, infrastructure and runbook files only, and the
 AC → test matrix names a check per AC (a command or script, or a manual check with its evidence).
 
+## Pattern check
+
+The plan is where a pattern is cheapest to follow: REVIEW blocks on a line that breaks a topic,
+and that costs a whole loop. Before you write Changes:
+
+1. Read every pattern topic in `rules`. Match the story against the index column "Read it when
+   the story…" (`<layer>-patterns.md`) and open each topic that fits but is not in `rules`.
+2. For each file the plan creates or changes, search the code for what it would repeat or
+   misplace. Web: the class set a new element needs (`grep` it; a second use gets one home, as its
+   own Changes row naming the class and every file that switches to it), a type outside
+   `types.ts`, logic in a UI file or page, an import past a feature's `index.ts`. Api: a helper
+   that exists in `src/common/` or the module, a fixture in `test/support/`, the layer of each
+   file, an import "Backend rules" forbid.
+3. A pattern the spec itself contradicts (a literal class set that already exists elsewhere, a
+   file in the wrong role) is `specification_gap`, never a plan that copies the defect.
+
+Record the result in `plan.md` → Patterns.
+
+## Existing tests
+
+Search the tests for what the story changes: a response shape, a constructor or signature, a
+fixture default, a rendered text, role or id. An existing test whose **expectation** must change
+is a row of the AC → test matrix marked `update` (file, case, the new expectation and its AC), so
+TEST_FIRST changes it and records its hash; IMPLEMENTATION may not change an expectation. An
+existing test that needs only new **setup** (a constructor argument, a fixture flag) is listed
+under Impact.
+
 ## `plan.md`
 
 ```markdown
@@ -51,6 +78,13 @@ api; types → utils/schemas → actions → hooks → components → route → 
 
 Existing code, contracts or tests affected; behavior that must not change.
 
+## Patterns
+
+| § | Topic | How the plan follows it (Changes #) |
+One row per pattern topic that binds a Changes row — those in `rules` and any you opened from the
+index; a topic the story does not touch is left out. One line each: the rule's point for this
+story and the rows that carry it ("§9 — `.form-card` reused, no new class set: #4, #5").
+
 ## Migration (api `app` / web `bff`, if any)
 
 Prisma change, migration name, data effect, how it is applied locally. Never destructive without
@@ -69,7 +103,8 @@ decision that is architectural or project-wide needs an Accepted ADR — otherwi
 | AC-1 | unit | apps/api/src/modules/goals/domain/goal.spec.ts | … |
 | AC-2 | e2e | apps/api/test/goals.e2e-spec.ts | … |
 One row per AC and test file; cases as a short list of names ("empty", "101 chars", "other
-Workspace → 403"), never the arrange/act/assert of a case.
+Workspace → 403"), never the arrange/act/assert of a case. An existing test whose expectation
+changes is a row too, with `update` before its file (Existing tests, above).
 
 ## Checks
 
