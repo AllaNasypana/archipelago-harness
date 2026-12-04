@@ -7,6 +7,8 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { ProjectReferences } from '../projects/contracts/index.js';
 import { ProjectsModule } from '../projects/projects.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
+import { WeekCalendar } from '../weeks/contracts/index.js';
+import { WeeksModule } from '../weeks/weeks.module.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ArchiveGoal } from './application/archive-goal.js';
 import { CompleteGoal } from './application/complete-goal.js';
@@ -22,7 +24,13 @@ import { PrismaGoalRepository } from './infrastructure/prisma-goal-repository.js
 import { GoalsController } from './presentation/goals.controller.js';
 
 @Module({
-  imports: [DatabaseModule, IdentityModule, WorkspacesModule, ProjectsModule],
+  imports: [
+    DatabaseModule,
+    IdentityModule,
+    WorkspacesModule,
+    ProjectsModule,
+    WeeksModule,
+  ],
   controllers: [GoalsController],
   providers: [
     { provide: GoalRepository, useClass: PrismaGoalRepository },
@@ -37,6 +45,7 @@ import { GoalsController } from './presentation/goals.controller.js';
       CallerWorkspace,
       GoalRepository,
       ProjectReferences,
+      WeekCalendar,
     ]),
     provide(UpdateGoal, [
       UnitOfWork,

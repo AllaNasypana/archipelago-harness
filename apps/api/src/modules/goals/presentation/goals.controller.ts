@@ -54,6 +54,7 @@ import { GoalIdParamDto } from './goal-id.param.dto.js';
 import { GoalPageResponseDto } from './goal-page.response.dto.js';
 import {
   GoalDetailsResponseDto,
+  GoalReadResponseDto,
   GoalResponseDto,
 } from './goal.response.dto.js';
 import { ListGoalsQueryDto } from './list-goals.query.dto.js';
@@ -125,7 +126,7 @@ export class GoalsController {
   @UseGuards(SessionGuard)
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'getGoal' })
-  @ApiOkResponse({ type: GoalDetailsResponseDto })
+  @ApiOkResponse({ type: GoalReadResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorBody })
   @ApiUnauthorizedResponse({
     type: ApiErrorBody,
@@ -144,13 +145,13 @@ export class GoalsController {
   async get(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
     @Param() params: GoalIdParamDto,
-  ): Promise<GoalDetailsResponseDto> {
+  ): Promise<GoalReadResponseDto> {
     try {
       const goal = await this.getGoalUseCase.execute({
         userId: principal.userId,
         goalId: params.id,
       });
-      return GoalDetailsResponseDto.from(goal);
+      return GoalReadResponseDto.from(goal);
     } catch (error) {
       if (error instanceof WorkspaceResourceNotFoundError) {
         throw new ApiErrorException(404, 'goal_not_found');

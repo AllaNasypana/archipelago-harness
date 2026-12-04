@@ -10,6 +10,8 @@ import { UpdateGoal } from '../../src/modules/goals/application/update-goal.js';
 import { ListGoals } from '../../src/modules/goals/application/list-goals.js';
 import { PrismaGoalRepository } from '../../src/modules/goals/infrastructure/prisma-goal-repository.js';
 import { ProjectReferences } from '../../src/modules/projects/contracts/index.js';
+import { PrismaTimeZoneHistoryRepository } from '../../src/modules/weeks/infrastructure/prisma-time-zone-history-repository.js';
+import { WeekCalendar } from '../../src/modules/weeks/contracts/index.js';
 import { CallerWorkspace } from '../../src/modules/workspaces/application/caller-workspace.js';
 import {
   compileProjectsTestModule,
@@ -19,6 +21,7 @@ import {
 export interface GoalsTestApp extends ProjectsTestApp {
   goals: PrismaGoalRepository;
   projectReferences: ProjectReferences;
+  weekCalendar: WeekCalendar;
   createGoal: CreateGoal;
   getGoal: GetGoal;
   listGoals: ListGoals;
@@ -37,10 +40,15 @@ export async function compileGoalsTestModule(
   const app = await compileProjectsTestModule({ clock });
   const goals = new PrismaGoalRepository();
   const projectReferences = new ProjectReferences(app.projects);
+  const weekCalendar = new WeekCalendar(
+    clock,
+    new PrismaTimeZoneHistoryRepository(),
+  );
   return {
     ...app,
     goals,
     projectReferences,
+    weekCalendar,
     createGoal: new CreateGoal(
       app.unitOfWork,
       new CallerWorkspace(app.workspaces),
@@ -52,6 +60,7 @@ export async function compileGoalsTestModule(
       new CallerWorkspace(app.workspaces),
       goals,
       projectReferences,
+      weekCalendar,
     ),
     listGoals: new ListGoals(
       app.unitOfWork,

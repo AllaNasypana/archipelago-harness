@@ -173,7 +173,7 @@ describe('PATCH /api/v1/goals/:id (e2e, US-03-06-api)', () => {
           description: null,
           deadline: null,
         });
-        expect(read.body).toEqual(response.body);
+        expect(read.body).toEqual({ ...response.body, overdue: false });
         expect(await goalRowsOf(user.projectId)).toMatchObject([
           { description: null, deadline: null },
         ]);

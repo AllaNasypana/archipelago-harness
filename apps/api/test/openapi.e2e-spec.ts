@@ -553,7 +553,7 @@ describe('OpenAPI document (e2e, F15)', () => {
     },
   );
 
-  it('describes GET /api/v1/goals/{id} as getGoal with GoalDetailsResponseDto and has no delete on any Goal path (US-03-02-api AC-1, AC-5)', () => {
+  it('describes GET /api/v1/goals/{id} as getGoal with GoalReadResponseDto and has no delete on any Goal path (US-03-02-api AC-1, AC-5; US-03-12-api AC-5)', () => {
     const operation = document.paths['/api/v1/goals/{id}']?.get as
       | (Operation & {
           operationId?: string;
@@ -566,7 +566,7 @@ describe('OpenAPI document (e2e, F15)', () => {
 
     expect(operation?.operationId).toBe('getGoal');
     expect(operation?.tags).toEqual(['goals']);
-    expect(schemaOf('200')).toBe('#/components/schemas/GoalDetailsResponseDto');
+    expect(schemaOf('200')).toBe('#/components/schemas/GoalReadResponseDto');
     for (const status of ['400', '401', '403', '404']) {
       expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
     }
@@ -579,6 +579,50 @@ describe('OpenAPI document (e2e, F15)', () => {
         expect(item['delete']).toBeUndefined();
       }
     }
+  });
+
+  it('defines GoalReadResponseDto with a required boolean overdue and no overdue in the list, details or Goal schemas (US-03-12-api AC-1, AC-5)', () => {
+    const schemas = document.components.schemas as Record<
+      string,
+      {
+        properties?: Record<string, { type?: string; nullable?: boolean }>;
+        required?: string[];
+      }
+    >;
+    const read = schemas['GoalReadResponseDto'];
+    const details = schemas['GoalDetailsResponseDto'];
+
+    expect(read?.properties?.['overdue']).toMatchObject({ type: 'boolean' });
+    expect(read?.properties?.['overdue']?.nullable).toBeUndefined();
+    expect(read?.required).toContain('overdue');
+    expect(Object.keys(read?.properties ?? {})).toEqual(
+      expect.arrayContaining(Object.keys(details?.properties ?? {})),
+    );
+    for (const name of [
+      'GoalResponseDto',
+      'GoalDetailsResponseDto',
+      'GoalPageResponseDto',
+    ]) {
+      expect(schemas[name]?.properties).not.toHaveProperty('overdue');
+    }
+  });
+
+  it('keeps GoalDetailsResponseDto on the list items and on the five Goal mutations (US-03-12-api AC-5)', () => {
+    const mutations = ['archive', 'restore', 'complete', 'reopen'].map(
+      (action) => document.paths[`/api/v1/goals/{id}/${action}`]?.post,
+    );
+    mutations.push(document.paths['/api/v1/goals/{id}']?.patch);
+    const list = document.paths['/api/v1/goals']?.get;
+
+    for (const operation of mutations) {
+      expect(
+        operation?.responses['200']?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/GoalDetailsResponseDto');
+    }
+    expect(
+      list?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/GoalPageResponseDto');
   });
 
   it('describes GET /api/v1/goals/counts as countGoals with GoalCountsResponseDto, no parameters and 401 ApiError (US-03-09-api AC-1, AC-4, AC-5)', () => {

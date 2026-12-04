@@ -252,6 +252,82 @@
         ],
         "type": "object"
       },
+      "GoalReadResponseDto": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "type": "string"
+          },
+          "progress": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "project": {
+            "$ref": "#/components/schemas/GoalProjectDto"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "completed"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "name",
+          "description",
+          "priority",
+          "status",
+          "archived",
+          "progress",
+          "deadline",
+          "version",
+          "createdAt",
+          "project",
+          "overdue"
+        ],
+        "type": "object"
+      },
       "GoalResponseDto": {
         "properties": {
           "archived": {
@@ -1632,7 +1708,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GoalDetailsResponseDto"
+                  "$ref": "#/components/schemas/GoalReadResponseDto"
                 }
               }
             },

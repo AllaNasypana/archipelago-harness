@@ -3,6 +3,7 @@ import { PRIORITIES, type Priority } from '../../../common/priority.js';
 import { GOAL_STATUSES, type GoalStatus } from '../domain/goal-filters.js';
 import type {
   GoalDetailsView,
+  GoalReadView,
   GoalView,
 } from '../application/goal-repository.js';
 
@@ -71,6 +72,22 @@ export class GoalDetailsResponseDto extends GoalResponseDto {
           name: view.project.name,
           archived: view.project.archived,
         },
+      },
+    );
+  }
+}
+
+/** FR-021, D-03-34: only the Goal by ID read carries `overdue`. */
+export class GoalReadResponseDto extends GoalDetailsResponseDto {
+  @ApiProperty()
+  overdue!: boolean;
+
+  static override from(view: GoalReadView): GoalReadResponseDto {
+    return Object.assign(
+      new GoalReadResponseDto(),
+      GoalDetailsResponseDto.from(view),
+      {
+        overdue: view.overdue,
       },
     );
   }

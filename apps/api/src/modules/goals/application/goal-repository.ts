@@ -41,6 +41,8 @@ export type GoalDetailsView = GoalView & {
   project: { id: string; name: string; archived: boolean };
 };
 
+export type GoalReadView = GoalDetailsView & { overdue: boolean };
+
 export interface ProjectGoalCount {
   projectId: string;
   goalCount: number;

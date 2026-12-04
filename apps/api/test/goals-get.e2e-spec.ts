@@ -41,8 +41,12 @@ describe('GET /api/v1/goals/:id (e2e, US-03-02-api)', () => {
   });
 
   /** A user with a Workspace, an Active Project and a real access token from sign-in. */
-  async function caller(options: { projectArchived?: boolean } = {}) {
-    const user = await createUserWithWorkspace();
+  async function caller(
+    options: { projectArchived?: boolean; withTimeZone?: boolean } = {},
+  ) {
+    const user = await createUserWithWorkspace({
+      withTimeZone: options.withTimeZone,
+    });
     const response = await request(app.getHttpServer())
       .post('/api/v1/auth/sign-in')
       .set('X-Client-Ip', uniqueClientIp())
@@ -100,6 +104,7 @@ describe('GET /api/v1/goals/:id (e2e, US-03-02-api)', () => {
         version: 1,
         createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
         project: { id: user.projectId, name: 'Health', archived: false },
+        overdue: false,
       });
       expect(response.body.project.id).toBe(response.body.projectId);
       expect(JSON.stringify(response.body)).not.toMatch(/name_?key/i);
@@ -241,6 +246,114 @@ describe('GET /api/v1/goals/:id (e2e, US-03-02-api)', () => {
 
       expect(response.status).toBe(401);
       expect(response.body.code).toBe('session_invalid');
+    });
+  });
+
+  // START is 2026-01-01 UTC and the fixture Workspace is in UTC, so "today" is 2026-01-01.
+  describe('overdue (US-03-12-api)', () => {
+    const PAST = '2025-12-31';
+
+    it.each([
+      ['an Active Goal in an Active Project', false],
+      ['an Active Goal in an Archived Project', true],
+    ])(
+      'answers overdue true for %s with a Deadline before today (AC-1)',
+      async (_label, projectArchived) => {
+        const user = await caller({ projectArchived });
+        const id = await seed(user, { deadline: PAST });
+
+        const response = await get(user.token, id);
+
+        expect(response.status).toBe(200);
+        expect(response.body.overdue).toBe(true);
+      },
+    );
+
+    it.each([
+      ['the Deadline is today', { deadline: '2026-01-01' }],
+      ['the Deadline is in the future', { deadline: '2026-01-02' }],
+      ['there is no Deadline', {}],
+      [
+        'the Goal is Completed',
+        { deadline: PAST, status: 'completed' as const, progress: 100 },
+      ],
+      ['the Goal is archived', { deadline: PAST, archived: true }],
+      [
+        'the Goal is Completed and archived',
+        {
+          deadline: PAST,
+          status: 'completed' as const,
+          progress: 100,
+          archived: true,
+        },
+      ],
+    ])(
+      'answers overdue false, present and not null, when %s (AC-2)',
+      async (_label, options) => {
+        const user = await caller();
+        const id = await seed(user, options);
+
+        const response = await get(user.token, id);
+
+        expect(response.status).toBe(200);
+        expect(response.body).toHaveProperty('overdue', false);
+      },
+    );
+
+    it('follows the Clock: the same Goal turns overdue after local midnight (AC-4)', async () => {
+      clock.set(new Date('2026-01-01T23:59:00.000Z'));
+      const user = await caller();
+      const id = await seed(user, { deadline: '2026-01-01' });
+      expect((await get(user.token, id)).body.overdue).toBe(false);
+
+      clock.set(new Date('2026-01-02T00:01:00.000Z'));
+
+      expect((await get(user.token, id)).body.overdue).toBe(true);
+    });
+
+    it('changes nothing: the row is the same after two reads and the response agrees with it (AC-3)', async () => {
+      const user = await caller();
+      const id = await seed(user, { deadline: PAST });
+      const before = await goalRowsOf(user.projectId);
+
+      const first = await get(user.token, id);
+      const second = await get(user.token, id);
+
+      const after = await goalRowsOf(user.projectId);
+      expect(after).toEqual(before);
+      expect(first.body.overdue).toBe(true);
+      expect(second.body).toEqual(first.body);
+      expect(second.body).toMatchObject({
+        status: after[0]!.status,
+        archived: after[0]!.archived_at !== null,
+        version: after[0]!.version,
+      });
+    });
+
+    it('keeps answering 403 and 404 for a Workspace without a timezone entry (AC-6)', async () => {
+      const user = await caller({ withTimeZone: false });
+      const owner = await caller();
+      const id = await seed(owner, { deadline: PAST });
+
+      const foreign = await get(user.token, id);
+      const unknown = await get(user.token, randomUUID());
+
+      expect(foreign.status).toBe(403);
+      expect(foreign.body).toEqual({ code: 'forbidden' });
+      expect(unknown.status).toBe(404);
+      expect(unknown.body).toEqual({ code: 'goal_not_found' });
+    });
+
+    it('answers 500 internal_error without Goal data for a Workspace without a timezone entry (AC-7)', async () => {
+      const user = await caller({ withTimeZone: false });
+      const id = await seed(user, { name: 'Secret goal', deadline: PAST });
+
+      const response = await get(user.token, id);
+
+      expect(response.status).toBe(500);
+      expect(response.body.code).toBe('internal_error');
+      expect(JSON.stringify(response.body)).not.toContain('Secret goal');
+      expect(response.body).not.toHaveProperty('overdue');
     });
   });
 

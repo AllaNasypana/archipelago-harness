@@ -90,7 +90,7 @@ describe('POST /api/v1/goals/:id/restore (e2e, US-03-07-api)', () => {
         .set('Authorization', `Bearer ${user.token}`);
 
       expect(response.status).toBe(200);
-      expect(read.body).toEqual(response.body);
+      expect(read.body).toEqual({ ...response.body, overdue: false });
     });
 
     it('archives then restores one Goal: two history rows archived, restored and version 3', async () => {

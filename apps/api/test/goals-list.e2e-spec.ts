@@ -123,6 +123,17 @@ describe('GET /api/v1/goals (e2e, US-03-04-api)', () => {
       expect(JSON.stringify(response.body)).not.toMatch(/name_?key/i);
     });
 
+    it('carries no overdue key on an item whose Deadline is past (US-03-12-api AC-5, D-03-34)', async () => {
+      const user = await caller();
+      await seed(user, 'Late', { deadline: '2025-12-31' });
+
+      const response = await get(user.token);
+
+      expect(response.status).toBe(200);
+      expect(response.body.items).toHaveLength(1);
+      expect(response.body.items[0]).not.toHaveProperty('overdue');
+    });
+
     it.each([
       ['view=active', ['Live']],
       ['view=archived', ['Old']],

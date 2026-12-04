@@ -3,6 +3,7 @@ import {
   type CallLog,
 } from '../../../../test/support/identity-fakes.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
+import type { WeekCalendar } from '../../weeks/contracts/index.js';
 import type { ProjectReferences } from '../../projects/contracts/index.js';
 import {
   CallerWorkspace,
@@ -85,7 +86,10 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
 
 const summary = { id: PROJECT_ID, name: 'Health', archived: true };
 
-function setup(workspaceId: string | null = 'ws-1') {
+function setup(
+  workspaceId: string | null = 'ws-1',
+  today: () => Promise<string> = () => Promise.resolve('2026-06-15'),
+) {
   const log: CallLog = [];
   const lookups: { userId: string; tx: TransactionContext }[] = [];
   const summaries: {
@@ -112,14 +116,23 @@ function setup(workspaceId: string | null = 'ws-1') {
       return Promise.resolve(summary);
     },
   } as unknown as ProjectReferences;
+  const todays: { workspaceId: string; tx: TransactionContext }[] = [];
+  const weekCalendar = {
+    today: (id: string, tx: TransactionContext) => {
+      log.push('today');
+      todays.push({ workspaceId: id, tx });
+      return today();
+    },
+  } as unknown as WeekCalendar;
   const goals = new FakeGoalRepository(log);
   const useCase = new GetGoal(
     new PassThroughUnitOfWork(log),
     new CallerWorkspace(workspaces),
     goals,
     projectReferences,
+    weekCalendar,
   );
-  return { log, lookups, summaries, goals, useCase };
+  return { log, lookups, summaries, todays, goals, useCase };
 }
 
 const command = { userId: 'user-1', goalId: GOAL_ID };
@@ -132,6 +145,7 @@ describe('GetGoal (AC-1, AC-4)', () => {
     await expect(useCase.execute(command)).resolves.toEqual({
       ...view(),
       project: summary,
+      overdue: false,
     });
   });
 
@@ -151,7 +165,7 @@ describe('GetGoal (AC-1, AC-4)', () => {
     expect(goals.finds[0]).toMatchObject({ id: GOAL_ID, tx: lookups[0]!.tx });
   });
 
-  it('runs Workspace lookup, Goal load and Project summary in one UnitOfWork, in that order (AC-1)', async () => {
+  it('runs Workspace lookup, Goal load, Project summary and today in one UnitOfWork, in that order (AC-1)', async () => {
     const { log, goals, useCase } = setup();
     goals.found = { workspaceId: 'ws-1', goal: view() };
 
@@ -162,6 +176,7 @@ describe('GetGoal (AC-1, AC-4)', () => {
       'findWorkspaceIdOf',
       'findById',
       'summaryOf',
+      'today',
       'uow.commit',
     ]);
   });
@@ -209,5 +224,90 @@ describe('GetGoal (AC-1, AC-4)', () => {
       MembershipMissingError,
     );
     expect(goals.finds).toEqual([]);
+  });
+});
+
+describe('GetGoal overdue (AC-1, AC-2, AC-3, AC-6, AC-7)', () => {
+  it('reads today of the caller Workspace in the same transaction (AC-1)', async () => {
+    const { lookups, todays, goals, useCase } = setup('ws-9');
+    goals.found = { workspaceId: 'ws-9', goal: view() };
+
+    await useCase.execute(command);
+
+    expect(todays).toHaveLength(1);
+    expect(todays[0]!.workspaceId).toBe('ws-9');
+    expect(todays[0]!.tx).toBe(lookups[0]!.tx);
+  });
+
+  it('is overdue for an Active Goal with a past Deadline under an archived Project (AC-1)', async () => {
+    const { goals, useCase } = setup();
+    goals.found = {
+      workspaceId: 'ws-1',
+      goal: view({ deadline: '2026-06-14' }),
+    };
+
+    await expect(useCase.execute(command)).resolves.toMatchObject({
+      project: { archived: true },
+      overdue: true,
+    });
+  });
+
+  it.each([
+    ['the Deadline is today', { deadline: '2026-06-15' }],
+    ['the Deadline is in the future', { deadline: '2026-06-16' }],
+    ['there is no Deadline', { deadline: null }],
+    ['the Goal is Completed', { status: 'completed' as const }],
+    ['the Goal is archived', { archived: true }],
+  ])('is not overdue when %s (AC-2)', async (_label, overrides) => {
+    const { goals, useCase } = setup();
+    goals.found = {
+      workspaceId: 'ws-1',
+      goal: view({ deadline: '2026-06-14', ...overrides }),
+    };
+
+    const result = await useCase.execute(command);
+
+    expect(result.overdue).toBe(false);
+  });
+
+  it('keeps status, archived flag and version as stored when the Goal is overdue (AC-3)', async () => {
+    const { goals, useCase } = setup();
+    const stored = view({ deadline: '2026-06-14' });
+    goals.found = { workspaceId: 'ws-1', goal: stored };
+
+    await expect(useCase.execute(command)).resolves.toMatchObject({
+      overdue: true,
+      status: stored.status,
+      archived: stored.archived,
+      version: stored.version,
+    });
+  });
+
+  it('reads no today for an unknown ID, another Workspace or a missing membership (AC-6)', async () => {
+    const unknown = setup();
+    await expect(unknown.useCase.execute(command)).rejects.toBeInstanceOf(
+      WorkspaceResourceNotFoundError,
+    );
+    const foreign = setup('ws-1');
+    foreign.goals.found = { workspaceId: 'ws-2', goal: view() };
+    await expect(foreign.useCase.execute(command)).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
+    const noMembership = setup(null);
+    await expect(noMembership.useCase.execute(command)).rejects.toBeInstanceOf(
+      MembershipMissingError,
+    );
+
+    expect(unknown.todays).toEqual([]);
+    expect(foreign.todays).toEqual([]);
+    expect(noMembership.todays).toEqual([]);
+  });
+
+  it('rejects with the error of today and returns no view, no fallback zone (AC-7)', async () => {
+    const failure = new Error('weeks: no timezone entry for the instant');
+    const { goals, useCase } = setup('ws-1', () => Promise.reject(failure));
+    goals.found = { workspaceId: 'ws-1', goal: view() };
+
+    await expect(useCase.execute(command)).rejects.toBe(failure);
   });
 });

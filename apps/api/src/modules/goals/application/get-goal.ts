@@ -4,21 +4,21 @@ import {
   assertWorkspaceResource,
   type CallerWorkspace,
 } from '../../workspaces/contracts/index.js';
-import type { GoalDetailsView, GoalRepository } from './goal-repository.js';
+import type { WeekCalendar } from '../../weeks/contracts/index.js';
+import { isOverdue } from '../domain/overdue.js';
+import type { GoalReadView, GoalRepository } from './goal-repository.js';
 
-/** FR-016, BR-010: one Goal in any state, with its Project summary, of the caller's Workspace (ADR-011). */
+/** FR-016, BR-010, FR-021, D13: one Goal in any state, with its Project summary and Overdue flag (today of the Workspace, ADR-014), of the caller's Workspace (ADR-011). */
 export class GetGoal {
   constructor(
     private readonly unitOfWork: UnitOfWork,
     private readonly callerWorkspace: CallerWorkspace,
     private readonly goals: GoalRepository,
     private readonly projectReferences: ProjectReferences,
+    private readonly weekCalendar: WeekCalendar,
   ) {}
 
-  execute(command: {
-    userId: string;
-    goalId: string;
-  }): Promise<GoalDetailsView> {
+  execute(command: { userId: string; goalId: string }): Promise<GoalReadView> {
     return this.unitOfWork.run(async (tx) => {
       const { workspaceId } = await this.callerWorkspace.of(command.userId, tx);
       const found = await this.goals.findById(command.goalId, tx);
@@ -36,7 +36,8 @@ export class GetGoal {
         { projectId: goal.projectId, caller },
         tx,
       );
-      return { ...goal, project };
+      const today = await this.weekCalendar.today(workspaceId, tx);
+      return { ...goal, project, overdue: isOverdue(goal, today) };
     });
   }
 }

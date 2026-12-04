@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 29
-updated_at: 2026-12-04T10:25:00Z
+version: 30
+updated_at: 2026-12-04T11:20:00Z
 produced_by: backlog-sync
 ---
 
@@ -520,3 +520,14 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-04 (US-03-11-api CLARIFICATION Q3: "Settle now (Recommended)");
   BR-018, ADR-014 → Timezone per week
 - **Affects:** US-03-11-api, EPIC-04, EPIC-09
+
+### D-03-34 — The Overdue flag is on the Goal by ID read only (amends D-03-17, D-03-22)
+
+- **Status:** DECIDED
+- **Decision:** Only `GET /goals/:id` reports Overdue: its response is the D-03-17 Goal details
+  shape plus `overdue`, a separate response DTO that extends the details shape. The single-Goal
+  mutations (Edit, Archive, Restore, Complete, Reopen) keep the D-03-17 shape, and the Goals list
+  items keep the D-03-22 shape, without `overdue`. D-03-17 and D-03-22 otherwise stand.
+- **Source:** owner, 2026-12-04 (US-03-12-api CLARIFICATION Q1: "Only GET /goals/:id
+  (Recommended)"); FR-021, D13, design README → EPIC-03 "Overdue" (Goal Details only)
+- **Affects:** US-03-12-api, US-03-12-web

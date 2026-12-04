@@ -17,7 +17,7 @@ decision yet.
 | `identity`      | Accounts, credentials, sessions, email verification, password reset, external (Google) identities                                                        | delivered | EPIC-01       | ADR-002, ADR-009, ADR-010      |
 | `workspaces`    | Workspace, Membership; resolves the caller's Workspace for every other module                                                                            | delivered | EPIC-01       | D-01-27, ADR-011               |
 | `projects`      | Projects and their lifecycle                                                                                                                             | delivered | EPIC-02       | ADR-011, ADR-012, ADR-015      |
-| `goals`         | Goals, their lifecycle history, progress value and Progress Events                                                                                       | delivered | EPIC-03, 05   | ADR-012, ADR-015               |
+| `goals`         | Goals, their lifecycle history, progress value and Progress Events                                                                                       | delivered | EPIC-03, 05   | ADR-012, ADR-014, ADR-015      |
 | `weeks`         | Per-week timezone, week identity and boundaries, "today", finalized state (delivered: timezone history per Workspace and "today"; EPIC-04 adds the rest) | delivered | EPIC-03, 04   | ADR-014, ADR-017, D-03-03      |
 | `contributions` | Contributions                                                                                                                                            | planned   | EPIC-04       | ADR-013, ADR-016               |
 | `focus`         | Weekly Plans and their versions                                                                                                                          | planned   | EPIC-06       | ADR-012                        |
@@ -30,7 +30,7 @@ Dependencies point one way (root `AGENTS.md` §3.7). Decided:
   `CallerWorkspace` resolves the caller's Workspace, `assertWorkspaceResource` answers for a
   resource read by ID.
 - `projects` publishes `ProjectReferences` (`contracts/`): `lockForNewChild` resolves and locks the parent Project of a new Goal (D-02-02, D-03-14); `lockOfChild` locks `FOR SHARE` the Project of an existing Goal for a mutation that an archived Project refuses (BR-011). A missing Project is an invariant breach (`500`), and a foreign one is `403` (D-03-14, US-03-06-api). `summaryOf` reads a Goal's Project id, name and archived state without a lock, checked against the caller's Workspace (D-03-17, US-03-02-api). `summariesOf` reads a page's Projects' id, name and archived state in one query, filtered by the caller's Workspace; a missing ID is an invariant breach (`500`), never `403` (D-03-22, US-03-04-api).
-- `contributions`, `goals` (progress), `focus`, `analytics` and `reflections` depend on `weeks`;
+- `contributions`, `goals` (progress, Overdue), `focus`, `analytics` and `reflections` depend on `weeks`;
   `weeks` depends on no domain module (ADR-014).
 - A reference to another module's resource (a `projectId` in a Goal, a `goalId` in a
   Contribution) is resolved through the owning module's contract (ADR-011): `goals` → `projects`,

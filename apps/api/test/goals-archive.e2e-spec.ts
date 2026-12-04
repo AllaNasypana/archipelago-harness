@@ -92,6 +92,16 @@ describe('POST /api/v1/goals/:id/archive (e2e, US-03-07-api)', () => {
       },
     );
 
+    it('carries no overdue key in the response for a Goal whose Deadline is past (US-03-12-api AC-5, D-03-34)', async () => {
+      const user = await signedInCaller(app);
+      const id = await seedGoal(user, { deadline: '2025-12-31' });
+
+      const response = await archive(user.token, id);
+
+      expect(response.status).toBe(200);
+      expect(response.body).not.toHaveProperty('overdue');
+    });
+
     it('agrees with GET and ignores a request body', async () => {
       const user = await signedInCaller(app);
       const id = await seedGoal(user);
@@ -105,7 +115,7 @@ describe('POST /api/v1/goals/:id/archive (e2e, US-03-07-api)', () => {
         .set('Authorization', `Bearer ${user.token}`);
 
       expect(response.status).toBe(200);
-      expect(read.body).toEqual(response.body);
+      expect(read.body).toEqual({ ...response.body, overdue: false });
       expect(response.body).toMatchObject({ version: 2, status: 'active' });
     });
   });

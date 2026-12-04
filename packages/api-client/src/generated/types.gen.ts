@@ -67,6 +67,22 @@ export type GoalProjectDto = {
     name: string;
 };
 
+export type GoalReadResponseDto = {
+    archived: boolean;
+    createdAt: string;
+    deadline: string | null;
+    description: string | null;
+    id: string;
+    name: string;
+    overdue: boolean;
+    priority: 'P1' | 'P2' | 'P3';
+    progress: number;
+    project: GoalProjectDto;
+    projectId: string;
+    status: 'active' | 'completed';
+    version: number;
+};
+
 export type GoalResponseDto = {
     archived: boolean;
     createdAt: string;
@@ -628,7 +644,7 @@ export type GetGoalErrors = {
 export type GetGoalError = GetGoalErrors[keyof GetGoalErrors];
 
 export type GetGoalResponses = {
-    200: GoalDetailsResponseDto;
+    200: GoalReadResponseDto;
 };
 
 export type GetGoalResponse = GetGoalResponses[keyof GetGoalResponses];

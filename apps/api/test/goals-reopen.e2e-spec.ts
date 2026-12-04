@@ -110,7 +110,7 @@ describe('POST /api/v1/goals/:id/reopen (e2e, US-03-08-api)', () => {
         .set('Authorization', `Bearer ${user.token}`);
 
       expect(response.status).toBe(200);
-      expect(read.body).toEqual(response.body);
+      expect(read.body).toEqual({ ...response.body, overdue: false });
     });
 
     it('completes, reopens and completes again: history order completed, reopened, completed', async () => {

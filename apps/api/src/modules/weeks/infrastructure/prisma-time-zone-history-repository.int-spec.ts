@@ -39,7 +39,9 @@ describe('PrismaTimeZoneHistoryRepository (US-03-11-api AC-4, api-patterns §6)'
   });
 
   it('inserts an entry and lists it back with the week as a YYYY-MM-DD string (AC-4, ADR-006)', async () => {
-    const { workspaceId } = await createUserWithWorkspace();
+    const { workspaceId } = await createUserWithWorkspace({
+      withTimeZone: false,
+    });
 
     await insert(workspaceId, {
       timeZone: 'Europe/Kyiv',
@@ -57,7 +59,9 @@ describe('PrismaTimeZoneHistoryRepository (US-03-11-api AC-4, api-patterns §6)'
   });
 
   it('lists every entry of the Workspace (AC-4)', async () => {
-    const { workspaceId } = await createUserWithWorkspace();
+    const { workspaceId } = await createUserWithWorkspace({
+      withTimeZone: false,
+    });
     await insert(workspaceId, {
       timeZone: 'America/New_York',
       effectiveFromWeek: '2026-10-26',
@@ -74,8 +78,8 @@ describe('PrismaTimeZoneHistoryRepository (US-03-11-api AC-4, api-patterns §6)'
   });
 
   it('does not list the rows of another Workspace (AC-4)', async () => {
-    const mine = await createUserWithWorkspace();
-    const other = await createUserWithWorkspace();
+    const mine = await createUserWithWorkspace({ withTimeZone: false });
+    const other = await createUserWithWorkspace({ withTimeZone: false });
     await insert(mine.workspaceId, {
       timeZone: 'Asia/Tokyo',
       effectiveFromWeek: '2026-03-09',
@@ -91,13 +95,17 @@ describe('PrismaTimeZoneHistoryRepository (US-03-11-api AC-4, api-patterns §6)'
   });
 
   it('lists nothing for a Workspace without entries (AC-4)', async () => {
-    const { workspaceId } = await createUserWithWorkspace();
+    const { workspaceId } = await createUserWithWorkspace({
+      withTimeZone: false,
+    });
 
     expect(await listOf(workspaceId)).toEqual([]);
   });
 
   it('rejects a second entry for the same Workspace and week and keeps the first (AC-4)', async () => {
-    const { workspaceId } = await createUserWithWorkspace();
+    const { workspaceId } = await createUserWithWorkspace({
+      withTimeZone: false,
+    });
     await insert(workspaceId, {
       timeZone: 'Europe/Kyiv',
       effectiveFromWeek: '2026-03-09',
@@ -116,7 +124,9 @@ describe('PrismaTimeZoneHistoryRepository (US-03-11-api AC-4, api-patterns §6)'
   });
 
   it('rejects a week that is not a Monday and writes nothing (AC-4, ADR-014 local Monday)', async () => {
-    const { workspaceId } = await createUserWithWorkspace();
+    const { workspaceId } = await createUserWithWorkspace({
+      withTimeZone: false,
+    });
     await insert(workspaceId, {
       timeZone: 'Europe/Kyiv',
       effectiveFromWeek: '2026-03-09',
