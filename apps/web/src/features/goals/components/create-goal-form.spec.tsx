@@ -81,6 +81,8 @@ const description = (locale: Locale = 'en') =>
   screen.getByRole('textbox', { name: L[locale].description });
 const deadline = (locale: Locale = 'en') =>
   screen.getByLabelText(L[locale].deadline) as HTMLInputElement;
+const lockedProject = (locale: Locale = 'en') =>
+  screen.getByRole('group', { name: locale === 'en' ? 'Project' : 'Проєкт' });
 const radio = (name: RegExp) => screen.getByRole('radio', { name });
 const submitButton = (locale: Locale = 'en') =>
   screen.getByRole('button', { name: new RegExp(`^${L[locale].submit}`) });
@@ -455,14 +457,35 @@ describe('CreateGoalForm submit (AC-3)', () => {
 describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
   const ORIGIN = { initialProjectId: PROJECT_ID, returnHref: `/en/projects/${PROJECT_ID}` };
 
-  it('opens with the Project selected and lets another be chosen (AC-1)', async () => {
-    const user = userEvent.setup();
-    renderForm('en', undefined, PROJECTS, ORIGIN);
+  it.each([
+    ['en', "A goal's project can't be changed."],
+    ['uk', 'Проєкт цілі змінити не можна.'],
+  ] as const)(
+    'shows the Project as %s text with its hint, no select, Progress 0% and no focusable element in it (AC-1, GOAL-AC-10, D-03-36)',
+    (locale, hint) => {
+      const { container } = renderForm(locale, undefined, PROJECTS, ORIGIN);
 
-    expect(project()).toHaveValue(PROJECT_ID);
-    await user.selectOptions(project(), OTHER_ID);
+      expect(lockedProject(locale)).toHaveTextContent('Health Plan');
+      expect(lockedProject(locale)).toHaveAccessibleDescription(hint);
+      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(container.querySelector('select, [name="projectId"]')).toBeNull();
+      expect(
+        lockedProject(locale).querySelectorAll(
+          'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).toHaveLength(0);
+      expect(screen.getByText(locale === 'en' ? 'Progress' : 'Прогрес')).toBeInTheDocument();
+      expect(screen.getAllByText('0%').length).toBeGreaterThan(0);
+    },
+  );
 
-    expect(project()).toHaveValue(OTHER_ID);
+  it('renders a Project name as text, never as markup, and wraps a long one (AC-1, AC-5, BR-032)', () => {
+    const name = `<b>Plan</b> ${'x'.repeat(120)}`;
+    const { container } = renderForm('en', undefined, [{ id: PROJECT_ID, name }], ORIGIN);
+
+    expect(lockedProject()).toHaveTextContent(name);
+    expect(container.querySelector('b')).toBeNull();
+    expect(screen.getByText(name)).toHaveClass('wrap-anywhere');
   });
 
   it('opens with the placeholder when nothing is preselected (AC-2)', () => {
@@ -473,11 +496,11 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
 
   // The second Project, so the browser's own pick (the first enabled option) cannot pass for it.
   it.each([
-    ['the preselected Project', OTHER_ID, OTHER_ID],
+    ['the locked Project as text', OTHER_ID, 'locked'],
     ['the placeholder', undefined, ''],
   ] as const)(
     'shows %s in the server HTML and keeps it after hydration (AC-1, AC-2)',
-    async (_case, initialProjectId, selected) => {
+    async (_case, initialProjectId, expected) => {
       const tree = (
         <TestProviders>
           <QueryClientProvider client={new QueryClient()}>
@@ -488,20 +511,30 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
       const container = document.createElement('div');
       container.innerHTML = renderToString(tree);
       document.body.append(container);
-      const select = () => within(container).getByRole('combobox', { name: L.en.project });
+      const shown = () =>
+        expected === 'locked'
+          ? expect(within(container).getByRole('group', { name: 'Project' })).toHaveTextContent(
+              'Career',
+            )
+          : expect(within(container).getByRole('combobox', { name: L.en.project })).toHaveValue('');
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-      expect(select()).toHaveValue(selected);
       let root: Root | undefined;
-      await act(async () => {
-        root = hydrateRoot(container, tree);
-      });
+      try {
+        shown();
+        await act(async () => {
+          root = hydrateRoot(container, tree);
+        });
 
-      expect(select()).toHaveValue(selected);
-      expect(consoleError).not.toHaveBeenCalled();
-      consoleError.mockRestore();
-      act(() => root?.unmount());
-      container.remove();
+        shown();
+        expect(within(container).queryAllByRole('combobox')).toHaveLength(
+          expected === 'locked' ? 0 : 1,
+        );
+        expect(consoleError).not.toHaveBeenCalled();
+      } finally {
+        consoleError.mockRestore();
+        act(() => root?.unmount());
+        container.remove();
+      }
     },
   );
 
@@ -514,18 +547,35 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
     expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
   });
 
-  it('sends the preselected Project with the other typed values (AC-1)', async () => {
-    fetchMock.mockResolvedValue(bff(201, createdBody));
-    const user = userEvent.setup();
-    renderForm('en', undefined, PROJECTS, ORIGIN);
-    await user.type(nameInput(), 'Run fast');
-    await user.click(radio(/^P1/));
+  it.each([
+    ['the button', async (user: User) => user.click(submitButton())],
+    ['Ctrl+Enter', async (user: User) => user.keyboard('{Control>}{Enter}{/Control}')],
+    ['Cmd+Enter', async (user: User) => user.keyboard('{Meta>}{Enter}{/Meta}')],
+  ])(
+    'sends the locked Project id with the other typed values in one request by %s and opens the Goal without a toast (AC-2)',
+    async (_how, submit) => {
+      fetchMock.mockResolvedValue(bff(201, createdBody));
+      const user = userEvent.setup();
+      renderForm('en', undefined, PROJECTS, ORIGIN);
+      expect(screen.queryByRole('combobox')).toBeNull();
+      await user.type(nameInput(), 'Run fast');
+      await user.click(radio(/^P1/));
+      await user.type(description(), 'Notes');
 
-    await user.click(submitButton());
+      await submit(user);
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
-    expect(sentBody().projectId).toBe(PROJECT_ID);
-  });
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(sentBody()).toEqual({
+        name: 'Run fast',
+        projectId: PROJECT_ID,
+        priority: 'P1',
+        description: 'Notes',
+        deadline: null,
+      });
+      expect(toast.getToasts()).toHaveLength(0);
+    },
+  );
 
   it('Cancel goes to the return target with no dialog, also after a change (AC-1, AC-6)', async () => {
     const user = userEvent.setup();
@@ -600,17 +650,93 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
     expect(sentBody(1)).toEqual({ ...sentBody(0), projectId: OTHER_ID });
   });
 
-  it('refuses a preselected Project the same way (AC-4)', async () => {
-    fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
-    const user = userEvent.setup();
-    renderForm('en', undefined, PROJECTS, { initialProjectId: PROJECT_ID });
-    await user.type(nameInput(), 'Run fast');
-    await user.click(radio(/^P1/));
+  describe('from a locked Project (D-03-38)', () => {
+    const ORIGIN = { initialProjectId: PROJECT_ID, returnHref: `/en/projects/${PROJECT_ID}` };
 
-    await user.click(submitButton());
+    async function submitLocked(user: User, projects = PROJECTS) {
+      renderForm('en', undefined, projects, ORIGIN);
+      expect(lockedProject()).toBeInTheDocument();
+      await user.type(nameInput(), 'Run fast');
+      await user.click(radio(/^P1/));
+      await user.type(description(), 'Notes');
+      await user.type(deadline(), '2026-06-15');
+      await user.click(submitButton());
+    }
 
-    expect(await screen.findByText(TEXT.en)).toBeInTheDocument();
-    expect(project()).toHaveValue('');
+    it('replaces the text by the required Project select of the remaining Projects, error shown and focused, values kept, no toast (AC-4)', async () => {
+      fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+      const user = userEvent.setup();
+
+      await submitLocked(user);
+
+      expect(await screen.findByText(TEXT.en)).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Project' })).toBeNull();
+      expect(project()).toBeRequired();
+      expect(project()).toHaveValue('');
+      expect(project()).toHaveAttribute('aria-invalid', 'true');
+      expect(project()).toHaveAccessibleDescription(TEXT.en);
+      await waitFor(() => expect(project()).toHaveFocus());
+      expect(
+        within(project())
+          .getAllByRole('option', { hidden: true })
+          .map((option) => option.textContent),
+      ).toEqual(['Select a project', 'Career']);
+      expect(nameInput()).toHaveValue('Run fast');
+      expect(radio(/^P1/)).toBeChecked();
+      expect(description()).toHaveValue('Notes');
+      expect(deadline()).toHaveValue('2026-06-15');
+      expect(toast.getToasts()).toHaveLength(0);
+      expect(replace).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(sentBody().projectId).toBe(PROJECT_ID);
+    });
+
+    it('keeps Cancel on the origin Project, with no dialog (AC-4)', async () => {
+      fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+      const user = userEvent.setup();
+      await submitLocked(user);
+      await screen.findByText(TEXT.en);
+
+      expect(cancelLink()).toHaveAttribute('href', ORIGIN.returnHref);
+      await user.click(cancelLink());
+
+      await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(ORIGIN.returnHref));
+      expect(screen.queryByRole('dialog', { name: 'Unsaved changes' })).toBeNull();
+    });
+
+    it('refuses a submit with no Project chosen locally, then creates the Goal in the chosen one (AC-4)', async () => {
+      fetchMock.mockResolvedValueOnce(bff(409, { code: 'project_archived' }));
+      fetchMock.mockResolvedValueOnce(bff(201, createdBody));
+      const user = userEvent.setup();
+      await submitLocked(user);
+      await screen.findByText(TEXT.en);
+
+      await user.click(submitButton());
+      expect(await screen.findByText('Choose a project.')).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await user.selectOptions(project(), OTHER_ID);
+      await user.click(submitButton());
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+      expect(sentBody(1)).toEqual({ ...sentBody(0), projectId: OTHER_ID });
+    });
+
+    it('shows only the placeholder and keeps the error when no Project is left (AC-4)', async () => {
+      fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+      const user = userEvent.setup();
+
+      await submitLocked(user, [PROJECTS[0] as (typeof PROJECTS)[number]]);
+
+      expect(await screen.findByText(TEXT.en)).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Project' })).toBeNull();
+      expect(
+        within(project())
+          .getAllByRole('option', { hidden: true })
+          .map((option) => option.textContent),
+      ).toEqual(['Select a project']);
+      expect(nameInput()).toHaveValue('Run fast');
+      expect(toast.getToasts()).toHaveLength(0);
+    });
   });
 
   it('keeps the form with an empty Project select when no Project is left, and asks for one on the next submit (AC-4)', async () => {
@@ -650,6 +776,28 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
     expect(project()).toHaveFocus();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText('Choose a project.')).not.toBeInTheDocument();
+  });
+
+  it('tabs Name to Priority on a locked Project, with no Project stop (AC-1)', async () => {
+    const user = userEvent.setup();
+    renderForm('en', undefined, PROJECTS, { initialProjectId: PROJECT_ID });
+    focusOn(nameInput());
+
+    await user.tab();
+
+    expect(screen.getAllByRole('radio')[0]).toHaveFocus();
+  });
+
+  it('Enter in Name moves to the Priority group on a locked Project and sends nothing (AC-2, NFR-005)', async () => {
+    const user = userEvent.setup();
+    renderForm('en', undefined, PROJECTS, { initialProjectId: PROJECT_ID });
+    await user.type(nameInput(), 'A');
+
+    await user.keyboard('{Enter}');
+
+    expect(screen.getAllByRole('radio')[0]).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('Choose a priority.')).not.toBeInTheDocument();
   });
 
   it('Enter in a Priority radio moves to Description, checking none and sending nothing (AC-4)', async () => {
@@ -893,14 +1041,14 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
     expect(await findDialog()).toBeInTheDocument();
   });
 
-  it('asks nothing for a preselected Project alone, but does once another Project is chosen (AC-1, R8)', async () => {
+  it('asks nothing for a locked Project alone, but does once another field changes (AC-2, FR-050)', async () => {
     const { user } = renderPage({ initialProjectId: PROJECT_ID });
-    expect(project()).toHaveValue(PROJECT_ID);
+    expect(lockedProject()).toBeInTheDocument();
     expect(unloadPrevented()).toBe(false);
 
     await user.click(screen.getByRole('link', { name: 'Projects' }));
     expect(unsavedDialog()).toBeNull();
-    await user.selectOptions(project(), OTHER_ID);
+    await user.type(nameInput(), 'A');
     expect(unloadPrevented()).toBe(true);
     await user.click(screen.getByRole('link', { name: 'Back to goals' }));
 

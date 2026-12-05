@@ -17,10 +17,11 @@ type GoalFormShape = Omit<CreateGoalFormInput, 'projectId'> & { projectId?: stri
 type GoalFieldsProps = {
   register: UseFormRegister<GoalFormShape>;
   fieldErrors: Partial<Record<CreateGoalField, string>>;
-  /** Create picks the Project and shows Progress; Edit shows the Project as text, no Progress. */
+  /** Create picks the Project, or shows it as text while it is locked; Edit shows it as text. */
   project:
-    | { kind: 'select'; projects: ProjectOption[]; initialId?: string; error?: string }
-    | { kind: 'text'; name: string };
+    { kind: 'select'; projects: ProjectOption[]; error?: string } | { kind: 'text'; name: string };
+  /** Create shows Progress 0%; Edit does not. */
+  showProgress: boolean;
   descriptionLength: number;
   isDescriptionOverLimit: boolean;
 };
@@ -29,6 +30,7 @@ export function GoalFields({
   register,
   fieldErrors,
   project,
+  showProgress,
   descriptionLength,
   isDescriptionOverLimit,
 }: GoalFieldsProps) {
@@ -60,8 +62,7 @@ export function GoalFields({
       {project.kind === 'select' && fields.projectId ? (
         <Field required label={texts.project} error={project.error}>
           {(control) => (
-            // `defaultValue` puts the opening choice into the server HTML; react-hook-form owns it after hydration.
-            <Select {...control} {...fields.projectId} defaultValue={project.initialId ?? ''}>
+            <Select {...control} {...fields.projectId} defaultValue="">
               <option value="" disabled hidden>
                 {texts.projectPlaceholder}
               </option>
@@ -93,7 +94,7 @@ export function GoalFields({
           <Input {...control} {...fields.deadline} type="date" className="sm:max-w-56" />
         )}
       </Field>
-      {project.kind === 'select' ? (
+      {showProgress ? (
         <div className="flex flex-col gap-1.5">
           <p className="text-sm font-medium">{texts.progress}</p>
           <div className="flex items-center gap-3">

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 31
-updated_at: 2026-12-04T13:40:41Z
+version: 36
+updated_at: 2026-12-05T21:03:00Z
 produced_by: backlog-sync
 ---
 
@@ -544,3 +544,84 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-04 (US-03-12-web CLARIFICATION Q1: "Окремий токен для бейджів
   (Recommended)"); NFR-005, web pattern 9a (contrast)
 - **Affects:** US-03-12-web
+
+### D-03-36 — Create Goal from a Project locks the Project
+
+- **Status:** DECIDED
+- **Decision:** When Create Goal is opened with a usable `?projectId=` (from the Create Goal button
+  of Project Details or by loading `goals/create?projectId=` directly), that Project is
+  preselected and locked: it is shown as text, the same way Edit Goal shows the Project, and
+  cannot be changed. Replaces "preselected and changeable" (US-03-03-web AC-1, design README →
+  EPIC-03 "Create from a Project", runbook GF-1 and GP-2). An unusable `projectId` and "No active
+  project" stay as delivered (US-03-03-web AC-2, AC-3). GOAL-AC-10 ("preselects") is met either
+  way; the epic is not changed.
+- **Promote at US-03-14-web HUMAN_ACCEPTANCE:** design README → EPIC-03 "Create from a Project":
+  "The Project is preselected and shown as text that cannot be changed, as on Edit Goal"; mockup
+  `06-create-goal.html` From Project state shows the Project as text (design README → "Preparing
+  an epic's mockups"; stories never write `docs/design/`).
+- **Source:** owner, 2026-12-05 (amend feedback to the EPIC-03 backlog); GOAL-AC-10, GF-02
+- **Affects:** US-03-14-web, US-03-15-ops
+
+### D-03-37 — Enter on a closed select opens its list
+
+- **Status:** DECIDED
+- **Decision:** Enter on a closed select opens its list and never submits the form, in Chrome,
+  Firefox and Safari, for every select (today the Project select of Create Goal and the Status,
+  Project and Priority filters of the Goals List). Arrow Up, Arrow Down and Space keep working.
+  Observed before the change: Enter on the Project select submits Create Goal in all three
+  browsers, and the selects open only with Arrow Up / Arrow Down and Space. Supersedes design
+  README → Foundations → Forms "Enter is left alone on … a native `select`" (for the select) and
+  pattern 10a "A textarea, `select`, … keep Enter"; runbook GF-7 goes back to "does not submit".
+- **Promote at US-00-21-web HUMAN_ACCEPTANCE:** design README → Foundations → Forms: "Enter on a
+  closed select opens its list and does not submit (D-03-37)", and "a native `select`" removed
+  from the list that keeps Enter; `apps/web/docs/patterns/10a-form-primitives.md` → the Enter
+  rule and the `Select` line, with the mechanism the story settles.
+- **Source:** owner, 2026-12-05 (amend feedback to the EPIC-03 backlog); FR-051, NFR-005 D39
+- **Affects:** US-00-21-web, US-03-15-ops; every later form or filter with a select
+
+### D-03-38 — A locked Project archived while Create Goal is open
+
+- **Status:** DECIDED
+- **Question:** With the Project locked (D-03-36), what does Create Goal offer when the submit is
+  refused with `409 project_archived` because that Project was archived after the form opened?
+  US-03-03-web AC-4 shows the error under the Project select and no longer offers that Project,
+  which a locked Project cannot do.
+  - (a) **Recommended:** the error is shown at the Project, the values are kept and the Project
+    field becomes the select of the remaining Active Projects (none selected), as delivered for
+    the open-select case; with none left, the select is empty and the error stays. The user keeps
+    the typed Goal and may create it elsewhere.
+  - (b) The Project stays locked text with the error; the only way on is the back link or Cancel
+    to the (now archived) Project; the typed values are lost on leaving.
+- **Decision:** (a). When the submit is refused with `409 project_archived`, the error is shown at
+  the Project, the other values are kept and the Project field becomes the select of the
+  remaining Active Projects with none selected; with none left the select is empty and the error
+  stays.
+- **Source:** backlog-sync, 2026-12-05 (D-03-36 vs US-03-03-web AC-4); BR-009, GOAL-AC-40; owner,
+  2026-12-05 (US-03-14-web CLARIFICATION Q1: "(a) Unlock to a select (Recommended)")
+- **Affects:** US-03-14-web (its CLARIFICATION)
+
+### D-03-39 — The Projects and Goals Lists load 50 rows, then Load More
+
+- **Status:** DECIDED
+- **Decision:** The Projects List and the Goals List show their first 50 rows, then a Load More
+  control that adds the next 50; no virtualization and no infinite scroll. The API does not
+  change (ADR-013 → Unpaged lists: `limit` 50 within 1–100, `cursor`); both lists move from the
+  server gate to TanStack Query (ADR-019 → Outgrowing a gate). Other readers of the same
+  endpoints stay unpaged: the Create Goal Project select, the Goals List Project filter options,
+  the Goals section of Project Details, `hasAnyGoal` and the Projects List Goals counts.
+- **Follow-ups done (owner, 2026-12-05, commit 4acc679):** EPIC-02 PRJ-BR-026 and PRJ-AC-046
+  (Projects List); EPIC-03 §3.1 and GOAL-AC-45 (Goals List); ADR-013 → Unpaged lists and → Web
+  amended; ADR-019 → Amendment (2026-12-05); design README → EPIC-03 → Load More and the Load More
+  states of mockups 01 and 17.
+- **Promote at US-03-16-web HUMAN_ACCEPTANCE:** the two ADR-019 details settled at its
+  CLARIFICATION (ended session in a BFF `GET` read, read-query retry) → web patterns §4, §6, §7 or
+  §11; the Load More control: the settled label, pending label, failure copy and focus after
+  loading replace the **PROPOSAL** of design README → EPIC-03 → Load More and the notes of mockups
+  01 and 17 (stories never write `docs/design/`), and pattern 9a if another list must follow it.
+- **Source:** owner, 2026-12-05 (amend feedback to the EPIC-03 backlog); ADR-013, ADR-019;
+  FR-013, FR-017; EPIC-02 PRJ-BR-026, PRJ-AC-046; GOAL-AC-45
+- **Split (owner, 2026-12-05, HUMAN_BACKLOG_APPROVAL):** US-03-16-web builds Load More and the
+  whole TanStack list mechanic on the Goals List (risk `high`, confirmed) and settles the two
+  ADR-019 details; US-03-17-web repeats it on the Projects List and depends on US-03-16-web.
+- **Affects:** US-03-16-web, US-03-17-web; later lists (EPIC-04 Contributions, EPIC-05 Progress
+  History) reuse the TanStack read of US-03-16-web

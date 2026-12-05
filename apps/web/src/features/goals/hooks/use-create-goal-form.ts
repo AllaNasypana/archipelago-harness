@@ -2,7 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useLayoutEffect, useRef, useState, type BaseSyntheticEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -68,6 +68,17 @@ export function useCreateGoalForm({
   useUnsavedChangesGuard(hasChanges, () => {
     isDiscarded.current = true;
   });
+  /** The Project of a usable `?projectId=` is fixed until NestJS refuses it as archived (D-03-36, D-03-38). */
+  const isInitialRefused =
+    initialProjectId !== undefined && refusedProjectIds.includes(initialProjectId);
+  const lockedProject = isInitialRefused
+    ? undefined
+    : projects.find(({ id }) => id === initialProjectId);
+  const { setFocus } = form;
+  /** `setError({ shouldFocus })` cannot focus the select before it mounts; this runs after the unlock render. */
+  useEffect(() => {
+    if (isInitialRefused) setFocus('projectId');
+  }, [isInitialRefused, setFocus]);
   const { reset: resetForm } = form;
   const { reset: resetMutation } = mutation;
   const { errors } = form.formState;
@@ -185,6 +196,7 @@ export function useCreateGoalForm({
     isLoading: form.formState.isSubmitting || mutation.data?.kind === 'created',
     onSubmit,
     handleCancel,
+    lockedProject,
     offeredProjects: projects.filter(({ id }) => !refusedProjectIds.includes(id)),
     cancelHref,
   };

@@ -64,35 +64,45 @@ describe('create goal page /goals/create?projectId=… (AC-1, HUMAN_ACCEPTANCE)'
     return wrap(await CreateGoalGate(page.props.children.props));
   }
   const projectSelect = () => screen.getByRole('combobox', { name: /^Project/ });
+  const lockedProject = () => screen.getByRole('group', { name: 'Project' });
+  const HINT = "A goal's project can't be changed.";
 
   beforeEach(() => {
     vi.mocked(requireActiveProjects).mockReset().mockResolvedValue([HEALTH, CAREER]);
   });
 
-  it('opens with the Project of the query selected and its name in the back link', async () => {
+  it('opens with the Project of the query locked as text and its name in the back link (US-03-14 AC-1, D-03-36)', async () => {
     render(await pageContent({ projectId: CAREER.id }));
 
     expect(screen.getByRole('link', { name: /Career/ })).toHaveAttribute(
       'href',
       `/en/projects/${CAREER.id}`,
     );
-    expect(projectSelect()).toHaveValue(CAREER.id);
+    expect(lockedProject()).toHaveTextContent(CAREER.name);
+    expect(lockedProject()).toHaveAccessibleDescription(HINT);
+    expect(screen.queryByRole('combobox', { name: /^Project/ })).toBeNull();
   });
 
-  it('sends the Project of the query selected in the server HTML', async () => {
+  it('sends the Project of the query locked as text in the server HTML (US-03-14 AC-1, D-03-36)', async () => {
     const container = document.createElement('div');
     container.innerHTML = renderToString(await pageContent({ projectId: CAREER.id }));
+    document.body.append(container); // aria-labelledby resolves ids in the document
 
-    expect(within(container).getByRole('combobox', { name: /^Project/ })).toHaveValue(CAREER.id);
+    const locked = within(container).getByRole('group', { name: 'Project' });
+    expect(locked).toHaveTextContent(CAREER.name);
+    expect(locked).toHaveTextContent(HINT);
+    expect(within(container).queryByRole('combobox', { name: /^Project/ })).toBeNull();
+    container.remove();
   });
 
-  it('selects the Project when the kept page of /goals/create is reopened with ?projectId= (Activity)', async () => {
+  it('locks the Project when the kept page of /goals/create is reopened with ?projectId= (Activity) (US-03-14 AC-1, D-03-36)', async () => {
     const view = render(await pageContent({}));
     expect(projectSelect()).toHaveValue('');
 
     view.rerender(await pageContent({ projectId: CAREER.id }));
 
     expect(screen.getByRole('link', { name: /Career/ })).toBeInTheDocument();
-    expect(projectSelect()).toHaveValue(CAREER.id);
+    expect(lockedProject()).toHaveTextContent(CAREER.name);
+    expect(screen.queryByRole('combobox', { name: /^Project/ })).toBeNull();
   });
 });

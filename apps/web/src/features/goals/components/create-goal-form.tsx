@@ -34,6 +34,7 @@ export function CreateGoalForm({
     isLoading,
     onSubmit,
     handleCancel,
+    lockedProject,
     offeredProjects,
     cancelHref,
   } = useCreateGoalForm({ projects, initialProjectId, returnHref, onCreated });
@@ -48,12 +49,12 @@ export function CreateGoalForm({
       <GoalFields
         register={register}
         fieldErrors={fieldErrors}
-        project={{
-          kind: 'select',
-          projects: offeredProjects,
-          initialId: initialProjectId,
-          error: fieldErrors.projectId,
-        }}
+        project={
+          lockedProject
+            ? { kind: 'text', name: lockedProject.name }
+            : { kind: 'select', projects: offeredProjects, error: fieldErrors.projectId }
+        }
+        showProgress
         descriptionLength={descriptionLength}
         isDescriptionOverLimit={isDescriptionOverLimit}
       />

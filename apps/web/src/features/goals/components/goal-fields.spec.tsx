@@ -16,6 +16,7 @@ type Props = {
   project?:
     | { kind: 'select'; projects: { id: string; name: string }[]; error?: string }
     | { kind: 'text'; name: string };
+  showProgress?: boolean;
   descriptionLength?: number;
   isDescriptionOverLimit?: boolean;
   onRegister?: (name: string) => void;
@@ -30,6 +31,7 @@ function Harness({
   fieldErrors = {},
   projects = PROJECTS,
   project: projectProp,
+  showProgress = true,
   descriptionLength = 0,
   isDescriptionOverLimit = false,
   onRegister,
@@ -44,6 +46,7 @@ function Harness({
       register={register as never}
       fieldErrors={fieldErrors}
       project={projectProp ?? { kind: 'select', projects, error: fieldErrors.projectId }}
+      showProgress={showProgress}
       descriptionLength={descriptionLength}
       isDescriptionOverLimit={isDescriptionOverLimit}
     />
@@ -215,9 +218,10 @@ describe('GoalFields errors (AC-2)', () => {
 
 describe('GoalFields with the Project as text (AC-1)', () => {
   const text = { kind: 'text', name: 'Health Plan' } as const;
+  const edit = { project: text, showProgress: false } as const;
 
   it('shows the Project name as text with its hint and no select (AC-1)', () => {
-    const { container } = renderFields({ project: text });
+    const { container } = renderFields(edit);
 
     expect(screen.getByRole('group', { name: 'Project' })).toHaveTextContent('Health Plan');
     expect(screen.getByText("A goal's project can't be changed.")).toBeInTheDocument();
@@ -225,16 +229,28 @@ describe('GoalFields with the Project as text (AC-1)', () => {
     expect(container.querySelector('select')).toBeNull();
   });
 
-  it('shows no Progress label, hint or bar (AC-1)', () => {
-    const { container } = renderFields({ project: text });
+  it('shows no Progress label, hint or bar when showProgress is false (AC-1)', () => {
+    const { container } = renderFields(edit);
 
     expect(screen.queryByText('Progress')).toBeNull();
     expect(screen.queryByText('A new goal starts at 0%.')).toBeNull();
     expect(container.querySelector('progress')).toBeNull();
   });
 
+  it('shows Progress 0% under the text kind when showProgress is true, as a locked Create does (AC-1, D-03-36)', () => {
+    const { container } = renderFields({ project: text, showProgress: true });
+
+    expect(screen.getByRole('group', { name: 'Project' })).toHaveTextContent('Health Plan');
+    expect(screen.getByText('Progress')).toBeInTheDocument();
+    expect(screen.getByText('A new goal starts at 0%.')).toBeInTheDocument();
+    expect(screen.getAllByText('0%').length).toBeGreaterThan(0);
+    expect(container.querySelector('progress')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('select')).toBeNull();
+    expect(container.querySelectorAll('input, select, textarea')).toHaveLength(6);
+  });
+
   it('registers no projectId control: Name, Priority, Description and Deadline only (AC-1)', () => {
-    const { container } = renderFields({ project: text });
+    const { container } = renderFields(edit);
 
     expect(container.querySelector('[name="projectId"]')).toBeNull();
     expect(container.querySelectorAll('input, select, textarea')).toHaveLength(6);
@@ -245,7 +261,7 @@ describe('GoalFields with the Project as text (AC-1)', () => {
   });
 
   it('keeps the order Name, Project text, Priority, Description, Deadline (AC-1)', () => {
-    renderFields({ project: text });
+    renderFields(edit);
 
     const order = [
       nameInput(),
@@ -264,7 +280,7 @@ describe('GoalFields with the Project as text (AC-1)', () => {
 
   it('shows the errors of the four shared fields under them (AC-2)', () => {
     renderFields({
-      project: text,
+      ...edit,
       fieldErrors: { name: 'This value is too short.', deadline: 'Enter a complete date.' },
     });
 
@@ -273,7 +289,7 @@ describe('GoalFields with the Project as text (AC-1)', () => {
   });
 
   it('renders the Ukrainian Project text hint (AC-1)', () => {
-    renderFields({ project: text }, 'uk');
+    renderFields(edit, 'uk');
 
     expect(screen.getByRole('group', { name: 'Проєкт' })).toHaveTextContent('Health Plan');
     expect(screen.getByText('Проєкт цілі змінити не можна.')).toBeInTheDocument();
@@ -281,6 +297,15 @@ describe('GoalFields with the Project as text (AC-1)', () => {
 });
 
 describe('GoalFields with the Project select (AC-1)', () => {
+  it('hides Progress when showProgress is false, whatever the kind (AC-1)', () => {
+    const { container } = renderFields({ showProgress: false });
+
+    expect(project()).toBeInTheDocument();
+    expect(screen.queryByText('Progress')).toBeNull();
+    expect(screen.queryByText('A new goal starts at 0%.')).toBeNull();
+    expect(container.querySelector('progress')).toBeNull();
+  });
+
   it('shows the error carried by the select kind under it', () => {
     renderFields({
       project: { kind: 'select', projects: PROJECTS, error: 'Choose a project.' },
@@ -303,7 +328,7 @@ describe('GoalFields registration order (AC-1, AC-2)', () => {
   });
 
   it('registers no projectId for the text', () => {
-    expect(order({ project: { kind: 'text', name: 'Health Plan' } })).toEqual([
+    expect(order({ project: { kind: 'text', name: 'Health Plan' }, showProgress: false })).toEqual([
       'name',
       'priority',
       'description',

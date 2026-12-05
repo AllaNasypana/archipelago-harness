@@ -48,6 +48,7 @@ export function EditGoalForm({
         register={register}
         fieldErrors={fieldErrors}
         project={{ kind: 'text', name: goal.project.name }}
+        showProgress={false}
         descriptionLength={descriptionLength}
         isDescriptionOverLimit={isDescriptionOverLimit}
       />
