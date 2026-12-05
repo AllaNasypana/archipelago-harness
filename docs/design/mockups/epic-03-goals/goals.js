@@ -393,6 +393,33 @@
       'Dates, percentages and counts follow ADR-020: en-US "Nov 23, 2026"; uk-UA "23 лист. 2026 р."; "72%" in both; plural forms one / other in en and one / few / many / other in uk.',
   };
 
+  // --- Load More (D-03-39, ADR-013): the block under a paged table ---------------------------
+  const LOAD_MORE_STATES = ['more', 'loading-more', 'more-error'];
+  const LOAD_MORE_NOTES = {
+    more: 'Owner decision D-03-39 (2026-12-05): the list shows its first 50 rows, then Load More adds the next 50 (ADR-013). No page numbers, no "N of M" count, no loading on scroll, no virtualization. The control is an outline button centered under the table; it is absent when no rows remain. The cursor is not in the URL: a filter change, a refresh or a shared link starts from the first 50. The sample shows a few rows only. PROPOSAL (US-03-16-web clarification): the label "Load more" and where the focus lands after the rows arrive.',
+    'loading-more':
+      'The rows already shown stay and stay usable; only the control is pending (aria-disabled, spinner), and a polite status announces the loading. PROPOSAL (US-03-16-web clarification): the pending label.',
+    'more-error':
+      'The rows already shown stay. The failure is one line under the table (role="alert") and the control becomes Try again, which repeats the same request; nothing is retried automatically (ADR-016). An ended session leaves through Session Expired, not through this state. PROPOSAL (US-03-16-web clarification): the copy.',
+  };
+  /** The block under the table; `kind` is the plural noun of the failure line, [en, uk]. */
+  const loadMore = ({ t, state, kind }) => {
+    if (!LOAD_MORE_STATES.includes(state)) return '';
+    const pending = state === 'loading-more';
+    const failed = state === 'more-error';
+    const label = failed
+      ? `${ui.icon('refresh-cw')}${t('Try again', 'Спробувати ще раз')}`
+      : pending
+        ? `${ui.spinner()}${t('Loading…', 'Завантаження…')}`
+        : t('Load more', 'Завантажити ще');
+    return `
+      <div class="flex flex-col items-center gap-2">
+        ${failed ? `<p role="alert" class="text-center text-sm text-destructive">${t(`Couldn't load more ${kind[0]}.`, `Не вдалося завантажити більше ${kind[1]}.`)}</p>` : ''}
+        <button type="button" ${pending ? 'aria-disabled="true"' : ''} class="${ui.button('outline', 'default', 'w-full sm:w-auto')}">${label}</button>
+        ${pending ? `<p role="status" class="sr-only">${t('Loading…', 'Завантаження…')}</p>` : ''}
+      </div>`;
+  };
+
   window.Goals = {
     GOALS,
     GOALS_COUNT,
@@ -413,5 +440,7 @@
     select,
     form,
     errorText,
+    loadMore,
+    LOAD_MORE_NOTES,
   };
 })();

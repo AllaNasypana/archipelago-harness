@@ -268,7 +268,7 @@ Decisions these mockups make where the epic is silent:
   Details. Actions are View (always; hidden below `sm`, where the Name link is the way in) and
   Edit (Active rows only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter
   an Archived row has the Archived badge. No filter counts, no sort control, no "N projects"
-  footer.
+  footer. The list shows 50 rows, then Load More (PRJ-BR-026; EPIC-03 → Load More, mockup 17).
 - **Goals (D-02-01, option b).** The Goals column shows `0` and Details has a Goals section with
   "No goals yet" until EPIC-03 delivers Goals, the real count (PRJ-BR-012) and Create Goal
   (EPIC-03 mockups 17 and 18).
@@ -303,11 +303,11 @@ Approved by the owner on 2026-11-28; the earlier PNG boards were removed.
 
 | #            | File                                                                     | Route              | States                                                                                                                                                                                                                                                            |
 | ------------ | ------------------------------------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 01–05        | [01-goals-list.html](mockups/epic-03-goals/01-goals-list.html)           | `/goals`           | Default, Filtered, All, Archived, Empty · Archived, Empty · filtered, Empty · no goals, Loading, Error                                                                                                                                                            |
+| 01–05        | [01-goals-list.html](mockups/epic-03-goals/01-goals-list.html)           | `/goals`           | Default, Filtered, All, Archived, Empty · Archived, Empty · filtered, Empty · no goals, Loading, Error, Load More (+ loading, error)                                                                                                                              |
 | 06–08        | [06-create-goal.html](mockups/epic-03-goals/06-create-goal.html)         | `/goals/create`    | Default, From Project, Validation, Duplicate name, Loading, Error, Project archived meanwhile, Project not available, No active project, Unsaved changes                                                                                                          |
 | 09–12, 14–16 | [09-goal-details.html](mockups/epic-03-goals/09-goal-details.html)       | `/goals/[id]`      | Active, Overdue, Active at 100%, Completion dialog (+ pending, error), Completed, Reopen (pending, reopened, error), Archive dialog (+ pending, error), Archived, Restore (pending, restored, error), Project archived, Goal and Project archived, Loading, Error |
 | 13           | [13-edit-goal.html](mockups/epic-03-goals/13-edit-goal.html)             | `/goals/[id]/edit` | Default, Completed goal, Validation, Duplicate name, Loading, Error, Changed elsewhere, Unsaved changes                                                                                                                                                           |
-| 17           | [17-projects-list.html](mockups/epic-03-goals/17-projects-list.html)     | `/projects`        | Active, All — the real Goals count (D-02-01)                                                                                                                                                                                                                      |
+| 17           | [17-projects-list.html](mockups/epic-03-goals/17-projects-list.html)     | `/projects`        | Active, All — the real Goals count (D-02-01); Load More (+ loading, error) (D-03-39)                                                                                                                                                                              |
 | 18           | [18-project-details.html](mockups/epic-03-goals/18-project-details.html) | `/projects/[id]`   | Active with goals, Active without goals, Archived — the Goals section (D-02-01)                                                                                                                                                                                   |
 
 Numbers 01–16 follow EPIC-03 §6; 17 and 18 are the parts EPIC-02 left for this epic (D-02-01) and
@@ -323,6 +323,14 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   `sm`) and Edit (only for a Goal that can be edited); Mark as Completed, Reopen, Archive and
   Restore stay on Goal Details. No sort control, no filter counts, no "N goals" line. In the All
   view an archived row has the Archived badge and keeps its own Status.
+- **Load More** (owner, 2026-12-05, D-03-39; ADR-013). The Goals List and the Projects List show
+  their first 50 rows; an `outline` button **Load more**, centered under the table (full width
+  below `sm`), adds the next 50 and is absent when no rows remain. No page numbers, no "N of M"
+  count, no loading on scroll, no virtualization. While loading, the rows stay usable and only
+  the button is pending; on a failure the rows stay, one error line appears under the table and
+  the button becomes Try again. Drawn as the states "Load More", "Load More · loading" and
+  "Load More · error" of mockups 01 and 17. **PROPOSAL** until the clarification of US-03-16-web:
+  the label, the pending label, the failure copy and where the focus lands after loading.
 - **Filters.** The archive view (`view`) is the row of pill links of the Projects List; Status,
   Project and Priority are three native selects; Clear filters appears when the URL has a filter
   parameter. The Project filter lists every Project, archived ones marked "(archived)". The

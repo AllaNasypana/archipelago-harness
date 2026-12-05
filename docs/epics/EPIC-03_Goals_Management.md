@@ -120,7 +120,8 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - Refresh and browser Back/Forward restore filter state from the URL.
 - Clear filters removes filter query parameters.
 - Invalid or unknown values are handled gracefully without crashing the page.
-- The list is read on the server with the normalized filter state of the URL on every request, so no stale or incorrectly shared result is shown (ADR-019: the Goals List shows every row and is not a TanStack Query list).
+- The list shows its first **50** Goals and a **Load More** control that adds the next 50 (ADR-013; owner decision D-03-39). Rows are never loaded on scroll and the list is not virtualized. A filter change, a refresh or a shared link starts from the first 50; the URL carries the filters, never a cursor.
+- The list is read with TanStack Query (ADR-019: a paged list); the normalized filter state of the URL is part of the query key, so no stale or incorrectly shared result is shown. Until US-03-16-web delivers this, the list is read on the server and shows every row.
 - Default Goals List sorting is **Priority P1 → P2 → P3**, then **Name A–Z** within each priority.
 
 **Approved default (D14):** when `view` is absent the list behaves as `view=active`. **Implementation detail to define:** whether an invalid value is ignored or removed from the URL. These choices must be consistent across UI, API and tests; they are not separate approved product rules.
@@ -225,6 +226,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - **GOAL-AC-17:** Refresh and Back/Forward restore the selected filters from the URL.
 - **GOAL-AC-18:** Clear filters removes filter parameters; invalid values are handled gracefully.
 - **GOAL-AC-19:** Query/cache identity incorporates normalized filters.
+- **GOAL-AC-45:** With more than 50 Goals in the selected view and filters the list shows the first 50 in the default order and a Load More control; each use adds the next 50 with no duplicate and no gap, and the control disappears after the last Goal. With 50 or fewer there is no control (§3.1).
 
 ### 5.3 Editing, Completion and Reopening
 
@@ -305,7 +307,7 @@ Every mockup must visibly include **URL, Screen Name and UI State**. Sample Proj
 - **NestJS:** sole authority for business rules, lifecycle transitions, validation and authorization.
 - **PostgreSQL/Prisma:** persistence and concurrency-safe Goal name uniqueness scoped to Project.
 - **Frontend forms:** React Hook Form and Zod may mirror server-side constraints; server validation is authoritative.
-- **Fresh data after mutations:** the Goals List and Goal Details are read on the server (ADR-019) and show the saved state after every mutation; views read with TanStack Query invalidate their affected queries.
+- **Fresh data after mutations:** Goal Details is read on the server (ADR-019) and shows the saved state after every mutation; views read with TanStack Query, the Goals List among them (§3.1), invalidate their affected queries.
 - **Cross-module coordination:** honor the established modular-monolith contracts and preserve historical data; do not directly mutate other modules' historical records during Goal transitions.
 - **Goal lifecycle history (contract for EPIC-04):** Contribution eligibility needs to know whether a Goal was Active and not Archived during part of a past date (BRD BR-014, EPIC-04 §3). The Goals module therefore keeps the time of every Complete, Reopen, Archive and Restore transition and answers that question through its `contracts/`; other modules never read Goal tables. Recording starts with the first transition story of this epic, so no history is missing when EPIC-04 arrives. The storage design is an engineering choice.
 - **Overdue and "today":** the Overdue indicator (§2.5) compares the Deadline with today in the profile timezone. "Today" comes from the `weeks` module contract (ADR-014), which owns timezone arithmetic; the story that shows Overdue depends on the first slice of that module, so the backlog orders it accordingly. Workspace scoping, `version` and the list envelope follow ADR-011, ADR-012 and ADR-013.
@@ -391,3 +393,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-27: Goals List read on the server, not through TanStack Query keys (§3.1, dependencies). No business rule changed | ADR-019 |
 | 2026-11-28: mobile gate width 360 → 320 px; Enter in the Goal forms (§ tests) | BRD D33, D36 (NFR-006) |
 | 2026-11-28: "success feedback" / "success states" reworded (§3, GF-06 step 4, §10): the changed state is the confirmation. No business rule changed | BRD FR-049 (D31) |
+| 2026-12-05: Goals List loads 50 rows, then Load More, and is read with TanStack Query (§3.1, GOAL-AC-45, dependencies); delivered by US-03-16-web | Owner decision D-03-39; ADR-013, ADR-019 |

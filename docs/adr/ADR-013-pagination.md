@@ -9,7 +9,8 @@
 ## Context
 
 Two lists are paged by their epics: Contributions (25 rows per page, newest first) and Progress
-History (latest 10, Load More). Projects and Goals lists have no page size in their epics. The
+History (latest 10, Load More). Projects and Goals lists have no page size in their epics (they
+got one on 2026-12-05, see Unpaged lists below). The
 mechanism was left open, and it shapes every list endpoint, the generated client and the web
 hooks, so it is decided once.
 
@@ -44,12 +45,18 @@ hooks, so it is decided once.
 - **Cursor.** The base64url encoding of the last returned row's sort tuple. It is opaque to
   clients, valid only with the same filters and sort, and carries nothing secret. An undecodable
   cursor is `400 validation_failed` with `fieldErrors.cursor`.
-- **Unpaged lists.** Projects and Goals lists use the same envelope with the default limit of
-  100, and the web follows `nextCursor` until it is `null`, so the table shows every row. If a
-  Workspace outgrows this, the list gets a page size in its epic; the API does not change.
+- **Unpaged lists.** A list whose epic sets no page size uses the same envelope with the default
+  limit of 100, and the web follows `nextCursor` until it is `null`, so the reader gets every
+  row. If a Workspace outgrows this, the list gets a page size in its epic; the API does not
+  change.
+  _Amended 2026-12-05 (owner, D-03-39):_ the Projects List (EPIC-02 PRJ-BR-026) and the Goals
+  List (EPIC-03 §3.1) now have a page size of **50** with Load More and are paged lists. Still
+  unpaged: the Project select of Create Goal, the Project filter options of the Goals List and
+  the Goals section of Project Details.
 - **Web.** A paged list is a TanStack `useInfiniteQuery`; the cursor is query state, not a URL
   parameter. Filters and sorting stay in the URL (web-patterns §4), and a filter change starts
-  from the first page. The control is **Load More** (or Next), without page numbers.
+  from the first page. The control is **Load More** (or Next), without page numbers. Rows are
+  not loaded on scroll and a list is not virtualized (owner, 2026-12-05).
 
 ## Consequences
 
