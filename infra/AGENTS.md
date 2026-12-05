@@ -60,3 +60,7 @@ well and wins on conflict. A convention an ops story settles is promoted here at
   observation is not evidence. A keyboard pass runs the full checklist in Chrome, Firefox and
   Safari with "Press Tab to highlight each item on a webpage" on; default Safari runs the smoke
   rows with Option+Tab.
+- A keyboard pass reaches each page by keyboard (Enter on a link, or load the URL and Tab from the
+  address bar); the page is never clicked before a Tab row.
+- A later pass of a shared checklist re-runs every row a fix changed since the last pass and the
+  rows of its new groups; the other rows keep their recorded results, named in the results.

@@ -110,7 +110,7 @@ Description normalization (D-03-06) and archiving a Goal of an archived Project 
 | [US-03-11-api](US-03-11-api/story.md)            | api   | Start the weeks module with the timezone of each week        | —            | high   | BR-018, FR-021                   | epic §7, D-03-03                                  | 5   | DONE     |
 | [US-03-12-api](US-03-12-api/story.md)            | api   | Report a Goal as Overdue                                     | —            | normal | FR-021                           | GOAL-AC-38, D-03-03                               | 4   | DONE     |
 | [US-03-12-web](US-03-12-web/story.md)            | web   | Show Overdue on Goal Details                                 | US-03-12-api | normal | FR-021, NFR-005                  | GOAL-AC-38                                        | 3   | DONE     |
-| [US-03-13-ops](US-03-13-ops/story.md)            | ops   | Verify the Goal screens by keyboard                          | US-03-12-web | normal | NFR-005                          | D-03-01, D-03-02                                  | 4   | READY    |
+| [US-03-13-ops](US-03-13-ops/story.md)            | ops   | Verify the Goal screens by keyboard                          | US-03-12-web | normal | NFR-005                          | D-03-01, D-03-02                                  | 4   | DONE     |
 
 - **Order.** Foundation first (D-03-01): the header menus (US-00-13-web) before the 320 px pass
   (US-00-16-web), which then checks the header as built and does not change it; Enter
