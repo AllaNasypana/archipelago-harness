@@ -1,5 +1,5 @@
 import { Activity } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestProviders } from '@/test/render-with-i18n';
 import type { ProjectFilterOption } from '../types';
@@ -332,5 +332,42 @@ describe('GoalFilterBar with several bars in the document (AC-1, C7, R6)', () =>
     renderTwo('status=active');
 
     expect(document.body).toHaveFocus();
+  });
+});
+
+describe('GoalFilterBar Enter on a closed select (US-00-21-web AC-2, AC-3)', () => {
+  const proto = HTMLSelectElement.prototype as { showPicker?: () => void };
+  const showPicker = vi.fn();
+  beforeEach(() => {
+    showPicker.mockReset();
+    proto.showPicker = showPicker;
+  });
+  afterEach(() => {
+    delete proto.showPicker;
+  });
+
+  it.each(['Status', 'Project', 'Priority'])(
+    'opens the %s list, leaves the URL alone and keeps the focus (AC-2)',
+    (name) => {
+      renderBar('status=active');
+      const select = screen.getByRole('combobox', { name });
+      select.focus();
+
+      expect(fireEvent.keyDown(select, { key: 'Enter' })).toBe(false);
+
+      expect(showPicker).toHaveBeenCalledTimes(1);
+      expect(push).not.toHaveBeenCalled();
+      expect(select).toHaveFocus();
+    },
+  );
+
+  it('still pushes the href when an option is chosen afterwards (AC-3)', async () => {
+    renderBar();
+    const select = screen.getByRole('combobox', { name: 'Priority' });
+    fireEvent.keyDown(select, { key: 'Enter' });
+
+    await userEvent.setup().selectOptions(select, '2');
+
+    expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals?priority=2', { scroll: false });
   });
 });

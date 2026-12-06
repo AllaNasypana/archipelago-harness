@@ -14,7 +14,7 @@ Settled in US-00-03-web. Code: `components/ui` (`Field`, `Input`, `PasswordInput
   and add only their sizing. (US-02-01-web)
 - A choice from a list is `Select` (`components/ui/select.tsx`, native, `fieldSurface`, an empty
   `disabled hidden` placeholder option). A filter select whose `""` option is a real choice
-  ("All …") passes `plainEmpty` and has no placeholder option. (US-03-05-web)
+  ("All …") passes `plainEmpty` and has no placeholder option. (US-03-05-web) Enter opens it, except in Safari (see the Enter rule).
 - A date is `Input type="date"`. A native date input reports `""` for both an empty and a partly
   typed date, so the form reads `validity.badInput` from the registered input at submit, in a
   resolver wrapper that adds `calendar_date` to the Zod errors of the same submit
@@ -65,8 +65,9 @@ Settled in US-00-03-web. Code: `components/ui` (`Field`, `Input`, `PasswordInput
   group focus `nextFormField`: a group is one stop; disabled, hidden and read-only fields are
   skipped; after the last field the focus goes to Submit, unless Submit is disabled.
   Ctrl/Cmd+Enter calls `requestSubmit()`, so the hook's guard applies. A repeated Enter on Submit
-  is ignored. A textarea, `select`, button, link and IME composition keep Enter. Auth forms do
+  is ignored. A textarea, button, link and IME composition keep Enter. Auth forms do
   not opt in. (US-00-14-web)
+- Enter, Shift+Enter and Alt+Enter on a closed `Select` never submit (D-03-37). `Select` runs its caller's `onKeyDown`, then `openSelectOnEnter` (`lib/utils`). The helper calls `preventDefault()`, then `showPicker()` when it exists. It skips the call on a repeat and swallows any error. Ctrl/Cmd+Enter falls through to `handleFormEnterKeyDown`. Safari opens no native select by script, so there the list stays closed and Space or the Arrow keys open it (D-03-40). A spec stubs `showPicker` on `HTMLSelectElement.prototype`. (US-00-21-web)
 - The actions row uses `.form-actions` (`components.css`; Cancel then Submit in the DOM, Cancel
   drawn first at every width), so Tab follows the picture. (US-00-14-web)
 

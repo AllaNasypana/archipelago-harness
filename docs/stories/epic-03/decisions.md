@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 36
-updated_at: 2026-12-05T21:03:00Z
+version: 37
+updated_at: 2026-12-06T21:55:00Z
 produced_by: backlog-sync
 ---
 
@@ -578,6 +578,7 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   rule and the `Select` line, with the mechanism the story settles.
 - **Source:** owner, 2026-12-05 (amend feedback to the EPIC-03 backlog); FR-051, NFR-005 D39
 - **Affects:** US-00-21-web, US-03-15-ops; every later form or filter with a select
+- **Amended by:** D-03-40 (Safari).
 
 ### D-03-38 — A locked Project archived while Create Goal is open
 
@@ -625,3 +626,20 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   ADR-019 details; US-03-17-web repeats it on the Projects List and depends on US-03-16-web.
 - **Affects:** US-03-16-web, US-03-17-web; later lists (EPIC-04 Contributions, EPIC-05 Progress
   History) reuse the TanStack read of US-03-16-web
+
+### D-03-40 — Safari: Enter on a closed select does not open it
+
+- **Status:** DECIDED
+- **Decision:** Amends D-03-37 for Safari. Safari does not open a native `select` by script
+  (`showPicker()`), so there Enter, Shift+Enter and Alt+Enter on a closed select are prevented —
+  the form is not submitted and the focus does not move — but the list stays closed; Space and
+  Arrow Up / Arrow Down open it. Chrome and Firefox open the list on Enter as D-03-37 says.
+  US-00-21-web is accepted with this limitation. A new EPIC-03 web story replaces the native
+  `select` with a non-native listbox so that Enter opens the list in every browser; it changes
+  design README → Foundations → Forms "A choice from a list is a native `select`" and is added
+  by a backlog amend after US-00-21-web is accepted. The D-03-37 Promote text for pattern 10a and
+  design README → Forms names the Safari limitation.
+- **Source:** owner, 2026-12-06 (US-00-21-web HUMAN_ACCEPTANCE manual check and CLARIFICATION
+  Q4: "погоджуюсь, приймаємо з обмеженням Safari і нова історія"); FR-051, NFR-005
+- **Affects:** US-00-21-web, US-03-15-ops (GF-7, GL-4 expect the Safari limitation), the new
+  non-native `Select` story

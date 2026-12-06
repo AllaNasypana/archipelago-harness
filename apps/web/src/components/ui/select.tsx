@@ -1,6 +1,9 @@
+'use client';
+
 import { ChevronDown } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils/cn';
+import { openSelectOnEnter } from '@/lib/utils/select-enter-keydown';
 import { fieldSurface } from './field-surface';
 
 type SelectProps = ComponentProps<'select'> & {
@@ -9,7 +12,18 @@ type SelectProps = ComponentProps<'select'> & {
 };
 
 /** A native select; it is muted while its empty placeholder option shows, unless `plainEmpty`. */
-export function Select({ className, children, plainEmpty = false, ...props }: SelectProps) {
+export function Select({
+  className,
+  children,
+  plainEmpty = false,
+  onKeyDown,
+  ...props
+}: SelectProps) {
+  function handleKeyDown(event: KeyboardEvent<HTMLSelectElement>): void {
+    onKeyDown?.(event);
+    openSelectOnEnter(event);
+  }
+
   return (
     <div className="relative">
       <select
@@ -20,6 +34,7 @@ export function Select({ className, children, plainEmpty = false, ...props }: Se
           className,
         )}
         {...props}
+        onKeyDown={handleKeyDown}
       >
         {children}
       </select>

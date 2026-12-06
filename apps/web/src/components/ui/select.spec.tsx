@@ -1,5 +1,5 @@
 import { createRef } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fieldSurface } from './field-surface';
 import { Select } from './select';
@@ -100,5 +100,91 @@ describe('Select (US-03-01-web AC-1, pattern 10a)', () => {
     expect(select.className).not.toContain(MUTED_WHEN_EMPTY);
     expect(select).toHaveClass('h-10', 'cursor-pointer', 'appearance-none', 'pr-9');
     expect(select).not.toHaveAttribute('plainempty');
+  });
+});
+
+describe('Select keyboard rule (US-00-21-web)', () => {
+  const proto = HTMLSelectElement.prototype as { showPicker?: () => void };
+  let showPicker: ReturnType<typeof vi.fn<() => void>>;
+
+  beforeEach(() => {
+    showPicker = vi.fn<() => void>();
+    proto.showPicker = showPicker;
+  });
+  afterEach(() => {
+    delete proto.showPicker;
+  });
+
+  const select = () => screen.getByRole('combobox', { name: 'Project' });
+
+  it.each([
+    ['Enter', {}],
+    ['Shift+Enter', { shiftKey: true }],
+    ['Alt+Enter', { altKey: true }],
+  ])('opens the list on %s: prevented, one showPicker call, focus stays (AC-1)', (_n, init) => {
+    renderSelect();
+    select().focus();
+
+    expect(fireEvent.keyDown(select(), { key: 'Enter', ...init })).toBe(false);
+    expect(showPicker).toHaveBeenCalledTimes(1);
+    expect(select()).toHaveFocus();
+  });
+
+  it('prevents Enter where showPicker is missing (AC-1)', () => {
+    delete proto.showPicker;
+    renderSelect();
+
+    expect(fireEvent.keyDown(select(), { key: 'Enter' })).toBe(false);
+  });
+
+  it.each([
+    ['ArrowUp', 'ArrowUp'],
+    ['ArrowDown', 'ArrowDown'],
+    ['Space', ' '],
+  ])('does not prevent %s on a closed select (AC-3)', (_n, key) => {
+    renderSelect();
+
+    expect(fireEvent.keyDown(select(), { key })).toBe(true);
+    expect(showPicker).not.toHaveBeenCalled();
+  });
+
+  it('still fires onChange when an option is chosen (AC-3)', async () => {
+    const onChange = vi.fn();
+    renderSelect({ onChange });
+
+    await userEvent.setup().selectOptions(select(), 'b');
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['Ctrl+Enter', { ctrlKey: true }],
+    ['Cmd+Enter', { metaKey: true }],
+    ['isComposing', { isComposing: true }],
+    ['keyCode 229', { keyCode: 229 }],
+  ])('leaves %s alone (AC-4)', (_n, init) => {
+    renderSelect();
+
+    expect(fireEvent.keyDown(select(), { key: 'Enter', ...init })).toBe(true);
+    expect(showPicker).not.toHaveBeenCalled();
+  });
+
+  it('calls a caller onKeyDown once, then still opens the list, and bubbles to the parent (AC-4)', () => {
+    const onKeyDown = vi.fn();
+    const parent = vi.fn();
+    render(
+      <div onKeyDown={parent}>
+        <Select aria-label="Project" onKeyDown={onKeyDown}>
+          <option value="a">Alpha</option>
+        </Select>
+      </div>,
+    );
+    const el = screen.getByRole('combobox', { name: 'Project' });
+
+    expect(fireEvent.keyDown(el, { key: 'Enter' })).toBe(false);
+
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(showPicker).toHaveBeenCalledTimes(1);
+    expect(parent).toHaveBeenCalledTimes(1);
   });
 });

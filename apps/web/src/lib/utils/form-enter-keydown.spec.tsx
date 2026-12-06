@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { Select } from '@/components/ui/select';
 import { handleFormEnterKeyDown } from './form-enter-keydown';
 
 const onSubmit = vi.fn();
@@ -405,5 +406,53 @@ describe('a form that does not opt in (AC-5)', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(nameField()).toHaveFocus();
+  });
+});
+
+describe('a Select inside an opted-in form (US-00-21-web AC-4)', () => {
+  const proto = HTMLSelectElement.prototype as { showPicker?: () => void };
+  const showPicker = vi.fn();
+  beforeEach(() => {
+    showPicker.mockReset();
+    proto.showPicker = showPicker;
+  });
+  afterEach(() => {
+    delete proto.showPicker;
+  });
+
+  function renderSelectForm() {
+    render(
+      <TestForm>
+        <Select aria-label="Kind">
+          <option value="a">A</option>
+        </Select>
+        <button type="submit">Save</button>
+      </TestForm>,
+    );
+    const select = screen.getByRole('combobox', { name: 'Kind' });
+    focusOn(select);
+    return select;
+  }
+
+  it.each([
+    ['Ctrl+Enter', { ctrlKey: true }],
+    ['Cmd+Enter', { metaKey: true }],
+  ])('%s submits the form and opens no list (AC-4)', (_n, init) => {
+    const select = renderSelectForm();
+
+    fireEvent.keyDown(select, { key: 'Enter', ...init });
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(showPicker).not.toHaveBeenCalled();
+  });
+
+  it('plain Enter opens the list and does not submit (AC-4)', () => {
+    const select = renderSelectForm();
+
+    expect(fireEvent.keyDown(select, { key: 'Enter' })).toBe(false);
+
+    expect(showPicker).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(select).toHaveFocus();
   });
 });

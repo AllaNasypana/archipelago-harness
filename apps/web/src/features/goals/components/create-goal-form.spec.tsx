@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Activity } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
@@ -1152,5 +1152,29 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
     expect(back).toHaveBeenCalledTimes(1);
     expect(back.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
     expect(unloadPrevented()).toBe(false);
+  });
+});
+
+describe('CreateGoalForm Enter on the Project select (US-00-21-web AC-1)', () => {
+  const proto = HTMLSelectElement.prototype as { showPicker?: () => void };
+  const showPicker = vi.fn();
+  beforeEach(() => {
+    showPicker.mockReset();
+    proto.showPicker = showPicker;
+  });
+  afterEach(() => {
+    delete proto.showPicker;
+  });
+
+  it('opens the list, sends nothing and keeps the focus on the select (AC-1)', () => {
+    renderForm();
+    focusOn(project());
+
+    expect(fireEvent.keyDown(project(), { key: 'Enter' })).toBe(false);
+
+    expect(showPicker).toHaveBeenCalledTimes(1);
+    expect(project()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('Choose a project.')).not.toBeInTheDocument();
   });
 });
