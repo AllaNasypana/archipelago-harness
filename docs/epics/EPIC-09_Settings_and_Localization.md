@@ -178,7 +178,9 @@ The user manages their own account: name, timezone, interface language, password
 4. **A pending timezone change.** Whether the user can see and cancel a change that has not taken effect yet (SET-06 only requires stating it).
 5. **Unverified account and deletion.** The BRD does not restrict deletion to Verified accounts; confirm that an Unverified account can delete itself with its password.
 
-Items 1–5 are product questions for the owner, asked at the story clarification that first needs each.
+6. **The week boundary after a timezone change** (handed off by EPIC-04, owner, 2026-12-08). Between the end of the last week in the old timezone and the start of the next week in the new one there is a gap of some hours (a move west) or an overlap (a move east), and ADR-014 defines "today" by "the week that contains the instant", which a gap has not and an overlap has twice. Suggested rule, to be confirmed and written into ADR-014 by the timezone story: the current week is the latest week that has started, and "today" is the date in its timezone, so the date never goes back. Unreachable before this epic: nothing changes a timezone earlier.
+
+Items 1–5 are product questions for the owner, asked at the story clarification that first needs each; item 6 is answered with the ADR-014 amendment.
 
 ## 11. Definition of Done
 
@@ -201,3 +203,4 @@ The first MVP release supports English (`en`, default) and Ukrainian (`uk`). Eve
 |---|---|
 | 2026-11-25: created from BRD §8.2 so the delivery workflow can activate the epic; EPIC-01 carry-overs and the cross-module deletion contract stated. No business rule added | BRD FR-008–011, FR-046, FR-048, A9, D5, D6, D21, D22, D27; ADR-011, ADR-014; D-01-07, D-01-08 |
 | 2026-11-28: width 360 → 320 px (SET, mobile gate) | BRD D33 (NFR-006) |
+| 2026-12-08: §10 item 6 — the week boundary after a timezone change, handed off by EPIC-04 | owner; BRD BR-013 (v1.7), ADR-014 |

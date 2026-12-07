@@ -124,7 +124,7 @@ the app shell from EPIC-02 on.
   on (as a closed Select, D-03-37); arrows move by day and week, Page Up / Page Down by month;
   Enter or Space chooses and closes, Esc closes with no change; the focus returns to the field.
   Options of the one component: the first and last day that can be chosen ("today" is the
-  profile-timezone date from the server, never the browser clock); Clear for an optional date; a
+  date the server gives, in the timezone of the current week — BRD BR-013 — never the browser clock); Clear for an optional date; a
   month and a year Select in the caption for a date that may be far away (Deadline). Drawn in
   [Foundations](mockups/foundations/index.html) → Date picker. Not built yet: a `US-00` web
   story at the start of EPIC-04 builds it and moves the Deadline of the Goal forms to it.
