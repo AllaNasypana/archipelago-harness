@@ -141,7 +141,7 @@ history (D-03-05, owned by EPIC-04, 05, 06, 08). No product question is `OPEN`.
 | [US-03-16-web](US-03-16-web/story.md)            | web   | Load the Goals List 50 rows at a time                        | —            | high   | FR-017, NFR-005, NFR-006         | GOAL-AC-12…14, 19, 42, 45, D-03-39                                | 5   | DONE     |
 | [US-03-17-web](US-03-17-web/story.md)            | web   | Load the Projects List 50 rows at a time                     | US-03-16-web | normal | FR-013, NFR-005, NFR-006         | EPIC-02 PRJ-BR-026, PRJ-AC-046, 009…011, 015, GOAL-AC-42, D-03-39 | 5   | DONE     |
 | [US-03-18-web](US-03-18-web/story.md)            | web   | Open every select with Enter in all three browsers           | —            | normal | FR-051, NFR-005, NFR-006, FR-017 | D-03-37, D-03-40, GOAL-AC-10, 16, 42                              | 5   | DONE     |
-| [US-03-19-ops](US-03-19-ops/story.md)            | ops   | Re-verify the select keys by keyboard in all three browsers  | US-03-18-web | normal | NFR-005, FR-051                  | D-03-02, D-03-09, D-03-37, D-03-40                                | 4   | READY    |
+| [US-03-19-ops](US-03-19-ops/story.md)            | ops   | Re-verify the select keys by keyboard in all three browsers  | US-03-18-web | normal | NFR-005, FR-051                  | D-03-02, D-03-09, D-03-37, D-03-40                                | 4   | DONE     |
 
 - **Order.** Foundation first (D-03-01): the header menus (US-00-13-web) before the 320 px pass
   (US-00-16-web), which then checks the header as built and does not change it; Enter
