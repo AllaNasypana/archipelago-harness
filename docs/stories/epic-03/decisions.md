@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 43
-updated_at: 2026-12-07T16:07:00Z
+version: 44
+updated_at: 2026-12-07T21:40:00Z
 produced_by: backlog-sync
 ---
 
@@ -744,3 +744,42 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-07 (US-03-18-web CLARIFICATION Q1 "@radix-ui/react-select");
   AGENTS.md §5; D-03-40
 - **Affects:** US-03-18-web, US-03-19-ops, every later select
+
+### D-03-47 — Firefox Ctrl+Enter (F-6) goes to the EPIC-11 accessibility gate
+
+- **Status:** DECIDED
+- **Decision:** The known miss F-6 (Firefox on macOS: Ctrl+Enter does not submit a create or edit
+  form; Cmd+Enter does, and Chrome and Safari submit on both; runbook rows F-6, GF-7 run 3 and
+  GF-8) is not fixed in EPIC-03. EPIC-11 checks Ctrl+Enter in Firefox on Windows, which no pass
+  has run: if it submits there, F-6 is closed as a macOS particularity with no change; if it does
+  not, that is a breach of FR-051 and becomes a web story.
+- **Source:** owner, 2026-12-07 (EPIC_REVIEW F7 at HUMAN_EPIC_ACCEPTANCE); BRD FR-051;
+  US-03-15-ops and US-03-19-ops results
+- **Affects:** EPIC-11
+- **Hands off to:** EPIC-11
+
+### D-03-48 — After Clear filters the focus moves to the first filter
+
+- **Status:** DECIDED
+- **Decision:** Clear filters removes itself, and today no element holds the focus afterwards
+  (runbook GL-6; WCAG 2.4.3). After Clear filters the focus moves to the first filter control of
+  the bar (Status on the Goals List). Delivered by a `US-00` web story at the start of EPIC-04,
+  before its first filtered list, which follows the same rule; runbook GL-6 then expects that
+  landing.
+- **Source:** owner, 2026-12-07 (EPIC_REVIEW F7 at HUMAN_EPIC_ACCEPTANCE: "фокус на перший
+  фільтр"); BRD NFR-005; US-03-13-ops review finding 4
+- **Affects:** EPIC-04 (a `US-00` web story), every later list with Clear filters
+- **Hands off to:** EPIC-04
+
+### D-03-49 — `deleteExpired` over its batch limit is fixed at the start of EPIC-04
+
+- **Status:** DECIDED
+- **Decision:** `PrismaAttemptCounterRepository.deleteExpired` (EPIC-01) can delete more rows than
+  its `limit`: `DELETE … WHERE id IN (SELECT … LIMIT n FOR UPDATE SKIP LOCKED)` lets PostgreSQL
+  run the subquery more than once under some plans (3 rows for a limit of 2 and 150 for 100 in one
+  `test:int` run of EPIC_REVIEW v3). Only expired rows are deleted, so no data is lost; the batch
+  bound and the test's stability are. Fixed by a `US-00` api story at the start of EPIC-04 that
+  selects the batch once (a `MATERIALIZED` CTE); not fixed in EPIC-03.
+- **Source:** owner, 2026-12-07 (EPIC_REVIEW F10 at HUMAN_EPIC_ACCEPTANCE)
+- **Affects:** EPIC-04 (a `US-00` api story)
+- **Hands off to:** EPIC-04
