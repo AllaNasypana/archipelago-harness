@@ -42,19 +42,17 @@ export function GoalFilterBar({ projects }: GoalFilterBarProps) {
           </Label>
           <Select
             id={ids.status}
-            name="status"
             data-filter="status"
-            plainEmpty
+            options={[
+              { value: '', label: list.filters.allStatuses },
+              ...GOAL_STATUS_FILTERS.map((status) => ({
+                value: status,
+                label: statusText[status],
+              })),
+            ]}
             value={filters.status ?? ''}
-            onChange={(event) => handleSelect('status', event.target.value)}
-          >
-            <option value="">{list.filters.allStatuses}</option>
-            {GOAL_STATUS_FILTERS.map((status) => (
-              <option key={status} value={status}>
-                {statusText[status]}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(value) => handleSelect('status', value)}
+          />
         </div>
         <div className="sm:w-56">
           <Label htmlFor={ids.projectId} className="sr-only">
@@ -62,19 +60,18 @@ export function GoalFilterBar({ projects }: GoalFilterBarProps) {
           </Label>
           <Select
             id={ids.projectId}
-            name="projectId"
             data-filter="projectId"
-            plainEmpty
+            searchPlaceholder={list.filters.projectSearch}
+            options={[
+              { value: '', label: list.filters.allProjects },
+              ...projects.map(({ id, name, archived }) => ({
+                value: id,
+                label: archived ? `${name} ${list.projectArchivedSuffix}` : name,
+              })),
+            ]}
             value={filters.projectId ?? ''}
-            onChange={(event) => handleSelect('projectId', event.target.value)}
-          >
-            <option value="">{list.filters.allProjects}</option>
-            {projects.map(({ id, name, archived }) => (
-              <option key={id} value={id}>
-                {archived ? `${name} ${list.projectArchivedSuffix}` : name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(value) => handleSelect('projectId', value)}
+          />
         </div>
         <div className="sm:w-44">
           <Label htmlFor={ids.priority} className="sr-only">
@@ -82,19 +79,17 @@ export function GoalFilterBar({ projects }: GoalFilterBarProps) {
           </Label>
           <Select
             id={ids.priority}
-            name="priority"
             data-filter="priority"
-            plainEmpty
+            options={[
+              { value: '', label: list.filters.allPriorities },
+              ...GOAL_PRIORITY_FILTERS.map((priority) => ({
+                value: priority,
+                label: messages.priorityOptions[`P${priority}`].label,
+              })),
+            ]}
             value={filters.priority ?? ''}
-            onChange={(event) => handleSelect('priority', event.target.value)}
-          >
-            <option value="">{list.filters.allPriorities}</option>
-            {GOAL_PRIORITY_FILTERS.map((priority) => (
-              <option key={priority} value={priority}>
-                {messages.priorityOptions[`P${priority}`].label}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(value) => handleSelect('priority', value)}
+          />
         </div>
         {clearHref ? (
           <ButtonLink href={clearHref} variant="ghost" className="sm:ml-auto">

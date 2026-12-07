@@ -1,4 +1,8 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { PageHeader } from '@/components/ui/page-header';
 import {
   GoalFilterFallback,
@@ -7,15 +11,20 @@ import {
   GoalListCreateAction,
   GoalListEmptyGate,
 } from '@/features/goals';
+import { GoalFilterBar } from '@/features/goals/components/goal-filter-bar';
 import en from '@/features/i18n/messages/en.json';
 import uk from '@/features/i18n/messages/uk.json';
 import { messageKeys } from '@/features/i18n/utils/messages';
+import { TestProviders } from '@/test/render-with-i18n';
 import GoalsPage, { generateMetadata } from './page';
 
+const nav = vi.hoisted(() => ({ search: '', push: vi.fn() }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
+  useSearchParams: () => new URLSearchParams(nav.search),
+  useRouter: () => ({ push: nav.push }),
 }));
 
 type Props = { children?: ReactNode; fallback?: ReactNode } & Record<string, unknown>;
@@ -113,6 +122,75 @@ describe('goals list page', () => {
 
   it('calls notFound() for an unknown locale (AC-6)', async () => {
     await expect(GoalsPage(input('fr') as never)).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+});
+
+describe('goals list filter selects with a URL value (AC-6, D-03-46)', () => {
+  const OLD = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+  const projects = [
+    { id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: 'Health Plan', archived: false },
+    { id: OLD, name: 'Old Plan', archived: true },
+  ];
+  const tree = (
+    <TestProviders>
+      <GoalFilterBar projects={projects} />
+    </TestProviders>
+  );
+
+  beforeEach(() => {
+    nav.search = `status=completed&projectId=${OLD}&priority=3`;
+    nav.push.mockReset();
+  });
+
+  it('shows the label of each URL value in the server HTML and keeps it after hydration (AC-6)', async () => {
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    const labels = () =>
+      ['Status', 'Project', 'Priority'].map(
+        (name) => within(container).getByRole('combobox', { name }).textContent,
+      );
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: Root | undefined;
+    try {
+      expect(labels()).toEqual(['Completed', 'Old Plan (archived)', 'P3']);
+
+      await act(async () => {
+        root = hydrateRoot(container, tree);
+      });
+
+      expect(labels()).toEqual(['Completed', 'Old Plan (archived)', 'P3']);
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+      act(() => root?.unmount());
+      container.remove();
+    }
+  });
+
+  it('lists "All ..." as a real option of each filter that clears it (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    render(tree);
+
+    await user.click(screen.getByRole('combobox', { name: 'Status' }));
+    const all = await screen.findByRole('option', { name: 'All statuses' });
+    expect(all).toHaveAttribute('aria-selected', 'false');
+    await user.click(all);
+
+    await waitFor(() => expect(nav.push).toHaveBeenCalledTimes(1));
+    expect(nav.push).toHaveBeenCalledWith(`/en/goals?projectId=${OLD}&priority=3`, {
+      scroll: false,
+    });
+  });
+
+  it('keeps "(archived)" on the Project option of the open list (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    render(tree);
+
+    await user.click(screen.getByRole('combobox', { name: 'Project' }));
+
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Old Plan (archived)' })).toBeInTheDocument();
   });
 });
 

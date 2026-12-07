@@ -1,5 +1,5 @@
 import { Activity } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestProviders } from '@/test/render-with-i18n';
 import type { ProjectFilterOption } from '../types';
@@ -13,7 +13,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
 }));
 
-const MUTED_WHEN_EMPTY = 'has-[option[value=""]:checked]:text-muted-foreground';
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const OLD = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const projects: ProjectFilterOption[] = [
@@ -46,6 +45,28 @@ const TEXT = {
     suffix: '(архівний)',
   },
 } as const;
+
+type User = ReturnType<typeof userEvent.setup>;
+const newUser = () => userEvent.setup({ pointerEventsCheck: 0 });
+// Radix hides all but the open list from assistive tech, the trigger too.
+const control = (name: string) => screen.getByRole('combobox', { name, hidden: true });
+
+/** Opens the list of a filter, clicks the option by its name. */
+async function choose(user: User, filter: string, option: string) {
+  await user.click(control(filter));
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  await user.click(await screen.findByRole('option', { name: option }));
+}
+
+/** The labels the open list of a filter offers, read and closed again with Escape. */
+async function listed(user: User, filter: string) {
+  await user.click(control(filter));
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  const labels = (await screen.findAllByRole('option')).map((option) => option.textContent);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  return labels;
+}
 
 function renderBar(query = '', locale: 'en' | 'uk' = 'en') {
   search = query;
@@ -113,7 +134,7 @@ describe('GoalFilterBar', () => {
     }
   });
 
-  it('names each select after its filter and marks it for the focus lookup (AC-1)', () => {
+  it('names each select after its filter and marks the trigger for the focus lookup (AC-1)', () => {
     renderBar();
 
     for (const [name, key] of [
@@ -122,7 +143,7 @@ describe('GoalFilterBar', () => {
       ['Priority', 'priority'],
     ] as const) {
       const select = screen.getByRole('combobox', { name });
-      expect(select).toHaveAttribute('name', key);
+      expect(select.tagName).toBe('BUTTON');
       expect(select).toHaveAttribute('data-filter', key);
     }
     for (const link of within(screen.getByRole('navigation')).getAllByRole('link')) {
@@ -130,81 +151,85 @@ describe('GoalFilterBar', () => {
     }
   });
 
-  it.each(['en', 'uk'] as const)('lists the Status options in %s (AC-1)', (locale) => {
+  it.each(['en', 'uk'] as const)('lists the Status options in %s (AC-6)', async (locale) => {
     renderBar('', locale);
 
-    const options = within(screen.getByRole('combobox', { name: TEXT[locale].status }))
-      .getAllByRole('option')
-      .map((o) => [o.getAttribute('value'), o.textContent]);
-    expect(options).toEqual([
-      ['', TEXT[locale].allStatuses],
-      ['active', locale === 'en' ? 'Active' : 'Активні'],
-      ['completed', locale === 'en' ? 'Completed' : 'Виконані'],
+    expect(await listed(newUser(), TEXT[locale].status)).toEqual([
+      TEXT[locale].allStatuses,
+      locale === 'en' ? 'Active' : 'Активні',
+      locale === 'en' ? 'Completed' : 'Виконані',
     ]);
   });
 
-  it('lists the Priority options P1 to P3 with the values 1 to 3 (AC-1, AC-2)', () => {
+  it('lists the Priority options "All ..." then P1 to P3 (AC-6)', async () => {
     renderBar();
 
-    const options = within(screen.getByRole('combobox', { name: 'Priority' }))
-      .getAllByRole('option')
-      .map((o) => [o.getAttribute('value'), o.textContent]);
-    expect(options).toEqual([
-      ['', 'All priorities'],
-      ['1', 'P1'],
-      ['2', 'P2'],
-      ['3', 'P3'],
-    ]);
+    expect(await listed(newUser(), 'Priority')).toEqual(['All priorities', 'P1', 'P2', 'P3']);
   });
 
   it.each(['en', 'uk'] as const)(
-    'lists "All projects" then every Project in order, archived ones suffixed in %s (AC-1)',
-    (locale) => {
+    'lists "All projects" then every Project in order, archived ones suffixed in %s (AC-6)',
+    async (locale) => {
       renderBar('', locale);
 
-      const options = within(screen.getByRole('combobox', { name: TEXT[locale].project }))
-        .getAllByRole('option')
-        .map((o) => [o.getAttribute('value'), o.textContent]);
-      expect(options).toEqual([
-        ['', TEXT[locale].allProjects],
-        [ID, 'Health Plan'],
-        [OLD, `Old Plan ${TEXT[locale].suffix}`],
+      expect(await listed(newUser(), TEXT[locale].project)).toEqual([
+        TEXT[locale].allProjects,
+        'Health Plan',
+        `Old Plan ${TEXT[locale].suffix}`,
       ]);
     },
   );
 
-  it('shows the filters of the URL as the selected values (AC-3)', () => {
+  it('shows the filters of the URL as the chosen labels, the archived Project suffixed (AC-6)', () => {
     renderBar(`view=all&status=completed&projectId=${OLD}&priority=3`);
 
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('completed');
-    expect(screen.getByRole('combobox', { name: 'Project' })).toHaveValue(OLD);
-    expect(screen.getByRole('combobox', { name: 'Priority' })).toHaveValue('3');
+    expect(control('Status').textContent).toBe('Completed');
+    expect(control('Project').textContent).toBe('Old Plan (archived)');
+    expect(control('Priority').textContent).toBe('P3');
   });
 
-  it('shows the "All ..." option and ignores an invalid or unknown value (AC-4)', () => {
+  it('marks the chosen option of an open list with aria-selected (AC-6)', async () => {
+    renderBar(`status=completed`);
+
+    await newUser().click(control('Status'));
+
+    expect(await screen.findByRole('option', { name: 'Completed' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('option', { name: 'All statuses' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
+  });
+
+  it('shows the "All ..." option and ignores an invalid or unknown value (AC-6)', () => {
     renderBar('status=zzz&priority=9&projectId=11111111-1111-4111-8111-111111111111');
 
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('');
-    expect(screen.getByRole('combobox', { name: 'Project' })).toHaveValue('');
-    expect(screen.getByRole('combobox', { name: 'Priority' })).toHaveValue('');
+    expect(control('Status').textContent).toBe('All statuses');
+    expect(control('Project').textContent).toBe('All projects');
+    expect(control('Priority').textContent).toBe('All priorities');
     expect(push).not.toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
 
-  it('draws the "All ..." option in normal text, not muted (AC-1, C5)', () => {
+  it('draws the "All ..." option as a real choice, never as a placeholder (AC-6, C5)', () => {
     renderBar();
 
-    for (const name of ['Status', 'Project', 'Priority']) {
-      expect(screen.getByRole('combobox', { name }).className).not.toContain(MUTED_WHEN_EMPTY);
+    for (const [name, label] of [
+      ['Status', 'All statuses'],
+      ['Project', 'All projects'],
+      ['Priority', 'All priorities'],
+    ]) {
+      expect(control(name).textContent).toBe(label);
+      expect(control(name)).not.toHaveAttribute('data-placeholder');
     }
   });
 
   it('pushes the new href without scrolling when a select changes (AC-1, AC-2)', async () => {
     renderBar('view=archived');
 
-    await userEvent
-      .setup()
-      .selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'completed');
+    await choose(newUser(), 'Status', 'Completed');
 
     expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals?view=archived&status=completed', {
       scroll: false,
@@ -213,10 +238,10 @@ describe('GoalFilterBar', () => {
 
   it('pushes the Project and Priority values and combines them (AC-2)', async () => {
     renderBar('status=active');
-    const user = userEvent.setup();
+    const user = newUser();
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Project' }), ID);
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Priority' }), '2');
+    await choose(user, 'Project', 'Health Plan');
+    await choose(user, 'Priority', 'P2');
 
     expect(push.mock.calls.map((call) => call[0])).toEqual([
       `/en/goals?status=active&projectId=${ID}`,
@@ -227,7 +252,7 @@ describe('GoalFilterBar', () => {
   it('removes the filter when "All ..." is chosen (AC-2)', async () => {
     renderBar('status=completed&priority=1');
 
-    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Status' }), '');
+    await choose(newUser(), 'Status', 'All statuses');
 
     expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals?priority=1', { scroll: false });
   });
@@ -266,6 +291,7 @@ describe('GoalFilterBar', () => {
     renderBar('view=all&status=active');
 
     for (const select of screen.getAllByRole('combobox')) expect(select).toBeEnabled();
+    expect(screen.getAllByRole('combobox')).toHaveLength(3);
   });
 });
 
@@ -335,39 +361,221 @@ describe('GoalFilterBar with several bars in the document (AC-1, C7, R6)', () =>
   });
 });
 
-describe('GoalFilterBar Enter on a closed select (US-00-21-web AC-2, AC-3)', () => {
-  const proto = HTMLSelectElement.prototype as { showPicker?: () => void };
-  const showPicker = vi.fn();
-  beforeEach(() => {
-    showPicker.mockReset();
-    proto.showPicker = showPicker;
-  });
-  afterEach(() => {
-    delete proto.showPicker;
-  });
-
+describe('GoalFilterBar Enter on a closed select (D-03-37, D-03-40, AC-2, AC-3)', () => {
   it.each(['Status', 'Project', 'Priority'])(
-    'opens the %s list, leaves the URL alone and keeps the focus (AC-2)',
-    (name) => {
+    'opens the %s list on Enter, leaves the URL alone until an option is chosen (AC-2)',
+    async (name) => {
+      const user = newUser();
       renderBar('status=active');
-      const select = screen.getByRole('combobox', { name });
-      select.focus();
+      act(() => control(name).focus());
 
-      expect(fireEvent.keyDown(select, { key: 'Enter' })).toBe(false);
+      await user.keyboard('{Enter}');
 
-      expect(showPicker).toHaveBeenCalledTimes(1);
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+      expect(control(name)).toHaveAttribute('aria-expanded', 'true');
       expect(push).not.toHaveBeenCalled();
-      expect(select).toHaveFocus();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+      await waitFor(() => expect(control(name)).toHaveFocus());
+      expect(push).not.toHaveBeenCalled();
     },
   );
 
-  it('still pushes the href when an option is chosen afterwards (AC-3)', async () => {
+  it('chooses the highlighted option with the arrows and Enter: one push, the focus back on the select (AC-3)', async () => {
+    const user = newUser();
     renderBar();
-    const select = screen.getByRole('combobox', { name: 'Priority' });
-    fireEvent.keyDown(select, { key: 'Enter' });
+    act(() => control('Priority').focus());
 
-    await userEvent.setup().selectOptions(select, '2');
+    await user.keyboard('{Enter}');
+    await screen.findByRole('listbox');
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
 
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
     expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals?priority=2', { scroll: false });
+    await waitFor(() => expect(control('Priority')).toHaveFocus());
+  });
+
+  it('chooses with Space too (AC-3)', async () => {
+    const user = newUser();
+    renderBar();
+    act(() => control('Status').focus());
+
+    await user.keyboard(' ');
+    await screen.findByRole('listbox');
+    await user.keyboard('{ArrowDown}{ArrowDown} ');
+
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals?status=completed', { scroll: false });
+  });
+
+  it('pushes nothing when the chosen option is the one already shown, or on Escape or Tab (AC-2, AC-3)', async () => {
+    const user = newUser();
+    renderBar('status=active');
+    await choose(user, 'Status', 'Active');
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+    act(() => control('Priority').focus());
+    await user.keyboard('{Enter}');
+    await screen.findByRole('listbox');
+    await user.keyboard('{ArrowDown}{Tab}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('keeps the focus on the trigger marked with data-filter after a choice (AC-3)', async () => {
+    const user = newUser();
+    renderBar();
+
+    await choose(user, 'Project', 'Health Plan');
+
+    await waitFor(() => expect(control('Project')).toHaveFocus());
+    expect(control('Project')).toHaveAttribute('data-filter', 'projectId');
+  });
+});
+
+describe('GoalFilterBar search in a long Project list (AC-7, P-1, P-2)', () => {
+  const NAMES = ['Atlas', 'Borealis', 'Cedar', 'Delta', 'Ember', 'Fjord', 'Glacier', 'Harbor'];
+  const many = (count: number): ProjectFilterOption[] =>
+    NAMES.slice(0, count).map((name, index) => ({
+      id: `0f8fad5b-d9cb-469f-a165-70867728950${index}`,
+      name,
+      archived: false,
+    }));
+  const filter = (key: string) => document.querySelector(`[data-filter="${key}"]`);
+  const searchField = () => screen.queryByRole('textbox', { name: 'Search projects\u2026' });
+
+  function renderMany(count: number, query = '') {
+    search = query;
+    return render(
+      <TestProviders>
+        <GoalFilterBar projects={many(count)} />
+      </TestProviders>,
+    );
+  }
+
+  async function openProject(user: User) {
+    await user.click(control('Project'));
+    await screen.findByRole('listbox');
+  }
+
+  it('shows the search field in the Project filter with 8 Projects, "All projects" making 9 options (AC-7)', async () => {
+    renderMany(8);
+
+    await openProject(newUser());
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Search projects\u2026' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Project' })).toBeInTheDocument();
+  });
+
+  it('puts "Search projects…" on the field as placeholder and name (AC-7, P-12)', async () => {
+    renderMany(8);
+
+    await openProject(newUser());
+
+    const field = await screen.findByRole('textbox', { name: 'Search projects\u2026' });
+    expect(field).toHaveAttribute('placeholder', 'Search projects\u2026');
+    expect(field).toHaveAttribute('aria-label', 'Search projects\u2026');
+  });
+
+  it('shows no search field with 7 Projects, 8 options with "All projects" (AC-7)', async () => {
+    renderMany(7);
+
+    await openProject(newUser());
+
+    expect(searchField()).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it.each([
+    ['Status', 3],
+    ['Priority', 4],
+  ])(
+    'shows no search field in the %s filter even beside a long Project list (AC-7)',
+    async (name, count) => {
+      renderMany(8);
+      const user = newUser();
+
+      await user.click(control(name));
+
+      expect(await screen.findAllByRole('option')).toHaveLength(count);
+      expect(searchField()).toBeNull();
+      expect(screen.queryByRole('textbox')).toBeNull();
+    },
+  );
+
+  it('typing a query, highlighting and closing navigate nothing (AC-2, AC-7)', async () => {
+    renderMany(8);
+    const user = newUser();
+    await openProject(user);
+    await waitFor(() => expect(searchField()).toHaveFocus());
+
+    await user.keyboard('bore');
+    expect(await screen.findAllByRole('option')).toHaveLength(1);
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('choosing a filtered option pushes once and puts the focus back on the Project filter (AC-3, AC-7)', async () => {
+    renderMany(8);
+    const user = newUser();
+    await openProject(user);
+    await waitFor(() => expect(searchField()).toHaveFocus());
+
+    await user.keyboard('glac');
+    await user.click(await screen.findByRole('option', { name: 'Glacier' }));
+
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(push).toHaveBeenCalledExactlyOnceWith(
+      '/en/goals?projectId=0f8fad5b-d9cb-469f-a165-708677289506',
+      { scroll: false },
+    );
+    await waitFor(() => expect(filter('projectId')).toHaveFocus());
+  });
+
+  it('Enter in the field chooses the first match and pushes once (AC-7, P-6)', async () => {
+    renderMany(8);
+    const user = newUser();
+    await openProject(user);
+    await waitFor(() => expect(searchField()).toHaveFocus());
+
+    await user.keyboard('cedar{Enter}');
+
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(push).toHaveBeenCalledExactlyOnceWith(
+      '/en/goals?projectId=0f8fad5b-d9cb-469f-a165-708677289502',
+      { scroll: false },
+    );
+  });
+
+  it('"All projects" stays a listed, real choice that clears the filter, found by search (AC-6, AC-7)', async () => {
+    renderMany(8, 'projectId=0f8fad5b-d9cb-469f-a165-708677289506');
+    const user = newUser();
+    expect(control('Project').textContent).toBe('Glacier');
+    await openProject(user);
+    await waitFor(() => expect(searchField()).toHaveFocus());
+
+    await user.keyboard('all{Enter}');
+
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(push).toHaveBeenCalledExactlyOnceWith('/en/goals', { scroll: false });
+  });
+
+  it('Enter with an empty query or no match pushes nothing (AC-2, AC-7, P-6)', async () => {
+    renderMany(8, 'projectId=0f8fad5b-d9cb-469f-a165-708677289506');
+    const user = newUser();
+    await openProject(user);
+    await waitFor(() => expect(searchField()).toHaveFocus());
+
+    await user.keyboard('{Enter}');
+    await user.keyboard('qqq{Enter}');
+
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
   });
 });

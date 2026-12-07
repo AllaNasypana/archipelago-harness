@@ -31,6 +31,7 @@ the home below; it is never copied.
 ```
 
 - Inputs use `field-focus` (a 2px `accent-bright` border on `:focus-visible`, `destructive` when `aria-invalid`, left padding −1px so text does not move, no ring or shadow); a control inside a field (the Show/Hide button) is a plain `<button>` with no ring, and its wrapper is a `group` so the field shows the border. Buttons and links keep `focus-ring`. Text links use the `link` utility (`text-primary`, underline on hover only, `focus-ring`). Form buttons (`default`, `outline`) carry `shadow-sm`; `ghost` and icon buttons do not. (US-00-05-web)
+- A floating panel (menu, select list) uses `popoverSurface`, and its rows use `popoverItem` (`components/ui/popover-surface.ts`); each adds only its own sizing. An icon inside a field uses `field-icon` (`styles/utilities.css`) plus its side (`left-3` / `right-3`). A field with a leading icon pairs `pl-9` with `focus-visible:pl-[calc(2.25rem-1px)]`, because `field-focus` resets the left padding on focus. (US-03-18-web)
 - Navigation that looks like a button is a link, not a `<button>`: use `ButtonLink`
   (`src/components/ui/button-link.tsx`, `next/link` + `buttonVariants`, same `variant`/`size`).
   `buttonVariants` lives in the directive-free `src/components/ui/button-variants.ts`, so both

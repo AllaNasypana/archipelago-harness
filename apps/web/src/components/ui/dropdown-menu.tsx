@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import { createContext, use, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { useDropdownMenu } from '@/hooks/use-dropdown-menu';
 import { cn } from '@/lib/utils/cn';
+import { popoverItem, popoverSurface } from './popover-surface';
 
 type MenuState = ReturnType<typeof useDropdownMenu>;
 
@@ -57,10 +58,7 @@ export function DropdownMenuContent({
           onKeyDown?.(event);
           handleKeyDown(event);
         }}
-        className={cn(
-          'z-50 min-w-56 rounded-lg border border-border bg-card p-1 text-card-foreground shadow-md',
-          className,
-        )}
+        className={cn(popoverSurface, 'min-w-56', className)}
         {...props}
       />
     </Menu.Portal>
@@ -78,9 +76,6 @@ export function DropdownMenuSeparator({
   return <Menu.Separator className={cn('my-1 border-t border-border', className)} {...props} />;
 }
 
-const itemClass =
-  'focus-ring flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-foreground transition-colors data-[highlighted]:bg-muted active:bg-pressed';
-
 type ChooseProps = { onChoose: () => void };
 
 export function DropdownMenuItem({
@@ -96,7 +91,7 @@ export function DropdownMenuItem({
     <Menu.Item
       onSelect={() => choose(onChoose)}
       className={cn(
-        itemClass,
+        popoverItem,
         variant === 'danger' &&
           'text-destructive data-[highlighted]:bg-transparent data-[highlighted]:underline active:bg-transparent active:text-destructive-active',
         className,
@@ -120,7 +115,7 @@ export function DropdownMenuRadioItem({
     <Menu.RadioItem
       onSelect={() => choose(onChoose)}
       className={cn(
-        itemClass,
+        popoverItem,
         'justify-between data-[state=checked]:bg-primary-soft data-[state=checked]:text-accent-foreground data-[highlighted]:data-[state=checked]:bg-primary-soft active:data-[state=checked]:bg-primary-soft',
         className,
       )}

@@ -5,6 +5,10 @@ import { Select } from '@/components/ui/select';
 import { handleFormEnterKeyDown } from './form-enter-keydown';
 
 const onSubmit = vi.fn();
+const KINDS = [
+  { value: 'one', label: 'One' },
+  { value: 'two', label: 'Two' },
+];
 
 function TestForm({ children, optIn = true }: { children: ReactNode; optIn?: boolean }) {
   return (
@@ -87,10 +91,7 @@ function FormD() {
         Agree
         <input type="checkbox" />
       </label>
-      <select aria-label="Kind">
-        <option>One</option>
-        <option>Two</option>
-      </select>
+      <Select aria-label="Kind" options={KINDS} value="" onValueChange={() => {}} />
       <textarea aria-label="Text" />
     </TestForm>
   );
@@ -279,7 +280,14 @@ describe('handleFormEnterKeyDown with Ctrl or Cmd (AC-4)', () => {
     ['a text field', nameField],
     ['a radio', () => radios()[0]!],
     ['a checkbox', () => screen.getByRole('checkbox', { name: 'Agree' })],
-    ['a select', () => screen.getByRole('combobox', { name: 'Kind' })],
+    [
+      'a Select trigger',
+      () => {
+        const trigger = screen.getByRole('combobox', { name: 'Kind' });
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        return trigger;
+      },
+    ],
     ['a textarea', () => screen.getByRole('textbox', { name: 'Text' })],
   ];
   const chords: [string, string][] = [
@@ -351,13 +359,17 @@ describe('handleFormEnterKeyDown with Ctrl or Cmd (AC-4)', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('leaves a plain Enter in a native select alone (AC-4)', () => {
+  it('leaves a plain Enter on a Select trigger to the Select: its list opens, the focus is not moved on (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     render(<FormD />);
-    const select = screen.getByRole('combobox', { name: 'Kind' });
-    focusOn(select);
+    const trigger = screen.getByRole('combobox', { name: 'Kind' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    focusOn(trigger);
 
-    expect(fireEvent.keyDown(select, { key: 'Enter' })).toBe(true);
-    expect(select).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Text', hidden: true })).not.toHaveFocus();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -409,50 +421,38 @@ describe('a form that does not opt in (AC-5)', () => {
   });
 });
 
-describe('a Select inside an opted-in form (US-00-21-web AC-4)', () => {
-  const proto = HTMLSelectElement.prototype as { showPicker?: () => void };
-  const showPicker = vi.fn();
-  beforeEach(() => {
-    showPicker.mockReset();
-    proto.showPicker = showPicker;
-  });
-  afterEach(() => {
-    delete proto.showPicker;
-  });
-
+describe('a Select inside an opted-in form (D-03-40, AC-4)', () => {
   function renderSelectForm() {
     render(
       <TestForm>
-        <Select aria-label="Kind">
-          <option value="a">A</option>
-        </Select>
+        <Select aria-label="Kind" options={KINDS} value="" onValueChange={() => {}} />
         <button type="submit">Save</button>
       </TestForm>,
     );
-    const select = screen.getByRole('combobox', { name: 'Kind' });
-    focusOn(select);
-    return select;
+    const trigger = screen.getByRole('combobox', { name: 'Kind' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    focusOn(trigger);
+    return trigger;
   }
 
   it.each([
     ['Ctrl+Enter', { ctrlKey: true }],
     ['Cmd+Enter', { metaKey: true }],
   ])('%s submits the form and opens no list (AC-4)', (_n, init) => {
-    const select = renderSelectForm();
+    const trigger = renderSelectForm();
 
-    fireEvent.keyDown(select, { key: 'Enter', ...init });
+    fireEvent.keyDown(trigger, { key: 'Enter', ...init });
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(showPicker).not.toHaveBeenCalled();
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 
-  it('plain Enter opens the list and does not submit (AC-4)', () => {
-    const select = renderSelectForm();
+  it('plain Enter opens the list and does not submit (AC-4)', async () => {
+    const trigger = renderSelectForm();
 
-    expect(fireEvent.keyDown(select, { key: 'Enter' })).toBe(false);
+    fireEvent.keyDown(trigger, { key: 'Enter' });
 
-    expect(showPicker).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(select).toHaveFocus();
   });
 });

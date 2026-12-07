@@ -16,6 +16,11 @@
   @apply outline-none focus-visible:border-2 focus-visible:border-accent-bright focus-visible:pl-[calc(0.75rem-1px)] group-has-[button:focus-visible]:border-2 group-has-[button:focus-visible]:border-accent-bright group-has-[button:focus-visible]:pl-[calc(0.75rem-1px)] aria-invalid:focus-visible:border-destructive aria-invalid:group-has-[button:focus-visible]:border-destructive;
 }
 
+/* An icon inside a field, centred vertically; the caller adds its side (left-3 or right-3). */
+@utility field-icon {
+  @apply pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground;
+}
+
 @utility link {
   @apply text-primary rounded-sm underline-offset-4 hover:underline active:text-primary-active focus-ring;
 }

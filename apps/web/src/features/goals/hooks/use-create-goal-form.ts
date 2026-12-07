@@ -134,6 +134,12 @@ export function useCreateGoalForm({
     };
   };
 
+  /** Choosing a Project removes its error, as editing any other field does (AC-2, pattern 10a). */
+  function handleProjectChange(value: string, onChange: (value: string) => void) {
+    form.clearErrors('projectId');
+    onChange(value);
+  }
+
   async function handleValid(values: CreateGoalValues) {
     const outcome = await mutation.mutateAsync(values);
     if (outcome.kind === 'created') {
@@ -199,6 +205,8 @@ export function useCreateGoalForm({
 
   return {
     register,
+    control: form.control,
+    handleProjectChange,
     fieldErrors: {
       name: textOf(errors.name),
       projectId: textOf(errors.projectId),

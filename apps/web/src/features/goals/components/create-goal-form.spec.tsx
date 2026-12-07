@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Activity } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
@@ -30,6 +30,7 @@ const PROJECTS = [
   { id: PROJECT_ID, name: 'Health Plan' },
   { id: OTHER_ID, name: 'Career' },
 ];
+const NAME_OF: Record<string, string> = { [PROJECT_ID]: 'Health Plan', [OTHER_ID]: 'Career' };
 const fetchMock = vi.fn<typeof fetch>();
 type User = ReturnType<typeof userEvent.setup>;
 type Created = { id: string; projectId: string; name: string };
@@ -76,11 +77,25 @@ const L = {
 
 const nameInput = (locale: Locale = 'en') => screen.getByRole('textbox', { name: L[locale].name });
 const project = (locale: Locale = 'en') =>
-  screen.getByRole('combobox', { name: L[locale].project });
+  screen.getByRole('combobox', { name: L[locale].project, hidden: true });
 const description = (locale: Locale = 'en') =>
   screen.getByRole('textbox', { name: L[locale].description });
 const deadline = (locale: Locale = 'en') =>
   screen.getByLabelText(L[locale].deadline) as HTMLInputElement;
+/** The Project select is a Radix listbox: open it, click the option by its name. */
+async function choose(user: User, id: string, locale: Locale = 'en') {
+  await user.click(project(locale));
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  await user.click(await screen.findByRole('option', { name: NAME_OF[id] }));
+}
+/** The names the open list offers, read and closed again with Escape. */
+async function listedProjects(user: User, locale: Locale = 'en') {
+  await user.click(project(locale));
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  const names = screen.queryAllByRole('option').map((option) => option.textContent);
+  await user.keyboard('{Escape}');
+  return names;
+}
 const lockedProject = (locale: Locale = 'en') =>
   screen.getByRole('group', { name: locale === 'en' ? 'Project' : 'Проєкт' });
 const radio = (name: RegExp) => screen.getByRole('radio', { name });
@@ -98,7 +113,7 @@ const sentBody = (call = 0) =>
 
 async function fill(user: User, { priority = /^P1/ }: { priority?: RegExp } = {}) {
   await user.type(nameInput(), 'Run fast');
-  await user.selectOptions(project(), PROJECT_ID);
+  await choose(user, PROJECT_ID);
   await user.click(radio(priority));
   await user.type(description(), 'Notes');
 }
@@ -124,7 +139,7 @@ describe('CreateGoalForm start state (AC-1)', () => {
       renderForm(locale);
 
       expect(nameInput(locale)).toHaveValue('');
-      expect(project(locale)).toHaveValue('');
+      expect(project(locale)).toHaveAttribute('data-placeholder');
       const radios = screen.getAllByRole('radio');
       expect(radios).toHaveLength(3);
       radios.forEach((item) => expect(item).not.toBeChecked());
@@ -136,17 +151,17 @@ describe('CreateGoalForm start state (AC-1)', () => {
     },
   );
 
-  it('lists the Projects in the given order, labelled by their stored names (AC-1, ADR-018)', () => {
+  it('lists the Projects in the given order by their stored names, the placeholder is no option (AC-1, AC-6, ADR-018)', async () => {
     renderForm('en', undefined, [
       { id: OTHER_ID, name: 'Zeta' },
       { id: PROJECT_ID, name: "O'Brien  Plan" },
     ]);
 
-    expect(
-      within(project())
-        .getAllByRole('option', { hidden: true })
-        .map((option) => option.textContent),
-    ).toEqual(['Select a project', 'Zeta', "O'Brien  Plan"]);
+    expect(project()).toHaveTextContent('Select a project');
+    expect(await listedProjects(userEvent.setup({ pointerEventsCheck: 0 }))).toEqual([
+      'Zeta',
+      "O'Brien  Plan",
+    ]);
   });
 
   it.each([
@@ -168,13 +183,13 @@ describe('CreateGoalForm start state (AC-1)', () => {
   it('updates the counter with the trimmed length while typing (AC-1)', async () => {
     renderForm();
 
-    await userEvent.setup().type(description(), '  abc  ');
+    await userEvent.setup({ pointerEventsCheck: 0 }).type(description(), '  abc  ');
 
     expect(screen.getByText('3 / 1000')).toBeInTheDocument();
   });
 
   it('tabs Name, Project, Priority, Description, Deadline, Cancel, Submit (AC-1)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     focusOn(nameInput());
 
@@ -206,7 +221,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
   it('shows the Name, Project and Priority errors for an empty submit, sends nothing, focuses Name (AC-2)', async () => {
     renderForm();
 
-    await userEvent.setup().click(submitButton());
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(submitButton());
 
     expect(await screen.findByText('This value is too short.')).toBeInTheDocument();
     expect(screen.getByText('Choose a project.')).toBeInTheDocument();
@@ -221,21 +236,21 @@ describe('CreateGoalForm validation (AC-2)', () => {
   });
 
   it('keeps every typed value when the submit is refused (AC-2)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
-    await user.selectOptions(project(), OTHER_ID);
+    await choose(user, OTHER_ID);
     await user.type(description(), 'Notes');
 
     await user.click(submitButton());
 
     await screen.findByText('This value is too short.');
-    expect(project()).toHaveValue(OTHER_ID);
+    expect(project()).toHaveTextContent('Career');
     expect(description()).toHaveValue('Notes');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('focuses Project when Name is valid and Project fails (AC-2)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await user.type(nameInput(), 'Run fast');
     await user.click(radio(/^P1/));
@@ -247,10 +262,10 @@ describe('CreateGoalForm validation (AC-2)', () => {
   });
 
   it('focuses Priority, not Description, when both fail after a valid Name and Project (AC-2)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await user.type(nameInput(), 'Run fast');
-    await user.selectOptions(project(), PROJECT_ID);
+    await choose(user, PROJECT_ID);
     await user.click(description());
     await user.paste('a'.repeat(1001));
 
@@ -263,7 +278,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
   });
 
   it('focuses Description when only it fails (AC-2)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user);
     await user.click(description());
@@ -276,7 +291,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
   });
 
   it('shows "Enter a complete date." under a partly typed Deadline, focuses it and sends nothing (AC-2, D-03-19)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user);
     partlyTyped(deadline());
@@ -290,7 +305,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
   });
 
   it('shows the Deadline error in Ukrainian (AC-2)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm('uk');
     partlyTyped(deadline('uk'));
 
@@ -300,7 +315,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
   });
 
   it('focuses Name, not Deadline, when both fail (AC-2)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     partlyTyped(deadline());
 
@@ -312,7 +327,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
 
   it('sends an empty Deadline as no Deadline (AC-2)', async () => {
     fetchMock.mockResolvedValue(bff(201, createdBody));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user);
 
@@ -323,7 +338,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
   });
 
   it('clears an error as soon as its field is edited (AC-2)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await user.click(submitButton());
     await screen.findByText('This value is too short.');
@@ -332,7 +347,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
     expect(screen.queryByText('This value is too short.')).not.toBeInTheDocument();
     expect(screen.getByText('Choose a project.')).toBeInTheDocument();
 
-    await user.selectOptions(project(), PROJECT_ID);
+    await choose(user, PROJECT_ID);
     expect(screen.queryByText('Choose a project.')).not.toBeInTheDocument();
     expect(screen.getByText('Choose a priority.')).toBeInTheDocument();
 
@@ -344,7 +359,7 @@ describe('CreateGoalForm validation (AC-2)', () => {
 describe('CreateGoalForm submit (AC-3)', () => {
   it('sends the typed values in one request and opens the Goal page without a toast (AC-3)', async () => {
     fetchMock.mockResolvedValue(bff(201, createdBody));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user, { priority: /^P3/ });
     await user.type(deadline(), '2026-06-15');
@@ -365,10 +380,10 @@ describe('CreateGoalForm submit (AC-3)', () => {
 
   it('opens the Ukrainian Goal page (AC-3)', async () => {
     fetchMock.mockResolvedValue(bff(201, createdBody));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm('uk');
     await user.type(nameInput('uk'), 'Пробігти півмарафон');
-    await user.selectOptions(project('uk'), PROJECT_ID);
+    await choose(user, PROJECT_ID, 'uk');
     await user.click(radio(/^P2/));
 
     await user.click(submitButton('uk'));
@@ -378,7 +393,7 @@ describe('CreateGoalForm submit (AC-3)', () => {
 
   it('shows "Creating…" and sends nothing more on a second click while pending (AC-4)', async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user);
 
@@ -399,10 +414,10 @@ describe('CreateGoalForm submit (AC-3)', () => {
       fetchMock.mockResolvedValue(
         bff(409, { code: 'goal_name_taken', fieldErrors: { name: ['goal_name_taken'] } }),
       );
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
       renderForm(locale);
       await user.type(nameInput(locale), 'Run fast');
-      await user.selectOptions(project(locale), OTHER_ID);
+      await choose(user, OTHER_ID, locale);
       await user.click(radio(/^P2/));
       await user.type(description(locale), 'Notes');
 
@@ -412,7 +427,7 @@ describe('CreateGoalForm submit (AC-3)', () => {
       expect(nameInput(locale)).toHaveAttribute('aria-invalid', 'true');
       await waitFor(() => expect(nameInput(locale)).toHaveFocus());
       expect(nameInput(locale)).toHaveValue('Run fast');
-      expect(project(locale)).toHaveValue(OTHER_ID);
+      expect(project(locale)).toHaveTextContent('Career');
       expect(radio(/^P2/)).toBeChecked();
       expect(description(locale)).toHaveValue('Notes');
       expect(replace).not.toHaveBeenCalled();
@@ -433,7 +448,7 @@ describe('CreateGoalForm submit (AC-3)', () => {
     'on %s focuses Name, shows one destructive toast, keeps values, stays usable (AC-3)',
     async (_name, answer, title) => {
       fetchMock.mockResolvedValue(answer());
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
       renderForm();
       await fill(user);
 
@@ -444,7 +459,7 @@ describe('CreateGoalForm submit (AC-3)', () => {
       expect(toast.getToasts()).toHaveLength(1);
       await waitFor(() => expect(nameInput()).toHaveFocus());
       expect(nameInput()).toHaveValue('Run fast');
-      expect(project()).toHaveValue(PROJECT_ID);
+      expect(project()).toHaveTextContent('Health Plan');
       expect(radio(/^P1/)).toBeChecked();
       expect(description()).toHaveValue('Notes');
       expect(submitButton()).toBeEnabled();
@@ -491,7 +506,7 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
   it('opens with the placeholder when nothing is preselected (AC-2)', () => {
     renderForm('en', undefined, PROJECTS, { returnHref: '/en/goals' });
 
-    expect(project()).toHaveValue('');
+    expect(project()).toHaveAttribute('data-placeholder');
   });
 
   // The second Project, so the browser's own pick (the first enabled option) cannot pass for it.
@@ -516,7 +531,9 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
           ? expect(within(container).getByRole('group', { name: 'Project' })).toHaveTextContent(
               'Career',
             )
-          : expect(within(container).getByRole('combobox', { name: L.en.project })).toHaveValue('');
+          : expect(within(container).getByRole('combobox', { name: L.en.project })).toHaveAttribute(
+              'data-placeholder',
+            );
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
       let root: Root | undefined;
       try {
@@ -555,7 +572,7 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
     'sends the locked Project id with the other typed values in one request by %s and opens the Goal without a toast (AC-2)',
     async (_how, submit) => {
       fetchMock.mockResolvedValue(bff(201, createdBody));
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
       renderForm('en', undefined, PROJECTS, ORIGIN);
       expect(screen.queryByRole('combobox')).toBeNull();
       await user.type(nameInput(), 'Run fast');
@@ -578,7 +595,7 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
   );
 
   it('Cancel goes to the return target with no dialog, also after a change (AC-1, AC-6)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm('en', undefined, PROJECTS, ORIGIN);
     await user.type(nameInput(), 'A');
 
@@ -599,10 +616,10 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
     'shows the %s error under Project with focus, drops that Project, keeps the other values and shows no toast (AC-4)',
     async (locale) => {
       fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
       renderForm(locale);
       await user.type(nameInput(locale), 'Run fast');
-      await user.selectOptions(project(locale), PROJECT_ID);
+      await choose(user, PROJECT_ID, locale);
       await user.click(radio(/^P1|^П1/));
       await user.type(description(locale), 'Notes');
       await user.type(deadline(locale), '2026-06-15');
@@ -613,15 +630,7 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
       expect(project(locale)).toHaveAttribute('aria-invalid', 'true');
       expect(project(locale)).toHaveAccessibleDescription(TEXT[locale]);
       await waitFor(() => expect(project(locale)).toHaveFocus());
-      expect(project(locale)).toHaveValue('');
-      expect(
-        within(project(locale))
-          .getAllByRole('option', { hidden: true })
-          .map((option) => option.textContent),
-      ).not.toContain('Health Plan');
-      expect(
-        within(project(locale)).getByRole('option', { name: 'Career', hidden: true }),
-      ).toBeInTheDocument();
+      expect(project(locale)).toHaveAttribute('data-placeholder');
       expect(nameInput(locale)).toHaveValue('Run fast');
       expect(radio(/^P1|^П1/)).toBeChecked();
       expect(description(locale)).toHaveValue('Notes');
@@ -630,19 +639,20 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
       expect(replace).not.toHaveBeenCalled();
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(submitButton(locale)).toBeEnabled();
+      expect(await listedProjects(user, locale)).toEqual(['Career']);
     },
   );
 
   it('creates the Goal in another Project afterwards with the kept values (AC-4)', async () => {
     fetchMock.mockResolvedValueOnce(bff(409, { code: 'project_archived' }));
     fetchMock.mockResolvedValueOnce(bff(201, createdBody));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user);
     await user.click(submitButton());
     await screen.findByText(TEXT.en);
 
-    await user.selectOptions(project(), OTHER_ID);
+    await choose(user, OTHER_ID);
     expect(screen.queryByText(TEXT.en)).toBeNull();
     await user.click(submitButton());
 
@@ -665,22 +675,17 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
 
     it('replaces the text by the required Project select of the remaining Projects, error shown and focused, values kept, no toast (AC-4)', async () => {
       fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
 
       await submitLocked(user);
 
       expect(await screen.findByText(TEXT.en)).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Project' })).toBeNull();
       expect(project()).toBeRequired();
-      expect(project()).toHaveValue('');
+      expect(project()).toHaveAttribute('data-placeholder');
       expect(project()).toHaveAttribute('aria-invalid', 'true');
       expect(project()).toHaveAccessibleDescription(TEXT.en);
       await waitFor(() => expect(project()).toHaveFocus());
-      expect(
-        within(project())
-          .getAllByRole('option', { hidden: true })
-          .map((option) => option.textContent),
-      ).toEqual(['Select a project', 'Career']);
       expect(nameInput()).toHaveValue('Run fast');
       expect(radio(/^P1/)).toBeChecked();
       expect(description()).toHaveValue('Notes');
@@ -689,11 +694,12 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
       expect(replace).not.toHaveBeenCalled();
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(sentBody().projectId).toBe(PROJECT_ID);
+      expect(await listedProjects(user)).toEqual(['Career']);
     });
 
     it('keeps Cancel on the origin Project, with no dialog (AC-4)', async () => {
       fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
       await submitLocked(user);
       await screen.findByText(TEXT.en);
 
@@ -707,14 +713,14 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
     it('refuses a submit with no Project chosen locally, then creates the Goal in the chosen one (AC-4)', async () => {
       fetchMock.mockResolvedValueOnce(bff(409, { code: 'project_archived' }));
       fetchMock.mockResolvedValueOnce(bff(201, createdBody));
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
       await submitLocked(user);
       await screen.findByText(TEXT.en);
 
       await user.click(submitButton());
       expect(await screen.findByText('Choose a project.')).toBeInTheDocument();
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      await user.selectOptions(project(), OTHER_ID);
+      await choose(user, OTHER_ID);
       await user.click(submitButton());
 
       await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
@@ -723,17 +729,14 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
 
     it('shows only the placeholder and keeps the error when no Project is left (AC-4)', async () => {
       fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
 
       await submitLocked(user, [PROJECTS[0] as (typeof PROJECTS)[number]]);
 
       expect(await screen.findByText(TEXT.en)).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Project' })).toBeNull();
-      expect(
-        within(project())
-          .getAllByRole('option', { hidden: true })
-          .map((option) => option.textContent),
-      ).toEqual(['Select a project']);
+      expect(project()).toHaveAttribute('data-placeholder');
+      expect(await listedProjects(user)).toEqual([]);
       expect(nameInput()).toHaveValue('Run fast');
       expect(toast.getToasts()).toHaveLength(0);
     });
@@ -741,18 +744,15 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
 
   it('keeps the form with an empty Project select when no Project is left, and asks for one on the next submit (AC-4)', async () => {
     fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm('en', undefined, [PROJECTS[0] as (typeof PROJECTS)[number]]);
     await fill(user);
 
     await user.click(submitButton());
 
     expect(await screen.findByText(TEXT.en)).toBeInTheDocument();
-    expect(
-      within(project())
-        .getAllByRole('option', { hidden: true })
-        .map((option) => option.textContent),
-    ).toEqual(['Select a project']);
+    expect(project()).toHaveAttribute('data-placeholder');
+    expect(await listedProjects(user)).toEqual([]);
     expect(nameInput()).toHaveValue('Run fast');
     expect(toast.getToasts()).toHaveLength(0);
 
@@ -764,22 +764,87 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
 });
 
 describe('CreateGoalForm keyboard (AC-4)', () => {
-  it('Enter in Name moves to Project, Enter keeps the native select, nothing is sent (AC-4)', async () => {
-    const user = userEvent.setup();
+  it('Enter in Name moves to the Project trigger, never to a hidden control; Enter opens its list, nothing is sent (AC-4, AC-1, FR-051)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await user.type(nameInput(), 'A');
 
     await user.keyboard('{Enter}');
     expect(project()).toHaveFocus();
+    expect(project().tagName).toBe('BUTTON');
     await user.keyboard('{Enter}');
 
-    expect(project()).toHaveFocus();
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText('Choose a project.')).not.toBeInTheDocument();
   });
 
+  it('after a choice with Enter the focus is back on the Project trigger and Enter in it does not submit (AC-4, AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    focusOn(project());
+
+    await user.keyboard('{Enter}');
+    await screen.findByRole('listbox');
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    await waitFor(() => expect(project()).toHaveFocus());
+    expect(project()).toHaveTextContent('Career');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Ctrl+Enter', '{Control>}{Enter}{/Control}'],
+    ['Cmd+Enter', '{Meta>}{Enter}{/Meta}'],
+  ])(
+    '%s on the focused Project trigger submits the form and opens no list (AC-4, FR-051)',
+    async (_n, keys) => {
+      fetchMock.mockResolvedValue(bff(201, createdBody));
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm();
+      await fill(user);
+      focusOn(project());
+
+      await user.keyboard(keys);
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/goals/g-1'));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('listbox')).toBeNull();
+    },
+  );
+
+  it('focuses the Project trigger, not Priority, when Name is valid and Project and Priority are empty (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await user.type(nameInput(), 'Run fast');
+
+    await user.click(submitButton());
+
+    expect(await screen.findByText('Choose a project.')).toBeInTheDocument();
+    expect(screen.getByText('Choose a priority.')).toBeInTheDocument();
+    await waitFor(() => expect(project()).toHaveFocus());
+    expect(project()).toHaveAttribute('aria-expanded', 'false');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows no Project until one is chosen, then the chosen name, and clears its error on the choice (AC-4, GOAL-AC-10)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    expect(project()).toHaveAttribute('data-placeholder');
+    expect(project()).toHaveTextContent('Select a project');
+    await user.click(submitButton());
+    await screen.findByText('Choose a project.');
+
+    await choose(user, OTHER_ID);
+
+    expect(project()).not.toHaveAttribute('data-placeholder');
+    expect(project()).toHaveTextContent('Career');
+    expect(screen.queryByText('Choose a project.')).not.toBeInTheDocument();
+  });
+
   it('tabs Name to Priority on a locked Project, with no Project stop (AC-1)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm('en', undefined, PROJECTS, { initialProjectId: PROJECT_ID });
     focusOn(nameInput());
 
@@ -789,7 +854,7 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
   });
 
   it('Enter in Name moves to the Priority group on a locked Project and sends nothing (AC-2, NFR-005)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm('en', undefined, PROJECTS, { initialProjectId: PROJECT_ID });
     await user.type(nameInput(), 'A');
 
@@ -801,7 +866,7 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
   });
 
   it('Enter in a Priority radio moves to Description, checking none and sending nothing (AC-4)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await user.click(radio(/^P2/));
 
@@ -813,7 +878,7 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
   });
 
   it('Enter in Description adds a line and sends nothing (AC-4)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
 
     await user.type(description(), 'a{Enter}b');
@@ -824,7 +889,7 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
   });
 
   it('Enter in Deadline moves to Submit and never submits (AC-4)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     focusOn(deadline());
 
@@ -841,7 +906,7 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
   ])(
     '%s in Description with an empty Name shows the errors and focuses Name (AC-4)',
     async (_n, keys) => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
       renderForm();
       focusOn(description());
 
@@ -855,7 +920,7 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
 
   it('Cmd+Enter sends the typed values (AC-4)', async () => {
     fetchMock.mockResolvedValue(bff(201, createdBody));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user);
 
@@ -867,7 +932,7 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
 
   it('Ctrl+Enter sends one request even when pressed twice while pending (AC-4)', async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user);
 
@@ -882,7 +947,7 @@ describe('CreateGoalForm reused by the wizard (AC-5, D-01-09)', () => {
   it('hands the Goal to onCreated and does not navigate (AC-5)', async () => {
     fetchMock.mockResolvedValue(bff(201, createdBody));
     const onCreated = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm('en', onCreated);
     await fill(user);
 
@@ -918,7 +983,7 @@ describe('CreateGoalForm hidden by Activity after the navigation (AC-5)', () => 
 
   it('starts fresh after a create and lets the next Goal be created (AC-5)', async () => {
     fetchMock.mockImplementation(async () => bff(201, createdBody));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     const { hideAndShow } = renderInActivity();
     await fill(user);
     await user.click(submitButton());
@@ -927,7 +992,7 @@ describe('CreateGoalForm hidden by Activity after the navigation (AC-5)', () => 
     hideAndShow();
 
     expect(nameInput()).toHaveValue('');
-    expect(project()).toHaveValue('');
+    expect(project()).toHaveAttribute('data-placeholder');
     expect(description()).toHaveValue('');
     screen.getAllByRole('radio').forEach((item) => expect(item).not.toBeChecked());
     expect(screen.getByText('0 / 1000')).toBeInTheDocument();
@@ -938,14 +1003,14 @@ describe('CreateGoalForm hidden by Activity after the navigation (AC-5)', () => 
   });
 
   it('keeps a draft that was not submitted (AC-5)', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     const { hideAndShow } = renderInActivity();
     await fill(user);
 
     hideAndShow();
 
     expect(nameInput()).toHaveValue('Run fast');
-    expect(project()).toHaveValue(PROJECT_ID);
+    expect(project()).toHaveTextContent('Health Plan');
     expect(radio(/^P1/)).toBeChecked();
     expect(description()).toHaveValue('Notes');
   });
@@ -974,7 +1039,7 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
     );
     const view = render(tree('visible'));
     return {
-      user: userEvent.setup(),
+      user: userEvent.setup({ pointerEventsCheck: 0 }),
       hide: () => view.rerender(tree('hidden')),
       show: () => view.rerender(tree('visible')),
     };
@@ -1027,7 +1092,7 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
   );
 
   it.each([
-    ['Project', (user: User) => user.selectOptions(project(), PROJECT_ID)],
+    ['Project', (user: User) => choose(user, PROJECT_ID)],
     ['Priority', (user: User) => user.click(radio(/^P2/))],
     ['Description', (user: User) => user.type(description(), ' ')],
     ['Deadline', (user: User) => user.type(deadline(), '2026-06-15')],
@@ -1109,7 +1174,7 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
     hide();
     show();
     expect(nameInput()).toHaveValue('');
-    expect(project()).toHaveValue('');
+    expect(project()).toHaveAttribute('data-placeholder');
     expect(description()).toHaveValue('');
     screen.getAllByRole('radio').forEach((item) => expect(item).not.toBeChecked());
   });
@@ -1155,26 +1220,46 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
   });
 });
 
-describe('CreateGoalForm Enter on the Project select (US-00-21-web AC-1)', () => {
-  const proto = HTMLSelectElement.prototype as { showPicker?: () => void };
-  const showPicker = vi.fn();
-  beforeEach(() => {
-    showPicker.mockReset();
-    proto.showPicker = showPicker;
-  });
-  afterEach(() => {
-    delete proto.showPicker;
-  });
-
-  it('opens the list, sends nothing and keeps the focus on the select (AC-1)', () => {
+describe('CreateGoalForm Enter on the Project select (D-03-37, D-03-40, AC-1)', () => {
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Shift+Enter', '{Shift>}{Enter}{/Shift}'],
+    ['Alt+Enter', '{Alt>}{Enter}{/Alt}'],
+  ])('%s opens the list and sends nothing (AC-1)', async (_n, keys) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     focusOn(project());
 
-    expect(fireEvent.keyDown(project(), { key: 'Enter' })).toBe(false);
+    await user.keyboard(keys);
 
-    expect(showPicker).toHaveBeenCalledTimes(1);
-    expect(project()).toHaveFocus();
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    expect(project()).toHaveAttribute('aria-expanded', 'true');
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText('Choose a project.')).not.toBeInTheDocument();
+  });
+
+  it('Escape closes the list without a change and keeps the focus on the select (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    focusOn(project());
+    await user.keyboard('{Enter}');
+    await screen.findByRole('listbox');
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    await waitFor(() => expect(project()).toHaveFocus());
+    expect(project()).toHaveAttribute('data-placeholder');
+  });
+
+  it('a letter on the closed select changes nothing (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    focusOn(project());
+
+    await user.keyboard('c');
+
+    expect(project()).toHaveAttribute('data-placeholder');
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 });

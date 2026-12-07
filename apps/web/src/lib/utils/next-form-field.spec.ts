@@ -14,7 +14,7 @@ describe('nextFormField (AC-1, AC-2)', () => {
   it.each([
     ['a text input', '<input id="b" />'],
     ['a date input', '<input id="b" type="date" />'],
-    ['a select', '<select id="b"><option>x</option></select>'],
+    ['a Select trigger', '<button id="b" type="button" role="combobox"></button>'],
     ['a textarea', '<textarea id="b"></textarea>'],
     ['a checkbox', '<input id="b" type="checkbox" />'],
   ])('moves from a text input to %s (AC-1)', (_name, next) => {
@@ -85,6 +85,34 @@ describe('nextFormField (AC-1, AC-2)', () => {
     const { byId } = render(`<form><input id="a" />${skipped}<input id="b" /></form>`);
 
     expect(nextFormField(byId('a'))).toBe(byId('b'));
+  });
+
+  const TRIGGER = '<button id="t" type="button" role="combobox" aria-expanded="false"></button>';
+  const HIDDEN_SELECT =
+    '<select id="h" aria-hidden="true" tabindex="-1"><option value="">x</option></select>';
+
+  it('moves Name to the Select trigger and on to the next field, skipping the hidden native select (AC-4)', () => {
+    const { byId } = render(
+      `<form><input id="a" />${TRIGGER}${HIDDEN_SELECT}<input id="b" /></form>`,
+    );
+
+    expect(nextFormField(byId('a'))).toBe(byId('t'));
+    expect(nextFormField(byId('t'))).toBe(byId('b'));
+  });
+
+  it('returns null after a last Select trigger (AC-4)', () => {
+    const { byId } = render(`<form><input id="a" />${TRIGGER}${HIDDEN_SELECT}</form>`);
+
+    expect(nextFormField(byId('t'))).toBeNull();
+  });
+
+  it('skips a disabled or hidden Select trigger and lands on the next enabled one (AC-4)', () => {
+    const { byId } = render(
+      `<form><input id="a" /><button type="button" role="combobox" disabled></button>
+        <div hidden><button type="button" role="combobox"></button></div>${TRIGGER}<input id="b" /></form>`,
+    );
+
+    expect(nextFormField(byId('a'))).toBe(byId('t'));
   });
 
   it('returns null after the last field (AC-2)', () => {

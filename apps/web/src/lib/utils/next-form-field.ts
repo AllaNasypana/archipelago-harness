@@ -2,7 +2,7 @@ import { isHidden } from './is-hidden';
 
 const BUTTON_TYPES = new Set(['button', 'submit', 'reset', 'image', 'hidden']);
 
-type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+type Field = HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement;
 
 /** One Tab stop: a field, or a radio group (focus goes to the checked radio, else the first). */
 interface Stop {
@@ -13,7 +13,7 @@ interface Stop {
 function isCandidate(field: Field): boolean {
   if (field instanceof HTMLInputElement && BUTTON_TYPES.has(field.type)) return false;
   if (field.matches(':disabled')) return false;
-  if (!(field instanceof HTMLSelectElement) && field.readOnly) return false;
+  if (!(field instanceof HTMLButtonElement) && field.readOnly) return false;
   return !isHidden(field);
 }
 
@@ -42,9 +42,9 @@ function stopsOf(fields: Field[]): Stop[] {
 export function nextFormField(from: HTMLElement): HTMLElement | null {
   const form = (from as Field).form;
   if (!form) return null;
-  const fields = Array.from(form.querySelectorAll<Field>('input, select, textarea')).filter(
-    isCandidate,
-  );
+  const fields = Array.from(
+    form.querySelectorAll<Field>('input, textarea, button[role="combobox"]'),
+  ).filter(isCandidate);
   const stops = stopsOf(fields);
   const current = stops.findIndex((stop) => stop.members.includes(from as Field));
   if (current >= 0) return stops[current + 1]?.target ?? null;

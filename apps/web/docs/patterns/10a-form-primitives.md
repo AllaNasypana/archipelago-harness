@@ -12,9 +12,7 @@ Settled in US-00-03-web. Code: `components/ui` (`Field`, `Input`, `PasswordInput
   from Client Components (the form) only.
 - `Input` and `Textarea` share one surface, `fieldSurface` (`components/ui/field-surface.ts`),
   and add only their sizing. (US-02-01-web)
-- A choice from a list is `Select` (`components/ui/select.tsx`, native, `fieldSurface`, an empty
-  `disabled hidden` placeholder option). A filter select whose `""` option is a real choice
-  ("All …") passes `plainEmpty` and has no placeholder option. (US-03-05-web) Enter opens it, except in Safari (see the Enter rule).
+- A choice from a list is `Select` (`components/ui/select.tsx`, `@radix-ui/react-select`, D-03-46): `options`, `value`, `onValueChange`, optional `placeholder` (muted, never listed). An option with value `""` ("All …") is a real choice, mapped to a sentinel inside `Select`. With more than `SELECT_SEARCH_THRESHOLD` (8, `lib/utils/select-search.ts`) options, the list shows a search field: substring, case-insensitive, named by the optional `searchPlaceholder` (default `fields.selectSearch`). Trigger: `fieldSurface` + `field-focus`, label on one line with an ellipsis. List: `popoverSurface`. The chosen row is `bg-primary-soft` + a trailing check. (US-03-05-web, US-03-18-web)
 - A date is `Input type="date"`. A native date input reports `""` for both an empty and a partly
   typed date, so the form reads `validity.badInput` from the registered input at submit, in a
   resolver wrapper that adds `calendar_date` to the Zod errors of the same submit
@@ -67,7 +65,7 @@ Settled in US-00-03-web. Code: `components/ui` (`Field`, `Input`, `PasswordInput
   Ctrl/Cmd+Enter calls `requestSubmit()`, so the hook's guard applies. A repeated Enter on Submit
   is ignored. A textarea, button, link and IME composition keep Enter. Auth forms do
   not opt in. (US-00-14-web)
-- Enter, Shift+Enter and Alt+Enter on a closed `Select` never submit (D-03-37). `Select` runs its caller's `onKeyDown`, then `openSelectOnEnter` (`lib/utils`). The helper calls `preventDefault()`, then `showPicker()` when it exists. It skips the call on a repeat and swallows any error. Ctrl/Cmd+Enter falls through to `handleFormEnterKeyDown`. Safari opens no native select by script, so there the list stays closed and Space or the Arrow keys open it (D-03-40). A spec stubs `showPicker` on `HTMLSelectElement.prototype`. (US-00-21-web)
+- Enter, Shift+Enter and Alt+Enter on a closed `Select` open its list and never submit, in every browser (D-03-37). `useSelect` (`src/hooks`) prevents a held Enter, Ctrl/Cmd+Enter (it bubbles to `handleFormEnterKeyDown`, which submits) and a printable key on the closed trigger. Tab closes the list and moves on. Enter in the search field chooses the first match and never reaches the form; an IME Enter (`isImeComposing`, `lib/utils`) does nothing. `isSelectTrigger` makes the trigger a form field; Radix's hidden `select` is never a stop. (US-03-18-web)
 - The actions row uses `.form-actions` (`components.css`; Cancel then Submit in the DOM, Cancel
   drawn first at every width), so Tab follows the picture. (US-00-14-web)
 
@@ -95,7 +93,5 @@ A form that navigates away after success stays mounted and hidden under Activity
   An outcome that resolves while hidden is dropped, and the invalidation still runs.
   (US-02-04-web)
 - A form whose opening value comes from a search param (`/goals/create?projectId=`) is keyed by
-  that value in its gate, because Next.js keeps the page across a search-param change. A
-  registered `Select` with an opening value also gets `defaultValue={value ?? ''}`, so the server
-  HTML selects it before hydration. Test it with `renderToString` + `hydrateRoot` and a rerender
+  that value in its gate, because Next.js keeps the page across a search-param change. A `Select` puts the chosen label in the server HTML itself. A form field joins through a `Controller`, and a bare `register(name)` in tab order keeps its slot for the first-error focus. (US-03-18-web) Test it with `renderToString` + `hydrateRoot` and a rerender
   with the new param. (US-03-10-web)

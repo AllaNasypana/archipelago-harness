@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { GoalFields } from './goal-fields';
@@ -20,6 +21,7 @@ type Props = {
   descriptionLength?: number;
   isDescriptionOverLimit?: boolean;
   onRegister?: (name: string) => void;
+  onProjectChange?: (value: string) => void;
 };
 
 const PROJECTS = [
@@ -35,8 +37,18 @@ function Harness({
   descriptionLength = 0,
   isDescriptionOverLimit = false,
   onRegister,
+  onProjectChange,
 }: Props) {
   const form = useForm<FormShape>({ defaultValues: { projectId: '' } });
+  const select = (extra: { projects: typeof PROJECTS; error?: string }) => ({
+    kind: 'select' as const,
+    ...extra,
+    control: form.control,
+    onChange: (value: string, fieldOnChange: (value: string) => void) => {
+      onProjectChange?.(value);
+      fieldOnChange(value);
+    },
+  });
   const register: typeof form.register = (name, options) => {
     onRegister?.(name);
     return form.register(name, options);
@@ -45,7 +57,14 @@ function Harness({
     <GoalFields
       register={register as never}
       fieldErrors={fieldErrors}
-      project={projectProp ?? { kind: 'select', projects, error: fieldErrors.projectId }}
+      project={
+        projectProp?.kind === 'text'
+          ? projectProp
+          : select({
+              projects: projectProp?.projects ?? projects,
+              error: projectProp?.error ?? fieldErrors.projectId,
+            })
+      }
       showProgress={showProgress}
       descriptionLength={descriptionLength}
       isDescriptionOverLimit={isDescriptionOverLimit}
@@ -61,8 +80,10 @@ function renderFields(props: Props = {}, locale: Locale = 'en') {
   );
 }
 
+const newUser = () => userEvent.setup({ pointerEventsCheck: 0 });
 const nameInput = () => screen.getByRole('textbox', { name: /^Goal name/ });
-const project = () => screen.getByRole('combobox', { name: /^Project/ });
+// Radix hides all but the open list from assistive tech, the trigger too.
+const project = () => screen.getByRole('combobox', { name: /^Project/, hidden: true });
 const description = () => screen.getByRole('textbox', { name: /^Description \(optional\)/ });
 const deadline = () => screen.getByLabelText(/^Deadline \(optional\)/) as HTMLInputElement;
 
@@ -100,27 +121,46 @@ describe('GoalFields (AC-1)', () => {
     });
   });
 
-  it('offers a selected placeholder first, then the Projects in the given order by their stored names (AC-1, ADR-018)', () => {
+  it('shows a muted placeholder, then lists the Projects in the given order by their stored names, the placeholder is no option (AC-4, AC-6, ADR-018)', async () => {
     renderFields();
 
-    expect(project()).toHaveValue('');
-    const options = within(project()).getAllByRole('option', { hidden: true });
-    expect(options.map((option) => option.textContent)).toEqual([
-      'Select a project',
+    expect(project()).toHaveAttribute('data-placeholder');
+    expect(project().textContent).toBe('Select a project');
+    await newUser().click(project());
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
       'Zeta Plan',
       "O'Brien  Career",
     ]);
-    expect(options.map((option) => (option as HTMLOptionElement).value)).toEqual([
-      '',
-      ...PROJECTS.map((item) => item.id),
-    ]);
   });
 
-  it('holds only the placeholder when there is no active Project (AC-1, R4)', () => {
+  it('takes a chosen Project into the form and hands the id to the change handler (AC-4)', async () => {
+    const onProjectChange = vi.fn();
+    const user = newUser();
+    renderFields({ onProjectChange });
+
+    await user.click(project());
+    await user.click(await screen.findByRole('option', { name: /^O'Brien\s+Career$/ }));
+
+    expect(onProjectChange).toHaveBeenCalledExactlyOnceWith(PROJECTS[1]?.id);
+    await waitFor(() => expect(project().textContent).toBe("O'Brien  Career"));
+    expect(project()).not.toHaveAttribute('data-placeholder');
+  });
+
+  it('is named by its label and is the one control of the Project field, not a native select (AC-4)', () => {
+    const { container } = renderFields();
+
+    expect(project().tagName).toBe('BUTTON');
+    expect(project()).toHaveAttribute('id');
+    expect(container.querySelector(`label[for="${project().id}"]`)).toHaveTextContent(/^Project/);
+  });
+
+  it('offers no Project to choose when there is no active Project (AC-4, R4)', async () => {
     renderFields({ projects: [] });
 
-    expect(within(project()).getAllByRole('option', { hidden: true })).toHaveLength(1);
-    expect(project()).toHaveValue('');
+    expect(project()).toHaveAttribute('data-placeholder');
+    await newUser().click(project());
+
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
   });
 
   it('checks no Priority and counts zero characters (AC-1)', () => {
@@ -156,7 +196,7 @@ describe('GoalFields (AC-1)', () => {
     expect(bar?.parentElement).toHaveClass('w-32');
     expect(screen.queryByLabelText('Progress')).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(container.querySelectorAll('input, select, textarea')).toHaveLength(7);
+    expect(container.querySelectorAll('input, textarea')).toHaveLength(6);
   });
 
   it('renders the Ukrainian labels and Progress text (AC-1)', () => {
@@ -169,9 +209,7 @@ describe('GoalFields (AC-1)', () => {
     expect(screen.getByLabelText(/^Дедлайн \(необов'язково\)/)).toHaveAttribute('type', 'date');
     expect(screen.getByText('Прогрес')).toBeInTheDocument();
     expect(screen.getByText('Нова ціль починається з 0%.')).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('combobox', { name: /^Проєкт/ })).getByText('Оберіть проєкт'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /^Проєкт/ }).textContent).toBe('Оберіть проєкт');
   });
 });
 
@@ -334,5 +372,70 @@ describe('GoalFields registration order (AC-1, AC-2)', () => {
       'description',
       'deadline',
     ]);
+  });
+});
+
+describe('GoalFields Project search (AC-7, P-1, P-2)', () => {
+  const projects = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      id: `0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e${String(index).padStart(2, '0')}`,
+      name: `Plan ${index + 1}`,
+    }));
+
+  it('shows the search field with 9 Projects, the placeholder not being an option (AC-7)', async () => {
+    renderFields({ projects: projects(9) });
+
+    await newUser().click(project());
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Search projects\u2026' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(9);
+  });
+
+  it('names the search dialog by the Project label without its required marker (AC-7)', async () => {
+    renderFields({ projects: projects(9) });
+
+    await newUser().click(project());
+
+    expect(await screen.findByRole('dialog', { name: 'Project' })).toBeInTheDocument();
+  });
+
+  it('shows no search field with 8 Projects (AC-7)', async () => {
+    renderFields({ projects: projects(8) });
+
+    await newUser().click(project());
+
+    expect(await screen.findAllByRole('option')).toHaveLength(8);
+    expect(screen.queryByRole('textbox', { name: 'Search projects\u2026' })).toBeNull();
+  });
+
+  it('a typed query narrows the Projects and Enter chooses the first match for the form (AC-7, P-6)', async () => {
+    const onProjectChange = vi.fn();
+    renderFields({ projects: projects(9), onProjectChange });
+    const user = newUser();
+    await user.click(project());
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Search projects\u2026' })).toHaveFocus(),
+    );
+
+    await user.keyboard('plan 7{Enter}');
+
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(onProjectChange).toHaveBeenCalledExactlyOnceWith('0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e06');
+    expect(project().textContent).toBe('Plan 7');
+  });
+
+  it('names the search field "Search projects…" in en and "Пошук проєктів…" in uk (AC-7, P-12)', async () => {
+    const { unmount } = renderFields({ projects: projects(9) });
+    await newUser().click(project());
+    const field = await screen.findByRole('textbox', { name: 'Search projects\u2026' });
+    expect(field).toHaveAttribute('placeholder', 'Search projects\u2026');
+    unmount();
+
+    renderFields({ projects: projects(9) }, 'uk');
+    await newUser().click(screen.getByRole('combobox', { hidden: true }));
+    const ukField = await screen.findByRole('textbox', { name: 'Пошук проєктів\u2026' });
+    expect(ukField).toHaveAttribute('placeholder', 'Пошук проєктів\u2026');
   });
 });

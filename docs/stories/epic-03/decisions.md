@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 41
-updated_at: 2026-12-07T13:40:00Z
+version: 43
+updated_at: 2026-12-07T16:07:00Z
 produced_by: backlog-sync
 ---
 
@@ -270,6 +270,7 @@ HUMAN_BACKLOG_APPROVAL; D-03-06 and D-03-07 are open product questions.
   are considered at EPIC-11 (the accessibility gate, D39).
 - **Source:** owner, 2026-12-02 (US-00-18-ops CLARIFICATION Q11: "(a) + (d) (Recommended)")
 - **Affects:** US-00-18-ops, US-03-13-ops; EPIC-11
+- **Hands off to:** EPIC-11 (no ring on a mouse click, forced colors)
 
 ### D-03-14 — Creating under a Project that is being archived
 
@@ -520,6 +521,7 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-04 (US-03-11-api CLARIFICATION Q3: "Settle now (Recommended)");
   BR-018, ADR-014 → Timezone per week
 - **Affects:** US-03-11-api, EPIC-04, EPIC-09
+- **Hands off to:** EPIC-04, EPIC-09
 
 ### D-03-34 — The Overdue flag is on the Goal by ID read only (amends D-03-17, D-03-22)
 
@@ -544,6 +546,7 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-04 (US-03-12-web CLARIFICATION Q1: "Окремий токен для бейджів
   (Recommended)"); NFR-005, web pattern 9a (contrast)
 - **Affects:** US-03-12-web
+- **Hands off to:** EPIC-11 (`.badge-success` contrast)
 
 ### D-03-36 — Create Goal from a Project locks the Project
 
@@ -626,6 +629,7 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   ADR-019 details; US-03-17-web repeats it on the Projects List and depends on US-03-16-web.
 - **Affects:** US-03-16-web, US-03-17-web; later lists (EPIC-04 Contributions, EPIC-05 Progress
   History) reuse the TanStack read of US-03-16-web
+- **Hands off to:** EPIC-04, EPIC-05
 
 ### D-03-40 — Safari: Enter on a closed select does not open it
 
@@ -641,8 +645,15 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   design README → Forms names the Safari limitation.
 - **Source:** owner, 2026-12-06 (US-00-21-web HUMAN_ACCEPTANCE manual check and CLARIFICATION
   Q4: "погоджуюсь, приймаємо з обмеженням Safari і нова історія"); FR-051, NFR-005
-- **Affects:** US-00-21-web, US-03-15-ops (GF-7, GL-4 expect the Safari limitation), the new
-  non-native `Select` story
+- **Sliced (backlog v9, 2026-12-07, EPIC_REVIEW F1):** US-03-18-web (the non-native `Select`)
+  and US-03-19-ops (re-run of GF-7, GL-4, GL-5 and every other row it changes).
+- **Promote at US-03-18-web HUMAN_ACCEPTANCE:** design README → Foundations → Forms: "A choice
+  from a list is a native `select`" replaced by the settled `Select`, and the Safari limitation
+  of D-03-37 / D-03-40 removed; design README → EPIC-03 → Filters "three native selects" → three
+  selects; `apps/web/docs/patterns/10a-form-primitives.md` → the `Select` line and the Enter rule
+  with the mechanism the story settles (stories never write `docs/design/`).
+- **Affects:** US-00-21-web, US-03-15-ops (GF-7, GL-4 expect the Safari limitation),
+  US-03-18-web, US-03-19-ops
 
 ### D-03-41 — An ended session in a BFF `GET` read
 
@@ -658,6 +669,7 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   ADR-019 → Amendment (2026-12-05); web patterns 02, 07, 11
 - **Promote at US-03-16-web HUMAN_ACCEPTANCE:** web pattern 07 or 11 (D-03-39).
 - **Affects:** US-03-16-web, US-03-17-web, every later TanStack list (EPIC-04, EPIC-05)
+- **Hands off to:** EPIC-04, EPIC-05
 
 ### D-03-42 — Read queries are not retried and not refetched on focus
 
@@ -670,6 +682,7 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   refetch"); ADR-019 → Amendment (2026-12-05); ADR-016 §6
 - **Promote at US-03-16-web HUMAN_ACCEPTANCE:** web pattern 05 or 06 (D-03-39).
 - **Affects:** US-03-16-web, US-03-17-web, every later TanStack query (EPIC-04, EPIC-05)
+- **Hands off to:** EPIC-04, EPIC-05
 
 ### D-03-43 — "No goals yet" is decided by one `hasAnyGoal` read (amends D-03-24)
 
@@ -719,3 +732,15 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Source:** owner, 2026-12-07 (US-03-17-web CLARIFICATION Q1 "BFF merges counts", Q2 "Client,
   watches list"); ADR-019 → One list, one place, Amendment (2026-12-05); D-03-04, D-03-43
 - **Affects:** US-03-17-web
+
+### D-03-46 — The shared `Select` is built on `@radix-ui/react-select`
+
+- **Status:** DECIDED
+- **Decision:** The owner approves `@radix-ui/react-select` as a new `apps/web` dependency, pinned
+  exactly, for the shared `Select` primitive (`components/ui/select.tsx`) that replaces the native
+  `select` (D-03-40). Every select of this and later epics uses that primitive. If the package
+  rejects `""` as an item value, the empty choice ("All …", an unselected Project) is mapped to a
+  sentinel inside the primitive or at the caller; the form and URL values stay `""`.
+- **Source:** owner, 2026-12-07 (US-03-18-web CLARIFICATION Q1 "@radix-ui/react-select");
+  AGENTS.md §5; D-03-40
+- **Affects:** US-03-18-web, US-03-19-ops, every later select

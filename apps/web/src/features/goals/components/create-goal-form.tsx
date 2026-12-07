@@ -28,6 +28,8 @@ export function CreateGoalForm({
   const { form: texts } = messages.goals;
   const {
     register,
+    control,
+    handleProjectChange,
     fieldErrors,
     descriptionLength,
     isDescriptionOverLimit,
@@ -52,7 +54,13 @@ export function CreateGoalForm({
         project={
           lockedProject
             ? { kind: 'text', name: lockedProject.name }
-            : { kind: 'select', projects: offeredProjects, error: fieldErrors.projectId }
+            : {
+                kind: 'select',
+                projects: offeredProjects,
+                error: fieldErrors.projectId,
+                control,
+                onChange: handleProjectChange,
+              }
         }
         showProgress
         descriptionLength={descriptionLength}

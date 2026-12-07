@@ -8,7 +8,9 @@
   "fields": {
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "descriptionCounter": "{count} / {max}"
+    "descriptionCounter": "{count} / {max}",
+    "selectSearch": "Search",
+    "selectNoMatches": "No matches"
   },
   "home": {
     "tagline": "Choose Focus → Invest Time → Reflect → Adjust",
@@ -377,6 +379,7 @@
       "namePlaceholder": "e.g. Launch the portfolio site",
       "project": "Project",
       "projectPlaceholder": "Select a project",
+      "projectSearch": "Search projects…",
       "priority": "Priority",
       "description": "Description (optional)",
       "descriptionPlaceholder": "What outcome do you want to reach?",
@@ -431,6 +434,7 @@
         "statusActive": "Active",
         "statusCompleted": "Completed",
         "projectLabel": "Project",
+        "projectSearch": "Search projects…",
         "allProjects": "All projects",
         "priorityLabel": "Priority",
         "allPriorities": "All priorities",

@@ -8,7 +8,9 @@
   "fields": {
     "showPassword": "Показати пароль",
     "hidePassword": "Сховати пароль",
-    "descriptionCounter": "{count} / {max}"
+    "descriptionCounter": "{count} / {max}",
+    "selectSearch": "Пошук",
+    "selectNoMatches": "Нічого не знайдено"
   },
   "home": {
     "tagline": "Обери фокус → Інвестуй час → Рефлексуй → Коригуй",
@@ -382,6 +384,7 @@
       "namePlaceholder": "напр., Запустити сайт-портфоліо",
       "project": "Проєкт",
       "projectPlaceholder": "Оберіть проєкт",
+      "projectSearch": "Пошук проєктів…",
       "priority": "Пріоритет",
       "description": "Опис (необов'язково)",
       "descriptionPlaceholder": "Якого результату ви хочете досягти?",
@@ -436,6 +439,7 @@
         "statusActive": "Активні",
         "statusCompleted": "Виконані",
         "projectLabel": "Проєкт",
+        "projectSearch": "Пошук проєктів…",
         "allProjects": "Усі проєкти",
         "priorityLabel": "Пріоритет",
         "allPriorities": "Усі пріоритети",

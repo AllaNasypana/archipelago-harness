@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
+import { hydrateRoot, type Root } from 'react-dom/client';
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { CreateGoalFallback, CreateGoalGate } from '@/features/goals';
@@ -95,9 +96,34 @@ describe('create goal page /goals/create?projectId=… (AC-1, HUMAN_ACCEPTANCE)'
     container.remove();
   });
 
+  it('sends the Project select with its muted placeholder in the server HTML and keeps it after hydration (AC-6, D-03-46)', async () => {
+    const tree = await pageContent({});
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    const shown = () => within(container).getByRole('combobox', { name: /^Project/ });
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: Root | undefined;
+    try {
+      expect(shown().textContent).toBe('Select a project');
+      expect(shown()).toHaveAttribute('data-placeholder');
+
+      await act(async () => {
+        root = hydrateRoot(container, tree);
+      });
+
+      expect(shown().textContent).toBe('Select a project');
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+      act(() => root?.unmount());
+      container.remove();
+    }
+  });
+
   it('locks the Project when the kept page of /goals/create is reopened with ?projectId= (Activity) (US-03-14 AC-1, D-03-36)', async () => {
     const view = render(await pageContent({}));
-    expect(projectSelect()).toHaveValue('');
+    expect(projectSelect()).toHaveAttribute('data-placeholder');
 
     view.rerender(await pageContent({ projectId: CAREER.id }));
 
