@@ -156,6 +156,18 @@
             )}
 
             ${section(
+              'Date picker',
+              Mockup.NOTES.datePicker +
+                ' The field shows the date in the language of the page (ADR-020). Options of the one component: a first and a last day that can be chosen; Clear for an optional date; a month and a year Select in the caption for a date that may be far away. At 320 px the calendar is 270 px wide. Not in apps/web yet: a US-00 web story of EPIC-04 builds it on react-day-picker and @radix-ui/react-popover.',
+              `<div class="card grid max-w-3xl gap-6 p-6 pb-96 sm:grid-cols-2">
+              ${ui.field({ id: 'd1', label: 'Date', required: true, control: ui.datePicker({ id: 'd1', lang, value: '2026-11-24', today: '2026-11-28', max: '2026-11-28', open: true }) })}
+              ${ui.field({ id: 'd2', label: 'Optional, may be far away', control: ui.datePicker({ id: 'd2', lang, value: '2026-12-15', today: '2026-11-28', open: true, clearable: true, jump: true }) })}
+              ${ui.field({ id: 'd3', label: 'Empty', control: ui.datePicker({ id: 'd3', lang, today: '2026-11-28' }) })}
+              ${ui.field({ id: 'd4', label: 'Invalid', required: true, error: 'Week finalized.', control: ui.datePicker({ id: 'd4', lang, value: '2026-11-12', today: '2026-11-28', invalid: true }) })}
+            </div>`,
+            )}
+
+            ${section(
               'Messages',
               'A toast (top right, just below the header) reports a failed action only and disappears after 10 seconds; a success shows none — the result is the confirmation (BRD FR-049). A banner is a lasting state of the page; a state block replaces the content.',
               `

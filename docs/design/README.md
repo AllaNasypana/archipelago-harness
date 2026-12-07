@@ -73,7 +73,10 @@ the app shell from EPIC-02 on.
   `gap-6`, the actions last with no divider line, Cancel left of the submit. Confirmation: a
   centered dialog (`max-w-md`) over a dimmed page, Cancel and one confirm action.
 - **Actions.** One primary (`default`) action per page or dialog; other actions are `outline`;
-  icon actions in a table row are `ghost` `icon` links with an accessible name.
+  icon actions in a table row are `ghost` `icon` links with an accessible name. The confirm
+  button of an action that removes data is the filled `destructive` variant (white on
+  `--destructive`) with the trash icon (owner, 2026-12-07; first used by Delete Contribution);
+  Archive is not such an action and keeps the primary button.
 - **Tables** (BRD NFR-005, D39). A native `table` with a name (`aria-labelledby` the heading of the
   page or section that shows it, D-03-08), `th scope="col"` headers and the item's name cell as
   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
@@ -83,7 +86,10 @@ the app shell from EPIC-02 on.
 - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
   is inert (the Radix modal behaviour; no `inert` attribute, D-03-08). A confirmation opens with the focus on Cancel. On close the focus returns to the
   control that opened the dialog, or to the page title when the action removed that control;
-  Unsaved Changes opened over a dialog form returns it to that form.
+  Unsaved Changes opened over a dialog form returns it to that form. A dialog that holds a form
+  (owner, 2026-12-07; first used by Add / Edit Contribution) is wider (`max-w-lg`), has a close
+  control in the title row and opens with the focus on its first field that needs input; its
+  padding is 16 px below 360 px.
 - **Badges.** Priority: P1 `badge-accent`, P2 `badge-warning`, P3 `badge-neutral`. Status:
   Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
   color alone.
@@ -105,7 +111,23 @@ the app shell from EPIC-02 on.
   link, and while an input method is composing text; Enter on a closed select opens its list and
   does not submit, in every browser (D-03-37). Sign in, registration and the password forms keep
   Enter as submit. A choice from a list is the shared `Select`, a listbox on
-  `@radix-ui/react-select` (D-03-46), and a date a native date input, both with the field surface.
+  `@radix-ui/react-select` (D-03-46), with the field surface.
+- **Dates.** Every date field is the shared `DatePicker` (owner decision, 2026-12-07; it replaces
+  the native date input, whose format and calendar differ by browser and system): a button with
+  the field surface that shows the date in the language of the page (ADR-020, "Nov 28, 2026" /
+  "28 лист. 2026 р.") and opens our calendar — `react-day-picker` in a
+  `@radix-ui/react-popover` panel, both dependencies approved with the decision; versions are
+  pinned by the story that adds them. The date is chosen in the calendar and is not typed, so
+  D-03-19 (a partly typed date) no longer applies. The week starts on Monday in both languages
+  (BRD BR-018); today has a ring, the chosen day is filled, a day outside the allowed range is
+  dimmed. Enter, Space or Arrow Down on the field opens the calendar and does not submit or move
+  on (as a closed Select, D-03-37); arrows move by day and week, Page Up / Page Down by month;
+  Enter or Space chooses and closes, Esc closes with no change; the focus returns to the field.
+  Options of the one component: the first and last day that can be chosen ("today" is the
+  profile-timezone date from the server, never the browser clock); Clear for an optional date; a
+  month and a year Select in the caption for a date that may be far away (Deadline). Drawn in
+  [Foundations](mockups/foundations/index.html) → Date picker. Not built yet: a `US-00` web
+  story at the start of EPIC-04 builds it and moves the Deadline of the Goal forms to it.
 - **Mobile.** The design is supported from 320 px (BRD NFR-006, D33): one column below `sm`, no
   horizontal page scroll at 320 px on any screen. Every mockup is checked at 320, 360, 640, 1024
   and 1440 px. A table that does not fit hides columns and shows their values as a muted line
@@ -163,9 +185,10 @@ content area only**.
   lists EN and УКР as `menuitemradio`, the current one with a check mark and `aria-checked`. It
   is a menu button like the profile menu (Header menus below). Choosing a language acts as the toggle does (Unsaved Changes first on a changed
   form). The breakpoint is the theme variable `--breakpoint-xs: 22.5rem` (`xs:`); both controls
-  are rendered and CSS shows one. Below 360 px the header is `px-2`, the logo link `px-0`, the
-  profile button `px-0` and the Menu button does not shrink, so the logo, the language control
-  and the profile button fit one row at 320 px.
+  are rendered and CSS shows one. Below 360 px the logo is the mark alone — the name "Archipelago"
+  is hidden visually and stays for assistive technology — the header is `px-2`, the logo link
+  `px-0`, the profile button `px-0` and the Menu button does not shrink, so the logo, the
+  language control and the profile button fit one row at 320 px.
 - **Known gap of the built header, 360–374 px:** the row is 14 px too wide and the Menu button
   shrinks to 22 px (WCAG 2.5.8 asks for 24 px); the mockup does not redesign it, a story of
   EPIC-03 fixes it together with the narrow header.
@@ -378,12 +401,77 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
 
 ## EPIC-04 — Contributions
 
-Spec: [EPIC-04](../epics/EPIC-04_Contributions_Management.md).
+Spec: [EPIC-04](../epics/EPIC-04_Contributions_Management.md) (§9 screen inventory).
 
-| File                                                                                       | Source                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [contributions-management.png](mockups/epic-04-contributions/contributions-management.png) | `Archipelago Contributions Management Mockups.png` — delete-dialog copy about Progress Events is corrected in spec                                                                                                                                                                                                                                                                                                                                                 |
-| [contributions-workflow.png](mockups/epic-04-contributions/contributions-workflow.png)     | `epic-05/Archipelago Contribution Workflow UI Mockup.png` (filed under epic-05, but it is EPIC-04 content) — correct app shell. Panel numbers 5–8 do not match the EPIC-04 inventory: they illustrate Edit (10), Delete confirmation (13), late Contribution in an unfinalized past week, and the Archived Goal restriction (15). Create/Edit are dialogs per spec, not pages; the archived restriction must offer **Restore Goal/Project**, not only "Go to Goal" |
+**Reference: the HTML mockups**, index [epic-04-contributions/index.html](mockups/epic-04-contributions/index.html).
+Approved by the owner on 2026-12-07; the earlier PNG boards were removed.
+
+| #            | File                                                                                     | Route                     | States                                                                                                                                                                                                                             |
+| ------------ | ---------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01–05, 14–16 | [01-contributions-list.html](mockups/epic-04-contributions/01-contributions-list.html)   | `/contributions`          | Default, Filtered, Date calendar, Load More (+ loading, error), Empty · this week, Empty · filtered, Empty · no active goal, Loading, Error, Finalized rows, Archived Goal / Project (+ restoring), Error notification             |
+| 06, 08, 09   | [06-add-contribution.html](mockups/epic-04-contributions/06-add-contribution.html)       | `/contributions` (dialog) | Default, Date calendar, Filled, Validation, Duration 24 h 01 min, Future date refused, Daily total over 24 h, Earlier week, Week finalized, Goal not active on the date, Goal not available, Saving, Server error, Unsaved changes |
+| 07           | [07-goal-details.html](mockups/epic-04-contributions/07-goal-details.html)               | `/goals/[id]`             | Active with contributions, No contributions, Add Contribution (goal preselected), Completed goal, Archived goal, Project archived                                                                                                  |
+| 10–12        | [10-edit-contribution.html](mockups/epic-04-contributions/10-edit-contribution.html)     | `/contributions` (dialog) | Default, Completed goal, Cross-week change, Finalized target week, Goal not active on the date, No longer editable, Saving, Server error, Unsaved changes                                                                          |
+| 13           | [13-delete-contribution.html](mockups/epic-04-contributions/13-delete-contribution.html) | `/contributions` (dialog) | Confirmation, Deleting, Delete error, Deleted                                                                                                                                                                                      |
+
+Numbers 01–16 follow EPIC-04 §9. Dates, ranges and durations follow
+[ADR-020](../adr/ADR-020-locale-aware-formatting.md): "Nov 23 – 29, 2026", "2 h 30 min" /
+"2 год 30 хв".
+
+Decisions these mockups make where the epic is silent (owner, 2026-12-07):
+
+- **List.** Columns Date, Goal, Project, Duration, Note, Actions (CON-AC-33), newest first, no
+  sort control. Below `sm` the table has Goal and Actions: the Goal cell is the row header, with
+  "date · duration" above the name and the Project and the Note as muted lines under it; Date
+  and Duration are columns from `sm`, Project from `lg`, Note from `xl`. The Goal name links to
+  Goal Details. Row actions Edit and Delete open dialogs on the page. 25 rows, then **Load
+  more** as in EPIC-03 (ADR-013, D-03-39).
+- **Range and total.** From and To show the current week although the URL has no dates (D15).
+  The line under the filters names the range ("This week · Nov 23 – 29, 2026") and the total
+  time of every row that matches the filters, not only of the rows loaded.
+- **Filters.** From and To are shared DatePickers with no day after today and no Clear (Clear
+  filters removes the dates); one of them alone is allowed. Project and Goal are Selects; the
+  Goal filter lists the Goals of the selected Project, or every Goal; archived ones are marked
+  "(archived)". Clear filters appears when the URL has a filter parameter. Open for the story:
+  a From later than To, and a Goal that is not of the selected Project (EPIC-04 §13 question 2).
+- **Empty states.** Current week with no row: "No contributions this week" with Add
+  Contribution, filters kept; filters with no result: "No contributions match these filters"
+  with Clear filters; no Goal that can receive a Contribution (Active, not archived, in an
+  Active Project): a block that says so, and Add Contribution is not offered.
+- **Form dialog.** Add and Edit are one form in a dialog wider than a confirmation (`max-w-lg`),
+  with a close control in the title row, one column, Cancel left of the one primary button; at
+  320 px it fills the width with a 16 px margin and scrolls inside. Goal is the shared Select of
+  the Goals that can receive a Contribution, each with its Project; Date is the shared
+  DatePicker, today by default; Hours and Minutes are two text inputs with the numeric
+  keyboard, an empty one counts as 0; Note has a "/ 500" counter. Errors appear on submit under
+  their fields and the button is not disabled; one message under Duration names the allowed
+  total. Enter and Unsaved Changes follow Foundations → Forms. A failed save is shown inside the
+  dialog. No success notification (BRD FR-049).
+- **Daily total over 24 h** (CON-AC-09) is a warning above the actions that appears as soon as
+  the Date and the Duration give more than 24 hours; it never blocks the save.
+- **Refused dates.** "Week finalized", "Goal was not active on this date" and "Future dates are
+  not allowed" are answers of the api, shown under Date with the values kept. The calendar does
+  not mark finalized weeks or the days before the Goal existed. A Contribution in an earlier
+  open week gets no explanation box.
+- **From Goal Details.** The Contributions section shows the total time and the number of
+  entries, the five newest entries (Date, Duration, Note) with no row actions, and a link to
+  the Contributions List filtered by the Goal (open for the story: which dates the link
+  carries). Add Contribution is an `outline` button in the section heading; in its dialog the
+  Goal is text that cannot be changed. A Completed Goal has no Add Contribution and one muted
+  line that says Reopen unlocks it; an archived Goal or Project has none.
+- **Edit.** The Goal is text that cannot be changed. A Date in another week shows a status line
+  that names both weeks. An entry that stopped being editable while the dialog was open shows
+  one warning, the fields disabled and Close as the only action. Open for the story: an entry
+  changed or deleted in another tab — ADR-012 lists no `version` for a Contribution.
+- **Delete.** The dialog names the entry (duration, date, Goal) and lists the consequences:
+  totals recalculated, Progress and its history unchanged, cannot be undone. The confirm button
+  is a new filled `destructive` button variant with the trash icon — the first action that
+  removes data; Archive dialogs keep the primary button. After the delete the focus moves to the
+  page title.
+- **Restricted rows.** A row of a finalized week has a "Finalized" badge under the Goal and no
+  actions. A row of an archived Goal or Project has the badge and a **Restore Goal** / **Restore
+  Project** button in the row (Project first when both are archived) that restores at once, with
+  no confirmation; a failure is the error toast.
 
 ## EPIC-05 — Progress Tracking
 

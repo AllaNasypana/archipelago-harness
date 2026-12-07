@@ -36,6 +36,7 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-border: var(--border);
@@ -56,6 +57,9 @@
 @utility field-focus {
   @apply outline-none focus-visible:border-2 focus-visible:border-accent-bright focus-visible:pl-[calc(0.75rem-1px)] group-has-[button:focus-visible]:border-2 group-has-[button:focus-visible]:border-accent-bright group-has-[button:focus-visible]:pl-[calc(0.75rem-1px)] aria-invalid:focus-visible:border-destructive aria-invalid:group-has-[button:focus-visible]:border-destructive;
 }
+@utility field-icon {
+  @apply pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground;
+}
 @utility link {
   @apply text-primary rounded-sm underline-offset-4 hover:underline active:text-primary-active focus-ring;
 }
@@ -64,6 +68,20 @@
   .page-title { @apply text-2xl font-semibold tracking-tight text-foreground; }
   .page-subtitle { @apply mt-1 text-sm text-muted-foreground; }
   .card { @apply rounded-lg border border-border bg-card p-5 text-card-foreground; }
+  .data-table-card { @apply overflow-hidden p-0; }
+  .data-table { @apply w-full text-sm; }
+  .data-table-head { @apply border-b border-border bg-muted text-left text-xs text-muted-foreground; }
+  .data-table-head > th { @apply py-2.5 font-medium; }
+  .data-table-row { @apply border-b border-border last:border-0 hover:bg-muted; }
+  .data-table-skeleton-row { @apply border-b border-border last:border-0; }
+  .data-table-meta { @apply mt-0.5 text-xs wrap-anywhere text-muted-foreground group-hover:text-foreground; }
+  .data-table-tags { @apply flex flex-wrap items-center gap-x-2 gap-y-1; }
+  .data-table-actions { @apply flex justify-end gap-1; }
+  .form-card { @apply w-full max-w-3xl p-6 sm:p-8; }
+  .form-column { @apply flex w-full max-w-3xl flex-col gap-6; }
+  .form-actions { @apply flex flex-col gap-3 sm:flex-row sm:justify-end; }
+  .consequence-list { @apply list-disc space-y-1 pl-5 text-sm text-foreground; }
+  .inline-row { @apply flex flex-wrap items-center gap-2; }
   .status-icon { @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full; }
   .state-block { @apply flex flex-col items-center text-center; }
   .state-block .status-icon > svg { @apply size-7; }
@@ -73,7 +91,7 @@
   .badge-neutral { @apply bg-muted text-muted-foreground; }
   .badge-accent { @apply bg-primary-soft text-accent-foreground; }
   .badge-success { @apply bg-success-soft text-success; }
-  .badge-warning { @apply bg-warning-soft text-warning; }
+  .badge-warning { @apply bg-warning-soft text-warning-text; }
   .badge-info { @apply bg-info-soft text-info; }
   .skeleton { @apply block animate-pulse rounded-sm bg-pressed; }
   .numeric { @apply tabular-nums; }
@@ -268,6 +286,108 @@
         ${action ? `<div class="mt-6">${action}</div>` : ''}
       </div>`,
 
+    /**
+     * The shared DatePicker (owner, 2026-12-07): every date field of the product. Not in apps/web
+     * yet: a US-00 web story of EPIC-04 builds it on `react-day-picker` in a
+     * `@radix-ui/react-popover` panel and moves the Deadline of the Goal forms to it.
+     * The field is a button with the field surface that shows the date in the page locale
+     * (ADR-020, style `medium`); the date is chosen in the calendar and is not typed.
+     * `value`, `min`, `max`, `today`: `YYYY-MM-DD` (ADR-006); `open` draws the calendar under the
+     * field, `align: 'end'` at its right edge; `clearable` (an optional date) adds Clear;
+     * `jump` puts a month and a year Select in the caption (a date that may be far away).
+     */
+    datePicker: ({
+      id,
+      lang,
+      value = '',
+      today,
+      min = '',
+      max = '',
+      invalid = false,
+      disabled = false,
+      open = false,
+      align = 'start',
+      clearable = false,
+      jump = false,
+      cls = '',
+    }) => {
+      const tag = { en: 'en-US', uk: 'uk-UA' }[lang];
+      const uk = lang === 'uk';
+      const utc = (iso) => new Date(`${iso}T00:00:00Z`);
+      const format = (options, date) =>
+        new Intl.DateTimeFormat(tag, { timeZone: 'UTC', ...options }).format(date);
+      const trigger = `
+        <button type="button" id="${id}" aria-haspopup="dialog" aria-expanded="${open}" ${invalid ? `aria-invalid="true" aria-describedby="${id}-error"` : ''} ${disabled ? 'disabled' : ''} class="${ui.input} flex cursor-pointer items-center justify-between gap-2 text-left">
+          <span class="numeric truncate ${value ? '' : 'text-muted-foreground'}">${value ? format({ dateStyle: 'medium' }, utc(value)) : uk ? 'Оберіть дату' : 'Select a date'}</span>
+          ${ui.icon('calendar', 'size-4 text-muted-foreground')}
+        </button>`;
+      if (!open) return `<div class="${cls}">${trigger}</div>`;
+
+      const shown = utc(`${(value || today).slice(0, 7)}-01`);
+      const year = shown.getUTCFullYear();
+      const month = shown.getUTCMonth();
+      const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const offset = (shown.getUTCDay() + 6) % 7; // the week starts on Monday (BRD BR-018)
+      const cells = [...Array(offset).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+      while (cells.length % 7) cells.push(null);
+      const weeks = Array.from({ length: cells.length / 7 }, (_, w) =>
+        cells.slice(w * 7, w * 7 + 7),
+      );
+      const weekdays = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)));
+      const day = (number) => {
+        if (!number) return '<td></td>';
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(number).padStart(2, '0')}`;
+        const off = (min && iso < min) || (max && iso > max);
+        const tone =
+          iso === value
+            ? 'bg-primary font-medium text-primary-foreground'
+            : off
+              ? 'cursor-not-allowed text-muted-foreground opacity-50'
+              : `hover:bg-muted active:bg-pressed ${iso === today ? 'font-semibold text-primary ring-1 ring-inset ring-primary' : ''}`;
+        return `<td class="p-0 text-center" ${iso === value ? 'aria-selected="true"' : ''}><button type="button" tabindex="${iso === (value || today) ? 0 : -1}" ${off ? 'aria-disabled="true"' : ''} ${iso === today ? 'aria-current="date"' : ''} aria-label="${format({ dateStyle: 'full' }, utc(iso))}" class="focus-ring numeric inline-flex size-9 items-center justify-center rounded-md text-sm ${tone}">${number}</button></td>`;
+      };
+      const step = (icon, label) =>
+        `<button type="button" aria-label="${label}" class="${ui.button('ghost', 'iconSm')}">${ui.icon(icon)}</button>`;
+      const pick = (label, text) =>
+        `<button type="button" role="combobox" aria-label="${label}" aria-expanded="false" class="focus-ring inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-input bg-card px-2 text-sm font-medium">${text}${ui.icon('chevron-down', 'size-3.5 text-muted-foreground')}</button>`;
+      const monthName = format({ month: 'long' }, shown);
+      const caption = jump
+        ? `<div class="flex items-center gap-1">${pick(uk ? 'Місяць' : 'Month', monthName)}${pick(uk ? 'Рік' : 'Year', year)}</div>`
+        : `<p id="${id}-month" aria-live="polite" class="text-sm font-medium first-letter:uppercase">${format({ month: 'long', year: 'numeric' }, shown)}</p>`;
+      return `
+        <div class="relative ${cls}">
+          ${trigger}
+          <div role="dialog" aria-label="${uk ? 'Вибір дати' : 'Choose a date'}" class="absolute top-full z-50 mt-1 w-max rounded-lg border border-border bg-card p-2 text-card-foreground shadow-md ${align === 'end' ? 'right-0' : 'left-0'}">
+            <div class="flex items-center justify-between gap-1 pb-2">
+              ${step('chevron-left', uk ? 'Попередній місяць' : 'Previous month')}
+              ${caption}
+              ${step('chevron-right', uk ? 'Наступний місяць' : 'Next month')}
+            </div>
+            <table role="grid" aria-label="${format({ month: 'long', year: 'numeric' }, shown)}" class="border-collapse">
+              <thead><tr>${weekdays.map((d) => `<th scope="col" abbr="${format({ weekday: 'long' }, d)}" class="size-9 text-center text-xs font-normal text-muted-foreground">${format({ weekday: 'short' }, d)}</th>`).join('')}</tr></thead>
+              <tbody>${weeks.map((week) => `<tr>${week.map(day).join('')}</tr>`).join('')}</tbody>
+            </table>
+            ${clearable && value ? `<div class="mt-2 flex justify-end border-t border-border pt-2"><button type="button" class="${ui.button('ghost', 'sm')}">${uk ? 'Очистити' : 'Clear'}</button></div>` : ''}
+          </div>
+        </div>`;
+    },
+
+    /**
+     * A dialog that holds a form (Add / Edit Contribution; EPIC-05 Update Progress). Not in
+     * apps/web yet: EPIC-04 adds it beside confirm-dialog.tsx. Wider than a confirmation
+     * (`max-w-lg`), with a close control in the title row; `body` is the form with its actions.
+     */
+    formDialog: ({ title, description = '', body, closeHref, closeLabel = 'Close' }) => `
+      <div class="fixed inset-0 z-40 bg-foreground/40"></div>
+      <div role="dialog" aria-modal="true" aria-labelledby="dialog-title" ${description ? 'aria-describedby="dialog-description"' : ''} class="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border bg-card p-4 xs:p-6">
+        <div class="flex items-start justify-between gap-3">
+          <h2 id="dialog-title" class="section-title wrap-anywhere">${title}</h2>
+          <a href="${closeHref}" role="button" aria-label="${closeLabel}" class="${ui.button('ghost', 'iconSm', '-m-1 shrink-0 text-muted-foreground')}">${ui.icon('x')}</a>
+        </div>
+        ${description ? `<p id="dialog-description" class="text-sm text-foreground">${description}</p>` : ''}
+        ${body}
+      </div>`,
+
     skeleton: (cls) => `<span class="skeleton ${cls}"></span>`,
 
     /** A filter that lives in the URL: one pill link of the row (design README → Filters). */
@@ -299,6 +419,12 @@
   const NOTES = {
     enter:
       'Enter (BRD FR-051): in a single-line field or the group of options it moves the focus to the next field and does not submit; in a multi-line field it is a new line; the form is submitted by its button or Ctrl/Cmd+Enter.',
+    enterDialog:
+      'Enter (BRD FR-051) works in a dialog form as in a page form: it moves the focus to the next field and never saves; the form is saved by its button or Ctrl/Cmd+Enter.',
+    datePicker:
+      'The shared DatePicker (owner, 2026-12-07): the calendar is ours and looks the same in every browser; the date is chosen in it and is not typed. Enter, Space or Arrow Down on the field opens the calendar and never submits or moves on (as a closed Select, D-03-37); the focus goes to the chosen day, or to today. Arrows move by day and week, Page Up / Page Down by month, Home / End to the ends of the week; Enter or Space chooses the day, closes the calendar and returns the focus to the field; Esc and a click outside close it with no change. The week starts on Monday in both languages (BRD BR-018); today has a ring, the chosen day is filled, a day that cannot be chosen is dimmed and skipped by a click.',
+    unsavedDialog:
+      'BRD FR-050, D35: closing the changed dialog form by Esc, a click outside or the close control, or leaving the page, opens Unsaved Changes over it. Stay on Page (initial focus) returns the focus to the form; Discard Changes closes both. The Cancel button of the form and an unchanged form close without a question.',
     unsaved:
       "BRD FR-050, D-02-23…25: leaving the changed form by a link, the navigation, browser Back, the language control or Log out opens this dialog. Stay on Page (initial focus; also Esc and a click outside) keeps the edits; Discard Changes leaves. Cancel on the form, an unchanged form and a just-saved form leave without it. Closing or reloading the tab shows the browser's own confirmation.",
   };
@@ -362,14 +488,15 @@
         }
       </div>`;
 
+    // components/layout BrandLink + LogoMark: below 360 px only the mark is visible; the name stays for assistive tech.
     return `
     <div class="relative flex flex-1 flex-col">
-      <header class="flex items-center gap-1 border-b bg-card px-2 py-2 xs:px-4">
+      <header class="flex items-center gap-1 border-b bg-card px-2 py-2 sm:px-4">
         <button type="button" aria-label="${t('Menu', 'Меню')}" class="${ui.button('ghost', 'icon', 'shrink-0 xs:shrink md:hidden')}">${ui.icon('menu', 'size-5')}</button>
-        <a href="#" class="${ui.button('ghost', 'default', 'px-1 text-xl font-semibold xs:px-2')}">
+        <a href="#" class="${ui.button('ghost', 'default', 'px-0 text-xl font-semibold sm:px-2')}">
           <span class="inline-flex items-center gap-2 text-xl font-semibold">
             <svg aria-hidden="true" viewBox="0 0 32 24" fill="currentColor" class="h-6 w-8 text-accent-bright"><path d="M0 24 11 4l6 10 3-5 12 15z" /></svg>
-            Archipelago
+            <span class="sr-only xs:not-sr-only">Archipelago</span>
           </span>
           <span class="sr-only">, ${t('Dashboard', 'Дашборд')}</span>
         </a>

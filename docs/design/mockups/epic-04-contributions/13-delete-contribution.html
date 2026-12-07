@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>13 Delete Contribution — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="contributions.js"></script>
+  </head>
+  <body>
+    <script>
+      const { CONTRIBUTIONS, goalOf, listPage, currentWeek, formatDuration } = Contributions;
+      const { formatDate } = Goals;
+      const URL = '/contributions';
+      const entry = CONTRIBUTIONS.find((c) => c.id === 'c05');
+
+      Mockup.page({
+        epic: 'EPIC-04 Contributions',
+        screen: '13 · Delete Contribution',
+        nav: 'contributions',
+        states: [
+          {
+            id: 'confirm',
+            label: '13 Confirmation',
+            url: URL,
+            note: 'Opened by Delete of a row; local dialog state, no URL change. The first sentence names the entry — its duration, date and Goal — because a Contribution has no name. The list says what changes and what does not: the time totals are recalculated and Progress with its history stays (CON-AC-29, CON-AC-31; "This action cannot be undone" alone is not enough, §6). Cancel, Esc and a click outside close it with no change; the focus starts on Cancel (Foundations → Dialogs). Approved 2026-12-07: this is the first action of the product that removes data, so its confirm button is a new filled `destructive` button variant (white on --destructive, 4.8:1) with the trash icon; Archive dialogs keep the orange primary.',
+          },
+          {
+            id: 'pending',
+            label: 'Deleting',
+            url: URL,
+            note: 'While the delete runs, Esc and a click outside do nothing.',
+          },
+          {
+            id: 'error',
+            label: 'Delete error',
+            url: URL,
+            note: 'CON-AC-32: the dialog stays open and shows the failure inside. Delete repeats the request; an entry that is already gone counts as deleted (§11 Repeated save, ADR-016).',
+          },
+          {
+            id: 'deleted',
+            label: 'Deleted',
+            url: URL,
+            note: 'The dialog closes, the list is read again without the row and the total above it is lower (CON-AC-30). No success notification (BRD FR-049). Approved 2026-12-07: the focus moves to the page title, because the control that opened the dialog is gone (Foundations → Dialogs).',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const week = currentWeek();
+          const list = `01-contributions-list.html${query({ state: 'default' })}`;
+          if (state === 'deleted') {
+            return listPage({
+              t,
+              lang,
+              query,
+              ...week,
+              rows: week.rows.filter((c) => c !== entry),
+            });
+          }
+          const pending = state === 'pending';
+          // buttonVariants `destructive` (approved 2026-12-07); not in apps/web yet.
+          const destructive = ui
+            .button()
+            .replace(
+              'bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active',
+              'bg-destructive text-primary-foreground hover:bg-destructive-active active:bg-destructive-active',
+            );
+          return (
+            listPage({ t, lang, query, ...week }) +
+            ui.dialog({
+              title: t('Delete this contribution?', 'Видалити цей внесок?'),
+              description: t(
+                `${formatDuration(t, entry.minutes)} on ${formatDate(lang, entry.date)} for “${goalOf(entry).name}” will be deleted.`,
+                `Буде видалено ${formatDuration(t, entry.minutes)} за ${formatDate(lang, entry.date)} для цілі «${goalOf(entry).name}».`,
+              ),
+              body:
+                `<ul class="consequence-list">${[
+                  t(
+                    'The time totals of that day and week are recalculated.',
+                    'Підсумки часу за цей день і тиждень буде перераховано.',
+                  ),
+                  t(
+                    "The goal's progress and its history do not change.",
+                    'Прогрес цілі та його історія не змінюються.',
+                  ),
+                  t('This cannot be undone.', 'Цю дію неможливо скасувати.'),
+                ]
+                  .map((item) => `<li>${item}</li>`)
+                  .join('')}</ul>` +
+                (state === 'error'
+                  ? ui.banner({
+                      tone: 'destructive',
+                      title: t(
+                        "Couldn't delete the contribution. Try again.",
+                        'Не вдалося видалити внесок. Спробуйте ще раз.',
+                      ),
+                    })
+                  : ''),
+              actions: `
+                <a href="${list}" role="button" ${pending ? 'aria-disabled="true"' : ''} class="${ui.button('outline')}">${t('Cancel', 'Скасувати')}</a>
+                <a href="${query({ state: 'deleted' })}" role="button" ${pending ? 'aria-disabled="true" aria-busy="true"' : ''} class="${destructive}">${pending ? ui.spinner() : ui.icon('trash-2')}${t('Delete', 'Видалити')}</a>`,
+            })
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

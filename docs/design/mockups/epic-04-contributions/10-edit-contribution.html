@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>10 Edit Contribution — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="contributions.js"></script>
+  </head>
+  <body>
+    <script>
+      const {
+        CONTRIBUTIONS,
+        listPage,
+        currentWeek,
+        weekOf,
+        formatRange,
+        form,
+        errorText,
+        unsaved,
+      } = Contributions;
+      const URL = '/contributions';
+      const entry = CONTRIBUTIONS.find((c) => c.id === 'c05');
+      const completed = CONTRIBUTIONS.find((c) => c.id === 'c04');
+      const valuesOf = (t, c, change = {}) => ({
+        goalId: c.goalId,
+        date: c.date,
+        hours: String(Math.floor(c.minutes / 60)),
+        minutes: String(c.minutes % 60).padStart(2, '0'),
+        note: c.note ? t(...c.note) : '',
+        ...change,
+      });
+
+      // What each state draws: the entry, what was changed, the error and what is above the actions.
+      const VIEW = {
+        default: {},
+        'completed-goal': { entry: completed },
+        'cross-week': { change: { date: '2026-11-20' }, moved: true },
+        'target-finalized': { change: { date: '2026-11-12' }, error: { date: 'weekFinalized' } },
+        'goal-not-active': { change: { date: '2026-11-21' }, error: { date: 'goalNotActive' } },
+        'not-editable': { change: { hours: '2' }, locked: true },
+        saving: { change: { hours: '2' }, loading: true },
+        error: { change: { hours: '2' }, failed: true },
+        unsaved: { change: { hours: '2' }, unsaved: true },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-04 Contributions',
+        screen: '10 · Edit Contribution (incl. 11 Cross-week change, 12 Finalized target week)',
+        nav: 'contributions',
+        states: [
+          {
+            id: 'default',
+            label: '10 Dialog prefilled',
+            url: URL,
+            note:
+              'Opened by Edit of a row; local dialog state, no URL change. The stored values fill the form, Hours and Minutes from the stored minutes (CON-AC-23). The Goal is text that cannot be changed, with its Project, as the Project on Edit Goal (CON-AC-24); Date, Duration and Note can change (CON-AC-25). The focus starts on Date. Validation, the daily total warning and the pending state are those of Add Contribution. ' +
+              Mockup.NOTES.enterDialog,
+          },
+          {
+            id: 'completed-goal',
+            label: 'Completed goal',
+            url: URL,
+            note: 'A Contribution of a Completed, non-archived Goal in an open week is edited and deleted like any other; only adding needs Reopen (BRD BR-014, D24). The dialog shows no status of the Goal.',
+          },
+          {
+            id: 'cross-week',
+            label: '11 Cross-week change',
+            url: URL,
+            note: 'The new Date is in another week (CF-07). Approved 2026-12-07: a status line above the actions names both weeks as soon as the Date leaves the week of the entry; it does not promise the save — the api checks that both weeks are open when Save Changes runs (CON-AC-19). After the save the row leaves the range the list shows, and the list keeps its range.',
+          },
+          {
+            id: 'target-finalized',
+            label: '12 Finalized target week',
+            url: URL,
+            note: 'The whole update is refused and the stored entry is unchanged (CON-AC-20); the reason is under Date and the typed values stay (CON-AC-32). Save Changes is not disabled: another date fixes it.',
+          },
+          {
+            id: 'goal-not-active',
+            label: 'Goal not active on the date',
+            url: URL,
+            note: 'The date rule of Add Contribution is checked again on Save (§3 Edit), with the same text under Date.',
+          },
+          {
+            id: 'not-editable',
+            label: 'No longer editable',
+            url: URL,
+            note: 'The week of the entry was finalized, or its Goal or Project archived, after the dialog opened (CON-AC-18, CON-AC-26). Approved 2026-12-07: one warning inside the dialog, Save Changes gone and Close the only action; closing reads the list again, and the row then says why (states 14 and 15 of the list). Open for the story: an entry deleted in another tab meanwhile, and two tabs that edit the same entry — ADR-012 lists no `version` for a Contribution.',
+          },
+          { id: 'saving', label: 'Saving', url: URL },
+          {
+            id: 'error',
+            label: 'Server error',
+            url: URL,
+            note: 'CON-AC-32: the dialog stays open with the typed values, the stored entry is unchanged, and the failure is shown inside the dialog.',
+          },
+          { id: 'unsaved', label: 'Unsaved changes', url: URL, note: Mockup.NOTES.unsavedDialog },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const text = errorText(t);
+          const view = VIEW[state];
+          const source = view.entry ?? entry;
+          const values = valuesOf(t, source, view.change);
+          const close = `01-contributions-list.html${query({ state: 'default' })}`;
+          const errors = Object.fromEntries(
+            Object.entries(view.error ?? {}).map(([field, key]) => [field, text[key]]),
+          );
+
+          let notice = '';
+          if (view.moved) {
+            const from = formatRange(lang, ...weekOf(source.date));
+            const to = formatRange(lang, ...weekOf(values.date));
+            notice = `
+              <div role="status" class="flex items-start gap-3 rounded-lg border border-info bg-info-soft p-3 text-sm">
+                ${ui.icon('info', 'mt-0.5 size-4 text-info')}
+                <p>${t(
+                  `This moves the contribution from the week of ${from} to the week of ${to}. It can be saved while both weeks are open.`,
+                  `Внесок перейде з тижня ${from} до тижня ${to}. Зберегти його можна, доки обидва тижні відкриті.`,
+                )}</p>
+              </div>`;
+          } else if (view.failed) {
+            notice = ui.banner({
+              tone: 'destructive',
+              title: t(
+                "Couldn't save the changes. Try again.",
+                'Не вдалося зберегти зміни. Спробуйте ще раз.',
+              ),
+            });
+          } else if (view.locked) {
+            notice = ui.banner({
+              tone: 'warning',
+              title: t(
+                'This contribution can no longer be changed',
+                'Цей внесок більше не можна змінити',
+              ),
+              description: t(
+                'Its week was finalized, or its goal or project was archived. Your changes were not saved.',
+                'Його тиждень фіналізовано або його ціль чи проєкт архівовано. Ваші зміни не збережено.',
+              ),
+            });
+          }
+
+          let body = form({
+            t,
+            lang,
+            mode: 'edit',
+            values,
+            errors,
+            notice,
+            loading: view.loading,
+            cancelHref: close,
+          });
+          if (view.locked) {
+            // The fields are read-only and Close replaces Cancel and Save Changes.
+            body = body
+              .replaceAll('<input ', '<input disabled ')
+              .replace(
+                '<button type="button" id="date"',
+                '<button type="button" id="date" disabled',
+              )
+              .replace('<textarea ', '<textarea disabled ')
+              .replace(
+                /<div class="form-actions">[\s\S]*<\/div>/,
+                `<div class="form-actions"><a href="${close}" role="button" class="${ui.button('outline')}">${t('Close', 'Закрити')}</a></div>`,
+              );
+          }
+
+          return (
+            listPage({ t, lang, query, ...currentWeek() }) +
+            ui.formDialog({
+              title: t('Edit Contribution', 'Редагувати внесок'),
+              closeHref: view.loading ? '#' : view.change ? query({ state: 'unsaved' }) : close,
+              closeLabel: t('Close', 'Закрити'),
+              body,
+            }) +
+            (view.unsaved
+              ? unsaved({ t, stayHref: query({ state: 'default' }), discardHref: close })
+              : '')
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

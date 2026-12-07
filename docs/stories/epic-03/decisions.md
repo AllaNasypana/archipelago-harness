@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 44
-updated_at: 2026-12-07T21:40:00Z
+version: 45
+updated_at: 2026-12-07T23:55:00Z
 produced_by: backlog-sync
 ---
 
@@ -336,7 +336,7 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 
 ### D-03-19 — An empty or partly typed Deadline in the Goal forms
 
-- **Status:** DECIDED
+- **Status:** DECIDED — superseded by D-03-50 (2026-12-07) once its `US-00` web story is accepted
 - **Decision:** In the Create and Edit Goal forms, an empty native date input is no deadline
   (`null`); an input that reports `validity.badInput` (a date only partly typed) is the
   `calendar_date` error under Deadline, "Enter a complete date." / "Введіть повну дату.", and the
@@ -782,4 +782,24 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   selects the batch once (a `MATERIALIZED` CTE); not fixed in EPIC-03.
 - **Source:** owner, 2026-12-07 (EPIC_REVIEW F10 at HUMAN_EPIC_ACCEPTANCE)
 - **Affects:** EPIC-04 (a `US-00` api story)
+- **Hands off to:** EPIC-04
+
+### D-03-50 — The Goal forms move to the shared DatePicker at the start of EPIC-04
+
+- **Status:** DECIDED
+- **Decision:** Every date field of the product is the shared `DatePicker`: a button with the
+  field surface that opens our calendar, built on `react-day-picker` in a
+  `@radix-ui/react-popover` panel (both dependencies approved; versions pinned by the story).
+  The native date input is no longer used, because its format and calendar differ by browser and
+  system. The Deadline of Create Goal and Edit Goal is reworked to it by a `US-00` web story at
+  the start of EPIC-04, before the Contributions forms and filters, which use the same
+  component: the date is chosen in the calendar and not typed, the caption has a month and a
+  year Select, and Clear removes the optional date. D-03-19 (a partly typed date,
+  `validity.badInput`) is superseded: its error text and its check are removed with the native
+  input. The rule is in `docs/design/README.md` → Foundations → Dates; the mockup is
+  `docs/design/mockups/epic-03-goals/06-create-goal.html`, state Deadline calendar.
+- **Source:** owner, 2026-12-07 (design session for the EPIC-04 mockups: "підтверджую варіант C
+  і залежності"; "потрібно додати сторю на переробку форм по створенню та редагуванню цілей")
+- **Affects:** EPIC-04 (a `US-00` web story; every date field of EPIC-04 and later epics);
+  supersedes D-03-19
 - **Hands off to:** EPIC-04

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>07 Goal Details — Contributions — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="contributions.js"></script>
+  </head>
+  <body>
+    <script>
+      const { TODAY, CONTRIBUTIONS, formatDuration, total, form } = Contributions;
+      const { GOALS, formatDate, formatPercent, formatPlural, statusBadge, archivedBadge } = Goals;
+      const { PROJECTS, HINTS, priorityBadge } = Projects;
+      const goal = GOALS[0];
+      const URL = '/goals/[id]';
+      const ENTRIES = CONTRIBUTIONS.filter((c) => c.goalId === goal.id);
+      const COUNT = {
+        en: { one: '{count} contribution', other: '{count} contributions' },
+        uk: {
+          one: '{count} внесок',
+          few: '{count} внески',
+          many: '{count} внесків',
+          other: '{count} внеску',
+        },
+      };
+
+      // What each state draws: the Goal's status and flags, its entries, and the dialog.
+      const VIEW = {
+        default: { status: 'active', progress: 72 },
+        empty: { status: 'active', progress: 0, entries: [] },
+        add: { status: 'active', progress: 72, dialog: true },
+        completed: { status: 'completed', progress: 100 },
+        archived: { status: 'active', progress: 72, archived: true },
+        'project-archived': { status: 'active', progress: 72, parentArchived: true },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-04 Contributions',
+        screen: '07 · Goal Details — Contributions section and Add Contribution from a Goal',
+        nav: 'goals',
+        states: [
+          {
+            id: 'default',
+            label: 'Active with contributions',
+            url: URL,
+            note: 'EPIC-04 fills the Contributions section that EPIC-03 left empty (design README → EPIC-03 → Details); the rest of the page is EPIC-03 as built, drawn here in short. Add Contribution is in the heading row of the section and is `outline`: the one primary action of the page stays Mark as Completed (Foundations → Actions). Approved 2026-12-07: the section shows the total time and the number of entries of the Goal, then its five newest entries (Date, Duration, Note) with no row actions — Edit and Delete live on /contributions (§5) — and a link to the Contributions List filtered by this Goal. Open for the story: which dates that link carries, since the list without dates shows only the current week (D15); the mockup proposes from the oldest entry of the Goal to today.',
+          },
+          {
+            id: 'empty',
+            label: 'No contributions',
+            url: URL,
+            note: 'The empty block of EPIC-03 stays; Add Contribution is in the heading row, as in the state with entries.',
+          },
+          {
+            id: 'add',
+            label: '07 Add Contribution — goal preselected',
+            url: URL,
+            note: 'CF-02: local dialog state on /goals/[id], no URL change. The Goal is this Goal, shown as text with its Project and not changeable — the rule of Create Goal from a Project (D-03-36); the dialog adds a Contribution to another Goal only from /contributions. The focus starts on Hours, because Goal and Date are filled. Every other state of the dialog (validation, daily total, refused date, saving, server error, unsaved changes) is the one of screen 06. On success the dialog closes, the user stays on Goal Details and the section is read again (CON-AC-11); no notification (BRD FR-049); the focus returns to Add Contribution.',
+          },
+          {
+            id: 'completed',
+            label: 'Completed goal',
+            url: URL,
+            note: 'A Completed Goal takes no new Contribution until it is reopened (CON-AC-15). Approved 2026-12-07: Add Contribution is not shown, and one muted line with a lock says what unlocks it, as the Progress hint of a Completed Goal. The entries stay listed.',
+          },
+          {
+            id: 'archived',
+            label: 'Archived goal',
+            url: URL,
+            note: 'No Add Contribution (CON-AC-16). The banner of EPIC-03 already says the Goal is read-only and names Contributions, so the section adds no text of its own.',
+          },
+          {
+            id: 'project-archived',
+            label: 'Project archived',
+            url: URL,
+            note: 'No Add Contribution while the Project is archived (CON-AC-16); the banner of EPIC-03 leads to the Project.',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const view = VIEW[state];
+          const project = view.parentArchived ? PROJECTS[3] : PROJECTS[0];
+          const entries = view.entries ?? ENTRIES;
+          const isCompleted = view.status === 'completed';
+          const canAdd = !isCompleted && !view.archived && !view.parentArchived;
+          const outline = (icon, label, href = '#') =>
+            `<a href="${href}" role="button" class="${ui.button('outline')}">${ui.icon(icon)}${label}</a>`;
+
+          let actions = '';
+          if (view.archived) {
+            actions = `<button type="button" class="${ui.button()}">${ui.icon('archive-restore')}${t('Restore Goal', 'Відновити ціль')}</button>`;
+          } else if (!view.parentArchived) {
+            actions =
+              (isCompleted ? outline('rotate-ccw', t('Reopen Goal', 'Відкрити знову')) : '') +
+              outline('pencil', t('Edit', 'Редагувати')) +
+              outline('archive', t('Archive', 'Архівувати'));
+          }
+          const banner = view.archived
+            ? ui.banner({
+                title: t('This goal is archived', 'Ця ціль в архіві'),
+                description: t(
+                  "It is read-only: you can't edit it, add contributions or update its progress. Restore it to make changes.",
+                  'Вона доступна лише для перегляду: її не можна редагувати, додавати до неї внески чи оновлювати прогрес. Відновіть її, щоб вносити зміни.',
+                ),
+              })
+            : view.parentArchived
+              ? ui.banner({
+                  tone: 'warning',
+                  title: t(
+                    `The project “${project.name}” is archived`,
+                    `Проєкт «${project.name}» в архіві`,
+                  ),
+                  description: t(
+                    'This goal is read-only until the project is restored. Restore the project first.',
+                    'Ця ціль доступна лише для перегляду, доки проєкт не відновлено. Спочатку відновіть проєкт.',
+                  ),
+                  action: `<a href="#" class="link inline-flex items-center gap-1">${t('Go to the project', 'Перейти до проєкту')}${ui.icon('arrow-right')}</a>`,
+                })
+              : '';
+
+          const row = (label, value) => `
+            <div class="flex flex-col gap-1 sm:flex-row sm:gap-6">
+              <dt class="shrink-0 text-sm text-muted-foreground sm:w-32">${label}</dt>
+              <dd class="min-w-0 text-sm">${value}</dd>
+            </div>`;
+
+          const entryRow = (c) => `
+            <tr class="group data-table-row align-top">
+              <th scope="row" class="numeric py-3 pr-4 text-left font-normal whitespace-nowrap">${formatDate(lang, c.date)}</th>
+              <td class="numeric py-3 pr-4 whitespace-nowrap">${formatDuration(t, c.minutes)}</td>
+              <td class="hidden py-3 sm:table-cell">${c.note ? `<span class="line-clamp-2 wrap-anywhere">${ui.escape(t(...c.note))}</span>` : `<span class="text-muted-foreground" aria-hidden="true">—</span>`}</td>
+            </tr>`;
+          const from = entries.length ? entries.at(-1).date : '';
+          const contributions = entries.length
+            ? `
+              <p class="text-sm text-muted-foreground">${t('Total time', 'Усього часу')}: <span class="numeric font-medium text-foreground">${formatDuration(t, total(entries))}</span> · ${formatPlural(lang, entries.length, COUNT)}</p>
+              <table class="data-table" aria-labelledby="contributions-title">
+                <thead>
+                  <tr class="border-b border-border text-left text-xs text-muted-foreground">
+                    <th scope="col" class="w-32 py-2 pr-4 font-medium">${t('Date', 'Дата')}</th>
+                    <th scope="col" class="w-28 py-2 pr-4 font-medium">${t('Duration', 'Тривалість')}</th>
+                    <th scope="col" class="hidden py-2 font-medium sm:table-cell">${t('Note', 'Нотатка')}</th>
+                  </tr>
+                </thead>
+                <tbody>${entries.slice(0, 5).map(entryRow).join('')}</tbody>
+              </table>
+              <p class="text-sm"><a href="01-contributions-list.html${query({ state: 'filtered' })}" class="link inline-flex items-center gap-1">${t('View all in Contributions', 'Переглянути всі у Внесках')}${ui.icon('arrow-right')}</a> <span class="font-mono text-xs text-muted-foreground">/contributions?goalId=[id]&amp;from=${from}&amp;to=${TODAY}</span></p>`
+            : ui.stateBlock({
+                inline: true,
+                icon: 'calendar',
+                title: t('No contributions yet', 'Внесків ще немає'),
+                text: t(
+                  'Time you invest in this goal will appear here.',
+                  'Тут зʼявиться час, який ви вкладете в цю ціль.',
+                ),
+              });
+
+          const page = `
+          <div class="page-column">
+            ${ui.pageHeader({
+              back: {
+                href: `../epic-03-goals/01-goals-list.html${query({ state: 'default' })}`,
+                label: t('Goals', 'Цілі'),
+              },
+              title: ui.escape(goal.name),
+              badges:
+                priorityBadge(goal.priority) +
+                statusBadge(t, view.status) +
+                (view.archived ? archivedBadge(t) : ''),
+              actions: actions ? `<div class="flex flex-wrap gap-2">${actions}</div>` : '',
+            })}
+            ${banner}
+            <section aria-labelledby="details-title" class="card p-6">
+              <h2 id="details-title" class="section-title">${t('Details', 'Деталі')}</h2>
+              <dl class="mt-4 flex flex-col gap-4">
+                ${row(t('Project', 'Проєкт'), `<a href="#" class="link wrap-anywhere">${ui.escape(project.name)}</a>`)}
+                ${row(t('Priority', 'Пріоритет'), `${goal.priority} · ${t(...HINTS[goal.priority])}`)}
+                ${row(t('Deadline', 'Дедлайн'), formatDate(lang, goal.deadline))}
+              </dl>
+            </section>
+            <section aria-labelledby="progress-title" class="card flex flex-col gap-4 p-6">
+              <h2 id="progress-title" class="section-title">${t('Progress', 'Прогрес')}</h2>
+              <div class="flex items-center gap-3 text-sm">
+                <span aria-hidden="true" class="block h-2 w-full max-w-md overflow-hidden rounded-full bg-pressed"><span class="block h-full rounded-full bg-primary" style="width: ${view.progress}%"></span></span>
+                <span class="numeric shrink-0 font-medium">${formatPercent(lang, view.progress)}</span>
+              </div>
+            </section>
+            <section aria-labelledby="contributions-title" class="card flex flex-col gap-4 p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="contributions-title" class="section-title">${t('Contributions', 'Внески')}</h2>
+                ${canAdd ? `<a href="${query({ state: 'add' })}" role="button" class="${ui.button('outline', 'default', 'w-full xs:w-auto')}">${ui.icon('plus')}${t('Add Contribution', 'Додати внесок')}</a>` : ''}
+              </div>
+              ${
+                isCompleted && !view.archived && !view.parentArchived
+                  ? `<p class="flex items-start gap-2 text-sm text-muted-foreground">${ui.icon('lock', 'mt-0.5 size-4')}<span>${t('A completed goal takes no new contributions. Reopen the goal to add one.', 'До виконаної цілі не можна додавати нові внески. Відкрийте ціль знову, щоб додати внесок.')}</span></p>`
+                  : ''
+              }
+              ${contributions}
+            </section>
+          </div>`;
+
+          return (
+            page +
+            (view.dialog
+              ? ui.formDialog({
+                  title: t('Add Contribution', 'Додати внесок'),
+                  closeHref: query({ state: 'default' }),
+                  closeLabel: t('Close', 'Закрити'),
+                  body: form({
+                    t,
+                    lang,
+                    mode: 'create',
+                    goalLocked: true,
+                    values: { goalId: goal.id, date: TODAY },
+                    cancelHref: query({ state: 'default' }),
+                  }),
+                })
+              : '')
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

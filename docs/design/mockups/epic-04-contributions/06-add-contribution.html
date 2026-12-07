@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>06 Add Contribution — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="contributions.js"></script>
+  </head>
+  <body>
+    <script>
+      const {
+        TODAY,
+        CONTRIBUTIONS,
+        listPage,
+        currentWeek,
+        form,
+        errorText,
+        unsaved,
+        formatDuration,
+        total,
+      } = Contributions;
+      const { formatDate } = Goals;
+      const URL = '/contributions';
+
+      const FILLED = {
+        goalId: 'g101',
+        date: TODAY,
+        hours: '2',
+        minutes: '30',
+        note: 'Hero section and navigation.',
+      };
+      // What each state draws: the values, the errors, and what is shown above the actions.
+      const VIEW = {
+        default: { values: { date: TODAY } },
+        filled: { values: FILLED },
+        'date-open': { values: { date: TODAY }, dateOpen: true },
+        validation: {
+          values: { date: TODAY, hours: '0', minutes: '0', note: 'x'.repeat(501) },
+          errors: { goalId: 'goal', duration: 'duration', note: 'tooLong' },
+        },
+        'future-date': { values: { ...FILLED, date: TODAY }, errors: { date: 'future' } },
+        'duration-over': {
+          values: { ...FILLED, hours: '24', minutes: '01' },
+          errors: { duration: 'duration' },
+        },
+        'day-total': {
+          values: { goalId: 'g101', date: '2026-11-27', hours: '23', minutes: '30', note: '' },
+          warning: true,
+        },
+        'earlier-week': { values: { ...FILLED, date: '2026-11-19' } },
+        'week-finalized': {
+          values: { ...FILLED, date: '2026-11-12' },
+          errors: { date: 'weekFinalized' },
+        },
+        'goal-not-active': {
+          values: { ...FILLED, date: '2026-11-21' },
+          errors: { date: 'goalNotActive' },
+        },
+        'goal-unavailable': { values: FILLED, errors: { goalId: 'goalUnavailable' } },
+        saving: { values: FILLED, loading: true },
+        error: { values: FILLED, failed: true },
+        unsaved: { values: FILLED, unsaved: true },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-04 Contributions',
+        screen: '06 · Add Contribution (incl. 08 Validation, 09 Daily total over 24 h)',
+        nav: 'contributions',
+        states: [
+          {
+            id: 'default',
+            label: '06 Dialog default',
+            url: URL,
+            note:
+              'Local dialog state, no URL change (§5: no /contributions/create). No Goal is preselected; Date is today in the profile timezone (CON-AC-06); Hours and Minutes are empty. The focus starts on Goal. Approved 2026-12-07: the form dialog — wider than a confirmation (max-w-lg), a close control in the title row, the fields in one column, Cancel left of the one primary button; at 320 px it fills the width with a 16 px margin and scrolls inside (BRD NFR-006). Approved 2026-12-07: Goal is the shared Select (D-03-46) with the Goals that can receive a Contribution — Active, not archived, in an Active Project — in the order of the Goals List, each with its Project; it becomes searchable as every long Select. Date is the shared DatePicker (owner, 2026-12-07; state Date calendar). ' +
+              Mockup.NOTES.enterDialog,
+          },
+          {
+            id: 'date-open',
+            label: 'Date calendar',
+            url: URL,
+            note:
+              'Owner decision of 2026-12-07. The days after today — today in the profile timezone, which the page gets from the server — cannot be chosen (CON-AC-07); earlier days can, as far back as the month arrows go (CF-06). The calendar does not mark finalized weeks or the days before the Goal existed: the api answers those on Save (states Week finalized, Goal not active). The calendar opens over the fields under it and, in the real page, outside the dialog when it does not fit; at 320 px it is as wide as the dialog. ' +
+              Mockup.NOTES.datePicker,
+          },
+          {
+            id: 'filled',
+            label: 'Filled',
+            url: URL,
+            note: 'Hours 0–24 and Minutes 0–59 are two numeric fields (CON-AC-03); an empty one counts as 0. Approved 2026-12-07: text inputs with the numeric keyboard (inputmode), not spin buttons or the two selects of the PNG board — typing "2", Tab, "30" is the fastest way (BRD SC-6: under 10 seconds). On success the dialog closes, the list is read again and no notification is shown (CON-AC-11 as BRD FR-049 reads it). The focus returns to Add Contribution.',
+          },
+          {
+            id: 'validation',
+            label: '08 Validation',
+            url: URL,
+            note: 'Errors appear on submit, under their fields, and the button is not disabled (as the Goal forms). Goal, Date and Duration are required (CON-AC-02); Date always has a value, because the calendar has no Clear here; the total must be 1 minute to 24 hours (CON-AC-04); the Note counter turns red over 500 (CON-AC-05). One message under the two Duration fields names the allowed total; a single field out of its own range (Minutes 60) gets "Minutes must be from 0 to 59." in the same place.',
+          },
+          {
+            id: 'duration-over',
+            label: '08 Duration 24 h 01 min',
+            url: URL,
+            note: '24 h 00 min is valid; 24 h 01 min and 0 h 00 min are not (CON-AC-04).',
+          },
+          {
+            id: 'future-date',
+            label: 'Future date refused',
+            url: URL,
+            note: 'CON-AC-07 on the server: the calendar does not offer a future day, so this answer comes only when "today" of the open page is ahead of the server — the profile timezone was changed in another tab. The text is under Date, and the values stay.',
+          },
+          {
+            id: 'day-total',
+            label: '09 Daily total over 24 h',
+            url: URL,
+            note: 'CON-AC-09, BRD BR-012: a warning, never a refusal — Add Contribution stays enabled and saves. The total counts every Contribution of that calendar day, of any Goal, plus this entry. Approved 2026-12-07: the warning appears above the actions as soon as the Date and the Duration give a total over 24 hours, from the day total the dialog reads for the chosen date; it is a status, not an alert.',
+          },
+          {
+            id: 'earlier-week',
+            label: 'Earlier week (CF-06)',
+            url: URL,
+            note: 'A date in an earlier open week, also one before the Goal was created, is saved like any other (CON-AC-12, CON-AC-13). Approved 2026-12-07: the dialog says nothing about it — the "Late contribution" box of the PNG board explains a rule the user did not ask about. The new row is outside the current week, so the list does not show it; the list keeps its range.',
+          },
+          {
+            id: 'week-finalized',
+            label: 'Week finalized',
+            url: URL,
+            note: 'The api refuses the save; the reason is shown under Date and the values stay (CON-AC-17, §4 approved reasons).',
+          },
+          {
+            id: 'goal-not-active',
+            label: 'Goal not active on the date',
+            url: URL,
+            note: 'For a date on or after the creation of the Goal the Goal must have been Active and not archived during part of that day (CON-AC-14). The reason is shown under Date, because another date fixes it.',
+          },
+          {
+            id: 'goal-unavailable',
+            label: 'Goal changed meanwhile',
+            url: URL,
+            note: 'The Goal was completed or archived, or its Project archived, after the dialog opened (CON-AC-15, CON-AC-16). Approved 2026-12-07: one text under Goal for the three reasons, and the list of Goals is read again, so that Goal is gone from it.',
+          },
+          {
+            id: 'saving',
+            label: 'Saving',
+            url: URL,
+            note: 'While the save runs, Esc, a click outside, the close control and Cancel do nothing; the button is pending and keeps the focus (pattern 9a).',
+          },
+          {
+            id: 'error',
+            label: 'Server error',
+            url: URL,
+            note: 'CON-AC-10: the dialog stays open with every value; the failure is shown inside it, because a toast behind a modal dialog is not reachable (as the confirmations of EPIC-02 and EPIC-03). Add Contribution repeats the save with the same requestId, so an entry that was in fact saved is not added twice (BRD NFR-003, D30; ADR-016 §3).',
+          },
+          {
+            id: 'unsaved',
+            label: 'Unsaved changes',
+            url: URL,
+            note: Mockup.NOTES.unsavedDialog,
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const text = errorText(t);
+          const view = VIEW[state];
+          const errors = Object.fromEntries(
+            Object.entries(view.errors ?? {}).map(([field, key]) => [field, text[key]]),
+          );
+          const close = `01-contributions-list.html${query({ state: 'default' })}`;
+          const dayTotal =
+            total(CONTRIBUTIONS.filter((c) => c.date === view.values.date)) +
+            Number(view.values.hours) * 60 +
+            Number(view.values.minutes);
+          const notice = view.warning
+            ? `<div role="status" class="flex items-start gap-3 rounded-lg border border-warning bg-warning-soft p-3 text-sm">
+                ${ui.icon('triangle-alert', 'mt-0.5 size-4 text-warning')}
+                <p>${t(
+                  `With this entry, ${formatDate(lang, view.values.date)} adds up to ${formatDuration(t, dayTotal)} — more than 24 hours. You can still save it.`,
+                  `Із цим записом за ${formatDate(lang, view.values.date)} набирається ${formatDuration(t, dayTotal)} — це більше ніж 24 години. Зберегти його все одно можна.`,
+                )}</p>
+              </div>`
+            : view.failed
+              ? ui.banner({
+                  tone: 'destructive',
+                  title: t(
+                    "Couldn't save the contribution. Try again.",
+                    'Не вдалося зберегти внесок. Спробуйте ще раз.',
+                  ),
+                })
+              : '';
+
+          return (
+            listPage({ t, lang, query, ...currentWeek() }) +
+            ui.formDialog({
+              title: t('Add Contribution', 'Додати внесок'),
+              closeHref: view.loading ? '#' : query({ state: 'unsaved' }),
+              closeLabel: t('Close', 'Закрити'),
+              body: form({
+                t,
+                lang,
+                mode: 'create',
+                values: view.values,
+                errors,
+                notice,
+                loading: view.loading,
+                dateOpen: view.dateOpen,
+                cancelHref: close,
+              }),
+            }) +
+            (view.unsaved
+              ? unsaved({ t, stayHref: query({ state: 'filled' }), discardHref: close })
+              : '')
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

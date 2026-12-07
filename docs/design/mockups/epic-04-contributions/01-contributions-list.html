@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 Contributions List — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="contributions.js"></script>
+  </head>
+  <body>
+    <script>
+      const { CONTRIBUTIONS, goalOf, listPage, currentWeek, table, errorText } = Contributions;
+      const { loadMore } = Goals;
+      const WEEK = currentWeek();
+      const between = (from, to) => CONTRIBUTIONS.filter((c) => c.date >= from && c.date <= to);
+      const RESTRICTED = { from: '2026-11-16', to: '2026-11-22' };
+      const RESTRICTED_URL = '/contributions?from=2026-11-16&to=2026-11-22';
+
+      Mockup.page({
+        epic: 'EPIC-04 Contributions',
+        screen:
+          '01 · Contributions List (incl. 02 Filtered, 03 Empty, 04 Loading, 05 Error, 14 Finalized, 15 Archived, 16 Error notification, Load More)',
+        nav: 'contributions',
+        states: [
+          {
+            id: 'default',
+            label: '01 Default',
+            url: '/contributions',
+            note: 'Without date parameters the list shows the current week, Monday to Sunday in the profile timezone (D15). Newest first (CON-AC-34); no sort control. Columns Date, Goal, Project, Duration, Note, Actions (CON-AC-33); row actions Edit and Delete open dialogs on this page (§5: no Contribution page). A Contribution of a Completed Goal keeps Edit and Delete (BRD BR-014, D24). Approved 2026-12-07: the From and To fields show the current week although the URL has no dates, and the line under the filters names the range ("This week") and the total time of every row that matches the filters, not only of the rows loaded. Approved 2026-12-07: the Goal name is a link to Goal Details. Dates, ranges and durations follow ADR-020: "Nov 23 – 29, 2026", "2 h 30 min".',
+          },
+          {
+            id: 'filtered',
+            label: '02 Filtered',
+            url: '/contributions?from=2026-11-09&to=2026-11-28&projectId=[id]',
+            note: 'The URL is the only source of the filter state (CON-AC-36, 37); a change of a filter is a client navigation. Clear filters appears when the URL has a filter parameter and leads to /contributions (CON-AC-38). From and To are two shared DatePickers (owner, 2026-12-07; state Date calendar), neither later than today. Approved 2026-12-07: one of them alone is allowed (only From: up to today; only To: everything up to it). Approved 2026-12-07: the Goal filter lists the Goals of the selected Project, or every Goal when no Project is selected; archived ones are marked "(archived)". Open for the story: what a From later than To, and a Goal that is not of the selected Project, do (§13 question 2).',
+          },
+          {
+            id: 'date-open',
+            label: 'Date calendar',
+            url: '/contributions',
+            note:
+              'From is open. Choosing a day closes the calendar and navigates to the URL with that date (CON-AC-37). The days after today cannot be chosen. The calendar of To opens at the right edge of its field, so at 320 px neither leaves the page. Approved 2026-12-07: a filter date has no Clear in the calendar — Clear filters removes the dates. ' +
+              Mockup.NOTES.datePicker,
+          },
+          {
+            id: 'more',
+            label: 'Load More',
+            url: '/contributions?from=2026-01-01&to=2026-11-28',
+            note: '25 rows, then Load More adds the next 25 (§5, ADR-013; the numbered pages of the PNG board are superseded). The control and its three states are the ones of the Goals List (D-03-39, D-03-44); the failure line says "contributions". The sample shows a few rows only.',
+          },
+          {
+            id: 'loading-more',
+            label: 'Load More · loading',
+            url: '/contributions?from=2026-01-01&to=2026-11-28',
+          },
+          {
+            id: 'more-error',
+            label: 'Load More · error',
+            url: '/contributions?from=2026-01-01&to=2026-11-28',
+          },
+          {
+            id: 'empty',
+            label: '03 Empty · this week',
+            url: '/contributions',
+            note: 'Approved 2026-12-07: the default range with no row — one block with Add Contribution inside it; the filters stay, so an earlier week is one change away. There is no separate "no contributions at all" block: telling the two apart needs one more read and changes nothing for the user.',
+          },
+          {
+            id: 'empty-filtered',
+            label: '03 Empty · filtered',
+            url: '/contributions?projectId=[id]&goalId=[id]',
+            note: 'Inventory row 3: any filter with no result — one text and Clear filters. Add Contribution stays in the page header.',
+          },
+          {
+            id: 'no-goal',
+            label: 'Empty · no active goal',
+            url: '/contributions',
+            note: 'Approved 2026-12-07: Add Contribution is offered only when a Goal can receive a Contribution (Active, not archived, in an Active Project) — the rule BRD FR-038 gives the Dashboard. Without one the header has no Add Contribution, and an empty list says where to go. Rows that exist are still listed.',
+          },
+          {
+            id: 'loading',
+            label: '04 Loading',
+            url: '/contributions',
+            note: 'The filters stay usable; the rows are a skeleton.',
+          },
+          {
+            id: 'error',
+            label: '05 Error',
+            url: '/contributions',
+            note: 'The list request failed; Try again repeats it. Nothing is retried automatically (ADR-016).',
+          },
+          {
+            id: 'finalized',
+            label: '14 Finalized',
+            url: '/contributions?from=2026-11-09&to=2026-11-15',
+            note: 'CF-08: a row of a finalized week has the badge Finalized with a lock and no Edit or Delete (CON-AC-18); the api refuses the change anyway. Approved 2026-12-07: the badge sits under the Goal, in the place of the other row states, and there is no banner above the table — the PNG board draws a box under the row. Until EPIC-08 delivers Finalize no week is finalized, so this state is built now and seen then.',
+          },
+          {
+            id: 'archived',
+            label: '15 Archived Goal / Project',
+            url: RESTRICTED_URL,
+            note: 'A row whose Goal or Project is archived has no Edit and no Delete (CON-AC-26) and says why: Goal archived → Restore Goal; Project archived → Restore Project; both archived → Restore Project first, and the row then offers Restore Goal (CON-AC-27, §3). Approved 2026-12-07: Restore is a button in the row that restores at once, with no confirmation and no success notification, exactly as on Goal Details and Project Details (BRD FR-049); the row then gets Edit and Delete. The first row is an open week of an Active Goal and stays editable.',
+          },
+          {
+            id: 'restoring',
+            label: '15 Restoring',
+            url: RESTRICTED_URL,
+            note: 'The button is pending and keeps the focus (pattern 9a); the other rows stay usable.',
+          },
+          {
+            id: 'restore-error',
+            label: '16 Error notification',
+            url: RESTRICTED_URL,
+            note: 'Inventory row 16: a failed action outside a dialog — here Restore Goal from a row — is reported by the error toast, top right, 10 seconds (Foundations → Messages). A failure of Add, Edit or Delete is shown inside its dialog. No success notification exists (BRD FR-049).',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const text = errorText(t);
+          const clear = `<a href="${query({ state: 'default' })}" class="${ui.button('outline')}">${ui.icon('x')}${t('Clear filters', 'Скинути фільтри')}</a>`;
+          const add = `<a href="06-add-contribution.html${query({ state: 'default' })}" role="button" class="${ui.button()}">${ui.icon('plus')}${t('Add Contribution', 'Додати внесок')}</a>`;
+          const tryAgain = `<button type="button" class="${ui.button('outline')}">${ui.icon('refresh-cw')}${t('Try again', 'Спробувати ще раз')}</button>`;
+
+          const base = { t, lang, query, ...WEEK };
+          const range = (from, to, extra = {}) => ({
+            ...base,
+            from,
+            to,
+            inUrl: true,
+            rows: between(from, to),
+            ...extra,
+          });
+          const page = {
+            default: () => listPage(base),
+            'date-open': () => listPage({ ...base, openDate: 'from' }),
+            filtered: () =>
+              listPage(
+                range('2026-11-09', '2026-11-28', {
+                  projectId: 'b3f1',
+                  rows: between('2026-11-09', '2026-11-28').filter(
+                    (c) => goalOf(c).projectId === 'b3f1',
+                  ),
+                }),
+              ),
+            empty: () =>
+              listPage({
+                ...base,
+                rows: [],
+                body: ui.stateBlock({
+                  icon: 'calendar',
+                  tone: 'bg-primary-soft text-primary',
+                  title: t('No contributions this week', 'Цього тижня внесків немає'),
+                  text: t(
+                    'Add the time you spent on a goal, or change the dates to see earlier weeks.',
+                    'Додайте час, витрачений на ціль, або змініть дати, щоб побачити попередні тижні.',
+                  ),
+                  action: add,
+                }),
+              }),
+            'empty-filtered': () =>
+              listPage({
+                ...base,
+                projectId: 'd41e',
+                goalId: 'g105',
+                rows: [],
+                body: ui.stateBlock({
+                  icon: 'search-x',
+                  title: t(
+                    'No contributions match these filters',
+                    'Немає внесків за цими фільтрами',
+                  ),
+                  text: t(
+                    'Change or clear the filters to see more contributions.',
+                    'Змініть або скиньте фільтри, щоб побачити більше внесків.',
+                  ),
+                  action: clear,
+                }),
+              }),
+            'no-goal': () =>
+              listPage({
+                ...base,
+                rows: [],
+                showAdd: false,
+                body: ui.stateBlock({
+                  icon: 'target',
+                  title: t(
+                    'No active goal to add time to',
+                    'Немає активної цілі, до якої можна додати час',
+                  ),
+                  text: t(
+                    'A contribution belongs to an active goal of an active project. Create a goal, or reopen or restore one.',
+                    'Внесок належить до активної цілі активного проєкту. Створіть ціль або відкрийте чи відновіть наявну.',
+                  ),
+                  action: `<a href="../epic-03-goals/01-goals-list.html${query({ state: 'default' })}" class="${ui.button('outline')}">${t('Go to Goals', 'Перейти до цілей')}${ui.icon('arrow-right')}</a>`,
+                }),
+              }),
+            loading: () =>
+              listPage({
+                ...base,
+                rows: [],
+                body:
+                  `<div class="card data-table-card">${table({ t, lang, query, rows: [], busy: true })}</div>` +
+                  `<p role="status" class="sr-only">${t('Loading…', 'Завантаження…')}</p>`,
+              }),
+            error: () =>
+              listPage({
+                ...base,
+                rows: [],
+                body: ui.stateBlock({
+                  icon: 'circle-alert',
+                  tone: 'bg-muted text-destructive',
+                  title: t("Couldn't load contributions", 'Не вдалося завантажити внески'),
+                  text: t(
+                    'Check your connection and try again.',
+                    'Перевірте зʼєднання та спробуйте ще раз.',
+                  ),
+                  action: tryAgain,
+                }),
+              }),
+            finalized: () => listPage(range('2026-11-09', '2026-11-15')),
+            archived: () => listPage(range('2026-11-16', '2026-11-22')),
+            restoring: () => listPage(range('2026-11-16', '2026-11-22', { restoring: 'c08' })),
+            'restore-error': () => listPage(range('2026-11-16', '2026-11-22')),
+          }[state];
+          if (page) {
+            return (
+              page() +
+              (state === 'restore-error'
+                ? ui.toast({ title: text.unexpected, close: t('Close', 'Закрити') })
+                : '')
+            );
+          }
+          // Load More: a long range; the sample repeats the rows it has.
+          return listPage(
+            range('2026-01-01', '2026-11-28', {
+              rows: CONTRIBUTIONS,
+              after: loadMore({ t, state, kind: ['contributions', 'внесків'] }),
+            }),
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

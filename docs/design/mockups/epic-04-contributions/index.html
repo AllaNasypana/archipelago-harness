@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EPIC-04 Contributions — mockups</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <script>
+      const L = '01-contributions-list.html';
+      const A = '06-add-contribution.html';
+      const G = '07-goal-details.html';
+      const E = '10-edit-contribution.html';
+      const D = '13-delete-contribution.html';
+      const SCREENS = [
+        [L, '01 · Contributions List', '/contributions', ['default', 'date-open']],
+        [
+          L,
+          '02 · Contributions List — filtered',
+          '/contributions?from=…&to=…&projectId=[id]',
+          ['filtered'],
+        ],
+        [
+          L,
+          '03 · Contributions List — empty',
+          '/contributions',
+          ['empty', 'empty-filtered', 'no-goal'],
+        ],
+        [L, '04 · Contributions List — loading', '/contributions', ['loading']],
+        [L, '05 · Contributions List — server error', '/contributions', ['error']],
+        [
+          L,
+          'Contributions List — Load More (ADR-013)',
+          '/contributions?from=…&to=…',
+          ['more', 'loading-more', 'more-error'],
+        ],
+        [
+          A,
+          '06 · Create Contribution — dialog',
+          '/contributions',
+          [
+            'default',
+            'date-open',
+            'filled',
+            'earlier-week',
+            'future-date',
+            'week-finalized',
+            'goal-not-active',
+            'goal-unavailable',
+            'saving',
+            'error',
+            'unsaved',
+          ],
+        ],
+        [
+          G,
+          '07 · Create Contribution from Goal',
+          '/goals/[id]',
+          ['add', 'default', 'empty', 'completed', 'archived', 'project-archived'],
+        ],
+        [
+          A,
+          '08 · Create Contribution — validation',
+          '/contributions',
+          ['validation', 'duration-over'],
+        ],
+        [A, '09 · Create Contribution — daily total over 24 h', '/contributions', ['day-total']],
+        [
+          E,
+          '10 · Edit Contribution',
+          '/contributions',
+          ['default', 'completed-goal', 'not-editable', 'saving', 'error', 'unsaved'],
+        ],
+        [E, '11 · Edit Contribution — cross-week change', '/contributions', ['cross-week']],
+        [
+          E,
+          '12 · Edit Contribution — finalized target week',
+          '/contributions',
+          ['target-finalized', 'goal-not-active'],
+        ],
+        [
+          D,
+          '13 · Delete Contribution',
+          '/contributions',
+          ['confirm', 'pending', 'error', 'deleted'],
+        ],
+        [L, '14 · Contribution row — finalized', '/contributions?from=…&to=…', ['finalized']],
+        [
+          L,
+          '15 · Contribution row — archived Goal / Project',
+          '/contributions?from=…&to=…',
+          ['archived', 'restoring'],
+        ],
+        [
+          L,
+          '16 · Contributions feedback — error notification',
+          '/contributions',
+          ['restore-error'],
+        ],
+      ];
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: '../foundations/index.html',
+        screen: 'EPIC-04 Contributions · screen index',
+        shell: false,
+        states: [
+          {
+            id: 'index',
+            label: 'Index',
+            url: '',
+            note: 'Screen numbers 01–16 follow EPIC-04 §9. The first state of a row is the inventory state; the others are states the screen also needs. Every link opens one state; use the language control in the page header for Ukrainian. Approved by the owner on 2026-12-07.',
+          },
+        ],
+        render({ ui, lang }) {
+          const row = ([file, screen, url, states]) => `
+            <tr class="border-b border-border align-top last:border-0">
+              <td class="px-4 py-3 font-medium">${screen}</td>
+              <td class="hidden px-4 py-3 font-mono text-xs text-muted-foreground sm:table-cell">${url}</td>
+              <td class="px-4 py-3"><span class="flex flex-wrap gap-x-4 gap-y-1">${states
+                .map((s) => `<a class="link" href="${file}?state=${s}&lang=${lang}">${s}</a>`)
+                .join('')}</span></td>
+            </tr>`;
+          return `
+          <div class="page-column">
+            ${ui.pageHeader({ title: 'EPIC-04 — Contributions', subtitle: 'HTML mockups of every screen and state of the EPIC-04 §9 inventory. Layout reference for the web stories; rules come from the epic and the BRD.' })}
+            <div class="card overflow-hidden p-0">
+              <table class="w-full text-sm">
+                <thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Screen</th><th class="hidden px-4 py-2.5 font-medium sm:table-cell">URL</th><th class="px-4 py-2.5 font-medium">States</th>
+                </tr></thead>
+                <tbody>${SCREENS.map(row).join('')}</tbody>
+              </table>
+            </div>
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>
