@@ -14,6 +14,7 @@ import {
   type RegisteredAccount,
   type RegistrationCredentials,
 } from '../../modules/identity/contracts/index.js';
+import type { WeekCalendar } from '../../modules/weeks/contracts/index.js';
 import type { PersonalWorkspaces } from '../../modules/workspaces/contracts/index.js';
 import { RegisterAccount } from './register-account.js';
 
@@ -21,6 +22,7 @@ const NOW = new Date('2026-01-01T00:00:00.000Z');
 const PENDING = { token: 'pending' } as unknown as PendingAccount;
 const REGISTERED: RegisteredAccount = {
   userId: 'user-1',
+  timeZone: 'Europe/Kyiv',
   session: {
     sessionId: 'session-1',
     refreshToken: 'refresh-token',
@@ -98,15 +100,29 @@ function setup() {
       return Promise.resolve({ workspaceId: 'workspace-1' });
     }),
   };
+  const weeks = {
+    startHistory: vi.fn(
+      (
+        _workspaceId: string,
+        _timeZone: string,
+        _at: Date,
+        _tx: TransactionContext,
+      ) => {
+        log.push('startHistory');
+        return Promise.resolve();
+      },
+    ),
+  };
   const outbox = new FakeOutbox(log);
   const workflow = new RegisterAccount(
     new PassThroughUnitOfWork(log),
     new FakeClock(NOW),
     accounts as unknown as AccountRegistration,
     workspaces as unknown as PersonalWorkspaces,
+    weeks as unknown as WeekCalendar,
     outbox,
   );
-  return { log, accounts, workspaces, outbox, workflow };
+  return { log, accounts, workspaces, weeks, outbox, workflow };
 }
 
 describe('RegisterAccount.execute (AGENTS.md §3.9, §3.10)', () => {
@@ -120,6 +136,7 @@ describe('RegisterAccount.execute (AGENTS.md §3.9, §3.10)', () => {
       'uow.begin',
       'create',
       'createPersonal',
+      'startHistory',
       'enqueue',
       'uow.commit',
       'issueCredentials',
@@ -152,6 +169,24 @@ describe('RegisterAccount.execute (AGENTS.md §3.9, §3.10)', () => {
     expect(accounts.issueCredentials).toHaveBeenCalledExactlyOnceWith(
       REGISTERED,
       NOW,
+    );
+  });
+
+  it('starts the timezone history once, with the new Workspace, the resolved zone, the workflow instant and the same transaction (US-03-11-api AC-1)', async () => {
+    const { accounts, weeks, workflow } = setup();
+    accounts.create.mockResolvedValueOnce({
+      ...REGISTERED,
+      timeZone: 'Asia/Tokyo',
+    });
+
+    await workflow.execute({ ...COMMAND, timeZone: 'Europe/Kyiv' });
+
+    const tx = accounts.create.mock.calls[0]![2];
+    expect(weeks.startHistory).toHaveBeenCalledExactlyOnceWith(
+      'workspace-1',
+      'Asia/Tokyo',
+      NOW,
+      tx,
     );
   });
 
@@ -204,6 +239,7 @@ describe('RegisterAccount.execute (AGENTS.md §3.9, §3.10)', () => {
 
     expect(accounts.abandon).not.toHaveBeenCalled();
     expect(log).not.toContain('createPersonal');
+    expect(log).not.toContain('startHistory');
     expect(log).not.toContain('enqueue');
     expect(log).not.toContain('issueCredentials');
   });
@@ -222,15 +258,19 @@ describe('RegisterAccount.execute (AGENTS.md §3.9, §3.10)', () => {
   it.each([
     ['create', 'create'],
     ['createPersonal', 'createPersonal'],
+    ['startHistory', 'weeks'],
     ['enqueue', 'outbox'],
   ])(
     'abandons the reservation once and rethrows the same error when %s fails (AC-5)',
     async (step) => {
-      const { accounts, workspaces, outbox, workflow } = setup();
+      const { accounts, workspaces, weeks, outbox, workflow } = setup();
       const failure = new Error(`${step} failed`);
       if (step === 'create') accounts.create.mockRejectedValueOnce(failure);
       if (step === 'createPersonal') {
         workspaces.createPersonal.mockRejectedValueOnce(failure);
+      }
+      if (step === 'startHistory') {
+        weeks.startHistory.mockRejectedValueOnce(failure);
       }
       if (step === 'enqueue') outbox.failure = failure;
 

@@ -33,6 +33,12 @@ describe('NavDrawer', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('never shrinks below its size (AC-5)', () => {
+    renderDrawer();
+
+    expect(menuButton()).toHaveClass('shrink-0');
+  });
+
   it('is shown only below md (AC-3)', () => {
     renderDrawer();
 

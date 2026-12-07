@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { useEditProjectForm } from './use-edit-project-form';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
@@ -777,5 +778,35 @@ describe('useEditProjectForm leave guard wiring (US-02-08-web)', () => {
     unchanged.rerender({ isStale: false, project: stored });
 
     expect(unchanged.guard.arm).not.toHaveBeenCalled();
+  });
+});
+
+describe('useEditProjectForm invalidates the Goals List (US-03-16-web AC-7)', () => {
+  it.each([
+    ['a save', () => fetchMock.mockResolvedValue(updated())],
+    ['a stale answer', () => fetchMock.mockResolvedValue(bff(409, { code: 'stale_write' }))],
+    [
+      'an archived answer',
+      () => fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' })),
+    ],
+  ])('after %s (AC-7)', async (_name, arrange) => {
+    arrange();
+    const hook = renderForm();
+
+    await submit(hook);
+
+    await waitFor(() =>
+      expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY }),
+    );
+  });
+
+  it('does not touch the Goals List on a 401 session end (AC-7)', async () => {
+    fetchMock.mockResolvedValue(bff(401, { code: 'session_expired' }));
+    const hook = renderForm();
+
+    await submit(hook);
+    await waitFor(() => expect(locationReplace).toHaveBeenCalledTimes(1));
+
+    expect(hook.invalidate).not.toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 });

@@ -1,0 +1,85 @@
+import { db, tableExists } from './identity-fixtures.js';
+
+export interface GoalRow {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  name: string;
+  name_key: string;
+  description: string | null;
+  priority: number;
+  status: string;
+  archived_at: Date | null;
+  progress: number;
+  /** `to_char(deadline, 'YYYY-MM-DD')`: never a JS Date (ADR-006). */
+  deadline: string | null;
+  version: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
+/** The goals of one Project; empty until the migration creates the table. */
+export async function goalRowsOf(projectId: string): Promise<GoalRow[]> {
+  if (!(await tableExists('goals'))) return [];
+  const result = await db().query<GoalRow>(
+    `SELECT *, to_char(deadline, 'YYYY-MM-DD') AS deadline
+     FROM app.goals WHERE project_id = $1 ORDER BY created_at, id`,
+    [projectId],
+  );
+  return result.rows;
+}
+
+export interface GoalTransitionRow {
+  kind: string;
+  occurred_at: Date;
+  workspace_id: string;
+}
+
+/** The lifecycle history of one Goal, oldest first; empty until the migration creates the table. */
+export async function goalTransitionsOf(
+  goalId: string,
+): Promise<GoalTransitionRow[]> {
+  if (!(await tableExists('goal_transitions'))) return [];
+  const result = await db().query<GoalTransitionRow>(
+    `SELECT kind::text AS kind, occurred_at, workspace_id
+     FROM app.goal_transitions WHERE goal_id = $1 ORDER BY occurred_at, created_at`,
+    [goalId],
+  );
+  return result.rows;
+}
+
+/** Raw insert (also an archived Goal); answers the id. Fixtures set `nameKey` themselves. */
+export async function insertGoal(options: {
+  workspaceId: string;
+  projectId: string;
+  name: string;
+  nameKey: string;
+  priority: number;
+  archived?: boolean;
+  progress?: number;
+  status?: 'active' | 'completed';
+  description?: string | null;
+  /** `YYYY-MM-DD`. */
+  deadline?: string | null;
+}): Promise<string> {
+  const result = await db().query<{ id: string }>(
+    `INSERT INTO app.goals (workspace_id, project_id, name, name_key, priority, archived_at,
+       progress, status, description, deadline)
+     VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END,
+       $7, $8::app.goal_status, $9, $10::date)
+     RETURNING id`,
+    [
+      options.workspaceId,
+      options.projectId,
+      options.name,
+      options.nameKey,
+      options.priority,
+      options.archived ?? false,
+      options.progress ?? 0,
+      options.status ?? 'active',
+      options.description ?? null,
+      options.deadline ?? null,
+    ],
+  );
+  return result.rows[0]!.id;
+}

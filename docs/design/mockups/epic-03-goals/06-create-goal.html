@@ -31,7 +31,7 @@
             label: '06 Default',
             url: '/goals/create',
             note:
-              'No Project and no Priority is preselected (GOAL-AC-05, §6.1 correction 2); the Project list has the Active Projects only. Progress is shown read-only at 0% (GF-01 step 3). One column in the form card, as Create Project. Approved 2026-11-28: Project is a native select and Deadline a native date input with the field surface — no new dependency, both work from the keyboard; the date input shows the date in the format of the browser, not of the route locale. ' +
+              'No Project and no Priority is preselected (GOAL-AC-05, §6.1 correction 2); the Project list has the Active Projects only. Progress is shown read-only at 0% (GF-01 step 3). One column in the form card, as Create Project. Project is the shared Select (D-03-46; drawn here with the field surface), Enter on it opens the list and does not submit (D-03-37), and Deadline is a native date input with the field surface; the date input shows the date in the format of the browser, not of the route locale. ' +
               Mockup.NOTES.enter,
           },
           {
@@ -39,7 +39,7 @@
             label: '07 From Project',
             url: '/goals/create?projectId=[id]',
             note:
-              'Opened by Create Goal on Project Details: the same route, the Project preselected after the server checked it (GOAL-AC-10, §6.1 correction 5). Approved 2026-11-28: the Project stays changeable (the epic says "preselect", the PNG draws it locked), and the back link and Cancel return to that Project (the origin rule of D-02-20); a successful create opens Goal Details either way (GOAL-AC-08). ' +
+              'Opened by Create Goal on Project Details: the same route, the Project preselected after the server checked it (GOAL-AC-10, §6.1 correction 5). Owner decision D-03-36 (2026-12-05): the Project is locked, shown as text that cannot be changed as on Edit Goal, and the back link and Cancel return to that Project (the origin rule of D-02-20); a successful create opens Goal Details either way (GOAL-AC-08). ' +
               Mockup.NOTES.enter,
           },
           {
@@ -164,6 +164,7 @@
                       mode: 'create',
                       values,
                       errors,
+                      projectLocked: fromProject,
                       projects:
                         state === 'project-archived'
                           ? PROJECTS.filter((p) => p.status === 'active' && p.id !== project.id)

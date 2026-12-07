@@ -1,5 +1,5 @@
 import type { TransactionContext } from '../../../common/unit-of-work.js';
-import type { Priority } from '../domain/priority.js';
+import type { Priority } from '../../../common/priority.js';
 import type { ProjectStatusFilter } from '../domain/project-status-filter.js';
 import type { ProjectCursor } from './project-cursor.js';
 
@@ -67,6 +67,19 @@ export abstract class ProjectRepository {
     archivedAt: Date,
     tx: TransactionContext,
   ): Promise<ProjectView | null>;
+
+  /** By ID only, `FOR SHARE` in the caller's transaction (D-03-14); `null` when no row. */
+  abstract findForShare(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; archived: boolean } | null>;
+
+  /** Id, name and archived state of the given Projects of one Workspace; no lock. Other IDs yield no row. */
+  abstract findSummaries(
+    ids: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; archived: boolean }[]>;
 
   /** Archived -> Active, `version` + 1; `null` when no Archived row matched. */
   abstract restore(

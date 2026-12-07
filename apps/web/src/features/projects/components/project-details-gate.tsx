@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { preloadGoals } from '@/features/goals';
 import { resolveLocale } from '@/features/i18n';
 import { requireProject } from '../utils/require-project';
 import { ProjectDetails } from './project-details';
@@ -12,6 +13,7 @@ export async function ProjectDetailsGate({
 }: ProjectDetailsGateProps): Promise<ReactElement> {
   const locale = await resolveLocale(params);
   const { id } = await params;
+  preloadGoals({ view: 'all', projectId: id });
   const project = await requireProject(locale, id);
   return project ? <ProjectDetails locale={locale} project={project} /> : <ProjectLoadError />;
 }

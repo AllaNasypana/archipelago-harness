@@ -89,7 +89,7 @@ limits:
   clarification: 16000
   specification: 18000
   specification_review: 8000
-  implementation_plan: 15000
+  implementation_plan: 18000
   test_report: 12000
   implementation_report: 8000
   review: 12000
@@ -326,8 +326,10 @@ story_stages:
     next: HUMAN_PLAN_APPROVAL
     does: >
       Files to add or change with the intent and public signature of each (no
-      function bodies), impact on existing code, migration steps, and the
-      AC -> test matrix (test level and file per AC). Applies the code quality
+      function bodies), impact on existing code, how the plan follows each
+      pattern topic that binds it, migration steps, and the AC -> test matrix
+      (test level and file per AC, existing tests whose expectation changes
+      marked `update`). Applies the code quality
       bar: no layers, abstractions or options the story does not need.
     loop_back:
       specification_gap: SPECIFICATION
@@ -350,7 +352,8 @@ story_stages:
     next: IMPLEMENTATION
     does: >
       Writes the tests from the AC -> test matrix and runs them; they must fail
-      for the right reason (red). On a re-entry after IMPLEMENTATION only tests
+      for the right reason (red). Changes the existing tests the matrix marks
+      `update`. On a re-entry after IMPLEMENTATION only tests
       for behavior that is still missing must be red. Vitest in both apps,
       Testing Library in web (ADR-001), api e2e for HTTP flows. ops: one check
       per AC — a command or script that fails now, or a manual check recorded

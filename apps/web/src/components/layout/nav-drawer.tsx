@@ -18,7 +18,7 @@ export function NavDrawer() {
           variant="ghost"
           size="icon"
           aria-label={messages.appShell.menu}
-          className="md:hidden"
+          className="shrink-0 md:hidden"
         >
           <Menu aria-hidden="true" className="size-5" />
         </Button>

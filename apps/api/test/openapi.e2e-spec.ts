@@ -553,6 +553,165 @@ describe('OpenAPI document (e2e, F15)', () => {
     },
   );
 
+  it('describes GET /api/v1/goals/{id} as getGoal with GoalReadResponseDto and has no delete on any Goal path (US-03-02-api AC-1, AC-5; US-03-12-api AC-5)', () => {
+    const operation = document.paths['/api/v1/goals/{id}']?.get as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('getGoal');
+    expect(operation?.tags).toEqual(['goals']);
+    expect(schemaOf('200')).toBe('#/components/schemas/GoalReadResponseDto');
+    for (const status of ['400', '401', '403', '404']) {
+      expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
+    }
+    expect(
+      operation?.parameters?.find((parameter) => parameter.name === 'id'),
+    ).toMatchObject({ in: 'path', required: true });
+    expect(operation?.security).toEqual([{ bearer: [] }]);
+    for (const [path, item] of Object.entries(document.paths)) {
+      if (path.startsWith('/api/v1/goals')) {
+        expect(item['delete']).toBeUndefined();
+      }
+    }
+  });
+
+  it('defines GoalReadResponseDto with a required boolean overdue and no overdue in the list, details or Goal schemas (US-03-12-api AC-1, AC-5)', () => {
+    const schemas = document.components.schemas as Record<
+      string,
+      {
+        properties?: Record<string, { type?: string; nullable?: boolean }>;
+        required?: string[];
+      }
+    >;
+    const read = schemas['GoalReadResponseDto'];
+    const details = schemas['GoalDetailsResponseDto'];
+
+    expect(read?.properties?.['overdue']).toMatchObject({ type: 'boolean' });
+    expect(read?.properties?.['overdue']?.nullable).toBeUndefined();
+    expect(read?.required).toContain('overdue');
+    expect(Object.keys(read?.properties ?? {})).toEqual(
+      expect.arrayContaining(Object.keys(details?.properties ?? {})),
+    );
+    for (const name of [
+      'GoalResponseDto',
+      'GoalDetailsResponseDto',
+      'GoalPageResponseDto',
+    ]) {
+      expect(schemas[name]?.properties).not.toHaveProperty('overdue');
+    }
+  });
+
+  it('keeps GoalDetailsResponseDto on the list items and on the five Goal mutations (US-03-12-api AC-5)', () => {
+    const mutations = ['archive', 'restore', 'complete', 'reopen'].map(
+      (action) => document.paths[`/api/v1/goals/{id}/${action}`]?.post,
+    );
+    mutations.push(document.paths['/api/v1/goals/{id}']?.patch);
+    const list = document.paths['/api/v1/goals']?.get;
+
+    for (const operation of mutations) {
+      expect(
+        operation?.responses['200']?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/GoalDetailsResponseDto');
+    }
+    expect(
+      list?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/GoalPageResponseDto');
+  });
+
+  it('describes GET /api/v1/goals/counts as countGoals with GoalCountsResponseDto, no parameters and 401 ApiError (US-03-09-api AC-1, AC-4, AC-5)', () => {
+    const operation = document.paths['/api/v1/goals/counts']?.get as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('countGoals');
+    expect(operation?.tags).toEqual(['goals']);
+    expect(operation?.parameters ?? []).toEqual([]);
+    expect(operation?.security).toEqual([{ bearer: [] }]);
+    expect(schemaOf('200')).toBe('#/components/schemas/GoalCountsResponseDto');
+    expect(schemaOf('401')).toBe('#/components/schemas/ApiError');
+    expect(operation?.responses['400']).toBeUndefined();
+    expect(operation?.responses['403']).toBeUndefined();
+    expect(operation?.responses['404']).toBeUndefined();
+  });
+
+  it('describes GoalCountsResponseDto items with a uuid projectId and an integer goalCount of at least 1 (US-03-09-api AC-1)', () => {
+    const schemas = document.components.schemas as Record<
+      string,
+      {
+        required?: string[];
+        properties?: Record<
+          string,
+          { type?: string; format?: string; minimum?: number; items?: unknown }
+        >;
+      }
+    >;
+    const dto = schemas['GoalCountsResponseDto'];
+    const item = schemas['ProjectGoalCountResponseDto'];
+
+    expect(dto?.properties?.['items']?.type).toBe('array');
+    expect(dto?.properties).not.toHaveProperty('nextCursor');
+    expect(item?.properties?.['projectId']).toMatchObject({
+      type: 'string',
+      format: 'uuid',
+    });
+    expect(item?.properties?.['goalCount']).toMatchObject({
+      type: 'number',
+      minimum: 1,
+    });
+    expect(item?.required).toEqual(
+      expect.arrayContaining(['projectId', 'goalCount']),
+    );
+  });
+
+  it.each([
+    ['archive', 'archiveGoal'],
+    ['restore', 'restoreGoal'],
+    ['complete', 'completeGoal'],
+    ['reopen', 'reopenGoal'],
+  ])(
+    'describes POST /api/v1/goals/{id}/%s as %s with 200 GoalDetailsResponseDto, no body and 409 (US-03-07-api AC-1, AC-2, AC-5; US-03-08-api AC-1, AC-3)',
+    (action, operationId) => {
+      const operation = document.paths[`/api/v1/goals/{id}/${action}`]?.post as
+        | (Operation & {
+            operationId?: string;
+            tags?: string[];
+            security?: unknown[];
+            requestBody?: unknown;
+          })
+        | undefined;
+      const schemaOf = (status: string) =>
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref;
+
+      expect(operation?.operationId).toBe(operationId);
+      expect(operation?.tags).toEqual(['goals']);
+      expect(operation?.requestBody).toBeUndefined();
+      expect(schemaOf('200')).toBe(
+        '#/components/schemas/GoalDetailsResponseDto',
+      );
+      for (const status of ['400', '401', '403', '404', '409']) {
+        expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
+      }
+      expect(
+        operation?.parameters?.find((parameter) => parameter.name === 'id'),
+      ).toMatchObject({ in: 'path', required: true });
+      expect(operation?.security).toEqual([{ bearer: [] }]);
+    },
+  );
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

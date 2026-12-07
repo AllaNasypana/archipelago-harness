@@ -12,7 +12,7 @@ export function ProjectTableFallback() {
     <>
       <ProjectTableFrame columns={messages.projects.list.columns} busy>
         {ROW_WIDTHS.map((width) => (
-          <tr key={width} className="border-b border-border last:border-0">
+          <tr key={width} className="data-table-skeleton-row">
             <td className="px-4 py-4">
               <span className={`skeleton h-4 ${width}`} />
               <span className="skeleton mt-2 h-3 w-16 sm:hidden" />

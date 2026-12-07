@@ -44,6 +44,9 @@ export interface SignedInAccount {
   };
 }
 
+/** A newly created account, with the zone stored in `users.time_zone` for the weeks history. */
+export type CreatedGoogleAccount = SignedInAccount & { timeZone: string };
+
 /**
  * The identity steps of "Continue with Google". The workflow runs `signInKnown` / `link` / `create` inside
  * its Unit of Work (AGENTS.md §3.9); `begin` and `issueCredentials` run outside it.
@@ -143,8 +146,9 @@ export class GoogleSignIn {
     pending: PendingGoogleSignIn,
     { timeZone, now }: { timeZone: unknown; now: Date },
     tx: TransactionContext,
-  ): Promise<SignedInAccount> {
+  ): Promise<CreatedGoogleAccount> {
     const email = creatableEmail(pending.claims);
+    const resolvedTimeZone = resolveTimeZone(timeZone);
     let userId: string;
     try {
       userId = await this.accounts.insertUser(
@@ -156,7 +160,7 @@ export class GoogleSignIn {
           emailVerifiedAt: now,
           termsAcceptedAt: now,
           verificationEmailRequestedAt: null,
-          timeZone: resolveTimeZone(timeZone),
+          timeZone: resolvedTimeZone,
         },
         tx,
       );
@@ -167,7 +171,10 @@ export class GoogleSignIn {
       throw error;
     }
     await this.insertIdentity(pending, userId, email, now, tx);
-    return this.startSession(pending, userId, 0, now, tx);
+    return {
+      ...(await this.startSession(pending, userId, 0, now, tx)),
+      timeZone: resolvedTimeZone,
+    };
   }
 
   async issueCredentials(

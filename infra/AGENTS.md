@@ -51,3 +51,16 @@ well and wins on conflict. A convention an ops story settles is promoted here at
   evidence is not met.
 - A failed check becomes a story of the layer that owns the defect; it is never fixed inside the
   verification story.
+- **Recorded pass** (a checklist a human runs in real browsers): the runbook holds steps and
+  expected results only; the implementor writes an empty results template into
+  `implementation.md`, the owner runs the pass before `REVIEW` and enters the results. Results are
+  recorded by exception: a header (date, role, exact browser versions), one line per checklist
+  group and column with what was observed, and every `not met` / `not run` on its own line; `n/a`
+  marks a row that does not apply, with the reason in the runbook. A group line without an
+  observation is not evidence. A keyboard pass runs the full checklist in Chrome, Firefox and
+  Safari with "Press Tab to highlight each item on a webpage" on; default Safari runs the smoke
+  rows with Option+Tab.
+- A keyboard pass reaches each page by keyboard (Enter on a link, or load the URL and Tab from the
+  address bar); the page is never clicked before a Tab row.
+- A later pass of a shared checklist re-runs every row a fix changed since the last pass and the
+  rows of its new groups; the other rows keep their recorded results, named in the results.

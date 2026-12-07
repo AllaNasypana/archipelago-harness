@@ -19,7 +19,7 @@ Settled in US-01-01-api. Code: `src/configure-app.ts`,
   maps a dot-path property to snake_case constraint codes. A body that is not a JSON object is
   `400 validation_failed` without `fieldErrors`.
 - A length bound counts UTF-16 units (`string.length`) with `MinUtf16Length` / `MaxUtf16Length` from `src/common/utf16-length.ts` (codes `min_length` / `max_length`; a non-string fails). `class-validator`'s `@MinLength` / `@MaxLength` count code points and are not used for bounds mirrored in Zod (US-01-03-api).
-- A query DTO converts explicitly (`enableImplicitConversion: false`). An integer parameter uses `@Transform` that turns only `/^\d+$/` strings into a `Number`, so `2.5`, `0x10`, `1e1` and the empty string fail `is_int`. A repeated key arrives as an array and fails the same rule. Unknown keys answer `whitelist_validation` (US-02-02-api).
+- A query DTO converts explicitly (`enableImplicitConversion: false`). An integer parameter uses `@Transform(digitsToNumber)` (`src/common/digits-to-number.ts`), which turns only `/^\d+$/` strings into a `Number`, so `2.5`, `0x10`, `1e1` and the empty string fail `is_int`. A repeated key arrives as an array and fails the same rule. Unknown keys answer `whitelist_validation` (US-02-02-api).
 - The OpenAPI document comes from the decorators. `pnpm --filter @archipelago/api openapi:generate`
   writes `packages/api-client/openapi.json` and regenerates `src/generated` (types only, never
   edited by hand). `test/openapi.e2e-spec.ts` fails on drift. A contract change commits both.

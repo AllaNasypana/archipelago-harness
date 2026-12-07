@@ -1,8 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
-import { ProfileMenu } from '@/components/layout/profile-menu';
 import { readSidebarCollapsed, setSidebarCookie } from '@/features/app-shell';
-import { LogOutButton, ShellProfile, SignedOutListener } from '@/features/auth';
+import { ShellProfile, ShellProfileMenu, SignedOutListener } from '@/features/auth';
 import { resolveLocale } from '@/features/i18n';
 
 // The sidebar cookie is read here, outside <Suspense>, so the server renders the stored state.
@@ -20,7 +19,7 @@ export default async function ProtectedLayout({ children, params }: ProtectedLay
       collapsed={collapsed}
       onCollapsedChange={setSidebarCookie}
       profile={
-        <Suspense fallback={<ProfileMenu fullName={null} logOut={<LogOutButton />} />}>
+        <Suspense fallback={<ShellProfileMenu fullName={null} />}>
           <ShellProfile locale={locale} />
         </Suspense>
       }

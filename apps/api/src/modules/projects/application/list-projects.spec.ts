@@ -17,6 +17,18 @@ import {
 type ListQuery = Parameters<ProjectRepository['list']>[0];
 
 class FakeProjectRepository extends ProjectRepository {
+  findSummaries(): Promise<{ id: string; name: string; archived: boolean }[]> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findForShare(): Promise<{
+    id: string;
+    workspaceId: string;
+    archived: boolean;
+  } | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   archive(): Promise<ProjectView | null> {
     return Promise.reject(new Error('unused'));
   }

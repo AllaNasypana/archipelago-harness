@@ -33,8 +33,11 @@ async function readPage(
   token: string,
   status: StatusFilter,
   cursor: string | null,
+  fields: string[] = [],
+  limit?: number,
 ): Promise<Result<Page>> {
   const query = new URLSearchParams({ status });
+  if (limit !== undefined) query.set('limit', String(limit));
   if (cursor !== null) query.set('cursor', cursor);
   const response = await fetch(`${baseUrl}${PROJECTS_PATH}?${query}`, {
     method: 'GET',
@@ -48,7 +51,7 @@ async function readPage(
         [401, 'session_invalid'],
         [401, 'session_expired'],
       ],
-      fields: [],
+      fields,
     });
   }
   const page = toPage(await response.json());
@@ -76,6 +79,33 @@ export async function listProjects(status: StatusFilter): Promise<Result<Project
       cursor = page.data.nextCursor;
     } while (cursor !== null);
     return { ok: true, data: projects };
+  } catch {
+    return unexpectedFailure;
+  }
+}
+
+const PAGE_SIZE = 50;
+
+/**
+ * One page of the Projects List: `limit=50` is fixed here, `nextCursor` is the caller's to follow
+ * (D-03-39). Never throws, never retries, never logs (AGENTS.md §7).
+ */
+export async function listProjectPage(
+  status: StatusFilter,
+  cursor?: string,
+): Promise<Result<Page>> {
+  try {
+    const token = await getLiveAccessToken();
+    if (!token.ok) return token;
+
+    return await readPage(
+      parseApiBaseUrl(process.env),
+      token.data,
+      status,
+      cursor ?? null,
+      ['cursor'],
+      PAGE_SIZE,
+    );
   } catch {
     return unexpectedFailure;
   }

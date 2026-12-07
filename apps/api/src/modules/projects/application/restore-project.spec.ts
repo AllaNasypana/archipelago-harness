@@ -26,6 +26,18 @@ const view = (overrides: Partial<ProjectView> = {}): ProjectView => ({
 });
 
 class FakeProjectRepository extends ProjectRepository {
+  findSummaries(): Promise<{ id: string; name: string; archived: boolean }[]> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findForShare(): Promise<{
+    id: string;
+    workspaceId: string;
+    archived: boolean;
+  } | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly restores: { id: string; tx: TransactionContext }[] = [];
   readonly finds: { id: string; tx: TransactionContext }[] = [];
   /** Answers of consecutive `findById` calls; the last one repeats. */

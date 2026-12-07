@@ -52,7 +52,7 @@ export function ArchiveProjectDialog({
         </>
       }
     >
-      <ul className="list-disc space-y-1 pl-5 text-sm text-foreground">
+      <ul className="consequence-list">
         <li>{text.keepsStatuses}</li>
         <li>{text.blocksWork}</li>
         <li>{text.weeklyFocus}</li>

@@ -1,8 +1,8 @@
 export { GoogleSignIn } from './components/google-sign-in';
 export { GoogleSignInAlert } from './components/google-sign-in-alert';
 export { ForgotPassword } from './components/forgot-password';
-export { LogOutButton } from './components/log-out-button';
 export { ShellProfile } from './components/shell-profile';
+export { ShellProfileMenu } from './components/shell-profile-menu';
 export { RegisterForm } from './components/register-form';
 export { ResetPassword } from './components/reset-password';
 export { SessionRecovery } from './components/session-recovery';

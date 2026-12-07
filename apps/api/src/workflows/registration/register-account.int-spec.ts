@@ -9,6 +9,7 @@ import type {
   RefreshTokenGenerator,
 } from '../../modules/identity/application/refresh-token-generator.js';
 import type { SessionRepository } from '../../modules/identity/application/session-repository.js';
+import { PrismaTimeZoneHistoryRepository } from '../../modules/weeks/infrastructure/prisma-time-zone-history-repository.js';
 import type { WorkspaceRepository } from '../../modules/workspaces/application/workspace-repository.js';
 import {
   cleanIdentity,
@@ -23,6 +24,7 @@ import {
   REGISTRATION_PASSWORD,
   REGISTRATION_POLICY,
   rowCounts,
+  timeZoneRowsOf,
   userByEmailNormalized,
   workspacesOf,
 } from '../../../test/support/registration-fixtures.js';
@@ -149,6 +151,34 @@ describe('RegisterAccount (int, US-01-03-api)', () => {
     );
   });
 
+  describe('US-03-11-api AC-1 the first timezone history entry', () => {
+    it.each([
+      // START is Thursday 2026-01-01T00:00Z; 02:00 in Kyiv, 09:00 in Tokyo.
+      ['Europe/Kyiv', '2026-01-01T00:00:00.000Z', 'Europe/Kyiv', '2025-12-29'],
+      ['Asia/Tokyo', '2026-03-15T23:00:00+09:00', 'Asia/Tokyo', '2026-03-09'],
+      ['Foo/Bar', '2026-01-01T00:00:00.000Z', 'UTC', '2025-12-29'],
+      [undefined, '2026-01-01T00:00:00.000Z', 'UTC', '2025-12-29'],
+    ] as const)(
+      'writes one row in the same commit for the zone %j at %s: stores %s and the local Monday of the workflow instant (AC-1)',
+      async (timeZone, now, expectedZone, expectedWeek) => {
+        const email = uniqueTestEmail();
+        app.clock.set(new Date(now));
+        try {
+          await app.registerAccount.execute(command({ email, timeZone }));
+        } finally {
+          app.clock.set(START);
+        }
+
+        const user = (await userByEmailNormalized(email))!;
+        const [workspace] = await workspacesOf(user.id);
+        expect(user.time_zone).toBe(expectedZone);
+        expect(await timeZoneRowsOf(workspace!.id)).toEqual([
+          { time_zone: user.time_zone, effective_from_week: expectedWeek },
+        ]);
+      },
+    );
+  });
+
   describe('AC-3 duplicates against the real unique index', () => {
     it('rejects the second of two sequential registrations with EmailAlreadyRegisteredError and adds nothing', async () => {
       const email = uniqueTestEmail();
@@ -270,6 +300,14 @@ describe('RegisterAccount all-or-nothing (int, AC-5)', () => {
           },
           findWorkspaceIdOf: async () => null,
         } as WorkspaceRepository,
+      }),
+    ],
+    [
+      'timezone history',
+      () => ({
+        timeZoneHistory: Object.assign(new PrismaTimeZoneHistoryRepository(), {
+          insert: () => Promise.reject(failure),
+        }),
       }),
     ],
     [

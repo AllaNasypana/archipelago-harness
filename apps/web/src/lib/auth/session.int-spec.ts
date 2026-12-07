@@ -6,7 +6,6 @@ import { getLiveAccessToken } from '@/lib/api/live-access-token';
 import {
   createSession,
   endSession,
-  getSession,
   getSessionCredentials,
   getSessionState,
   renewSessionCredentials,
@@ -267,15 +266,11 @@ describe('renewSessionCredentials (integration)', () => {
   });
 });
 
-describe('getSession (integration)', () => {
-  it('returns the view one millisecond before the deadline and the stored pair (AC-3a)', async () => {
+describe('getSessionCredentials (integration)', () => {
+  it('returns the stored pair one millisecond before the deadline (AC-3a)', async () => {
     await sessionCookie(DAY);
     const justBefore = new Date(now.getTime() + DAY - 1);
 
-    expect(await getSession(justBefore)).toEqual({
-      userId: USER,
-      expiresAt: new Date(now.getTime() + DAY),
-    });
     expect(await getSessionCredentials(justBefore)).toEqual({
       state: 'active',
       credentials: {
@@ -286,21 +281,19 @@ describe('getSession (integration)', () => {
     });
   });
 
-  it('returns null when now equals the deadline (AC-3a)', async () => {
+  it('returns ended when now equals the deadline (AC-3a)', async () => {
     await sessionCookie(DAY);
 
-    expect(await getSession(new Date(now.getTime() + DAY))).toBeNull();
     expect(await getSessionCredentials(new Date(now.getTime() + DAY))).toEqual({ state: 'ended' });
   });
 
-  it('returns null for an unknown hash and for a deleted row (AC-3a)', async () => {
+  it('returns ended for an unknown hash and for a deleted row (AC-3a)', async () => {
     state.jar = fakeCookies({ [COOKIE]: 'U'.repeat(43) });
-    expect(await getSession(now)).toBeNull();
+    expect(await getSessionCredentials(now)).toEqual({ state: 'ended' });
 
     const id = await sessionCookie();
     await endSession();
     state.jar = fakeCookies({ [COOKIE]: id });
-    expect(await getSession(now)).toBeNull();
     expect(await getSessionCredentials(now)).toEqual({ state: 'ended' });
   });
 });

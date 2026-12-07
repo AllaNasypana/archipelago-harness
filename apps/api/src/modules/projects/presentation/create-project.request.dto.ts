@@ -2,20 +2,16 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString } from 'class-validator';
 import { normalizeName } from '../../../common/name.js';
+import { PRIORITIES, type Priority } from '../../../common/priority.js';
+import {
+  NoControlCharactersExceptTabAndLineBreaks,
+  trimToNull,
+} from '../../../common/text-fields.js';
 import {
   MaxUtf16Length,
   MinUtf16Length,
 } from '../../../common/utf16-length.js';
 import { NoControlCharacters } from '../../identity/contracts/index.js';
-import { PRIORITIES, type Priority } from '../domain/priority.js';
-import { NoControlCharactersExceptTabAndLineBreaks } from './project-field.validators.js';
-
-/** `""` after trimming is no description (PRJ-BR-010). */
-const trimToNull = ({ value }: { value: unknown }) => {
-  if (typeof value !== 'string') return value;
-  const trimmed = value.trim();
-  return trimmed === '' ? null : trimmed;
-};
 
 /** Field rules of PRJ-BR-008, PRJ-BR-010, PRJ-BR-011; lengths are UTF-16 units, checked after normalization (ADR-015). */
 export class CreateProjectRequestDto {

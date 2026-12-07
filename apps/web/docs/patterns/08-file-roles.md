@@ -39,7 +39,7 @@ features/<feature>/
   `src/lib/utils/` — not before.
 - `components/ui` and `components/layout` hold generic primitives and import no feature, with
   one exception: they may import `@/features/i18n` (its `index.ts` only) for UI strings
-  (`useI18n`) and `LocaleToggle`, so callers never pass labels such as the loading text. A `components/ui` file may export the argument type of its render prop, and the argument and return types of its exported functions, next to it (e.g. `FieldControlProps` in `field.tsx`, `ErrorToastContent` and `ToastId` in `error-toast.tsx`). (US-00-03-web, US-00-05-web)
+  (`useI18n`), `LocaleToggle` and `LocaleMenu`, so callers never pass labels such as the loading text. A `components/ui` file may export the argument type of its render prop, and the argument and return types of its exported functions, next to it (e.g. `FieldControlProps` in `field.tsx`, `ErrorToastContent` and `ToastId` in `error-toast.tsx`). (US-00-03-web, US-00-05-web, US-00-13-web)
 - `lib` never imports a feature: features depend on `lib`, never the reverse.
   `SESSION_COOKIE` lives in `lib/auth/constants.ts`. (US-00-04-web)
   `src/hooks` may import `@/features/i18n` (its `index.ts` only), as `components/ui` does. A `lib/utils` helper that needs a feature check takes it as a parameter (`internalReturnPath(value, isLocale)`). A form that another page reuses renders no surface (`.card`); the page that places it owns the surface. (US-02-01-web)
@@ -58,7 +58,7 @@ Example — `features/i18n`:
 ```tsx
 // components/locale-toggle.tsx — UI only
 export function LocaleToggle() {
-  const { label, options, handleSelect } = useLocaleToggle();
+  const { label, options, handleSelect } = useLocaleToggle('toggle');
   return (
     <div role="group" aria-label={label}>
       {options.map((option) => (

@@ -31,6 +31,8 @@ export interface RegistrationDetails {
 
 export interface RegisteredAccount {
   userId: string;
+  /** The resolved zone stored in `users.time_zone`, for the weeks history. */
+  timeZone: string;
   session: {
     sessionId: string;
     refreshToken: string;
@@ -87,6 +89,7 @@ export class AccountRegistration {
     details: RegistrationDetails,
     tx: TransactionContext,
   ): Promise<RegisteredAccount> {
+    const timeZone = resolveTimeZone(details.timeZone);
     const userId = await this.accounts.insertUser(
       {
         email: details.email,
@@ -94,7 +97,7 @@ export class AccountRegistration {
         fullName: details.fullName,
         passwordHash: pending.passwordHash,
         emailVerifiedAt: null,
-        timeZone: resolveTimeZone(details.timeZone),
+        timeZone,
         termsAcceptedAt: details.termsAcceptedAt,
         verificationEmailRequestedAt: details.termsAcceptedAt,
       },
@@ -109,12 +112,13 @@ export class AccountRegistration {
     await this.throttle.clearAfterSuccess(pending.reservation, tx);
     return {
       userId,
+      timeZone,
       session: { sessionId, refreshToken: refresh.token, times },
     };
   }
 
   async issueCredentials(
-    { userId, session }: RegisteredAccount,
+    { userId, session }: Pick<RegisteredAccount, 'userId' | 'session'>,
     now: Date,
   ): Promise<RegistrationCredentials> {
     const access = await this.tokens.issue(

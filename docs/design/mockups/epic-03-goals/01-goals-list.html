@@ -17,14 +17,14 @@
   </head>
   <body>
     <script>
-      const { GOALS, table, select } = Goals;
+      const { GOALS, table, select, loadMore, LOAD_MORE_NOTES } = Goals;
       const { PROJECTS } = Projects;
       const FILTERS_NOTE =
-        'Approved 2026-11-28 (filter controls): the archive view is the row of pill links of the Projects List (Foundations → Filters); Status, Project and Priority are three native selects, because a list of Projects does not fit pills. A change of any of them is a client navigation that writes the URL (GOAL-AC-16); Back and Forward step through it. Options: all four as selects (the PNG board); pills for Status and Priority too.';
+        'Approved 2026-11-28 (filter controls): the archive view is the row of pill links of the Projects List (Foundations → Filters); Status, Project and Priority are three selects (the shared Select, D-03-46), because a list of Projects does not fit pills. A change of any of them is a client navigation that writes the URL (GOAL-AC-16); Back and Forward step through it. Options: all four as selects (the PNG board); pills for Status and Priority too.';
 
       Mockup.page({
         epic: 'EPIC-03 Goals',
-        screen: '01 · Goals List (incl. 02 Filtered, 03 Empty, 04 Loading, 05 Error)',
+        screen: '01 · Goals List (incl. 02 Filtered, 03 Empty, 04 Loading, 05 Error, Load More)',
         nav: 'goals',
         states: [
           {
@@ -51,6 +51,24 @@
             id: 'archived',
             label: 'Archived',
             url: '/goals?view=archived',
+          },
+          {
+            id: 'more',
+            label: 'Load More',
+            url: '/goals',
+            note: LOAD_MORE_NOTES.more,
+          },
+          {
+            id: 'loading-more',
+            label: 'Load More · loading',
+            url: '/goals',
+            note: LOAD_MORE_NOTES['loading-more'],
+          },
+          {
+            id: 'more-error',
+            label: 'Load More · error',
+            url: '/goals',
+            note: LOAD_MORE_NOTES['more-error'],
           },
           {
             id: 'empty-archived',
@@ -200,6 +218,7 @@
             })}
             ${state === 'empty' ? '' : filters}
             ${body ?? card(table({ t, lang, query, goals: rows, showArchivedBadge: view === 'all' }))}
+            ${loadMore({ t, state, kind: ['goals', 'цілей'] })}
           </div>`;
         },
       });

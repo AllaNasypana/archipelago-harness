@@ -45,9 +45,9 @@ describe('contrastRatio helper', () => {
 });
 
 describe('theme tokens', () => {
-  it('uses the AA-safe orange for --primary and --ring (AC-4, AC-6)', () => {
+  it('uses the AA-safe orange for --primary and the softer #cf6a36 for --ring (AC-2)', () => {
     expect(token('primary')).toBe('#c2410c');
-    expect(token('ring')).toBe('#c2410c');
+    expect(token('ring')).toBe('#cf6a36');
   });
 
   it('button label on primary has contrast >= 4.5 (AC-4)', () => {
@@ -67,9 +67,10 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     expect(css).toMatch(/--color-accent-bright:\s*var\(--accent-bright\)/);
   });
 
-  it('keeps --primary and --ring #c2410c (AC-1)', () => {
+  it('keeps --primary #c2410c and makes --ring #cf6a36, different from --primary (AC-2)', () => {
     expect(token('primary')).toBe('#c2410c');
-    expect(token('ring')).toBe('#c2410c');
+    expect(token('ring')).toBe('#cf6a36');
+    expect(token('ring')).not.toBe(token('primary'));
   });
 
   // Not listed: the decorative state icons (aria-hidden, the heading names the state) on
@@ -79,6 +80,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['primary', 'card', 4.5],
     ['primary', 'primary-soft', 4.5],
     ['foreground', 'primary-soft', 4.5],
+    ['accent-foreground', 'primary-soft', 4.5],
     ['primary', 'background', 4.5],
     ['destructive', 'card', 4.5],
     ['foreground', 'success-soft', 4.5],
@@ -91,6 +93,15 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['ring', 'card', 3],
     ['ring', 'background', 3],
     ['ring', 'primary-soft', 3],
+    ['ring', 'popover', 3],
+    ['ring', 'accent', 3],
+    ['ring', 'muted', 3],
+    ['ring', 'secondary', 3],
+    ['ring', 'success-soft', 3],
+    ['ring', 'info-soft', 3],
+    ['ring', 'warning-soft', 3],
+    // Badge-only warning text (US-03-12-web AC-5, D-03-35).
+    ['warning-text', 'warning-soft', 4.5],
     // Interaction states (web-patterns §9a).
     ['primary-foreground', 'primary-hover', 4.5],
     ['primary-foreground', 'primary-active', 4.5],
@@ -131,6 +142,18 @@ describe('two oranges (US-00-05-web AC-1)', () => {
       'styles/theme.css',
       'styles/utilities.css',
     ]);
+  });
+});
+
+describe('focus-ring utility (US-00-19-web AC-1)', () => {
+  it('draws a 2px --ring ring with a 1px offset and keeps outline-hidden (AC-1)', () => {
+    const body = utilityBody('focus-ring');
+
+    expect(body).toContain('focus-visible:ring-2');
+    expect(body).toContain('focus-visible:ring-ring');
+    expect(body).toContain('focus-visible:ring-offset-1');
+    expect(body).toContain('focus-visible:outline-hidden');
+    expect(body).not.toContain('ring-offset-2');
   });
 });
 
@@ -214,4 +237,47 @@ describe('state-block and page-column classes (US-00-09-web AC-1, AC-5, AC-6)', 
       expect(source).not.toContain('size-7');
     },
   );
+});
+
+describe('warning badge text (US-03-12-web AC-5)', () => {
+  const components = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
+
+  it('keeps --warning #d97706 and adds the separate --warning-text token (AC-5)', () => {
+    expect(token('warning')).toBe('#d97706');
+    expect(token('warning-text')).not.toBe(token('warning'));
+    expect(css).toMatch(/--color-warning-text:\s*var\(--warning-text\)/);
+  });
+
+  it('colors .badge-warning text with warning-text, not warning (AC-5)', () => {
+    const body = components.match(/\.badge-warning\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toContain('text-warning-text');
+    expect(body).not.toMatch(/text-warning(?!-)/);
+  });
+
+  it('defines .inline-row as a wrapping, centered row with gap-2 (US-03-12-web AC-3)', () => {
+    const body = components.match(/\.inline-row\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toMatch(/\bflex\b/);
+    expect(body).toContain('flex-wrap');
+    expect(body).toContain('items-center');
+    expect(body).toContain('gap-2');
+  });
+});
+
+describe('header breakpoint (US-00-13-web AC-3)', () => {
+  it('defines --breakpoint-xs as 22.5rem (360 px)', () => {
+    expect(css).toMatch(/--breakpoint-xs:\s*22\.5rem/);
+  });
+});
+
+describe('data table meta line (NFR-006)', () => {
+  const components = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
+
+  it('wraps an unbroken user-authored value instead of widening the table', () => {
+    const body = components.match(/\.data-table-meta\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toContain('wrap-anywhere');
+    expect(body).not.toContain('break-words');
+  });
 });

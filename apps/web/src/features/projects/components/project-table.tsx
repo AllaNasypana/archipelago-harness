@@ -1,17 +1,24 @@
 import { Eye, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button-link';
-import { formatMessage, getMessages, type Locale } from '@/features/i18n';
-import type { ProjectSummary } from '@/lib/api/get-project';
-import type { ProjectStatusFilter } from '../types';
-import { PriorityBadge } from './priority-badge';
+import {
+  formatInteger,
+  formatMessage,
+  formatPlural,
+  getMessages,
+  type Locale,
+} from '@/features/i18n';
+import type { ProjectListItem, ProjectStatusFilter } from '../types';
+import { PriorityBadge } from '@/components/ui/priority-badge';
 import { ProjectTableFrame } from './project-table-frame';
 
 type ProjectTableProps = {
   locale: Locale;
-  projects: ProjectSummary[];
+  projects: ProjectListItem[];
   status: ProjectStatusFilter;
   showArchivedBadge: boolean;
+  /** The rows of the previous status, shown until the new ones arrive. */
+  dimmed?: boolean;
 };
 
 export function ProjectTable({
@@ -19,18 +26,19 @@ export function ProjectTable({
   projects,
   status: filter,
   showArchivedBadge,
+  dimmed,
 }: ProjectTableProps) {
   const { projects: text } = getMessages(locale);
   const editQuery = filter === 'all' ? '?from=list&status=all' : '?from=list';
 
   return (
-    <ProjectTableFrame columns={text.list.columns}>
-      {projects.map(({ id, name, priority, status }) => {
+    <ProjectTableFrame columns={text.list.columns} dimmed={dimmed}>
+      {projects.map(({ id, name, priority, status, goalCount: count }) => {
         const href = `/${locale}/projects/${id}`;
         return (
-          <tr key={id} className="group border-b border-border last:border-0 hover:bg-muted">
-            <td className="px-4 py-3">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <tr key={id} className="group data-table-row">
+            <th scope="row" className="px-4 py-3 text-left font-normal">
+              <span className="data-table-tags">
                 <Link href={href} className="link wrap-anywhere font-medium">
                   {name}
                 </Link>
@@ -38,16 +46,18 @@ export function ProjectTable({
                   <span className="badge badge-neutral">{text.details.statusArchived}</span>
                 ) : null}
               </span>
-              <p className="mt-0.5 text-xs text-muted-foreground group-hover:text-foreground sm:hidden">
-                {formatMessage(text.list.goalsCount, { count: 0 })}
+              <p className="data-table-meta sm:hidden">
+                {formatPlural(locale, text.list.goalsCount, count)}
               </p>
-            </td>
+            </th>
             <td className="px-2 py-3 sm:px-4">
               <PriorityBadge priority={priority} />
             </td>
-            <td className="numeric hidden px-2 py-3 sm:table-cell sm:px-4">0</td>
+            <td className="numeric hidden px-2 py-3 sm:table-cell sm:px-4">
+              {formatInteger(locale, count)}
+            </td>
             <td className="px-2 py-1.5">
-              <span className="flex justify-end gap-1">
+              <span className="data-table-actions">
                 <ButtonLink
                   href={href}
                   variant="ghost"

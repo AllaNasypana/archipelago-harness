@@ -11,11 +11,9 @@ import { fakeCookies } from '@/test/fake-cookies';
 import {
   createSession,
   endSession,
-  getSession,
   getSessionCredentials,
   getSessionState,
   renewSessionCredentials,
-  requireSession,
   signOutSession,
 } from './session';
 
@@ -24,11 +22,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('next/headers', () => ({ cookies: async () => state.jar.store }));
-vi.mock('next/navigation', () => ({
-  redirect: vi.fn((url: string) => {
-    throw new Error(`NEXT_REDIRECT ${url}`);
-  }),
-}));
+vi.mock('next/server', () => ({ connection: async () => undefined }));
 vi.mock('@/lib/db/session-repository', () => ({
   insertSession: vi.fn(),
   findSessionByHash: vi.fn(),
@@ -36,8 +30,6 @@ vi.mock('@/lib/db/session-repository', () => ({
   deleteSessionByHash: vi.fn(),
   deleteLockedSession: vi.fn(),
 }));
-
-const { redirect } = await import('next/navigation');
 
 const now = new Date('2026-11-13T10:00:00.000Z');
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -61,7 +53,6 @@ beforeEach(() => {
   vi.mocked(withLockedSession).mockReset();
   vi.mocked(deleteSessionByHash).mockReset();
   vi.mocked(deleteLockedSession).mockReset();
-  vi.mocked(redirect).mockClear();
 });
 
 describe('createSession', () => {
@@ -140,7 +131,7 @@ describe('createSession', () => {
   });
 });
 
-describe('getSession and getSessionCredentials', () => {
+describe('getSessionCredentials', () => {
   const row = (offset: number) => ({
     idHash: sha256(OLD_ID),
     userId: input(0).userId,
@@ -149,16 +140,6 @@ describe('getSession and getSessionCredentials', () => {
     expiresAt: new Date(now.getTime() + offset),
     accessTokenExpiresAt: ACCESS_EXPIRY,
     createdAt: now,
-  });
-
-  it('returns a view with exactly userId and expiresAt, no credential field (AC-2)', async () => {
-    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
-    vi.mocked(findSessionByHash).mockResolvedValue(row(DAY));
-
-    const view = await getSession(now);
-
-    expect(Object.keys(view ?? {}).sort()).toEqual(['expiresAt', 'userId']);
-    expect(findSessionByHash).toHaveBeenCalledWith(sha256(OLD_ID));
   });
 
   it('returns only the credential pair from getSessionCredentials (AC-2)', async () => {
@@ -173,6 +154,7 @@ describe('getSession and getSessionCredentials', () => {
         accessTokenExpiresAt: ACCESS_EXPIRY,
       },
     });
+    expect(findSessionByHash).toHaveBeenCalledWith(sha256(OLD_ID));
   });
 
   it('keeps credentials out of the Set-Cookie writes (AC-2)', async () => {
@@ -185,7 +167,6 @@ describe('getSession and getSessionCredentials', () => {
 
   it('returns absent for no cookie without a database query (AC-4)', async () => {
     state.jar = fakeCookies();
-    expect(await getSession(now)).toBeNull();
     expect(await getSessionCredentials(now)).toEqual({ state: 'absent' });
     expect(findSessionByHash).not.toHaveBeenCalled();
   });
@@ -195,9 +176,8 @@ describe('getSession and getSessionCredentials', () => {
     ['42 characters', 'A'.repeat(42)],
     ['44 characters', 'A'.repeat(44)],
     ['bad characters', `${'A'.repeat(42)}+`],
-  ])('returns null / ended for %s without a database query (AC-4)', async (_name, value) => {
+  ])('returns ended for %s without a database query (AC-4)', async (_name, value) => {
     state.jar = fakeCookies({ [COOKIE]: value });
-    expect(await getSession(now)).toBeNull();
     expect(await getSessionCredentials(now)).toEqual({ state: 'ended' });
     expect(findSessionByHash).not.toHaveBeenCalled();
   });
@@ -205,7 +185,6 @@ describe('getSession and getSessionCredentials', () => {
   it('returns ended for a well-formed cookie with no row (AC-4)', async () => {
     state.jar = fakeCookies({ [COOKIE]: OLD_ID });
     vi.mocked(findSessionByHash).mockResolvedValue(null);
-    expect(await getSession(now)).toBeNull();
     expect(await getSessionCredentials(now)).toEqual({ state: 'ended' });
   });
 
@@ -217,9 +196,6 @@ describe('getSession and getSessionCredentials', () => {
     state.jar = fakeCookies({ [COOKIE]: OLD_ID });
     vi.mocked(findSessionByHash).mockResolvedValue(row(offset));
     expect((await getSessionCredentials(now)).state).toBe(expected);
-    expect(await getSession(now)).toEqual(
-      expected === 'active' ? { userId: input(0).userId, expiresAt: row(offset).expiresAt } : null,
-    );
   });
 
   it('rejects when the repository rejects, writing no cookie (AC-3c)', async () => {
@@ -227,37 +203,8 @@ describe('getSession and getSessionCredentials', () => {
     const failure = new Error('db down');
     vi.mocked(findSessionByHash).mockRejectedValue(failure);
 
-    await expect(getSession(now)).rejects.toBe(failure);
     await expect(getSessionCredentials(now)).rejects.toBe(failure);
-    await expect(requireSession('en')).rejects.toBe(failure);
     expect(state.jar.setCalls).toHaveLength(0);
-    expect(redirect).not.toHaveBeenCalled();
-  });
-});
-
-describe('requireSession', () => {
-  it('redirects to the clear route with the locale when there is no session (AC-3d)', async () => {
-    await expect(requireSession('uk')).rejects.toThrow();
-
-    expect(redirect).toHaveBeenCalledWith('/api/session/clear?locale=uk');
-  });
-
-  it('resolves to the view without redirecting when the session is valid (AC-3d)', async () => {
-    state.jar = fakeCookies({ [COOKIE]: OLD_ID });
-    vi.mocked(findSessionByHash).mockResolvedValue({
-      idHash: sha256(OLD_ID),
-      userId: input(0).userId,
-      accessToken: 'a',
-      refreshToken: 'r',
-      accessTokenExpiresAt: null,
-      expiresAt: new Date(Date.now() + DAY),
-      createdAt: new Date(),
-    });
-
-    const view = await requireSession('en');
-
-    expect(view.userId).toBe(input(0).userId);
-    expect(redirect).not.toHaveBeenCalled();
   });
 });
 
@@ -442,11 +389,10 @@ describe('dismissal cookie lifecycle (AC-5, AC-6)', () => {
     expect(state.jar.setCalls).toEqual([bannerClear, sessionClear]);
   });
 
-  it('writes the dismissal clear nowhere else: getSession and renew leave the jar untouched (AC-5)', async () => {
+  it('writes the dismissal clear nowhere else: the session reads leave the jar untouched (AC-5)', async () => {
     state.jar = withBanner({ [COOKIE]: OLD_ID });
     vi.mocked(findSessionByHash).mockResolvedValue(null);
 
-    await getSession(now);
     await getSessionCredentials(now);
     await getSessionState(now);
 

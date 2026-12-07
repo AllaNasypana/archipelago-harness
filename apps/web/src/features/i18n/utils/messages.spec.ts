@@ -1,7 +1,8 @@
 import en from '../messages/en.json';
 import uk from '../messages/uk.json';
 import type { DeepPartial, Messages } from '../types';
-import { getMessages, messageKeys, resolveMessages } from './messages';
+import { formatPlural } from './format-plural';
+import { getMessages, isPluralMessage, messageKeys, resolveMessages } from './messages';
 
 const base = {
   common: { appName: 'Archipelago', appDescription: 'Describe' },
@@ -110,7 +111,6 @@ describe('message files', () => {
     'projects.list.columns.priority',
     'projects.list.columns.goals',
     'projects.list.columns.actions',
-    'projects.list.goalsCount',
     'projects.list.view',
     'projects.list.empty.title',
     'projects.list.empty.text',
@@ -131,5 +131,194 @@ describe('message files', () => {
     expect(read(en)).not.toBe('');
     expect(read(uk)).toEqual(expect.any(String));
     expect(read(uk)).not.toBe('');
+  });
+
+  const GOAL_DETAILS_KEYS = [
+    'pageTitle',
+    'heading',
+    'detailsTitle',
+    'project',
+    'description',
+    'noDescription',
+    'priority',
+    'status',
+    'deadline',
+    'noDeadline',
+    'statusActive',
+    'statusCompleted',
+    'overdue',
+    'archived',
+    'projectArchived',
+    'progressTitle',
+    'progressLocked',
+    'progressAtMax',
+    'contributionsTitle',
+    'contributionsEmptyTitle',
+    'contributionsEmptyText',
+    'archivedTitle',
+    'archivedText',
+    'projectArchivedTitle',
+    'projectArchivedText',
+    'bothArchivedTitle',
+    'bothArchivedText',
+    'goToProject',
+    'loadError.title',
+    'loadError.text',
+    'loadError.retry',
+    'notFound.title',
+    'notFound.text',
+  ].map((key) => `goals.details.${key}`);
+
+  it.each([
+    ...GOAL_DETAILS_KEYS,
+    'priorityOptions.P1.label',
+    'priorityOptions.P1.hint',
+    'priorityOptions.P2.hint',
+    'priorityOptions.P3.hint',
+  ])('%s is real, non-empty text in en and in uk (AC-5, AC-7)', (key) => {
+    const read = (messages: object) =>
+      key
+        .split('.')
+        .reduce<unknown>(
+          (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+          messages,
+        );
+
+    expect(read(en)).toEqual(expect.any(String));
+    expect(read(en)).not.toBe('');
+    expect(read(uk)).toEqual(expect.any(String));
+    expect(read(uk)).not.toBe('');
+  });
+
+  it('moves the priority labels from projects.form to the top level (AC-7)', () => {
+    expect(en).not.toHaveProperty('projects.form.priorityOptions');
+    expect(uk).not.toHaveProperty('projects.form.priorityOptions');
+    expect(en).toHaveProperty('priorityOptions.P1.hint', 'High focus');
+    expect(uk).toHaveProperty('priorityOptions.P1.hint', 'Високий фокус');
+  });
+
+  it('keeps the placeholders of the goal strings in both locales (AC-5)', () => {
+    const goals = (messages: unknown) =>
+      (messages as { goals: { details: Record<string, string> } }).goals.details;
+    expect(goals(en).progressAtMax).toContain('{percent}');
+    expect(goals(uk).progressAtMax).toContain('{percent}');
+    for (const key of ['projectArchivedTitle', 'bothArchivedText'] as const) {
+      expect(goals(en)[key]).toContain('{project}');
+      expect(goals(uk)[key]).toContain('{project}');
+    }
+  });
+});
+
+describe('plural messages', () => {
+  const pluralBase = {
+    list: { goalsCount: { one: '{count} goal', other: '{count} goals' }, title: 'Goals' },
+  };
+  const resolvePlural = (override: object) =>
+    resolveMessages(
+      pluralBase as unknown as Messages,
+      override as DeepPartial<Messages>,
+    ) as unknown;
+
+  it.each([
+    [{ other: 'x' }, true],
+    [{ one: 'a', other: 'b' }, true],
+    [{ one: 'a', few: 'b', many: 'c', other: 'd' }, true],
+    ['text', false],
+    [null, false],
+    [{ one: 'a' }, false],
+    [{ other: 1 }, false],
+    [{ other: 'x', title: 'y' }, false],
+    [{ list: { other: 'x' } }, false],
+  ])('isPluralMessage(%j) is %s (AC-2)', (value, expected) => {
+    expect(isPluralMessage(value)).toBe(expected);
+  });
+
+  it('keeps the non-empty override categories, including few and many (AC-2)', () => {
+    expect(
+      resolvePlural({
+        list: {
+          goalsCount: {
+            one: '{count} ціль',
+            few: '{count} цілі',
+            many: '{count} цілей',
+            other: '{count} цілі',
+          },
+        },
+      }),
+    ).toEqual({
+      list: {
+        goalsCount: {
+          one: '{count} ціль',
+          few: '{count} цілі',
+          many: '{count} цілей',
+          other: '{count} цілі',
+        },
+        title: 'Goals',
+      },
+    });
+  });
+
+  it.each([
+    ['an empty other', { one: 'a', other: '' }],
+    ['a missing other', { one: 'a' }],
+    ['a string instead of an object', 'text'],
+  ])('keeps the en object for %s (AC-2)', (_name, goalsCount) => {
+    expect(resolvePlural({ list: { goalsCount } })).toEqual(pluralBase);
+  });
+
+  it('keeps the en text for an empty category of the override (AC-2)', () => {
+    expect(resolvePlural({ list: { goalsCount: { one: '', other: 'b' } } })).toEqual({
+      list: { goalsCount: { one: '{count} goal', other: 'b' }, title: 'Goals' },
+    });
+  });
+
+  it('still merges plain strings and trees as before (AC-2)', () => {
+    expect(resolvePlural({ list: { title: 'Цілі' } })).toEqual({
+      list: { goalsCount: pluralBase.list.goalsCount, title: 'Цілі' },
+    });
+  });
+
+  it('counts a plural object as one leaf key (AC-2)', () => {
+    expect(messageKeys(pluralBase).sort()).toEqual(['list.goalsCount', 'list.title']);
+  });
+
+  it('renders the uk Goals count through formatPlural (AC-2)', () => {
+    const { goalsCount } = getMessages('uk').projects.list;
+
+    expect(formatPlural('uk', goalsCount, 5)).toBe('5 цілей');
+    expect(formatPlural('uk', goalsCount, 3)).toBe('3 цілі');
+    expect(formatPlural('uk', goalsCount, 21)).toBe('21 ціль');
+    expect(formatPlural('en', getMessages('en').projects.list.goalsCount, 1)).toBe('1 goal');
+  });
+
+  const pluralObjects = (node: unknown, path = ''): [string, Record<string, unknown>][] => {
+    if (typeof node !== 'object' || node === null) return [];
+    if (isPluralMessage(node)) return [[path, node as Record<string, unknown>]];
+    return Object.entries(node).flatMap(([key, value]) =>
+      pluralObjects(value, path === '' ? key : `${path}.${key}`),
+    );
+  };
+  const CATEGORIES = { en: ['one', 'other'], uk: ['few', 'many', 'one', 'other'] } as const;
+
+  it.each(['en', 'uk'] as const)(
+    'every %s plural object has exactly its locale categories, each non-empty with {count} (AC-2)',
+    (locale) => {
+      const found = pluralObjects(locale === 'en' ? en : uk);
+
+      expect(found.map(([path]) => path)).toContain('projects.list.goalsCount');
+      for (const [, message] of found) {
+        expect(Object.keys(message).sort()).toEqual([...CATEGORIES[locale]]);
+        for (const text of Object.values(message)) {
+          expect(text).toEqual(expect.any(String));
+          expect(text).toContain('{count}');
+        }
+      }
+    },
+  );
+
+  it('has the same plural keys in en and uk (AC-2)', () => {
+    expect(pluralObjects(uk).map(([path]) => path)).toEqual(
+      pluralObjects(en).map(([path]) => path),
+    );
   });
 });

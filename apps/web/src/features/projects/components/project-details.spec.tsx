@@ -1,12 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as renderUi, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactElement } from 'react';
+import { use, type ReactElement } from 'react';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
 import { ProjectDetails } from './project-details';
+import { ProjectGoalsGate } from './project-goals-gate';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+
+// An async Server Component cannot render in Testing Library; it stands in as a suspended child.
+vi.mock('./project-goals-gate', () => ({ ProjectGoalsGate: vi.fn(() => null) }));
+const pending = new Promise<never>(() => {});
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 
@@ -51,8 +56,7 @@ const TEXTS = {
     bannerTitle: 'This project is archived',
     bannerText: 'It is read-only. Restore it to edit it or to work on its goals.',
     goals: 'Goals',
-    goalsEmpty: 'No goals yet',
-    goalsText: 'Goals of this project will appear here.',
+    create: 'Create Goal',
   },
   uk: {
     back: 'Проєкти',
@@ -68,12 +72,17 @@ const TEXTS = {
     bannerText:
       'Він доступний лише для перегляду. Відновіть його, щоб редагувати або працювати з його цілями.',
     goals: 'Цілі',
-    goalsEmpty: 'Цілей ще немає',
-    goalsText: 'Тут зʼявляться цілі цього проєкту.',
+    create: 'Створити ціль',
   },
 } as const;
 const title = () => screen.getByRole('heading', { level: 1 });
 const section = (name: string) => within(screen.getByRole('region', { name }));
+
+beforeEach(() => {
+  vi.mocked(ProjectGoalsGate)
+    .mockReset()
+    .mockReturnValue(null as never);
+});
 
 describe('ProjectDetails (Active)', () => {
   it.each(['en', 'uk'] as const)(
@@ -127,14 +136,6 @@ describe('ProjectDetails (Active)', () => {
     },
   );
 
-  it.each(['en', 'uk'] as const)('shows the empty Goals card in %s (AC-1)', (locale) => {
-    render(<ProjectDetails locale={locale} project={active} />);
-
-    const goals = section(TEXTS[locale].goals);
-    expect(goals.getByText(TEXTS[locale].goalsEmpty)).toBeVisible();
-    expect(goals.getByText(TEXTS[locale].goalsText)).toBeVisible();
-  });
-
   it.each([
     ['P1', 'badge-accent'],
     ['P2', 'badge-warning'],
@@ -153,7 +154,7 @@ describe('ProjectDetails (Active)', () => {
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
     expect(container.querySelector('time')).toBeNull();
-    for (const word of [/activity/i, /delete/i, /restore/i, /create goal/i, /updated/i]) {
+    for (const word of [/activity/i, /delete/i, /restore/i, /updated/i]) {
       expect(screen.queryByText(word)).toBeNull();
     }
   });
@@ -249,7 +250,7 @@ describe('ProjectDetails state actions (AC-1, AC-4)', () => {
   it('gives the title the id the focus moves to (AC-3, AC-4)', () => {
     render(<ProjectDetails locale="en" project={active} />);
 
-    expect(title()).toHaveAttribute('id', 'project-title');
+    expect(title()).toHaveAttribute('id', 'page-title');
     expect(title()).toHaveAttribute('tabindex', '-1');
   });
 
@@ -277,4 +278,74 @@ describe('ProjectDetails state actions (AC-1, AC-4)', () => {
     expect(screen.queryByRole('link', { name: 'Edit', hidden: true })).toBeNull();
     expect(screen.getByRole('dialog')).toBeVisible();
   });
+});
+
+describe('ProjectDetails Goals section while the Goals load (AC-2, AC-5)', () => {
+  beforeEach(() => {
+    vi.mocked(ProjectGoalsGate).mockImplementation((() => use(pending)) as never);
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'renders the %s details and header at once, with the section title and skeleton rows in place of the Goals (AC-5)',
+    (locale) => {
+      const { container } = render(<ProjectDetails locale={locale} project={active} />);
+
+      expect(title()).toHaveTextContent('Health Plan');
+      expect(section(TEXTS[locale].details).getByText(/Walk daily\./)).toBeVisible();
+      const goals = within(screen.getByRole('region', { name: TEXTS[locale].goals }));
+      expect(goals.getByRole('heading', { level: 2, name: TEXTS[locale].goals })).toBeVisible();
+      expect(goals.getByRole('table', { name: TEXTS[locale].goals })).toHaveAttribute(
+        'aria-labelledby',
+        'goals-title',
+      );
+      expect(container.querySelectorAll('tbody tr.data-table-skeleton-row')).toHaveLength(3);
+      expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+      expect(goals.getByRole('status')).toHaveClass('sr-only');
+      expect(goals.queryAllByRole('columnheader')).toHaveLength(4);
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'offers the outline %s Create Goal link of an Active Project in the loading header (AC-2)',
+    (locale) => {
+      render(<ProjectDetails locale={locale} project={active} />);
+
+      const link = screen.getByRole('link', { name: TEXTS[locale].create });
+      expect(link).toHaveAttribute('href', `/${locale}/goals/create?projectId=p-1`);
+      expect(link).toHaveClass(...buttonVariants({ variant: 'outline' }).split(' '));
+    },
+  );
+
+  it('offers no Create Goal while an archived Project loads its Goals (AC-2)', () => {
+    render(<ProjectDetails locale="en" project={archived} />);
+
+    expect(screen.queryByRole('link', { name: 'Create Goal' })).toBeNull();
+    expect(screen.getByRole('table', { name: 'Goals' })).toBeInTheDocument();
+  });
+});
+
+describe('ProjectDetails Goals section content (AC-1)', () => {
+  it('hands the Goals part to ProjectGoalsGate with the locale, Project id and archived flag', () => {
+    render(<ProjectDetails locale="uk" project={archived} />);
+
+    expect(ProjectGoalsGate).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(ProjectGoalsGate).mock.calls[0]![0]).toEqual({
+      locale: 'uk',
+      projectId: 'p-1',
+      isArchived: true,
+    });
+  });
+});
+
+describe('projects.details strings (AC-3, AC-6)', () => {
+  it.each(['en', 'uk'] as const)(
+    'has the two empty-state keys and no goalsEmptyText in %s',
+    (locale) => {
+      const details: object = getMessages(locale).projects.details;
+
+      expect(details).toHaveProperty('goalsEmptyActiveText', expect.any(String));
+      expect(details).toHaveProperty('goalsEmptyArchivedText', expect.any(String));
+      expect(details).not.toHaveProperty('goalsEmptyText');
+    },
+  );
 });

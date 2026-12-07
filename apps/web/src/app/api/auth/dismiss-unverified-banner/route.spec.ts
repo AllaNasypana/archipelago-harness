@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   jar: undefined as unknown as ReturnType<typeof import('@/test/fake-cookies').fakeCookies>,
 }));
 vi.mock('next/headers', () => ({ cookies: async () => state.jar.store }));
+vi.mock('next/server', () => ({ connection: async () => undefined }));
 vi.mock('@/lib/db/session-repository', () => ({
   insertSession: vi.fn(),
   findSessionByHash: vi.fn(),

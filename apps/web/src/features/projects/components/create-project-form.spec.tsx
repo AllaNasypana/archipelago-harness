@@ -6,13 +6,12 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { BrandLink } from '@/components/layout/brand-link';
-import { ProfileMenu } from '@/components/layout/profile-menu';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
-import { LogOutButton } from '@/features/auth/components/log-out-button';
+import { ShellProfileMenu } from '@/features/auth/components/shell-profile-menu';
 import { LocaleToggle } from '@/features/i18n/components/locale-toggle';
 import { TestProviders } from '@/test/render-with-i18n';
 import { CreateProjectForm } from './create-project-form';
-import { ProjectPageHeader } from './project-page-header';
+import { PageHeader } from '@/components/ui/page-header';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
@@ -201,13 +200,14 @@ describe('CreateProjectForm validation (AC-2)', () => {
     await waitFor(() => expect(nameInput()).toHaveFocus());
   });
 
-  it('submits on Enter in Name (AC-2)', async () => {
+  it('validates a too short Name on Ctrl+Enter, not on plain Enter (AC-2, FR-051)', async () => {
     const user = userEvent.setup();
     renderForm();
 
-    await user.type(nameInput(), 'A{Enter}');
+    await user.type(nameInput(), 'A{Control>}{Enter}{/Control}');
 
     expect(await screen.findByText('This value is too short.')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('clears the Name error as soon as Name is edited (AC-2)', async () => {
@@ -267,6 +267,121 @@ describe('CreateProjectForm submit (AC-3)', () => {
     await user.click(submitButton('uk'));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/uk/projects/p-1'));
+  });
+});
+
+describe('CreateProjectForm keyboard (US-00-14-web AC-1, AC-3, AC-4, AC-6)', () => {
+  const focusOn = (element: HTMLElement) =>
+    act(() => {
+      element.focus();
+    });
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Shift+Enter', '{Shift>}{Enter}{/Shift}'],
+    ['Alt+Enter', '{Alt>}{Enter}{/Alt}'],
+  ])(
+    '%s in Name focuses the first radio, checks none, validates nothing, sends nothing (AC-1)',
+    async (_n, keys) => {
+      const user = userEvent.setup();
+      renderForm();
+      await user.type(nameInput(), 'A');
+
+      await user.keyboard(keys);
+
+      expect(screen.getAllByRole('radio')[0]).toHaveFocus();
+      screen.getAllByRole('radio').forEach((item) => expect(item).not.toBeChecked());
+      expect(screen.queryByText('This value is too short.')).not.toBeInTheDocument();
+      expect(screen.queryByText('Choose a priority.')).not.toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('Enter in a Priority radio moves the focus to Description (AC-1)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(radio(/^P2/));
+
+    await user.keyboard('{Enter}');
+
+    expect(description()).toHaveFocus();
+    expect(radio(/^P2/)).toBeChecked();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Enter in Description adds a line and sends nothing (AC-3)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(description(), 'a{Enter}b');
+
+    expect(description()).toHaveValue('a\nb');
+    expect(description()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Ctrl+Enter', '{Control>}{Enter}{/Control}'],
+    ['Cmd+Enter', '{Meta>}{Enter}{/Meta}'],
+  ])(
+    '%s in Description with an empty Name shows the Name error and focuses Name (AC-4)',
+    async (_n, keys) => {
+      const user = userEvent.setup();
+      renderForm();
+      focusOn(description());
+
+      await user.keyboard(keys);
+
+      expect(await screen.findByText('This value is too short.')).toBeInTheDocument();
+      await waitFor(() => expect(nameInput()).toHaveFocus());
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('Ctrl+Enter sends one request even when pressed twice while pending (AC-4)', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+
+    await user.keyboard('{Control>}{Enter}{Enter}{/Control}');
+
+    await screen.findByRole('button', { name: /^Creating…/ });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('Cmd+Enter sends the typed values (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(201, { id: 'p-1', name: 'Health' }));
+    const user = userEvent.setup();
+    renderForm();
+    await fill(user);
+
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/projects/p-1'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the shared form-actions row with Cancel before Submit in the DOM (AC-6)', () => {
+    renderForm();
+
+    const actions = screen.getByRole('link', { name: 'Cancel' }).parentElement;
+    expect(actions).toHaveClass('form-actions');
+    expect(
+      screen.getByRole('link', { name: 'Cancel' }).compareDocumentPosition(submitButton()) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('Tab from Description reaches Cancel, then Submit (AC-6)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    focusOn(description());
+
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveFocus();
+    await user.tab();
+    expect(submitButton()).toHaveFocus();
   });
 });
 
@@ -399,13 +514,9 @@ describe('CreateProjectForm leave guard (US-02-07-web)', () => {
           <BrandLink />
           <SidebarNav />
           <LocaleToggle />
-          <ProfileMenu fullName="Ada Lovelace" logOut={<LogOutButton />} />
+          <ShellProfileMenu fullName="Ada Lovelace" />
           <main>
-            <ProjectPageHeader
-              backHref="/en/projects"
-              backLabel="Back to projects"
-              title="New project"
-            />
+            <PageHeader backHref="/en/projects" backLabel="Back to projects" title="New project" />
             <Activity mode={mode}>
               <CreateProjectForm />
             </Activity>
@@ -471,7 +582,7 @@ describe('CreateProjectForm leave guard (US-02-07-web)', () => {
     await user.type(nameInput(), 'A');
     await user.click(screen.getByRole('button', { name: 'Ada Lovelace' }));
 
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
 
     expect(await findDialog()).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -570,18 +681,18 @@ describe('CreateProjectForm leave guard (US-02-07-web)', () => {
     await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   });
 
-  it('keeps the page usable after Log out and Stay on Page: no pointer lock, focus on the title (F5)', async () => {
+  it('keeps the page usable after Log out and Stay on Page: no pointer lock, focus on the menu button (F5, US-00-13-web AC-4)', async () => {
     const { user } = renderPage();
     await user.type(nameInput(), 'A');
     await user.click(screen.getByRole('button', { name: 'Ada Lovelace' }));
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
     await findDialog();
 
     await stay(user);
 
     await waitFor(() => expect(unsavedDialog()).toBeNull());
     await waitFor(() => expect(document.body.style.pointerEvents).not.toBe('none'));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ada Lovelace' })).toHaveFocus());
     await user.type(nameInput(), 'B');
     expect(nameInput()).toHaveValue('AB');
   });

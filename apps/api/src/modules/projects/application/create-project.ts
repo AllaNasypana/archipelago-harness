@@ -1,7 +1,7 @@
 import { nameKey } from '../../../common/name.js';
 import type { UnitOfWork } from '../../../common/unit-of-work.js';
 import type { CallerWorkspace } from '../../workspaces/contracts/index.js';
-import type { Priority } from '../domain/priority.js';
+import type { Priority } from '../../../common/priority.js';
 import type { ProjectRepository, ProjectView } from './project-repository.js';
 
 /** PRJ-AC-001: creates an Active Project in the caller's Workspace; the unique key alone rejects a duplicate Name (ADR-015). */

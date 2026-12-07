@@ -44,6 +44,39 @@ describe('BrandLink', () => {
     expect(link.className).not.toMatch(/hover:(text-(xl|lg|sm)|font-|p[xy]?-|border-\d|scale)/);
   });
 
+  it('has no horizontal padding below sm and the built one from sm (US-00-16 AC-8)', () => {
+    renderWithI18n(<BrandLink />);
+
+    const link = screen.getByRole('link');
+    expect(link).toHaveClass('px-0', 'sm:px-2', 'text-xl', 'font-semibold');
+    expect(link).not.toHaveClass('px-1');
+    expect(link).not.toHaveClass('px-2');
+    expect(link).not.toHaveClass('px-4');
+  });
+
+  it.each([
+    ['en', 'Archipelago'],
+    ['uk', 'Archipelago'],
+  ] as const)(
+    'hides the app name below 360 px but keeps it for the name and from xs in %s (AC-7)',
+    (locale, appName) => {
+      renderWithI18n(<BrandLink />, locale);
+
+      const name = screen.getByText(appName);
+      expect(name).toHaveClass('sr-only', 'xs:not-sr-only');
+      expect(screen.getByRole('link')).toContainElement(name);
+      expect(screen.getByRole('link').querySelector('svg')).toBeVisible();
+    },
+  );
+
+  it('keeps the link target and accessible name with the compact logo (AC-7)', () => {
+    renderWithI18n(<BrandLink />, 'uk');
+
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', '/uk/dashboard');
+    expect(link).toHaveAccessibleName('Archipelago, Дашборд');
+  });
+
   it('asks the leave guard first and holds the navigation while armed (AC-1)', async () => {
     const guard = fakeLeaveGuard({ isArmed: vi.fn(() => true) });
     const Guard = guardWrapper(guard);

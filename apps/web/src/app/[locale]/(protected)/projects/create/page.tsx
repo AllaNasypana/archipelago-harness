@@ -1,4 +1,5 @@
-import { CreateProjectForm, ProjectPageHeader } from '@/features/projects';
+import { PageHeader } from '@/components/ui/page-header';
+import { CreateProjectForm } from '@/features/projects';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
 type CreateProjectPageProps = { params: Promise<{ locale: string }> };
@@ -14,7 +15,7 @@ export default async function CreateProjectPage({ params }: CreateProjectPagePro
 
   return (
     <>
-      <ProjectPageHeader
+      <PageHeader
         backHref={`/${locale}/projects`}
         backLabel={messages.appShell.nav.projects}
         title={text.heading}

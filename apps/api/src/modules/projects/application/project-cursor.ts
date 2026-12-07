@@ -1,5 +1,5 @@
 import { decodeCursor, encodeCursor } from '../../../common/cursor.js';
-import { PRIORITIES, type Priority } from '../domain/priority.js';
+import { PRIORITIES, type Priority } from '../../../common/priority.js';
 import type { ProjectView } from './project-repository.js';
 
 export type ProjectCursor = { priority: Priority; name: string; id: string };

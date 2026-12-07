@@ -2,8 +2,75 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "rules": {
     "typescript/no-explicit-any": "off",
-    "typescript/no-floating-promises": "error"
+    "typescript/no-floating-promises": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "^temporal-polyfill",
+            "message": "ADR-017: only src/modules/weeks/domain imports temporal-polyfill."
+          }
+        ]
+      }
+    ]
   },
+  "overrides": [
+    {
+      "files": ["src/modules/weeks/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "regex": "^temporal-polyfill" },
+              {
+                "regex": "^\\.\\./[a-z]",
+                "message": "ADR-014: weeks imports no other module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/modules/weeks/*/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "regex": "^temporal-polyfill" },
+              {
+                "regex": "^(\\.\\./){2}[a-z]",
+                "message": "ADR-014: weeks imports no other module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/modules/weeks/domain/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^temporal-polyfill/",
+                "message": "ADR-017: import { Temporal } from the package root, no global patch."
+              },
+              {
+                "regex": "^(\\.\\./){2}[a-z]",
+                "message": "ADR-014: weeks imports no other module."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "env": {
     "node": true
   }

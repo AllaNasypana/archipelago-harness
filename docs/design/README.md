@@ -74,14 +74,14 @@ the app shell from EPIC-02 on.
   centered dialog (`max-w-md`) over a dimmed page, Cancel and one confirm action.
 - **Actions.** One primary (`default`) action per page or dialog; other actions are `outline`;
   icon actions in a table row are `ghost` `icon` links with an accessible name.
-- **Tables** (BRD NFR-005, D39). A native `table` with a name (a visually hidden `caption`, or
-  `aria-labelledby` the page title), `th scope="col"` headers and the item's name cell as
+- **Tables** (BRD NFR-005, D39). A native `table` with a name (`aria-labelledby` the heading of the
+  page or section that shows it, D-03-08), `th scope="col"` headers and the item's name cell as
   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
   semantics.
 - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
-  is inert. A confirmation opens with the focus on Cancel. On close the focus returns to the
+  is inert (the Radix modal behaviour; no `inert` attribute, D-03-08). A confirmation opens with the focus on Cancel. On close the focus returns to the
   control that opened the dialog, or to the page title when the action removed that control;
   Unsaved Changes opened over a dialog form returns it to that form.
 - **Badges.** Priority: P1 `badge-accent`, P2 `badge-warning`, P3 `badge-neutral`. Status:
@@ -101,9 +101,11 @@ the app shell from EPIC-02 on.
   field or a group of options moves the focus to the next field and does not submit (from a
   group of options it leaves the group; arrows choose inside it); with no field after it, the
   focus moves to the submit button (D37); in a multi-line field it is a new line; the form is
-  submitted by its button or Ctrl/Cmd+Enter (BRD FR-051). Enter is left alone on a button, a
-  link and a native `select`, and while an input method is composing text. Sign in, registration and the password forms keep Enter as submit. A choice from a
-  list is a native `select` and a date a native date input, both with the field surface.
+  submitted by its button or Ctrl/Cmd+Enter (BRD FR-051). Enter is left alone on a button and a
+  link, and while an input method is composing text; Enter on a closed select opens its list and
+  does not submit, in every browser (D-03-37). Sign in, registration and the password forms keep
+  Enter as submit. A choice from a list is the shared `Select`, a listbox on
+  `@radix-ui/react-select` (D-03-46), and a date a native date input, both with the field surface.
 - **Mobile.** The design is supported from 320 px (BRD NFR-006, D33): one column below `sm`, no
   horizontal page scroll at 320 px on any screen. Every mockup is checked at 320, 360, 640, 1024
   and 1440 px. A table that does not fit hides columns and shows their values as a muted line
@@ -161,7 +163,7 @@ content area only**.
   lists EN and УКР as `menuitemradio`, the current one with a check mark and `aria-checked`. It
   is a menu button like the profile menu (Header menus below). Choosing a language acts as the toggle does (Unsaved Changes first on a changed
   form). The breakpoint is the theme variable `--breakpoint-xs: 22.5rem` (`xs:`); both controls
-  are rendered and CSS shows one. Below 360 px the header is `px-2`, the logo link `px-1`, the
+  are rendered and CSS shows one. Below 360 px the header is `px-2`, the logo link `px-0`, the
   profile button `px-0` and the Menu button does not shrink, so the logo, the language control
   and the profile button fit one row at 320 px.
 - **Known gap of the built header, 360–374 px:** the row is 14 px too wide and the Menu button
@@ -175,7 +177,8 @@ content area only**.
   goes to the option that starts with it; Enter or Space chooses; Escape or a click outside
   closes it and returns the focus to the button; Tab closes it and moves on. The name and
   "Personal Workspace" are a label of the menu, not an option. The sidebar is navigation, not a
-  menu: a list of links reached with Tab.
+  menu: a list of links reached with Tab. After a locale switch the focus stays on the language
+  control (D-03-10).
 - **Profile dropdown:** name + "Personal Workspace"; Account Settings, Security, Email, Preferences; **Log out** (the only logout entry point).
 - **Sidebar:** Dashboard, Projects, Goals, Contributions, Weekly Focus, Reflection; a **Workspace** group with Settings and Account;
   Collapse control at the bottom.
@@ -267,7 +270,7 @@ Decisions these mockups make where the epic is silent:
   Details. Actions are View (always; hidden below `sm`, where the Name link is the way in) and
   Edit (Active rows only); Archive and Restore stay on Details (UF-04, UF-06). In the All filter
   an Archived row has the Archived badge. No filter counts, no sort control, no "N projects"
-  footer.
+  footer. The list shows 50 rows, then Load More (PRJ-BR-026; EPIC-03 → Load More, mockup 17).
 - **Goals (D-02-01, option b).** The Goals column shows `0` and Details has a Goals section with
   "No goals yet" until EPIC-03 delivers Goals, the real count (PRJ-BR-012) and Create Goal
   (EPIC-03 mockups 17 and 18).
@@ -285,6 +288,9 @@ Decisions these mockups make where the epic is silent:
   Changes dialog (Stay on Page / Discard Changes); Cancel leaves without it. Drawn as the state
   "Unsaved changes" of mockups 02 and 04.
 - **Enter** in Create and Edit Project follows BRD FR-051 (Foundations → Forms).
+- **Actions row.** Cancel then Submit at every width: below `sm` Cancel sits above Submit, in
+  DOM and Tab order (`.form-actions`, US-00-14-web; owner, 2026-11-30). Mockups 02 and 04 and the
+  Goal forms of EPIC-03 are drawn this way.
 - **Approved** (owner, 2026-11-26): the row actions above and the Archive failure shown inside
   the dialog. The `success` toast tone for Save and Restore was withdrawn on 2026-11-28 (BRD
   FR-049, D31). The message after `409 stale_write` on Edit was settled by US-02-04-web
@@ -299,11 +305,11 @@ Approved by the owner on 2026-11-28; the earlier PNG boards were removed.
 
 | #            | File                                                                     | Route              | States                                                                                                                                                                                                                                                            |
 | ------------ | ------------------------------------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 01–05        | [01-goals-list.html](mockups/epic-03-goals/01-goals-list.html)           | `/goals`           | Default, Filtered, All, Archived, Empty · Archived, Empty · filtered, Empty · no goals, Loading, Error                                                                                                                                                            |
+| 01–05        | [01-goals-list.html](mockups/epic-03-goals/01-goals-list.html)           | `/goals`           | Default, Filtered, All, Archived, Empty · Archived, Empty · filtered, Empty · no goals, Loading, Error, Load More (+ loading, error)                                                                                                                              |
 | 06–08        | [06-create-goal.html](mockups/epic-03-goals/06-create-goal.html)         | `/goals/create`    | Default, From Project, Validation, Duplicate name, Loading, Error, Project archived meanwhile, Project not available, No active project, Unsaved changes                                                                                                          |
 | 09–12, 14–16 | [09-goal-details.html](mockups/epic-03-goals/09-goal-details.html)       | `/goals/[id]`      | Active, Overdue, Active at 100%, Completion dialog (+ pending, error), Completed, Reopen (pending, reopened, error), Archive dialog (+ pending, error), Archived, Restore (pending, restored, error), Project archived, Goal and Project archived, Loading, Error |
 | 13           | [13-edit-goal.html](mockups/epic-03-goals/13-edit-goal.html)             | `/goals/[id]/edit` | Default, Completed goal, Validation, Duplicate name, Loading, Error, Changed elsewhere, Unsaved changes                                                                                                                                                           |
-| 17           | [17-projects-list.html](mockups/epic-03-goals/17-projects-list.html)     | `/projects`        | Active, All — the real Goals count (D-02-01)                                                                                                                                                                                                                      |
+| 17           | [17-projects-list.html](mockups/epic-03-goals/17-projects-list.html)     | `/projects`        | Active, All — the real Goals count (D-02-01); Load More (+ loading, error) (D-03-39)                                                                                                                                                                              |
 | 18           | [18-project-details.html](mockups/epic-03-goals/18-project-details.html) | `/projects/[id]`   | Active with goals, Active without goals, Archived — the Goals section (D-02-01)                                                                                                                                                                                   |
 
 Numbers 01–16 follow EPIC-03 §6; 17 and 18 are the parts EPIC-02 left for this epic (D-02-01) and
@@ -319,8 +325,15 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   `sm`) and Edit (only for a Goal that can be edited); Mark as Completed, Reopen, Archive and
   Restore stay on Goal Details. No sort control, no filter counts, no "N goals" line. In the All
   view an archived row has the Archived badge and keeps its own Status.
+- **Load More** (owner, 2026-12-05, D-03-39; ADR-013). The Goals List and the Projects List show
+  their first 50 rows; an `outline` button **Load more**, centered under the table (full width
+  below `sm`), adds the next 50 and is absent when no rows remain. No page numbers, no "N of M"
+  count, no loading on scroll, no virtualization. While loading, the rows stay usable and only
+  the button is pending; on a failure the rows stay, one error line appears under the table and
+  the button becomes Try again. Drawn as the states "Load More", "Load More · loading" and
+  "Load More · error" of mockups 01 and 17. Settled (D-03-44): label "Load more" / "Завантажити ще"; pending = spinner, label kept, focus kept (pattern 9a); failure "Couldn't load more goals." / "Не вдалося завантажити більше цілей." and Try again; focus after the last page → first new row's name link, only if it was on the control.
 - **Filters.** The archive view (`view`) is the row of pill links of the Projects List; Status,
-  Project and Priority are three native selects; Clear filters appears when the URL has a filter
+  Project and Priority are three selects; Clear filters appears when the URL has a filter
   parameter. The Project filter lists every Project, archived ones marked "(archived)". The
   labels of the epic stay: "Active" is both a view and a status.
 - **A Goal of an archived Project** stays in the Active view with "Archived" next to its Project
@@ -333,8 +346,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   read-only Progress 0% (GF-01), Edit shows the Project as text that cannot be changed and has no
   Progress. Errors appear on submit and the button is not disabled. The Unsaved Changes dialog
   and Enter follow Foundations → Forms.
-- **Create from a Project.** The Project is preselected and stays changeable; the back link and
-  Cancel return to that Project. An unusable `projectId` (not a UUID, missing, archived, foreign)
+- **Create from a Project.** The Project is preselected and shown as text that cannot be
+  changed, as on Edit Goal (D-03-36); the back link and Cancel return to that Project. An unusable `projectId` (not a UUID, missing, archived, foreign)
   opens the form with no Project selected and one warning banner with the same text for every
   reason. With no Active Project a block "Create a project first" replaces the form. A Project
   archived while the form was open is an error under the Project field.

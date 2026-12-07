@@ -15,9 +15,13 @@ export interface ProjectRow {
 
 /**
  * A user with a PERSONAL Workspace and OWNER membership, written by raw SQL. `cleanIdentity()`
- * removes both (and the Workspace's projects) because the user is tracked.
+ * removes both (and the Workspace's projects) because the user is tracked. By default the
+ * Workspace owns one timezone entry (`UTC` since Monday 2000-01-03), so "today" can be read
+ * (ADR-014); `withTimeZone: false` leaves it without one.
  */
-export async function createUserWithWorkspace(): Promise<{
+export async function createUserWithWorkspace(
+  options: { withTimeZone?: boolean } = {},
+): Promise<{
   id: string;
   email: string;
   workspaceId: string;
@@ -31,6 +35,13 @@ export async function createUserWithWorkspace(): Promise<{
     `INSERT INTO app.memberships (workspace_id, user_id, role) VALUES ($1, $2, 'OWNER')`,
     [workspaceId, user.id],
   );
+  if (options.withTimeZone ?? true) {
+    await db().query(
+      `INSERT INTO app.workspace_time_zones (workspace_id, time_zone, effective_from_week)
+       VALUES ($1, 'UTC', '2000-01-03')`,
+      [workspaceId],
+    );
+  }
   return { ...user, workspaceId };
 }
 

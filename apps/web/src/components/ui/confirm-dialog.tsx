@@ -44,8 +44,10 @@ export function ConfirmDialog({
           onInteractOutside={keepOpenWhileBusy}
           className="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border bg-card p-6"
         >
-          <Dialog.Title className="section-title">{title}</Dialog.Title>
-          <Dialog.Description className="text-sm text-foreground">{description}</Dialog.Description>
+          <Dialog.Title className="section-title wrap-anywhere">{title}</Dialog.Title>
+          <Dialog.Description className="text-sm text-foreground wrap-anywhere">
+            {description}
+          </Dialog.Description>
           {children}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{actions}</div>
         </Dialog.Content>

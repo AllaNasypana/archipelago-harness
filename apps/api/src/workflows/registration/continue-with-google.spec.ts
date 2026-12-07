@@ -9,11 +9,13 @@ import type { TransactionContext } from '../../common/unit-of-work.js';
 import {
   GoogleSignInFailedError,
   ThrottledError,
+  type CreatedGoogleAccount,
   type GoogleSignIn,
   type PendingGoogleSignIn,
   type RegistrationCredentials,
   type SignedInAccount,
 } from '../../modules/identity/contracts/index.js';
+import type { WeekCalendar } from '../../modules/weeks/contracts/index.js';
 import type { PersonalWorkspaces } from '../../modules/workspaces/contracts/index.js';
 import { ContinueWithGoogle } from './continue-with-google.js';
 
@@ -33,8 +35,9 @@ const KNOWN: SignedInAccount = {
     times,
   },
 };
-const CREATED: SignedInAccount = {
+const CREATED: CreatedGoogleAccount = {
   userId: 'user-new',
+  timeZone: 'Asia/Tokyo',
   session: {
     sessionId: 'session-1',
     generation: 0,
@@ -113,7 +116,7 @@ function setup() {
         _pending: PendingGoogleSignIn,
         _details: unknown,
         _tx: TransactionContext,
-      ): Promise<SignedInAccount> => {
+      ): Promise<CreatedGoogleAccount> => {
         log.push('create');
         return Promise.resolve(CREATED);
       },
@@ -138,6 +141,19 @@ function setup() {
       return Promise.resolve({ workspaceId: 'workspace-1' });
     }),
   };
+  const weeks = {
+    startHistory: vi.fn(
+      (
+        _workspaceId: string,
+        _timeZone: string,
+        _at: Date,
+        _tx: TransactionContext,
+      ) => {
+        log.push('startHistory');
+        return Promise.resolve();
+      },
+    ),
+  };
   const outbox = new FakeOutbox(log);
   const clock = new FakeClock(NOW);
   const now = vi.spyOn(clock, 'now');
@@ -146,9 +162,10 @@ function setup() {
     clock,
     google as unknown as GoogleSignIn,
     workspaces as unknown as PersonalWorkspaces,
+    weeks as unknown as WeekCalendar,
     outbox,
   );
-  return { log, google, workspaces, outbox, now, workflow };
+  return { log, google, workspaces, weeks, outbox, now, workflow };
 }
 
 describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
@@ -164,6 +181,7 @@ describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
       'link',
       'create',
       'createPersonal',
+      'startHistory',
       'enqueue',
       'uow.commit',
       'issueCredentials',
@@ -242,6 +260,38 @@ describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
     expect(now).toHaveBeenCalledTimes(1);
   });
 
+  it('starts the timezone history once, with the new Workspace, the zone create returned, the workflow instant and the same transaction (US-03-11-api AC-2)', async () => {
+    const { google, weeks, workflow } = setup();
+
+    await workflow.execute({ ...COMMAND, timeZone: 'Europe/Kyiv' });
+
+    const tx = google.create.mock.calls[0]![2];
+    expect(weeks.startHistory).toHaveBeenCalledExactlyOnceWith(
+      'workspace-1',
+      'Asia/Tokyo',
+      NOW,
+      tx,
+    );
+  });
+
+  it('does not start a history when a known sub signs in (US-03-11-api AC-2)', async () => {
+    const { google, weeks, workflow } = setup();
+    google.signInKnown.mockResolvedValueOnce(KNOWN);
+
+    await workflow.execute(COMMAND);
+
+    expect(weeks.startHistory).not.toHaveBeenCalled();
+  });
+
+  it('does not start a history when an existing account is linked (US-03-11-api AC-2)', async () => {
+    const { google, weeks, workflow } = setup();
+    google.link.mockResolvedValueOnce(LINKED);
+
+    await workflow.execute(COMMAND);
+
+    expect(weeks.startHistory).not.toHaveBeenCalled();
+  });
+
   it('enqueues identity.user_registered with only the user id and the locale (AC-2)', async () => {
     const { outbox, workflow } = setup();
 
@@ -296,10 +346,17 @@ describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
     expect(google.abandon).not.toHaveBeenCalled();
   });
 
-  it.each(['signInKnown', 'link', 'create', 'createPersonal', 'enqueue'])(
+  it.each([
+    'signInKnown',
+    'link',
+    'create',
+    'createPersonal',
+    'startHistory',
+    'enqueue',
+  ])(
     'abandons the reservation once and rethrows the same error when %s fails (AC-5)',
     async (step) => {
-      const { google, workspaces, outbox, workflow } = setup();
+      const { google, workspaces, weeks, outbox, workflow } = setup();
       const failure = new Error(`${step} failed`);
       if (step === 'signInKnown')
         google.signInKnown.mockRejectedValueOnce(failure);
@@ -307,6 +364,9 @@ describe('ContinueWithGoogle.execute (AGENTS.md §3.9, §3.10)', () => {
       if (step === 'create') google.create.mockRejectedValueOnce(failure);
       if (step === 'createPersonal') {
         workspaces.createPersonal.mockRejectedValueOnce(failure);
+      }
+      if (step === 'startHistory') {
+        weeks.startHistory.mockRejectedValueOnce(failure);
       }
       if (step === 'enqueue') outbox.failure = failure;
 

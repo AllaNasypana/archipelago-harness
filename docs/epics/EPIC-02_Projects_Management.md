@@ -57,6 +57,7 @@ Projects represent the user's major areas of importance and group related Goals.
 | PRJ-BR-023 | Restore requires no confirmation; the Active state is the confirmation, no success notification (BRD FR-049). |
 | PRJ-BR-024 | Notifications are shown only for errors and disappear after 10 seconds (BRD FR-049). |
 | PRJ-BR-025 | Leaving Create or Edit Project with unsaved changes asks **Stay on Page** / **Discard Changes**; Cancel leaves without a question (BRD FR-050). |
+| PRJ-BR-026 | Projects List shows its first 50 Projects and a **Load More** control that adds the next 50 (ADR-013). Rows are never loaded on scroll and the list is not virtualized. A filter change, a refresh or a shared link starts from the first 50. |
 
 **Priority representation:** P1–P3 are the approved UI labels; integer persistence follows the architecture baseline. Mapping and API representations are to be defined in implementation contracts.
 
@@ -166,6 +167,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 - **PRJ-AC-013:** Project Details displays Project information and associated Goals, without an Activity tab or fabricated aggregate progress.
 - **PRJ-AC-014:** An authorized user can view Archived Project Details read-only.
 - **PRJ-AC-015:** Empty, loading and server-error states are displayed appropriately.
+- **PRJ-AC-046:** With more than 50 Projects in the selected filter the list shows the first 50 in the default order and a Load More control; each use adds the next 50 with no duplicate and no gap, and the control disappears after the last Project. With 50 or fewer there is no control (PRJ-BR-026).
 
 ### 6.3 Edit
 - **PRJ-AC-016:** Name, Description and Priority can be edited while Project is Active.
@@ -364,3 +366,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: route structure aligned with `[locale]/(protected)` and UUID IDs; §8 stale "archived names" note closed; operation matrix completed from BR-011 and C10; EPIC-01 carry-overs and mobile gate listed; project-wide conventions referenced. No business rule changed | D-01-09/10/35/37, ADR-005, BR-011, C10, NFR-006 |
 | 2026-11-28: §10 row 04 — "Save success" removed from the Edit Project states | BRD FR-049, D-02-22 |
 | 2026-11-28: mobile gate and PRJ-AC-009 width 360 → 320 px | BRD D33 (NFR-006) |
+| 2026-12-05: Projects List loads 50 rows, then Load More (PRJ-BR-026, PRJ-AC-046); delivered in EPIC-03 by US-03-17-web | Owner decision D-03-39; ADR-013, ADR-019 |

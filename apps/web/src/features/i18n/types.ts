@@ -10,3 +10,9 @@ export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartia
 export type I18nValue = { locale: Locale; messages: Messages };
 
 export type LocaleOption = { locale: Locale; label: string; isActive: boolean };
+
+export type LocaleControl = 'toggle' | 'menu';
+
+export type LocaleFocusTarget = { kind: LocaleControl; locale: Locale };
+
+export type PluralMessage = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>;

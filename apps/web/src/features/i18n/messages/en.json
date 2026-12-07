@@ -2,11 +2,15 @@
   "common": {
     "appName": "Archipelago",
     "appDescription": "Align invested time with your chosen priorities.",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "loadMore": { "label": "Load more", "retry": "Try again" }
   },
   "fields": {
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "descriptionCounter": "{count} / {max}",
+    "selectSearch": "Search",
+    "selectNoMatches": "No matches"
   },
   "home": {
     "tagline": "Choose Focus → Invest Time → Reflect → Adjust",
@@ -16,7 +20,8 @@
   "localeToggle": {
     "label": "Language",
     "en": "EN",
-    "uk": "УКР"
+    "uk": "УКР",
+    "menu": "Language: {language}"
   },
   "notFound": {
     "title": "Page not found",
@@ -264,7 +269,7 @@
       "filterLabel": "Project status",
       "filters": { "active": "Active", "archived": "Archived", "all": "All" },
       "columns": { "name": "Name", "priority": "Priority", "goals": "Goals", "actions": "Actions" },
-      "goalsCount": "Goals: {count}",
+      "goalsCount": { "one": "{count} goal", "other": "{count} goals" },
       "view": "View {name}",
       "edit": "Edit {name}",
       "empty": {
@@ -278,7 +283,8 @@
       "loadError": {
         "title": "Couldn't load projects",
         "text": "Check your connection and try again."
-      }
+      },
+      "loadMore": { "failed": "Couldn't load more projects." }
     },
     "create": {
       "pageTitle": "Create Project · Archipelago",
@@ -289,23 +295,8 @@
       "name": "Project name",
       "namePlaceholder": "e.g. Build a portfolio",
       "priority": "Priority",
-      "priorityOptions": {
-        "P1": {
-          "label": "P1",
-          "hint": "High focus"
-        },
-        "P2": {
-          "label": "P2",
-          "hint": "Medium focus"
-        },
-        "P3": {
-          "label": "P3",
-          "hint": "Lower focus"
-        }
-      },
       "description": "Description (optional)",
       "descriptionPlaceholder": "What is this project about?",
-      "descriptionCounter": "{count} / {max}",
       "cancel": "Cancel",
       "submit": "Create Project",
       "submitting": "Creating…"
@@ -350,7 +341,8 @@
       "archivedText": "It is read-only. Restore it to edit it or to work on its goals.",
       "goalsTitle": "Goals",
       "goalsEmptyTitle": "No goals yet",
-      "goalsEmptyText": "Goals of this project will appear here.",
+      "goalsEmptyActiveText": "Create the first goal of this project.",
+      "goalsEmptyArchivedText": "This project has no goals.",
       "loadError": {
         "title": "Couldn't load the project",
         "text": "Check your connection and try again.",
@@ -362,22 +354,208 @@
       }
     }
   },
+  "goals": {
+    "create": {
+      "pageTitle": "Create Goal · Archipelago",
+      "heading": "Create Goal",
+      "subtitle": "Add a concrete outcome to one of your projects.",
+      "unavailable": {
+        "title": "This project is not available",
+        "text": "Goals can be created only in your active projects. Choose one below."
+      },
+      "noProjects": {
+        "title": "Create a project first",
+        "text": "Every goal belongs to an active project, and you have none yet.",
+        "action": "Create Project"
+      },
+      "loadError": {
+        "title": "Couldn't load your projects",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      }
+    },
+    "form": {
+      "name": "Goal name",
+      "namePlaceholder": "e.g. Launch the portfolio site",
+      "project": "Project",
+      "projectPlaceholder": "Select a project",
+      "projectSearch": "Search projects…",
+      "priority": "Priority",
+      "description": "Description (optional)",
+      "descriptionPlaceholder": "What outcome do you want to reach?",
+      "deadline": "Deadline (optional)",
+      "progress": "Progress",
+      "progressHint": "A new goal starts at {percent}.",
+      "cancel": "Cancel",
+      "submit": "Create Goal",
+      "submitting": "Creating…"
+    },
+    "edit": {
+      "pageTitle": "Edit Goal · Archipelago",
+      "heading": "Edit Goal",
+      "subtitle": "Change the name, priority, description or deadline.",
+      "projectHint": "A goal's project can't be changed.",
+      "submit": "Save Changes",
+      "submitting": "Saving…",
+      "goalArchivedNotSaved": "This goal was archived, so your changes weren't saved.",
+      "projectArchivedNotSaved": "This goal's project was archived, so your changes weren't saved.",
+      "stale": {
+        "title": "This goal was changed somewhere else",
+        "text": "The form now shows the latest saved values. Make your changes again and save."
+      }
+    },
+    "list": {
+      "pageTitle": "Goals · Archipelago",
+      "heading": "Goals",
+      "subtitle": "Concrete outcomes within your projects.",
+      "create": "Create Goal",
+      "columns": {
+        "name": "Name",
+        "project": "Project",
+        "priority": "Priority",
+        "status": "Status",
+        "progress": "Progress",
+        "actions": "Actions"
+      },
+      "view": "View {name}",
+      "edit": "Edit {name}",
+      "projectArchivedSuffix": "(archived)",
+      "empty": {
+        "title": "No goals yet",
+        "text": "Goals are concrete outcomes within your projects. Create the first one to start working toward it."
+      },
+      "loadError": { "title": "Couldn't load goals" },
+      "loadMore": { "failed": "Couldn't load more goals." },
+      "filterLabel": "Archive view",
+      "views": { "active": "Active", "archived": "Archived", "all": "All" },
+      "filters": {
+        "statusLabel": "Status",
+        "allStatuses": "All statuses",
+        "statusActive": "Active",
+        "statusCompleted": "Completed",
+        "projectLabel": "Project",
+        "projectSearch": "Search projects…",
+        "allProjects": "All projects",
+        "priorityLabel": "Priority",
+        "allPriorities": "All priorities",
+        "clear": "Clear filters"
+      },
+      "emptyArchived": {
+        "title": "No archived goals",
+        "text": "Goals you archive appear here."
+      },
+      "emptyFiltered": {
+        "title": "No goals match these filters",
+        "text": "Change or clear the filters to see more goals."
+      }
+    },
+    "details": {
+      "edit": "Edit",
+      "pageTitle": "Goal · Archipelago",
+      "heading": "Goal",
+      "detailsTitle": "Details",
+      "project": "Project",
+      "description": "Description",
+      "noDescription": "No description",
+      "priority": "Priority",
+      "status": "Status",
+      "deadline": "Deadline",
+      "noDeadline": "No deadline",
+      "statusActive": "Active",
+      "statusCompleted": "Completed",
+      "overdue": "Overdue",
+      "archived": "Archived",
+      "projectArchived": "Archived",
+      "progressTitle": "Progress",
+      "progressLocked": "Progress is locked while the goal is completed. Reopen the goal to change it.",
+      "progressAtMax": "The goal is at {percent}. It stays active until you mark it as completed.",
+      "contributionsTitle": "Contributions",
+      "contributionsEmptyTitle": "No contributions yet",
+      "contributionsEmptyText": "Time you invest in this goal will appear here.",
+      "archivedTitle": "This goal is archived",
+      "archivedText": "It is read-only: you can't edit it, add contributions or update its progress. Restore it to make changes.",
+      "projectArchivedTitle": "The project “{project}” is archived",
+      "projectArchivedText": "This goal is read-only until the project is restored. Restore the project first.",
+      "bothArchivedTitle": "This goal and its project are archived",
+      "bothArchivedText": "Restore the project “{project}” first, then restore the goal.",
+      "goToProject": "Go to the project",
+      "archive": "Archive",
+      "restore": "Restore Goal",
+      "archiveDialog": {
+        "title": "Archive this goal?",
+        "intro": "“{name}” will be archived.",
+        "readOnly": "It becomes read-only and keeps its status and progress.",
+        "blocksWork": "You can't add contributions or update progress until you restore it.",
+        "weeklyFocus": "If it is in your current Weekly Focus, it stays there, marked Archived.",
+        "nothingDeleted": "Nothing is deleted. You can restore the goal at any time.",
+        "cancel": "Cancel",
+        "confirm": "Archive Goal",
+        "error": "Couldn't archive the goal. Try again."
+      },
+      "archiveProjectArchived": "This goal's project was archived, so the goal wasn't archived.",
+      "restoreProjectArchived": "This goal's project was archived, so the goal wasn't restored.",
+      "complete": "Mark as Completed",
+      "reopen": "Reopen Goal",
+      "completeDialog": {
+        "title": "Mark this goal as completed?",
+        "intro": "“{name}” will be marked as completed.",
+        "progressLocked": "Its progress stays at {percent} and is locked.",
+        "blocksWork": "You can't add contributions or update progress until you reopen it.",
+        "weeklyFocus": "If it is in your current Weekly Focus, it stays there until you change the plan in Weekly Focus.",
+        "nothingDeleted": "Nothing is deleted. You can reopen the goal at any time.",
+        "cancel": "Cancel",
+        "confirm": "Mark as Completed",
+        "error": "Couldn't mark the goal as completed. Try again."
+      },
+      "completeProjectArchived": "This goal's project was archived, so the goal wasn't marked as completed.",
+      "reopenProjectArchived": "This goal's project was archived, so the goal wasn't reopened.",
+      "goalChangedNotCompleted": "This goal was changed elsewhere, so it wasn't marked as completed.",
+      "goalChangedNotReopened": "This goal was changed elsewhere, so it wasn't reopened.",
+      "loadError": {
+        "title": "Couldn't load the goal",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "notFound": {
+        "title": "Goal not found",
+        "text": "Check the link, or open it from your Goals."
+      }
+    }
+  },
+  "priorityOptions": {
+    "P1": {
+      "label": "P1",
+      "hint": "High focus"
+    },
+    "P2": {
+      "label": "P2",
+      "hint": "Medium focus"
+    },
+    "P3": {
+      "label": "P3",
+      "hint": "Lower focus"
+    }
+  },
   "toast": {
     "dismiss": "Close",
     "region": "Notifications"
   },
   "errors": {
+    "calendar_date": "Enter a complete date.",
     "control_characters": "Remove line breaks, tabs and other control characters.",
     "email_already_registered": "This email is already registered.",
     "equals": "Accept the Terms of Service and Privacy Policy to continue.",
+    "goal_name_taken": "A goal with this name already exists in this project. Archived goals count too.",
     "invalid_credentials": "Invalid email or password.",
     "is_email": "Enter a valid email address.",
     "is_in": "Choose a priority.",
     "is_not_empty": "This field is required.",
+    "is_uuid": "Choose a project.",
     "matches_password": "Passwords do not match.",
     "max_length": "This value is too long.",
     "min_length": "This value is too short.",
     "password_policy": "The password does not meet every requirement in the list.",
+    "project_archived": "This project was archived. Choose another project.",
     "project_name_taken": "A project with this name already exists. Archived projects count too.",
     "unexpected": "Something went wrong. Please try again."
   },

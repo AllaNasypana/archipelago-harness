@@ -9,6 +9,7 @@ import { PrismaEmailVerificationRepository } from '../../modules/identity/infras
 import { PrismaSessionRepository } from '../../modules/identity/infrastructure/prisma-session-repository.js';
 import type { SessionRepository } from '../../modules/identity/application/session-repository.js';
 import { GoogleSignInFailedError } from '../../modules/identity/contracts/index.js';
+import { PrismaTimeZoneHistoryRepository } from '../../modules/weeks/infrastructure/prisma-time-zone-history-repository.js';
 import type { WorkspaceRepository } from '../../modules/workspaces/application/workspace-repository.js';
 import {
   GOOGLE_CODE,
@@ -27,6 +28,7 @@ import {
   insertSession,
   insertVerificationToken,
   sessionRows,
+  tableExists,
   trackUser,
   uniqueTestEmail,
   userRow,
@@ -36,6 +38,7 @@ import {
   membershipsOf,
   registeredEventsOf,
   rowCounts,
+  timeZoneRowsOf,
   userByEmailNormalized,
   workspacesOf,
   type RowCounts,
@@ -487,6 +490,67 @@ describe('ContinueWithGoogle (int, US-01-16-api, US-01-17-api)', () => {
     });
   });
 
+  describe('US-03-11-api AC-2 the first timezone history entry', () => {
+    it.each([
+      // START is Thursday 2026-01-01T00:00Z; 09:00 in Tokyo.
+      ['Europe/Kyiv', '2026-01-01T00:00:00.000Z', 'Europe/Kyiv', '2025-12-29'],
+      ['Asia/Tokyo', '2026-03-15T23:00:00+09:00', 'Asia/Tokyo', '2026-03-09'],
+      ['Foo/Bar', '2026-01-01T00:00:00.000Z', 'UTC', '2025-12-29'],
+      [undefined, '2026-01-01T00:00:00.000Z', 'UTC', '2025-12-29'],
+    ] as const)(
+      'create writes one row in the same commit for the zone %j at %s: stores %s and the local Monday of the workflow instant (AC-2)',
+      async (timeZone, now, expectedZone, expectedWeek) => {
+        const email = uniqueTestEmail();
+        google.claims = googleClaims({ sub: `sub-${randomUUID()}`, email });
+        app.clock.set(new Date(now));
+        try {
+          await app.continueWithGoogle.execute(command({ timeZone }));
+        } finally {
+          app.clock.set(START);
+        }
+
+        const user = (await userByEmailNormalized(email))!;
+        const [workspace] = await workspacesOf(user.id);
+        expect(user.time_zone).toBe(expectedZone);
+        expect(await timeZoneRowsOf(workspace!.id)).toEqual([
+          { time_zone: user.time_zone, effective_from_week: expectedWeek },
+        ]);
+      },
+    );
+
+    it('signing in a known sub writes no row (AC-2)', async () => {
+      const user = await createUser({ passwordHash: 'fake$pw' });
+      const subject = `sub-${randomUUID()}`;
+      await insertExternalIdentity({ userId: user.id, subject });
+      google.claims = googleClaims({ sub: subject });
+      const before = await rowCounts();
+
+      await app.continueWithGoogle.execute(command());
+
+      expect(await tableExists('workspace_time_zones')).toBe(true);
+      expect((await rowCounts()).workspace_time_zones).toBe(
+        before.workspace_time_zones,
+      );
+    });
+
+    it('linking an existing account writes no row (AC-2)', async () => {
+      const user = await createUser({ passwordHash: 'fake$pw' });
+      google.claims = googleClaims({
+        sub: `sub-${randomUUID()}`,
+        email: user.email,
+      });
+      const before = await rowCounts();
+
+      const result = await app.continueWithGoogle.execute(command());
+
+      expect(result).toMatchObject({ userId: user.id, isNewAccount: false });
+      expect(await tableExists('workspace_time_zones')).toBe(true);
+      expect((await rowCounts()).workspace_time_zones).toBe(
+        before.workspace_time_zones,
+      );
+    });
+  });
+
   describe('AC-3 nothing is created, linked or revoked when the sign-in is refused', () => {
     it('refuses email_verified false for an account that matches the email and leaves it untouched (AC-4)', async () => {
       const target = await unverifiedTarget();
@@ -909,6 +973,15 @@ describe('ContinueWithGoogle all-or-nothing (int, AC-2, AC-5)', () => {
             },
             findWorkspaceIdOf: async () => null,
           } as WorkspaceRepository,
+        }),
+      ],
+      [
+        'timezone history',
+        () => ({
+          timeZoneHistory: Object.assign(
+            new PrismaTimeZoneHistoryRepository(),
+            { insert: () => Promise.reject(failure) },
+          ),
         }),
       ],
       [

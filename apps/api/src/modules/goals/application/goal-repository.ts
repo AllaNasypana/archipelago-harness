@@ -1,0 +1,121 @@
+import type { Priority } from '../../../common/priority.js';
+import type { TransactionContext } from '../../../common/unit-of-work.js';
+import type { GoalArchiveView, GoalStatus } from '../domain/goal-filters.js';
+import type { GoalCursor } from './goal-cursor.js';
+
+export interface NewGoal {
+  workspaceId: string;
+  projectId: string;
+  name: string;
+  nameKey: string;
+  description: string | null;
+  priority: Priority;
+  deadline: string | null;
+}
+
+export interface UpdateGoalFields {
+  id: string;
+  version: number;
+  name: string;
+  nameKey: string;
+  description: string | null;
+  priority: Priority;
+  deadline: string | null;
+}
+
+export interface GoalView {
+  id: string;
+  projectId: string;
+  name: string;
+  description: string | null;
+  priority: Priority;
+  status: GoalStatus;
+  archived: boolean;
+  progress: number;
+  deadline: string | null;
+  version: number;
+  createdAt: Date;
+}
+
+export type GoalDetailsView = GoalView & {
+  project: { id: string; name: string; archived: boolean };
+};
+
+export type GoalReadView = GoalDetailsView & { overdue: boolean };
+
+export interface ProjectGoalCount {
+  projectId: string;
+  goalCount: number;
+}
+
+// Port.
+export abstract class GoalRepository {
+  /** Inserts a Goal; rejects with `GoalNameTakenError` when `(projectId, nameKey)` exists. */
+  abstract create(goal: NewGoal, tx: TransactionContext): Promise<GoalView>;
+
+  /**
+   * One conditional write of the four fields: `null` when no row matches id + `version` and a
+   * non-archived Goal; rejects `GoalNameTakenError` when `(projectId, nameKey)` exists.
+   */
+  abstract update(
+    fields: UpdateGoalFields,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /**
+   * One conditional write: sets `archived_at = at`, `version + 1` where the Goal is not archived and
+   * adds one `archived` history row at `at`; `null` (no write, no row) when no row matches.
+   */
+  abstract archive(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /** Mirror of `archive`: clears `archived_at` where the Goal is archived; history kind `restored`. */
+  abstract restore(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /** One guarded write: Active, non-archived, progress 100 becomes Completed, `version + 1`, history kind `completed` at `at`; `null` (no write, no row) when no row matches. */
+  abstract complete(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /** Mirror of `complete`: Completed, non-archived becomes Active, progress kept; history kind `reopened`. */
+  abstract reopen(
+    id: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /** By ID only: no Workspace and no archive filter; the owner stays beside the view. */
+  abstract findById(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; goal: GoalView } | null>;
+
+  /** Goals of one Workspace in the total order (priority, name `uk-x-icu`, id), at most `take`, after the cursor tuple. */
+  abstract list(
+    query: {
+      workspaceId: string;
+      view: GoalArchiveView;
+      status: GoalStatus | null;
+      projectId: string | null;
+      priority: Priority | null;
+      after: GoalCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<GoalView[]>;
+
+  /** Every Goal of the Workspace (any status, archived or not), one row per Project that has any, by `projectId`. */
+  abstract countByProject(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<ProjectGoalCount[]>;
+}

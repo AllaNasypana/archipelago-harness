@@ -2,7 +2,7 @@
 
 import { SearchX } from 'lucide-react';
 import { useI18n } from '@/features/i18n';
-import { ProjectPageHeader } from './project-page-header';
+import { PageHeader } from '@/components/ui/page-header';
 import { StateBlock } from '@/components/ui/state-block';
 
 export function ProjectNotFound() {
@@ -11,7 +11,7 @@ export function ProjectNotFound() {
 
   return (
     <>
-      <ProjectPageHeader
+      <PageHeader
         backHref={`/${locale}/projects`}
         backLabel={messages.appShell.nav.projects}
         title={text.heading}

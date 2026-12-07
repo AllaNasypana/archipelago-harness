@@ -1,15 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { digitsToNumber } from '../../../common/digits-to-number.js';
 import {
   PROJECT_STATUS_FILTERS,
   type ProjectStatusFilter,
 } from '../domain/project-status-filter.js';
 import { IsProjectCursor } from './project-cursor.validator.js';
-
-/** Only plain decimal digits become a number; everything else stays a string and fails `is_int`. */
-const digitsToNumber = ({ value }: { value: unknown }) =>
-  typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
 
 export class ListProjectsQueryDto {
   @ApiPropertyOptional({ enum: PROJECT_STATUS_FILTERS, default: 'active' })

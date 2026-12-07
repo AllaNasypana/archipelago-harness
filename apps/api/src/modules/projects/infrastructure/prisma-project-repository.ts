@@ -11,7 +11,7 @@ import {
 import type { ProjectCursor } from '../application/project-cursor.js';
 import type { ProjectStatusFilter } from '../domain/project-status-filter.js';
 import { ProjectNameTakenError } from '../domain/errors.js';
-import { priorityToColumn } from './priority-column.js';
+import { priorityToColumn } from '../../../common/priority.js';
 import { toProjectView } from './prisma-project-row.js';
 
 /** Under `@prisma/adapter-pg` the violated constraint is in `meta.driverAdapterError.cause`, not `meta.target`. */
@@ -175,6 +175,24 @@ export class PrismaProjectRepository extends ProjectRepository {
     return this.setArchivedAt(id, archivedAt, tx);
   }
 
+  /** `FOR SHARE` blocks a concurrent Archive until the caller's transaction ends (D-03-14). */
+  async findForShare(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; archived: boolean } | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; workspace_id: string; archived: boolean }[]
+    >`
+      SELECT id::text AS id, workspace_id::text AS workspace_id, archived_at IS NOT NULL AS archived
+      FROM app.projects
+      WHERE id = ${id}::uuid
+      FOR SHARE`;
+    const row = rows[0];
+    return row
+      ? { id: row.id, workspaceId: row.workspace_id, archived: row.archived }
+      : null;
+  }
+
   /** Matches only an Archived row, so a repeat writes nothing (ADR-016 §4). */
   restore(id: string, tx: TransactionContext): Promise<ProjectView | null> {
     return this.setArchivedAt(id, null, tx);
@@ -196,5 +214,18 @@ export class PrismaProjectRepository extends ProjectRepository {
       select: PROJECT_SELECT,
     });
     return toProjectView(row);
+  }
+
+  async findSummaries(
+    ids: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; archived: boolean }[]> {
+    return prismaClientOf(tx).$queryRaw<
+      { id: string; name: string; archived: boolean }[]
+    >`
+      SELECT id::text AS id, name, archived_at IS NOT NULL AS archived
+      FROM app.projects
+      WHERE workspace_id = ${workspaceId}::uuid AND id = ANY(${ids}::uuid[])`;
   }
 }

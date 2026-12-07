@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { useProjectState } from './use-project-state';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
@@ -86,7 +87,7 @@ beforeEach(() => {
     value: { pathname: '/en/projects/p-1', search: '', replace: locationReplace },
   });
   title = document.body.appendChild(document.createElement('h1'));
-  title.id = 'project-title';
+  title.id = 'page-title';
   title.tabIndex = -1;
 });
 afterEach(async () => {
@@ -455,5 +456,34 @@ describe('useProjectState hidden by Activity (AC-2, AC-3)', () => {
     expect(refresh).not.toHaveBeenCalled();
     expect(showMock).not.toHaveBeenCalled();
     expect(hook.result.current.dialogOpen).toBe(false);
+  });
+});
+
+describe('useProjectState invalidates the Goals List (US-03-16-web AC-7)', () => {
+  it.each([
+    ['archive', 'active', done],
+    ['restore', 'archived', done],
+    ['archive', 'active', fails],
+  ] as const)('after %s from %s settles (AC-7)', async (action, status, arrange) => {
+    arrange();
+    holdRefresh();
+    const hook = renderState({ status });
+
+    await run(hook, action);
+
+    await waitFor(() =>
+      expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY }),
+    );
+  });
+
+  it('does not touch the Goals List on a 401 session end (AC-7)', async () => {
+    fetchMock.mockResolvedValue(bff(401, { code: 'session_expired' }));
+    holdRefresh();
+    const hook = renderState();
+
+    await run(hook, 'archive');
+    await waitFor(() => expect(locationReplace).toHaveBeenCalledTimes(1));
+
+    expect(hook.invalidate).not.toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 });

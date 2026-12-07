@@ -1,8 +1,10 @@
 /*
  * Design tokens — the single source of colors, radii and fonts.
  * Light theme only (no dark mode in MVP). Values follow the reference mockups in
- * docs/design/mockups/general/: white/gray surfaces, two oranges: --primary (text and fills, AA-safe)
- * and --accent-bright (logo mark and field focus border, decorative).
+ * docs/design/mockups/general/: white/gray surfaces, three oranges: --primary (text and fills,
+ * AA-safe), --ring (focus ring of buttons and links) and --accent-bright (logo mark and field
+ * focus border, decorative). --warning-text is the badge-only text color on --warning-soft
+ * (4.5:1); --warning stays the fill and icon orange.
  *
  * Names match shadcn/ui, so generated components pick them up unchanged.
  * Use the Tailwind utilities (bg-primary, text-muted-foreground, border-border, ...),
@@ -39,17 +41,20 @@
   --success-soft: #eaf7ee;
   --warning: #d97706;
   --warning-soft: #fef6e7;
+  --warning-text: #b45309; /* badge text only: 4.67:1 on --warning-soft; --warning is the fill/icon orange */
   --info: #2563eb;
   --info-soft: #eef4ff;
 
   --border: #e5e7eb;
   --input: #868e96;
-  --ring: #c2410c; /* one ring color on every surface, follows --primary */
+  --ring: #cf6a36; /* muted orange, not --primary; 3:1 on every control surface (theme.spec.ts) */
 
   --radius: 0.75rem;
 }
 
 @theme inline {
+  --breakpoint-xs: 22.5rem;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -75,6 +80,7 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-border: var(--border);

@@ -17,14 +17,15 @@
   </head>
   <body>
     <script>
-      const { GOALS_COUNT, formatPlural } = Goals;
+      const { GOALS_COUNT, formatPlural, loadMore, LOAD_MORE_NOTES } = Goals;
       const { PROJECTS, priorityBadge, archivedBadge } = Projects;
       // Every Goal of the Project counts, archived ones too (PRJ-BR-012). Illustrative numbers.
       const COUNT = { b3f1: 3, c8a2: 1, d41e: 5, e907: 2 };
 
       Mockup.page({
         epic: 'EPIC-03 Goals',
-        screen: '17 · Projects List — real Goals count (EPIC-02 hand-off, D-02-01)',
+        screen:
+          '17 · Projects List — real Goals count (EPIC-02 hand-off, D-02-01), Load More (D-03-39)',
         nav: 'projects',
         states: [
           {
@@ -38,6 +39,24 @@
             label: 'All',
             url: '/projects?status=all',
             note: 'An archived Project keeps its count.',
+          },
+          {
+            id: 'more',
+            label: 'Load More',
+            url: '/projects',
+            note: LOAD_MORE_NOTES.more,
+          },
+          {
+            id: 'loading-more',
+            label: 'Load More · loading',
+            url: '/projects',
+            note: LOAD_MORE_NOTES['loading-more'],
+          },
+          {
+            id: 'more-error',
+            label: 'Load More · error',
+            url: '/projects',
+            note: LOAD_MORE_NOTES['more-error'],
           },
         ],
         render({ state, t, lang, ui, query }) {
@@ -102,6 +121,7 @@
                 <tbody>${rows.map(row).join('')}</tbody>
               </table>
             </div>
+            ${loadMore({ t, state, kind: ['projects', 'проєктів'] })}
           </div>`;
         },
       });

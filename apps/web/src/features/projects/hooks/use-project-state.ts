@@ -11,10 +11,11 @@ import {
 } from '@/components/ui/error-toast';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useI18n } from '@/features/i18n';
-import { PROJECTS_QUERY_KEY } from '../constants';
 import { postProjectTransition } from '../requests/post-project-transition';
 import type { PendingCall, ProjectTransition, ProjectTransitionOutcome } from '../types';
-import { focusProjectTitle } from '../utils/focus-project-title';
+import { focusPageTitle } from '@/lib/utils/focus-page-title';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
+import { PROJECTS_QUERY_KEY } from '@/lib/utils/projects-query-key';
 
 type UseProjectStateArgs = { id: string; status: 'active' | 'archived' };
 
@@ -44,7 +45,10 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
     mutationFn: (action: ProjectTransition) => postProjectTransition(id, action, redirectIfEnded),
     onSettled: (outcome: ProjectTransitionOutcome | undefined) => {
       if (outcome?.kind === 'session_ended') return;
-      return queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY }),
+      ]);
     },
   });
   const { reset: resetMutation } = mutation;
@@ -88,16 +92,16 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
       closedBySuccess.current = true;
       setDialogOpen(false);
       setHasArchiveError(false);
-      focusProjectTitle();
+      focusPageTitle();
       if (!call.reached) {
         showToast({ tone: 'destructive', title: messages.projects.details.archiveDialog.error });
       }
       return;
     }
     if (call.reached) {
-      focusProjectTitle();
+      focusPageTitle();
     } else if (status === 'active') {
-      focusProjectTitle();
+      focusPageTitle();
     }
   }, [isRefreshing, status, messages]);
 
@@ -127,7 +131,7 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
     event.preventDefault();
     if (closedBySuccess.current) {
       closedBySuccess.current = false;
-      focusProjectTitle();
+      focusPageTitle();
     } else {
       archiveButton.current?.focus();
     }

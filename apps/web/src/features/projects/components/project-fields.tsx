@@ -1,15 +1,12 @@
 'use client';
 
-import { useId } from 'react';
 import type { UseFormRegister } from 'react-hook-form';
+import { DescriptionField } from '@/components/ui/description-field';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { formatMessage, useI18n } from '@/features/i18n';
-import { cn } from '@/lib/utils/cn';
-import { DESCRIPTION_MAX } from '../constants';
+import { PriorityField } from '@/components/ui/priority-field';
+import { useI18n } from '@/features/i18n';
 import type { CreateProjectFormInput } from '../types';
-import { PriorityField } from './priority-field';
 
 type ProjectFieldsProps = {
   register: UseFormRegister<CreateProjectFormInput>;
@@ -26,7 +23,6 @@ export function ProjectFields({
 }: ProjectFieldsProps) {
   const { messages } = useI18n();
   const { form: texts } = messages.projects;
-  const counterId = useId();
 
   // Registered in tab order (name, priority, description): react-hook-form focuses the first
   // failing field in registration order.
@@ -53,29 +49,14 @@ export function ProjectFields({
         error={fieldErrors.priority}
         registration={fields.priority}
       />
-      <div className="flex flex-col gap-1.5">
-        <Field label={texts.description} error={fieldErrors.description} describedBy={counterId}>
-          {(control) => (
-            <Textarea
-              {...control}
-              {...fields.description}
-              placeholder={texts.descriptionPlaceholder}
-            />
-          )}
-        </Field>
-        <p
-          id={counterId}
-          className={cn(
-            'numeric text-right text-xs text-muted-foreground',
-            isDescriptionOverLimit && 'text-destructive',
-          )}
-        >
-          {formatMessage(texts.descriptionCounter, {
-            count: descriptionLength,
-            max: DESCRIPTION_MAX,
-          })}
-        </p>
-      </div>
+      <DescriptionField
+        label={texts.description}
+        placeholder={texts.descriptionPlaceholder}
+        registration={fields.description}
+        error={fieldErrors.description}
+        length={descriptionLength}
+        isOverLimit={isDescriptionOverLimit}
+      />
     </>
   );
 }

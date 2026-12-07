@@ -1,7 +1,8 @@
 # ADR-019 — Where a List Is Read: Server Gate or TanStack Query
 
 - **Status:** Accepted (2026-11-27, project owner) — the rule was chosen by the owner; the
-  details marked _(detail)_ were added while writing and can be vetoed
+  details marked _(detail)_ were added while writing and can be vetoed. Amended 2026-12-05 (owner,
+  D-03-39): the Projects List and the Goals List became paged lists, see Amendment
 - **Deciders:** project owner
 - **Related:** AGENTS.md §2, §3.3, §3.5; `apps/web/docs/patterns/04-url-filters.md`,
   `06-suspense.md`, `11-bff-session.md`; ADR-013, ADR-016; D-02-05; US-02-02-web clarification
@@ -55,6 +56,22 @@ row. Without a rule the Goals List would reopen the Projects decision.
   story's clarification and written into the patterns at its acceptance.
 - _(detail)_ **Outgrowing a gate.** If an unpaged list gets a page size in its epic (ADR-013), it
   moves to TanStack Query in that story.
+
+## Amendment (2026-12-05, owner, D-03-39)
+
+The rule (Option A) stands; two lists change sides. The Projects List and the Goals List got a
+page size of 50 with Load More (ADR-013 → Unpaged lists), so by "Outgrowing a gate" they are
+**TanStack Query** lists: the Goals List from US-03-16-web, the Projects List from US-03-17-web.
+Until each story is accepted its list stays a gate list, as built.
+
+- **Still a server gate:** the Goals section of Project Details, the Project select of Create
+  Goal and the Project filter options of the Goals List (every row, changed only by navigation).
+- **The two open details** above (an ended session in a BFF `GET` read, the retry setting of
+  read queries) now block US-03-16-web, the first TanStack list, instead of the Contributions
+  List story. They are asked at its clarification and written into the patterns at its
+  acceptance; US-03-17-web, EPIC-04 and EPIC-05 reuse the result.
+- Where the Decision and the Consequences name Projects and Goals as gate lists, read them with
+  this amendment.
 
 ## Consequences
 

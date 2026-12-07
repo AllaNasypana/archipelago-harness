@@ -46,13 +46,19 @@ spec win over the image. Next.js APIs: as `stage-contract.md` → What to read (
    when the test cannot run or cannot reach its assertion as written. Record every repair under
    **Test repairs** (file, what changed, why it is technical). You may never change what a test
    expects: a status code, an error code, a value, a text the spec states, the number of calls,
-   or which cases run; never delete, skip or loosen a test. If the expectation itself is wrong,
+   or which cases run; never delete, skip or loosen a test. The same holds for an existing test
+   that is not in `tests.md`: if the story makes its expectation wrong, that is `test_gap`. If the expectation itself is wrong,
    or an AC has no test, stop and return `CHANGES_REQUIRED` + `test_gap` naming each test and
    why. REVIEW reads the diff of every repaired file; an unrecorded or non-technical change is
    blocking.
 9. A manual check in `tests.md` (`stage-contract.md` → Manual checks): perform it only if your
    tools can, and record the result with its evidence; otherwise leave it `not met`.
-10. Finish with `pnpm --filter @archipelago/web lint typecheck test`. Format only the files you
+10. **Pattern self-check** before you finish: read your own diff (`git diff` plus the new files)
+    against every pattern topic in `rules`, the way REVIEW will (`plan.md` → Patterns names what
+    this story must meet). `grep` each class set you wrote for a second copy elsewhere (§9), and
+    look for a type outside `types.ts`, logic in a UI file or page and an import past a feature's
+    `index.ts` (§8). Fix what you find; what the plan or spec makes unavoidable is `plan_gap`.
+11. Finish with `pnpm --filter @archipelago/web lint typecheck test`. Format only the files you
     changed (`pnpm exec prettier --write <files>`).
 
 A web story never changes NestJS code or the api contract; a contract gap → `BLOCKED`.

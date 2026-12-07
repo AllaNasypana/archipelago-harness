@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import Link from 'next/link';
 import { Banner } from './banner';
 
 describe('Banner', () => {
@@ -65,5 +66,43 @@ describe('Banner', () => {
     render(<Banner tone="destructive" title="Title only" />);
 
     expect(screen.getByRole('alert').querySelector('p')).toBeNull();
+  });
+
+  it('renders an action under the description, after it (AC-3)', () => {
+    render(<Banner title="T" description="D" action={<Link href="/x">Go to the project</Link>} />);
+
+    const link = screen.getByRole('link', { name: 'Go to the project' });
+    const description = screen.getByText('D');
+    expect(screen.getByRole('status')).toContainElement(link);
+    expect(
+      description.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(link.parentElement).toHaveClass('mt-2');
+  });
+
+  it('renders no action wrapper when none is given (AC-3)', () => {
+    render(<Banner title="T" description="D" />);
+
+    expect(screen.getByRole('status').querySelector('.mt-2')).toBeNull();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('wraps an unbroken word in the title and the description (AC-3, AC-5)', () => {
+    render(<Banner title={'T'.repeat(120)} description={'D'.repeat(120)} />);
+
+    expect(screen.getByRole('heading', { level: 2 })).toHaveClass('wrap-anywhere');
+    expect(screen.getByText('D'.repeat(120))).toHaveClass('wrap-anywhere');
+  });
+
+  it('puts an id on the root so a control can be described by it (US-03-07-web AC-4)', () => {
+    render(<Banner id="banner-1" title="T" description="D" />);
+
+    expect(screen.getByRole('status')).toHaveAttribute('id', 'banner-1');
+  });
+
+  it('has no id by default (US-03-07-web AC-4)', () => {
+    render(<Banner title="T" description="D" />);
+
+    expect(screen.getByRole('status')).not.toHaveAttribute('id');
   });
 });

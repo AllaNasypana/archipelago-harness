@@ -8,18 +8,18 @@ the rule in one line, and when a story needs the whole topic. The rules themselv
 `CONTEXT` lists, in the story's `context.md`, the topics the story needs; every later stage reads
 those in full. Section numbers (§1, §7) are stable: code comments, ADRs and reviews cite them.
 
-| §   | Topic                                                                | In one line                                                                                                                                         | Read it when the story…                                              |
-| --- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1   | [Unit of Work and transactions](patterns/01-unit-of-work.md)         | `UnitOfWork.run(work)` is one PostgreSQL transaction; errors are rethrown unchanged                                                                 | writes to the database                                               |
-| 2   | [Configuration and startup](patterns/02-configuration.md)            | Configuration is validated at startup and the app fails fast                                                                                        | adds or reads an environment variable                                |
-| 3   | [Test levels and files](patterns/03-tests.md)                        | `pnpm test` is database-free; PostgreSQL means `*.int-spec.ts` or `test/*.e2e-spec.ts`                                                              | **every api story**                                                  |
-| 4   | Project-wide conventions (below)                                     | The accepted ADRs and their rule in one line                                                                                                        | **every api story** (it is in this file)                             |
-| 5   | [Outbox and email](patterns/05-outbox-email.md)                      | Side effects go through the outbox after commit; ports in `src/common/`, adapters in `infrastructure/`                                              | sends an email or has any side effect after commit                   |
-| 6   | [Persistence naming and logging](patterns/06-persistence-logging.md) | snake_case through `@@map` / `@map`; logs are a constant message plus allowlisted fields                                                            | adds a Prisma model or a log call                                    |
-| 7   | [HTTP pipeline and errors](patterns/07-http-errors.md)               | `configureApp` sets the prefix, the validation pipe and the error filter; errors follow ADR-008                                                     | adds or changes an endpoint                                          |
-| 8   | [Authentication of protected routes](patterns/08-authentication.md)  | `SessionGuard` + `@CurrentPrincipal()` from the `identity` contracts; Workspace via `CallerWorkspace`, resource by ID via `assertWorkspaceResource` | adds a protected endpoint or reads/writes a Workspace resource by ID |
-| 9   | [Attempt throttling](patterns/09-attempt-throttling.md)              | A `ThrottlePolicy` per protected action; counters in the database                                                                                   | limits attempts on an endpoint                                       |
-| 10  | [Lists and pagination](patterns/10-lists.md)                         | `{ items, nextCursor }` via `pageOf`, cursor codec in `src/common/`, keyset on `limit + 1`, `uk-x-icu` names                                        | adds a list endpoint                                                 |
+| §   | Topic                                                                | In one line                                                                                                                                                                  | Read it when the story…                                              |
+| --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1   | [Unit of Work and transactions](patterns/01-unit-of-work.md)         | `UnitOfWork.run(work)` is one PostgreSQL transaction; errors are rethrown unchanged                                                                                          | writes to the database                                               |
+| 2   | [Configuration and startup](patterns/02-configuration.md)            | Configuration is validated at startup and the app fails fast                                                                                                                 | adds or reads an environment variable                                |
+| 3   | [Test levels and files](patterns/03-tests.md)                        | `pnpm test` is database-free; PostgreSQL means `*.int-spec.ts` or `test/*.e2e-spec.ts`                                                                                       | **every api story**                                                  |
+| 4   | Project-wide conventions (below)                                     | The accepted ADRs and their rule in one line                                                                                                                                 | **every api story** (it is in this file)                             |
+| 5   | [Outbox and email](patterns/05-outbox-email.md)                      | Side effects go through the outbox after commit; ports in `src/common/`, adapters in `infrastructure/`                                                                       | sends an email or has any side effect after commit                   |
+| 6   | [Persistence naming and logging](patterns/06-persistence-logging.md) | snake_case through `@@map` / `@map`; logs are a constant message plus allowlisted fields                                                                                     | adds a Prisma model or a log call                                    |
+| 7   | [HTTP pipeline and errors](patterns/07-http-errors.md)               | `configureApp` sets the prefix, the validation pipe and the error filter; errors follow ADR-008                                                                              | adds or changes an endpoint                                          |
+| 8   | [Authentication of protected routes](patterns/08-authentication.md)  | `SessionGuard` + `@CurrentPrincipal()` from the `identity` contracts; Workspace via `CallerWorkspace`, resource by ID via `assertWorkspaceResource`                          | adds a protected endpoint or reads/writes a Workspace resource by ID |
+| 9   | [Attempt throttling](patterns/09-attempt-throttling.md)              | A `ThrottlePolicy` per protected action; counters in the database                                                                                                            | limits attempts on an endpoint                                       |
+| 10  | [Lists and pagination](patterns/10-lists.md)                         | `{ items, nextCursor }` via `pageOf`, cursor codec in `src/common/`, keyset on `limit + 1`, `uk-x-icu` names; an aggregate keyed by a parent is `{ items }` without a cursor | adds a list endpoint                                                 |
 
 ## §4 Project-wide conventions
 
@@ -31,19 +31,20 @@ Decided: ID strategy ([ADR-005](../../../docs/adr/ADR-005-id-strategy.md)), date
 ([ADR-015](../../../docs/adr/ADR-015-unique-name-comparison.md), §6), pagination
 ([ADR-013](../../../docs/adr/ADR-013-pagination.md), §10), name ordering
 ([ADR-018](../../../docs/adr/ADR-018-name-ordering.md), §10), optimistic concurrency
-([ADR-012](../../../docs/adr/ADR-012-optimistic-concurrency.md), §1).
+([ADR-012](../../../docs/adr/ADR-012-optimistic-concurrency.md), §1), date library
+([ADR-017](../../../docs/adr/ADR-017-date-library.md), §6: `temporal-polyfill`, imported only by
+the domain of `weeks`; no `Temporal` type crosses a contract).
 
-Accepted on 2026-11-25 and not implemented yet. When the story that first implements an ADR is
-accepted, its rule gets a topic file (or a section of one) and a row above.
+Accepted and implemented in part: the table says what is delivered and what is still to come.
+When a story delivers the rest of an ADR, its rule gets a topic file (or a section of one), a row
+above, and the ADR moves to the list of decided conventions.
 
-| Convention         | ADR                                                          | Decision in one line                                                                                           | First needed by                                                   |
-| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Week               | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)         | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation           | EPIC-04, first api story                                          |
-| Repeated mutations | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md) | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success | target-state success: done (§1, US-02-05-api); requestId: EPIC-04 |
-| Date library       | [ADR-017](../../../docs/adr/ADR-017-date-library.md)         | `temporal-polyfill`, imported only by the domain of `weeks`; no `Temporal` type crosses a contract             | The story that creates `weeks`                                    |
+| Convention         | ADR                                                          | Decision in one line                                                                                           | Delivered / still to come                                                                                     |
+| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Week               | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)         | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation           | timezone history and "today": done (US-03-11-api); week rows, finalized state, lock: EPIC-04, first api story |
+| Repeated mutations | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md) | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success | target-state success: done (§1, US-02-05-api); requestId: EPIC-04                                             |
 
-No project-wide convention is open in `apps/api` at the moment (root `AGENTS.md` §5 names the
-open web one). A new one (AGENTS.md §5) is decided once — by an
+No project-wide convention is open at the moment (root `AGENTS.md` §5). A new one (AGENTS.md §5) is decided once — by an
 ADR, or by a decision promoted to this file — never per story; the first story that needs it is
 `BLOCKED` until it is settled.
 

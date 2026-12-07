@@ -244,7 +244,7 @@
       </table>`;
   }
 
-  /** A native select with the field surface. `options`: [value, label][]; `value` selects one. */
+  /** The shared Select (D-03-46), drawn as a native select with the field surface. `options`: [value, label][]; `value` selects one. */
   const select = ({ id, options, value = '', placeholder, invalid = false, cls = '' }) => `
     <span class="relative block ${cls}">
       <select id="${id}" ${invalid ? 'aria-invalid="true"' : ''} class="${ui.input} cursor-pointer appearance-none pr-9 ${value === '' && placeholder ? 'text-muted-foreground' : ''}">
@@ -262,7 +262,8 @@
   /**
    * The form of Create Goal and Edit Goal.
    * values: { name, projectId, priority, description, deadline }; errors: the same keys;
-   * mode 'create': Project is a select and the read-only 0% Progress is shown (GF-01 step 3);
+   * mode 'create': Project is a select, or text when `projectLocked` (D-03-36), and the read-only
+   * 0% Progress is shown (GF-01 step 3);
    * mode 'edit': Project is shown and cannot be changed, and there is no Progress (GOAL-AC-21).
    */
   function form({
@@ -272,6 +273,7 @@
     values = {},
     errors = {},
     projects,
+    projectLocked,
     submit,
     cancelHref,
     loading,
@@ -281,7 +283,7 @@
     const invalid = (key) => (errors[key] ? 'aria-invalid="true"' : '');
 
     const priorityCard = (priority) => `
-      <label for="priority-${priority}" class="group flex cursor-pointer items-start gap-3 rounded-md border border-input bg-card p-3 transition-colors hover:not-has-checked:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-aria-invalid:border-destructive">
+      <label for="priority-${priority}" class="group flex cursor-pointer items-start gap-3 rounded-md border border-input bg-card p-3 transition-colors hover:not-has-checked:bg-muted has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-1 has-aria-invalid:border-destructive">
         <input id="priority-${priority}" type="radio" name="priority" value="${priority}" ${
           values.priority === priority ? 'checked' : ''
         } ${invalid('priority')} class="mt-0.5 accent-primary outline-hidden" />
@@ -292,7 +294,7 @@
       </label>`;
 
     const projectField =
-      mode === 'create'
+      mode === 'create' && !projectLocked
         ? ui.field({
             id: 'project',
             label: t('Project', 'Проєкт'),
@@ -356,7 +358,7 @@
             </div>`
           : ''
       }
-      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
         <a href="${cancelHref}" class="${ui.button('outline')}">${t('Cancel', 'Скасувати')}</a>
         <button type="submit" ${loading ? 'disabled aria-busy="true"' : ''} class="${ui.button()}">
           ${loading ? ui.spinner() : ''}${loading ? submit.loadingLabel : submit.label}${ui.icon(submit.icon)}
@@ -393,6 +395,33 @@
       'Dates, percentages and counts follow ADR-020: en-US "Nov 23, 2026"; uk-UA "23 лист. 2026 р."; "72%" in both; plural forms one / other in en and one / few / many / other in uk.',
   };
 
+  // --- Load More (D-03-39, ADR-013): the block under a paged table ---------------------------
+  const LOAD_MORE_STATES = ['more', 'loading-more', 'more-error'];
+  const LOAD_MORE_NOTES = {
+    more: 'Owner decision D-03-39 (2026-12-05): the list shows its first 50 rows, then Load More adds the next 50 (ADR-013). No page numbers, no "N of M" count, no loading on scroll, no virtualization. The control is an outline button centered under the table; it is absent when no rows remain. The cursor is not in the URL: a filter change, a refresh or a shared link starts from the first 50. The sample shows a few rows only. Settled (D-03-44): the label "Load more" / "Завантажити ще"; after a page loads the focus stays on the control while it remains; when the control goes away after the last page, the focus moves to the name link of the first new row. No "N more loaded" announcement.',
+    'loading-more':
+      'The rows already shown stay and stay usable; only the control is pending (aria-disabled, spinner, the label kept and the focus kept: pattern 9a Button isLoading with keepFocus, D-03-44), and a polite status announces the loading.',
+    'more-error':
+      'The rows already shown stay. The failure is one line under the table (role="alert") and the control becomes Try again, which repeats the same request; nothing is retried automatically (ADR-016). An ended session leaves through Session Expired, not through this state. Settled (D-03-44): "Couldn\'t load more goals." / "Не вдалося завантажити більше цілей."; the Projects List uses its own noun.',
+  };
+  /** The block under the table; `kind` is the plural noun of the failure line, [en, uk]. */
+  const loadMore = ({ t, state, kind }) => {
+    if (!LOAD_MORE_STATES.includes(state)) return '';
+    const pending = state === 'loading-more';
+    const failed = state === 'more-error';
+    const label = failed
+      ? `${ui.icon('refresh-cw')}${t('Try again', 'Спробувати ще раз')}`
+      : pending
+        ? `${ui.spinner()}${t('Load more', 'Завантажити ще')}`
+        : t('Load more', 'Завантажити ще');
+    return `
+      <div class="flex flex-col items-center gap-2">
+        ${failed ? `<p role="alert" class="text-center text-sm text-destructive">${t(`Couldn't load more ${kind[0]}.`, `Не вдалося завантажити більше ${kind[1]}.`)}</p>` : ''}
+        <button type="button" ${pending ? 'aria-disabled="true"' : ''} class="${ui.button('outline', 'default', 'w-full sm:w-auto')}">${label}</button>
+        ${pending ? `<p role="status" class="sr-only">${t('Loading…', 'Завантаження…')}</p>` : ''}
+      </div>`;
+  };
+
   window.Goals = {
     GOALS,
     GOALS_COUNT,
@@ -413,5 +442,7 @@
     select,
     form,
     errorText,
+    loadMore,
+    LOAD_MORE_NOTES,
   };
 })();

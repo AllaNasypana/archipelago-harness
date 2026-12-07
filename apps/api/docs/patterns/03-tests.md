@@ -22,3 +22,4 @@
   first when a test imports `@archipelago/shared/validation-vectors`.
 - `test:e2e` runs files serially (`fileParallelism: false`), like `test:int`. `cleanIdentity()` clears `app.throttle_counters`; sign-in tests send `uniqueClientIp()` as `X-Client-Ip` (or pass it as `clientKey`) so they do not share the `unknown` client bucket.
 - A test that makes the API create a user tracks it for cleanup (`userByEmailNormalized` or `trackUser`), so `cleanIdentity()` also removes its sessions, memberships, workspaces and outbox events; nothing it wrote may stay in `archipelago_test` (US-01-03-api).
+- `createUserWithWorkspace()` (`test/support/project-fixtures.ts`) gives the Workspace one timezone entry (`UTC` from Monday `2000-01-03`) so `WeekCalendar.today` answers; `{ withTimeZone: false }` gives a Workspace with none (the `500` path). An e2e test that moves the `FakeClock` past the access-token lifetime sets the clock before signing in (US-03-12-api).

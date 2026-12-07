@@ -1,6 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import {
   deleteLockedSession,
   deleteSessionByHash,
@@ -14,13 +14,7 @@ import { needsRenewal } from './renewal';
 import { clearBannerDismissed } from './unverified-banner-cookie';
 import { clearSessionCookie, setSessionCookie } from './session-cookie';
 import { hashSessionId, isWellFormedSessionId, newSessionId } from './session-id';
-import type {
-  NewSession,
-  RenewedCredentials,
-  SessionCredentials,
-  SessionLookup,
-  SessionView,
-} from './types';
+import type { NewSession, RenewedCredentials, SessionCredentials, SessionLookup } from './types';
 
 type CookieJar = Awaited<ReturnType<typeof cookies>>;
 
@@ -32,13 +26,24 @@ function currentHash(store: CookieJar): string | null {
 
 type RowLookup = { state: 'absent' } | { state: 'ended' } | { state: 'active'; row: SessionRow };
 
-/** The clock is read after the request-time reads: `new Date()` first would break Cache Components prerendering. */
+/**
+ * The request's clock. Cookies alone do not end a prerender (a runtime prefetch resolves them),
+ * so `connection()` defers the read to the request itself, as Cache Components requires.
+ */
+async function requestTime(): Promise<Date> {
+  await connection();
+  return new Date();
+}
+
 async function lookupRow(now?: Date): Promise<RowLookup> {
   const store = await cookies();
   if (!store.has(SESSION_COOKIE)) return { state: 'absent' };
   const hash = currentHash(store);
   const row = hash ? await findSessionByHash(hash) : null;
-  return row && row.expiresAt > (now ?? new Date()) ? { state: 'active', row } : { state: 'ended' };
+  if (!row) return { state: 'ended' };
+  return row.expiresAt > (now ?? (await requestTime()))
+    ? { state: 'active', row }
+    : { state: 'ended' };
 }
 
 /** The deadline is capped at 30 days (SES-02); a session shorter than 1 s is refused before any write. */
@@ -63,13 +68,6 @@ export async function createSession(input: NewSession, now: Date = new Date()): 
   );
   setSessionCookie(store, id, maxAge + COOKIE_GRACE_SECONDS);
   clearBannerDismissed(store);
-}
-
-export async function getSession(now?: Date): Promise<SessionView | null> {
-  const lookup = await lookupRow(now);
-  return lookup.state === 'active'
-    ? { userId: lookup.row.userId, expiresAt: lookup.row.expiresAt }
-    : null;
 }
 
 function credentialsOf(row: SessionRow): SessionCredentials {
@@ -98,7 +96,7 @@ export async function renewSessionCredentials<F extends { ok: false }>(
   const hash = currentHash(await cookies());
   if (!hash) return null;
 
-  const at = now ?? new Date();
+  const at = now ?? (await requestTime());
   return withLockedSession(hash, at, async (row, save) => {
     if (!row) return null;
     if (!needsRenewal(row.accessTokenExpiresAt, at)) {
@@ -117,13 +115,6 @@ export async function endSession(): Promise<void> {
   if (hash) await deleteSessionByHash(hash);
   clearBannerDismissed(store);
   clearSessionCookie(store);
-}
-
-/** Cookies cannot change while rendering, so a stale session goes through the clear route handler. */
-export async function requireSession(locale: string): Promise<SessionView> {
-  const session = await getSession();
-  if (!session) redirect(`/api/session/clear?locale=${locale}`);
-  return session;
 }
 
 /** Returns the refresh token to revoke; the cookie is cleared even when the storage throws. */

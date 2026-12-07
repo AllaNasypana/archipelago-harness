@@ -89,7 +89,7 @@ missing decision.
 | Design        | mockup panels used, design README corrections applied, where epic text overrides; app shell only from `general/` (BRD D17); tokens/classes reused, any new one listed |
 | Strings       | every new key with `en` and `uk` text                                                                                                                                 |
 | BFF and data  | route handlers, api client calls (from the dependency's spec), how each api error is shown, session effects                                                           |
-| Accessibility | keyboard path, labels, not color alone, 360 px where BRD D9 requires it                                                                                               |
+| Accessibility | keyboard path, labels, not color alone, 320 px where NFR-006 requires it                                                                                              |
 
 ### Design — ops
 

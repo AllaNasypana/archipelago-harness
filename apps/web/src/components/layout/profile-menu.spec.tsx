@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { ProfileMenu } from './profile-menu';
@@ -10,221 +10,183 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/features/i18n/actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
 
 const FULL_NAME = 'Олена Петренко';
-const LOG_OUT = <button type="button">Log out</button>;
+const onLogOut = vi.fn();
 
 function renderMenu(fullName: string | null, locale: 'en' | 'uk' = 'en') {
-  renderWithI18n(<ProfileMenu fullName={fullName} logOut={LOG_OUT} />, locale);
-  return { user: userEvent.setup(), button: screen.getByRole('button') };
+  const view = renderWithI18n(<ProfileMenu fullName={fullName} onLogOut={onLogOut} />, locale);
+  return {
+    ...view,
+    user: userEvent.setup({ pointerEventsCheck: 0 }),
+    button: screen.getByRole('button'),
+  };
 }
 
-const panelOf = (button: HTMLElement) =>
-  document.getElementById(button.getAttribute('aria-controls') ?? '') as HTMLElement;
+const menu = () => screen.getByRole('menu');
 
-describe('ProfileMenu with a known name', () => {
-  it('has the Full Name as the accessible name and aria-hidden initials (AC-1)', () => {
-    renderMenu(FULL_NAME);
+beforeEach(() => {
+  onLogOut.mockReset();
+});
 
-    const button = screen.getByRole('button', { name: FULL_NAME });
-    const initials = within(button).getByText('ОП');
-    expect(initials).toHaveAttribute('aria-hidden', 'true');
+describe('ProfileMenu button (AC-2)', () => {
+  it('is named by the Full Name, with aria-hidden initials, and is a closed menu button', () => {
+    const { button } = renderMenu(FULL_NAME);
+
+    expect(screen.getByRole('button', { name: FULL_NAME })).toBe(button);
+    expect(within(button).getByText('ОП')).toHaveAttribute('aria-hidden', 'true');
+    expect(button).toHaveAttribute('aria-haspopup', 'menu');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('keeps the name visible from md and visually hidden below it (AC-1)', () => {
-    renderMenu(FULL_NAME);
+  it('keeps the name visible from md and visually hidden below it, and the chevron from md', () => {
+    const { button } = renderMenu(FULL_NAME);
 
-    const name = within(screen.getByRole('button', { name: FULL_NAME })).getByText(FULL_NAME);
-    expect(name).toHaveClass('sr-only', 'md:not-sr-only');
+    expect(within(button).getByText(FULL_NAME)).toHaveClass('sr-only', 'md:not-sr-only');
+    expect(button.querySelector('svg')).toHaveClass('hidden', 'md:block');
   });
 
-  it('computes the initials with the active locale (AC-1)', () => {
+  it('computes the initials with the active locale', () => {
     renderMenu('ada lovelace', 'uk');
 
     expect(screen.getByText('AL')).toBeInTheDocument();
   });
 
-  it('starts closed: aria-expanded false and no panel content (AC-4)', () => {
-    const { button } = renderMenu(FULL_NAME);
+  it('shows the CircleUser icon instead of empty initials', () => {
+    const { button } = renderMenu('   ');
 
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('Personal Workspace')).toBeNull();
-  });
-
-  it('opens on click: avatar, Full Name and Personal Workspace, aria-controls to the panel (AC-4)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-
-    await user.click(button);
-
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    const panel = panelOf(button);
-    expect(panel).toBeInTheDocument();
-    expect(within(panel).getByText(FULL_NAME)).toBeInTheDocument();
-    expect(within(panel).getByText('Personal Workspace')).toBeInTheDocument();
-    expect(within(panel).getByText('ОП')).toHaveAttribute('aria-hidden', 'true');
-  });
-
-  it.each([
-    ['Enter', '{Enter}'],
-    ['Space', ' '],
-    ['ArrowDown', '{ArrowDown}'],
-  ])('opens with the %s key and keeps focus on the button (AC-4)', async (_name, key) => {
-    const { user, button } = renderMenu(FULL_NAME);
-
-    button.focus();
-    await user.keyboard(key);
-
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(within(panelOf(button)).getByText('Personal Workspace')).toBeInTheDocument();
-    expect(button).toHaveFocus();
-  });
-
-  it('shows Особистий робочий простір in uk (AC-4)', async () => {
-    const { user, button } = renderMenu(FULL_NAME, 'uk');
-
-    await user.click(button);
-
-    expect(within(panelOf(button)).getByText('Особистий робочий простір')).toBeInTheDocument();
-  });
-
-  it('closes on Escape with focus on the button (AC-4)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-    await user.click(button);
-
-    await user.keyboard('{Escape}');
-
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('Personal Workspace')).toBeNull();
-    expect(button).toHaveFocus();
-  });
-
-  it('closes on a click outside (AC-4)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-    await user.click(button);
-
-    await user.click(document.body);
-
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('Personal Workspace')).toBeNull();
-  });
-
-  it('does not close on a click inside the panel (AC-4)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-    await user.click(button);
-
-    await user.click(within(panelOf(button)).getByText('Personal Workspace'));
-
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('closes when the button is activated again, with focus on it (AC-4)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-    await user.click(button);
-
-    await user.click(button);
-
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(button).toHaveFocus();
-  });
-
-  it('has the slot as the only interactive item: one button, no link, no menuitem, no role menu (AC-1)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-    await user.click(button);
-
-    const panel = panelOf(button);
-    expect(within(panel).getAllByRole('button')).toHaveLength(1);
-    expect(within(panel).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
-    expect(within(panel).queryAllByRole('link')).toHaveLength(0);
-    expect(within(panel).queryAllByRole('menuitem')).toHaveLength(0);
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
-
-  it('shows the header, then a divider, then the slot (AC-1)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-    await user.click(button);
-
-    const [header, divider, slot, ...rest] = Array.from(panelOf(button).children);
-    expect(header).toHaveTextContent('Personal Workspace');
-    expect(divider).toHaveClass('border-t');
-    expect(divider).toBeEmptyDOMElement();
-    expect(slot).toBe(within(panelOf(button)).getByRole('button', { name: 'Log out' }));
-    expect(rest).toHaveLength(0);
-  });
-
-  it('moves focus from the profile button to the slot with Tab (AC-1)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-    await user.click(button);
-
-    await user.tab();
-
-    expect(within(panelOf(button)).getByRole('button', { name: 'Log out' })).toHaveFocus();
-  });
-
-  it('closes on Escape from the slot, with focus back on the profile button (AC-1)', async () => {
-    const { user, button } = renderMenu(FULL_NAME);
-    await user.click(button);
-    await user.tab();
-
-    await user.keyboard('{Escape}');
-
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(button).toHaveFocus();
-  });
-
-  it('renders the slot when the name is unknown (AC-1)', async () => {
-    const { user, button } = renderMenu(null);
-    await user.click(button);
-
-    expect(within(panelOf(button)).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
-  });
-
-  it('shows the CircleUser icon instead of empty initials (AC-1)', () => {
-    renderMenu('   ');
-
-    const button = screen.getByRole('button');
     expect(button.textContent?.trim()).toBe('');
-    // CircleUser avatar + ChevronDown, against the ChevronDown alone when initials exist.
     expect(button.querySelectorAll('svg')).toHaveLength(2);
   });
-});
 
-describe('ProfileMenu without a name (AC-7)', () => {
   it.each([
     ['en', 'Profile'],
     ['uk', 'Профіль'],
-  ] as const)('has the accessible name %s → %s and no initials (AC-7)', (locale, name) => {
+  ] as const)('is named %s → %s while the name is unknown, with no initials', (locale, name) => {
     renderMenu(null, locale);
 
-    const button = screen.getByRole('button', { name });
-    expect(button.textContent?.trim()).toBe('');
+    expect(screen.getByRole('button', { name }).textContent?.trim()).toBe('');
+  });
+
+  it('has the narrow padding below sm and the built one from sm (AC-5)', () => {
+    const { button } = renderMenu(FULL_NAME);
+
+    expect(button).toHaveClass('px-0', 'sm:px-1');
+    expect(button).not.toHaveClass('px-1');
+  });
+});
+
+describe('ProfileMenu panel (AC-2)', () => {
+  it('is a role menu with the label (avatar, name, Personal Workspace), a separator and one Log out item', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+
+    await user.click(button);
+
+    const panel = await screen.findByRole('menu');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(within(panel).getByText(FULL_NAME)).toBeInTheDocument();
+    expect(within(panel).getByText('Personal Workspace')).toBeInTheDocument();
+    expect(within(panel).getByText('ОП')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(panel).getByRole('separator')).toBeInTheDocument();
+    const items = within(panel).getAllByRole('menuitem');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveAccessibleName('Log out');
+    expect(within(panel).queryAllByRole('menuitemradio')).toHaveLength(0);
+    expect(within(panel).queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('puts the label, then the separator, then Log out in that order', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+    await user.click(button);
+
+    const panel = await screen.findByRole('menu');
+    const label = within(panel).getByText('Personal Workspace');
+    const separator = within(panel).getByRole('separator');
+    const logOut = within(panel).getByRole('menuitem', { name: 'Log out' });
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(label, separator)).toBe(true);
+    expect(follows(separator, logOut)).toBe(true);
+  });
+
+  it('shows Log out as a destructive item with a hidden LogOut icon', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+    await user.click(button);
+
+    const logOut = await screen.findByRole('menuitem', { name: 'Log out' });
+    expect(logOut).toHaveClass('text-destructive');
+    expect(logOut.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows only the Personal Workspace label while the name loads', async () => {
+    const { user, button } = renderMenu(null);
+    expect(button).toHaveAccessibleName('Profile');
+
+    await user.click(button);
+
+    const panel = await screen.findByRole('menu');
+    expect(panel.textContent?.trim()).toBe('Personal WorkspaceLog out');
+    expect(panel.querySelector('svg:not([aria-hidden="true"])')).toBeNull();
+    expect(within(panel).getAllByRole('menuitem')).toHaveLength(1);
   });
 
   it.each([
-    ['en', 'Personal Workspace'],
-    ['uk', 'Особистий робочий простір'],
-  ] as const)(
-    'shows only %s → %s in the panel, without avatar or name (AC-7)',
-    async (locale, text) => {
-      const { user, button } = renderMenu(null, locale);
+    ['Personal Workspace', 'Log out', 'en'],
+    ['Особистий робочий простір', 'Вийти', 'uk'],
+  ] as const)('shows %s and %s in %s', async (workspace, logOut, locale) => {
+    const { user, button } = renderMenu(FULL_NAME, locale);
 
-      await user.click(button);
+    await user.click(button);
 
-      const panel = panelOf(button);
-      expect(button).toHaveAttribute('aria-expanded', 'true');
-      expect(panel.textContent?.trim()).toBe(`${text}Log out`);
-      expect(panel.querySelector('svg')).toBeNull();
-    },
-  );
+    expect(within(await screen.findByRole('menu')).getByText(workspace)).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: logOut })).toBeInTheDocument();
+  });
+
+  it('never focuses the label: the first option takes the focus on open', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+
+    await user.click(button);
+
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus());
+    expect(within(menu()).getByText('Personal Workspace')).not.toHaveAttribute('tabindex');
+  });
+
+  it('calls onLogOut once when Log out is chosen, by click and by Enter', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+    await user.click(button);
+
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+    await waitFor(() => expect(onLogOut).toHaveBeenCalledTimes(1));
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus());
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(onLogOut).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not call onLogOut on Escape', async () => {
+    const { user, button } = renderMenu(FULL_NAME);
+    await user.click(button);
+    await screen.findByRole('menu');
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(onLogOut).not.toHaveBeenCalled();
+    await waitFor(() => expect(button).toHaveFocus());
+  });
 });
 
 describe('ProfileMenu and Welcome', () => {
-  it('has no link to /welcome, closed or open (AC-4)', async () => {
-    const { container } = renderWithI18n(<ProfileMenu fullName={FULL_NAME} logOut={LOG_OUT} />);
+  it('has no link to /welcome, closed or open', async () => {
+    const { container, user, button } = renderMenu(FULL_NAME);
     const hrefs = () =>
       Array.from(container.ownerDocument.querySelectorAll('[href]')).map((node) =>
         node.getAttribute('href'),
       );
     expect(hrefs().filter((href) => href?.includes('welcome'))).toEqual([]);
 
-    await userEvent.setup().click(screen.getByRole('button'));
+    await user.click(button);
+    await screen.findByRole('menu');
 
     expect(hrefs().filter((href) => href?.includes('welcome'))).toEqual([]);
   });

@@ -13,4 +13,21 @@
 - Integration tests (`*.int-spec.ts`) run with `pnpm --filter @archipelago/web test:int` against
   `archipelago_bff_test`, which Vitest global setup creates and migrates as `bff_user` from
   `apps/web/.env` `DATABASE_URL`; they need `pnpm db:up`.
+  An int spec never reaches NestJS: it stubs `fetch` (`vi.fn<typeof fetch>()`,
+  `vi.stubGlobal('fetch', …)` in `beforeEach`, `vi.unstubAllGlobals()` in `afterEach`) and seeds
+  its session with `createSession`. Proof against a real NestJS belongs to the api e2e tests.
+  `API_BASE_URL=http://localhost:3999 pnpm --filter @archipelago/web test:int` must pass.
+  Example: `app/api/auth/sign-out/route.int-spec.ts`. (US-00-17-web)
 - `sonner` keeps toasts in a module-level store: a spec that shows a toast dismisses all in `afterEach` (`act(() => { toast.dismiss(); })`) and waits with `waitFor`/`findBy`, because dismissal runs in an animation frame. A spec that switches back from fake timers first advances them (`act(() => vi.advanceTimersByTimeAsync(50))`), otherwise jsdom's animation-frame loop stops and later dismissals never reach the DOM. (US-00-05-web) A spec that waits for a toast to expire renders the real `<Toaster />` and uses `vi.useFakeTimers({ shouldAdvanceTime: true })`, advancing past 10 s and then 300 ms before `waitFor` its removal; a spec that crosses 10 s asserts its toast before then. (US-00-12-web)
+- A spec of an open `DropdownMenu` (modal: `body` has `pointer-events: none`) clicks outside with `userEvent.setup({ pointerEventsCheck: 0 })`. It asserts the focus after a close with `waitFor`, because `onCloseAutoFocus` runs in a `setTimeout(0)`. Radix menus need no jsdom stub beyond `ResizeObserver`. (US-00-13-web)
+- A `Select` spec uses `userEvent.setup({ pointerEventsCheck: 0 })`. Radix hides the rest of the page while the list is open, so the spec queries the trigger with `hidden: true`. Inside a `<form>`, option queries are scoped to the listbox, because Radix also renders native options. With more than 8 options the spec renders inside an `I18nProvider`. The jsdom stubs live in `src/test/setup.ts`. (US-03-18-web)
+- A spec of a new or changed dialog asserts: the initial focus; Tab and Shift+Tab wrap; content
+  outside is inside an `[aria-hidden="true"]` ancestor while the dialog content is not; `.focus()`
+  on an outside control (wrapped in `act`) is pulled back inside (`waitFor`); on close the focus
+  returns to the trigger, or to the page title when the trigger is gone. Render one focusable
+  control outside the dialog for the last checks. Examples: `project-state-actions.spec.tsx`,
+  `unsaved-changes-dialog.spec.tsx`. Existing dialog specs are not back-filled. (US-00-15-web)
+- Keyboard rules: a jsdom spec proves the logic (key handling, focus moves, the focus trap). Only
+  the keyboard pass (`docs/runbooks/keyboard-verification.md`) proves the visible ring, the real
+  Tab order, browser Back and Safari; the epic's keyboard-pass story checks every new focusable
+  control.
