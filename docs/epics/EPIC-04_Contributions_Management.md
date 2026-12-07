@@ -307,6 +307,7 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 
 - NestJS API is the authority for validation, authorization, lifecycle, and finalization rules; Next.js is a thin BFF.
 - Persist duration in integer minutes, not floating-point hours.
+- A Contribution has a `version` (ADR-012, amended 2026-12-07): Edit sends the version it read and a stale edit is refused with `409 stale_write`; the dialog reloads the saved values and shows the conflict. Delete sends no version.
 - Scope Contribution access to the authorized Workspace and Goal/Project hierarchy.
 - Perform mutations and affected aggregate updates consistently; choose transaction/recalculation strategy during implementation.
 - Preserve auditability of historical Goal state and archive transitions so date-specific eligibility can be evaluated, including the approved pre-creation backdating exception.
@@ -343,7 +344,7 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 These details were not explicitly settled by Discovery and must not be presented as approved behavior:
 
 1. ~~Date-filter default and page size~~ — resolved: current week, 25 rows (D15); deterministic same-date tie-breaker remains technical.
-2. Exact handling/normalization of malformed query parameters and `from > to`.
+2. Exact handling/normalization of malformed query parameters. ~~`from > to`~~ — resolved (owner, 2026-12-07): `from` later than `to` is a validation error; the list does not apply it and shows the error at the date fields, and the API refuses the pair.
 3. Storage and query design for Goal lifecycle history and active-any-part-of-day semantics on/after Goal creation; the pre-creation exception is an approved business rule, not an open decision.
 4. ~~Precise timezone resolution when a Contribution's Date is edited between weeks with different fixed timezones~~ — resolved: a Contribution Date is a local date; its week is the week of that date and each week has its own fixed timezone (ADR-014, D22).
 5. Aggregate update mechanism, indexing, and API error-code taxonomy.
@@ -378,3 +379,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: Q-04-1 and Q-04-2 answered (Goal-only historical check; edit/delete for a Completed Goal); `weeks` module, cursor pagination and week timezone referenced | BRD D22–D24, ADR-013, ADR-014 |
 | 2026-11-25: UUID IDs and locale prefix noted; pagination ADR and Week contract named as prerequisites; Goal lifecycle history sourced from the Goals contract; product questions Q-04-1, Q-04-2 raised. No business rule changed | ADR-005, `api-patterns.md` §4, BR-014 |
 | 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Contribution dialog | BRD D33, D35, D36 (NFR-006) |
+| 2026-12-07: `from` later than `to` is a validation error (§13 question 2); a Contribution has a `version` and a stale edit is `409 stale_write` (§11); every date field is the shared DatePicker | owner (design session), ADR-012, design README → Foundations → Dates |

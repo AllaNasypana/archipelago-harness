@@ -17,19 +17,20 @@ and the BFF and the web hooks would handle four variants.
 
 ## Options
 
-|       | Option                                    | For                                                                    | Against                                                          |
-| ----- | ----------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **A** | Integer `version` in response and request | Visible in OpenAPI, typed in the generated client, passes the BFF as data | Not the HTTP-native mechanism                                 |
-| **B** | `ETag` / `If-Match` headers, `412`        | Standard HTTP                                                          | Headers must be forwarded by hand through the BFF; weakly typed |
-| **C** | Compare `updatedAt`                       | No extra column                                                        | Timestamp precision and clock issues; not a counter             |
+|       | Option                                    | For                                                                       | Against                                                         |
+| ----- | ----------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **A** | Integer `version` in response and request | Visible in OpenAPI, typed in the generated client, passes the BFF as data | Not the HTTP-native mechanism                                   |
+| **B** | `ETag` / `If-Match` headers, `412`        | Standard HTTP                                                             | Headers must be forwarded by hand through the BFF; weakly typed |
+| **C** | Compare `updatedAt`                       | No extra column                                                           | Timestamp precision and clock issues; not a counter             |
 
 ## Decision
 
 **Option A.**
 
 - **Column.** A resource the user edits and that an epic protects against stale writes has
-  `version integer NOT NULL DEFAULT 1`. In MVP: Project, Goal, the Weekly Plan of a week, the
-  Reflection draft of a week. A Goal has one `version` for its metadata, status, archive flag and
+  `version integer NOT NULL DEFAULT 1`. In MVP: Project, Goal, Contribution (added by the owner
+  on 2026-12-07: Edit Contribution carries `version`; Delete does not), the Weekly Plan of a
+  week, the Reflection draft of a week. A Goal has one `version` for its metadata, status, archive flag and
   progress.
 - **Read.** Every response DTO of such a resource includes `version`.
 - **Write.** A request that changes field values (edit a Project or Goal, update progress, save a
@@ -46,7 +47,7 @@ and the BFF and the web hooks would handle four variants.
   when none exists), EPIC-08 `revision` is the draft's `version`.
 - **State transitions without a payload** (archive, restore, complete, reopen) do not take
   `version`. Their conditional write checks the state they start from (`WHERE … AND archived_at IS
-  NULL`) and increments `version`. A transition whose target state is already reached is a
+NULL`) and increments `version`. A transition whose target state is already reached is a
   success with the current resource and no change; one that is not allowed from the current state
   is a `409` with the resource's own code, named in that story's spec (ADR-016 §4; amended
   2026-11-25).

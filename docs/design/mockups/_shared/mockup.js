@@ -304,6 +304,7 @@
       min = '',
       max = '',
       invalid = false,
+      errorId = `${id}-error`,
       disabled = false,
       open = false,
       align = 'start',
@@ -317,7 +318,7 @@
       const format = (options, date) =>
         new Intl.DateTimeFormat(tag, { timeZone: 'UTC', ...options }).format(date);
       const trigger = `
-        <button type="button" id="${id}" aria-haspopup="dialog" aria-expanded="${open}" ${invalid ? `aria-invalid="true" aria-describedby="${id}-error"` : ''} ${disabled ? 'disabled' : ''} class="${ui.input} flex cursor-pointer items-center justify-between gap-2 text-left">
+        <button type="button" id="${id}" aria-haspopup="dialog" aria-expanded="${open}" ${invalid ? `aria-invalid="true" aria-describedby="${errorId}"` : ''} ${disabled ? 'disabled' : ''} class="${ui.input} flex cursor-pointer items-center justify-between gap-2 text-left">
           <span class="numeric truncate ${value ? '' : 'text-muted-foreground'}">${value ? format({ dateStyle: 'medium' }, utc(value)) : uk ? 'Оберіть дату' : 'Select a date'}</span>
           ${ui.icon('calendar', 'size-4 text-muted-foreground')}
         </button>`;

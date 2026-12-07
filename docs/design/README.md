@@ -406,13 +406,13 @@ Spec: [EPIC-04](../epics/EPIC-04_Contributions_Management.md) (§9 screen invent
 **Reference: the HTML mockups**, index [epic-04-contributions/index.html](mockups/epic-04-contributions/index.html).
 Approved by the owner on 2026-12-07; the earlier PNG boards were removed.
 
-| #            | File                                                                                     | Route                     | States                                                                                                                                                                                                                             |
-| ------------ | ---------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 01–05, 14–16 | [01-contributions-list.html](mockups/epic-04-contributions/01-contributions-list.html)   | `/contributions`          | Default, Filtered, Date calendar, Load More (+ loading, error), Empty · this week, Empty · filtered, Empty · no active goal, Loading, Error, Finalized rows, Archived Goal / Project (+ restoring), Error notification             |
-| 06, 08, 09   | [06-add-contribution.html](mockups/epic-04-contributions/06-add-contribution.html)       | `/contributions` (dialog) | Default, Date calendar, Filled, Validation, Duration 24 h 01 min, Future date refused, Daily total over 24 h, Earlier week, Week finalized, Goal not active on the date, Goal not available, Saving, Server error, Unsaved changes |
-| 07           | [07-goal-details.html](mockups/epic-04-contributions/07-goal-details.html)               | `/goals/[id]`             | Active with contributions, No contributions, Add Contribution (goal preselected), Completed goal, Archived goal, Project archived                                                                                                  |
-| 10–12        | [10-edit-contribution.html](mockups/epic-04-contributions/10-edit-contribution.html)     | `/contributions` (dialog) | Default, Completed goal, Cross-week change, Finalized target week, Goal not active on the date, No longer editable, Saving, Server error, Unsaved changes                                                                          |
-| 13           | [13-delete-contribution.html](mockups/epic-04-contributions/13-delete-contribution.html) | `/contributions` (dialog) | Confirmation, Deleting, Delete error, Deleted                                                                                                                                                                                      |
+| #            | File                                                                                     | Route                     | States                                                                                                                                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01–05, 14–16 | [01-contributions-list.html](mockups/epic-04-contributions/01-contributions-list.html)   | `/contributions`          | Default, Filtered, Only To, Range error, Date calendar, Load More (+ loading, error), Empty · this week, Empty · filtered, Empty · no active goal, Loading, Error, Finalized rows, Archived Goal / Project (+ restoring), Error notification |
+| 06, 08, 09   | [06-add-contribution.html](mockups/epic-04-contributions/06-add-contribution.html)       | `/contributions` (dialog) | Default, Date calendar, Filled, Validation, Duration 24 h 01 min, Future date refused, Daily total over 24 h, Earlier week, Week finalized, Goal not active on the date, Goal not available, Saving, Server error, Unsaved changes           |
+| 07           | [07-goal-details.html](mockups/epic-04-contributions/07-goal-details.html)               | `/goals/[id]`             | Active with contributions, No contributions, Add Contribution (goal preselected), Completed goal, Archived goal, Project archived                                                                                                            |
+| 10–12        | [10-edit-contribution.html](mockups/epic-04-contributions/10-edit-contribution.html)     | `/contributions` (dialog) | Default, Completed goal, Cross-week change, Finalized target week, Goal not active on the date, Changed elsewhere, No longer editable, Saving, Server error, Unsaved changes                                                                 |
+| 13           | [13-delete-contribution.html](mockups/epic-04-contributions/13-delete-contribution.html) | `/contributions` (dialog) | Confirmation, Deleting, Delete error, Deleted                                                                                                                                                                                                |
 
 Numbers 01–16 follow EPIC-04 §9. Dates, ranges and durations follow
 [ADR-020](../adr/ADR-020-locale-aware-formatting.md): "Nov 23 – 29, 2026", "2 h 30 min" /
@@ -432,8 +432,12 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
 - **Filters.** From and To are shared DatePickers with no day after today and no Clear (Clear
   filters removes the dates); one of them alone is allowed. Project and Goal are Selects; the
   Goal filter lists the Goals of the selected Project, or every Goal; archived ones are marked
-  "(archived)". Clear filters appears when the URL has a filter parameter. Open for the story:
-  a From later than To, and a Goal that is not of the selected Project (EPIC-04 §13 question 2).
+  "(archived)". Clear filters appears when the URL has a filter parameter. A From later than
+  To is an error and is not applied (owner, 2026-12-07): both fields are marked, one message
+  under them says "From can't be later than To.", the URL and the rows keep the last valid
+  range and no request is sent; the api refuses such a pair too. A URL opened with such a pair
+  shows the same message and a block instead of rows. Open for the story: a Goal that is not of
+  the selected Project (EPIC-04 §13 question 2).
 - **Empty states.** Current week with no row: "No contributions this week" with Add
   Contribution, filters kept; filters with no result: "No contributions match these filters"
   with Clear filters; no Goal that can receive a Contribution (Active, not archived, in an
@@ -455,14 +459,17 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
   open week gets no explanation box.
 - **From Goal Details.** The Contributions section shows the total time and the number of
   entries, the five newest entries (Date, Duration, Note) with no row actions, and a link to
-  the Contributions List filtered by the Goal (open for the story: which dates the link
-  carries). Add Contribution is an `outline` button in the section heading; in its dialog the
+  the Contributions List with the Goal and To = today, no From (`?goalId=…&to=<today>`): only
+  To means everything up to that day, so the list shows every Contribution of the Goal and the
+  line under the filters says "Up to Nov 28, 2026". Add Contribution is an `outline` button in the section heading; in its dialog the
   Goal is text that cannot be changed. A Completed Goal has no Add Contribution and one muted
   line that says Reopen unlocks it; an archived Goal or Project has none.
 - **Edit.** The Goal is text that cannot be changed. A Date in another week shows a status line
   that names both weeks. An entry that stopped being editable while the dialog was open shows
-  one warning, the fields disabled and Close as the only action. Open for the story: an entry
-  changed or deleted in another tab — ADR-012 lists no `version` for a Contribution.
+  one warning, the fields disabled and Close as the only action. A Contribution has a
+  `version` (owner, 2026-12-07; ADR-012 as amended): after `409 stale_write` the dialog stays
+  open, reloads the saved values and shows the "changed somewhere else" banner of Edit Goal;
+  nothing is retried. An entry deleted in another tab closes the dialog with the error toast.
 - **Delete.** The dialog names the entry (duration, date, Goal) and lists the consequences:
   totals recalculated, Progress and its history unchanged, cannot be undone. The confirm button
   is a new filled `destructive` button variant with the trash icon — the first action that

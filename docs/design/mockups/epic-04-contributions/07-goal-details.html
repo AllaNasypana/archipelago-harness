@@ -53,7 +53,7 @@
             id: 'default',
             label: 'Active with contributions',
             url: URL,
-            note: 'EPIC-04 fills the Contributions section that EPIC-03 left empty (design README → EPIC-03 → Details); the rest of the page is EPIC-03 as built, drawn here in short. Add Contribution is in the heading row of the section and is `outline`: the one primary action of the page stays Mark as Completed (Foundations → Actions). Approved 2026-12-07: the section shows the total time and the number of entries of the Goal, then its five newest entries (Date, Duration, Note) with no row actions — Edit and Delete live on /contributions (§5) — and a link to the Contributions List filtered by this Goal. Open for the story: which dates that link carries, since the list without dates shows only the current week (D15); the mockup proposes from the oldest entry of the Goal to today.',
+            note: 'EPIC-04 fills the Contributions section that EPIC-03 left empty (design README → EPIC-03 → Details); the rest of the page is EPIC-03 as built, drawn here in short. Add Contribution is in the heading row of the section and is `outline`: the one primary action of the page stays Mark as Completed (Foundations → Actions). Approved 2026-12-07: the section shows the total time and the number of entries of the Goal, then its five newest entries (Date, Duration, Note) with no row actions — Edit and Delete live on /contributions (§5) — and a link to the Contributions List filtered by this Goal. The link carries the Goal and To = today, with no From (owner, 2026-12-07): only To means everything up to that day, so the list shows every Contribution of the Goal, while a link without dates would show only the current week (D15).',
           },
           {
             id: 'empty',
@@ -139,7 +139,6 @@
               <td class="numeric py-3 pr-4 whitespace-nowrap">${formatDuration(t, c.minutes)}</td>
               <td class="hidden py-3 sm:table-cell">${c.note ? `<span class="line-clamp-2 wrap-anywhere">${ui.escape(t(...c.note))}</span>` : `<span class="text-muted-foreground" aria-hidden="true">—</span>`}</td>
             </tr>`;
-          const from = entries.length ? entries.at(-1).date : '';
           const contributions = entries.length
             ? `
               <p class="text-sm text-muted-foreground">${t('Total time', 'Усього часу')}: <span class="numeric font-medium text-foreground">${formatDuration(t, total(entries))}</span> · ${formatPlural(lang, entries.length, COUNT)}</p>
@@ -153,7 +152,7 @@
                 </thead>
                 <tbody>${entries.slice(0, 5).map(entryRow).join('')}</tbody>
               </table>
-              <p class="text-sm"><a href="01-contributions-list.html${query({ state: 'filtered' })}" class="link inline-flex items-center gap-1">${t('View all in Contributions', 'Переглянути всі у Внесках')}${ui.icon('arrow-right')}</a> <span class="font-mono text-xs text-muted-foreground">/contributions?goalId=[id]&amp;from=${from}&amp;to=${TODAY}</span></p>`
+              <p class="text-sm"><a href="01-contributions-list.html${query({ state: 'to-only' })}" class="link inline-flex items-center gap-1">${t('View all in Contributions', 'Переглянути всі у Внесках')}${ui.icon('arrow-right')}</a> <span class="font-mono text-xs text-muted-foreground">/contributions?goalId=[id]&amp;to=${TODAY}</span></p>`
             : ui.stateBlock({
                 inline: true,
                 icon: 'calendar',

@@ -226,6 +226,8 @@
     showFilters = true,
     restoring = '',
     openDate = '',
+    rangeError = false,
+    chosenFrom = from,
   }) {
     const hasFilter = inUrl || projectId || goalId;
     const addButton = (extra = '') =>
@@ -243,20 +245,23 @@
         today: TODAY,
         max: TODAY,
         open: openDate === id,
+        invalid: rangeError,
+        errorId: 'range-error',
         align: id === 'to' ? 'end' : 'start',
       });
     const goals = GOALS.filter((g) => !projectId || g.projectId === projectId);
     const filters = `
       <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
-        ${labelled('from', t('From', 'Від'), date('from', from), 'sm:w-40')}
+        ${labelled('from', t('From', 'Від'), date('from', chosenFrom), 'sm:w-40')}
         ${labelled('to', t('To', 'До'), date('to', to), 'sm:w-40')}
         ${labelled('project', t('Project', 'Проєкт'), select({ id: 'project', value: projectId, options: [['', t('All projects', 'Усі проєкти')], ...PROJECTS.map((p) => [p.id, p.name + (p.status === 'archived' ? ` (${t('archived', 'архівний')})` : '')])] }), 'col-span-2 sm:w-52')}
         ${labelled('goal', t('Goal', 'Ціль'), select({ id: 'goal', value: goalId, options: [['', t('All goals', 'Усі цілі')], ...goals.map((g) => [g.id, g.name + (g.archived ? ` (${t('archived', 'архівна')})` : '')])] }), 'col-span-2 sm:w-56')}
         ${hasFilter ? `<a href="${query({ state: 'default' })}" class="${ui.button('ghost', 'default', 'col-span-2 px-3 text-muted-foreground')}">${ui.icon('x')}${t('Clear filters', 'Скинути фільтри')}</a>` : ''}
-      </div>`;
+      </div>
+      ${rangeError ? `<p id="range-error" role="alert" class="-mt-3 text-sm text-destructive">${t("From can't be later than To.", '«Від» не може бути пізніше за «До».')}</p>` : ''}`;
     const summary = `
       <p class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-        <span>${inUrl ? '' : `<span class="font-medium">${t('This week', 'Цей тиждень')}</span> · `}<span class="text-muted-foreground">${formatRange(lang, from, to)}</span></span>
+        <span>${inUrl ? '' : `<span class="font-medium">${t('This week', 'Цей тиждень')}</span> · `}<span class="text-muted-foreground">${from ? formatRange(lang, from, to) : t(`Up to ${formatDate(lang, to)}`, `До ${formatDate(lang, to)}`)}</span></span>
         ${rows.length ? `<span class="text-muted-foreground">${t('Total', 'Разом')}: <span class="numeric font-medium text-foreground">${formatDuration(t, total(rows))}</span></span>` : ''}
       </p>`;
 
