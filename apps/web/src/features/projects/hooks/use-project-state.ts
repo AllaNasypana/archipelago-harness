@@ -15,6 +15,7 @@ import { PROJECTS_QUERY_KEY } from '../constants';
 import { postProjectTransition } from '../requests/post-project-transition';
 import type { PendingCall, ProjectTransition, ProjectTransitionOutcome } from '../types';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 
 type UseProjectStateArgs = { id: string; status: 'active' | 'archived' };
 
@@ -44,7 +45,10 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
     mutationFn: (action: ProjectTransition) => postProjectTransition(id, action, redirectIfEnded),
     onSettled: (outcome: ProjectTransitionOutcome | undefined) => {
       if (outcome?.kind === 'session_ended') return;
-      return queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY }),
+      ]);
     },
   });
   const { reset: resetMutation } = mutation;

@@ -14,6 +14,7 @@ import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
 import type { Project } from '@/lib/api/get-project';
 import { DESCRIPTION_MAX, descriptionLength } from '@/lib/utils/description-length';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import { CREATE_PROJECT_FIELDS, PROJECTS_QUERY_KEY } from '../constants';
 import { patchUpdateProject } from '../requests/patch-update-project';
@@ -49,7 +50,10 @@ export function useEditProjectForm({
       patchUpdateProject(project.id, { ...values, version: project.version }, redirectIfEnded),
     onSettled: (outcome: UpdateProjectOutcome | undefined) => {
       if (outcome?.kind === 'session_ended') return;
-      return queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY }),
+      ]);
     },
   });
   const form = useForm<UpdateProjectFormInput, unknown, UpdateProjectValues>({

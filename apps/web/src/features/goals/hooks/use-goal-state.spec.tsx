@@ -4,6 +4,7 @@ import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { useGoalState } from './use-goal-state';
 
 const refresh = vi.fn();
@@ -213,7 +214,7 @@ describe('useGoalState Archive done (AC-2, AC-5)', () => {
     button.remove();
   });
 
-  it('invalidates no query, as no Goals query exists (spec Out of scope)', async () => {
+  it('invalidates the Goals List queries once the call is settled (AC-7)', async () => {
     done();
     const end = holdRefresh();
     const hook = renderState();
@@ -222,7 +223,7 @@ describe('useGoalState Archive done (AC-2, AC-5)', () => {
     await waitForRefresh();
     await end(hook, true);
 
-    expect(hook.invalidate).not.toHaveBeenCalled();
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 });
 
@@ -389,7 +390,7 @@ describe('useGoalState Restore (AC-3, AC-5)', () => {
     expect(hook.result.current.isBusy).toBe(false);
     expect(showMock).not.toHaveBeenCalled();
     expect(title).toHaveFocus();
-    expect(hook.invalidate).not.toHaveBeenCalled();
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 
   it('shows a destructive toast now, re-reads once and does not retry on a failure (AC-3)', async () => {
@@ -628,7 +629,7 @@ describe('useGoalState Complete dialog and done (US-03-08-web AC-2, AC-3, AC-8)'
     expect(title).toHaveFocus();
     expect(showMock).not.toHaveBeenCalled();
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(hook.invalidate).not.toHaveBeenCalled();
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 
   it('focuses the title, not the trigger, after a close the hook made (AC-3)', async () => {
@@ -843,7 +844,7 @@ describe('useGoalState Reopen (AC-5, AC-6, AC-7, AC-8)', () => {
     expect(hook.result.current.isBusy).toBe(false);
     expect(showMock).not.toHaveBeenCalled();
     expect(title).toHaveFocus();
-    expect(hook.invalidate).not.toHaveBeenCalled();
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 
   it('shows the destructive toast now, re-reads once, never retries and keeps the focus off the title while Reopen is still offered (AC-6)', async () => {

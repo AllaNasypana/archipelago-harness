@@ -83,4 +83,16 @@ describe('requireGoalListFilters', () => {
 
     await expect(requireGoalListFilters('en', sp({}))).rejects.toThrow('NEXT_REDIRECT');
   });
+
+  it('also returns the schema-parsed filters before the Project normalization (AC-3)', async () => {
+    const unknown = '11111111-1111-4111-8111-111111111111';
+
+    const result = await requireGoalListFilters(
+      'en',
+      sp({ status: 'active', projectId: unknown.toUpperCase() }),
+    );
+
+    expect(result.parsed).toEqual({ view: 'active', status: 'active', projectId: unknown });
+    expect(result.filters).toEqual({ view: 'active', status: 'active' });
+  });
 });

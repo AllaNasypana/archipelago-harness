@@ -14,7 +14,7 @@ const filters = { view: 'all', status: 'completed' } as const;
 const searchParams = Promise.resolve({ view: 'all' });
 
 beforeEach(() => {
-  filtersRead.mockReset().mockResolvedValue({ filters, projects });
+  filtersRead.mockReset().mockResolvedValue({ filters, projects, parsed: filters });
   noGoals.mockReset().mockResolvedValue(false);
 });
 
@@ -41,7 +41,11 @@ describe('GoalFilterGate', () => {
   });
 
   it('renders the bar with no options when the Projects could not be read (AC-5, C6)', async () => {
-    filtersRead.mockResolvedValue({ filters: { view: 'active' }, projects: null });
+    filtersRead.mockResolvedValue({
+      filters: { view: 'active' },
+      projects: null,
+      parsed: { view: 'active' },
+    });
 
     const element = await GoalFilterGate({ locale: 'en', searchParams });
 

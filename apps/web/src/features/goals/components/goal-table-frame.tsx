@@ -1,21 +1,33 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils/cn';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { PROJECT_GOALS_TITLE_ID } from '../constants';
 
 export type GoalTableFrameProps = {
   columns: Record<'name' | 'project' | 'priority' | 'status' | 'progress' | 'actions', string>;
   busy?: boolean;
+  /** The rows of the previous filters, shown until the new ones arrive. */
+  dimmed?: boolean;
   /** On Project Details: inside the section card, named by its title, without Project and Actions. */
   inProject?: boolean;
   children: ReactNode;
 };
 
 /** The card, table and header row shared by the Goals table and its loading fallback. */
-export function GoalTableFrame({ columns, busy, inProject, children }: GoalTableFrameProps) {
+export function GoalTableFrame({
+  columns,
+  busy,
+  dimmed,
+  inProject,
+  children,
+}: GoalTableFrameProps) {
   return (
     <div
-      className={inProject ? 'border-t border-border' : 'card data-table-card'}
-      aria-busy={busy || undefined}
+      className={cn(
+        inProject ? 'border-t border-border' : 'card data-table-card',
+        dimmed && 'opacity-60',
+      )}
+      aria-busy={busy || dimmed || undefined}
     >
       <table
         aria-labelledby={inProject ? PROJECT_GOALS_TITLE_ID : PAGE_TITLE_ID}

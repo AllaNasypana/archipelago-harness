@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
@@ -10,11 +10,17 @@ import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
 import { DESCRIPTION_MAX, descriptionLength } from '@/lib/utils/description-length';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import type { CreatedGoal } from '@/types/goal';
 import { CREATE_GOAL_FIELDS } from '../constants';
 import { postCreateGoal } from '../requests/post-create-goal';
-import type { CreateGoalFormInput, CreateGoalValues, ProjectOption } from '../types';
+import type {
+  CreateGoalFormInput,
+  CreateGoalOutcome,
+  CreateGoalValues,
+  ProjectOption,
+} from '../types';
 import { createGoalSchema } from '../schemas/create-goal-schema';
 import { goalResolver } from '../utils/goal-resolver';
 
@@ -33,6 +39,7 @@ export function useCreateGoalForm({
 }: UseCreateGoalFormOptions) {
   const { locale, messages } = useI18n();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const errorToast = useErrorToast();
   const redirectIfEnded = useSessionEndedRedirect();
   const { leave } = useLeaveGuard();
@@ -50,6 +57,10 @@ export function useCreateGoalForm({
   }
   const mutation = useMutation({
     mutationFn: (values: CreateGoalValues) => postCreateGoal(values, redirectIfEnded),
+    onSettled: (outcome: CreateGoalOutcome | undefined) => {
+      if (outcome?.kind === 'session_ended') return;
+      return queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY });
+    },
   });
   const form = useForm<CreateGoalFormInput, unknown, CreateGoalValues>({
     resolver: (values, context, options) =>

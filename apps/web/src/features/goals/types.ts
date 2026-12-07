@@ -1,4 +1,6 @@
+import type { RefObject } from 'react';
 import type { z } from 'zod';
+import type { Goal } from '@/lib/api/get-goal';
 import type { CreatedGoal } from '@/types/goal';
 import type { CREATE_GOAL_FIELDS, UPDATE_GOAL_FIELDS } from './constants';
 import type { createGoalSchema } from './schemas/create-goal-schema';
@@ -79,4 +81,35 @@ export type GoalTransitionOutcome =
 export type PendingGoalCall = {
   action: GoalTransition;
   outcome: 'done' | 'project_archived' | 'goal_changed' | 'unexpected';
+};
+
+/** What a row of the Goals List and `isGoalEditable` read (STUB: US-03-16-web). */
+export type GoalListItem = Pick<
+  Goal,
+  'id' | 'name' | 'priority' | 'status' | 'archived' | 'progress'
+> & { project: Pick<Goal['project'], 'name' | 'archived'> };
+
+export type GoalListPage = { items: GoalListItem[]; nextCursor: string | null };
+
+export type GoalListPageOutcome =
+  { kind: 'page'; page: GoalListPage } | { kind: 'session_ended' } | { kind: 'failed' };
+
+export type GoalListLoadMoreState = 'idle' | 'pending' | 'blocked' | 'failed';
+
+export type UseGoalList = {
+  view: 'loading' | 'error' | 'rows' | 'none';
+  goals: GoalListItem[];
+  filters: GoalListFilters;
+  isDimmed: boolean;
+  loadMore: { state: GoalListLoadMoreState; onActivate: () => void } | null;
+  retry: { onRetry: () => void; isPending: boolean };
+  rootRef: RefObject<HTMLDivElement | null>;
+};
+
+/** Where the focus goes once the last page is in: only if it was on the control that loaded it (D-03-44). */
+export type GoalListFocusPlan = {
+  key: string;
+  firstNewIndex: number;
+  movedAway: boolean;
+  stop: () => void;
 };

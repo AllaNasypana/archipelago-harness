@@ -4,8 +4,7 @@ import { ButtonLink } from '@/components/ui/button-link';
 import { PriorityBadge } from '@/components/ui/priority-badge';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { formatMessage, formatPercent, getMessages, type Locale } from '@/features/i18n';
-import type { Goal } from '@/lib/api/get-goal';
-import type { GoalListFilters } from '../types';
+import type { GoalListFilters, GoalListItem } from '../types';
 import { editGoalHref } from '../utils/edit-goal-href';
 import { isGoalEditable } from '../utils/goal-view-state';
 import { GoalStatusBadge } from './goal-status-badge';
@@ -13,8 +12,9 @@ import { GoalTableFrame } from './goal-table-frame';
 
 type GoalTableProps = {
   locale: Locale;
-  goals: Goal[];
+  goals: GoalListItem[];
   showArchivedBadge?: boolean;
+  dimmed?: boolean;
 } & ({ inProject: true; filters?: never } | { inProject?: false; filters: GoalListFilters });
 
 export function GoalTable({
@@ -23,12 +23,13 @@ export function GoalTable({
   filters,
   inProject = false,
   showArchivedBadge = false,
+  dimmed,
 }: GoalTableProps) {
   const { list, details } = getMessages(locale).goals;
   const statusText = { active: details.statusActive, completed: details.statusCompleted };
 
   return (
-    <GoalTableFrame columns={list.columns} inProject={inProject}>
+    <GoalTableFrame columns={list.columns} inProject={inProject} dimmed={dimmed}>
       {goals.map((goal) => {
         const { id, name, priority, status, archived, progress, project } = goal;
         const href = `/${locale}/goals/${id}`;

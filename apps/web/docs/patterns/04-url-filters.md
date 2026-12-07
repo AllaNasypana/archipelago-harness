@@ -28,6 +28,7 @@ useQuery({ queryKey: ['contributions', filters], queryFn: () => fetchContributio
 - Server Components read the same schema from the page's `searchParams` prop.
 - Whether a list is read on the server or with TanStack Query is decided by
   [ADR-019](../../../../docs/adr/ADR-019-list-reads.md), not per story.
+- A paged list (ADR-013): `useInfiniteQuery` keyed `[<feature>, 'list', schemaParsedFilters]`; the BFF `GET` fixes `limit` and refuses an empty or repeated `cursor` (`400 cursor`); `placeholderData: keepPreviousData` keeps the old rows dimmed (`aria-busy`) during a filter change; the list lives in a route-group `layout.tsx` so a filter navigation does not remount it; every mutation of a row's data invalidates the list prefix in `onSettled` except on `session_ended`. (US-03-16-web)
 - A list read on the server (no TanStack Query) changes its filter with `Link`s (a new history
   entry): its gate parses `searchParams`, its filter hook parses
   `searchParamsRecord(useSearchParams())` with the same schema, so a repeated key gives the same

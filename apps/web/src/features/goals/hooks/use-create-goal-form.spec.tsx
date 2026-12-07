@@ -5,6 +5,7 @@ import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import type { LeaveGuard } from '@/providers/leave-guard-context';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { useCreateGoalForm } from './use-create-goal-form';
 
 const replace = vi.fn();
@@ -394,14 +395,14 @@ describe('useCreateGoalForm success (AC-3)', () => {
     },
   );
 
-  it('invalidates no query: the Goal is read fresh by its page (AC-3, R8)', async () => {
+  it('invalidates the Goals List queries so the list shows the new Goal (AC-7)', async () => {
     fetchMock.mockResolvedValue(created());
     const hook = renderForm();
     await enter(hook, valid);
 
     await submit(hook);
 
-    expect(hook.invalidate).not.toHaveBeenCalled();
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 
   it('stays loading after success and sends nothing on a later submit (AC-3)', async () => {
@@ -552,6 +553,19 @@ describe('useCreateGoalForm failures (AC-3)', () => {
     );
     expect(showMock).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('useCreateGoalForm Goals List invalidation (US-03-16-web AC-7)', () => {
+  it('does not touch the Goals List on a 401 session end (AC-7)', async () => {
+    fetchMock.mockResolvedValue(bff(401, { code: 'session_expired' }));
+    const hook = renderForm();
+    await enter(hook, valid);
+
+    await submit(hook);
+
+    expect(locationReplace).toHaveBeenCalledTimes(1);
+    expect(hook.invalidate).not.toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 });
 

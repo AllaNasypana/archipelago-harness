@@ -137,7 +137,7 @@ Project archived while Create Goal is open (D-03-38).
 | [US-03-14-web](US-03-14-web/story.md)            | web   | Lock the Project on Create Goal from a Project               | —            | normal | FR-016, FR-050, BR-009, NFR-002  | GOAL-AC-10, 40, 42, 44, D-03-36, D-03-38                          | 5   | DONE     |
 | [US-00-21-web](../epic-00/US-00-21-web/story.md) | web   | Open a select with Enter                                     | —            | normal | FR-051, NFR-005, FR-017          | D-03-01, D-03-37, GOAL-AC-16                                      | 4   | DONE     |
 | [US-03-15-ops](US-03-15-ops/story.md)            | ops   | Re-verify the locked Project and the select keys by keyboard | US-00-21-web | normal | NFR-005, FR-051                  | D-03-02, D-03-09, D-03-36, D-03-37                                | 4   | DONE     |
-| [US-03-16-web](US-03-16-web/story.md)            | web   | Load the Goals List 50 rows at a time                        | —            | high   | FR-017, NFR-005, NFR-006         | GOAL-AC-12…14, 19, 42, 45, D-03-39                                | 5   | READY    |
+| [US-03-16-web](US-03-16-web/story.md)            | web   | Load the Goals List 50 rows at a time                        | —            | high   | FR-017, NFR-005, NFR-006         | GOAL-AC-12…14, 19, 42, 45, D-03-39                                | 5   | DONE     |
 | [US-03-17-web](US-03-17-web/story.md)            | web   | Load the Projects List 50 rows at a time                     | US-03-16-web | normal | FR-013, NFR-005, NFR-006         | EPIC-02 PRJ-BR-026, PRJ-AC-046, 009…011, 015, GOAL-AC-42, D-03-39 | 5   | READY    |
 
 - **Order.** Foundation first (D-03-01): the header menus (US-00-13-web) before the 320 px pass

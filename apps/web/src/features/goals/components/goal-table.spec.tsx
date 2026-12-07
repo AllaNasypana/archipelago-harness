@@ -5,7 +5,7 @@ import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { formatPercent } from '@/features/i18n';
 import type { Goal } from '@/lib/api/get-goal';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import type { GoalListFilters } from '../types';
+import type { GoalListFilters, GoalListItem } from '../types';
 import { GoalTable } from './goal-table';
 
 const goals: Goal[] = [
@@ -711,5 +711,50 @@ describe('GoalTable inProject (US-03-10-web)', () => {
     renderInProject('en', [{ ...goals[0]!, name }]);
 
     expect(screen.getByRole('link', { name })).toHaveClass('wrap-anywhere');
+  });
+});
+
+describe('GoalTable list items (US-03-16-web)', () => {
+  const items: GoalListItem[] = [
+    {
+      id: 'g-1',
+      name: 'Run',
+      priority: 'P2',
+      status: 'active',
+      archived: false,
+      progress: 40,
+      project: { name: 'Health Plan', archived: false },
+    },
+    {
+      id: 'g-2',
+      name: 'Rest',
+      priority: 'P1',
+      status: 'completed',
+      archived: false,
+      progress: 100,
+      project: { name: 'Old Plan', archived: true },
+    },
+  ];
+
+  it('renders a narrow list item as a row with Name, Project, View and Edit only where editable, dimmed or not (AC-1, AC-3)', () => {
+    renderWithI18n(<GoalTable locale="en" goals={items} filters={ACTIVE} dimmed />);
+
+    expect(screen.getByRole('link', { name: 'Run' })).toHaveAttribute('href', '/en/goals/g-1');
+    expect(screen.getByRole('link', { name: 'Edit Run' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Edit Rest' })).toBeNull();
+    expect(screen.getByRole('table').parentElement).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('dims the frame with opacity-60 and aria-busy, and only while dimmed (AC-3)', () => {
+    const frame = () => screen.getByRole('table').parentElement;
+    const { unmount } = renderWithI18n(
+      <GoalTable locale="en" goals={items} filters={ACTIVE} dimmed />,
+    );
+
+    expect(frame()).toHaveClass('opacity-60');
+    unmount();
+    renderWithI18n(<GoalTable locale="en" goals={items} filters={ACTIVE} />);
+    expect(frame()).not.toHaveClass('opacity-60');
+    expect(frame()).not.toHaveAttribute('aria-busy');
   });
 });

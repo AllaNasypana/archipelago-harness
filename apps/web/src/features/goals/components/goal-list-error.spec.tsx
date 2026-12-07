@@ -88,3 +88,37 @@ describe('GoalListError inline (US-03-10-web)', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('GoalListError with a retry from the caller (US-03-16-web)', () => {
+  const onRetry = vi.fn();
+
+  beforeEach(() => {
+    onRetry.mockReset();
+  });
+
+  it('calls onRetry, not the router refresh, when Try again is clicked (AC-6, AC-8)', async () => {
+    renderWithI18n(<GoalListError retry={{ onRetry, isPending: false }} />);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(retry).not.toHaveBeenCalled();
+  });
+
+  it('shows the button busy and disabled while isPending, ignoring the hook pending state (AC-8)', async () => {
+    renderWithI18n(<GoalListError retry={{ onRetry, isPending: true }} />);
+
+    const button = screen.getByRole('button', { name: /Try again/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    await userEvent.setup().click(button);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it('is not busy when the caller says not pending, even if the default hook would be (AC-8)', () => {
+    vi.mocked(useRetryLoad).mockReturnValue({ retry, isPending: true });
+    renderWithI18n(<GoalListError retry={{ onRetry, isPending: false }} />);
+
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+  });
+});

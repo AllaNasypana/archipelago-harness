@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 37
-updated_at: 2026-12-06T21:55:00Z
+version: 40
+updated_at: 2026-12-07T11:06:00Z
 produced_by: backlog-sync
 ---
 
@@ -643,3 +643,63 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
   Q4: "погоджуюсь, приймаємо з обмеженням Safari і нова історія"); FR-051, NFR-005
 - **Affects:** US-00-21-web, US-03-15-ops (GF-7, GL-4 expect the Safari limitation), the new
   non-native `Select` story
+
+### D-03-41 — An ended session in a BFF `GET` read
+
+- **Status:** DECIDED
+- **Decision:** Settles the first ADR-019 open detail. A BFF `GET` read route that meets
+  `session_invalid`, `session_expired` or `session_missing` answers `401 { code }` and changes no
+  session state (pattern 11 unchanged: no new `GET` exception). The client query replaces the page
+  with `/api/session/clear?locale=<locale>&returnTo=<current internal path>`, which probes the
+  session, ends it only when NestJS or the session row says so, and redirects (Login, Session
+  Expired or back). `useSessionEndedRedirect` stays for mutations, whose routes already ended the
+  session.
+- **Source:** owner, 2026-12-07 (US-03-16-web CLARIFICATION Q1, option "GET returns 401");
+  ADR-019 → Amendment (2026-12-05); web patterns 02, 07, 11
+- **Promote at US-03-16-web HUMAN_ACCEPTANCE:** web pattern 07 or 11 (D-03-39).
+- **Affects:** US-03-16-web, US-03-17-web, every later TanStack list (EPIC-04, EPIC-05)
+
+### D-03-42 — Read queries are not retried and not refetched on focus
+
+- **Status:** DECIDED
+- **Decision:** Settles the second ADR-019 open detail. The web `QueryClient` defaults queries to
+  `retry: false` and `refetchOnWindowFocus: false`; refetch on invalidation and on mount stay as
+  TanStack has them. A failed read shows its failure at once and the user repeats it with Try
+  again. Mutations are unchanged (ADR-016 §6).
+- **Source:** owner, 2026-12-07 (US-03-16-web CLARIFICATION Q2, option "No retry, no focus
+  refetch"); ADR-019 → Amendment (2026-12-05); ADR-016 §6
+- **Promote at US-03-16-web HUMAN_ACCEPTANCE:** web pattern 05 or 06 (D-03-39).
+- **Affects:** US-03-16-web, US-03-17-web, every later TanStack query (EPIC-04, EPIC-05)
+
+### D-03-43 — "No goals yet" is decided by one `hasAnyGoal` read (amends D-03-24)
+
+- **Status:** DECIDED
+- **Decision:** Amends D-03-24 for the TanStack Goals List (ADR-019 "One list, one place"). The
+  server no longer reads the default list for the header. When the URL has no filter, the page
+  reads `hasAnyGoal()` (`view=all&limit=1`) once on the server, even when the list has rows. That
+  one read decides both the header Create Goal (hidden when there is no Goal) and which empty
+  state the client list shows ("No goals yet" without a filter row vs "No goals match these
+  filters" without Clear filters). With a filter in the URL, nothing extra is read. The visible
+  outcomes of D-03-23 and D-03-24 do not change; only the reads do. D-03-24 "No second read when
+  the default read has rows" is replaced.
+- **Source:** owner, 2026-12-07 (US-03-16-web CLARIFICATION Q3, option "Server hasAnyGoal");
+  ADR-019 → One list, one place; D-03-23, D-03-24
+- **Affects:** US-03-16-web; US-03-17-web where the Projects List has the same kind of read
+
+### D-03-44 — The Load More control: copy, pending state and focus
+
+- **Status:** DECIDED
+- **Decision:** Settles the PROPOSAL of design README → EPIC-03 → Load More. Label "Load more" /
+  "Завантажити ще". While the next rows load, the button uses pattern 9a `Button isLoading` with
+  `keepFocus`: a spinner, the label stays, a hidden "Loading…" for screen readers, and the focus
+  is not lost; the mockup's swap of the label to "Loading…" is not used. On a failure, one line
+  "Couldn't load more goals." / "Не вдалося завантажити більше цілей." appears under the table and
+  the button becomes "Try again" / "Спробувати ще раз". After a page loads, the focus stays on the
+  button while it remains. When the button goes away after the last page, the focus moves to the
+  name link of the first new row. There is no "N more loaded" announcement. The Projects List
+  uses the same control with its own noun in the failure line.
+- **Source:** owner, 2026-12-07 (US-03-16-web CLARIFICATION Q5: "Spinner, label stays",
+  "Accept as proposed"); design README → EPIC-03 → Load More; web pattern 9a
+- **Promote at US-03-16-web HUMAN_ACCEPTANCE:** per D-03-39 (design README PROPOSAL, mockups 01
+  and 17 notes, pattern 9a).
+- **Affects:** US-03-16-web, US-03-17-web

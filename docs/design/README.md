@@ -329,8 +329,7 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   count, no loading on scroll, no virtualization. While loading, the rows stay usable and only
   the button is pending; on a failure the rows stay, one error line appears under the table and
   the button becomes Try again. Drawn as the states "Load More", "Load More · loading" and
-  "Load More · error" of mockups 01 and 17. **PROPOSAL** until the clarification of US-03-16-web:
-  the label, the pending label, the failure copy and where the focus lands after loading.
+  "Load More · error" of mockups 01 and 17. Settled (D-03-44): label "Load more" / "Завантажити ще"; pending = spinner, label kept, focus kept (pattern 9a); failure "Couldn't load more goals." / "Не вдалося завантажити більше цілей." and Try again; focus after the last page → first new row's name link, only if it was on the control.
 - **Filters.** The archive view (`view`) is the row of pill links of the Projects List; Status,
   Project and Priority are three native selects; Clear filters appears when the URL has a filter
   parameter. The Project filter lists every Project, archived ones marked "(archived)". The

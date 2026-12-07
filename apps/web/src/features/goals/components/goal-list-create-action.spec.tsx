@@ -12,7 +12,11 @@ const NAME = { en: 'Create Goal', uk: 'Створити ціль' } as const;
 const searchParams = Promise.resolve({});
 
 beforeEach(() => {
-  filtersRead.mockReset().mockResolvedValue({ filters: { view: 'all' }, projects: [] });
+  filtersRead.mockReset().mockResolvedValue({
+    filters: { view: 'all' },
+    projects: [],
+    parsed: { view: 'all' },
+  });
   noGoals.mockReset().mockResolvedValue(false);
 });
 
@@ -38,7 +42,11 @@ describe('GoalListCreateAction', () => {
   });
 
   it('shows Create Goal for a filtered empty result (AC-5)', async () => {
-    filtersRead.mockResolvedValue({ filters: { view: 'archived' }, projects: [] });
+    filtersRead.mockResolvedValue({
+      filters: { view: 'archived' },
+      projects: [],
+      parsed: { view: 'archived' },
+    });
     noGoals.mockResolvedValue(false);
 
     render(await GoalListCreateAction({ locale: 'en', searchParams }));

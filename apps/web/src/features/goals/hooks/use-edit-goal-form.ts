@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
@@ -13,11 +13,12 @@ import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
 import type { Goal } from '@/lib/api/get-goal';
 import { DESCRIPTION_MAX, descriptionLength } from '@/lib/utils/description-length';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import { UPDATE_GOAL_FIELDS } from '../constants';
 import { patchUpdateGoal } from '../requests/patch-update-goal';
 import { updateGoalSchema } from '../schemas/update-goal-schema';
-import type { UpdateGoalFormInput, UpdateGoalValues } from '../types';
+import type { UpdateGoalFormInput, UpdateGoalOutcome, UpdateGoalValues } from '../types';
 import { goalResolver } from '../utils/goal-resolver';
 
 type UseEditGoalFormArgs = {
@@ -37,6 +38,7 @@ export function useEditGoalForm({
 }: UseEditGoalFormArgs) {
   const { locale, messages } = useI18n();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const errorToast = useErrorToast();
   const redirectIfEnded = useSessionEndedRedirect();
   const isLocked = useRef(false);
@@ -52,6 +54,10 @@ export function useEditGoalForm({
   const mutation = useMutation({
     mutationFn: (values: UpdateGoalValues) =>
       patchUpdateGoal(goal.id, { ...values, version: goal.version }, redirectIfEnded),
+    onSettled: (outcome: UpdateGoalOutcome | undefined) => {
+      if (outcome?.kind === 'session_ended') return;
+      return queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY });
+    },
   });
   const form = useForm<UpdateGoalFormInput, unknown, UpdateGoalValues>({
     resolver: (values, context, options) =>

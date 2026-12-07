@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import {
@@ -12,8 +12,9 @@ import {
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useI18n } from '@/features/i18n';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { postGoalTransition } from '../requests/post-goal-transition';
-import type { PendingGoalCall, GoalTransition } from '../types';
+import type { PendingGoalCall, GoalTransition, GoalTransitionOutcome } from '../types';
 
 type UseGoalStateArgs = { id: string; archived: boolean; canComplete: boolean; canReopen: boolean };
 type GoalDialog = 'archive' | 'complete';
@@ -25,6 +26,7 @@ type GoalDialog = 'archive' | 'complete';
  */
 export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalStateArgs) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { messages } = useI18n();
   const text = messages.goals.details;
   const redirectIfEnded = useSessionEndedRedirect();
@@ -46,6 +48,10 @@ export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalSt
 
   const mutation = useMutation({
     mutationFn: (action: GoalTransition) => postGoalTransition(id, action, redirectIfEnded),
+    onSettled: (outcome: GoalTransitionOutcome | undefined) => {
+      if (outcome?.kind === 'session_ended') return;
+      return queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY });
+    },
   });
   const { reset: resetMutation } = mutation;
 

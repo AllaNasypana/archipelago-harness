@@ -1,5 +1,5 @@
 import type { GoalListFilters } from '../types';
-import { goalListHref, hasGoalFilters } from './goal-list-href';
+import { goalListHref, goalListSearchParams, hasGoalFilters } from './goal-list-href';
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const f = (extra: Partial<GoalListFilters> = {}): GoalListFilters => ({ view: 'active', ...extra });
@@ -55,5 +55,19 @@ describe('hasGoalFilters', () => {
     f({ priority: '1' }),
   ])('is true when anything differs from the default (AC-4)', (filters) => {
     expect(hasGoalFilters(filters)).toBe(true);
+  });
+});
+
+describe('goalListSearchParams (US-03-16-web)', () => {
+  it.each([
+    f(),
+    f({ view: 'archived' }),
+    f({ status: 'completed', priority: '1' }),
+    f({ projectId: ID }),
+    { priority: '3', projectId: ID, status: 'active', view: 'all' } as GoalListFilters,
+  ])('is the query of goalListHref for %j (AC-3)', (filters) => {
+    const query = goalListHref('en', filters).split('?')[1] ?? '';
+
+    expect(goalListSearchParams(filters).toString()).toBe(query);
   });
 });

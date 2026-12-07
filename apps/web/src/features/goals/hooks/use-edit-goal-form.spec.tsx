@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { useEditGoalForm } from './use-edit-goal-form';
 import type { Goal } from '@/lib/api/get-goal';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
@@ -45,6 +46,7 @@ type Setup = { locale?: Locale; goal?: Goal; returnHref?: string };
 
 function renderForm({ locale = 'en', goal = stored, returnHref }: Setup = {}) {
   const client = new QueryClient();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
       <LeaveGuardProvider>
@@ -65,7 +67,7 @@ function renderForm({ locale = 'en', goal = stored, returnHref }: Setup = {}) {
       }),
     { wrapper },
   );
-  return hook;
+  return { ...hook, invalidate };
 }
 type Hook = ReturnType<typeof renderForm>;
 
@@ -859,4 +861,41 @@ describe('useEditGoalForm leave guard wiring (AC-5)', () => {
 
     expect(unchanged.guard.arm).not.toHaveBeenCalled();
   });
+});
+
+describe('useEditGoalForm invalidates the Goals List (US-03-16-web AC-7)', () => {
+  it.each([
+    ['a save', () => fetchMock.mockResolvedValue(updated())],
+    ['a stale answer', () => fetchMock.mockResolvedValue(bff(409, { code: 'stale_write' }))],
+    [
+      'a goal_archived answer',
+      () => fetchMock.mockResolvedValue(bff(409, { code: 'goal_archived' })),
+    ],
+    [
+      'a project_archived answer',
+      () => fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' })),
+    ],
+  ])('after %s (AC-7)', async (_name, arrange) => {
+    arrange();
+    const hook = renderForm();
+
+    await submit(hook);
+
+    await waitFor(() =>
+      expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY }),
+    );
+  });
+
+  it.each(['session_expired', 'session_invalid'])(
+    'does not touch the Goals List on a 401 %s (AC-7)',
+    async (code) => {
+      fetchMock.mockResolvedValue(bff(401, { code }));
+      const hook = renderForm();
+
+      await submit(hook);
+
+      expect(locationReplace).toHaveBeenCalledTimes(1);
+      expect(hook.invalidate).not.toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
+    },
+  );
 });

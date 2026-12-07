@@ -56,6 +56,7 @@ States, the same for every element of a kind:
   never hidden behind a sticky header or panel. After a locale switch the focus stays on the language control (D-03-10). Default
   Safari skips links and buttons on Tab (Option+Tab reaches them): never add `tabindex` to make
   up for it.
+- Load More (D-03-44): `outline` `Button` with `keepFocus`, `isLoading` while the page loads (label kept), `aria-disabled` while loaded pages refetch, `w-full sm:w-auto`, centered under the table; a failure shows one `role="alert"` line above it and the label becomes Try again (`RefreshCw`), repeating the same request; after the last page the focus moves to the first new row's name link only if it was on the control when activated and did not leave it during the load (the control's own removal is not leaving). (US-03-16-web)
 - A header menu is a menu button (D38): opening focuses the first option; arrows stop at the ends; Home/End and typeahead work; Escape or an outside click returns the focus to the button; Tab closes the menu and moves on from the button. A choice runs after the menu closes, with the focus on the button, so the leave guard records the button. A list of links (the sidebar) is navigation, not a menu. (US-00-13-web)
 - Motion: state changes use `transition-colors` only; nothing animates size or position.
 - Exception: the Show/Hide control inside `PasswordInput` has no hover or ring of its own; the

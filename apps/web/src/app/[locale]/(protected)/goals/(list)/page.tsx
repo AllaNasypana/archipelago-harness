@@ -4,8 +4,7 @@ import {
   GoalFilterFallback,
   GoalFilterGate,
   GoalListCreateAction,
-  GoalListGate,
-  GoalTableFallback,
+  GoalListEmptyGate,
 } from '@/features/goals';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
@@ -14,6 +13,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/goals'>)
 }
 
 // `searchParams` is passed on unawaited: it is read only inside <Suspense> (pattern 06).
+// The rows are the layout's `GoalList`; this page owns the header, the filter row and the empty block.
 export default async function GoalsPage({ params, searchParams }: PageProps<'/[locale]/goals'>) {
   const locale = await resolveLocale(params);
   const { list: text } = getMessages(locale).goals;
@@ -32,8 +32,8 @@ export default async function GoalsPage({ params, searchParams }: PageProps<'/[l
       <Suspense fallback={<GoalFilterFallback />}>
         <GoalFilterGate locale={locale} searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={<GoalTableFallback />}>
-        <GoalListGate locale={locale} searchParams={searchParams} />
+      <Suspense fallback={null}>
+        <GoalListEmptyGate locale={locale} searchParams={searchParams} />
       </Suspense>
     </>
   );

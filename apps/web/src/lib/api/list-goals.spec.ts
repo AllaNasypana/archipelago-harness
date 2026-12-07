@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { getLiveAccessToken } from './live-access-token';
-import { hasAnyGoal, listGoals } from './list-goals';
+import { hasAnyGoal, listGoalPage, listGoals } from './list-goals';
 
 vi.mock('./live-access-token', () => ({ getLiveAccessToken: vi.fn() }));
 
@@ -373,6 +373,109 @@ describe('listGoals', () => {
     fetchMock.mockRejectedValueOnce(new Error('boom'));
     await listGoals(ACTIVE);
 
+    for (const method of ['log', 'info', 'warn', 'error'] as const) {
+      expect(console[method]).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe('listGoalPage (US-03-16-web)', () => {
+  const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
+  it('reads one page with limit=50, the filters and no cursor on the first read, once (AC-1, AC-2)', async () => {
+    fetchMock.mockResolvedValue(json(page([apiGoal(1)], 'CUR-2')));
+
+    const result = await listGoalPage({
+      view: 'all',
+      status: 'completed',
+      projectId: ID,
+      priority: '2',
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(Object.fromEntries(urlOf(0).searchParams)).toEqual({
+      view: 'all',
+      status: 'completed',
+      projectId: ID,
+      priority: 'P2',
+      limit: '50',
+    });
+    expect(result).toEqual({ ok: true, data: { items: [goal(1)], nextCursor: 'CUR-2' } });
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].method).toBe('GET');
+  });
+
+  it('does not follow nextCursor: the caller asks for the next page (AC-2)', async () => {
+    fetchMock.mockResolvedValue(json(page([apiGoal(1)], 'CUR-2')));
+
+    await listGoalPage(ACTIVE);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the cursor when given and keeps limit=50 (AC-2)', async () => {
+    fetchMock.mockResolvedValue(json(page([], null)));
+
+    await listGoalPage(ACTIVE, 'CUR-2');
+
+    expect(urlOf(0).searchParams.get('cursor')).toBe('CUR-2');
+    expect(urlOf(0).searchParams.get('limit')).toBe('50');
+  });
+
+  it('sends the access token of getLiveAccessToken (AC-1)', async () => {
+    fetchMock.mockResolvedValue(json(page([], null)));
+
+    await listGoalPage(ACTIVE);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer ACCESS');
+  });
+
+  it('answers a 400 on the cursor as an expected validation failure (AC-4)', async () => {
+    fetchMock.mockResolvedValue(
+      json({ code: 'validation_failed', fieldErrors: { cursor: ['invalid_cursor'] } }, 400),
+    );
+
+    expect(await listGoalPage(ACTIVE, 'bad')).toEqual({
+      ok: false,
+      status: 400,
+      error: { code: 'validation_failed', fieldErrors: { cursor: ['invalid_cursor'] } },
+    });
+  });
+
+  it('treats a 400 on any other field as unexpected (AC-4)', async () => {
+    fetchMock.mockResolvedValue(
+      json({ code: 'validation_failed', fieldErrors: { limit: ['max'] } }, 400),
+    );
+
+    expect(await listGoalPage(ACTIVE)).toEqual(unexpected);
+  });
+
+  it.each(['session_invalid', 'session_expired'])(
+    'passes a 401 %s through (AC-5)',
+    async (code) => {
+      fetchMock.mockResolvedValue(json({ code }, 401));
+
+      expect(await listGoalPage(ACTIVE)).toEqual({ ok: false, status: 401, error: { code } });
+    },
+  );
+
+  it('returns the token failure without calling NestJS (AC-5)', async () => {
+    const failure = { ok: false, status: 401, error: { code: 'session_missing' } } as const;
+    liveToken.mockResolvedValue(failure);
+
+    expect(await listGoalPage(ACTIVE)).toEqual(failure);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a 500', () => fetchMock.mockResolvedValue(json({ code: 'x' }, 500))],
+    ['a malformed page', () => fetchMock.mockResolvedValue(json({ items: 'x', nextCursor: null }))],
+    ['a network error', () => fetchMock.mockRejectedValue(new TypeError('network'))],
+    ['a timeout', () => fetchMock.mockRejectedValue(new DOMException('slow', 'TimeoutError'))],
+  ])('answers unexpected for %s, never throws, never logs (AC-4, AC-8)', async (_name, arrange) => {
+    arrange();
+
+    expect(await listGoalPage(ACTIVE)).toEqual(unexpected);
     for (const method of ['log', 'info', 'warn', 'error'] as const) {
       expect(console[method]).not.toHaveBeenCalled();
     }

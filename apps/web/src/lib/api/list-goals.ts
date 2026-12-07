@@ -60,6 +60,7 @@ async function readPage(
   baseUrl: string,
   token: string,
   params: URLSearchParams,
+  fields: string[] = [],
 ): Promise<Result<Page>> {
   const response = await fetch(`${baseUrl}${GOALS_PATH}?${params}`, {
     method: 'GET',
@@ -73,7 +74,7 @@ async function readPage(
         [401, 'session_invalid'],
         [401, 'session_expired'],
       ],
-      fields: [],
+      fields,
     });
   }
   const page = toPage(await response.json());
@@ -120,6 +121,26 @@ export async function listGoals(query: Query): Promise<Result<Goal[]>> {
       cursor = page.data.nextCursor;
     } while (cursor !== null);
     return { ok: true, data: goals };
+  } catch {
+    return unexpectedFailure;
+  }
+}
+
+const PAGE_SIZE = 50;
+
+/**
+ * One page of the Goals List: `limit=50` is fixed here, `nextCursor` is the caller's to follow
+ * (D-03-39). Never throws, never retries, never logs (AGENTS.md §7).
+ */
+export async function listGoalPage(query: Query, cursor?: string): Promise<Result<Page>> {
+  try {
+    const token = await getLiveAccessToken();
+    if (!token.ok) return token;
+
+    const params = toParams(query);
+    params.set('limit', String(PAGE_SIZE));
+    if (cursor !== undefined) params.set('cursor', cursor);
+    return await readPage(parseApiBaseUrl(process.env), token.data, params, ['cursor']);
   } catch {
     return unexpectedFailure;
   }
