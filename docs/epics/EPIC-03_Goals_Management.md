@@ -78,7 +78,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 ### 2.4 Project Inheritance and Weekly Focus
 
 - A Goal cannot be created under an archived Project.
-- An archived parent Project prevents editing Goal metadata, adding Contributions, updating progress, completing, reopening or restoring the Goal while the parent remains archived. The child's own status and archive flag are unchanged.
+- An archived parent Project prevents editing Goal metadata, adding Contributions, updating progress, completing, reopening, archiving or restoring the Goal while the parent remains archived (archiving: owner decision D-03-07, `409 project_archived`). The child's own status and archive flag are unchanged.
 - A Completed Goal already in the current Weekly Focus stays there until the user manually saves a changed plan in Weekly Focus; completion does not automatically remove it. Weekly Reflection never changes plans (C13).
 - An archived Goal already in Weekly Focus stays there with an Archived warning.
 - Goal Priority updates can affect current recommendations but must not rewrite saved Weekly Focus plan versions.
@@ -121,7 +121,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - Clear filters removes filter query parameters.
 - Invalid or unknown values are handled gracefully without crashing the page.
 - The list shows its first **50** Goals and a **Load More** control that adds the next 50 (ADR-013; owner decision D-03-39). Rows are never loaded on scroll and the list is not virtualized. A filter change, a refresh or a shared link starts from the first 50; the URL carries the filters, never a cursor.
-- The list is read with TanStack Query (ADR-019: a paged list); the normalized filter state of the URL is part of the query key, so no stale or incorrectly shared result is shown. Until US-03-16-web delivers this, the list is read on the server and shows every row.
+- The list is read with TanStack Query (ADR-019: a paged list); the normalized filter state of the URL is part of the query key, so no stale or incorrectly shared result is shown.
 - Default Goals List sorting is **Priority P1 → P2 → P3**, then **Name A–Z** within each priority.
 
 **Approved default (D14):** when `view` is absent the list behaves as `view=active`. **Implementation detail to define:** whether an invalid value is ignored or removed from the URL. These choices must be consistent across UI, API and tests; they are not separate approved product rules.
@@ -394,3 +394,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: mobile gate width 360 → 320 px; Enter in the Goal forms (§ tests) | BRD D33, D36 (NFR-006) |
 | 2026-11-28: "success feedback" / "success states" reworded (§3, GF-06 step 4, §10): the changed state is the confirmation. No business rule changed | BRD FR-049 (D31) |
 | 2026-12-05: Goals List loads 50 rows, then Load More, and is read with TanStack Query (§3.1, GOAL-AC-45, dependencies); delivered by US-03-16-web | Owner decision D-03-39; ADR-013, ADR-019 |
+| 2026-12-07: an archived parent Project also blocks archiving its Goals (§2.4); the "until US-03-16-web" note removed (§3.1) | Owner decision D-03-07 |
