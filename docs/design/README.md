@@ -101,9 +101,11 @@ the app shell from EPIC-02 on.
   field or a group of options moves the focus to the next field and does not submit (from a
   group of options it leaves the group; arrows choose inside it); with no field after it, the
   focus moves to the submit button (D37); in a multi-line field it is a new line; the form is
-  submitted by its button or Ctrl/Cmd+Enter (BRD FR-051). Enter is left alone on a button, a
-  link and a native `select`, and while an input method is composing text. Sign in, registration and the password forms keep Enter as submit. A choice from a
-  list is a native `select` and a date a native date input, both with the field surface.
+  submitted by its button or Ctrl/Cmd+Enter (BRD FR-051). Enter is left alone on a button and a
+  link, and while an input method is composing text; Enter on a closed select opens its list and
+  does not submit, in every browser (D-03-37). Sign in, registration and the password forms keep
+  Enter as submit. A choice from a list is the shared `Select`, a listbox on
+  `@radix-ui/react-select` (D-03-46), and a date a native date input, both with the field surface.
 - **Mobile.** The design is supported from 320 px (BRD NFR-006, D33): one column below `sm`, no
   horizontal page scroll at 320 px on any screen. Every mockup is checked at 320, 360, 640, 1024
   and 1440 px. A table that does not fit hides columns and shows their values as a muted line
@@ -331,7 +333,7 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   the button becomes Try again. Drawn as the states "Load More", "Load More · loading" and
   "Load More · error" of mockups 01 and 17. Settled (D-03-44): label "Load more" / "Завантажити ще"; pending = spinner, label kept, focus kept (pattern 9a); failure "Couldn't load more goals." / "Не вдалося завантажити більше цілей." and Try again; focus after the last page → first new row's name link, only if it was on the control.
 - **Filters.** The archive view (`view`) is the row of pill links of the Projects List; Status,
-  Project and Priority are three native selects; Clear filters appears when the URL has a filter
+  Project and Priority are three selects; Clear filters appears when the URL has a filter
   parameter. The Project filter lists every Project, archived ones marked "(archived)". The
   labels of the epic stay: "Active" is both a view and a status.
 - **A Goal of an archived Project** stays in the Active view with "Archived" next to its Project
@@ -344,8 +346,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   read-only Progress 0% (GF-01), Edit shows the Project as text that cannot be changed and has no
   Progress. Errors appear on submit and the button is not disabled. The Unsaved Changes dialog
   and Enter follow Foundations → Forms.
-- **Create from a Project.** The Project is preselected and stays changeable; the back link and
-  Cancel return to that Project. An unusable `projectId` (not a UUID, missing, archived, foreign)
+- **Create from a Project.** The Project is preselected and shown as text that cannot be
+  changed, as on Edit Goal (D-03-36); the back link and Cancel return to that Project. An unusable `projectId` (not a UUID, missing, archived, foreign)
   opens the form with no Project selected and one warning banner with the same text for every
   reason. With no Active Project a block "Create a project first" replaces the form. A Project
   archived while the form was open is an error under the Project field.

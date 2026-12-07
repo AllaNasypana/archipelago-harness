@@ -244,7 +244,7 @@
       </table>`;
   }
 
-  /** A native select with the field surface. `options`: [value, label][]; `value` selects one. */
+  /** The shared Select (D-03-46), drawn as a native select with the field surface. `options`: [value, label][]; `value` selects one. */
   const select = ({ id, options, value = '', placeholder, invalid = false, cls = '' }) => `
     <span class="relative block ${cls}">
       <select id="${id}" ${invalid ? 'aria-invalid="true"' : ''} class="${ui.input} cursor-pointer appearance-none pr-9 ${value === '' && placeholder ? 'text-muted-foreground' : ''}">
@@ -262,7 +262,8 @@
   /**
    * The form of Create Goal and Edit Goal.
    * values: { name, projectId, priority, description, deadline }; errors: the same keys;
-   * mode 'create': Project is a select and the read-only 0% Progress is shown (GF-01 step 3);
+   * mode 'create': Project is a select, or text when `projectLocked` (D-03-36), and the read-only
+   * 0% Progress is shown (GF-01 step 3);
    * mode 'edit': Project is shown and cannot be changed, and there is no Progress (GOAL-AC-21).
    */
   function form({
@@ -272,6 +273,7 @@
     values = {},
     errors = {},
     projects,
+    projectLocked,
     submit,
     cancelHref,
     loading,
@@ -292,7 +294,7 @@
       </label>`;
 
     const projectField =
-      mode === 'create'
+      mode === 'create' && !projectLocked
         ? ui.field({
             id: 'project',
             label: t('Project', 'Проєкт'),
@@ -396,11 +398,11 @@
   // --- Load More (D-03-39, ADR-013): the block under a paged table ---------------------------
   const LOAD_MORE_STATES = ['more', 'loading-more', 'more-error'];
   const LOAD_MORE_NOTES = {
-    more: 'Owner decision D-03-39 (2026-12-05): the list shows its first 50 rows, then Load More adds the next 50 (ADR-013). No page numbers, no "N of M" count, no loading on scroll, no virtualization. The control is an outline button centered under the table; it is absent when no rows remain. The cursor is not in the URL: a filter change, a refresh or a shared link starts from the first 50. The sample shows a few rows only. PROPOSAL (US-03-16-web clarification): the label "Load more" and where the focus lands after the rows arrive.',
+    more: 'Owner decision D-03-39 (2026-12-05): the list shows its first 50 rows, then Load More adds the next 50 (ADR-013). No page numbers, no "N of M" count, no loading on scroll, no virtualization. The control is an outline button centered under the table; it is absent when no rows remain. The cursor is not in the URL: a filter change, a refresh or a shared link starts from the first 50. The sample shows a few rows only. Settled (D-03-44): the label "Load more" / "Завантажити ще"; after a page loads the focus stays on the control while it remains; when the control goes away after the last page, the focus moves to the name link of the first new row. No "N more loaded" announcement.',
     'loading-more':
-      'The rows already shown stay and stay usable; only the control is pending (aria-disabled, spinner), and a polite status announces the loading. PROPOSAL (US-03-16-web clarification): the pending label.',
+      'The rows already shown stay and stay usable; only the control is pending (aria-disabled, spinner, the label kept and the focus kept: pattern 9a Button isLoading with keepFocus, D-03-44), and a polite status announces the loading.',
     'more-error':
-      'The rows already shown stay. The failure is one line under the table (role="alert") and the control becomes Try again, which repeats the same request; nothing is retried automatically (ADR-016). An ended session leaves through Session Expired, not through this state. PROPOSAL (US-03-16-web clarification): the copy.',
+      'The rows already shown stay. The failure is one line under the table (role="alert") and the control becomes Try again, which repeats the same request; nothing is retried automatically (ADR-016). An ended session leaves through Session Expired, not through this state. Settled (D-03-44): "Couldn\'t load more goals." / "Не вдалося завантажити більше цілей."; the Projects List uses its own noun.',
   };
   /** The block under the table; `kind` is the plural noun of the failure line, [en, uk]. */
   const loadMore = ({ t, state, kind }) => {
@@ -410,7 +412,7 @@
     const label = failed
       ? `${ui.icon('refresh-cw')}${t('Try again', 'Спробувати ще раз')}`
       : pending
-        ? `${ui.spinner()}${t('Loading…', 'Завантаження…')}`
+        ? `${ui.spinner()}${t('Load more', 'Завантажити ще')}`
         : t('Load more', 'Завантажити ще');
     return `
       <div class="flex flex-col items-center gap-2">
