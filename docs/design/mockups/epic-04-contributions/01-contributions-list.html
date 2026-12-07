@@ -20,6 +20,7 @@
     <script>
       const { TODAY, CONTRIBUTIONS, goalOf, listPage, currentWeek, table, errorText } =
         Contributions;
+      const { formatDate } = Goals;
       const { loadMore } = Goals;
       const WEEK = currentWeek();
       const between = (from, to) => CONTRIBUTIONS.filter((c) => c.date >= from && c.date <= to);
@@ -51,6 +52,12 @@
             note:
               'From is open. Choosing a day closes the calendar and navigates to the URL with that date (CON-AC-37). The days after today cannot be chosen. The calendar of To opens at the right edge of its field, so at 320 px neither leaves the page. Approved 2026-12-07: a filter date has no Clear in the calendar — Clear filters removes the dates. ' +
               Mockup.NOTES.datePicker,
+          },
+          {
+            id: 'saved-outside',
+            label: 'Saved outside the list',
+            url: '/contributions',
+            note: 'Owner decision of 2026-12-08 (CON-AC-11): a success shows no notification (BRD FR-049), but when the Contribution just added is not in the list as shown — its date is outside the dates, or its Goal or Project outside the filters — nothing on the page would change. One inline status line under the filters then says it was saved and offers its week; it is a status of the page (role="status"), not a toast. "Show that week" navigates to the Monday–Sunday of the entry with the other filters removed. The line disappears on the next change of a filter, on leaving the page, and when Close is pressed; the focus returns to Add Contribution as after any save. An entry that is in the list gets no line: the new row is the confirmation.',
           },
           {
             id: 'to-only',
@@ -152,6 +159,19 @@
           });
           const page = {
             default: () => listPage(base),
+            'saved-outside': () =>
+              listPage({
+                ...base,
+                saved: `
+                  <div role="status" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-success bg-success-soft px-3 py-2 text-sm">
+                    ${ui.icon('circle-check', 'size-4 text-success')}
+                    <p class="min-w-0 flex-1">${t(
+                      `Contribution for ${formatDate(lang, '2026-11-19')} saved. It is outside the dates shown.`,
+                      `Внесок за ${formatDate(lang, '2026-11-19')} збережено. Він поза показаними датами.`,
+                    )} <a href="${query({ state: 'archived' })}" class="link">${t('Show that week', 'Показати той тиждень')}</a></p>
+                    <button type="button" aria-label="${t('Close', 'Закрити')}" class="${ui.button('ghost', 'iconSm')}">${ui.icon('x')}</button>
+                  </div>`,
+              }),
             'to-only': () =>
               listPage({
                 ...range('', TODAY, {

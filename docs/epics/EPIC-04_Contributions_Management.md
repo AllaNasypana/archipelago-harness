@@ -184,7 +184,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 1. Select Delete on an eligible record.
 2. Show confirmation explaining time aggregate and Progress Event effects.
 3. Confirm; delete and recalculate aggregates.
-4. Show success or preserve dialog with error.
+4. Close the dialog and refresh the list (no success notification, BRD FR-049), or keep the dialog with the error.
 
 ### CF-06 — Add Historical Contribution
 1. Choose an earlier date, including a prior week or a date before Goal creation.
@@ -213,9 +213,9 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 - **CON-AC-06:** Default Date is Today in the user's timezone.
 - **CON-AC-07:** Future dates are rejected with inline validation.
 - **CON-AC-08:** Multiple Contributions for one Goal on one day are allowed.
-- **CON-AC-09:** Daily aggregate over 24 hours triggers warning without blocking Save.
+- **CON-AC-09:** Daily aggregate over 24 hours triggers warning without blocking Save. It applies to Add and to Edit; in Edit the day's total counts the entry with its new values, not its stored ones (owner, 2026-12-08).
 - **CON-AC-10:** Create server error preserves dialog and input and displays an error.
-- **CON-AC-11:** Successful Create stays on originating page and shows success feedback.
+- **CON-AC-11:** Successful Create stays on the originating page; no success notification is shown (BRD FR-049). When the saved Contribution is not in the list as shown (its date or Goal is outside the current filters), an inline status on the page says it was saved and links to its week (owner, 2026-12-08).
 
 ### Historical entries and finalization
 - **CON-AC-12:** Historical Contributions are allowed only in unfinalized weeks.
@@ -380,3 +380,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: UUID IDs and locale prefix noted; pagination ADR and Week contract named as prerequisites; Goal lifecycle history sourced from the Goals contract; product questions Q-04-1, Q-04-2 raised. No business rule changed | ADR-005, `api-patterns.md` §4, BR-014 |
 | 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Contribution dialog | BRD D33, D35, D36 (NFR-006) |
 | 2026-12-07: `from` later than `to` is a validation error (§13 question 2); a Contribution has a `version` and a stale edit is `409 stale_write` (§11); every date field is the shared DatePicker | owner (design session), ADR-012, design README → Foundations → Dates |
+| 2026-12-08: the daily-total warning applies to Edit Contribution as well as to Add (CON-AC-09) | owner (HUMAN_BACKLOG_APPROVAL) |
+| 2026-12-08: CON-AC-11 and CF-05 step 4 aligned with FR-049 (no success notification); an inline status when the added Contribution is outside the list as shown | owner (HUMAN_BACKLOG_APPROVAL), BRD FR-049 D31 |
