@@ -1,27 +1,31 @@
 'use client';
 
 import { RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { useI18n } from '@/features/i18n';
-import type { GoalListLoadMoreState } from '../types';
+import type { LoadMoreState } from '@/types/load-more';
+import { Button } from './button';
 
-/** Load More under the table; on a failure one line above it and the button repeats the request. */
-export function GoalListLoadMore({
+/** Load More under a table; on a failure one line above it and the button repeats the request. */
+export function LoadMore({
   state,
   onActivate,
+  failed,
 }: {
-  state: GoalListLoadMoreState;
+  state: LoadMoreState;
   onActivate: () => void;
+  /** The list's own failure line (`<list>.loadMore.failed`). */
+  failed: string;
 }) {
   const { messages } = useI18n();
-  const { loadMore } = messages.goals.list;
+  const { loadMore } = messages.common;
   const isFailed = state === 'failed';
+  const isActive = state === 'idle' || isFailed;
 
   return (
     <div className="mt-4 flex flex-col items-center gap-2">
       {isFailed ? (
         <p role="alert" className="text-sm text-destructive">
-          {loadMore.failed}
+          {failed}
         </p>
       ) : null}
       <Button
@@ -31,12 +35,12 @@ export function GoalListLoadMore({
         isLoading={state === 'pending'}
         disabled={state === 'blocked'}
         className="w-full sm:w-auto"
-        onClick={onActivate}
+        onClick={isActive ? onActivate : undefined}
       >
         {isFailed ? (
           <>
             <RefreshCw aria-hidden="true" className="size-4" />
-            {messages.goals.details.loadError.retry}
+            {loadMore.retry}
           </>
         ) : (
           loadMore.label

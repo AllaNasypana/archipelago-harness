@@ -405,6 +405,16 @@ describe('useCreateGoalForm success (AC-3)', () => {
     expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 
+  it('also invalidates the Projects queries so the Projects List shows the new count (US-03-17-web AC-6)', async () => {
+    fetchMock.mockResolvedValue(created());
+    const hook = renderForm();
+    await enter(hook, valid);
+
+    await submit(hook);
+
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: ['projects'] });
+  });
+
   it('stays loading after success and sends nothing on a later submit (AC-3)', async () => {
     fetchMock.mockResolvedValue(created());
     const hook = renderForm();
@@ -566,6 +576,7 @@ describe('useCreateGoalForm Goals List invalidation (US-03-16-web AC-7)', () => 
 
     expect(locationReplace).toHaveBeenCalledTimes(1);
     expect(hook.invalidate).not.toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
+    expect(hook.invalidate).not.toHaveBeenCalledWith({ queryKey: ['projects'] });
   });
 });
 

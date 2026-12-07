@@ -1,4 +1,7 @@
+import type { RefObject } from 'react';
 import type { z } from 'zod';
+import type { ProjectSummary } from '@/lib/api/get-project';
+import type { LoadMoreState } from '@/types/load-more';
 import type { CreatedProject } from '@/types/project';
 import type { CREATE_PROJECT_FIELDS, PROJECT_STATUS_FILTERS } from './constants';
 import type { createProjectSchema } from './schemas/create-project-schema';
@@ -41,3 +44,20 @@ export type ProjectTransitionOutcome =
   { kind: 'done' } | { kind: 'session_ended' } | { kind: 'unexpected' };
 /** What the re-read that follows a call has to judge: `reached` is true when the call succeeded. */
 export type PendingCall = { action: ProjectTransition; reached: boolean };
+
+/** One row of the Projects List: what the table reads, with the Goals count (D-03-45). */
+export type ProjectListItem = Pick<ProjectSummary, 'id' | 'name' | 'priority' | 'status'> & {
+  goalCount: number;
+};
+export type ProjectListPage = { items: ProjectListItem[]; nextCursor: string | null };
+export type ProjectListPageOutcome =
+  { kind: 'page'; page: ProjectListPage } | { kind: 'session_ended' } | { kind: 'failed' };
+export type UseProjectList = {
+  view: 'loading' | 'error' | 'rows' | 'none';
+  projects: ProjectListItem[];
+  status: ProjectStatusFilter;
+  isDimmed: boolean;
+  loadMore: { state: LoadMoreState; onActivate: () => void } | null;
+  retry: { onRetry: () => void; isPending: boolean };
+  rootRef: RefObject<HTMLDivElement | null>;
+};

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-03
-version: 40
-updated_at: 2026-12-07T11:06:00Z
+version: 41
+updated_at: 2026-12-07T13:40:00Z
 produced_by: backlog-sync
 ---
 
@@ -703,3 +703,19 @@ progress: integer 0–100, deadline: "YYYY-MM-DD" | null, version, createdAt }`.
 - **Promote at US-03-16-web HUMAN_ACCEPTANCE:** per D-03-39 (design README PROPOSAL, mockups 01
   and 17 notes, pattern 9a).
 - **Affects:** US-03-16-web, US-03-17-web
+
+### D-03-45 — The paged Projects List reads its counts in the BFF and decides Create from its own query (amends D-03-04 for the list)
+
+- **Status:** DECIDED
+- **Decision:** For the TanStack Projects List (D-03-39), the BFF `GET /api/projects` reads one
+  Projects page and `GET /goals/counts` and returns each item with its Goals count; the counts
+  refresh with every page and every refetch, a failed counts read fails the page like a failed
+  Projects read, and Create Goal invalidates the Projects list query too. This replaces "the web
+  composes both on the server (ADR-019 gate)" of D-03-04 for the Projects List only; Project
+  Details is unchanged. The header Create Project is a client action that observes the list query
+  of the URL's `status` (no second read, no server read, unlike D-03-43): hidden while the first
+  page loads, hidden when the first page of Active or All is empty, shown otherwise. Visible
+  outcomes do not change; the api does not change.
+- **Source:** owner, 2026-12-07 (US-03-17-web CLARIFICATION Q1 "BFF merges counts", Q2 "Client,
+  watches list"); ADR-019 → One list, one place, Amendment (2026-12-05); D-03-04, D-03-43
+- **Affects:** US-03-17-web

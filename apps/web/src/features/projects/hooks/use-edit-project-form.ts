@@ -16,10 +16,11 @@ import type { Project } from '@/lib/api/get-project';
 import { DESCRIPTION_MAX, descriptionLength } from '@/lib/utils/description-length';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
-import { CREATE_PROJECT_FIELDS, PROJECTS_QUERY_KEY } from '../constants';
+import { CREATE_PROJECT_FIELDS } from '../constants';
 import { patchUpdateProject } from '../requests/patch-update-project';
 import { updateProjectSchema } from '../schemas/update-project-schema';
 import type { UpdateProjectFormInput, UpdateProjectOutcome, UpdateProjectValues } from '../types';
+import { PROJECTS_QUERY_KEY } from '@/lib/utils/projects-query-key';
 
 type UseEditProjectFormArgs = {
   project: Project;

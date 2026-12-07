@@ -1,14 +1,15 @@
 'use client';
 
-import type { Locale } from '@/features/i18n';
+import { LoadMore } from '@/components/ui/load-more';
+import { useI18n, type Locale } from '@/features/i18n';
 import { useGoalList } from '../hooks/use-goal-list';
 import { GoalListError } from './goal-list-error';
-import { GoalListLoadMore } from './goal-list-load-more';
 import { GoalTable } from './goal-table';
 import { GoalTableFallback } from './goal-table-fallback';
 
 /** The rows of the Goals List with Load More; the empty block belongs to the page's slot (D-03-43). */
 export function GoalList({ locale }: { locale: Locale }) {
+  const { messages } = useI18n();
   const { view, goals, filters, isDimmed, loadMore, retry, rootRef } = useGoalList();
 
   if (view === 'loading') return <GoalTableFallback />;
@@ -23,7 +24,7 @@ export function GoalList({ locale }: { locale: Locale }) {
         showArchivedBadge={filters.view === 'all'}
         dimmed={isDimmed}
       />
-      {loadMore ? <GoalListLoadMore {...loadMore} /> : null}
+      {loadMore ? <LoadMore {...loadMore} failed={messages.goals.list.loadMore.failed} /> : null}
     </div>
   );
 }

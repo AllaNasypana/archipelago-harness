@@ -2,7 +2,8 @@
   "common": {
     "appName": "Archipelago",
     "appDescription": "Align invested time with your chosen priorities.",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "loadMore": { "label": "Load more", "retry": "Try again" }
   },
   "fields": {
     "showPassword": "Show password",
@@ -280,7 +281,8 @@
       "loadError": {
         "title": "Couldn't load projects",
         "text": "Check your connection and try again."
-      }
+      },
+      "loadMore": { "failed": "Couldn't load more projects." }
     },
     "create": {
       "pageTitle": "Create Project · Archipelago",
@@ -420,7 +422,7 @@
         "text": "Goals are concrete outcomes within your projects. Create the first one to start working toward it."
       },
       "loadError": { "title": "Couldn't load goals" },
-      "loadMore": { "label": "Load more", "failed": "Couldn't load more goals." },
+      "loadMore": { "failed": "Couldn't load more goals." },
       "filterLabel": "Archive view",
       "views": { "active": "Active", "archived": "Archived", "all": "All" },
       "filters": {

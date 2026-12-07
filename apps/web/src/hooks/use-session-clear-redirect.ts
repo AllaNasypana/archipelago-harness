@@ -5,7 +5,7 @@ import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { bffErrorCode } from '@/lib/utils/bff-error-code';
 import { internalReturnPath } from '@/lib/utils/internal-return-path';
 import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
-import { sessionClearPath } from '../utils/session-clear-path';
+import { sessionClearPath } from '@/lib/utils/session-clear-path';
 
 /**
  * Returns a handler: `true` when the BFF body says the session is gone and the page was replaced by

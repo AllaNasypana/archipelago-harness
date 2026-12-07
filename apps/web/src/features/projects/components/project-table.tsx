@@ -8,34 +8,33 @@ import {
   getMessages,
   type Locale,
 } from '@/features/i18n';
-import type { ProjectSummary } from '@/lib/api/get-project';
-import type { ProjectStatusFilter } from '../types';
+import type { ProjectListItem, ProjectStatusFilter } from '../types';
 import { PriorityBadge } from '@/components/ui/priority-badge';
 import { ProjectTableFrame } from './project-table-frame';
 
 type ProjectTableProps = {
   locale: Locale;
-  projects: ProjectSummary[];
-  goalCounts: ReadonlyMap<string, number>;
+  projects: ProjectListItem[];
   status: ProjectStatusFilter;
   showArchivedBadge: boolean;
+  /** The rows of the previous status, shown until the new ones arrive. */
+  dimmed?: boolean;
 };
 
 export function ProjectTable({
   locale,
   projects,
-  goalCounts,
   status: filter,
   showArchivedBadge,
+  dimmed,
 }: ProjectTableProps) {
   const { projects: text } = getMessages(locale);
   const editQuery = filter === 'all' ? '?from=list&status=all' : '?from=list';
 
   return (
-    <ProjectTableFrame columns={text.list.columns}>
-      {projects.map(({ id, name, priority, status }) => {
+    <ProjectTableFrame columns={text.list.columns} dimmed={dimmed}>
+      {projects.map(({ id, name, priority, status, goalCount: count }) => {
         const href = `/${locale}/projects/${id}`;
-        const count = goalCounts.get(id) ?? 0;
         return (
           <tr key={id} className="group data-table-row">
             <th scope="row" className="px-4 py-3 text-left font-normal">

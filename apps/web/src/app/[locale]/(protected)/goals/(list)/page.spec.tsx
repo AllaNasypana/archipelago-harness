@@ -150,7 +150,6 @@ describe('goals.list strings', () => {
     'emptyArchived.text',
     'emptyFiltered.title',
     'emptyFiltered.text',
-    'loadMore.label',
     'loadMore.failed',
   ];
 
@@ -162,14 +161,23 @@ describe('goals.list strings', () => {
     expect(ukKeys.sort()).toEqual(enKeys.sort());
   });
 
+  it('has no goals.list.loadMore.label: the label moved to common.loadMore.label (AC-2, US-03-17-web)', () => {
+    for (const messages of [en, uk]) {
+      const { loadMore } = messages.goals.list as unknown as { loadMore: object };
+      expect(Object.keys(loadMore)).toEqual(['failed']);
+    }
+  });
+
   it.each([
     ['en', 'Load more', "Couldn't load more goals."],
     ['uk', 'Завантажити ще', 'Не вдалося завантажити більше цілей.'],
   ] as const)('words the %s Load More strings (AC-2, AC-4)', (locale, label, failed) => {
-    const { loadMore } = (locale === 'en' ? en : uk).goals.list as unknown as {
-      loadMore: { label: string; failed: string };
+    const messages = (locale === 'en' ? en : uk) as unknown as {
+      common: { loadMore: { label: string } };
+      goals: { list: { loadMore: { failed: string } } };
     };
 
-    expect(loadMore).toEqual({ label, failed });
+    expect(messages.common.loadMore.label).toBe(label);
+    expect(messages.goals.list.loadMore).toEqual({ failed });
   });
 });

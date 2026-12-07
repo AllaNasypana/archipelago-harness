@@ -11,11 +11,11 @@ import {
 } from '@/components/ui/error-toast';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useI18n } from '@/features/i18n';
-import { PROJECTS_QUERY_KEY } from '../constants';
 import { postProjectTransition } from '../requests/post-project-transition';
 import type { PendingCall, ProjectTransition, ProjectTransitionOutcome } from '../types';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
+import { PROJECTS_QUERY_KEY } from '@/lib/utils/projects-query-key';
 
 type UseProjectStateArgs = { id: string; status: 'active' | 'archived' };
 

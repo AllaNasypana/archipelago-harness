@@ -2,22 +2,18 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import type { ProjectSummary } from '@/lib/api/get-project';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
+import type { ProjectListItem } from '../types';
 import { ProjectTable } from './project-table';
 
 const projects = [
-  { id: 'id-b', name: 'Zeta', description: null, priority: 'P3', status: 'active', version: 1 },
-  {
-    id: 'id-a',
-    name: 'Alpha Plan',
-    description: 'x',
-    priority: 'P1',
-    status: 'archived',
-    version: 2,
-  },
-  { id: 'id-c', name: 'Mid', description: null, priority: 'P2', status: 'active', version: 1 },
-] as const;
+  { id: 'id-b', name: 'Zeta', priority: 'P3', status: 'active', goalCount: 0 },
+  { id: 'id-a', name: 'Alpha Plan', priority: 'P1', status: 'archived', goalCount: 0 },
+  { id: 'id-c', name: 'Mid', priority: 'P2', status: 'active', goalCount: 0 },
+] as const satisfies readonly ProjectListItem[];
+/** The fixture with the Goals count of each id taken from the map (absent: 0). */
+const withCounts = (counts: ReadonlyMap<string, number>): ProjectListItem[] =>
+  projects.map((project) => ({ ...project, goalCount: counts.get(project.id) ?? 0 }));
 
 const TITLES = { en: 'Projects', uk: 'Проєкти' } as const;
 const HEADERS = {
@@ -29,8 +25,8 @@ function render(
   locale: 'en' | 'uk' = 'en',
   showArchivedBadge = false,
   status: 'active' | 'archived' | 'all' = 'active',
-  rows: readonly ProjectSummary[] = projects,
-  goalCounts: ReadonlyMap<string, number> = new Map(),
+  rows: readonly ProjectListItem[] = projects,
+  dimmed = false,
 ) {
   return renderWithI18n(
     <>
@@ -38,7 +34,7 @@ function render(
       <ProjectTable
         locale={locale}
         projects={[...rows]}
-        goalCounts={goalCounts}
+        dimmed={dimmed}
         showArchivedBadge={showArchivedBadge}
         status={status}
       />
@@ -198,13 +194,12 @@ describe('ProjectTable', () => {
     const counts = new Map([
       ['id-b', 3],
       ['id-a', 1],
-      ['unknown', 9],
     ]);
     const cellOf = (row: HTMLElement) => within(row).getAllByRole('cell')[1]!;
     const lineOf = (row: HTMLElement) => within(row).getByRole('rowheader').querySelector('p')!;
 
-    it("shows each Project's count in the cell and the plural line, absent as 0, unknown ignored (AC-1, AC-2)", () => {
-      render('en', true, 'all', projects, counts);
+    it("shows each Project's count from its item in the cell and the plural line (AC-1, AC-2)", () => {
+      render('en', true, 'all', withCounts(counts));
 
       const [zeta, alpha, mid] = bodyRows();
       expect([zeta, alpha, mid].map((row) => cellOf(row!).textContent)).toEqual(['3', '1', '0']);
@@ -213,11 +208,10 @@ describe('ProjectTable', () => {
         '1 goal',
         '0 goals',
       ]);
-      expect(screen.queryByText(/9/)).toBeNull();
     });
 
     it('keeps the count of an archived Project in the All list (AC-1)', () => {
-      render('en', true, 'all', projects, counts);
+      render('en', true, 'all', withCounts(counts));
 
       expect(within(bodyRows()[1]!).getByText('Archived')).toBeInTheDocument();
       expect(cellOf(bodyRows()[1]!)).toHaveTextContent(/^1$/);
@@ -241,20 +235,20 @@ describe('ProjectTable', () => {
         ['21 ціль', '22 цілі', '11 цілей'],
       ],
     ])('uses the uk plural forms (AC-2)', (map, lines) => {
-      render('uk', false, 'active', projects, map);
+      render('uk', false, 'active', withCounts(map));
 
       expect(bodyRows().map((row) => lineOf(row).textContent)).toEqual(lines);
     });
 
     it('formats a thousand with the locale separator in the cell and the line (AC-1)', () => {
-      render('en', false, 'active', projects, new Map([['id-b', 1234]]));
+      render('en', false, 'active', withCounts(new Map([['id-b', 1234]])));
 
       expect(cellOf(bodyRows()[0]!)).toHaveTextContent(/^1,234$/);
       expect(lineOf(bodyRows()[0]!)).toHaveTextContent('1,234 goals');
     });
 
     it('keeps the Goals cell and line classes (AC-4)', () => {
-      render('en', false, 'active', projects, counts);
+      render('en', false, 'active', withCounts(counts));
 
       for (const row of bodyRows()) {
         expect(cellOf(row)).toHaveClass('hidden', 'sm:table-cell');
@@ -467,5 +461,32 @@ describe('ProjectTable semantics (US-00-15-web)', () => {
     expect(window.location.href).toBe(href);
     expect(bodyRows().every((row) => row.getAttribute('onclick') === null)).toBe(true);
     expect(bodyRows().every((row) => !row.hasAttribute('tabindex'))).toBe(true);
+  });
+});
+
+describe('ProjectTable dimmed rows (US-03-17-web AC-3)', () => {
+  const frame = () => screen.getByRole('table').parentElement;
+
+  it('dims the frame with opacity-60 and aria-busy while dimmed, rows still usable (AC-3)', () => {
+    render('en', false, 'active', projects, true);
+
+    expect(frame()).toHaveClass('opacity-60');
+    expect(frame()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('link', { name: 'Zeta' })).toBeVisible();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('is neither dimmed nor busy by default (AC-3)', () => {
+    render();
+
+    expect(frame()).not.toHaveClass('opacity-60');
+    expect(frame()).not.toHaveAttribute('aria-busy');
+  });
+
+  it('reads the count from each item, not from a map (AC-1)', () => {
+    render('en', false, 'active', [{ ...projects[0], goalCount: 7 }]);
+
+    expect(within(bodyRows()[0]!).getAllByRole('cell')[1]).toHaveTextContent(/^7$/);
+    expect(screen.getByText('7 goals')).toBeInTheDocument();
   });
 });

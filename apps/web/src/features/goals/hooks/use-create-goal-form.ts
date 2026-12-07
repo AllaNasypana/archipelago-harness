@@ -11,6 +11,7 @@ import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
 import { DESCRIPTION_MAX, descriptionLength } from '@/lib/utils/description-length';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
+import { PROJECTS_QUERY_KEY } from '@/lib/utils/projects-query-key';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import type { CreatedGoal } from '@/types/goal';
 import { CREATE_GOAL_FIELDS } from '../constants';
@@ -59,7 +60,10 @@ export function useCreateGoalForm({
     mutationFn: (values: CreateGoalValues) => postCreateGoal(values, redirectIfEnded),
     onSettled: (outcome: CreateGoalOutcome | undefined) => {
       if (outcome?.kind === 'session_ended') return;
-      return queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY }),
+      ]);
     },
   });
   const form = useForm<CreateGoalFormInput, unknown, CreateGoalValues>({

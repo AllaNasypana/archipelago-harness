@@ -68,7 +68,7 @@ TanStack Query.
 ## Errors and missing resources
 
 - An expected read failure is a value, not a throw: the gate renders the page's Error state
-  block in place of the content (e.g. `ProjectListGate` → `ProjectListError`).
+  block in place of the content (e.g. `ProjectDetailsGate` → `ProjectLoadError`).
 - `error.tsx` is only for thrown errors. Three boundaries exist (US-00-10-web):
   `(protected)/error.tsx` keeps the shell and shows `PageErrorPage`; `[locale]/error.tsx` and
   `global-error.tsx` show the no-shell `AppErrorPage` and reload. None reads or logs `error`.

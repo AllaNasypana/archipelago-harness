@@ -16,8 +16,9 @@ epic_refs:
     EPIC-02 PRJ-AC-015,
     GOAL-AC-42,
     D-03-39,
+    D-03-45,
   ]
-version: 2
+version: 3
 ---
 
 # US-03-17-web — Load the Projects List 50 rows at a time
@@ -44,8 +45,10 @@ quickly and I still reach every Project.
   and the failure is shown with the copy, retry and ended-session path settled by US-03-16-web.
   _(PRJ-AC-015, GOAL-AC-42, ADR-019 → Amendment (2026-12-05); mockup 17 "Load More · error")_
 - **AC-5** Given the move to TanStack Query, then the delivered Empty, Loading and Error states of
-  the first rows stay; nothing scrolls sideways at 320 px; every new text exists in `en` and `uk`.
-  _(PRJ-AC-015, NFR-006, BR-032)_
+  the first rows stay, and the header Create Project is hidden while the first rows load and when
+  the first page of Active or All is empty, shown otherwise, with no second read; nothing scrolls
+  sideways at 320 px; every new text exists in `en` and `uk`. _(PRJ-AC-015, NFR-006, BR-032,
+  D-03-45)_
 
 UI: `docs/design/mockups/epic-03-goals/17-projects-list.html`: Active, All, and the states **Load
 More**, **Load More · loading** and **Load More · error**;
@@ -67,12 +70,11 @@ Notes:
   ended-session and retry rules and the Load More control settled in US-03-16-web's spec and the
   patterns it promotes. This story reuses them and settles nothing new; its CLARIFICATION asks
   only what the Projects List adds (the filter instead of the Goals filters, the Goals counts).
-- **Risk `normal` proposed:** the BFF `GET` read and its ended-session handling are settled and
-  built by US-03-16-web (`high`); this story follows them. The human confirms it at the gate.
-- **Goals counts:** each loaded Project shows its count, as the first rows do (US-03-09-web). How
-  the counts of a loaded page are read is decided at SPECIFICATION within ADR-019 ("a page may
-  hold a gate-read part and a TanStack part when they are different data"); the api does not
-  change.
+- **Risk `normal`**, confirmed by the owner at CLARIFICATION: the BFF `GET` read and its
+  ended-session handling are settled and built by US-03-16-web (`high`); this story follows them.
+- **Goals counts:** each loaded Project shows its count, read by the BFF `GET /api/projects`
+  together with the page from `GET /goals/counts` (D-03-45); a failed counts read fails the page;
+  Create Goal invalidates the Projects list; the api does not change.
 - **Order stays the API's** (ADR-018); the web never sorts.
 - **Out of scope:** the Goals List (US-03-16-web); `hasAnyGoal` and the other unpaged readers of
   `GET /projects` (Create Goal Project select, Goals List Project filter options; ADR-013 →

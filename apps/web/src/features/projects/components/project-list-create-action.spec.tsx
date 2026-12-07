@@ -1,32 +1,32 @@
 import { render, screen } from '@testing-library/react';
-import { requireProjects } from '../utils/require-projects';
+import { TestProviders } from '@/test/render-with-i18n';
+import { useProjectListCreateVisibility } from '../hooks/use-project-list-create-visibility';
 import { ProjectListCreateAction } from './project-list-create-action';
 
-vi.mock('../utils/require-projects', () => ({ requireProjects: vi.fn() }));
+vi.mock('../hooks/use-project-list-create-visibility', () => ({
+  useProjectListCreateVisibility: vi.fn(),
+}));
 
-const read = vi.mocked(requireProjects);
-const one = [
-  { id: 'p-1', name: 'Health Plan', description: null, priority: 'P1', status: 'active' },
-] as const;
-const search = (status?: string | string[]) =>
-  Promise.resolve(status === undefined ? {} : { status });
+const visible = vi.mocked(useProjectListCreateVisibility);
 const NAME = { en: 'Create Project', uk: 'Створити проєкт' } as const;
 
 beforeEach(() => {
-  read.mockReset();
+  visible.mockReset().mockReturnValue(true);
 });
 
-async function renderAction(status?: string | string[], locale: 'en' | 'uk' = 'en') {
-  render(await ProjectListCreateAction({ locale, searchParams: search(status) }));
+function renderAction(locale: 'en' | 'uk' = 'en') {
+  return render(
+    <TestProviders locale={locale}>
+      <ProjectListCreateAction locale={locale} />
+    </TestProviders>,
+  );
 }
 
 describe('ProjectListCreateAction', () => {
   it.each(['en', 'uk'] as const)(
-    'links Create to /%s/projects/create when there are projects (AC-1)',
-    async (locale) => {
-      read.mockResolvedValue([...one]);
-
-      await renderAction(undefined, locale);
+    'links Create to /%s/projects/create when the hook says visible (AC-5)',
+    (locale) => {
+      renderAction(locale);
 
       expect(screen.getByRole('link', { name: NAME[locale] })).toHaveAttribute(
         'href',
@@ -35,57 +35,21 @@ describe('ProjectListCreateAction', () => {
     },
   );
 
-  it.each([undefined, 'archived', 'all'])(
-    'shows Create for a non-empty %s view (AC-1)',
-    async (status) => {
-      read.mockResolvedValue([...one]);
+  it('renders nothing when the hook says hidden: the empty block or a session end (AC-5)', () => {
+    visible.mockReturnValue(false);
 
-      await renderAction(status);
+    const { container } = renderAction();
 
-      expect(screen.getByRole('link', { name: 'Create Project' })).toBeVisible();
-    },
-  );
-
-  it.each([undefined, 'active', 'all', 'deleted'])(
-    'hides Create for an empty Active or All view, status %s (AC-4)',
-    async (status) => {
-      read.mockResolvedValue([]);
-
-      await renderAction(status);
-
-      expect(screen.queryByRole('link')).toBeNull();
-    },
-  );
-
-  it('shows Create for an empty Archived view (AC-4)', async () => {
-    read.mockResolvedValue([]);
-
-    await renderAction('archived');
-
-    expect(screen.getByRole('link', { name: 'Create Project' })).toBeVisible();
+    expect(visible).toHaveBeenCalled();
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('shows Create when the read failed (AC-4, AC-5b)', async () => {
-    read.mockResolvedValue(null);
+  it('is full width below sm, with the plus icon (AC-5, NFR-006)', () => {
+    renderAction();
 
-    await renderAction();
-
-    expect(screen.getByRole('link', { name: 'Create Project' })).toBeVisible();
-  });
-
-  it('reads with the status parsed like the gate, Active for a repeated key (AC-2)', async () => {
-    read.mockResolvedValue([...one]);
-
-    await renderAction(['archived', 'all'], 'uk');
-
-    expect(read).toHaveBeenCalledExactlyOnceWith('uk', 'active');
-  });
-
-  it('lets a session redirect propagate (AC-5c)', async () => {
-    read.mockRejectedValue(new Error('NEXT_REDIRECT'));
-
-    await expect(ProjectListCreateAction({ locale: 'en', searchParams: search() })).rejects.toThrow(
-      'NEXT_REDIRECT',
-    );
+    const link = screen.getByRole('link', { name: 'Create Project' });
+    expect(link).toHaveClass('w-full', 'sm:w-auto');
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 });
