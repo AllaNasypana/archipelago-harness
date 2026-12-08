@@ -750,6 +750,10 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(schemaOf('201')).toBe(
       '#/components/schemas/ContributionResponseDto',
     );
+    // US-04-16-api AC-1: a repeat of the same requestId answers 200 with the same body (ADR-016 §3).
+    expect(schemaOf('200')).toBe(
+      '#/components/schemas/ContributionResponseDto',
+    );
     for (const status of ['400', '401', '403', '404', '409', '422']) {
       expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
     }

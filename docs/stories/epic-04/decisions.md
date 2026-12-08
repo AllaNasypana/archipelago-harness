@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 17
-updated_at: 2026-12-08T21:25:00Z
+version: 18
+updated_at: 2026-12-09T00:00:00Z
 produced_by: backlog-sync
 ---
 
@@ -350,3 +350,16 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** owner, 2026-12-08, CLARIFICATION of US-04-04-api (Q3); BR-013, CON-AC-07, ADR-008,
   ADR-014 (lock order)
 - **Affects:** US-04-04-api, US-04-07-api and their web stories
+
+### D-04-24 — A repeated create is found before Create's refusals
+
+- **Status:** DECIDED
+- **Decision:** A Create Contribution whose `requestId` already created a Contribution in the
+  caller's Workspace answers `200` with that stored Contribution before any of Create's refusals
+  (D-04-23 order, D-04-20 codes): only `400 validation_failed` comes first. A repeat therefore
+  never shows a refusal for an entry that was saved, whatever its own values and whatever changed
+  since (week finalized, Goal archived or completed). The unique-index violation of ADR-016 §3
+  stays as the path for two simultaneous first requests. Web stories treat `200` and `201` alike.
+- **Source:** owner, 2026-12-09, CLARIFICATION of US-04-16-api (Q1); NFR-003 D30, ADR-016 §3,
+  epic §11
+- **Affects:** US-04-16-api, US-04-04-web, US-04-12-web

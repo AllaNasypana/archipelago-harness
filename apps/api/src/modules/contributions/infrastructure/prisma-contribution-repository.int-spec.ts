@@ -83,7 +83,7 @@ describe('PrismaContributionRepository.create (int, US-04-04-api AC-1, AC-3)', (
     });
     expect(await contributionRowsOf(seeded.workspaceId)).toEqual([
       {
-        id: stored.id,
+        id: stored!.id,
         workspace_id: seeded.workspaceId,
         goal_id: seeded.goalId,
         date: '2026-03-10',
@@ -100,7 +100,7 @@ describe('PrismaContributionRepository.create (int, US-04-04-api AC-1, AC-3)', (
 
     const stored = await create(inputOf(seeded));
 
-    expect(stored.note).toBeNull();
+    expect(stored!.note).toBeNull();
     expect((await contributionRowsOf(seeded.workspaceId))[0]!.note).toBeNull();
   });
 
@@ -114,7 +114,7 @@ describe('PrismaContributionRepository.create (int, US-04-04-api AC-1, AC-3)', (
       const low = await create(inputOf(seeded, { date: '0001-01-01' }));
       const high = await create(inputOf(seeded, { date: '9999-12-31' }));
 
-      expect([first.date, low.date, high.date]).toEqual([
+      expect([first!.date, low!.date, high!.date]).toEqual([
         '2026-03-10',
         '0001-01-01',
         '9999-12-31',
@@ -190,7 +190,7 @@ describe('PrismaContributionRepository.create (int, US-04-04-api AC-1, AC-3)', (
     expect(await contributionRowsOf(owner.workspaceId)).toEqual([]);
   });
 
-  it('keeps (workspace, request_id) unique at the database, without an HTTP behaviour (ADR-016 §3)', async () => {
+  it('keeps (workspace, request_id) unique at the database for a raw insert (ADR-016 §3)', async () => {
     const seeded = await seed();
     const requestId = randomUUID();
     await create(inputOf(seeded, { requestId }));
@@ -200,6 +200,84 @@ describe('PrismaContributionRepository.create (int, US-04-04-api AC-1, AC-3)', (
     );
 
     expect(await contributionRowsOf(seeded.workspaceId)).toHaveLength(1);
+  });
+
+  it('answers null for a taken (workspace, requestId), adds no row and leaves the transaction usable (US-04-16-api AC-1)', async () => {
+    const seeded = await seed();
+    const requestId = randomUUID();
+    const first = await create(inputOf(seeded, { requestId }));
+
+    const outcome = await app.unitOfWork.run(async (tx) => ({
+      second: await app.contributions.create(
+        inputOf(seeded, { requestId, durationMinutes: 5, note: 'Other' }),
+        tx,
+      ),
+      reloaded: await app.contributions.findByRequestId(
+        seeded.workspaceId,
+        requestId,
+        tx,
+      ),
+    }));
+
+    expect(outcome.second).toBeNull();
+    expect(outcome.reloaded).toEqual(first);
+    expect(await contributionRowsOf(seeded.workspaceId)).toHaveLength(1);
+    expect((await contributionRowsOf(seeded.workspaceId))[0]).toMatchObject({
+      duration_minutes: 90,
+      note: null,
+      version: 1,
+    });
+  });
+
+  it('finds a row by (workspace, requestId) with its current version and date as a string (US-04-16-api AC-1, ADR-006)', async () => {
+    const seeded = await seed();
+    const requestId = randomUUID();
+    const stored = await create(inputOf(seeded, { requestId, note: 'Run' }));
+    await db().query(
+      'UPDATE app.contributions SET version = version + 1, duration_minutes = 20 WHERE id = $1',
+      [stored!.id],
+    );
+
+    const found = await app.unitOfWork.run((tx) =>
+      app.contributions.findByRequestId(seeded.workspaceId, requestId, tx),
+    );
+
+    expect(found).toEqual({
+      id: stored!.id,
+      goalId: seeded.goalId,
+      date: '2026-03-10',
+      durationMinutes: 20,
+      note: 'Run',
+      version: 2,
+    });
+  });
+
+  it('answers null for an unknown requestId and for a requestId of another Workspace (US-04-16-api AC-1, AC-3)', async () => {
+    const seeded = await seed();
+    const other = await seed();
+    const requestId = randomUUID();
+    await create(inputOf(seeded, { requestId }));
+
+    const lookup = (workspaceId: string, id: string) =>
+      app.unitOfWork.run((tx) =>
+        app.contributions.findByRequestId(workspaceId, id, tx),
+      );
+
+    expect(await lookup(seeded.workspaceId, randomUUID())).toBeNull();
+    expect(await lookup(other.workspaceId, requestId)).toBeNull();
+  });
+
+  it('keeps the same requestId usable in another Workspace (US-04-16-api AC-3)', async () => {
+    const seeded = await seed();
+    const other = await seed();
+    const requestId = randomUUID();
+
+    const first = await create(inputOf(seeded, { requestId }));
+    const second = await create(inputOf(other, { requestId }));
+
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(first!.id).not.toBe(second!.id);
   });
 
   it('does not delete a Goal that has a Contribution (RESTRICT)', async () => {

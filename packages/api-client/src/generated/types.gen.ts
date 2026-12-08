@@ -589,6 +589,10 @@ export type CreateContributionErrors = {
 export type CreateContributionError = CreateContributionErrors[keyof CreateContributionErrors];
 
 export type CreateContributionResponses = {
+    /**
+     * A repeat of an earlier create (same requestId): the stored Contribution (ADR-016 §3).
+     */
+    200: ContributionResponseDto;
     201: ContributionResponseDto;
 };
 

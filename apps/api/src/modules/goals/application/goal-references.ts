@@ -16,7 +16,8 @@ export type GoalRef = { goalId: string; projectId: string };
 
 /**
  * What `contributions` asks of `goals` (BR-014, D-04-08): inside the caller's transaction, locks the
- * Project and then the Goal `FOR SHARE` and refuses a Goal that cannot take a Contribution on `date`.
+ * Project and then the Goal `FOR SHARE` and refuses a Goal that cannot take a Contribution on `date`;
+ * `refOf` only reads the Goal's Project.
  */
 export class GoalReferences {
   constructor(
@@ -41,12 +42,20 @@ export class GoalReferences {
     return this.lock(ref, false, tx);
   }
 
-  private async lock(
-    ref: { goalId: string; date: string | null; caller: Caller },
-    refuseCompleted: boolean,
+  /** A stored Contribution's Goal: no lock, no lifecycle or week check; only the Workspace scope. */
+  refOf(
+    ref: { goalId: string; caller: Caller },
     tx: TransactionContext,
   ): Promise<GoalRef> {
-    const { goalId, date, caller } = ref;
+    return this.ownedGoal(ref.goalId, ref.caller, tx);
+  }
+
+  /** The Goal's Project, read with no lock; `404`/`403` outside the caller's Workspace. */
+  private async ownedGoal(
+    goalId: string,
+    caller: Caller,
+    tx: TransactionContext,
+  ): Promise<GoalRef> {
     const found = await this.goals.findById(goalId, tx);
     assertWorkspaceResource({
       resourceType: 'goal',
@@ -56,7 +65,16 @@ export class GoalReferences {
       },
       caller,
     });
-    const { projectId } = found!.goal;
+    return { goalId, projectId: found!.goal.projectId };
+  }
+
+  private async lock(
+    ref: { goalId: string; date: string | null; caller: Caller },
+    refuseCompleted: boolean,
+    tx: TransactionContext,
+  ): Promise<GoalRef> {
+    const { goalId, date, caller } = ref;
+    const { projectId } = await this.ownedGoal(goalId, caller, tx);
     const project = await this.projects.lockOfChild({ projectId, caller }, tx);
     const goal = await this.goals.findForShare(goalId, tx);
     if (!goal) throw new Error(`Goal ${goalId} is missing`);

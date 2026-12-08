@@ -220,4 +220,42 @@ describe('CreateContribution against concurrent writers (int, US-04-04-api AC-7,
       { week_start: MONDAY, finalized: true },
     ]);
   }, 20_000);
+  it('(d) two simultaneous first requests with one requestId: one created, one repeat, equal id, one row, no error (AC-1, US-04-16-api)', async () => {
+    const seeded = await seed();
+    const command = commandOf(seeded);
+
+    const results = await Promise.all([
+      app.createContribution.execute(command),
+      app.createContribution.execute(command),
+    ]);
+
+    expect(
+      results
+        .map((result) => result.created)
+        .sort((a, b) => Number(a) - Number(b)),
+    ).toEqual([false, true]);
+    expect(results[0]!.contribution.id).toBe(results[1]!.contribution.id);
+    expect(results[0]!.contribution).toEqual(results[1]!.contribution);
+    expect(await contributionRowsOf(seeded.workspaceId)).toHaveLength(1);
+  }, 20_000);
+
+  it('(d) a later repeat of the same requestId answers the stored row after the week was finalized (AC-4, US-04-16-api)', async () => {
+    const seeded = await seed();
+    const command = commandOf(seeded);
+    const first = await app.createContribution.execute(command);
+    await db().query(
+      `INSERT INTO app.weeks (workspace_id, week_start, finalized_at)
+       VALUES ($1, $2::date, now())
+       ON CONFLICT (workspace_id, week_start) DO UPDATE SET finalized_at = now()`,
+      [seeded.workspaceId, MONDAY],
+    );
+
+    const repeat = await app.createContribution.execute({
+      ...command,
+      durationMinutes: 99,
+    });
+
+    expect(repeat.created).toBe(false);
+    expect(repeat.contribution).toEqual(first.contribution);
+  }, 20_000);
 });

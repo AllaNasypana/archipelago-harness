@@ -414,3 +414,46 @@ describe('GoalReferences.lockForExisting (US-04-03-api AC-2, AC-3, AC-4)', () =>
     expect(foreign.log).toEqual(['findById']);
   });
 });
+
+describe('GoalReferences.refOf (US-04-16-api AC-5)', () => {
+  const refOf = (options: ReferencesOptions) => {
+    const setup = setupReferences(options);
+    return {
+      ...setup,
+      run: () =>
+        setup.references.refOf({ goalId: GOAL_ID, caller: CALLER }, TX),
+    };
+  };
+
+  it.each<[string, ReferencesOptions]>([
+    ['an Active Goal', {}],
+    ['an archived Goal', { goal: { archived: true } }],
+    ['a Completed Goal', { goal: { status: 'completed' } }],
+    ['a Goal of an archived Project', { projectArchived: true }],
+  ])('answers { goalId, projectId } for %s (AC-5)', async (_label, options) => {
+    const { run } = refOf(options);
+
+    await expect(run()).resolves.toEqual({
+      goalId: GOAL_ID,
+      projectId: PROJECT_ID,
+    });
+  });
+
+  it('only reads the Goal: no Project lock, no share lock, no day, no history (AC-5)', async () => {
+    const { run, log, calls } = refOf({ goal: { archived: true } });
+
+    await run();
+
+    expect(log).toEqual(['findById']);
+    expect(calls[0]!.tx).toBe(TX);
+  });
+
+  it('answers 404 for an unknown Goal and 403 for a Goal of another Workspace (AC-5)', async () => {
+    await expect(refOf({ goalWorkspaceId: null }).run()).rejects.toBeInstanceOf(
+      WorkspaceResourceNotFoundError,
+    );
+    await expect(
+      refOf({ goalWorkspaceId: 'ws-other' }).run(),
+    ).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
+  });
+});

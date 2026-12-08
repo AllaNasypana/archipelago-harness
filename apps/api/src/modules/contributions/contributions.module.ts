@@ -33,6 +33,7 @@ import { ContributionsController } from './presentation/contributions.controller
       CallerWorkspace,
       ContributionGate,
       ContributionRepository,
+      GoalReferences,
     ]),
   ],
 })

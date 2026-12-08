@@ -19,8 +19,15 @@ export interface StoredContribution {
 }
 
 export abstract class ContributionRepository {
+  abstract findByRequestId(
+    workspaceId: string,
+    requestId: string,
+    tx: TransactionContext,
+  ): Promise<StoredContribution | null>;
+
+  /** `null` when the `requestId` is already taken in the Workspace (the first request wins, ADR-016). */
   abstract create(
     input: NewContribution,
     tx: TransactionContext,
-  ): Promise<StoredContribution>;
+  ): Promise<StoredContribution | null>;
 }

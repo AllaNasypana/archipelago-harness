@@ -1,4 +1,5 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -6,6 +7,7 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -39,11 +41,15 @@ export class ContributionsController {
   constructor(private readonly createContributionUseCase: CreateContribution) {}
 
   @Post()
-  @HttpCode(201)
   @UseGuards(SessionGuard)
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'createContribution' })
   @ApiCreatedResponse({ type: ContributionResponseDto })
+  @ApiOkResponse({
+    type: ContributionResponseDto,
+    description:
+      'A repeat of an earlier create (same requestId): the stored Contribution (ADR-016 §3).',
+  })
   @ApiBadRequestResponse({ type: ApiErrorBody })
   @ApiUnauthorizedResponse({
     type: ApiErrorBody,
@@ -72,17 +78,20 @@ export class ContributionsController {
   async create(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
     @Body() body: CreateContributionRequestDto,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<ContributionResponseDto> {
     try {
-      const view = await this.createContributionUseCase.execute({
-        userId: principal.userId,
-        goalId: body.goalId,
-        date: body.date,
-        durationMinutes: body.durationMinutes,
-        note: body.note ?? null,
-        requestId: body.requestId,
-      });
-      return ContributionResponseDto.from(view);
+      const { contribution, created } =
+        await this.createContributionUseCase.execute({
+          userId: principal.userId,
+          goalId: body.goalId,
+          date: body.date,
+          durationMinutes: body.durationMinutes,
+          note: body.note ?? null,
+          requestId: body.requestId,
+        });
+      res.status(created ? 201 : 200);
+      return ContributionResponseDto.from(contribution);
     } catch (error) {
       throw toApiError(error);
     }

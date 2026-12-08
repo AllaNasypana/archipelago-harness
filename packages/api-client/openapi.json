@@ -1585,6 +1585,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributionResponseDto"
+                }
+              }
+            },
+            "description": "A repeat of an earlier create (same requestId): the stored Contribution (ADR-016 §3)."
+          },
           "201": {
             "content": {
               "application/json": {

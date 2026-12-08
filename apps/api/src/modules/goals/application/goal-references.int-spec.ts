@@ -1,3 +1,4 @@
+import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
 import {
   cleanIdentity,
   closeIdentityDb,
@@ -462,6 +463,69 @@ describe('GoalReferences on PostgreSQL (int, US-04-03-api AC-1..AC-5)', () => {
 
       expect(projectHeld).toBe(true);
       expect(goalHeld).toBe(true);
+    });
+  });
+  describe('refOf (US-04-16-api AC-5)', () => {
+    const refOf = (seeded: Seeded, goalId = seeded.goalId) =>
+      app.unitOfWork.run((tx) =>
+        app.goalReferences.refOf({ goalId, caller: seeded.caller }, tx),
+      );
+
+    it.each([
+      ['an archived Goal', { goal: { archived: true } }],
+      [
+        'a Completed Goal',
+        { goal: { status: 'completed' as const, progress: 100 } },
+      ],
+      ['a Goal of an archived Project', { projectArchived: true }],
+    ])('answers { goalId, projectId } for %s', async (_label, options) => {
+      const seeded = await seed(options);
+
+      await expect(refOf(seeded)).resolves.toEqual({
+        goalId: seeded.goalId,
+        projectId: seeded.projectId,
+      });
+    });
+
+    it('does not wait for a transaction that holds the Goal FOR UPDATE (AC-5)', async () => {
+      const seeded = await seed();
+      const holder = await db().connect();
+      try {
+        await holder.query('BEGIN');
+        await holder.query('SELECT 1 FROM app.goals WHERE id = $1 FOR UPDATE', [
+          seeded.goalId,
+        ]);
+
+        await expect(
+          app.unitOfWork.run(async (tx) => {
+            await prismaClientOf(tx).$executeRawUnsafe(
+              "SET LOCAL lock_timeout = '500ms'",
+            );
+            return app.goalReferences.refOf(
+              { goalId: seeded.goalId, caller: seeded.caller },
+              tx,
+            );
+          }),
+        ).resolves.toEqual({
+          goalId: seeded.goalId,
+          projectId: seeded.projectId,
+        });
+      } finally {
+        await holder.query('ROLLBACK');
+        holder.release();
+      }
+    });
+
+    it('answers 404 for an unknown Goal and 403 for another Workspace (AC-5)', async () => {
+      const mine = await seed();
+      const foreign = await seed();
+
+      await expect(refOf(mine, UNKNOWN_ID)).rejects.toBeInstanceOf(
+        WorkspaceResourceNotFoundError,
+      );
+      await expect(refOf(mine, foreign.goalId)).rejects.toBeInstanceOf(
+        WorkspaceAccessDeniedError,
+      );
     });
   });
 });

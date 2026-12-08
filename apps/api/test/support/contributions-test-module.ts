@@ -39,6 +39,7 @@ export async function compileContributionsTestModule(
       new CallerWorkspace(app.workspaces),
       contributionGate,
       contributions,
+      app.goalReferences,
     ),
   };
 }
