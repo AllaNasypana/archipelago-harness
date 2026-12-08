@@ -1,7 +1,6 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { ButtonLink } from '@/components/ui/button-link';
 import { Label } from '@/components/ui/label';
 import { PillLink } from '@/components/ui/pill-link';
 import { Select } from '@/components/ui/select';
@@ -9,6 +8,7 @@ import { useI18n } from '@/features/i18n';
 import { GOAL_PRIORITY_FILTERS, GOAL_STATUS_FILTERS } from '../constants';
 import { useGoalFilters } from '../hooks/use-goal-filters';
 import type { ProjectFilterOption } from '../types';
+import { GoalClearFiltersLink } from './goal-clear-filters-link';
 
 type GoalFilterBarProps = { projects: ProjectFilterOption[] };
 
@@ -92,10 +92,10 @@ export function GoalFilterBar({ projects }: GoalFilterBarProps) {
           />
         </div>
         {clearHref ? (
-          <ButtonLink href={clearHref} variant="ghost" className="sm:ml-auto">
+          <GoalClearFiltersLink href={clearHref} variant="ghost" className="sm:ml-auto">
             <X aria-hidden="true" className="size-4" />
             {list.filters.clear}
-          </ButtonLink>
+          </GoalClearFiltersLink>
         ) : null}
       </div>
     </div>

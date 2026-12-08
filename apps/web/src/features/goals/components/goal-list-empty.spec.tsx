@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import { PAGE_TITLE_ID } from '@/components/ui/page-header';
+import { markGoalFilterFocus, takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
 import { GoalListEmpty } from './goal-list-empty';
 
 const TEXTS = {
@@ -13,6 +15,11 @@ const TEXTS = {
     create: 'Створити ціль',
   },
 } as const;
+
+beforeEach(() => {
+  takeGoalFilterFocus('/en/goals');
+  takeGoalFilterFocus('/uk/goals');
+});
 
 describe('GoalListEmpty', () => {
   it.each(['en', 'uk'] as const)(
@@ -33,5 +40,27 @@ describe('GoalListEmpty', () => {
     render(<GoalListEmpty locale="en" />);
 
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'renders the focus part for the %s bare list: a mark for it moves focus to the title (AC-4)',
+    (locale) => {
+      const title = document.createElement('h1');
+      title.id = PAGE_TITLE_ID;
+      title.tabIndex = -1;
+      document.body.append(title);
+      markGoalFilterFocus({ control: 'status', href: `/${locale}/goals` });
+
+      render(<GoalListEmpty locale={locale} />);
+
+      expect(title).toHaveFocus();
+      title.remove();
+    },
+  );
+
+  it('moves no focus without a mark (AC-4)', () => {
+    render(<GoalListEmpty locale="en" />);
+
+    expect(document.body).toHaveFocus();
   });
 });

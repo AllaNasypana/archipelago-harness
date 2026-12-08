@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
 import { GoalListFilteredEmpty } from './goal-list-filtered-empty';
 
 const TEXT = {
@@ -16,6 +18,38 @@ const TEXT = {
     clear: 'Скинути фільтри',
   },
 } as const;
+
+// A plain anchor: a click in jsdom must not start a real navigation.
+vi.mock('next/link', () => ({
+  default: ({
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Link props the anchor must not receive
+    scroll,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- same
+    prefetch,
+    onClick,
+    children,
+    ...rest
+  }: {
+    scroll?: boolean;
+    prefetch?: boolean;
+    onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+    children: React.ReactNode;
+  }) => (
+    <a
+      {...rest}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+      }}
+    >
+      {children}
+    </a>
+  ),
+}));
+
+beforeEach(() => {
+  takeGoalFilterFocus('/en/goals');
+});
 
 describe('GoalListFilteredEmpty', () => {
   it.each(['en', 'uk'] as const)(
@@ -62,5 +96,29 @@ describe('GoalListFilteredEmpty', () => {
 
     expect(screen.queryByText('No goals yet')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Create Goal' })).not.toBeInTheDocument();
+  });
+});
+
+describe('GoalListFilteredEmpty Clear filters focus (US-00-24-web)', () => {
+  it.each(['archived', 'filtered'] as const)(
+    'marks the Status focus for clearHref on a plain click, %s block (AC-1)',
+    async (kind) => {
+      render(<GoalListFilteredEmpty locale="en" kind={kind} clearHref="/en/goals" />);
+
+      await userEvent.setup().click(screen.getByRole('link', { name: 'Clear filters' }));
+
+      expect(takeGoalFilterFocus('/en/goals')).toBe('status');
+    },
+  );
+
+  it('marks nothing on a modified click (AC-1)', async () => {
+    const user = userEvent.setup();
+    render(<GoalListFilteredEmpty locale="en" kind="filtered" clearHref="/en/goals" />);
+
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByRole('link', { name: 'Clear filters' }));
+    await user.keyboard('{/Control}');
+
+    expect(takeGoalFilterFocus('/en/goals')).toBeNull();
   });
 });

@@ -1,8 +1,8 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import type { ProjectFilterOption } from '../types';
-import { takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
+import { markGoalFilterFocus, takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
 import { useGoalFilters } from './use-goal-filters';
 
 let search = '';
@@ -193,5 +193,44 @@ describe('useGoalFilters', () => {
 
   it('exposes a ref for the root of the bar (AC-1)', () => {
     expect(setup('').result.current.rootRef).toHaveProperty('current');
+  });
+});
+
+describe('useGoalFilters focus after Clear filters (US-00-24-web)', () => {
+  function Harness() {
+    const { rootRef } = useGoalFilters(projects);
+    return (
+      <div ref={rootRef}>
+        <button type="button" data-filter="status">
+          Status
+        </button>
+      </div>
+    );
+  }
+  const renderHarness = (query: string) => {
+    search = query;
+    return render(
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <Harness />
+      </I18nProvider>,
+    );
+  };
+
+  it('focuses the Status trigger once the marked href renders, and takes the mark (AC-1)', () => {
+    markGoalFilterFocus({ control: 'status', href: '/en/goals' });
+
+    renderHarness('');
+
+    expect(screen.getByRole('button', { name: 'Status' })).toHaveFocus();
+    expect(takeGoalFilterFocus('/en/goals')).toBeNull();
+  });
+
+  it('focuses nothing when another href renders (Back), and the mark is gone (AC-3)', () => {
+    markGoalFilterFocus({ control: 'status', href: '/en/goals' });
+
+    renderHarness('status=active');
+
+    expect(document.body).toHaveFocus();
+    expect(takeGoalFilterFocus('/en/goals')).toBeNull();
   });
 });

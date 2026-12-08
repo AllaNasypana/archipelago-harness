@@ -13,6 +13,34 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
 }));
 
+// A plain anchor: a click in jsdom must not start a real navigation.
+vi.mock('next/link', () => ({
+  default: ({
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Link props the anchor must not receive
+    scroll,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- same
+    prefetch,
+    onClick,
+    children,
+    ...rest
+  }: {
+    scroll?: boolean;
+    prefetch?: boolean;
+    onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+    children: React.ReactNode;
+  }) => (
+    <a
+      {...rest}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+      }}
+    >
+      {children}
+    </a>
+  ),
+}));
+
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const OLD = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const projects: ProjectFilterOption[] = [
@@ -577,5 +605,52 @@ describe('GoalFilterBar search in a long Project list (AC-7, P-1, P-2)', () => {
 
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe('GoalFilterBar Clear filters focus (US-00-24-web)', () => {
+  const clear = () => screen.getByRole('link', { name: 'Clear filters' });
+
+  it('marks the Status focus for the bare list on a plain click (AC-1)', async () => {
+    renderBar('priority=2&status=active');
+
+    await newUser().click(clear());
+
+    expect(takeGoalFilterFocus('/en/goals')).toBe('status');
+  });
+
+  it('marks the Status focus for the bare list of the locale (AC-1)', async () => {
+    renderBar('view=all', 'uk');
+
+    await newUser().click(screen.getByRole('link', { name: 'Скинути фільтри' }));
+
+    expect(takeGoalFilterFocus('/uk/goals')).toBe('status');
+  });
+
+  it('marks nothing on a modified click (AC-1)', async () => {
+    const user = newUser();
+    renderBar('priority=2');
+
+    await user.keyboard('{Meta>}');
+    await user.click(clear());
+    await user.keyboard('{/Meta}');
+
+    expect(takeGoalFilterFocus('/en/goals')).toBeNull();
+  });
+
+  it('after the clear, focus is on Status and Tab goes Project, Priority, with no Clear link and no live region (AC-1, AC-2)', async () => {
+    const user = newUser();
+    markGoalFilterFocus({ control: 'status', href: '/en/goals' });
+
+    renderBar('');
+
+    expect(control('Status')).toHaveFocus();
+    expect(screen.queryByRole('link', { name: 'Clear filters' })).not.toBeInTheDocument();
+    await user.tab();
+    expect(control('Project')).toHaveFocus();
+    await user.tab();
+    expect(control('Priority')).toHaveFocus();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

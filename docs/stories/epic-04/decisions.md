@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 7
-updated_at: 2026-12-07T22:52:48Z
+version: 8
+updated_at: 2026-12-08T09:15:00Z
 produced_by: backlog-sync
 ---
 
@@ -12,7 +12,8 @@ Seeded at BACKLOG_SYNC. D-04-01…05 record the owner's decisions passed with `/
 (2026-12-07); D-04-06 is the open product question the owner left for a story's clarification;
 D-04-07…11 are placements by backlog-sync that the human confirms or changes at
 HUMAN_BACKLOG_APPROVAL; D-04-12 and D-04-13 record the owner's feedback at that gate (2026-12-08, four
-rounds); D-04-09 was rewritten at the fifth; D-04-14 records the sixth.
+rounds); D-04-09 was rewritten at the fifth; D-04-14 records the sixth; D-04-15 records the owner's
+answers at the clarification of US-00-24-web (2026-12-08).
 
 ### D-04-01 — Foundation stories at the start of EPIC-04
 
@@ -227,3 +228,17 @@ rounds); D-04-09 was rewritten at the fifth; D-04-14 records the sixth.
   move west, an overlap after a move east; suggested rule, to be confirmed and written into
   ADR-014 by the timezone story: the current week is the latest week that has started, and
   "today" is the date in its timezone, so the date never goes back)
+
+### D-04-15 — Focus after Clear filters: both controls, fallback, scroll, and where the code lives
+
+- **Status:** DECIDED
+- **Decision:** Every Clear filters of a list moves the focus to the first filter control of the
+  bar (D-03-48): the bar's control and the one in an empty block ("No archived goals", "No goals
+  match these filters") alike. When the destination renders no filter bar (e.g. "No goals yet"),
+  the focus lands on the page title (`focusPageTitle()`, web pattern 9a). The Clear link does not
+  scroll the route (`scroll={false}`); the landing uses a plain `.focus()` so the control comes
+  into view. The mechanism stays in `features/goals` in US-00-24-web; US-04-09-web, its second
+  user, moves it to `src/hooks/` and applies the same rule to the Contributions filters.
+- **Source:** owner, 2026-12-08, CLARIFICATION of US-00-24-web (Q1–Q4); D-03-48; D-04-01 item 2;
+  NFR-005; `apps/web/AGENTS.md` (shared code after a second feature needs it)
+- **Affects:** US-00-24-web, US-04-09-web
