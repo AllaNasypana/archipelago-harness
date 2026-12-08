@@ -54,6 +54,7 @@ export async function compileGoalsTestModule(
       new CallerWorkspace(app.workspaces),
       projectReferences,
       goals,
+      weekCalendar,
     ),
     getGoal: new GetGoal(
       app.unitOfWork,
@@ -73,6 +74,7 @@ export async function compileGoalsTestModule(
       new CallerWorkspace(app.workspaces),
       goals,
       projectReferences,
+      weekCalendar,
     ),
     archiveGoal: new ArchiveGoal(
       app.unitOfWork,

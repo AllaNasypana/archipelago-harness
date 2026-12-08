@@ -712,6 +712,27 @@ describe('OpenAPI document (e2e, F15)', () => {
     },
   );
 
+  it.each([
+    ['createGoal', 'post', '/api/v1/goals'],
+    ['updateGoal', 'patch', '/api/v1/goals/{id}'],
+  ])(
+    'describes %s with a 422 ApiError for goal_deadline_before_today and keeps its 400 (US-04-21-api AC-7)',
+    (operationId, verb, path) => {
+      const operation = document.paths[path]?.[verb] as
+        (Operation & { operationId?: string }) | undefined;
+      const schemaOf = (status: string) =>
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref;
+
+      expect(operation?.operationId).toBe(operationId);
+      expect(schemaOf('422')).toBe('#/components/schemas/ApiError');
+      expect(schemaOf('400')).toBe('#/components/schemas/ApiError');
+      expect(JSON.stringify(operation?.responses['422'])).toContain(
+        'goal_deadline_before_today',
+      );
+    },
+  );
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

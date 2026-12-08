@@ -30,7 +30,7 @@ Dependencies point one way (root `AGENTS.md` §3.7). Decided:
   `CallerWorkspace` resolves the caller's Workspace, `assertWorkspaceResource` answers for a
   resource read by ID.
 - `projects` publishes `ProjectReferences` (`contracts/`): `lockForNewChild` resolves and locks the parent Project of a new Goal (D-02-02, D-03-14); `lockOfChild` locks `FOR SHARE` the Project of an existing Goal for a mutation that an archived Project refuses (BR-011). A missing Project is an invariant breach (`500`), and a foreign one is `403` (D-03-14, US-03-06-api). `summaryOf` reads a Goal's Project id, name and archived state without a lock, checked against the caller's Workspace (D-03-17, US-03-02-api). `summariesOf` reads a page's Projects' id, name and archived state in one query, filtered by the caller's Workspace; a missing ID is an invariant breach (`500`), never `403` (D-03-22, US-03-04-api).
-- `contributions`, `goals` (progress, Overdue), `focus`, `analytics` and `reflections` depend on `weeks`;
+- `contributions`, `goals` (progress, Overdue, a Deadline set or changed not before today), `focus`, `analytics` and `reflections` depend on `weeks`;
   `weeks` imports only the `identity` and `workspaces` contracts (and their modules) for its protected reads, and never imports its dependents (ADR-014, US-04-02-api C1).
 - A reference to another module's resource (a `projectId` in a Goal, a `goalId` in a
   Contribution) is resolved through the owning module's contract (ADR-011): `goals` → `projects`,

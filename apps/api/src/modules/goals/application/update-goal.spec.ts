@@ -1,7 +1,9 @@
+import { FakeClock } from '../../../../test/support/fake-clock.js';
 import {
   PassThroughUnitOfWork,
   type CallLog,
 } from '../../../../test/support/identity-fakes.js';
+import { RecordingHistory } from '../../../../test/support/week-use-case-fakes.js';
 import { nameKey } from '../../../common/name.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type { ProjectReferences } from '../../projects/contracts/index.js';
@@ -11,9 +13,11 @@ import {
   WorkspaceAccessDeniedError,
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
+import { WeekCalendar } from '../../weeks/contracts/index.js';
 import type { WorkspaceRepository } from '../../workspaces/application/workspace-repository.js';
 import {
   GoalArchivedError,
+  GoalDeadlineBeforeTodayError,
   GoalNameTakenError,
   GoalProjectArchivedError,
   GoalStaleWriteError,
@@ -121,6 +125,9 @@ function setup(
     owner?: string;
     projectArchived?: boolean;
     lockFailure?: Error;
+    now?: Date;
+    /** Timezone entries of the Workspace; `[]` is a Workspace without one. */
+    entries?: { timeZone: string; effectiveFromWeek: string }[];
   } = {},
 ) {
   const log: CallLog = [];
@@ -173,13 +180,22 @@ function setup(
             goal: view(options.goal ?? {}),
           },
         ];
+  const history = new RecordingHistory({
+    [workspaceId ?? 'ws-1']: options.entries ?? [
+      { timeZone: 'UTC', effectiveFromWeek: '2000-01-03' },
+    ],
+  });
   const useCase = new UpdateGoal(
     new PassThroughUnitOfWork(log),
     new CallerWorkspace(workspaces),
     goals,
     projectReferences,
+    new WeekCalendar(
+      new FakeClock(options.now ?? new Date('2026-01-01T12:00:00.000Z')),
+      history,
+    ),
   );
-  return { log, lookups, locks, summaries, goals, useCase };
+  return { log, lookups, locks, summaries, goals, history, useCase };
 }
 
 const command = {
@@ -311,13 +327,13 @@ describe('UpdateGoal refusal order (AC-4, D-03-25)', () => {
     },
   );
 
-  it('answers stale_write for an older version when nothing is archived (AC-4)', async () => {
+  it('answers stale_write for an older version when nothing is archived, before the write (AC-4, C1)', async () => {
     const { goals, useCase } = setup();
 
     const error = await outcome(useCase.execute({ ...command, version: 3 }));
 
     expect(error).toBeInstanceOf(GoalStaleWriteError);
-    expect(goals.updates).toHaveLength(1);
+    expect(goals.updates).toEqual([]);
   });
 
   it('answers goal_archived when a concurrent Archive hit after the check (update matches no row, re-read is archived) (AC-4)', async () => {
@@ -412,5 +428,170 @@ describe('UpdateGoal authorization (AC-6)', () => {
       MembershipMissingError,
     );
     expect(goals.finds).toEqual([]);
+  });
+});
+
+// Clock 2026-01-01T12:00Z, a UTC Workspace: today is 2026-01-01; the stored Goal has the
+// Deadline 2026-06-15 and version 4 unless a test says otherwise (D-04-18, C1).
+describe('UpdateGoal Deadline before today (AC-3, AC-4, AC-5, AC-6)', () => {
+  it.each([
+    ['a changed past Deadline', '2026-06-15', '2025-12-31'],
+    ['a past Deadline when none is stored', null, '2025-12-31'],
+    ['past A to a different past B', '2025-06-01', '2025-07-01'],
+    ['a much earlier date', '2026-06-15', '0001-01-01'],
+  ])(
+    'refuses %s with GoalDeadlineBeforeTodayError, saves nothing and reads no summary (AC-3)',
+    async (_label, stored, deadline) => {
+      const { goals, summaries, useCase } = setup({
+        goal: { deadline: stored },
+      });
+
+      const error = await outcome(useCase.execute({ ...command, deadline }));
+
+      expect(error).toBeInstanceOf(GoalDeadlineBeforeTodayError);
+      expect(goals.updates).toEqual([]);
+      expect(summaries).toEqual([]);
+    },
+  );
+
+  it.each([['2026-01-01'], ['2026-01-02'], ['9999-12-31']])(
+    'saves a changed Deadline %s, today or later, with the other fields (AC-3)',
+    async (deadline) => {
+      const { goals, useCase } = setup({ goal: { deadline: '2026-06-15' } });
+
+      const result = await useCase.execute({ ...command, deadline });
+
+      expect(result).toMatchObject({
+        deadline,
+        name: command.name,
+        version: 5,
+      });
+      expect(goals.updates).toHaveLength(1);
+    },
+  );
+
+  it('saves a past Deadline equal to the stored one with the other changes, and reads no today (AC-5)', async () => {
+    const { goals, history, useCase } = setup({
+      goal: { deadline: '2025-06-01' },
+    });
+
+    const result = await useCase.execute({
+      ...command,
+      deadline: '2025-06-01',
+    });
+
+    expect(result).toMatchObject({
+      deadline: '2025-06-01',
+      name: command.name,
+      priority: 'P1',
+      version: 5,
+    });
+    expect(goals.updates).toHaveLength(1);
+    expect(history.listed).toEqual([]);
+  });
+
+  it('clears a past stored Deadline with null and reads no today (AC-5)', async () => {
+    const { goals, history, useCase } = setup({
+      goal: { deadline: '2025-06-01' },
+    });
+
+    const result = await useCase.execute({ ...command, deadline: null });
+
+    expect(result).toMatchObject({ deadline: null, version: 5 });
+    expect(goals.updates[0]!.fields.deadline).toBeNull();
+    expect(history.listed).toEqual([]);
+  });
+
+  it('reads today once in the use case transaction for a changed Deadline (AC-3, AC-6)', async () => {
+    const { history, lookups, useCase } = setup({
+      goal: { deadline: '2026-06-15' },
+      owner: 'ws-9',
+      workspaceId: 'ws-9',
+    });
+
+    await useCase.execute({ ...command, deadline: '2026-07-01' });
+
+    expect(history.listed.map((entry) => entry.workspaceId)).toEqual(['ws-9']);
+    expect(history.listed[0]!.tx).toBe(lookups[0]!.tx);
+  });
+
+  it.each([
+    ['project and Goal archived', true, true, GoalProjectArchivedError],
+    ['only the Project archived', true, false, GoalProjectArchivedError],
+    ['only the Goal archived', false, true, GoalArchivedError],
+  ])(
+    '%s: answers the archived refusal, not the Deadline one, for a past Deadline (AC-4)',
+    async (_label, projectArchived, goalArchived, expected) => {
+      const { goals, history, useCase } = setup({
+        projectArchived,
+        goal: { archived: goalArchived },
+      });
+
+      const error = await outcome(
+        useCase.execute({ ...command, deadline: '2025-12-31' }),
+      );
+
+      expect(error).toBeInstanceOf(expected);
+      expect(goals.updates).toEqual([]);
+      expect(history.listed).toEqual([]);
+    },
+  );
+
+  it('answers stale_write, not the Deadline refusal, for an older version with a past Deadline (AC-4, C1)', async () => {
+    const { goals, history, useCase } = setup();
+
+    const error = await outcome(
+      useCase.execute({ ...command, version: 3, deadline: '2025-12-31' }),
+    );
+
+    expect(error).toBeInstanceOf(GoalStaleWriteError);
+    expect(goals.updates).toEqual([]);
+    expect(history.listed).toEqual([]);
+  });
+
+  it('compares with the Goal at the request version: a newer stored Deadline does not make a past one unchanged (AC-4)', async () => {
+    const { goals, useCase } = setup({
+      goal: { deadline: '2025-12-30', version: 5 },
+    });
+
+    const error = await outcome(
+      useCase.execute({ ...command, version: 4, deadline: '2025-12-30' }),
+    );
+
+    expect(error).toBeInstanceOf(GoalStaleWriteError);
+    expect(goals.updates).toEqual([]);
+  });
+
+  it('answers the Deadline refusal before the write, hence before goal_name_taken (AC-4)', async () => {
+    const { goals, useCase } = setup();
+    goals.updateFailure = new GoalNameTakenError();
+
+    const error = await outcome(
+      useCase.execute({ ...command, deadline: '2025-12-31' }),
+    );
+
+    expect(error).toBeInstanceOf(GoalDeadlineBeforeTodayError);
+    expect(goals.updates).toEqual([]);
+  });
+
+  it('fails with a non-domain error for a Workspace without a timezone entry when the Deadline changes (AC-6)', async () => {
+    const { goals, useCase } = setup({ entries: [] });
+
+    const error = await outcome(useCase.execute(command));
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(GoalDeadlineBeforeTodayError);
+    expect(goals.updates).toEqual([]);
+  });
+
+  it('saves for a Workspace without a timezone entry when the Deadline is null or unchanged (AC-6)', async () => {
+    const cleared = setup({ entries: [] });
+    await expect(
+      cleared.useCase.execute({ ...command, deadline: null }),
+    ).resolves.toMatchObject({ deadline: null });
+    const unchanged = setup({ entries: [], goal: { deadline: '2026-07-01' } });
+    await expect(unchanged.useCase.execute(command)).resolves.toMatchObject({
+      deadline: '2026-07-01',
+    });
   });
 });

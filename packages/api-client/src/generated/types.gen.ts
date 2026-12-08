@@ -595,6 +595,10 @@ export type CreateGoalErrors = {
      * `project_archived` (BR-009), or `goal_name_taken` (BR-008) with `fieldErrors.name`.
      */
     409: ApiError;
+    /**
+     * `goal_deadline_before_today` (BR-008) with `fieldErrors.deadline`: the Deadline is set or changed to a date before today of the Workspace.
+     */
+    422: ApiError;
 };
 
 export type CreateGoalError = CreateGoalErrors[keyof CreateGoalErrors];
@@ -687,6 +691,10 @@ export type UpdateGoalErrors = {
      * `project_archived` (BR-011), `goal_archived`, `stale_write` (ADR-012), or `goal_name_taken` (BR-008) with `fieldErrors.name`.
      */
     409: ApiError;
+    /**
+     * `goal_deadline_before_today` (BR-008) with `fieldErrors.deadline`: the Deadline is set or changed to a date before today of the Workspace.
+     */
+    422: ApiError;
 };
 
 export type UpdateGoalError = UpdateGoalErrors[keyof UpdateGoalErrors];

@@ -39,6 +39,7 @@ import { GoalsController } from './presentation/goals.controller.js';
       CallerWorkspace,
       ProjectReferences,
       GoalRepository,
+      WeekCalendar,
     ]),
     provide(GetGoal, [
       UnitOfWork,
@@ -52,6 +53,7 @@ import { GoalsController } from './presentation/goals.controller.js';
       CallerWorkspace,
       GoalRepository,
       ProjectReferences,
+      WeekCalendar,
     ]),
     { provide: Clock, useClass: SystemClock },
     provide(ArchiveGoal, [

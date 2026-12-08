@@ -10,6 +10,7 @@ import { goalRowsOf, insertGoal } from './support/goal-fixtures.js';
 import {
   cleanIdentity,
   closeIdentityDb,
+  db,
   insertSession,
   setSessionGeneration,
 } from './support/identity-fixtures.js';
@@ -42,8 +43,23 @@ describe('POST /api/v1/goals (e2e, US-03-01-api)', () => {
   afterEach(cleanIdentity);
 
   /** A user with a Workspace, an Active Project and a real access token from sign-in. */
-  async function caller(options: { archived?: boolean } = {}) {
-    const user = await createUserWithWorkspace();
+  async function caller(
+    options: {
+      archived?: boolean;
+      /** Replaces the default `UTC` entry; `[]` is a Workspace without one. */
+      entries?: { timeZone: string; effectiveFromWeek: string }[];
+    } = {},
+  ) {
+    const user = await createUserWithWorkspace({
+      withTimeZone: options.entries === undefined,
+    });
+    for (const entry of options.entries ?? []) {
+      await db().query(
+        `INSERT INTO app.workspace_time_zones (workspace_id, time_zone, effective_from_week)
+         VALUES ($1, $2, $3::date)`,
+        [user.workspaceId, entry.timeZone, entry.effectiveFromWeek],
+      );
+    }
     const response = await request(app.getHttpServer())
       .post('/api/v1/auth/sign-in')
       .set('X-Client-Ip', uniqueClientIp())
@@ -158,7 +174,7 @@ describe('POST /api/v1/goals (e2e, US-03-01-api)', () => {
       },
     );
 
-    it.each(['1999-12-31', '0001-01-01', '9999-12-31', '2028-02-29'])(
+    it.each(['9999-12-31', '2028-02-29'])(
       'accepts and echoes the deadline %s',
       async (deadline) => {
         const user = await caller();
@@ -170,6 +186,164 @@ describe('POST /api/v1/goals (e2e, US-03-01-api)', () => {
         expect((await goalRowsOf(user.projectId))[0]!.deadline).toBe(deadline);
       },
     );
+  });
+
+  // Clock 2026-01-01T00:00Z and a UTC Workspace: today is 2026-01-01 (US-04-21-api, D-04-18).
+  describe('Deadline before today (US-04-21-api AC-1, AC-2, AC-6, AC-7)', () => {
+    const refusal = {
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    };
+
+    it.each(['2025-12-31', '1999-12-31', '0001-01-01'])(
+      'answers 422 goal_deadline_before_today on deadline for %s and inserts nothing',
+      async (deadline) => {
+        const user = await caller();
+
+        const response = await post(user.token, { ...validOf(user), deadline });
+
+        expect(response.status).toBe(422);
+        expect(response.body).toEqual(refusal);
+        expect(await goalRowsOf(user.projectId)).toEqual([]);
+      },
+    );
+
+    it.each(['2026-01-01', '2026-01-02'])(
+      'answers 201 for the Deadline %s, today or later',
+      async (deadline) => {
+        const user = await caller();
+
+        const response = await post(user.token, { ...validOf(user), deadline });
+
+        expect(response.status).toBe(201);
+        expect(response.body.deadline).toBe(deadline);
+      },
+    );
+
+    it('refuses the day before today and accepts today around the UTC day change', async () => {
+      clock.set(new Date('2026-06-15T23:59:59.000Z'));
+      const before = await caller();
+      for (const [deadline, status] of [
+        ['2026-06-14', 422],
+        ['2026-06-15', 201],
+      ] as const) {
+        const response = await post(before.token, {
+          ...validOf(before),
+          name: `Run ${deadline}`,
+          deadline,
+        });
+        expect(response.status).toBe(status);
+      }
+
+      clock.set(new Date('2026-06-16T00:00:01.000Z'));
+      const after = await caller();
+      for (const [deadline, status] of [
+        ['2026-06-15', 422],
+        ['2026-06-16', 201],
+      ] as const) {
+        const response = await post(after.token, {
+          ...validOf(after),
+          name: `Run ${deadline}`,
+          deadline,
+        });
+        expect(response.status).toBe(status);
+      }
+    });
+
+    it("uses the Workspace's day, not UTC's: Tokyo 2026-03-16 01:00 JST refuses 2026-03-15 and accepts 2026-03-16", async () => {
+      clock.set(new Date('2026-03-15T16:00:00.000Z'));
+      const user = await caller({
+        entries: [{ timeZone: 'Asia/Tokyo', effectiveFromWeek: '2026-03-09' }],
+      });
+
+      const refused = await post(user.token, {
+        ...validOf(user),
+        deadline: '2026-03-15',
+      });
+      const accepted = await post(user.token, {
+        ...validOf(user),
+        deadline: '2026-03-16',
+      });
+
+      expect(refused.status).toBe(422);
+      expect(refused.body).toEqual(refusal);
+      expect(accepted.status).toBe(201);
+    });
+
+    it('answers 409 project_archived, not the Deadline refusal, under an Archived Project', async () => {
+      const user = await caller({ archived: true });
+
+      const response = await post(user.token, {
+        ...validOf(user),
+        deadline: '2025-12-31',
+      });
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({ code: 'project_archived' });
+    });
+
+    it('answers 404 project_not_found and 403 forbidden before the Deadline refusal', async () => {
+      const user = await caller();
+      const owner = await caller();
+
+      const unknown = await post(user.token, {
+        ...validOf(user),
+        projectId: randomUUID(),
+        deadline: '2025-12-31',
+      });
+      const foreign = await post(user.token, {
+        ...validOf(user),
+        projectId: owner.projectId,
+        deadline: '2025-12-31',
+      });
+
+      expect(unknown.status).toBe(404);
+      expect(unknown.body).toEqual({ code: 'project_not_found' });
+      expect(foreign.status).toBe(403);
+      expect(foreign.body).toEqual({ code: 'forbidden' });
+    });
+
+    it('answers the Deadline refusal, not goal_name_taken, for a past Deadline and a taken name', async () => {
+      const user = await caller();
+      expect((await post(user.token, validOf(user))).status).toBe(201);
+
+      const response = await post(user.token, {
+        ...validOf(user),
+        deadline: '2025-12-31',
+      });
+
+      expect(response.status).toBe(422);
+      expect(response.body).toEqual(refusal);
+      expect(await goalRowsOf(user.projectId)).toHaveLength(1);
+    });
+
+    it('keeps a malformed deadline a 400 validation_failed on deadline', async () => {
+      const user = await caller();
+
+      const response = await post(user.token, {
+        ...validOf(user),
+        deadline: '2025-02-30',
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe('validation_failed');
+      expect(response.body.fieldErrors.deadline).toContain('calendar_date');
+    });
+
+    it('answers 500 internal_error for a Workspace without a timezone entry when a Deadline is set, and 201 without one', async () => {
+      const user = await caller({ entries: [] });
+
+      const set = await post(user.token, {
+        ...validOf(user),
+        deadline: '2026-06-15',
+      });
+      const none = await post(user.token, validOf(user));
+
+      expect(set.status).toBe(500);
+      expect(set.body).toEqual({ code: 'internal_error' });
+      expect(none.status).toBe(201);
+      expect(await goalRowsOf(user.projectId)).toHaveLength(1);
+    });
   });
 
   describe('validation (AC-2)', () => {
