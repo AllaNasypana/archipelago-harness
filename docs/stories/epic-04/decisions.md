@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 11
-updated_at: 2026-12-08T10:42:00Z
+version: 13
+updated_at: 2026-12-08T19:25:00Z
 produced_by: backlog-sync
 ---
 
@@ -14,7 +14,9 @@ D-04-07…11 are placements by backlog-sync that the human confirms or changes a
 HUMAN_BACKLOG_APPROVAL; D-04-12 and D-04-13 record the owner's feedback at that gate (2026-12-08, four
 rounds); D-04-09 was rewritten at the fifth; D-04-14 records the sixth; D-04-15 records the owner's
 answers at the clarification of US-00-24-web (2026-12-08); D-04-16 records the answer at the
-clarification of US-00-25-web and the backlog amend that follows it (2026-12-08).
+clarification of US-00-25-web and the backlog amend that follows it (2026-12-08); D-04-17
+records an answer at the clarification of US-04-01-api; D-04-18 records the owner's change of
+BR-008 and the backlog amend that adds its stories (2026-12-08).
 
 ### D-04-01 — Foundation stories at the start of EPIC-04
 
@@ -271,3 +273,33 @@ clarification of US-00-25-web and the backlog amend that follows it (2026-12-08)
 - **Source:** owner, 2026-12-08, CLARIFICATION of US-04-01-api (Q1); BR-018 (D22); ADR-014 →
   Timezone per week; CON-AC-13
 - **Affects:** US-04-01-api, US-04-02-api, US-04-04-api, US-04-05-api, EPIC-09
+
+### D-04-18 — A new or changed Goal Deadline is not before today
+
+- **Status:** DECIDED
+- **Decision:** A Goal Deadline that is set (Create Goal) or changed (Update Goal) is today or
+  later; a date before today is refused. An unchanged Deadline that has since passed stays on
+  edit, and clearing it is always allowed. Overdue (FR-021) is unchanged. The server refuses it
+  in US-04-21-api; the Deadline DatePicker of Create and Edit Goal starts at today and the form
+  shows the api's error in US-04-21-web (`depends_on: US-04-21-api`). The owner scoped the web
+  side to the picker's first day and the api's error, so there is no Zod mirror and no vector set
+  (ADR-004); a Zod mirror later takes a backlog amend. "Today" is read as the
+  api's today (US-04-02-api), the same today Overdue uses (D-04-14 reading; placement by
+  backlog-sync, to be confirmed at HUMAN_BACKLOG_APPROVAL). Supersedes "past, today and future
+  are all valid" of D-03-16 (its format rule and `deadlineVectors` stay) and "no limits for
+  Deadline" of US-00-25-web AC-3.
+- **Source:** owner, 2026-12-08 (backlog amend); BRD BR-008 and EPIC-03 §2.5, GOAL-AC-06 (commit
+  20d137a)
+- **Affects:** US-04-21-api, US-04-21-web, US-04-15-ops (Deadline rows re-run)
+
+### D-04-19 — A paged list's view while rows are pending: one rule, loading
+
+- **Status:** DECIDED
+- **Decision:** The shared paged-list hook (D-04-07) has one rule for every paged list, the one
+  the Projects List has today (D-03-45): a first page with no row shown only as placeholder data
+  during a filter change is `loading` (skeleton rows), never Empty or nothing; after an ended
+  session, a list with no row is `loading` until `/api/session/clear` replaces the page. The Goals
+  List takes this rule: on a filter change away from a filter with no Goals it shows skeleton
+  rows where it showed nothing, the one visible change of US-00-26-web. No per-list option.
+- **Source:** owner, 2026-12-08 (US-00-26-web clarification, Q1)
+- **Affects:** US-00-26-web, US-04-05-web (Contributions List)

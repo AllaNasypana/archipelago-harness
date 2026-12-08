@@ -1,15 +1,16 @@
 ---
 artifact_type: backlog
 epic: EPIC-04
-version: 8
+version: 10
 status: APPROVED
-updated_at: 2026-12-08T10:14:18Z
+updated_at: 2026-12-08T13:40:49Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-04_Contributions_Management.md, commit: 35187d01d4cb }
-  - { path: docs/product/archipelago-business-requirements.md, commit: 35187d01d4cb }
+  - { path: docs/epics/EPIC-03_Goals_Management.md, commit: 20d137a9d45d }
+  - { path: docs/product/archipelago-business-requirements.md, commit: 20d137a9d45d }
   - { path: docs/product/Archipelago_PRD_v1.2.md, commit: 5055a55519c8 }
-  - { path: docs/design/README.md, commit: 35187d01d4cb }
+  - { path: docs/design/README.md, commit: b9bd3cfd90e2 }
   - { path: docs/adr/ADR-001-web-testing.md, commit: db980bbea522 }
   - { path: docs/adr/ADR-002-google-sign-in.md, commit: e7e72ecfe7d7 }
   - { path: docs/adr/ADR-003-react-compiler.md, commit: db980bbea522 }
@@ -32,8 +33,8 @@ inputs:
   - { path: docs/adr/ADR-020-locale-aware-formatting.md, commit: d9920eda5a3f }
   - { path: AGENTS.md, commit: d9920eda5a3f }
   - { path: apps/api/AGENTS.md, commit: 6713c3d23d6b }
-  - { path: apps/api/docs/api-patterns.md, commit: 63841d71728f }
-  - { path: docs/architecture/module-map.md, commit: 03e7e57b7fca }
+  - { path: apps/api/docs/api-patterns.md, commit: 3d8739774d61 }
+  - { path: docs/architecture/module-map.md, commit: b9bd3cfd90e2 }
   - { path: apps/web/AGENTS.md, commit: 6713c3d23d6b }
   - { path: apps/web/docs/web-patterns.md, commit: 8bf84095236b }
   - { path: infra/AGENTS.md, commit: ab7923dc1e19 }
@@ -77,11 +78,21 @@ feedback:
       from: owner,
       comment: 'D-04-16: move US-04-01-api and US-04-02-api above US-00-25-web; US-00-25-web depends_on US-04-02-api; add a web story "Read today through the BFF" (BFF GET over US-04-02-api''s today read, depends_on US-04-02-api) before US-00-25-web, and make US-00-25-web depend on it instead',
     }
+  - {
+      at: 2026-12-08T13:27:41Z,
+      from: owner,
+      comment: "Owner decision 2026-12-08: BR-008 and GOAL-AC-06 changed (commit 20d137a). A new or changed Goal Deadline is not before today (profile timezone); an unchanged past Deadline is kept on edit; Overdue (FR-021) is unchanged. Add one api story (Create Goal and Update Goal reject such a Deadline on the server) and one web story (the Deadline DatePicker on Create/Edit Goal gets min = today, and the form shows the api's error), the web story depending on the api story. Keep every existing story and its status unchanged.",
+    }
+  - {
+      at: 2026-12-08,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: 'STALE_INPUT — docs/design/README.md changed since 35187d01d4cb; apps/api/docs/api-patterns.md changed since 63841d71728f; docs/architecture/module-map.md changed since 03e7e57b7fca. Keep the v9 amendment (D-04-18, US-04-21-api, US-04-21-web), re-read the three files at HEAD and pin every input at its current last commit.',
+    }
 ---
 
 # EPIC-04 Contributions Management — Backlog
 
-29 stories: 4 foundation (`US-00`, folder `epic-00/`) and 25 epic stories; 11 `api`, 17 `web`,
+31 stories: 4 foundation (`US-00`, folder `epic-00/`) and 27 epic stories; 12 `api`, 18 `web`,
 1 `ops`. 1 `risk: high` — Create a Contribution (US-04-04-api): a new module and the first use case
 that holds the week lock of `weeks` and the Goal/Project lock of `goals`/`projects` in one
 transaction (CON-AC-41). It adds the one internal function that locks the weeks, checks the Goal
@@ -101,7 +112,9 @@ is `OPEN` (D-04-06).
 | [US-04-02-api](US-04-02-api/story.md)            | api   | Report today and the week of a date                      | —            | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, 19, D-04-08                  | 4   | DONE     |
 | [US-04-20-web](US-04-20-web/story.md)            | web   | Read today through the BFF                               | US-04-02-api | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, D-04-08, D-04-16             | 4   | DONE     |
 | [US-00-25-web](../epic-00/US-00-25-web/story.md) | web   | Choose a date in the shared DatePicker                   | US-04-20-web | normal | FR-016, FR-018, FR-051, NFR-005, NFR-006 | D-04-01, D-03-50, GOAL-AC-06                | 5   | DONE     |
-| [US-00-26-web](../epic-00/US-00-26-web/story.md) | web   | Share one paged-list hook between the lists              | —            | normal | FR-013, FR-017, NFR-005                  | D-04-07, D-03-39, 41, 42, 44                | 4   | READY    |
+| [US-00-26-web](../epic-00/US-00-26-web/story.md) | web   | Share one paged-list hook between the lists              | —            | normal | FR-013, FR-017, NFR-005                  | D-04-07, D-03-39, 41, 42, 44                | 4   | DONE     |
+| [US-04-21-api](US-04-21-api/story.md)            | api   | Refuse a new Goal Deadline before today                  | —            | normal | BR-008, BR-018, FR-016, FR-018           | EPIC-03 GOAL-AC-06, 11, 20, D-04-18         | 5   | READY    |
+| [US-04-21-web](US-04-21-web/story.md)            | web   | Limit the Goal Deadline to today or later                | US-04-21-api | normal | BR-008, FR-016, FR-018, FR-050           | EPIC-03 GOAL-AC-06, 11, D-04-18             | 5   | READY    |
 | [US-04-03-api](US-04-03-api/story.md)            | api   | Tell whether a Goal can take a Contribution on a date    | —            | normal | BR-014, BR-010, BR-011, NFR-002          | CON-AC-13…16, 26, D-03-05                   | 5   | READY    |
 | [US-04-04-api](US-04-04-api/story.md)            | api   | Create a Contribution                                    | —            | high   | FR-022, BR-012…015, NFR-002              | CON-AC-01, 02, 04, 05, 07, 08, 12…17, 40…41 | 4   | READY    |
 | [US-04-16-api](US-04-16-api/story.md)            | api   | Repeat a Contribution create without a duplicate         | —            | normal | FR-022, NFR-002, NFR-003                 | CON-AC-40, epic §11, D-04-12                | 3   | READY    |
@@ -130,7 +143,9 @@ is `OPEN` (D-04-06).
   follow them; the paged-list hook (US-00-26-web, D-04-07) before the Contributions List. The
   DatePicker takes today from the api (D-04-16), so `weeks` (US-04-01-api), today (US-04-02-api)
   and its BFF read (US-04-20-web) come before it; the other foundation web stories call no new
-  endpoint (`depends_on: null`).
+  endpoint (`depends_on: null`). The Goal Deadline pair (US-04-21-api, then US-04-21-web, D-04-18)
+  follows the delivered DatePicker and comes before the keyboard pass (US-04-15-ops), which
+  re-runs the Deadline rows.
 - **Api before web.** `weeks` (US-04-01-api) before every mutation; today and the week of a date
   (US-04-02-api) before the BFF today read (US-04-20-web) and the DatePicker (D-04-16); the Goal
   eligibility contract (US-04-03-api) before Create; the repeated
@@ -156,15 +171,15 @@ is `OPEN` (D-04-06).
   Add, Edit, Delete and Restore are added by US-04-04, 07, 08 and 14-web.
 - **First implementations** (each later story reuses them):
 
-  | Rule                                                         | First story  | Promotes at its HUMAN_ACCEPTANCE                     |
-  | ------------------------------------------------------------ | ------------ | ---------------------------------------------------- |
-  | Focus after Clear filters (D-03-48)                          | US-00-24-web | web pattern 04; design README → Filters              |
-  | Shared `DatePicker` (D-03-50)                                | US-00-25-web | pattern 10a; design README → Dates ("Not built yet") |
-  | Shared paged-list hook (D-04-07)                             | US-00-26-web | web pattern 04 or 06                                 |
-  | Week rows, finalized state, lock order (ADR-014)             | US-04-01-api | api-patterns §1, §4 Week row; module map             |
-  | `requestId` for creates without a natural key (ADR-016 §3)   | US-04-16-api | api-patterns §4 Repeated mutations; web pattern 07   |
-  | Form dialog + unsaved-changes guard on a dialog (FR-050 D35) | US-04-04-web | web patterns 03 / 10a                                |
-  | Filled `destructive` button variant (D-04-05)                | US-04-08-web | web pattern 9a                                       |
+  | Rule                                                         | First story  | Promotes at its HUMAN_ACCEPTANCE                   |
+  | ------------------------------------------------------------ | ------------ | -------------------------------------------------- |
+  | Focus after Clear filters (D-03-48)                          | US-00-24-web | web pattern 04; design README → Filters            |
+  | Shared `DatePicker` (D-03-50)                                | US-00-25-web | pattern 10a; design README → Dates                 |
+  | Shared paged-list hook (D-04-07)                             | US-00-26-web | web pattern 04 or 06                               |
+  | Week rows, finalized state, lock order (ADR-014)             | US-04-01-api | api-patterns §1, §4 Week row; module map           |
+  | `requestId` for creates without a natural key (ADR-016 §3)   | US-04-16-api | api-patterns §4 Repeated mutations; web pattern 07 |
+  | Form dialog + unsaved-changes guard on a dialog (FR-050 D35) | US-04-04-web | web patterns 03 / 10a                              |
+  | Filled `destructive` button variant (D-04-05)                | US-04-08-web | web pattern 9a                                     |
 
 - **Reused, not reinvented:** ADR-011 helper and codes; ADR-012 `version` and the `stale_write`
   banner of Edit Goal (`use-stale-edit`); ADR-013 envelope, cursor codec and Load More (D-03-39,
@@ -231,6 +246,7 @@ Requirements outside §8 that need a home:
 | Epic §11 repeated save (`requestId`, NFR-003 D30)       | US-04-16-api, US-04-04-web, US-04-12-web                     | ADR-016 §3, D-04-12                |
 | Epic §11 Goal lifecycle history from the Goals contract | US-04-03-api                                                 | D-03-05                            |
 | Epic §11 `version`, stale edit (ADR-012)                | US-04-07-api, US-04-13-web                                   | D-04-03                            |
+| BR-008 / EPIC-03 GOAL-AC-06 Deadline not before today   | US-04-21-api, US-04-21-web                                   | owner change 2026-12-08, D-04-18   |
 | Epic §9 desktop states 1–16                             | US-04-05, 09, 06, 04, 19, 10, 11, 12, 07, 13, 18, 08, 14-web | each story names its mockup states |
 | FR-050 dialog forms (D35), FR-051 Enter                 | US-04-04-web (first), 07-web, 12-web                         |                                    |
 | FR-049 no success notification                          | US-04-04, 19, 07, 08, 12, 14-web                             | D-02-22, D-04-09                   |
@@ -273,28 +289,40 @@ Nothing blocks slicing.
   leaving out Goals of an archived Project by the item's `project.archived`; no new endpoint is
   proposed. If SPECIFICATION finds that read insufficient, a backlog amend adds a `goals` api
   story.
+- **Today for the Goal Deadline (D-04-18, owner to confirm):** BR-008 says "profile timezone";
+  the stories read it as the api's today (US-04-02-api), the timezone of the current week, as
+  Overdue (FR-021) already does and D-04-14 settled for BR-013, so the server check and the
+  DatePicker's first day agree. The two differ only between a timezone change and the end of that
+  week (BR-018). Does not block slicing.
 - **PRD drift:** none found (PRD §7 CT-01…CT-11 and §15 Contributions match the BRD and the epic).
 - Design README → EPIC-04 has the `**Reference: the HTML mockups**` line (approved 2026-12-07).
 
-## Amendment (v8)
+## Amendment (v10)
 
-- **Added:** [US-04-20-web](US-04-20-web/story.md) — Read today through the BFF (`PROPOSED`,
-  `risk: normal` as the other BFF reads, `depends_on: US-04-02-api`), placed before
-  US-00-25-web. Epic ID, not foundation: today is the EPIC-04 contract of D-04-08. ID checked
-  unused in every backlog and in Git history.
-- **Moved:** US-04-01-api and US-04-02-api above US-00-25-web; the relative order of every other
-  row is unchanged.
-- **READY story constrained, not rewritten:** US-00-25-web — its backlog row depends on
-  US-04-20-web; its `story.md` (READY) is unchanged. The pending "Story changes" of its
-  clarification apply `depends_on: US-04-20-web` (not US-04-02-api as listed there) when the
-  interview resumes, and its BFF read of today is US-04-20-web's (D-04-16).
-- **Decisions:** D-04-16 rewritten (decisions.md v10).
+- **Added:** [US-04-21-api](US-04-21-api/story.md) — Refuse a new Goal Deadline before today, and
+  [US-04-21-web](US-04-21-web/story.md) — Limit the Goal Deadline to today or later
+  (`depends_on: US-04-21-api`); both `PROPOSED`, `risk: normal` (`goals` already reads today from
+  `weeks`; no migration, no cross-module write). Placed after US-00-26-web, before the
+  Contributions stories and the keyboard pass. Epic IDs, not foundation: Goal Deadline is a rule
+  of the Goals epic (EPIC-03), carried here as epic refs `EPIC-03 GOAL-AC-…`, not work no epic
+  owns. `US-04-21` checked unused in every backlog and in Git history.
+- **READY / DONE stories constrained, not rewritten:** US-00-25-web (DONE) AC-3 "no limits for
+  Deadline" and D-03-16 "past allowed" are superseded by D-04-18; US-04-15-ops (READY) is
+  unchanged and its Deadline re-run (GF-1, GF-2, GF-6) now sees the first day. The runbook's
+  setup P-3 ("G-Active with a past Deadline, if the form accepts one") and GD-1 (Overdue badge
+  `not run` when no past Deadline can be entered) already allow for it; the ops story records
+  that under D-04-18.
+- **Decisions:** D-04-18 added (decisions.md v12).
 - **Drop on approval:** none.
 
 ## Feedback addressed
 
-| Owner's point (2026-12-08, amend for D-04-16)                       | What changed                                                                                    |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Move US-04-01-api and US-04-02-api above US-00-25-web               | Both rows moved right after US-00-24-web; Order and Api-before-web notes updated                |
-| Add web story "Read today through the BFF", depends_on US-04-02-api | US-04-20-web added before US-00-25-web, 4 ACs; counts 29 / 25 / 17 web; coverage CON-AC-06, §11 |
-| US-00-25-web depends on the new story instead of US-04-02-api       | Backlog row `Depends on` = US-04-20-web; the `depends_on` note states the exception; D-04-16    |
+| Point (2026-12-08, STALE_INPUT re-entry + the D-04-18 amend it restates)                                                                          | What changed                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keep the BR-008 / GOAL-AC-06 amend (D-04-18)                                                                                                      | Kept: US-04-21-api (5 ACs: Create, changed on Update, unchanged past kept + Clear, today, error code) and US-04-21-web (5 ACs, `depends_on: US-04-21-api`); decisions.md v12 unchanged                                                                           |
+| Unchanged past Deadline kept on edit; Overdue unchanged                                                                                           | Kept: US-04-21-api AC-3, US-04-21-web AC-2; D-04-18                                                                                                                                                                                                              |
+| Keep every existing story and its status unchanged                                                                                                | No existing `story.md` or status edited; counts 31 / 12 api / 18 web                                                                                                                                                                                             |
+| `docs/design/README.md` changed (b9bd3cf: Dates lost "Not built yet")                                                                             | "First implementations" DatePicker row no longer quotes "Not built yet"; pin → b9bd3cfd90e2                                                                                                                                                                      |
+| `docs/architecture/module-map.md` changed (b9bd3cf: goals row names `requireToday`, D-04-16; 3d87397/029257e: `weeks` delivered rows and imports) | US-04-21-web v2: AC-1 states today as the api reports it, read on the server (D-04-16), not a function name; Notes name the server read of Create and Edit Goal. US-04-21-api unchanged (the `weeks` import line binds `weeks`, not `goals`); pin → b9bd3cfd90e2 |
+| `apps/api/docs/api-patterns.md` changed (3d87397: §4 Week row delivered by US-04-01-api)                                                          | No content change: the Week row of "First implementations" already names US-04-01-api; pin → 3d8739774d61                                                                                                                                                        |
+| Every input pinned at its last commit                                                                                                             | All other pins re-checked against `git log -1`: unchanged                                                                                                                                                                                                        |
