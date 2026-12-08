@@ -10,7 +10,16 @@
     "hidePassword": "Сховати пароль",
     "descriptionCounter": "{count} / {max}",
     "selectSearch": "Пошук",
-    "selectNoMatches": "Нічого не знайдено"
+    "selectNoMatches": "Нічого не знайдено",
+    "datePicker": {
+      "placeholder": "Оберіть дату",
+      "panel": "Вибір дати",
+      "previousMonth": "Попередній місяць",
+      "nextMonth": "Наступний місяць",
+      "month": "Місяць",
+      "year": "Рік",
+      "clear": "Очистити"
+    }
   },
   "home": {
     "tagline": "Обери фокус → Інвестуй час → Рефлексуй → Коригуй",
@@ -546,7 +555,7 @@
     "region": "Сповіщення"
   },
   "errors": {
-    "calendar_date": "Введіть повну дату.",
+    "calendar_date": "Оберіть коректну дату.",
     "control_characters": "Приберіть розриви рядків, табуляцію та інші керівні символи.",
     "email_already_registered": "Ця електронна пошта вже зареєстрована.",
     "equals": "Щоб продовжити, прийміть Умови використання та Політику конфіденційності.",

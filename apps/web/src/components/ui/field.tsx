@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
+import { fieldLabelId } from './field-label-id';
 import { Label } from './label';
 
 export type FieldControlProps = {
@@ -35,7 +36,7 @@ export function Field({ label, hint, error, describedBy, required, children }: F
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>
+      <Label id={fieldLabelId(id)} htmlFor={id}>
         {label}
         {required ? (
           <span aria-hidden="true" className="text-primary">

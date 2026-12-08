@@ -2,13 +2,13 @@
 artifact_type: clarification
 story: US-00-25-web
 layer: web
-version: 1
-status: DRAFT
+version: 2
+status: APPROVED
 interview: done
-updated_at: 2026-12-08T10:30:00Z
+updated_at: 2026-12-08T12:25:00Z
 produced_by: story-clarifier
 inputs:
-  - { path: docs/stories/epic-00/US-00-25-web/story.md, version: 1 }
+  - { path: docs/stories/epic-00/US-00-25-web/story.md, version: 2 }
 ---
 
 # US-00-25-web — Clarification
@@ -75,6 +75,20 @@ inputs:
 - **Answer:** "Yes (Recommended)"
 - **Decision:** C4: Home / End move to the start / end of the week; added to AC-2.
 
+### Q6 [states] — When the server read of today fails (blocking)
+
+- **Status:** answered
+- **Question:** What do Create Goal and Edit Goal show when `getToday()` fails (`unexpected`; a
+  `session_*` code redirects as `requireGoal` does)?
+- **Why it matters:** D-04-16 forbids the browser clock, so without today the calendar has no ring
+  and no month to open an empty Deadline on; the spec needs the state and its test.
+- **Recommended:** (a) the page shows its existing load error (`CreateGoalLoadError` /
+  `GoalLoadError`) — one failure state per page, already built and translated.
+- **Answer:** "Load error (Recommended)"
+- **Decision:** C5: when `getToday()` fails with `unexpected`, Create Goal shows
+  `CreateGoalLoadError` and Edit Goal shows `GoalLoadError`; a `session_*` code redirects as
+  `requireGoal` does; no fallback month, no new strings.
+
 ## Decisions
 
 - D-04-16 (Q1): the DatePicker's today in the Goal forms comes from US-04-02-api through the BFF;
@@ -84,6 +98,7 @@ inputs:
 - C2 (Q3): every calendar text is formatted by `features/i18n` named styles (ADR-020).
 - C3 (Q4): `errors.calendar_date` stays, reworded "Choose a valid date." / "Оберіть коректну дату.".
 - C4 (Q5): Home / End move to the start / end of the week.
+- C5 (Q6): a failed read of today shows the page's existing load error; a session code redirects.
 
 ## Assumptions
 
@@ -100,7 +115,9 @@ inputs:
 
 - `DatePicker` props: value (`''` | `YYYY-MM-DD`), onChange, today (`YYYY-MM-DD`, from the api),
   first/last selectable day, clearable, year range (default ± 100), label / aria wiring, error.
-- The BFF read of today (US-04-02-api's endpoint) and how Create / Edit Goal pages get it.
+- How Create / Edit Goal pages get today: a server-side `requireToday(locale)` in `features/goals`
+  over US-04-20-web's `getToday()` (modelled on `requireGoal`), passed to the forms; the BFF read
+  itself is US-04-20-web's (D-04-16). Failure state per C5, with its test.
 - `YYYY-MM-DD` ↔ library `Date` mapping in UTC, never `new Date(string)` locally (ADR-020, ADR-006).
 - Week from Monday in `en` and `uk`; today ring, chosen day filled, out-of-range days dimmed.
 - Caption month / year `Select`s (C1) and the new `features/i18n` styles with `en` and `uk`
@@ -115,14 +132,16 @@ inputs:
 
 ## Story changes
 
-Pending the backlog amend that moves US-04-02-api above this story (backlog-sync owns the order and
-`depends_on`); applied when the interview resumes after the amend:
+Applied to `story.md` v2 on confirmation (2026-12-08). The backlog amend is done (D-04-16: order US-04-01-api, US-04-02-api, US-04-20-web, US-00-25-web):
 
-- Front matter: `depends_on: US-04-02-api`; `epic_refs` add D-04-16, D-04-08.
-- AC-1 add: "today" is the date the api returns (D-04-08, D-04-16); an empty Deadline opens on
-  today's month; the year Select spans the chosen or today's year ± 100.
+- Front matter: `depends_on: US-04-20-web` (D-04-16, not US-04-02-api); `epic_refs` add D-04-16,
+  D-04-08.
+- AC-1 add: "today" is the date the api returns, read on the server through `getToday()`
+  (D-04-08, D-04-16); an empty Deadline opens on today's month; the year Select spans the chosen
+  or today's year ± 100; if today cannot be read, the page shows its existing load error (C5).
 - AC-2 add: Home / End move to the start / end of the week.
 - AC-4 add: a bad Deadline from the api shows "Choose a valid date." / "Оберіть коректну дату."
   (`errors.calendar_date`).
-- Notes: "Today" line → the Goal pages read today through the BFF from US-04-02-api's read;
+- Notes: "Today" line → the Goal pages read today on the server through US-04-20-web's
+  `getToday()`; the Contributions stories reuse that read;
   UI line → Edit Goal draws the field closed only; the open calendar is in `06-create-goal.html`.

@@ -7,6 +7,7 @@ import {
   type Path,
   type UseFormRegister,
 } from 'react-hook-form';
+import { DatePicker } from '@/components/ui/date-picker';
 import { DescriptionField } from '@/components/ui/description-field';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -21,9 +22,15 @@ import { GoalProjectText } from './goal-project-text';
 type GoalFormShape = Omit<CreateGoalFormInput, 'projectId'> & { projectId?: string };
 
 const PROJECT_FIELD = 'projectId';
+const DEADLINE_FIELD = 'deadline';
 
 type GoalFieldsProps<TForm extends FieldValues> = {
   register: UseFormRegister<GoalFormShape>;
+  /** The api's today, for the Deadline calendar. */
+  today: string;
+  control: Control<TForm, unknown, FieldValues>;
+  /** Clears the Deadline error, then hands the chosen date (`''` when cleared) to the form. */
+  onDeadlineChange: (value: string, fieldOnChange: (value: string) => void) => void;
   fieldErrors: Partial<Record<CreateGoalField, string>>;
   /** Create picks the Project, or shows it as text while it is locked; Edit shows it as text. */
   project:
@@ -42,9 +49,12 @@ type GoalFieldsProps<TForm extends FieldValues> = {
   isDescriptionOverLimit: boolean;
 };
 
-/** `TForm` is the caller's form values: `Control` is invariant, and only `projectId` is read. */
+/** `TForm` is the caller's form values: `Control` is invariant, and only `projectId` and `deadline` are read. */
 export function GoalFields<TForm extends FieldValues>({
   register,
+  today,
+  control: formControl,
+  onDeadlineChange,
   fieldErrors,
   project,
   showProgress,
@@ -57,15 +67,16 @@ export function GoalFields<TForm extends FieldValues>({
 
   // Registered in tab order: react-hook-form focuses the first failing field in registration order.
   // The Project's `Controller` registers later, so `register('projectId')` only reserves its slot
-  // between Name and Priority (its props are not spread; the Controller's ref replaces it).
+  // between Name and Priority (its props are not spread; the Controller's ref replaces it); the
+  // Deadline's `Controller` does the same for its slot.
   const name = register('name');
   if (project.kind === 'select') register('projectId');
   const fields = {
     name,
     priority: register('priority'),
     description: register('description'),
-    deadline: register('deadline'),
   };
+  register('deadline');
 
   return (
     <>
@@ -117,7 +128,22 @@ export function GoalFields<TForm extends FieldValues>({
       />
       <Field label={texts.deadline} error={fieldErrors.deadline}>
         {(control) => (
-          <Input {...control} {...fields.deadline} type="date" className="sm:max-w-56" />
+          <Controller
+            name={DEADLINE_FIELD as Path<TForm>}
+            control={formControl}
+            render={({ field }) => (
+              <DatePicker
+                {...control}
+                ref={field.ref}
+                onBlur={field.onBlur}
+                className="sm:max-w-56"
+                today={today}
+                clearable
+                value={String(field.value ?? '')}
+                onValueChange={(value) => onDeadlineChange(value, field.onChange)}
+              />
+            )}
+          />
         )}
       </Field>
       {showProgress ? (

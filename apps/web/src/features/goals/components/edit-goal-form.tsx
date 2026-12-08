@@ -12,6 +12,8 @@ import { GoalFields } from './goal-fields';
 
 type EditGoalFormProps = {
   goal: Goal;
+  /** The api's today, for the Deadline calendar. */
+  today: string;
   returnHref: string;
   isStale: boolean;
   onStale: () => void;
@@ -20,6 +22,7 @@ type EditGoalFormProps = {
 
 export function EditGoalForm({
   goal,
+  today,
   returnHref,
   isStale,
   onStale,
@@ -29,6 +32,8 @@ export function EditGoalForm({
   const { form: texts, edit: editTexts } = messages.goals;
   const {
     register,
+    control,
+    handleDeadlineChange,
     fieldErrors,
     descriptionLength,
     isDescriptionOverLimit,
@@ -46,6 +51,9 @@ export function EditGoalForm({
     >
       <GoalFields
         register={register}
+        today={today}
+        control={control}
+        onDeadlineChange={handleDeadlineChange}
         fieldErrors={fieldErrors}
         project={{ kind: 'text', name: goal.project.name }}
         showProgress={false}

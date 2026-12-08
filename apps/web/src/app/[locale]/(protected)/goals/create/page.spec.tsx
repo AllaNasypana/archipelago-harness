@@ -5,6 +5,7 @@ import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'rea
 import { renderToString } from 'react-dom/server';
 import { CreateGoalFallback, CreateGoalGate } from '@/features/goals';
 import { requireActiveProjects } from '@/features/goals/utils/require-active-projects';
+import { requireToday } from '@/features/goals/utils/require-today';
 import { TestProviders } from '@/test/render-with-i18n';
 import CreateGoalPage, { generateMetadata } from './page';
 
@@ -15,6 +16,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/features/goals/utils/require-active-projects', () => ({
   requireActiveProjects: vi.fn(),
 }));
+vi.mock('@/features/goals/utils/require-today', () => ({ requireToday: vi.fn() }));
 
 type PageParams = { locale: string };
 const props = (locale: string) => ({
@@ -70,6 +72,7 @@ describe('create goal page /goals/create?projectId=… (AC-1, HUMAN_ACCEPTANCE)'
 
   beforeEach(() => {
     vi.mocked(requireActiveProjects).mockReset().mockResolvedValue([HEALTH, CAREER]);
+    vi.mocked(requireToday).mockReset().mockResolvedValue('2026-06-10');
   });
 
   it('opens with the Project of the query locked as text and its name in the back link (US-03-14 AC-1, D-03-36)', async () => {

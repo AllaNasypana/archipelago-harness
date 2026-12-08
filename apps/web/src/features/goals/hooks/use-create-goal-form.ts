@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type BaseSyntheticEvent } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -23,7 +24,6 @@ import type {
   ProjectOption,
 } from '../types';
 import { createGoalSchema } from '../schemas/create-goal-schema';
-import { goalResolver } from '../utils/goal-resolver';
 
 type UseCreateGoalFormOptions = {
   projects: ProjectOption[];
@@ -50,12 +50,6 @@ export function useCreateGoalForm({
   const isLocked = useRef(false);
   const hasSucceeded = useRef(false);
   const isDiscarded = useRef(false);
-  const deadlineInput = useRef<HTMLInputElement | null>(null);
-  /** Read at each submit, not during render: only the input knows a partly typed date. */
-  function readDeadline() {
-    const input = deadlineInput.current;
-    return { value: input?.value ?? '', badInput: input?.validity.badInput ?? false };
-  }
   const mutation = useMutation({
     mutationFn: (values: CreateGoalValues) => postCreateGoal(values, redirectIfEnded),
     onSettled: (outcome: CreateGoalOutcome | undefined) => {
@@ -67,8 +61,7 @@ export function useCreateGoalForm({
     },
   });
   const form = useForm<CreateGoalFormInput, unknown, CreateGoalValues>({
-    resolver: (values, context, options) =>
-      goalResolver(createGoalSchema, readDeadline)(values, context, options),
+    resolver: zodResolver(createGoalSchema),
     defaultValues: { name: '', projectId: openingProjectId, description: '', deadline: '' },
     reValidateMode: 'onSubmit',
   });
@@ -116,17 +109,12 @@ export function useCreateGoalForm({
   );
 
   /**
-   * Editing a field removes its error; it is checked again on the next submit only (AC-2). The
-   * Deadline input is kept: only it knows a partly typed date (`validity.badInput`, D-03-19).
+   * Editing a field removes its error; it is checked again on the next submit only (AC-2).
    */
   const register: UseFormRegister<CreateGoalFormInput> = (name, options) => {
     const field = form.register(name, options);
     return {
       ...field,
-      ref: (element) => {
-        if (name === 'deadline') deadlineInput.current = element as HTMLInputElement | null;
-        field.ref(element);
-      },
       onChange: (event) => {
         form.clearErrors(name);
         return field.onChange(event);
@@ -137,6 +125,12 @@ export function useCreateGoalForm({
   /** Choosing a Project removes its error, as editing any other field does (AC-2, pattern 10a). */
   function handleProjectChange(value: string, onChange: (value: string) => void) {
     form.clearErrors('projectId');
+    onChange(value);
+  }
+
+  /** Choosing or clearing the Deadline removes its error (AC-6, pattern 10a). */
+  function handleDeadlineChange(value: string, onChange: (value: string) => void) {
+    form.clearErrors('deadline');
     onChange(value);
   }
 
@@ -207,6 +201,7 @@ export function useCreateGoalForm({
     register,
     control: form.control,
     handleProjectChange,
+    handleDeadlineChange,
     fieldErrors: {
       name: textOf(errors.name),
       projectId: textOf(errors.projectId),

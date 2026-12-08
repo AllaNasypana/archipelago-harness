@@ -1,4 +1,12 @@
-import { formatCalendarDate } from './format-date';
+import {
+  formatCalendarDate,
+  formatCalendarDay,
+  formatCalendarYear,
+  formatMonthName,
+  formatMonthYear,
+  formatWeekdayLong,
+  formatWeekdayShort,
+} from './format-date';
 
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
@@ -29,4 +37,41 @@ describe('formatCalendarDate', () => {
       }
     },
   );
+});
+
+describe('DatePicker styles (AC-1, ADR-020)', () => {
+  const styles = [
+    ['formatMonthName', formatMonthName, 'November', 'листопад'],
+    ['formatCalendarYear', formatCalendarYear, '2026', '2026'],
+    ['formatMonthYear', formatMonthYear, 'November 2026', 'листопад 2026 р.'],
+    ['formatWeekdayShort', formatWeekdayShort, 'Sat', 'сб'],
+    ['formatWeekdayLong', formatWeekdayLong, 'Saturday', 'субота'],
+    [
+      'formatCalendarDay',
+      formatCalendarDay,
+      'Saturday, November 28, 2026',
+      'субота, 28 листопада 2026 р.',
+    ],
+  ] as const;
+
+  it.each(styles)('%s formats 2026-11-28 in en and uk', (_name, format, en, uk) => {
+    expect(plain(format('en', '2026-11-28'))).toBe(en);
+    expect(plain(format('uk', '2026-11-28'))).toBe(uk);
+  });
+
+  it.each(styles)('%s keeps the day under every process time zone', (_name, format, en) => {
+    for (const zone of ['America/Los_Angeles', 'Pacific/Kiritimati', 'UTC']) {
+      vi.stubEnv('TZ', zone);
+      try {
+        expect(plain(format('en', '2026-11-28'))).toBe(en);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  });
+
+  it('keeps the first and last day of a month in its own month', () => {
+    expect(plain(formatMonthName('en', '2026-12-31'))).toBe('December');
+    expect(plain(formatMonthName('en', '2026-01-01'))).toBe('January');
+  });
 });

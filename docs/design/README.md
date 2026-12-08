@@ -126,8 +126,7 @@ the app shell from EPIC-02 on.
   Options of the one component: the first and last day that can be chosen ("today" is the
   date the server gives, in the timezone of the current week — BRD BR-013 — never the browser clock); Clear for an optional date; a
   month and a year Select in the caption for a date that may be far away (Deadline). Drawn in
-  [Foundations](mockups/foundations/index.html) → Date picker. Not built yet: a `US-00` web
-  story at the start of EPIC-04 builds it and moves the Deadline of the Goal forms to it.
+  [Foundations](mockups/foundations/index.html) → Date picker.
 - **Mobile.** The design is supported from 320 px (BRD NFR-006, D33): one column below `sm`, no
   horizontal page scroll at 320 px on any screen. Every mockup is checked at 320, 360, 640, 1024
   and 1440 px. A table that does not fit hides columns and shows their values as a muted line

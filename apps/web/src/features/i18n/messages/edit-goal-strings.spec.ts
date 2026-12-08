@@ -29,6 +29,14 @@ const EXPECTED = {
   ],
   'goals.details.edit': ['Edit', 'Редагувати'],
   'goals.list.edit': ['Edit {name}', 'Редагувати {name}'],
+  'errors.calendar_date': ['Choose a valid date.', 'Оберіть коректну дату.'],
+  'fields.datePicker.placeholder': ['Select a date', 'Оберіть дату'],
+  'fields.datePicker.panel': ['Choose a date', 'Вибір дати'],
+  'fields.datePicker.previousMonth': ['Previous month', 'Попередній місяць'],
+  'fields.datePicker.nextMonth': ['Next month', 'Наступний місяць'],
+  'fields.datePicker.month': ['Month', 'Місяць'],
+  'fields.datePicker.year': ['Year', 'Рік'],
+  'fields.datePicker.clear': ['Clear', 'Очистити'],
 } as const;
 
 function read(messages: unknown, path: string): unknown {
@@ -51,7 +59,7 @@ describe('Edit Goal strings (AC-6)', () => {
 
   it('reuses errors.calendar_date and adds no goals.form error keys, once the new keys exist', () => {
     expect(read(en, 'goals.edit.heading')).toBe('Edit Goal');
-    expect(read(en, 'errors.calendar_date')).toBe('Enter a complete date.');
+    expect(read(en, 'errors.calendar_date')).toBe('Choose a valid date.');
     expect(read(en, 'goals.form.calendar_date')).toBeUndefined();
     expect(read(en, 'goals.form.goal_name_taken')).toBeUndefined();
   });

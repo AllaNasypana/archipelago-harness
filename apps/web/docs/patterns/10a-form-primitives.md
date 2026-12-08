@@ -13,10 +13,7 @@ Settled in US-00-03-web. Code: `components/ui` (`Field`, `Input`, `PasswordInput
 - `Input` and `Textarea` share one surface, `fieldSurface` (`components/ui/field-surface.ts`),
   and add only their sizing. (US-02-01-web)
 - A choice from a list is `Select` (`components/ui/select.tsx`, `@radix-ui/react-select`, D-03-46): `options`, `value`, `onValueChange`, optional `placeholder` (muted, never listed). An option with value `""` ("All …") is a real choice, mapped to a sentinel inside `Select`. With more than `SELECT_SEARCH_THRESHOLD` (8, `lib/utils/select-search.ts`) options, the list shows a search field: substring, case-insensitive, named by the optional `searchPlaceholder` (default `fields.selectSearch`). Trigger: `fieldSurface` + `field-focus`, label on one line with an ellipsis. List: `popoverSurface`. The chosen row is `bg-primary-soft` + a trailing check. (US-03-05-web, US-03-18-web)
-- A date is `Input type="date"`. A native date input reports `""` for both an empty and a partly
-  typed date, so the form reads `validity.badInput` from the registered input at submit, in a
-  resolver wrapper that adds `calendar_date` to the Zod errors of the same submit
-  (`features/goals/utils/goal-resolver.ts`, D-03-19). Empty is no date. (US-03-01-web)
+- A date is the shared `DatePicker` (`components/ui/date-picker.tsx`, D-03-50): a field-surface button that opens a modal Radix Popover holding `react-day-picker`. The value is `''` or `YYYY-MM-DD`. `today` is a prop read on the server through `getToday()` (D-04-16), never from the browser clock. Options: `min` / `max`, `clearable`, `yearSpan`. A form joins it through a `Controller` and keeps a bare `register(name)` slot. `isDatePickerTrigger` makes the trigger a form field: Enter opens it, Ctrl/Cmd+Enter submits. All calendar text comes from `features/i18n` styles or messages. (US-00-25-web)
 - Fields shared by Project and Goal forms live once: `PriorityField`, `DescriptionField`
   (`components/ui`, the counter from `fields.descriptionCounter`) and the Zod `nameField`,
   `descriptionField`, `priorityField`, `PRIORITIES` (`lib/utils/form-fields.ts`). (US-03-01-web)

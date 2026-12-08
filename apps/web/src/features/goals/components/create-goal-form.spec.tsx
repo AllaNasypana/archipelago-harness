@@ -31,6 +31,7 @@ const PROJECTS = [
   { id: OTHER_ID, name: 'Career' },
 ];
 const NAME_OF: Record<string, string> = { [PROJECT_ID]: 'Health Plan', [OTHER_ID]: 'Career' };
+const TODAY = '2026-06-10';
 const fetchMock = vi.fn<typeof fetch>();
 type User = ReturnType<typeof userEvent.setup>;
 type Created = { id: string; projectId: string; name: string };
@@ -46,7 +47,7 @@ function renderForm(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
       <LeaveGuardProvider>
         <QueryClientProvider client={client}>
-          <CreateGoalForm projects={projects} onCreated={onCreated} {...origin} />
+          <CreateGoalForm projects={projects} onCreated={onCreated} today={TODAY} {...origin} />
         </QueryClientProvider>
         <Toaster />
       </LeaveGuardProvider>
@@ -80,8 +81,18 @@ const project = (locale: Locale = 'en') =>
   screen.getByRole('combobox', { name: L[locale].project, hidden: true });
 const description = (locale: Locale = 'en') =>
   screen.getByRole('textbox', { name: L[locale].description });
+// The Deadline is the shared DatePicker: a button that opens a calendar (hidden while it is open).
 const deadline = (locale: Locale = 'en') =>
-  screen.getByLabelText(L[locale].deadline) as HTMLInputElement;
+  screen.getByRole('button', { name: L[locale].deadline, hidden: true });
+const DAY = {
+  en: (day: number) => new RegExp(`June ${day}, 2026`),
+  uk: (day: number) => new RegExp(`${day} червня 2026`),
+} as const;
+/** Opens the calendar (on the month of today, 2026-06) and chooses a day of June 2026 by its name. */
+async function pickDeadline(user: User, day: number, locale: Locale = 'en') {
+  await user.click(deadline(locale));
+  await user.click(await screen.findByRole('button', { name: DAY[locale](day) }));
+}
 /** The Project select is a Radix listbox: open it, click the option by its name. */
 async function choose(user: User, id: string, locale: Locale = 'en') {
   await user.click(project(locale));
@@ -106,8 +117,6 @@ const focusOn = (element: HTMLElement) =>
   act(() => {
     element.focus();
   });
-const partlyTyped = (input: HTMLInputElement) =>
-  Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true });
 const sentBody = (call = 0) =>
   JSON.parse((fetchMock.mock.calls[call]?.[1] as RequestInit).body as string);
 
@@ -144,7 +153,9 @@ describe('CreateGoalForm start state (AC-1)', () => {
       expect(radios).toHaveLength(3);
       radios.forEach((item) => expect(item).not.toBeChecked());
       expect(description(locale)).toHaveValue('');
-      expect(deadline(locale)).toHaveValue('');
+      expect(deadline(locale)).toHaveTextContent(
+        locale === 'en' ? 'Select a date' : 'Оберіть дату',
+      );
       expect(screen.getByText('0 / 1000')).toBeInTheDocument();
       expect(screen.getAllByText('0%').length).toBeGreaterThan(0);
       expect(submitButton(locale)).toBeEnabled();
@@ -290,39 +301,51 @@ describe('CreateGoalForm validation (AC-2)', () => {
     await waitFor(() => expect(description()).toHaveFocus());
   });
 
-  it('shows "Enter a complete date." under a partly typed Deadline, focuses it and sends nothing (AC-2, D-03-19)', async () => {
+  it.each([
+    ['en', 'Choose a valid date.'],
+    ['uk', 'Оберіть коректну дату.'],
+  ] as const)(
+    'shows the api calendar_date error under the Deadline in %s and focuses it (AC-6, D-03-50)',
+    async (locale, text) => {
+      fetchMock.mockResolvedValue(
+        bff(400, { code: 'validation_failed', fieldErrors: { deadline: ['calendar_date'] } }),
+      );
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      await user.type(nameInput(locale), 'Run fast');
+      await choose(user, PROJECT_ID, locale);
+      await user.click(radio(/^P1|^П1/));
+      await pickDeadline(user, 15, locale);
+
+      await user.click(submitButton(locale));
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(deadline(locale)).toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => expect(deadline(locale)).toHaveFocus());
+    },
+  );
+
+  it('clears the Deadline error as soon as a day is chosen or cleared (AC-6)', async () => {
+    fetchMock.mockResolvedValue(
+      bff(400, { code: 'validation_failed', fieldErrors: { deadline: ['calendar_date'] } }),
+    );
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user);
-    partlyTyped(deadline());
-
     await user.click(submitButton());
+    await screen.findByText('Choose a valid date.');
 
-    expect(await screen.findByText('Enter a complete date.')).toBeInTheDocument();
-    expect(deadline()).toHaveAttribute('aria-invalid', 'true');
-    await waitFor(() => expect(deadline()).toHaveFocus());
-    expect(fetchMock).not.toHaveBeenCalled();
+    await pickDeadline(user, 16);
+
+    expect(screen.queryByText('Choose a valid date.')).not.toBeInTheDocument();
+    expect(deadline()).not.toHaveAttribute('aria-invalid');
   });
 
-  it('shows the Deadline error in Ukrainian (AC-2)', async () => {
-    const user = userEvent.setup({ pointerEventsCheck: 0 });
-    renderForm('uk');
-    partlyTyped(deadline('uk'));
+  it('has no native date input and no typed-date error any more (AC-6, D-03-50)', () => {
+    const { container } = renderForm();
 
-    await user.click(submitButton('uk'));
-
-    expect(await screen.findByText('Введіть повну дату.')).toBeInTheDocument();
-  });
-
-  it('focuses Name, not Deadline, when both fail (AC-2)', async () => {
-    const user = userEvent.setup({ pointerEventsCheck: 0 });
-    renderForm();
-    partlyTyped(deadline());
-
-    await user.click(submitButton());
-
-    expect(await screen.findByText('Enter a complete date.')).toBeInTheDocument();
-    await waitFor(() => expect(nameInput()).toHaveFocus());
+    expect(container.querySelector('input[type="date"]')).toBeNull();
+    expect(screen.queryByText('Enter a complete date.')).toBeNull();
   });
 
   it('sends an empty Deadline as no Deadline (AC-2)', async () => {
@@ -362,7 +385,7 @@ describe('CreateGoalForm submit (AC-3)', () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await fill(user, { priority: /^P3/ });
-    await user.type(deadline(), '2026-06-15');
+    await pickDeadline(user, 15);
 
     await user.click(submitButton());
 
@@ -519,7 +542,7 @@ describe('CreateGoalForm preselected Project (AC-1, AC-2, AC-6)', () => {
       const tree = (
         <TestProviders>
           <QueryClientProvider client={new QueryClient()}>
-            <CreateGoalForm projects={PROJECTS} initialProjectId={initialProjectId} />
+            <CreateGoalForm projects={PROJECTS} initialProjectId={initialProjectId} today={TODAY} />
           </QueryClientProvider>
         </TestProviders>
       );
@@ -622,7 +645,7 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
       await choose(user, PROJECT_ID, locale);
       await user.click(radio(/^P1|^П1/));
       await user.type(description(locale), 'Notes');
-      await user.type(deadline(locale), '2026-06-15');
+      await pickDeadline(user, 15, locale);
 
       await user.click(submitButton(locale));
 
@@ -634,7 +657,9 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
       expect(nameInput(locale)).toHaveValue('Run fast');
       expect(radio(/^P1|^П1/)).toBeChecked();
       expect(description(locale)).toHaveValue('Notes');
-      expect(deadline(locale)).toHaveValue('2026-06-15');
+      expect(deadline(locale)).toHaveTextContent(
+        locale === 'en' ? 'Jun 15, 2026' : '15 черв. 2026 р.',
+      );
       expect(toast.getToasts()).toHaveLength(0);
       expect(replace).not.toHaveBeenCalled();
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -669,7 +694,7 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
       await user.type(nameInput(), 'Run fast');
       await user.click(radio(/^P1/));
       await user.type(description(), 'Notes');
-      await user.type(deadline(), '2026-06-15');
+      await pickDeadline(user, 15);
       await user.click(submitButton());
     }
 
@@ -689,7 +714,7 @@ describe('CreateGoalForm Project archived meanwhile (AC-4)', () => {
       expect(nameInput()).toHaveValue('Run fast');
       expect(radio(/^P1/)).toBeChecked();
       expect(description()).toHaveValue('Notes');
-      expect(deadline()).toHaveValue('2026-06-15');
+      expect(deadline()).toHaveTextContent('Jun 15, 2026');
       expect(toast.getToasts()).toHaveLength(0);
       expect(replace).not.toHaveBeenCalled();
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -888,16 +913,47 @@ describe('CreateGoalForm keyboard (AC-4)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('Enter in Deadline moves to Submit and never submits (AC-4)', async () => {
+  it('Enter in Deadline opens the calendar, never submits and never moves on (AC-4, FR-051)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     focusOn(deadline());
 
     await user.keyboard('{Enter}');
 
-    expect(submitButton()).toHaveFocus();
+    expect(await screen.findByRole('dialog', { name: 'Choose a date' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Create Goal/, hidden: true })).not.toHaveFocus();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText('This value is too short.')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Ctrl+Enter', '{Control>}{Enter}{/Control}'],
+    ['Cmd+Enter', '{Meta>}{Enter}{/Meta}'],
+  ])('%s on the Deadline submits the form (AC-4)', async (_n, keys) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    focusOn(deadline());
+
+    await user.keyboard(keys);
+
+    expect(await screen.findByText('This value is too short.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Choose a date' })).toBeNull();
+  });
+
+  it('Clear removes the chosen Deadline and sends null (AC-3, AC-6)', async () => {
+    fetchMock.mockResolvedValue(bff(201, createdBody));
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user);
+    await pickDeadline(user, 15);
+    await user.click(deadline());
+    await user.click(await screen.findByRole('button', { name: 'Clear' }));
+
+    expect(deadline()).toHaveTextContent('Select a date');
+    await user.click(submitButton());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody()).toMatchObject({ deadline: null });
   });
 
   it.each([
@@ -966,7 +1022,7 @@ describe('CreateGoalForm hidden by Activity after the navigation (AC-5)', () => 
         <LeaveGuardProvider>
           <QueryClientProvider client={client}>
             <Activity mode={mode}>
-              <CreateGoalForm projects={PROJECTS} />
+              <CreateGoalForm projects={PROJECTS} today={TODAY} />
             </Activity>
           </QueryClientProvider>
         </LeaveGuardProvider>
@@ -1031,7 +1087,7 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
           <main>
             <PageHeader backHref="/en/goals" backLabel="Back to goals" title="Create Goal" />
             <Activity mode={mode}>
-              <CreateGoalForm projects={PROJECTS} {...origin} />
+              <CreateGoalForm projects={PROJECTS} today={TODAY} {...origin} />
             </Activity>
           </main>
         </QueryClientProvider>
@@ -1095,7 +1151,7 @@ describe('CreateGoalForm leave guard (AC-4, FR-050)', () => {
     ['Project', (user: User) => choose(user, PROJECT_ID)],
     ['Priority', (user: User) => user.click(radio(/^P2/))],
     ['Description', (user: User) => user.type(description(), ' ')],
-    ['Deadline', (user: User) => user.type(deadline(), '2026-06-15')],
+    ['Deadline', (user: User) => pickDeadline(user, 15)],
   ])('a changed %s alone arms the guard (AC-4, R13)', async (_field, change) => {
     const { user } = renderPage();
 

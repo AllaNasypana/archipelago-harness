@@ -1,22 +1,26 @@
 import { screen } from '@testing-library/react';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { requireActiveProjects } from '../utils/require-active-projects';
+import { requireToday } from '../utils/require-today';
 import { CreateGoalGate } from './create-goal-gate';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 vi.mock('../utils/require-active-projects', () => ({ requireActiveProjects: vi.fn() }));
+vi.mock('../utils/require-today', () => ({ requireToday: vi.fn() }));
 vi.mock('./create-goal-form', () => ({
   CreateGoalForm: (props: {
     projects: unknown;
     initialProjectId?: string;
     returnHref?: string;
+    today?: string;
   }) => (
     <div
       data-testid="form"
       data-projects={JSON.stringify(props.projects)}
       data-initial={props.initialProjectId ?? ''}
       data-return={props.returnHref ?? ''}
+      data-today={props.today ?? ''}
     />
   ),
 }));
@@ -32,6 +36,8 @@ vi.mock('./create-goal-no-projects', () => ({
 type Query = Record<string, string | string[] | undefined>;
 
 const read = vi.mocked(requireActiveProjects);
+const readToday = vi.mocked(requireToday);
+const TODAY = '2026-11-28';
 const ID = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e5f';
 const OTHER_ID = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e60';
 const projects = [
@@ -70,6 +76,7 @@ const TEXTS = {
 
 beforeEach(() => {
   read.mockReset().mockResolvedValue(projects);
+  readToday.mockReset().mockResolvedValue(TODAY);
 });
 
 describe('CreateGoalGate without projectId (AC-6)', () => {
@@ -217,5 +224,59 @@ describe('CreateGoalGate when the Projects could not be read (AC-3)', () => {
     await expect(
       CreateGoalGate({ params: params('en'), searchParams: Promise.resolve({}) }),
     ).rejects.toThrow(reason);
+  });
+});
+
+describe('CreateGoalGate today (US-00-25-web AC-2, D-04-16)', () => {
+  it.each(['en', 'uk'] as const)(
+    'reads the api today once for %s and passes it to the form (AC-1, AC-2)',
+    async (locale) => {
+      await renderGate(locale);
+
+      expect(readToday).toHaveBeenCalledExactlyOnceWith(locale);
+      expect(form().dataset.today).toBe(TODAY);
+    },
+  );
+
+  it.each([{}, { projectId: ID }])(
+    'renders the Goals header and the load error, no form, when today could not be read, for %j (AC-2)',
+    async (query) => {
+      readToday.mockResolvedValue(null);
+
+      await renderGate('en', query);
+
+      expect(screen.getByTestId('load-error')).toBeInTheDocument();
+      expect(screen.queryByTestId('form')).toBeNull();
+      expect(screen.getByRole('link', { name: TEXTS.en.goals })).toHaveAttribute(
+        'href',
+        '/en/goals',
+      );
+    },
+  );
+
+  it('still shows the no-projects block when there is no Active Project, whatever today says (AC-2)', async () => {
+    read.mockResolvedValue([]);
+    readToday.mockResolvedValue(null);
+
+    await renderGate('en');
+
+    expect(screen.getByTestId('no-projects')).toBeInTheDocument();
+    expect(screen.queryByTestId('load-error')).toBeNull();
+  });
+
+  it('lets a session redirect of the today read propagate (AC-2)', async () => {
+    readToday.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(
+      CreateGoalGate({ params: params('en'), searchParams: Promise.resolve({}) }),
+    ).rejects.toThrow('NEXT_REDIRECT');
+  });
+
+  it('lets a session redirect of the Projects read propagate while today is fine (AC-2)', async () => {
+    read.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(
+      CreateGoalGate({ params: params('en'), searchParams: Promise.resolve({}) }),
+    ).rejects.toThrow('NEXT_REDIRECT');
   });
 });

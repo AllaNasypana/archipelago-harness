@@ -2,18 +2,22 @@
 artifact_type: context
 story: US-00-25-web
 layer: web
-version: 1
-status: DRAFT
-updated_at: 2026-12-08T10:02:45Z
+version: 3
+status: APPROVED
+updated_at: 2026-12-08T12:16:24Z
 produced_by: context-builder
 inputs:
-  - { path: docs/stories/epic-00/US-00-25-web/story.md, version: 1 }
+  - { path: docs/stories/epic-00/US-00-25-web/story.md, version: 2 }
+feedback:
+  - { at: 2026-12-08T12:14:24Z, from: SPEC_REVIEW, key: context_gap }
 rules:
   - { path: AGENTS.md, commit: d9920eda5a3f }
   - { path: apps/web/AGENTS.md, commit: 6713c3d23d6b }
   - { path: apps/web/docs/web-patterns.md, commit: 8bf84095236b }
-  - { path: docs/architecture/module-map.md, commit: 03e7e57b7fca }
+  - { path: docs/architecture/module-map.md, commit: 029257e94af5 }
   - { path: apps/web/docs/patterns/01-react-compiler.md, commit: 876a4643c716 }
+  - { path: apps/web/docs/patterns/06-suspense.md, commit: 03e7e57b7fca }
+  - { path: apps/web/docs/patterns/07-bff-errors.md, commit: 03e7e57b7fca }
   - { path: apps/web/docs/patterns/08-file-roles.md, commit: 49ffe2672608 }
   - { path: apps/web/docs/patterns/09-styles.md, commit: 1b09685ddeec }
   - { path: apps/web/docs/patterns/09a-interactive-elements.md, commit: 03e7e57b7fca }
@@ -31,7 +35,9 @@ opens a `react-day-picker` calendar in a `@radix-ui/react-popover` panel, week f
 in the page language, keyboard per the design README, options: first/last selectable day, Clear,
 month + year Select in the caption, "today" given by the server) and move the Deadline of Create
 Goal and Edit Goal to it, removing the native date input and the D-03-19 partly-typed-date path
-(D-03-50, D-04-01 item 3). The Contributions forms and filters reuse it later.
+(D-03-50, D-04-01 item 3). "Today" for the ring and the opening month is the api's, read on the
+server by the Goal pages through US-04-20-web's `getToday()` (D-04-16). The Contributions forms
+and filters reuse the component later.
 
 ## Sources
 
@@ -60,6 +66,13 @@ Goal and Edit Goal to it, removing the native date input and the D-03-19 partly-
 > - **Decision:** The Deadline is absent or `null` (no deadline), or a `YYYY-MM-DD` string that is
 >   a real Gregorian date with year `0001`–`9999`; past, today and future are all valid.
 
+#### D-03-08 — (2) inert page behind a dialog
+
+> (2) The Radix modal
+> behaviour — content outside the dialog `aria-hidden`, focus trapped and looping, pointer
+> events blocked — satisfies "the page behind is inert" (README → Dialogs) and "cannot be
+> reached" (NFR-005); no HTML `inert` attribute is added. Tests assert that behaviour.
+
 #### D-03-37 — Enter on a closed select
 
 > - **Decision:** Enter on a closed select opens its list and never submits the form, in Chrome,
@@ -80,6 +93,18 @@ Goal and Edit Goal to it, removing the native date input and the D-03-19 partly-
 > The web never computes "today" or a week (ADR-014 → Web, ADR-017), so an api read returns today, the current week and the week of a given date
 > (US-04-02-api); the Add dialog, the DatePicker limit, the default range line, the Goal Details
 > link and the cross-week status line use it.
+
+#### D-04-16 — Decision
+
+> - **Decision:** The shared `DatePicker` marks today and opens an empty date on today's month only
+>   from the api's today (D-04-08), never the browser clock, including in Create Goal and Edit Goal.
+>   The BFF read of today is its own web story, US-04-20-web (`depends_on: US-04-02-api`); the
+>   Goal pages and every later Contributions story read today through that route and its server
+>   adapter. Backlog order: US-04-01-api, US-04-02-api, US-04-20-web, then US-00-25-web.
+>   US-00-25-web depends on US-04-20-web (a web story, by the owner's decision), not on
+>   US-04-02-api: its clarification's pending "Story changes" apply `depends_on: US-04-20-web`
+>   in place of the `US-04-02-api` listed there, and its spec only wires the Goal pages to that
+>   read (the "BFF read of today" item of its Spec checklist is US-04-20-web's).
 
 #### D-04-11 — re-run of the Deadline rows (US-04-15-ops, not this story)
 
@@ -130,6 +155,8 @@ Goal and Edit Goal to it, removing the native date input and the D-03-19 partly-
 
 > - Forms: the Tab order follows the visual order; Enter follows FR-051.
 
+> - Dialogs: while a dialog is open the focus stays inside it and the page behind it cannot be reached; when it closes, the focus returns to the control that opened it, or to the page title when that control no longer exists.
+
 > - Browsers: keyboard operation is verified in the current versions of Chrome, Safari and Firefox.
 
 #### NFR-006
@@ -177,6 +204,11 @@ Goal and Edit Goal to it, removing the native date input and the D-03-19 partly-
 >   [Foundations](mockups/foundations/index.html) → Date picker. Not built yet: a `US-00` web
 >   story at the start of EPIC-04 builds it and moves the Deadline of the Goal forms to it.
 
+#### Foundations — Dialogs
+
+> - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
+>   is inert (the Radix modal behaviour; no `inert` attribute, D-03-08).
+
 #### Foundations — Forms (Select)
 
 > A choice from a list is the shared `Select`, a listbox on
@@ -213,8 +245,15 @@ Goal and Edit Goal to it, removing the native date input and the D-03-19 partly-
 
 #### Decision — named styles
 
-> A story that needs a new style
-> adds it there with its `en` and `uk` expectation in the spec.
+> - **Named styles, not free options.** The functions offer a closed set of styles, so the same
+>   kind of value looks the same on every page: a date (`medium`: "Nov 23, 2026" / "23 лист. 2026
+>   р."), a date range, a date with time, an integer, a percentage. A story that needs a new style
+>   adds it there with its `en` and `uk` expectation in the spec.
+
+#### Consequences — normalized whitespace
+
+> the output of `Intl` may contain no-break spaces, so the spec compares
+> normalized whitespace
 
 #### Decision — what the web does not do
 
@@ -251,92 +290,60 @@ Goal and Edit Goal to it, removing the native date input and the D-03-19 partly-
 
 ## Existing code
 
-| What                                                                                    | Where                                                                                                                              | Use                                                                                                                                                                                     |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deadline field (`Input type="date"`, `sm:max-w-56`)                                     | `features/goals/components/goal-fields.tsx`                                                                                        | replace with the DatePicker through a `Controller`, as the Project `Select`                                                                                                             |
-| `badInput` path: `goalResolver`, `deadlineValue`, `deadlineInput` refs / `readDeadline` | `features/goals/utils/goal-resolver.ts`, `utils/deadline-value.ts`, `hooks/use-create-goal-form.ts`, `hooks/use-edit-goal-form.ts` | remove with their specs (AC-4, D-03-50); the hooks go back to `zodResolver`                                                                                                             |
-| `isCalendarDate`, BFF Zod `calendarDate` (`deadlineVectors`, ADR-004)                   | `features/goals/utils/is-calendar-date.ts`, `schemas/create-goal-schema.ts`, `@archipelago/shared/validation-vectors`              | keep: server-boundary mirror of D-03-16                                                                                                                                                 |
-| Edit dirty check compares `deadline` strings                                            | `use-edit-goal-form.ts` (`(deadline ?? '') !== (goal.deadline ?? '')`)                                                             | already gives AC-4 "unchanged Edit is not unsaved" if the field keeps `''`/`YYYY-MM-DD`                                                                                                 |
-| `formatCalendarDate(locale, iso)` (`medium`, UTC)                                       | `features/i18n/utils/format-date.ts`                                                                                               | the trigger text; new styles (month, weekday, full day label) are added here (ADR-020)                                                                                                  |
-| ADR-020 scan                                                                            | `features/i18n/utils/intl-scan.spec.ts`                                                                                            | fails on `Intl.*` outside `features/i18n`                                                                                                                                               |
-| `fieldSurface`, `popoverSurface`                                                        | `components/ui/field-surface.ts`, `popover-surface.ts`                                                                             | trigger and panel surfaces (pattern 09)                                                                                                                                                 |
-| `Select`, `useSelect`, `isSelectTrigger`                                                | `components/ui/select.tsx`, `hooks/use-select.ts`, `lib/utils/select-trigger.ts`                                                   | candidate for the month/year caption (Q2); the closed-trigger Enter model                                                                                                               |
-| `handleFormEnterKeyDown`, `nextFormField`                                               | `lib/utils/form-enter-keydown.ts`, `next-form-field.ts`                                                                            | see R5                                                                                                                                                                                  |
-| `errors.calendar_date` "Enter a complete date."                                         | `features/i18n/messages/en.json`, `uk.json`; also the api's `fieldErrors` code (`apps/api/.../goal-field.validators.ts`)           | see Q4                                                                                                                                                                                  |
-| Dependencies                                                                            | `apps/web/package.json`                                                                                                            | neither `react-day-picker` nor `@radix-ui/react-popover` is installed; react-day-picker (registry latest 10.0.2) depends on `date-fns` and `@date-fns/tz`; the plan pins exact versions |
+| What                                                                                                    | Where                                                                                                                              | Use                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deadline field (`Input type="date"`, `sm:max-w-56`)                                                     | `features/goals/components/goal-fields.tsx`                                                                                        | replace with the DatePicker through a `Controller`, as the Project `Select`                                                                                                             |
+| `badInput` path: `goalResolver`, `deadlineValue`, `deadlineInput` refs / `readDeadline`                 | `features/goals/utils/goal-resolver.ts`, `utils/deadline-value.ts`, `hooks/use-create-goal-form.ts`, `hooks/use-edit-goal-form.ts` | remove with their specs (AC-4, D-03-50); the hooks go back to `zodResolver`                                                                                                             |
+| `isCalendarDate`, BFF Zod `calendarDate` (`deadlineVectors`, ADR-004)                                   | `features/goals/utils/is-calendar-date.ts`, `schemas/create-goal-schema.ts`, `@archipelago/shared/validation-vectors`              | keep: server-boundary mirror of D-03-16                                                                                                                                                 |
+| Edit dirty check compares `deadline` strings                                                            | `use-edit-goal-form.ts` (`(deadline ?? '') !== (goal.deadline ?? '')`)                                                             | already gives AC-4 "unchanged Edit is not unsaved" if the field keeps `''`/`YYYY-MM-DD`                                                                                                 |
+| `formatCalendarDate(locale, iso)` (`medium`, UTC)                                                       | `features/i18n/utils/format-date.ts`                                                                                               | the trigger text; new styles (month, weekday, full day label) are added here (ADR-020)                                                                                                  |
+| ADR-020 scan                                                                                            | `features/i18n/utils/intl-scan.spec.ts`                                                                                            | fails on `Intl.*` outside `features/i18n`                                                                                                                                               |
+| `fieldSurface`, `popoverSurface`                                                                        | `components/ui/field-surface.ts`, `popover-surface.ts`                                                                             | trigger and panel surfaces (pattern 09)                                                                                                                                                 |
+| `Select`, `useSelect`, `isSelectTrigger`                                                                | `components/ui/select.tsx`, `hooks/use-select.ts`, `lib/utils/select-trigger.ts`                                                   | candidate for the month/year caption (Q2); the closed-trigger Enter model                                                                                                               |
+| `handleFormEnterKeyDown`, `nextFormField`                                                               | `lib/utils/form-enter-keydown.ts`, `next-form-field.ts`                                                                            | see R5                                                                                                                                                                                  |
+| `errors.calendar_date` "Enter a complete date."                                                         | `features/i18n/messages/en.json`, `uk.json`; also the api's `fieldErrors` code (`apps/api/.../goal-field.validators.ts`)           | see Q4                                                                                                                                                                                  |
+| `getToday(): Promise<Result<Today>>`, `Today = { today, weekStart, weekEnd }` (US-04-20-web, DONE)      | `lib/api/get-today.ts` (server-only); route `GET /api/weeks/today` (`app/api/weeks/today/route.ts`)                                | the Goal pages call `getToday()` on the server; the route is for a later client consumer (US-04-04-web), not this story                                                                 |
+| `requireGoal` (`cache(getGoal)` + `redirectIfSessionEnded`, `null` on failure)                          | `features/goals/utils/require-goal.ts`                                                                                             | model for this story's `requireToday(locale)` in `features/goals` (US-04-20-web spec → Open points)                                                                                     |
+| `CreateGoalGate` / `EditGoalGate` (server, inside `<Suspense>`), `CreateGoalLoadError`, `GoalLoadError` | `features/goals/components/create-goal-gate.tsx`, `edit-goal-gate.tsx`                                                             | where today is read and passed to `CreateGoalForm` / `EditGoal`; the load-error views are candidates for Q6                                                                             |
+| Dependencies                                                                                            | `apps/web/package.json`                                                                                                            | neither `react-day-picker` nor `@radix-ui/react-popover` is installed; react-day-picker (registry latest 10.0.2) depends on `date-fns` and `@date-fns/tz`; the plan pins exact versions |
 
 ## Answered by the repository
 
-| #   | Question                                           | Answer                                                                                                                                                                                                                                                                                                                                                                                      | Source                            |
-| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| R1  | Are the new dependencies approved?                 | Yes, both; exact versions pinned in the plan                                                                                                                                                                                                                                                                                                                                                | D-03-50, D-04-01 item 3           |
-| R2  | Is a past or far-future Deadline allowed?          | Yes, no first/last day for Deadline; year 0001–9999 on the wire                                                                                                                                                                                                                                                                                                                             | BR-008, GOAL-AC-06, D-03-16       |
-| R3  | Does the BFF still validate the Deadline?          | Yes; only the form-side typed-date path goes                                                                                                                                                                                                                                                                                                                                                | GOAL-AC-11, D-03-16, AGENTS.md §5 |
-| R4  | How does `YYYY-MM-DD` map to the library's `Date`? | Never `new Date(string)` in local time; the value stays a string in the form and on the wire                                                                                                                                                                                                                                                                                                | ADR-020 calendar dates, ADR-006   |
-| R5  | Is the DatePicker trigger a form field for FR-051? | Not today: `nextFormField` / `handleFormEnterKeyDown` see only `input, textarea, button[role="combobox"]`, so a trigger with `aria-haspopup="dialog"` is skipped by Enter from the previous field and Ctrl/Cmd+Enter on it does not submit; FR-051 "any field" needs both. Keydowns from the portaled panel still bubble to the form's `onKeyDown` (React tree). Spec settles the mechanism | FR-051, pattern 10a               |
-| R6  | Strings and their wording                          | Mockup `_shared/mockup.js` `datePicker`: placeholder "Select a date" / "Оберіть дату", panel name "Choose a date" / "Вибір дати", "Previous month" / "Попередній місяць", "Next month" / "Наступний місяць", "Month" / "Місяць", "Year" / "Рік", "Clear" / "Очистити"                                                                                                                       | mockup                            |
-| R7  | Monday in `en`?                                    | Set explicitly (`en-US` defaults to Sunday)                                                                                                                                                                                                                                                                                                                                                 | BR-018, design README → Dates     |
-| R8  | Where the runbook rows change                      | Not here: US-04-15-ops re-runs GF-1, GF-2, GF-6                                                                                                                                                                                                                                                                                                                                             | D-04-11                           |
+| #   | Question                                           | Answer                                                                                                                                                                                                                                                                                                                                                                                      | Source                                            |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| R1  | Are the new dependencies approved?                 | Yes, both; exact versions pinned in the plan                                                                                                                                                                                                                                                                                                                                                | D-03-50, D-04-01 item 3                           |
+| R2  | Is a past or far-future Deadline allowed?          | Yes, no first/last day for Deadline; year 0001–9999 on the wire                                                                                                                                                                                                                                                                                                                             | BR-008, GOAL-AC-06, D-03-16                       |
+| R3  | Does the BFF still validate the Deadline?          | Yes; only the form-side typed-date path goes                                                                                                                                                                                                                                                                                                                                                | GOAL-AC-11, D-03-16, AGENTS.md §5                 |
+| R4  | How does `YYYY-MM-DD` map to the library's `Date`? | Never `new Date(string)` in local time; the value stays a string in the form and on the wire                                                                                                                                                                                                                                                                                                | ADR-020 calendar dates, ADR-006                   |
+| R5  | Is the DatePicker trigger a form field for FR-051? | Not today: `nextFormField` / `handleFormEnterKeyDown` see only `input, textarea, button[role="combobox"]`, so a trigger with `aria-haspopup="dialog"` is skipped by Enter from the previous field and Ctrl/Cmd+Enter on it does not submit; FR-051 "any field" needs both. Keydowns from the portaled panel still bubble to the form's `onKeyDown` (React tree). Spec settles the mechanism | FR-051, pattern 10a                               |
+| R6  | Strings and their wording                          | Mockup `_shared/mockup.js` `datePicker`: placeholder "Select a date" / "Оберіть дату", panel name "Choose a date" / "Вибір дати", "Previous month" / "Попередній місяць", "Next month" / "Наступний місяць", "Month" / "Місяць", "Year" / "Рік", "Clear" / "Очистити"                                                                                                                       | mockup                                            |
+| R7  | Monday in `en`?                                    | Set explicitly (`en-US` defaults to Sunday)                                                                                                                                                                                                                                                                                                                                                 | BR-018, design README → Dates                     |
+| R8  | Where the runbook rows change                      | Not here: US-04-15-ops re-runs GF-1, GF-2, GF-6                                                                                                                                                                                                                                                                                                                                             | D-04-11                                           |
+| R9  | Where does "today" come from in the Goal forms?    | The api's today through the BFF adapter `getToday()` (US-04-20-web, DONE), read on the server by the Goal pages with a `requireToday(locale)` in `features/goals`; never the browser clock                                                                                                                                                                                                  | D-04-16, D-04-08, US-04-20-web spec → Open points |
+| R10 | Which story does this one depend on?               | US-04-20-web (DONE), not US-04-02-api; `story.md` v2 says so                                                                                                                                                                                                                                                                                                                                | D-04-16, backlog                                  |
+
+- **R11 — Is the calendar panel a modal dialog?** Yes: the panel is `role="dialog"` (mockup `ui.datePicker`), so NFR-005 → Dialogs binds it, met by the Radix modal behaviour (D-03-08 (2), README → Dialogs); Radix Popover is non-modal by default, so the spec makes it modal. Initial focus: the chosen day, else today (`NOTES.datePicker`). Tab order = mockup DOM: Previous month, Month, Year, Next month, the grid's one `tabindex=0` day, Clear. Esc or a click outside closes with no change and returns the focus to the trigger. Tested per the dialog bullet of pattern 12 _(NFR-005, D-03-08, mockup, `12-tests.md`)_
+- **R12 — Which `features/i18n` styles does the calendar need (C2)?** Today only `medium` exists. Mockup `ui.datePicker` uses, with Node 24 (`.nvmrc`; v24.22.1) output for 2026-11-28 `en-US` / `uk-UA`: `medium` trigger "Nov 28, 2026" / "28 лист. 2026 р."; month + year grid name (and caption without month/year Select) "November 2026" / "листопад 2026 р."; month long (month Select) "November" / "листопад"; weekday short (column header) "Sat" / "сб"; weekday long (`abbr`) "Saturday" / "субота"; full (day `aria-label`) "Saturday, November 28, 2026" / "субота, 28 листопада 2026 р.". `uk` output may hold no-break spaces (compare normalized whitespace). The mockup capitalizes only the visible caption (`first-letter:uppercase`), not the grid `aria-label`. No text the library renders may come from its default (`date-fns` `enUS`) formatters or labels: each is a `features/i18n` style or an `en`/`uk` message (R6); the plan names the library props from the installed docs (not installed yet) _(ADR-020, C2, mockup)_
 
 ## Questions for the human
 
-### Q1 [dependencies] — blocking
+Asked and answered at `clarification.md` v1: Q1 today → D-04-16 (R9, R10); Q2 caption month and
+year are the shared `Select`, years = chosen or today's ± 100 → C1; Q3 calendar texts from
+`features/i18n` named styles → C2; Q4 `errors.calendar_date` reworded "Choose a valid date." /
+"Оберіть коректну дату." → C3; Q5 Home / End in scope → C4. Its pending "Story changes" apply
+with `depends_on: US-04-20-web` (D-04-16). One question is new since then:
 
-- **Question:** Where does "today" come from in Create and Edit Goal? AC-1 requires a ring on
-  today, and the design says the calendar opens on the chosen day "or today". The web has no
-  source of today: no BFF read returns it (`GET /goals/:id` gives only `overdue`), the only read
-  that will is US-04-02-api (READY, not DONE), and this story has `depends_on: null`. The web and
-  the BFF may not compute it (ADR-014 → Web, ADR-017, ADR-020, D-04-08). `react-day-picker`
-  falls back to the browser clock for both its `today` and its initial month unless both are
-  passed.
-- **Why it matters:** decides the story's dependency and order, whether AC-1 holds for the Goal
-  forms, and which month opens for an empty Deadline.
-- **Options:** (a) the story depends on US-04-02-api, which goes first, and the Goal pages read
-  today through a BFF route; (b) `today` is an optional prop: the Goal forms draw no ring until a
-  later story wires it, an empty Deadline opens on a month the spec names (not the browser's),
-  and AC-1 is amended for the Goal forms; (c) a new api change adds today to a Goal read (another
-  layer, a new story).
-- **Recommended:** (a) — US-04-02-api is independent and READY, its Notes already name the
-  DatePicker, and it keeps one source of today for every caller; the BFF read it adds is reused
-  by the Contributions stories.
+### Q6 [states] — blocking
 
-### Q2 [design] — non-blocking
-
-- **Question:** The caption's month and year Select: the shared `Select` (Radix) or the library's
-  native dropdowns, and how many years does the year list show for a Deadline?
-- **Why it matters:** Foundations → Forms makes every choice from a list the shared `Select`;
-  D-03-16 allows 0001–9999 and no source gives a range; more than 8 options adds the search field
-  (pattern 10a).
-- **Recommended:** the shared `Select` in both, rendered through the library's caption slots; a
-  year range of the chosen (or today's) year ± 100, which the plan states as a prop of the
-  component, so the Contributions callers can pass their own.
-
-### Q3 [copy] — non-blocking
-
-- **Question:** Month names, weekday names and the day labels for assistive technology: formatted
-  by `features/i18n` (new named styles with `en-US` / `uk-UA`) or by the library's `date-fns`
-  locale?
-- **Why it matters:** ADR-020 "one place" and fixed tags; a `date-fns` `uk` locale may word or
-  case months differently from `Intl` `uk-UA`, and the trigger already uses `formatCalendarDate`.
-- **Recommended:** `features/i18n` formatters passed to the library, so every date text has one
-  source; the spec lists each new style with its `en` and `uk` expectation.
-
-### Q4 [copy] — non-blocking
-
-- **Question:** `errors.calendar_date` ("Enter a complete date." / "Введіть повну дату.") is the
-  D-03-19 typed-date text, but the api still answers `calendar_date` for a bad Deadline. Keep the
-  key with new text, or keep it as is?
-- **Why it matters:** AC-4 removes the typed-date error; removing the key would show
-  `errors.unexpected` for an api error.
-- **Recommended:** keep the key and reword it for a chosen date, e.g. "Choose a valid date." /
-  "Оберіть коректну дату.".
-
-### Q5 [a11y] — non-blocking
-
-- **Question:** The mockup note adds Home / End (to the ends of the week); AC-2 does not list
-  them. In scope?
-- **Why it matters:** one more keyboard row in tests and in the runbook re-run.
-- **Recommended:** yes — the library provides it, and the mockup note is the owner's design.
+- **Question:** What do Create Goal and Edit Goal show when the server read of today fails
+  (`getToday()` → `unexpected`; a `session_*` code redirects as `requireGoal` does)?
+- **Why it matters:** D-04-16 forbids the browser clock, so without today the calendar has no
+  ring and no month to open an empty Deadline on; the spec needs the state and its test.
+- **Options:** (a) the page shows its existing load error (`CreateGoalLoadError` /
+  `GoalLoadError`), as when the Projects or the Goal cannot be read; (b) the form renders and the
+  DatePicker has no ring, opening an empty Deadline on a month the spec names.
+- **Recommended:** (a) — one failure state per page, already built and translated; no invented
+  fallback month, no new strings.
 
 ## Needs an ADR
 
@@ -345,7 +352,6 @@ None. Dependencies are approved (D-03-50); dates follow ADR-006, ADR-020; today 
 ## Drift
 
 - `apps/web/docs/patterns/10a-form-primitives.md` "A date is `Input type="date"`… `validity.badInput`… (D-03-19)" is superseded by D-03-50 for this story; the line is replaced at this story's HUMAN_ACCEPTANCE (story Notes: promote pattern 10a). Do not follow it.
-- Story UI note cites `13-edit-goal.html`, state Deadline calendar: no such state exists there. Edit Goal draws the DatePicker closed (shared `goalForm` in `goals.js`); the open calendar is drawn in `06-create-goal.html` only.
 
 ## Mockups (web)
 
@@ -353,3 +359,13 @@ None. Dependencies are approved (D-03-50); dates follow ADR-006, ADR-020; today 
 - `docs/design/mockups/epic-03-goals/06-create-goal.html` → state "Deadline calendar" (open, Clear, month + year Select, `sm:max-w-56`).
 - `docs/design/mockups/epic-03-goals/13-edit-goal.html` → Default, Unsaved changes (closed field with a Deadline).
 - Behaviour notes: `docs/design/mockups/_shared/mockup.js` → `NOTES.datePicker` and `ui.datePicker` (markup, labels).
+
+## Feedback addressed
+
+SPEC_REVIEW 2026-12-08T12:14:24Z (`context_gap`, `spec-review.md` v1):
+
+| Finding | Change                                                                                                                                                                     |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1      | Quoted NFR-005 → Dialogs, design README → Foundations — Dialogs and D-03-08 (2); added R11 (modal panel, initial focus, Tab order, focus return, pattern 12 dialog tests). |
+| F2      | Quoted the ADR-020 named-styles bullet in full and its normalized-whitespace consequence; added R12 (every style with its `en`/`uk` output; no library default text).      |
+| F3–F8   | Spec findings: SPECIFICATION's, not CONTEXT's. Also corrected R10 and Drift, which described story v1.                                                                     |

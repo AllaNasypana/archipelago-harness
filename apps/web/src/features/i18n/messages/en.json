@@ -10,7 +10,16 @@
     "hidePassword": "Hide password",
     "descriptionCounter": "{count} / {max}",
     "selectSearch": "Search",
-    "selectNoMatches": "No matches"
+    "selectNoMatches": "No matches",
+    "datePicker": {
+      "placeholder": "Select a date",
+      "panel": "Choose a date",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "month": "Month",
+      "year": "Year",
+      "clear": "Clear"
+    }
   },
   "home": {
     "tagline": "Choose Focus → Invest Time → Reflect → Adjust",
@@ -541,7 +550,7 @@
     "region": "Notifications"
   },
   "errors": {
-    "calendar_date": "Enter a complete date.",
+    "calendar_date": "Choose a valid date.",
     "control_characters": "Remove line breaks, tabs and other control characters.",
     "email_already_registered": "This email is already registered.",
     "equals": "Accept the Terms of Service and Privacy Policy to continue.",

@@ -4,7 +4,15 @@ export { LocaleToggle } from './components/locale-toggle';
 export { defaultLocale, LOCALE_COOKIE, locales } from './constants';
 export { useI18n } from './hooks/use-i18n';
 export type { Locale, Messages, PluralMessage } from './types';
-export { formatCalendarDate } from './utils/format-date';
+export {
+  formatCalendarDate,
+  formatCalendarDay,
+  formatCalendarYear,
+  formatMonthName,
+  formatMonthYear,
+  formatWeekdayLong,
+  formatWeekdayShort,
+} from './utils/format-date';
 export { formatMessage } from './utils/format-message';
 export { formatInteger, formatPercent } from './utils/format-number';
 export { formatPlural } from './utils/format-plural';

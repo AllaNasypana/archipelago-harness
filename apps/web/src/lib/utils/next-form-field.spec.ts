@@ -137,4 +137,29 @@ describe('nextFormField (AC-1, AC-2)', () => {
 
     expect(nextFormField(byId('a'))).toBeNull();
   });
+
+  const DATE_TRIGGER =
+    '<button id="d" type="button" data-date-picker-trigger>Select a date</button>';
+
+  it('moves from the field before a DatePicker trigger to it, and from it to the field after (AC-4, FR-051)', () => {
+    const { byId } = render(`<form><input id="a" />${DATE_TRIGGER}<input id="b" /></form>`);
+
+    expect(nextFormField(byId('a'))).toBe(byId('d'));
+    expect(nextFormField(byId('d'))).toBe(byId('b'));
+  });
+
+  it('returns null after a last DatePicker trigger, so Enter never leaves it (AC-4)', () => {
+    const { byId } = render(`<form><input id="a" />${DATE_TRIGGER}<button>Go</button></form>`);
+
+    expect(nextFormField(byId('d'))).toBeNull();
+  });
+
+  it('skips a disabled or hidden DatePicker trigger (AC-4)', () => {
+    const { byId } = render(
+      `<form><input id="a" /><button type="button" data-date-picker-trigger disabled></button>
+        <div hidden><button type="button" data-date-picker-trigger></button></div><input id="b" /></form>`,
+    );
+
+    expect(nextFormField(byId('a'))).toBe(byId('b'));
+  });
 });

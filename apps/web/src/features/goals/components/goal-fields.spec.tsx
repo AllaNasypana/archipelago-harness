@@ -22,6 +22,7 @@ type Props = {
   isDescriptionOverLimit?: boolean;
   onRegister?: (name: string) => void;
   onProjectChange?: (value: string) => void;
+  onDeadlineChange?: (value: string) => void;
 };
 
 const PROJECTS = [
@@ -38,6 +39,7 @@ function Harness({
   isDescriptionOverLimit = false,
   onRegister,
   onProjectChange,
+  onDeadlineChange,
 }: Props) {
   const form = useForm<FormShape>({ defaultValues: { projectId: '' } });
   const select = (extra: { projects: typeof PROJECTS; error?: string }) => ({
@@ -56,6 +58,12 @@ function Harness({
   return (
     <GoalFields
       register={register as never}
+      today="2026-11-28"
+      control={form.control}
+      onDeadlineChange={(value: string, fieldOnChange: (value: string) => void) => {
+        onDeadlineChange?.(value);
+        fieldOnChange(value);
+      }}
       fieldErrors={fieldErrors}
       project={
         projectProp?.kind === 'text'
@@ -85,7 +93,7 @@ const nameInput = () => screen.getByRole('textbox', { name: /^Goal name/ });
 // Radix hides all but the open list from assistive tech, the trigger too.
 const project = () => screen.getByRole('combobox', { name: /^Project/, hidden: true });
 const description = () => screen.getByRole('textbox', { name: /^Description \(optional\)/ });
-const deadline = () => screen.getByLabelText(/^Deadline \(optional\)/) as HTMLInputElement;
+const deadline = () => screen.getByRole('button', { name: /^Deadline \(optional\)/ });
 
 describe('GoalFields (AC-1)', () => {
   it('renders a required Name, a required Project, the Priority group, Description and Deadline, all empty (AC-1)', () => {
@@ -178,11 +186,32 @@ describe('GoalFields (AC-1)', () => {
     ).toHaveClass('grid-cols-1');
   });
 
-  it('makes Deadline a native date input that stays inside the card (AC-1, NFR-006)', () => {
-    renderFields();
+  it('makes Deadline the shared DatePicker button, not a native date input, inside the card (AC-1, NFR-006, D-03-50)', () => {
+    const { container } = renderFields();
 
-    expect(deadline()).toHaveAttribute('type', 'date');
-    expect(deadline()).toHaveClass('min-w-0', 'sm:max-w-56');
+    expect(deadline().tagName).toBe('BUTTON');
+    expect(deadline()).toHaveAttribute('data-date-picker-trigger');
+    expect(deadline()).toHaveClass('sm:max-w-56');
+    expect(deadline()).toHaveTextContent('Select a date');
+    expect(container.querySelector('input[type="date"]')).toBeNull();
+  });
+
+  it('shows the chosen day, hands it to the form through onDeadlineChange, and Clear empties it (AC-1, AC-3)', async () => {
+    const onDeadlineChange = vi.fn();
+    renderFields({ onDeadlineChange });
+    const user = newUser();
+
+    await user.click(deadline());
+    await user.click(await screen.findByRole('button', { name: /November 12, 2026/ }));
+
+    expect(onDeadlineChange).toHaveBeenCalledExactlyOnceWith('2026-11-12');
+    await waitFor(() => expect(deadline()).toHaveTextContent('Nov 12, 2026'));
+
+    await user.click(deadline());
+    await user.click(await screen.findByRole('button', { name: 'Clear' }));
+
+    expect(onDeadlineChange).toHaveBeenLastCalledWith('');
+    await waitFor(() => expect(deadline()).toHaveTextContent('Select a date'));
   });
 
   it('shows Progress as a label, 0% text, a hidden bar and a hint, not as a form field (AC-1)', () => {
@@ -196,7 +225,7 @@ describe('GoalFields (AC-1)', () => {
     expect(bar?.parentElement).toHaveClass('w-32');
     expect(screen.queryByLabelText('Progress')).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(container.querySelectorAll('input, textarea')).toHaveLength(6);
+    expect(container.querySelectorAll('input, textarea')).toHaveLength(5);
   });
 
   it('renders the Ukrainian labels and Progress text (AC-1)', () => {
@@ -206,7 +235,9 @@ describe('GoalFields (AC-1)', () => {
     expect(screen.getByRole('combobox', { name: /^Проєкт/ })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: /^Пріоритет/ })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /^Опис \(необов'язково\)/ })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Дедлайн \(необов'язково\)/)).toHaveAttribute('type', 'date');
+    expect(screen.getByRole('button', { name: /^Дедлайн \(необов'язково\)/ })).toHaveTextContent(
+      'Оберіть дату',
+    );
     expect(screen.getByText('Прогрес')).toBeInTheDocument();
     expect(screen.getByText('Нова ціль починається з 0%.')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /^Проєкт/ }).textContent).toBe('Оберіть проєкт');
@@ -221,7 +252,7 @@ describe('GoalFields errors (AC-2)', () => {
         projectId: 'Choose a project.',
         priority: 'Choose a priority.',
         description: 'This value is too long.',
-        deadline: 'Enter a complete date.',
+        deadline: 'Choose a valid date.',
       },
     });
 
@@ -235,7 +266,7 @@ describe('GoalFields errors (AC-2)', () => {
       .forEach((radio) => expect(radio).toHaveAttribute('aria-invalid', 'true'));
     expect(screen.getByText('This value is too long.')).toBeInTheDocument();
     expect(description()).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Enter a complete date.')).toBeInTheDocument();
+    expect(screen.getByText('Choose a valid date.')).toBeInTheDocument();
     expect(deadline()).toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -284,18 +315,18 @@ describe('GoalFields with the Project as text (AC-1)', () => {
     expect(screen.getAllByText('0%').length).toBeGreaterThan(0);
     expect(container.querySelector('progress')).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelector('select')).toBeNull();
-    expect(container.querySelectorAll('input, select, textarea')).toHaveLength(6);
+    expect(container.querySelectorAll('input, select, textarea')).toHaveLength(5);
   });
 
   it('registers no projectId control: Name, Priority, Description and Deadline only (AC-1)', () => {
     const { container } = renderFields(edit);
 
     expect(container.querySelector('[name="projectId"]')).toBeNull();
-    expect(container.querySelectorAll('input, select, textarea')).toHaveLength(6);
+    expect(container.querySelectorAll('input, select, textarea')).toHaveLength(5);
     expect(nameInput()).toBeRequired();
     expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(description()).toBeInTheDocument();
-    expect(deadline()).toHaveAttribute('type', 'date');
+    expect(deadline().tagName).toBe('BUTTON');
   });
 
   it('keeps the order Name, Project text, Priority, Description, Deadline (AC-1)', () => {
@@ -319,7 +350,7 @@ describe('GoalFields with the Project as text (AC-1)', () => {
   it('shows the errors of the four shared fields under them (AC-2)', () => {
     renderFields({
       ...edit,
-      fieldErrors: { name: 'This value is too short.', deadline: 'Enter a complete date.' },
+      fieldErrors: { name: 'This value is too short.', deadline: 'Choose a valid date.' },
     });
 
     expect(nameInput()).toHaveAttribute('aria-invalid', 'true');

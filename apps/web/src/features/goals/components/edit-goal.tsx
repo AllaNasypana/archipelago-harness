@@ -8,9 +8,9 @@ import type { Goal } from '@/lib/api/get-goal';
 import type { EditGoalReturnTarget } from '../types';
 import { EditGoalForm } from './edit-goal-form';
 
-type EditGoalProps = { goal: Goal; returnTo: EditGoalReturnTarget };
+type EditGoalProps = { goal: Goal; today: string; returnTo: EditGoalReturnTarget };
 
-export function EditGoal({ goal, returnTo }: EditGoalProps) {
+export function EditGoal({ goal, today, returnTo }: EditGoalProps) {
   const { messages } = useI18n();
   const { edit: text } = messages.goals;
   const { isStale, onStale, onSubmitStart } = useStaleEdit(goal.version);
@@ -31,6 +31,7 @@ export function EditGoal({ goal, returnTo }: EditGoalProps) {
           <EditGoalForm
             key={goal.version}
             goal={goal}
+            today={today}
             returnHref={returnTo.href}
             isStale={isStale}
             onStale={onStale}

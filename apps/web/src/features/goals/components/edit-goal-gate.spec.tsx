@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { GoalRead } from '@/lib/api/get-goal';
 import { requireGoal } from '../utils/require-goal';
+import { requireToday } from '../utils/require-today';
 import { EditGoal } from './edit-goal';
 import { EditGoalGate } from './edit-goal-gate';
 import { GoalLoadError } from './goal-load-error';
@@ -15,10 +16,13 @@ vi.mock('next/navigation', () => ({
   RedirectType: { push: 'push', replace: 'replace' },
 }));
 vi.mock('../utils/require-goal', () => ({ requireGoal: vi.fn() }));
+vi.mock('../utils/require-today', () => ({ requireToday: vi.fn() }));
 vi.mock('./edit-goal', () => ({ EditGoal: () => null }));
 vi.mock('./goal-load-error', () => ({ GoalLoadError: () => null }));
 
 const read = vi.mocked(requireGoal);
+const readToday = vi.mocked(requireToday);
+const TODAY = '2026-11-28';
 const redirectMock = vi.mocked(redirect);
 const goal: GoalRead = {
   id: 'g-1',
@@ -39,6 +43,7 @@ const search = (query: Record<string, string | string[] | undefined> = {}) =>
 
 beforeEach(() => {
   read.mockReset().mockResolvedValue(goal);
+  readToday.mockReset().mockResolvedValue(TODAY);
   redirectMock.mockClear();
 });
 
@@ -137,4 +142,53 @@ describe('EditGoalGate', () => {
       expect(element.props.returnTo).toEqual({ href, toList });
     },
   );
+});
+
+describe('EditGoalGate today (US-00-25-web AC-2, D-04-16)', () => {
+  it.each(['en', 'uk'] as const)(
+    'reads the api today once for %s and passes it on (AC-2)',
+    async (locale) => {
+      const element = await EditGoalGate({ params: params(locale), searchParams: search() });
+
+      expect(element.type).toBe(EditGoal);
+      expect(element.props.today).toBe(TODAY);
+      expect(readToday).toHaveBeenCalledExactlyOnceWith(locale);
+    },
+  );
+
+  it('renders the Goal load error and no form when today could not be read (AC-2)', async () => {
+    readToday.mockResolvedValue(null);
+
+    const element = await EditGoalGate({ params: params('en'), searchParams: search() });
+
+    expect(element.type).toBe(GoalLoadError);
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it('sends a non-editable Goal to its Details even when today could not be read (AC-2)', async () => {
+    read.mockResolvedValue({ ...goal, archived: true });
+    readToday.mockResolvedValue(null);
+
+    await expect(EditGoalGate({ params: params('en'), searchParams: search() })).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
+
+    expect(redirectMock).toHaveBeenCalledExactlyOnceWith('/en/goals/g-1', 'replace');
+  });
+
+  it('lets a session redirect of the today read propagate (AC-2)', async () => {
+    readToday.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(EditGoalGate({ params: params('en'), searchParams: search() })).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
+  });
+
+  it('lets Not Found of the Goal read propagate while today is fine (AC-2)', async () => {
+    read.mockRejectedValue(new Error('NEXT_NOT_FOUND'));
+
+    await expect(EditGoalGate({ params: params('en'), searchParams: search() })).rejects.toThrow(
+      'NEXT_NOT_FOUND',
+    );
+  });
 });

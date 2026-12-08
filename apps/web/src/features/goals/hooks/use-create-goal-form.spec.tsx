@@ -99,18 +99,13 @@ const submit = (hook: Hook) =>
 const sentBody = (call = 0) =>
   JSON.parse((fetchMock.mock.calls[call]?.[1] as RequestInit).body as string);
 
-/** Registers a real element for a field, as the form's inputs do; `badInput` stubs jsdom's missing one. */
-function attach(hook: Hook, field: Field, options: { badInput?: boolean } = {}) {
+/** Registers a real element for a field, as the form's controls do (the Deadline is a button). */
+function attach(hook: Hook, field: Field) {
   const element = document.body.appendChild(
-    document.createElement(field === 'projectId' ? 'select' : 'input'),
+    document.createElement(
+      field === 'projectId' ? 'select' : field === 'deadline' ? 'button' : 'input',
+    ),
   );
-  if (field === 'deadline') {
-    (element as HTMLInputElement).type = 'date';
-    Object.defineProperty(element, 'validity', {
-      value: { badInput: options.badInput ?? false },
-      configurable: true,
-    });
-  }
   act(() => {
     hook.result.current.register(field).ref(element);
   });
@@ -223,32 +218,29 @@ describe('useCreateGoalForm validation (AC-2)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('reports a partly typed Deadline as calendar_date and sends nothing (AC-2, D-03-19)', async () => {
+  it('reports an impossible Deadline from the schema as calendar_date and sends nothing (AC-2, AC-6)', async () => {
     const hook = renderForm();
-    attach(hook, 'deadline', { badInput: true });
-    await enter(hook, { ...valid, deadline: '' });
+    await enter(hook, { ...valid, deadline: '2026-02-30' });
 
     await submit(hook);
 
-    expect(hook.result.current.fieldErrors.deadline).toBe('Enter a complete date.');
+    expect(hook.result.current.fieldErrors.deadline).toBe('Choose a valid date.');
     expect(hook.result.current.fieldErrors.name).toBeUndefined();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('shows the Deadline text in Ukrainian (AC-2)', async () => {
+  it('shows the Deadline text in Ukrainian (AC-2, AC-6)', async () => {
     const hook = renderForm({ locale: 'uk' });
-    attach(hook, 'deadline', { badInput: true });
-    await enter(hook, valid);
+    await enter(hook, { ...valid, deadline: '2026-02-30' });
 
     await submit(hook);
 
-    expect(hook.result.current.fieldErrors.deadline).toBe('Введіть повну дату.');
+    expect(hook.result.current.fieldErrors.deadline).toBe('Оберіть коректну дату.');
   });
 
   it('reports the Deadline beside the other failing fields of the same submit (AC-2)', async () => {
     const hook = renderForm();
-    attach(hook, 'deadline', { badInput: true });
-    await enter(hook, { name: 'A' });
+    await enter(hook, { name: 'A', deadline: '2026-02-30' });
 
     await submit(hook);
 
@@ -256,30 +248,39 @@ describe('useCreateGoalForm validation (AC-2)', () => {
       name: 'This value is too short.',
       projectId: 'Choose a project.',
       priority: 'Choose a priority.',
-      deadline: 'Enter a complete date.',
+      deadline: 'Choose a valid date.',
     });
   });
 
-  it('reads an empty Deadline as no Deadline once the partial date is cleared (AC-2)', async () => {
+  it('reads an empty Deadline as no Deadline, with no element registered (AC-2, AC-6)', async () => {
     fetchMock.mockResolvedValue(created());
     const hook = renderForm();
-    const input = attach(hook, 'deadline', { badInput: true });
     await enter(hook, { ...valid, deadline: '' });
-    await submit(hook);
-    expect(fetchMock).not.toHaveBeenCalled();
-    Object.defineProperty(input, 'validity', { value: { badInput: false }, configurable: true });
 
     await submit(hook);
 
     expect(sentBody()).toMatchObject({ deadline: null });
   });
 
+  it('handleDeadlineChange clears the Deadline error, then hands the value on (AC-6)', async () => {
+    const hook = renderForm();
+    await enter(hook, { ...valid, deadline: '2026-02-30' });
+    await submit(hook);
+    expect(hook.result.current.fieldErrors.deadline).toBeDefined();
+    const fieldOnChange = vi.fn();
+
+    act(() => hook.result.current.handleDeadlineChange('2026-06-15', fieldOnChange));
+
+    expect(fieldOnChange).toHaveBeenCalledExactlyOnceWith('2026-06-15');
+    expect(hook.result.current.fieldErrors.deadline).toBeUndefined();
+  });
+
   it('focuses the first failing field in tab order, not the last (AC-2)', async () => {
     const hook = renderForm();
     const name = attach(hook, 'name');
     const project = attach(hook, 'projectId');
-    const deadline = attach(hook, 'deadline', { badInput: true });
-    await enter(hook, { name: 'Health', priority: 'P1' });
+    const deadline = attach(hook, 'deadline');
+    await enter(hook, { name: 'Health', priority: 'P1', deadline: '2026-02-30' });
     await submit(hook);
 
     await waitFor(() => expect(project).toHaveFocus());
@@ -291,8 +292,8 @@ describe('useCreateGoalForm validation (AC-2)', () => {
     const hook = renderForm();
     attach(hook, 'name');
     attach(hook, 'projectId');
-    const deadline = attach(hook, 'deadline', { badInput: true });
-    await enter(hook, { ...valid, deadline: '' });
+    const deadline = attach(hook, 'deadline');
+    await enter(hook, { ...valid, deadline: '2026-02-30' });
 
     await submit(hook);
 
@@ -312,12 +313,11 @@ describe('useCreateGoalForm validation (AC-2)', () => {
 
   it('removes the Deadline error as soon as the Deadline is edited (AC-2)', async () => {
     const hook = renderForm();
-    attach(hook, 'deadline', { badInput: true });
-    await enter(hook, valid);
+    await enter(hook, { ...valid, deadline: '2026-02-30' });
     await submit(hook);
     expect(hook.result.current.fieldErrors.deadline).toBeDefined();
 
-    await enter(hook, { deadline: '2026-06-1' });
+    await enter(hook, { deadline: '2026-06-15' });
 
     expect(hook.result.current.fieldErrors.deadline).toBeUndefined();
   });

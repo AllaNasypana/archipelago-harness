@@ -56,7 +56,7 @@ function Page({ locale }: { locale: Locale }) {
       <LeaveGuardProvider>
         <QueryClientProvider client={client}>
           <Activity mode={mode}>
-            <EditGoal goal={goal} returnTo={target ?? details(locale)} />
+            <EditGoal goal={goal} returnTo={target ?? details(locale)} today="2026-06-10" />
           </Activity>
         </QueryClientProvider>
         <Toaster />
@@ -145,7 +145,9 @@ describe('EditGoal layout (AC-1)', () => {
 
     expect(nameInput()).toHaveValue('Run a marathon');
     expect(screen.getByRole('radio', { name: /^P2/ })).toBeChecked();
-    expect(screen.getByLabelText(/^Deadline \(optional\)/)).toHaveValue('2026-06-15');
+    expect(screen.getByRole('button', { name: /^Deadline \(optional\)/ })).toHaveTextContent(
+      'Jun 15, 2026',
+    );
     expect(screen.getByText('Fitness')).toBeInTheDocument();
     expect(screen.queryByText('Progress')).toBeNull();
   });
@@ -177,7 +179,9 @@ describe('EditGoal changed elsewhere (AC-3)', () => {
     await waitFor(() => expect(nameInput()).toHaveValue('Renamed Elsewhere'));
     expect(screen.getByRole('textbox', { name: /^Description/ })).toHaveValue('Changed elsewhere');
     expect(screen.getByRole('radio', { name: /^P1/ })).toBeChecked();
-    expect(screen.getByLabelText(/^Deadline \(optional\)/)).toHaveValue('2026-09-01');
+    expect(screen.getByRole('button', { name: /^Deadline \(optional\)/ })).toHaveTextContent(
+      'Sep 1, 2026',
+    );
     expect(replace).not.toHaveBeenCalled();
     expect(
       alert.compareDocumentPosition(nameInput()) & Node.DOCUMENT_POSITION_FOLLOWING,

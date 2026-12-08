@@ -26,7 +26,7 @@ app/[locale]/(protected)/goals/
   click, focus return; `aria-modal="true"` is set explicitly), and tooltips use
   `components/ui/tooltip.tsx` (Radix Tooltip: hover and keyboard focus, Escape). Radix
   primitives are hand-written shadcn-style files, and each `@radix-ui/*` package is pinned
-  exact. (US-00-04-web)
+  exact. (US-00-04-web) Radix packages whose layers nest (a `Select` inside a `Popover`) resolve one `@radix-ui/react-dismissable-layer` version and are upgraded together; otherwise one Esc closes both. (US-00-25-web)
 - Every dialog is a Radix modal (`ConfirmDialog`, `UnsavedChangesDialog`, `Sheet`): content outside
   it is `aria-hidden`, the focus is trapped and loops, pointer events are blocked. That is the
   "inert" page of design README → Dialogs; no HTML `inert` attribute is added (D-03-08).

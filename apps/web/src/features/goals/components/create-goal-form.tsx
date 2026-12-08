@@ -14,6 +14,8 @@ import { GoalFields } from './goal-fields';
 type CreateGoalFormProps = {
   projects: ProjectOption[];
   initialProjectId?: string;
+  /** The api's today, for the Deadline calendar. */
+  today: string;
   returnHref?: string;
   onCreated?: (goal: CreatedGoal) => void;
 };
@@ -21,6 +23,7 @@ type CreateGoalFormProps = {
 export function CreateGoalForm({
   projects,
   initialProjectId,
+  today,
   returnHref,
   onCreated,
 }: CreateGoalFormProps) {
@@ -30,6 +33,7 @@ export function CreateGoalForm({
     register,
     control,
     handleProjectChange,
+    handleDeadlineChange,
     fieldErrors,
     descriptionLength,
     isDescriptionOverLimit,
@@ -50,6 +54,9 @@ export function CreateGoalForm({
     >
       <GoalFields
         register={register}
+        today={today}
+        control={control}
+        onDeadlineChange={handleDeadlineChange}
         fieldErrors={fieldErrors}
         project={
           lockedProject

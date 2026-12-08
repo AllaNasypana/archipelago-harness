@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import Link from 'next/link';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { Field } from './field';
+import { fieldLabelId } from './field-label-id';
 import { Input } from './input';
 import { PasswordInput } from './password-input';
 
@@ -164,5 +165,21 @@ describe('Field', () => {
     const control = screen.getByLabelText('Password');
     expect(control).toHaveAttribute('aria-describedby', 'checklist-id');
     expect(control).not.toHaveAttribute('aria-invalid');
+  });
+});
+
+describe('Field label id (US-00-25-web AC-1, F9)', () => {
+  it('gives the Label the id fieldLabelId(control id), so a control can name itself by label and content', () => {
+    let controlId = '';
+    render(
+      <Field label="Deadline">
+        {(c) => {
+          controlId = c.id;
+          return <Input {...c} />;
+        }}
+      </Field>,
+    );
+
+    expect(screen.getByText('Deadline')).toHaveAttribute('id', fieldLabelId(controlId));
   });
 });
