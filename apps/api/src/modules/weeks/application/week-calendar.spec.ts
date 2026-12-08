@@ -289,3 +289,112 @@ describe('WeekCalendar.weekOf (US-04-01-api AC-1, AC-7, D-04-17)', () => {
     );
   });
 });
+
+describe('WeekCalendar.dayBounds (US-04-03-api AC-6, D-04-17)', () => {
+  it('answers the instants of the date in the zone of its week (AC-6)', async () => {
+    const { history, calendar } = setup();
+    history.rows.push({
+      workspaceId: 'ws-1',
+      timeZone: 'Asia/Tokyo',
+      effectiveFromWeek: '2026-03-16',
+    });
+
+    await expect(calendar.dayBounds('ws-1', '2026-03-18', TX)).resolves.toEqual(
+      {
+        start: new Date('2026-03-17T15:00:00.000Z'),
+        end: new Date('2026-03-18T15:00:00.000Z'),
+      },
+    );
+  });
+
+  it('keeps each week in its own zone after a zone change, also on its Sunday (AC-6)', async () => {
+    const { history, calendar } = setup();
+    history.rows.push(
+      {
+        workspaceId: 'ws-1',
+        timeZone: 'Europe/Kyiv',
+        effectiveFromWeek: '2026-03-09',
+      },
+      {
+        workspaceId: 'ws-1',
+        timeZone: 'Asia/Tokyo',
+        effectiveFromWeek: '2026-06-01',
+      },
+    );
+
+    await expect(calendar.dayBounds('ws-1', '2026-03-18', TX)).resolves.toEqual(
+      {
+        start: new Date('2026-03-17T22:00:00.000Z'),
+        end: new Date('2026-03-18T22:00:00.000Z'),
+      },
+    );
+    await expect(calendar.dayBounds('ws-1', '2026-06-07', TX)).resolves.toEqual(
+      {
+        start: new Date('2026-06-06T15:00:00.000Z'),
+        end: new Date('2026-06-07T15:00:00.000Z'),
+      },
+    );
+  });
+
+  it('takes the earliest entry zone for a date before the first entry (AC-6, D-04-17)', async () => {
+    const { history, calendar } = setup();
+    history.rows.push({
+      workspaceId: 'ws-1',
+      timeZone: 'Asia/Tokyo',
+      effectiveFromWeek: '2026-03-16',
+    });
+
+    await expect(calendar.dayBounds('ws-1', '2025-01-01', TX)).resolves.toEqual(
+      {
+        start: new Date('2024-12-31T15:00:00.000Z'),
+        end: new Date('2025-01-01T15:00:00.000Z'),
+      },
+    );
+  });
+
+  it('reads the entries of that Workspace only, in the caller transaction, and not the clock (AC-6)', async () => {
+    const { clock, history, calendar } = setup();
+    history.rows.push(
+      { workspaceId: 'ws-1', timeZone: 'UTC', effectiveFromWeek: '2026-03-09' },
+      {
+        workspaceId: 'ws-2',
+        timeZone: 'Asia/Tokyo',
+        effectiveFromWeek: '2026-03-09',
+      },
+    );
+    const first = await calendar.dayBounds('ws-1', '2026-03-18', OTHER_TX);
+    clock.set(new Date('2035-01-01T00:00:00Z'));
+
+    expect(history.listed).toEqual([{ workspaceId: 'ws-1', tx: OTHER_TX }]);
+    expect(first.start).toEqual(new Date('2026-03-18T00:00:00.000Z'));
+    await expect(calendar.dayBounds('ws-1', '2026-03-18', TX)).resolves.toEqual(
+      first,
+    );
+  });
+
+  it.each(['2026-02-30', 'x', ''])(
+    'rejects the date %j with RangeError before any query (AC-6)',
+    async (date) => {
+      const { history, calendar } = setup();
+
+      await expect(calendar.dayBounds('ws-1', date, TX)).rejects.toThrow(
+        RangeError,
+      );
+      expect(history.listed).toEqual([]);
+    },
+  );
+
+  it('throws a plain Error when the Workspace has no entry (AC-6)', async () => {
+    const { calendar } = setup();
+
+    const error = await calendar.dayBounds('ws-1', '2026-03-18', TX).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+
+    expect((error as Error).constructor).toBe(Error);
+    expect((error as Error).message).toBe(
+      'weeks: no timezone entry for the week',
+    );
+  });
+});

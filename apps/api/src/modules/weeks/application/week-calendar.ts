@@ -1,12 +1,18 @@
 import type { Clock } from '../../../common/clock.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import {
+  dayBoundsOf,
   mondayOf,
   timeZoneOfWeek,
   todayOf,
   weekContaining,
 } from '../domain/week.js';
 import type { TimeZoneHistoryRepository } from './time-zone-history-repository.js';
+
+export interface DayBounds {
+  start: Date;
+  end: Date;
+}
 
 export interface WeekRef {
   weekStart: string;
@@ -52,5 +58,15 @@ export class WeekCalendar {
     const weekStart = mondayOf(date);
     const entries = await this.history.listOf(workspaceId, tx);
     return { weekStart, timeZone: timeZoneOfWeek(entries, weekStart) };
+  }
+
+  /** The first instants of a local date and of the next day, in the timezone of the date's week (D-04-17). */
+  async dayBounds(
+    workspaceId: string,
+    date: string,
+    tx: TransactionContext,
+  ): Promise<DayBounds> {
+    const { timeZone } = await this.weekOf(workspaceId, date, tx);
+    return dayBoundsOf(date, timeZone);
   }
 }

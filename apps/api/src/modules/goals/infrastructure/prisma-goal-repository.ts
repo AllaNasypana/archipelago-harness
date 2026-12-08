@@ -8,12 +8,18 @@ import type { TransactionContext } from '../../../common/unit-of-work.js';
 import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
 import {
   GoalRepository,
+  type GoalLockView,
   type GoalView,
   type NewGoal,
   type UpdateGoalFields,
   type ProjectGoalCount,
 } from '../application/goal-repository.js';
 import { GoalNameTakenError } from '../domain/errors.js';
+import type { GoalStatus } from '../domain/goal-filters.js';
+import type {
+  GoalTransitionKind,
+  Transition,
+} from '../domain/goal-activity.js';
 
 /** A raw query reports a unique violation as `P2010`; the index is in `meta.driverAdapterError.cause`. */
 function isGoalNameConflict(error: unknown): boolean {
@@ -257,5 +263,37 @@ export class PrismaGoalRepository extends GoalRepository {
       projectId: row.project,
       goalCount: row.goal_count,
     }));
+  }
+
+  async findForShare(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<GoalLockView | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { status: GoalStatus; archived: boolean; created_at: Date }[]
+    >`
+      SELECT status::text AS status, archived_at IS NOT NULL AS archived, created_at
+      FROM app.goals WHERE id = ${id}::uuid FOR SHARE`;
+    const row = rows[0];
+    return row
+      ? {
+          status: row.status,
+          archived: row.archived,
+          createdAt: row.created_at,
+        }
+      : null;
+  }
+
+  async transitionsOf(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<Transition[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { kind: GoalTransitionKind; occurred_at: Date }[]
+    >`
+      SELECT kind::text AS kind, occurred_at
+      FROM app.goal_transitions WHERE goal_id = ${id}::uuid
+      ORDER BY occurred_at, created_at, id`;
+    return rows.map((row) => ({ kind: row.kind, occurredAt: row.occurred_at }));
   }
 }

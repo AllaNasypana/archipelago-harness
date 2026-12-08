@@ -5,6 +5,7 @@ import { CompleteGoal } from '../../src/modules/goals/application/complete-goal.
 import { ReopenGoal } from '../../src/modules/goals/application/reopen-goal.js';
 import { RestoreGoal } from '../../src/modules/goals/application/restore-goal.js';
 import { CreateGoal } from '../../src/modules/goals/application/create-goal.js';
+import { GoalReferences } from '../../src/modules/goals/application/goal-references.js';
 import { GetGoal } from '../../src/modules/goals/application/get-goal.js';
 import { UpdateGoal } from '../../src/modules/goals/application/update-goal.js';
 import { ListGoals } from '../../src/modules/goals/application/list-goals.js';
@@ -22,6 +23,7 @@ export interface GoalsTestApp extends ProjectsTestApp {
   goals: PrismaGoalRepository;
   projectReferences: ProjectReferences;
   weekCalendar: WeekCalendar;
+  goalReferences: GoalReferences;
   createGoal: CreateGoal;
   getGoal: GetGoal;
   listGoals: ListGoals;
@@ -49,6 +51,7 @@ export async function compileGoalsTestModule(
     goals,
     projectReferences,
     weekCalendar,
+    goalReferences: new GoalReferences(goals, projectReferences, weekCalendar),
     createGoal: new CreateGoal(
       app.unitOfWork,
       new CallerWorkspace(app.workspaces),

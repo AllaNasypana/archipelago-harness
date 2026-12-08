@@ -1,6 +1,7 @@
 import { WEEK_VECTORS } from '../../../../test/support/week-vectors.js';
 import {
   assertMonday,
+  dayBoundsOf,
   mondayOf,
   timeZoneOfWeek,
   todayOf,
@@ -264,4 +265,108 @@ describe('weekEndOf (BR-018, AC-1)', () => {
   ])('throws RangeError for %j, which is not a Monday date (AC-1)', (value) => {
     expect(() => weekEndOf(value)).toThrow(RangeError);
   });
+});
+
+describe('dayBoundsOf (US-04-03-api AC-6, BR-018, ADR-017 DST)', () => {
+  const bounds = (date: string, timeZone: string) => {
+    const { start, end } = dayBoundsOf(date, timeZone);
+    return { start: start.toISOString(), end: end.toISOString() };
+  };
+
+  it('answers Date instances (AC-6)', () => {
+    const { start, end } = dayBoundsOf('2026-03-16', 'UTC');
+    expect(start).toBeInstanceOf(Date);
+    expect(end).toBeInstanceOf(Date);
+  });
+
+  it.each([
+    [
+      'UTC',
+      '2026-03-16',
+      '2026-03-16T00:00:00.000Z',
+      '2026-03-17T00:00:00.000Z',
+    ],
+    [
+      'UTC',
+      '2024-02-29',
+      '2024-02-29T00:00:00.000Z',
+      '2024-03-01T00:00:00.000Z',
+    ],
+    [
+      'UTC',
+      '2026-12-31',
+      '2026-12-31T00:00:00.000Z',
+      '2027-01-01T00:00:00.000Z',
+    ],
+    [
+      'Asia/Tokyo',
+      '2026-03-16',
+      '2026-03-15T15:00:00.000Z',
+      '2026-03-16T15:00:00.000Z',
+    ],
+    [
+      'America/New_York',
+      '2026-03-16',
+      '2026-03-16T04:00:00.000Z',
+      '2026-03-17T04:00:00.000Z',
+    ],
+  ])(
+    'a day in %s: %s runs from %s to %s, the next day start (AC-6)',
+    (timeZone, date, start, end) => {
+      expect(bounds(date, timeZone)).toEqual({ start, end });
+    },
+  );
+
+  it('the 23-hour spring-forward day of Europe/Kyiv ends 23 hours after it starts (AC-6)', () => {
+    const result = bounds('2026-03-29', 'Europe/Kyiv');
+    expect(result).toEqual({
+      start: '2026-03-28T22:00:00.000Z',
+      end: '2026-03-29T21:00:00.000Z',
+    });
+    expect(Date.parse(result.end) - Date.parse(result.start)).toBe(
+      23 * 3_600_000,
+    );
+  });
+
+  it('the 25-hour fall-back day of Europe/Kyiv ends 25 hours after it starts (AC-6)', () => {
+    const result = bounds('2026-10-25', 'Europe/Kyiv');
+    expect(result).toEqual({
+      start: '2026-10-24T21:00:00.000Z',
+      end: '2026-10-25T22:00:00.000Z',
+    });
+    expect(Date.parse(result.end) - Date.parse(result.start)).toBe(
+      25 * 3_600_000,
+    );
+  });
+
+  it('a day whose 00:00 does not exist starts at its first instant, 01:00 local (AC-6)', () => {
+    // America/Sao_Paulo 2018-11-04: clocks jumped from 00:00 -03:00 to 01:00 -02:00.
+    expect(bounds('2018-11-04', 'America/Sao_Paulo')).toEqual({
+      start: '2018-11-04T03:00:00.000Z',
+      end: '2018-11-05T02:00:00.000Z',
+    });
+  });
+
+  it('the end of a day is the start of the next date (AC-6)', () => {
+    expect(dayBoundsOf('2026-03-28', 'Europe/Kyiv').end).toEqual(
+      dayBoundsOf('2026-03-29', 'Europe/Kyiv').start,
+    );
+    expect(dayBoundsOf('2026-03-29', 'Europe/Kyiv').end).toEqual(
+      dayBoundsOf('2026-03-30', 'Europe/Kyiv').start,
+    );
+  });
+
+  it.each([
+    '2026-02-30',
+    '2026-1-1',
+    '2026-13-01',
+    '',
+    'x',
+    '2026-03-16T00:00:00Z',
+  ])(
+    'throws RangeError for %j, which is not a real YYYY-MM-DD date (AC-6)',
+    (value) => {
+      expect(() => dayBoundsOf(value, 'UTC')).toThrow(RangeError);
+    },
+  );
 });

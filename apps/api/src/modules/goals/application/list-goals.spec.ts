@@ -23,6 +23,14 @@ const goalId = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 class FakeGoalRepository extends GoalRepository {
+  findForShare() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  transitionsOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   archive(): Promise<GoalView | null> {
     return Promise.reject(new Error('unused'));
   }

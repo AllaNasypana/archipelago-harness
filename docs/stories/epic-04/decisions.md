@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 13
-updated_at: 2026-12-08T19:25:00Z
+version: 14
+updated_at: 2026-12-08T20:50:00Z
 produced_by: backlog-sync
 ---
 
@@ -303,3 +303,15 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
   rows where it showed nothing, the one visible change of US-00-26-web. No per-list option.
 - **Source:** owner, 2026-12-08 (US-00-26-web clarification, Q1)
 - **Affects:** US-00-26-web, US-04-05-web (Contributions List)
+
+### D-04-20 — Goal eligibility refusals: precedence and codes
+
+- **Status:** DECIDED
+- **Decision:** The `goals` eligibility contract (US-04-03-api) checks, in order: Project archived
+  → Goal archived → Goal Completed (creating only, BR-014 D24) → Goal not active on the date
+  (historical, on/after creation). It throws domain errors with codes that every caller (Create,
+  Edit, Delete) maps the same way: `409 project_archived`, `409 goal_archived`,
+  `409 goal_completed`, `422 goal_not_active_on_date`. Web stories show the matching messages.
+- **Source:** owner, 2026-12-08, CLARIFICATION of US-04-03-api (Q3); BR-011, BR-014, CON-AC-27,
+  epic §4 item 8, ADR-008
+- **Affects:** US-04-03-api, US-04-04-api, US-04-07-api, US-04-08-api and their web stories

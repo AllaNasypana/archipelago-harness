@@ -58,6 +58,14 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
 
 /** The port as the guarded UPDATE behaves: a row only when the Goal is not yet at the target. */
 class FakeGoalRepository extends GoalRepository {
+  findForShare() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  transitionsOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly finds: { id: string; tx: TransactionContext }[] = [];
   readonly writes: Transition[] = [];
   /** Answers of consecutive `findById` calls; the last one repeats. */

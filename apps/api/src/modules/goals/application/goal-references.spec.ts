@@ -1,0 +1,416 @@
+import {
+  CALLER,
+  CREATED_AT,
+  GOAL_ID,
+  PROJECT_ID,
+  TX,
+  setupReferences,
+  type ReferencesOptions,
+} from '../../../../test/support/goal-references-fakes.js';
+import {
+  WorkspaceAccessDeniedError,
+  WorkspaceResourceNotFoundError,
+} from '../../workspaces/contracts/index.js';
+import {
+  GoalArchivedError,
+  GoalCompletedError,
+  GoalNotActiveOnDateError,
+  GoalProjectArchivedError,
+} from '../domain/errors.js';
+
+const DATE = '2026-03-10';
+const lockForNew = (options: ReferencesOptions, date = DATE) => {
+  const setup = setupReferences(options);
+  return {
+    ...setup,
+    run: () =>
+      setup.references.lockForNew(
+        { goalId: GOAL_ID, date, caller: CALLER },
+        TX,
+      ),
+  };
+};
+const lockForExisting = (
+  options: ReferencesOptions,
+  date: string | null = DATE,
+) => {
+  const setup = setupReferences(options);
+  return {
+    ...setup,
+    run: () =>
+      setup.references.lockForExisting(
+        { goalId: GOAL_ID, date, caller: CALLER },
+        TX,
+      ),
+  };
+};
+const HISTORY_CALLS = ['dayBounds', 'transitionsOf'];
+const neverRead = (log: string[], names: string[]) =>
+  names.forEach((name) => expect(log).not.toContain(name));
+
+describe('GoalReferences.lockForNew (US-04-03-api AC-1, AC-2, AC-5)', () => {
+  it('answers { goalId, projectId } for an Active, non-archived Goal (AC-1)', async () => {
+    const { run } = lockForNew({});
+
+    await expect(run()).resolves.toEqual({
+      goalId: GOAL_ID,
+      projectId: PROJECT_ID,
+    });
+  });
+
+  it('runs the steps in lock order: unlocked read, Project share, Goal share, day, history (AC-5, R7)', async () => {
+    const { run, log } = lockForNew({
+      goal: { createdAt: new Date('2026-03-01T00:00:00Z') },
+    });
+
+    await run();
+
+    expect(log).toEqual([
+      'findById',
+      'lockOfChild',
+      'findForShare',
+      'dayBounds',
+      'transitionsOf',
+    ]);
+  });
+
+  it('passes the caller transaction and the caller to every call (AC-5)', async () => {
+    const { run, calls } = lockForNew({});
+
+    await run();
+
+    expect(calls.map((call) => call.tx)).toEqual(calls.map(() => TX));
+    expect(calls.find((call) => call.method === 'lockOfChild')!.args).toEqual([
+      { projectId: PROJECT_ID, caller: CALLER },
+    ]);
+    expect(calls.find((call) => call.method === 'dayBounds')!.args).toEqual([
+      CALLER.workspaceId,
+      DATE,
+    ]);
+    expect(calls.find((call) => call.method === 'findForShare')!.args).toEqual([
+      GOAL_ID,
+    ]);
+  });
+
+  it.each<[string, ReferencesOptions, new () => Error]>([
+    [
+      'a Goal under an archived Project',
+      { projectArchived: true },
+      GoalProjectArchivedError,
+    ],
+    ['an archived Goal', { goal: { archived: true } }, GoalArchivedError],
+    ['a Completed Goal', { goal: { status: 'completed' } }, GoalCompletedError],
+    [
+      'both archived: the Project reason wins',
+      { projectArchived: true, goal: { archived: true } },
+      GoalProjectArchivedError,
+    ],
+    [
+      'Project archived and Goal Completed: the Project reason wins',
+      { projectArchived: true, goal: { status: 'completed' } },
+      GoalProjectArchivedError,
+    ],
+    [
+      'Completed and archived: the archived reason wins',
+      { goal: { status: 'completed', archived: true } },
+      GoalArchivedError,
+    ],
+    [
+      'everything at once: the Project reason wins',
+      { projectArchived: true, goal: { status: 'completed', archived: true } },
+      GoalProjectArchivedError,
+    ],
+  ])(
+    'refuses %s with its own reason (AC-1)',
+    async (_label, options, error) => {
+      const { run } = lockForNew(options);
+
+      const caught = await run().then(
+        () => null,
+        (reason: unknown) => reason,
+      );
+
+      expect((caught as Error).constructor).toBe(error);
+    },
+  );
+
+  it('refuses on the current state before it reads any history (AC-1, epic 4 item 8)', async () => {
+    const { run, log } = lockForNew({
+      goal: { archived: true },
+      transitions: [
+        { kind: 'archived', occurredAt: new Date('2026-03-05T00:00:00Z') },
+      ],
+    });
+
+    await expect(run()).rejects.toBeInstanceOf(GoalArchivedError);
+
+    neverRead(log, HISTORY_CALLS);
+  });
+
+  it('throws GoalNotActiveOnDateError when the history has no Active part of the day (AC-2)', async () => {
+    const { run } = lockForNew({
+      transitions: [
+        { kind: 'archived', occurredAt: new Date('2026-03-05T00:00:00Z') },
+      ],
+    });
+
+    await expect(run()).rejects.toBeInstanceOf(GoalNotActiveOnDateError);
+  });
+
+  it('accepts a date on which the Goal was Active for part of the day, using the bounds of the day (AC-2)', async () => {
+    const transitions = [
+      {
+        kind: 'archived' as const,
+        occurredAt: new Date('2026-03-10T10:00:00Z'),
+      },
+      {
+        kind: 'restored' as const,
+        occurredAt: new Date('2026-03-12T00:00:00Z'),
+      },
+    ];
+
+    await expect(lockForNew({ transitions }).run()).resolves.toBeDefined();
+    await expect(
+      lockForNew({ transitions }, '2026-03-11').run(),
+    ).rejects.toBeInstanceOf(GoalNotActiveOnDateError);
+  });
+
+  it('uses the bounds `weeks` answers, not its own day arithmetic (AC-2)', async () => {
+    // Tokyo 2026-03-10 ends at 2026-03-10T15:00Z; the Goal is archived at 2026-03-09T20:00Z.
+    const transitions = [
+      {
+        kind: 'archived' as const,
+        occurredAt: new Date('2026-03-09T20:00:00Z'),
+      },
+    ];
+    const tokyoDay = {
+      start: new Date('2026-03-09T15:00:00Z'),
+      end: new Date('2026-03-10T15:00:00Z'),
+    };
+
+    await expect(
+      lockForNew({ transitions, bounds: tokyoDay }).run(),
+    ).resolves.toBeDefined();
+    await expect(lockForNew({ transitions }).run()).rejects.toBeInstanceOf(
+      GoalNotActiveOnDateError,
+    );
+  });
+
+  it('skips the history when the day ends before created_at (AC-3)', async () => {
+    const { run, log } = lockForNew({
+      goal: { createdAt: new Date('2026-03-12T00:00:00Z') },
+      transitions: [
+        { kind: 'archived', occurredAt: new Date('2026-03-01T00:00:00Z') },
+      ],
+    });
+
+    await expect(run()).resolves.toEqual({
+      goalId: GOAL_ID,
+      projectId: PROJECT_ID,
+    });
+
+    expect(log).toContain('dayBounds');
+    neverRead(log, ['transitionsOf']);
+  });
+
+  it('skips the history when the day ends exactly at created_at (AC-3)', async () => {
+    const { run, log } = lockForNew({
+      goal: { createdAt: new Date('2026-03-11T00:00:00Z') },
+    });
+
+    await run();
+
+    neverRead(log, ['transitionsOf']);
+  });
+
+  it('reads the history when the day ends one millisecond after created_at (AC-2)', async () => {
+    const { run, log } = lockForNew({
+      goal: { createdAt: new Date('2026-03-10T23:59:59.999Z') },
+    });
+
+    await run();
+
+    expect(log).toContain('transitionsOf');
+  });
+
+  it('still applies the current checks of a creation-after date (AC-3, AC-1)', async () => {
+    const { run } = lockForNew({
+      goal: {
+        createdAt: new Date('2026-03-12T00:00:00Z'),
+        status: 'completed',
+      },
+    });
+
+    await expect(run()).rejects.toBeInstanceOf(GoalCompletedError);
+  });
+
+  it('answers 404 before any lock for an unknown Goal (AC-5)', async () => {
+    const { run, log } = lockForNew({ goalWorkspaceId: null });
+
+    await expect(run()).rejects.toBeInstanceOf(WorkspaceResourceNotFoundError);
+
+    expect(log).toEqual(['findById']);
+  });
+
+  it('answers 403 before any lock for a Goal of another Workspace (AC-5)', async () => {
+    const { run, log } = lockForNew({ goalWorkspaceId: 'ws-other' });
+
+    await expect(run()).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
+
+    expect(log).toEqual(['findById']);
+  });
+
+  it('treats a Goal that vanished between the reads as an invariant breach: a plain Error (AC-5)', async () => {
+    const { run, log } = lockForNew({ vanishes: true });
+
+    const caught = await run().then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+
+    expect((caught as Error).constructor).toBe(Error);
+    expect(log).toEqual(['findById', 'lockOfChild', 'findForShare']);
+  });
+});
+
+describe('GoalReferences.lockForExisting (US-04-03-api AC-2, AC-3, AC-4)', () => {
+  it('accepts a Completed, non-archived Goal (AC-4)', async () => {
+    const { run } = lockForExisting({ goal: { status: 'completed' } });
+
+    await expect(run()).resolves.toEqual({
+      goalId: GOAL_ID,
+      projectId: PROJECT_ID,
+    });
+  });
+
+  it.each<[string, ReferencesOptions, new () => Error]>([
+    [
+      'a Goal under an archived Project',
+      { projectArchived: true },
+      GoalProjectArchivedError,
+    ],
+    ['an archived Goal', { goal: { archived: true } }, GoalArchivedError],
+    [
+      'both archived: the Project reason wins',
+      { projectArchived: true, goal: { archived: true } },
+      GoalProjectArchivedError,
+    ],
+    [
+      'an archived Completed Goal',
+      { goal: { archived: true, status: 'completed' } },
+      GoalArchivedError,
+    ],
+  ])(
+    'refuses %s with its own reason (AC-4)',
+    async (_label, options, error) => {
+      const { run, log } = lockForExisting(options);
+
+      const caught = await run().then(
+        () => null,
+        (reason: unknown) => reason,
+      );
+
+      expect((caught as Error).constructor).toBe(error);
+      neverRead(log, HISTORY_CALLS);
+    },
+  );
+
+  it('runs no date check for date null (Delete): no day bounds, no history (AC-4)', async () => {
+    const { run, log } = lockForExisting(
+      {
+        transitions: [
+          { kind: 'archived', occurredAt: new Date('2026-03-05T00:00:00Z') },
+        ],
+      },
+      null,
+    );
+
+    await expect(run()).resolves.toEqual({
+      goalId: GOAL_ID,
+      projectId: PROJECT_ID,
+    });
+
+    expect(log).toEqual(['findById', 'lockOfChild', 'findForShare']);
+  });
+
+  it('still holds both locks for date null (AC-4, AC-5)', async () => {
+    const { run, calls } = lockForExisting({}, null);
+
+    await run();
+
+    expect(calls.map((call) => call.method)).toEqual([
+      'findById',
+      'lockOfChild',
+      'findForShare',
+    ]);
+  });
+
+  it('revalidates the date from the history: a Completed Goal is refused for a day it was Completed all day (AC-2, AC-4)', async () => {
+    const { run } = lockForExisting({
+      goal: { status: 'completed' },
+      transitions: [
+        { kind: 'completed', occurredAt: new Date('2026-03-05T00:00:00Z') },
+      ],
+    });
+
+    await expect(run()).rejects.toBeInstanceOf(GoalNotActiveOnDateError);
+  });
+
+  it('accepts a Completed Goal for a date on which it was still Active (AC-2, AC-4)', async () => {
+    const { run } = lockForExisting(
+      {
+        goal: { status: 'completed' },
+        transitions: [
+          { kind: 'completed', occurredAt: new Date('2026-03-05T00:00:00Z') },
+        ],
+      },
+      '2026-03-04',
+    );
+
+    await expect(run()).resolves.toEqual({
+      goalId: GOAL_ID,
+      projectId: PROJECT_ID,
+    });
+  });
+
+  it('skips the history for a date before creation, even for a Completed Goal (AC-3, AC-4)', async () => {
+    const { run, log } = lockForExisting(
+      {
+        goal: {
+          status: 'completed',
+          createdAt: new Date('2026-03-12T00:00:00Z'),
+        },
+      },
+      '2026-03-10',
+    );
+
+    await run();
+
+    neverRead(log, ['transitionsOf']);
+  });
+
+  it('reads the history only after the current checks (AC-4)', async () => {
+    const { run, log } = lockForExisting({
+      projectArchived: true,
+      goal: { createdAt: CREATED_AT },
+    });
+
+    await expect(run()).rejects.toBeInstanceOf(GoalProjectArchivedError);
+
+    neverRead(log, HISTORY_CALLS);
+  });
+
+  it('answers 404 / 403 before any lock (AC-5)', async () => {
+    const unknown = lockForExisting({ goalWorkspaceId: null });
+    const foreign = lockForExisting({ goalWorkspaceId: 'ws-other' });
+
+    await expect(unknown.run()).rejects.toBeInstanceOf(
+      WorkspaceResourceNotFoundError,
+    );
+    await expect(foreign.run()).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
+    expect(unknown.log).toEqual(['findById']);
+    expect(foreign.log).toEqual(['findById']);
+  });
+});

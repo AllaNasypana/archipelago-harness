@@ -96,3 +96,14 @@ export function weekEndOf(weekStart: string): string {
   assertMonday(weekStart);
   return plainDateOf(weekStart).add({ days: 6 }).toString();
 }
+
+/** The first instants of `date` and of the next day in `timeZone`; a day may last 23 or 25 hours (ADR-017). */
+export function dayBoundsOf(
+  date: string,
+  timeZone: string,
+): { start: Date; end: Date } {
+  const day = plainDateOf(date);
+  const instantOf = (plain: Temporal.PlainDate): Date =>
+    new Date(plain.toZonedDateTime(timeZone).epochMilliseconds);
+  return { start: instantOf(day), end: instantOf(day.add({ days: 1 })) };
+}
