@@ -554,6 +554,7 @@
     "control_characters": "Remove line breaks, tabs and other control characters.",
     "email_already_registered": "This email is already registered.",
     "equals": "Accept the Terms of Service and Privacy Policy to continue.",
+    "goal_deadline_before_today": "The deadline can't be earlier than today.",
     "goal_name_taken": "A goal with this name already exists in this project. Archived goals count too.",
     "invalid_credentials": "Invalid email or password.",
     "is_email": "Enter a valid email address.",

@@ -880,3 +880,39 @@ describe('useEditGoalForm invalidates the Goals List (US-03-16-web AC-7)', () =>
     },
   );
 });
+
+describe('useEditGoalForm goal_deadline_before_today (US-04-21-web AC-4)', () => {
+  it.each([
+    ['en', "The deadline can't be earlier than today."],
+    ['uk', 'Дедлайн не може бути раніше за сьогодні.'],
+  ] as const)(
+    'shows the %s refusal on Deadline only, no toast, no stale (AC-4)',
+    async (locale, text) => {
+      fetchMock.mockResolvedValue(
+        bff(422, {
+          code: 'goal_deadline_before_today',
+          fieldErrors: { deadline: ['goal_deadline_before_today'] },
+        }),
+      );
+      const hook = renderForm({ locale });
+
+      await submit(hook);
+
+      expect(hook.result.current.fieldErrors.deadline).toBe(text);
+      expect(hook.result.current.fieldErrors.name).toBeUndefined();
+      expect(showMock).not.toHaveBeenCalled();
+      expect(onStale).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+    },
+  );
+
+  it('a 409 stale_write still reports stale and no Deadline error (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(409, { code: 'stale_write' }));
+    const hook = renderForm();
+
+    await submit(hook);
+
+    expect(onStale).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.fieldErrors.deadline).toBeUndefined();
+  });
+});

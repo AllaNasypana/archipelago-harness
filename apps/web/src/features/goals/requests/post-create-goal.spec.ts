@@ -126,3 +126,17 @@ describe('postCreateGoal (AC-3)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('postCreateGoal goal_deadline_before_today (US-04-21-web AC-4)', () => {
+  it('maps a 422 goal_deadline_before_today to field_errors on deadline (AC-4)', async () => {
+    reply(422, {
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+
+    expect(await postCreateGoal(values, redirectIfEnded)).toEqual({
+      kind: 'field_errors',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+  });
+});

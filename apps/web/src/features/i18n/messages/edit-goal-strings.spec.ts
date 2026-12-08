@@ -30,6 +30,10 @@ const EXPECTED = {
   'goals.details.edit': ['Edit', 'Редагувати'],
   'goals.list.edit': ['Edit {name}', 'Редагувати {name}'],
   'errors.calendar_date': ['Choose a valid date.', 'Оберіть коректну дату.'],
+  'errors.goal_deadline_before_today': [
+    "The deadline can't be earlier than today.",
+    'Дедлайн не може бути раніше за сьогодні.',
+  ],
   'fields.datePicker.placeholder': ['Select a date', 'Оберіть дату'],
   'fields.datePicker.panel': ['Choose a date', 'Вибір дати'],
   'fields.datePicker.previousMonth': ['Previous month', 'Попередній місяць'],

@@ -55,6 +55,7 @@ export async function createGoal({
         [400, 'validation_failed'],
         [401, 'session_invalid'],
         [401, 'session_expired'],
+        [422, 'goal_deadline_before_today'],
         [409, 'goal_name_taken'],
         [409, 'project_archived'],
       ],
@@ -64,6 +65,12 @@ export async function createGoal({
       return {
         ...failure,
         error: { ...failure.error, fieldErrors: { name: [failure.error.code] } },
+      };
+    }
+    if (failure.error.code === 'goal_deadline_before_today') {
+      return {
+        ...failure,
+        error: { ...failure.error, fieldErrors: { deadline: [failure.error.code] } },
       };
     }
     return failure;

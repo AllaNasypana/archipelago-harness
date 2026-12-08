@@ -109,7 +109,7 @@ const deadline = (locale: Locale = 'en') =>
   screen.getByRole('button', { name: L[locale].deadline, hidden: true });
 const DAY = {
   en: (day: number) => new RegExp(`June ${day}, 2026`),
-  uk: (day: number) => new RegExp(`${day} червня 2026`),
+  uk: (day: number) => new RegExp(`(^|\\D)${day} червня 2026`),
 } as const;
 /** The Deadline is a calendar: open it and choose a day of June 2026 by its name. */
 async function pickDeadline(user: User, day: number, locale: Locale = 'en') {
@@ -1027,5 +1027,127 @@ describe('EditGoalForm leave guard (AC-5)', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith(DETAILS));
     expect(back).toHaveBeenCalledTimes(1);
     expect(unsavedDialog()).toBeNull();
+  });
+});
+
+describe('EditGoalForm Deadline from today (US-04-21-web AC-1 to AC-4)', () => {
+  const PAST = { ...stored, deadline: '2026-05-20' };
+  const isDisabled = (el: HTMLElement) =>
+    el.matches(':disabled') || el.closest('[aria-disabled="true"]') !== null;
+  const beforeUnloadPrevented = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('dims the days before today in the calendar of a stored later Deadline (AC-1)', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(deadline());
+
+    expect(isDisabled(await screen.findByRole('button', { name: DAY.en(9) }))).toBe(true);
+    expect(isDisabled(screen.getByRole('button', { name: DAY.en(10) }))).toBe(false);
+  });
+
+  it('shows a stored Deadline before today, with no leave question while untouched (AC-2)', () => {
+    renderForm({ goal: PAST });
+
+    expect(deadline()).toHaveTextContent('May 20, 2026');
+    expect(beforeUnloadPrevented()).toBe(false);
+  });
+
+  it('asks before leaving once another field changed (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm({ goal: PAST });
+
+    await user.type(nameInput(), ' Two');
+
+    expect(beforeUnloadPrevented()).toBe(true);
+  });
+
+  it('saving another field sends the unchanged past Deadline and succeeds (AC-2)', async () => {
+    fetchMock.mockResolvedValue(bff(200, { id: 'g-1' }));
+    const user = userEvent.setup();
+    renderForm({ goal: PAST });
+    await user.type(nameInput(), ' Two');
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(bodyOf()).toMatchObject({ name: 'Run a marathon Two', deadline: '2026-05-20' });
+  });
+
+  it('opens a past stored Deadline on today with the stored day dimmed and chosen (AC-2)', async () => {
+    const user = userEvent.setup();
+    renderForm({ goal: PAST });
+
+    await user.click(deadline());
+
+    expect(await screen.findByRole('grid')).toHaveAccessibleName('June 2026');
+    await waitFor(() => expect(screen.getByRole('button', { name: DAY.en(10) })).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(screen.getByRole('grid')).toHaveAccessibleName('May 2026');
+    const stored = screen.getByRole('button', { name: /May 20, 2026/ });
+    expect(stored.closest('[aria-selected="true"]')).not.toBeNull();
+    expect(isDisabled(stored)).toBe(true);
+  });
+
+  it('Clear on a past stored Deadline saves with no Deadline (AC-3)', async () => {
+    fetchMock.mockResolvedValue(bff(200, { id: 'g-1' }));
+    const user = userEvent.setup();
+    renderForm({ goal: PAST });
+    await user.click(deadline());
+    await user.click(await screen.findByRole('button', { name: 'Clear' }));
+    expect(deadline()).toHaveTextContent('Select a date');
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(bodyOf()).toMatchObject({ deadline: null });
+  });
+
+  it.each([
+    ['en', "The deadline can't be earlier than today."],
+    ['uk', 'Дедлайн не може бути раніше за сьогодні.'],
+  ] as const)(
+    'shows the %s refusal under Deadline, invalid and focused, values kept, no toast (AC-4)',
+    async (locale, text) => {
+      fetchMock.mockResolvedValue(
+        bff(422, {
+          code: 'goal_deadline_before_today',
+          fieldErrors: { deadline: ['goal_deadline_before_today'] },
+        }),
+      );
+      const user = userEvent.setup();
+      renderForm({ locale });
+      await user.type(nameInput(locale), ' Two');
+
+      await user.click(submitButton(locale));
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(deadline(locale)).toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => expect(deadline(locale)).toHaveFocus());
+      expect(nameInput(locale)).toHaveValue('Run a marathon Two');
+      expect(replace).not.toHaveBeenCalled();
+      expect(onStale).not.toHaveBeenCalled();
+      expect(toast.getToasts()).toHaveLength(0);
+      expect(submitButton(locale)).toBeEnabled();
+      await user.click(deadline(locale));
+      expect(isDisabled(await screen.findByRole('button', { name: DAY[locale](9) }))).toBe(true);
+    },
+  );
+
+  it('a 409 stale_write takes the stale flow, with no Deadline error (AC-4)', async () => {
+    fetchMock.mockResolvedValue(bff(409, { code: 'stale_write' }));
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(nameInput(), ' Two');
+
+    await user.click(submitButton());
+
+    await waitFor(() => expect(onStale).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("The deadline can't be earlier than today.")).toBeNull();
+    expect(deadline()).not.toHaveAttribute('aria-invalid');
   });
 });

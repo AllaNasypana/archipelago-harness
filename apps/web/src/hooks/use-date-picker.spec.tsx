@@ -71,3 +71,67 @@ describe('useDatePicker trigger keys (AC-3, D5)', () => {
     expect(preventDefault).not.toHaveBeenCalled();
   });
 });
+
+describe('useDatePicker earliest and the open day (US-04-21-web AC-2, AC-6)', () => {
+  const TODAY = '2026-11-28';
+  // `earliest` is not returned yet at TEST_FIRST: read it without a stub.
+  const earliestOf = (current: object) => (current as { earliest?: string }).earliest;
+  const hook = (value: string, min?: string) =>
+    renderHook(() => useDatePicker({ value, today: TODAY, min, onValueChange }));
+  const focusOn = (result: ReturnType<typeof hook>['result']) => {
+    const root = document.createElement('div');
+    root.innerHTML =
+      '<div data-day="2026-11-28"><button></button></div><div data-day="2026-09-15"><button></button></div>';
+    const event = { preventDefault: vi.fn(), currentTarget: root } as unknown as Event;
+    result.current.handleOpenAutoFocus(event);
+    return root;
+  };
+
+  it('a value before min: earliest is the value, the calendar opens on min (AC-2)', () => {
+    const { result } = hook('2026-09-15', TODAY);
+
+    expect(earliestOf(result.current)).toBe('2026-09-15');
+    expect(result.current.lowest).toBe(TODAY);
+    act(() => result.current.handleOpenChange(true));
+    expect(result.current.month).toBe(TODAY);
+  });
+
+  it('a value before min: the auto-focus targets the day of min (AC-2)', () => {
+    const { result } = hook('2026-09-15', TODAY);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    const root = focusOn(result);
+
+    expect(focus.mock.contexts[0]).toBe(root.querySelector('[data-day="2026-11-28"] button'));
+    focus.mockRestore();
+  });
+
+  it('a month change clamps at the month of the stored value (AC-2)', () => {
+    const { result } = hook('2026-09-15', TODAY);
+
+    act(() => result.current.handleMonthChange('2026-03-01'));
+
+    expect(result.current.month.slice(0, 7)).toBe('2026-09');
+  });
+
+  it.each([
+    ['equal to min', '2026-11-28', TODAY],
+    ['after min', '2026-12-15', TODAY],
+    ['empty', '', TODAY],
+    ['with no min', '2020-01-10', undefined],
+  ])('a value %s: earliest is lowest and the calendar opens as before (AC-6)', (_n, value, min) => {
+    const { result } = hook(value, min);
+
+    expect(earliestOf(result.current)).toBe(result.current.lowest);
+    act(() => result.current.handleOpenChange(true));
+    expect(result.current.month).toBe(value || TODAY);
+  });
+
+  it('a month change below min with an in-range value clamps at min (AC-6)', () => {
+    const { result } = hook('2026-12-15', '2026-10-05');
+
+    act(() => result.current.handleMonthChange('2026-03-01'));
+
+    expect(result.current.month.slice(0, 7)).toBe('2026-10');
+  });
+});

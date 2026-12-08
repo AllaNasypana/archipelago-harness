@@ -225,6 +225,26 @@ describe('POST /api/goals answers (AC-7)', () => {
     expect(deleteSessionByHash).not.toHaveBeenCalled();
   });
 
+  it('maps 422 goal_deadline_before_today to 422 with fieldErrors.deadline, session kept, nothing logged (US-04-21-web AC-4)', async () => {
+    nest(422, {
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+
+    const response = await post({ body: json(valid) });
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+    expect(state.jar.setCalls).toEqual([]);
+    expect(deleteSessionByHash).not.toHaveBeenCalled();
+    for (const method of ['log', 'info', 'warn', 'error'] as const) {
+      expect(console[method]).not.toHaveBeenCalled();
+    }
+  });
+
   it('maps 409 project_archived to 409 with its code only (AC-3, AC-7)', async () => {
     nest(409, { code: 'project_archived' });
 

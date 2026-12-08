@@ -218,3 +218,53 @@ describe('updateGoal answers (AC-2, AC-3, AC-4)', () => {
     }
   });
 });
+
+describe('updateGoal goal_deadline_before_today (US-04-21-web AC-4)', () => {
+  it('maps a 422 with the code to a failure whose fieldErrors.deadline carries it (AC-4)', async () => {
+    reply(
+      {
+        code: 'goal_deadline_before_today',
+        fieldErrors: { deadline: ['goal_deadline_before_today'] },
+      },
+      422,
+    );
+
+    expect(await updateGoal(ID, body)).toEqual({
+      ok: false,
+      status: 422,
+      error: {
+        code: 'goal_deadline_before_today',
+        fieldErrors: { deadline: ['goal_deadline_before_today'] },
+      },
+    });
+  });
+
+  it('adds fieldErrors.deadline when the api sent the code without it (AC-4)', async () => {
+    reply({ code: 'goal_deadline_before_today' }, 422);
+
+    expect(await updateGoal(ID, body)).toEqual({
+      ok: false,
+      status: 422,
+      error: {
+        code: 'goal_deadline_before_today',
+        fieldErrors: { deadline: ['goal_deadline_before_today'] },
+      },
+    });
+  });
+
+  it('returns unexpected for a 422 with another code (AC-4)', async () => {
+    reply({ code: 'other' }, 422);
+
+    expect(await updateGoal(ID, body)).toMatchObject(unexpected);
+  });
+
+  it('still passes a 409 stale_write through unchanged (AC-4)', async () => {
+    reply({ code: 'stale_write' }, 409);
+
+    expect(await updateGoal(ID, body)).toEqual({
+      ok: false,
+      status: 409,
+      error: { code: 'stale_write' },
+    });
+  });
+});

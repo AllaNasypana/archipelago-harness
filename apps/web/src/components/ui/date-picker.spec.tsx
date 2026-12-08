@@ -623,3 +623,129 @@ describe('DatePicker source guards (AC-1, R9, C2, ADR-017)', () => {
     expect(source).not.toMatch(/from ['"]date-fns|from ['"]@date-fns/);
   });
 });
+
+describe('DatePicker with min = today (US-04-21-web AC-1)', () => {
+  const focusedDay = () => document.activeElement as HTMLElement;
+
+  it('ArrowLeft and PageUp from today never focus a past day, Enter and Space on one change nothing (AC-1)', async () => {
+    const onValueChange = vi.fn();
+    const { user } = setup({ onValueChange, min: TODAY });
+    await open(user);
+    await waitFor(() => expect(day(/November 28, 2026/)).toHaveFocus());
+
+    await user.keyboard('{ArrowLeft}{PageUp}{ArrowUp}');
+
+    expect(isDisabled(focusedDay())).toBe(false);
+    expect(grid()).toHaveAccessibleName('November 2026');
+    await user.keyboard('{Enter}');
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(TODAY);
+  });
+
+  it('a day before min is dimmed and a click on it changes nothing (AC-1)', async () => {
+    const onValueChange = vi.fn();
+    const { user } = setup({ onValueChange, min: TODAY });
+    await open(user);
+
+    expect(isDisabled(day(/November 27, 2026/))).toBe(true);
+    await user.click(day(/November 27, 2026/));
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(isDisabled(day(/November 28, 2026/))).toBe(false);
+  });
+});
+
+describe('DatePicker with a value before min (US-04-21-web AC-2, C1)', () => {
+  const PAST = { min: TODAY, initial: '2026-09-15', clearable: true } as const;
+
+  it('shows the stored date in the closed field (AC-2)', () => {
+    setup(PAST);
+
+    expect(plain(trigger().textContent)).toContain('Sep 15, 2026');
+  });
+
+  it('opens on the month of min with the focus on min, an enabled day (AC-2)', async () => {
+    const { user } = setup(PAST);
+    await open(user);
+
+    expect(grid()).toHaveAccessibleName('November 2026');
+    await waitFor(() => expect(day(/November 28, 2026/)).toHaveFocus());
+    expect(isDisabled(day(/November 28, 2026/))).toBe(false);
+  });
+
+  it('Previous reaches the month of the stored value and then stops (AC-2)', async () => {
+    const { user } = setup(PAST);
+    await open(user);
+    const previous = () => screen.getByRole('button', { name: 'Previous month' });
+
+    await user.click(previous());
+    await user.click(previous());
+    expect(grid()).toHaveAccessibleName('September 2026');
+    expect(isDisabled(previous())).toBe(true);
+    await user.click(previous());
+    expect(grid()).toHaveAccessibleName('September 2026');
+  });
+
+  it('the Month Select clamps to the month of the stored value (AC-2)', async () => {
+    const { user } = setup(PAST);
+    await open(user);
+
+    await user.click(screen.getByRole('combobox', { name: 'Month' }));
+    await user.click(await screen.findByRole('option', { name: 'March' }));
+
+    expect(grid()).toHaveAccessibleName('September 2026');
+  });
+
+  it('shows the stored day chosen and dimmed, and neither click nor keys choose it (AC-2)', async () => {
+    const onValueChange = vi.fn();
+    const { user } = setup({ ...PAST, onValueChange });
+    await open(user);
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+
+    const stored = day(/September 15, 2026/);
+    expect(isSelected(stored)).toBe(true);
+    expect(isDisabled(stored)).toBe(true);
+    expect(isSelected(day(/September 16, 2026/))).toBe(false);
+    await user.click(stored);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(dialog()).not.toBeNull();
+  });
+
+  it('shows Clear for the stored value, and Clear sets "" (AC-2, AC-3)', async () => {
+    const onValueChange = vi.fn();
+    const { user } = setup({ ...PAST, onValueChange });
+    await open(user);
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('');
+  });
+});
+
+describe('DatePicker with a value inside min (US-04-21-web AC-6)', () => {
+  it.each([
+    ['equal to min', '2026-11-28', 'November 2026', /November 28, 2026/],
+    ['after min', '2026-12-15', 'December 2026', /December 15, 2026/],
+  ])(
+    'a value %s opens on its month with the focus on it (AC-6)',
+    async (_n, initial, name, focus) => {
+      const { user } = setup({ min: TODAY, initial });
+      await open(user);
+
+      expect(grid()).toHaveAccessibleName(name);
+      await waitFor(() => expect(day(focus)).toHaveFocus());
+    },
+  );
+
+  it('Previous stops at the month of min when the value is inside (AC-6)', async () => {
+    const { user } = setup({ min: '2026-10-05', initial: '2026-12-15' });
+    await open(user);
+    const previous = () => screen.getByRole('button', { name: 'Previous month' });
+
+    await user.click(previous());
+    await user.click(previous());
+
+    expect(grid()).toHaveAccessibleName('October 2026');
+    expect(isDisabled(previous())).toBe(true);
+  });
+});

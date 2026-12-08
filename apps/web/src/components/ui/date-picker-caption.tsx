@@ -12,7 +12,8 @@ type DatePickerCaptionProps = {
   /** The year the year list is centred on: the chosen date's, else today's. */
   anchorYear: number;
   yearSpan: number;
-  lowest: string;
+  /** The first month that can be shown. */
+  earliest: string;
   highest: string;
   onMonthChange: (isoDate: string) => void;
 };
@@ -24,7 +25,7 @@ export function DatePickerCaption({
   month,
   anchorYear,
   yearSpan,
-  lowest,
+  earliest,
   highest,
   onMonthChange,
 }: DatePickerCaptionProps) {
@@ -48,7 +49,7 @@ export function DatePickerCaption({
         variant="ghost"
         size="iconSm"
         aria-label={datePicker.previousMonth}
-        disabled={month.slice(0, 7) <= lowest.slice(0, 7)}
+        disabled={month.slice(0, 7) <= earliest.slice(0, 7)}
         onClick={() => onMonthChange(shiftMonth(month, -1))}
       >
         <ChevronLeft aria-hidden="true" className="size-4" />
@@ -59,7 +60,7 @@ export function DatePickerCaption({
         options={monthOptions}
         value={monthNumber}
         onValueChange={(number) =>
-          onMonthChange(clampMonth(`${year}-${number}-01`, lowest, highest))
+          onMonthChange(clampMonth(`${year}-${number}-01`, earliest, highest))
         }
       />
       <Select
@@ -68,7 +69,7 @@ export function DatePickerCaption({
         options={yearOptions}
         value={year}
         onValueChange={(next) =>
-          onMonthChange(clampMonth(`${next}-${monthNumber}-01`, lowest, highest))
+          onMonthChange(clampMonth(`${next}-${monthNumber}-01`, earliest, highest))
         }
       />
       <Button

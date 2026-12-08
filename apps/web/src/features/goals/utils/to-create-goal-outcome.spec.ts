@@ -64,3 +64,20 @@ describe('toCreateGoalOutcome (AC-3)', () => {
     expect(toCreateGoalOutcome(body)).toEqual({ kind: 'unexpected' });
   });
 });
+
+describe('toCreateGoalOutcome goal_deadline_before_today (US-04-21-web AC-4)', () => {
+  it('maps the code with fieldErrors.deadline to field_errors (AC-4)', () => {
+    expect(
+      toCreateGoalOutcome({
+        code: 'goal_deadline_before_today',
+        fieldErrors: { deadline: ['goal_deadline_before_today'] },
+      }),
+    ).toEqual({ kind: 'field_errors', fieldErrors: { deadline: ['goal_deadline_before_today'] } });
+  });
+
+  it('maps the code without fieldErrors to unexpected (AC-4)', () => {
+    expect(toCreateGoalOutcome({ code: 'goal_deadline_before_today' })).toEqual({
+      kind: 'unexpected',
+    });
+  });
+});

@@ -138,6 +138,7 @@ export function GoalFields<TForm extends FieldValues>({
                 onBlur={field.onBlur}
                 className="sm:max-w-56"
                 today={today}
+                min={today}
                 clearable
                 value={String(field.value ?? '')}
                 onValueChange={(value) => onDeadlineChange(value, field.onChange)}

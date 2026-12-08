@@ -22,7 +22,7 @@ export type DatePickerProps = Omit<
   onValueChange: (value: string) => void;
   /** The api's today, never the browser clock. */
   today: string;
-  /** The first and last day that can be chosen; days outside are dimmed. */
+  /** The first and last day that can be chosen; days outside are dimmed, a chosen value before `min` stays shown. */
   min?: string;
   max?: string;
   clearable?: boolean;
@@ -88,6 +88,7 @@ export function DatePicker({
             today={today}
             month={picker.month}
             lowest={picker.lowest}
+            earliest={picker.earliest}
             highest={picker.highest}
             yearSpan={yearSpan}
             anchorYear={Number(picker.anchor.slice(0, 4))}

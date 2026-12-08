@@ -24,6 +24,8 @@ type DatePickerCalendarProps = {
   month: string;
   /** The first and last day that can be chosen, or the first and last day of the calendar. */
   lowest: string;
+  /** The first month the calendar reaches: `lowest`, or the month of a chosen day before it. */
+  earliest: string;
   highest: string;
   yearSpan: number;
   anchorYear: number;
@@ -45,6 +47,7 @@ export function DatePickerCalendar({
   today,
   month,
   lowest,
+  earliest,
   highest,
   yearSpan,
   anchorYear,
@@ -62,7 +65,7 @@ export function DatePickerCalendar({
         month={month}
         anchorYear={anchorYear}
         yearSpan={yearSpan}
-        lowest={lowest}
+        earliest={earliest}
         highest={highest}
         onMonthChange={onMonthChange}
       />
@@ -76,7 +79,7 @@ export function DatePickerCalendar({
         today={toUtcDate(today)}
         month={toUtcDate(month)}
         onMonthChange={(next) => onMonthChange(toIsoDate(next))}
-        startMonth={toUtcDate(lowest)}
+        startMonth={toUtcDate(earliest)}
         endMonth={toUtcDate(highest)}
         disabled={[{ before: toUtcDate(lowest) }, { after: toUtcDate(highest) }]}
         onSelect={(_selected, triggerDate) => onChoose(toIsoDate(triggerDate))}

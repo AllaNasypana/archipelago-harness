@@ -121,3 +121,35 @@ describe('DatePicker caption (AC-1)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose a date' })).toBeNull());
   });
 });
+
+describe('DatePicker caption with a value before min (US-04-21-web AC-2, AC-6)', () => {
+  const PAST = { min: '2026-11-28', initial: '2026-08-15' };
+
+  it('Previous is enabled down to the month of the stored value and no further (AC-2)', async () => {
+    const user = await open(PAST);
+
+    expect(isDisabled(previous())).toBe(false);
+    await user.click(previous());
+    await user.click(previous());
+    await user.click(previous());
+    expect(grid()).toHaveAccessibleName('August 2026');
+    expect(isDisabled(previous())).toBe(true);
+  });
+
+  it('the Year Select clamps a year before the stored value up to its month (AC-2)', async () => {
+    const user = await open(PAST);
+
+    await user.click(screen.getByRole('combobox', { name: 'Year' }));
+    await user.click(await screen.findByRole('option', { name: '2020' }));
+
+    expect(grid()).toHaveAccessibleName('August 2026');
+  });
+
+  it('with the value inside min, Previous stops at the month of min as before (AC-6)', async () => {
+    const user = await open({ min: '2026-10-05', initial: '2026-11-15' });
+
+    await user.click(previous());
+    expect(grid()).toHaveAccessibleName('October 2026');
+    expect(isDisabled(previous())).toBe(true);
+  });
+});

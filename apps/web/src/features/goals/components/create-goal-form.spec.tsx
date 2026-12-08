@@ -86,7 +86,7 @@ const deadline = (locale: Locale = 'en') =>
   screen.getByRole('button', { name: L[locale].deadline, hidden: true });
 const DAY = {
   en: (day: number) => new RegExp(`June ${day}, 2026`),
-  uk: (day: number) => new RegExp(`${day} червня 2026`),
+  uk: (day: number) => new RegExp(`(^|\\D)${day} червня 2026`),
 } as const;
 /** Opens the calendar (on the month of today, 2026-06) and chooses a day of June 2026 by its name. */
 async function pickDeadline(user: User, day: number, locale: Locale = 'en') {
@@ -1317,5 +1317,82 @@ describe('CreateGoalForm Enter on the Project select (D-03-37, D-03-40, AC-1)', 
 
     expect(project()).toHaveAttribute('data-placeholder');
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+});
+
+describe('CreateGoalForm Deadline from today (US-04-21-web AC-1, AC-4)', () => {
+  const isDisabled = (el: HTMLElement) =>
+    el.matches(':disabled') || el.closest('[aria-disabled="true"]') !== null;
+
+  it('dims the days before today in the Deadline calendar and does not choose them (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+
+    await user.click(deadline());
+    const past = await screen.findByRole('button', { name: DAY.en(9) });
+
+    expect(isDisabled(past)).toBe(true);
+    expect(isDisabled(screen.getByRole('button', { name: DAY.en(10) }))).toBe(false);
+    await user.click(past);
+    expect(screen.getByRole('dialog', { name: 'Choose a date' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['en', "The deadline can't be earlier than today."],
+    ['uk', 'Дедлайн не може бути раніше за сьогодні.'],
+  ] as const)(
+    'shows the %s refusal under Deadline, invalid and focused, values kept, no toast, today not re-read (AC-4)',
+    async (locale, text) => {
+      fetchMock.mockResolvedValue(
+        bff(422, {
+          code: 'goal_deadline_before_today',
+          fieldErrors: { deadline: ['goal_deadline_before_today'] },
+        }),
+      );
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      await user.type(nameInput(locale), 'Run fast');
+      await choose(user, OTHER_ID, locale);
+      await user.click(radio(/^P2|^П2/));
+      await user.type(description(locale), 'Notes');
+      await pickDeadline(user, 15, locale);
+
+      await user.click(submitButton(locale));
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(deadline(locale)).toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => expect(deadline(locale)).toHaveFocus());
+      expect(nameInput(locale)).toHaveValue('Run fast');
+      expect(description(locale)).toHaveValue('Notes');
+      expect(deadline(locale)).toHaveTextContent(
+        locale === 'en' ? 'Jun 15, 2026' : '15 черв. 2026',
+      );
+      expect(replace).not.toHaveBeenCalled();
+      expect(toast.getToasts()).toHaveLength(0);
+      expect(submitButton(locale)).toBeEnabled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await user.click(deadline(locale));
+      expect(isDisabled(await screen.findByRole('button', { name: DAY[locale](9) }))).toBe(true);
+    },
+  );
+
+  it('clears the refusal as soon as another day is chosen (AC-4)', async () => {
+    fetchMock.mockResolvedValue(
+      bff(422, {
+        code: 'goal_deadline_before_today',
+        fieldErrors: { deadline: ['goal_deadline_before_today'] },
+      }),
+    );
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user);
+    await pickDeadline(user, 15);
+    await user.click(submitButton());
+    await waitFor(() => expect(deadline()).toHaveAttribute('aria-invalid', 'true'));
+
+    await pickDeadline(user, 16);
+
+    expect(deadline()).not.toHaveAttribute('aria-invalid');
   });
 });

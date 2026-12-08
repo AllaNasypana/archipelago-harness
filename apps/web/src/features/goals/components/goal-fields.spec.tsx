@@ -202,10 +202,10 @@ describe('GoalFields (AC-1)', () => {
     const user = newUser();
 
     await user.click(deadline());
-    await user.click(await screen.findByRole('button', { name: /November 12, 2026/ }));
+    await user.click(await screen.findByRole('button', { name: /November 30, 2026/ }));
 
-    expect(onDeadlineChange).toHaveBeenCalledExactlyOnceWith('2026-11-12');
-    await waitFor(() => expect(deadline()).toHaveTextContent('Nov 12, 2026'));
+    expect(onDeadlineChange).toHaveBeenCalledExactlyOnceWith('2026-11-30');
+    await waitFor(() => expect(deadline()).toHaveTextContent('Nov 30, 2026'));
 
     await user.click(deadline());
     await user.click(await screen.findByRole('button', { name: 'Clear' }));
@@ -468,5 +468,77 @@ describe('GoalFields Project search (AC-7, P-1, P-2)', () => {
     await newUser().click(screen.getByRole('combobox', { hidden: true }));
     const ukField = await screen.findByRole('textbox', { name: 'Пошук проєктів\u2026' });
     expect(ukField).toHaveAttribute('placeholder', 'Пошук проєктів\u2026');
+  });
+});
+
+describe('GoalFields Deadline from today (US-04-21-web AC-1, AC-5)', () => {
+  const isDisabled = (el: HTMLElement) =>
+    el.matches(':disabled') || el.closest('[aria-disabled="true"]') !== null;
+
+  it('dims the days before today and does not choose them (AC-1)', async () => {
+    const onDeadlineChange = vi.fn();
+    renderFields({ onDeadlineChange });
+    const user = newUser();
+
+    await user.click(deadline());
+    const past = await screen.findByRole('button', { name: /November 27, 2026/ });
+
+    expect(isDisabled(past)).toBe(true);
+    await user.click(past);
+    expect(onDeadlineChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Choose a date' })).toBeInTheDocument();
+  });
+
+  it('chooses today and later days as before (AC-1)', async () => {
+    const onDeadlineChange = vi.fn();
+    renderFields({ onDeadlineChange });
+    const user = newUser();
+
+    await user.click(deadline());
+    expect(isDisabled(await screen.findByRole('button', { name: /November 28, 2026/ }))).toBe(
+      false,
+    );
+    await user.click(screen.getByRole('button', { name: /November 28, 2026/ }));
+
+    expect(onDeadlineChange).toHaveBeenCalledExactlyOnceWith('2026-11-28');
+  });
+
+  it('keeps the focus off a past day on ArrowLeft and PageUp from today (AC-1)', async () => {
+    renderFields();
+    const user = newUser();
+    await user.click(deadline());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /November 28, 2026/ })).toHaveFocus(),
+    );
+
+    await user.keyboard('{ArrowLeft}{PageUp}');
+
+    const focused = document.activeElement as HTMLElement;
+    expect(isDisabled(focused)).toBe(false);
+    expect(screen.getByRole('grid')).toHaveAccessibleName('November 2026');
+  });
+
+  it('Previous month is disabled in the month of today (AC-1)', async () => {
+    renderFields();
+    const user = newUser();
+
+    await user.click(deadline());
+
+    const previous = await screen.findByRole('button', { name: 'Previous month' });
+    expect(isDisabled(previous)).toBe(true);
+  });
+
+  it('keeps the layout classes: field sm:max-w-56, popover bounded, days size-9 (AC-5)', async () => {
+    renderFields();
+    const user = newUser();
+
+    expect(deadline()).toHaveClass('sm:max-w-56');
+    await user.click(deadline());
+    const panel = await screen.findByRole('dialog', { name: 'Choose a date' });
+
+    expect(panel.className).toContain('--radix-popper-available-width');
+    const days = screen.getAllByRole('button', { name: /November \d+, 2026/ });
+    expect(days).toHaveLength(30);
+    days.forEach((cell) => expect(cell).toHaveClass('size-9'));
   });
 });

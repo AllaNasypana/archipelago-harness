@@ -25,7 +25,8 @@ export function toCreateGoalOutcome(body: unknown): CreateGoalOutcome {
   if (!isRecord(body)) return { kind: 'unexpected' };
   switch (body.code) {
     case 'validation_failed':
-    case 'goal_name_taken': {
+    case 'goal_name_taken':
+    case 'goal_deadline_before_today': {
       const fieldErrors = fieldErrorsOf(body);
       return fieldErrors ? { kind: 'field_errors', fieldErrors } : { kind: 'unexpected' };
     }

@@ -13,7 +13,7 @@ type UseDatePickerOptions = {
 };
 
 /**
- * A date picker's open state, the shown month (reset to the chosen day, else today, on each open),
+ * A date picker's open state, the shown month (reset to the chosen day, else today, on each open; a chosen day before `min` opens on `min`),
  * the choose / clear actions and the keys of the closed field (D-03-50, D-03-37).
  */
 export function useDatePicker({ value, today, min, max, onValueChange }: UseDatePickerOptions) {
@@ -22,14 +22,18 @@ export function useDatePicker({ value, today, min, max, onValueChange }: UseDate
   const anchor = value || today;
   const lowest = min ?? LOWEST_DAY;
   const highest = max ?? HIGHEST_DAY;
+  const isBeforeLowest = Boolean(value) && value < lowest;
+  // A value before `min` stays shown and dimmed: the calendar reaches back to its month, no further.
+  const earliest = isBeforeLowest ? value : lowest;
+  const openDay = isBeforeLowest ? lowest : anchor;
 
   function handleOpenChange(next: boolean) {
-    if (next) setMonth(anchor);
+    if (next) setMonth(openDay);
     setOpen(next);
   }
 
   function handleMonthChange(isoDate: string) {
-    setMonth(clampMonth(isoDate, lowest, highest));
+    setMonth(clampMonth(isoDate, earliest, highest));
   }
 
   function handleChoose(isoDate: string) {
@@ -55,7 +59,7 @@ export function useDatePicker({ value, today, min, max, onValueChange }: UseDate
   function handleOpenAutoFocus(event: Event) {
     event.preventDefault();
     (event.currentTarget as HTMLElement)
-      .querySelector<HTMLElement>(`[data-day="${anchor}"] button`)
+      .querySelector<HTMLElement>(`[data-day="${openDay}"] button`)
       ?.focus();
   }
 
@@ -71,6 +75,7 @@ export function useDatePicker({ value, today, min, max, onValueChange }: UseDate
     month,
     anchor,
     lowest,
+    earliest,
     highest,
     handleOpenChange,
     handleMonthChange,

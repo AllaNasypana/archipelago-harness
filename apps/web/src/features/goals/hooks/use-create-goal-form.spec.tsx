@@ -931,3 +931,37 @@ describe('useCreateGoalForm leave guard (AC-4)', () => {
     expect(armCalls(hook)).toBe(1);
   });
 });
+
+describe('useCreateGoalForm goal_deadline_before_today (US-04-21-web AC-4)', () => {
+  const refused = () =>
+    bff(422, {
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+
+  it.each([
+    ['en', "The deadline can't be earlier than today."],
+    ['uk', 'Дедлайн не може бути раніше за сьогодні.'],
+  ] as const)(
+    'shows the %s refusal on Deadline only, focuses it, no toast, nothing navigates (AC-4)',
+    async (locale, text) => {
+      fetchMock.mockResolvedValue(refused());
+      const onCreated = vi.fn();
+      const hook = renderForm({ locale, onCreated });
+      attach(hook, 'name');
+      attach(hook, 'projectId');
+      const deadline = attach(hook, 'deadline');
+      await enter(hook, valid);
+
+      await submit(hook);
+
+      expect(hook.result.current.fieldErrors.deadline).toBe(text);
+      expect(hook.result.current.fieldErrors.name).toBeUndefined();
+      await waitFor(() => expect(deadline).toHaveFocus());
+      expect(showMock).not.toHaveBeenCalled();
+      expect(onCreated).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+      expect(hook.result.current.isLoading).toBe(false);
+    },
+  );
+});
