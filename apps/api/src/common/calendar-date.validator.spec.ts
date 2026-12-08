@@ -1,13 +1,16 @@
 import { validateSync } from 'class-validator';
-import { IsCalendarDate } from './goal-field.validators.js';
+import { IsCalendarDate } from './calendar-date.validator.js';
 
 /** The class is built per call: the decorator runs when the class is defined. */
-function check(value: unknown): { valid: boolean; codes: string[] } {
+function check(
+  value: unknown,
+  options?: { max?: string },
+): { valid: boolean; codes: string[] } {
   class Probe {
-    @IsCalendarDate()
-    deadline!: unknown;
+    @IsCalendarDate(options)
+    date!: unknown;
   }
-  const probe = Object.assign(new Probe(), { deadline: value });
+  const probe = Object.assign(new Probe(), { date: value });
   const errors = validateSync(probe);
   return {
     valid: errors.length === 0,
@@ -15,7 +18,7 @@ function check(value: unknown): { valid: boolean; codes: string[] } {
   };
 }
 
-describe('IsCalendarDate (AC-2, D-03-16)', () => {
+describe('IsCalendarDate (AC-3, D-03-16; moved from goals, US-04-02-api)', () => {
   it('reports the code calendarDate, which the pipe writes as calendar_date', () => {
     expect(check('2026-02-30')).toEqual({
       valid: false,
@@ -72,4 +75,36 @@ describe('IsCalendarDate (AC-2, D-03-16)', () => {
       expect(check(value).valid).toBe(false);
     },
   );
+
+  describe('max (AC-3)', () => {
+    const options = { max: '9999-12-26' };
+
+    it.each(['9999-12-26', '9999-12-25', '2026-06-15', '0001-01-01'])(
+      'accepts %s, equal to or below max',
+      (value) => {
+        expect(check(value, options).valid).toBe(true);
+      },
+    );
+
+    it.each(['9999-12-27', '9999-12-31'])(
+      'rejects %s, over max, with the same code calendarDate',
+      (value) => {
+        expect(check(value, options)).toEqual({
+          valid: false,
+          codes: ['calendarDate'],
+        });
+      },
+    );
+
+    it.each(['2026-02-30', '', '2026-1-1', '20260101', '0000-01-01'])(
+      'still rejects the invalid %j',
+      (value) => {
+        expect(check(value, options).valid).toBe(false);
+      },
+    );
+
+    it('imposes no upper bound without max', () => {
+      expect(check('9999-12-31').valid).toBe(true);
+    });
+  });
 });

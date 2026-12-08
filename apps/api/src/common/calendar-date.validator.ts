@@ -29,13 +29,18 @@ function isCalendarDate(value: unknown): boolean {
   );
 }
 
-/** Registered as `calendarDate`, so the `fieldErrors` code is `calendar_date`. */
-export function IsCalendarDate(): PropertyDecorator {
+/** Registered as `calendarDate`, so the `fieldErrors` code is `calendar_date`; `max` (`YYYY-MM-DD`) is an inclusive upper bound. */
+export function IsCalendarDate(options?: { max?: string }): PropertyDecorator {
+  const max = options?.max;
   return (target, propertyName) =>
     registerDecorator({
       name: 'calendarDate',
       target: target.constructor,
       propertyName: propertyName as string,
-      validator: { validate: isCalendarDate },
+      validator: {
+        validate: (value: unknown) =>
+          isCalendarDate(value) &&
+          (max === undefined || (value as string) <= max),
+      },
     });
 }

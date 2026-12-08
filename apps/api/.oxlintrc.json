@@ -23,10 +23,19 @@
           "error",
           {
             "patterns": [
-              { "regex": "^temporal-polyfill" },
               {
-                "regex": "^\\.\\./[a-z]",
-                "message": "ADR-014: weeks imports no other module."
+                "regex": "^temporal-polyfill"
+              },
+              {
+                "group": [
+                  "../*/**",
+                  "../*.js",
+                  "!../../**",
+                  "!../identity/identity.module.js",
+                  "!../workspaces/workspaces.module.js",
+                  "!../workspaces/contracts/**"
+                ],
+                "message": "ADR-014: weeks imports none of its dependents; only identity and workspaces contracts (C1)."
               }
             ]
           }
@@ -40,10 +49,17 @@
           "error",
           {
             "patterns": [
-              { "regex": "^temporal-polyfill" },
               {
-                "regex": "^(\\.\\./){2}[a-z]",
-                "message": "ADR-014: weeks imports no other module."
+                "regex": "^temporal-polyfill"
+              },
+              {
+                "group": [
+                  "../../*/**",
+                  "!../../../**",
+                  "!../../identity/contracts/**",
+                  "!../../workspaces/contracts/**"
+                ],
+                "message": "ADR-014: weeks imports none of its dependents; only identity and workspaces contracts (C1)."
               }
             ]
           }

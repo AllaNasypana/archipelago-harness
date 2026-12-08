@@ -5,6 +5,7 @@ import {
   timeZoneOfWeek,
   todayOf,
   weekContaining,
+  weekEndOf,
   type TimeZoneEntry,
 } from './week.js';
 
@@ -231,5 +232,36 @@ describe('timeZoneOfWeek (D-04-17, D-03-33, US-04-01-api AC-1)', () => {
     expect((caught as Error).message).toBe(
       'weeks: no timezone entry for the week',
     );
+  });
+});
+
+describe('weekEndOf (BR-018, AC-1)', () => {
+  it.each([
+    ['2026-03-16', '2026-03-22', 'an ordinary week'],
+    ['2026-03-30', '2026-04-05', 'across a month end'],
+    ['2026-12-28', '2027-01-03', 'across a year end'],
+    ['2024-02-26', '2024-03-03', 'across Feb 29 of a leap year'],
+    ['2026-02-23', '2026-03-01', 'across the end of a common February'],
+    [
+      '2026-03-23',
+      '2026-03-29',
+      'a week with a DST change is still seven calendar days',
+    ],
+    ['2026-10-26', '2026-11-01', 'a week ending on a DST change'],
+    ['0001-01-01', '0001-01-07', 'lower bound'],
+    ['9999-12-20', '9999-12-26', 'last Monday whose Sunday fits YYYY-MM-DD'],
+  ])('answers the Sunday of %s as %s (%s)', (monday, sunday) => {
+    expect(weekEndOf(monday)).toBe(sunday);
+  });
+
+  it.each([
+    '2026-03-17',
+    '2026-03-22',
+    '2026-03-15',
+    '2026-02-30',
+    '2026-3-16',
+    '',
+  ])('throws RangeError for %j, which is not a Monday date (AC-1)', (value) => {
+    expect(() => weekEndOf(value)).toThrow(RangeError);
   });
 });

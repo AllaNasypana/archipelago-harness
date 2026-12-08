@@ -90,3 +90,9 @@ export function timeZoneOfWeek(
   }
   return found.timeZone;
 }
+
+/** The Sunday of the week that starts on `weekStart`: Monday + 6 calendar days, DST-safe (BR-018). */
+export function weekEndOf(weekStart: string): string {
+  assertMonday(weekStart);
+  return plainDateOf(weekStart).add({ days: 6 }).toString();
+}

@@ -235,6 +235,12 @@ export type SignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type TodayResponseDto = {
+    today: string;
+    weekEnd: string;
+    weekStart: string;
+};
+
 export type UpdateGoalRequestDto = {
     deadline?: string | null;
     description?: string | null;
@@ -252,6 +258,11 @@ export type UpdateProjectRequestDto = {
 
 export type VerifyEmailRequestDto = {
     token: string;
+};
+
+export type WeekResponseDto = {
+    weekEnd: string;
+    weekStart: string;
 };
 
 export type GetAccountData = {
@@ -1026,3 +1037,50 @@ export type RestoreProjectResponses = {
 };
 
 export type RestoreProjectResponse = RestoreProjectResponses[keyof RestoreProjectResponses];
+
+export type GetWeekOfDateData = {
+    body?: never;
+    path?: never;
+    query: {
+        date: string;
+    };
+    url: '/api/v1/weeks/of';
+};
+
+export type GetWeekOfDateErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekOfDateError = GetWeekOfDateErrors[keyof GetWeekOfDateErrors];
+
+export type GetWeekOfDateResponses = {
+    200: WeekResponseDto;
+};
+
+export type GetWeekOfDateResponse = GetWeekOfDateResponses[keyof GetWeekOfDateResponses];
+
+export type GetTodayData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/weeks/today';
+};
+
+export type GetTodayErrors = {
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetTodayError = GetTodayErrors[keyof GetTodayErrors];
+
+export type GetTodayResponses = {
+    200: TodayResponseDto;
+};
+
+export type GetTodayResponse = GetTodayResponses[keyof GetTodayResponses];
