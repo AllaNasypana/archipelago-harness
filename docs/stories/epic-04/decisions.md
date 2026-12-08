@@ -1,0 +1,229 @@
+---
+artifact_type: epic_decisions
+epic: EPIC-04
+version: 7
+updated_at: 2026-12-07T22:52:48Z
+produced_by: backlog-sync
+---
+
+# EPIC-04 — Decisions
+
+Seeded at BACKLOG_SYNC. D-04-01…05 record the owner's decisions passed with `/so:epic EPIC-04`
+(2026-12-07); D-04-06 is the open product question the owner left for a story's clarification;
+D-04-07…11 are placements by backlog-sync that the human confirms or changes at
+HUMAN_BACKLOG_APPROVAL; D-04-12 and D-04-13 record the owner's feedback at that gate (2026-12-08, four
+rounds); D-04-09 was rewritten at the fifth; D-04-14 records the sixth.
+
+### D-04-01 — Foundation stories at the start of EPIC-04
+
+- **Status:** DECIDED
+- **Decision:** Before the Contributions screens, the work EPIC-03 handed off is delivered as
+  `US-00` stories (folders under `epic-00/`, decisions in this file):
+  1. **`deleteExpired` batch bound** (D-03-49): the batch is selected once (a `MATERIALIZED`
+     CTE) → US-00-23-api.
+  2. **Focus after Clear filters** (D-03-48): the focus moves to the first filter control of the
+     bar → US-00-24-web, before the first filtered list of this epic (US-04-09-web), which
+     follows the same rule.
+  3. **Shared `DatePicker`** (D-03-50): `react-day-picker` in a `@radix-ui/react-popover` panel
+     (both dependencies approved by the owner on 2026-12-07; versions pinned by the story), and
+     the Deadline of Create Goal and Edit Goal reworked to it → US-00-25-web, before the
+     Contributions forms and filters. D-03-19 is superseded. Rule: design README → Foundations →
+     Dates; mockup `epic-03-goals/06-create-goal.html`, state Deadline calendar.
+  4. **Shared paged-list hook** (D-03-39): considered here; placement in D-04-07.
+- **Source:** owner, 2026-12-07 (feedback passed with `/so:epic EPIC-04`); D-03-39, D-03-48,
+  D-03-49, D-03-50
+- **Affects:** US-00-23-api, US-00-24-web, US-00-25-web, US-00-26-web, US-04-15-ops
+
+### D-04-02 — `from` later than `to` is a validation error
+
+- **Status:** DECIDED
+- **Decision:** A From later than To is not applied: both date fields are marked, one message
+  under them ("From can't be later than To."), the URL and the rows keep the last valid range and
+  no request is sent; a URL opened with such a pair shows the same message and a block instead of
+  rows. The api refuses the pair too. The rule is implemented on both sides, so it has shared
+  validation vectors (ADR-004), written by US-04-05-api.
+- **Source:** owner, 2026-12-07 (design session); EPIC-04 §13 question 2; design README → EPIC-04
+  → Filters
+- **Affects:** US-04-05-api, US-04-09-web
+
+### D-04-03 — A Contribution has a `version`; Delete sends none
+
+- **Status:** DECIDED
+- **Decision:** Every Contribution response carries `version`. Edit sends the version it read; a
+  stale edit is `409 stale_write`, after which the dialog stays open, reloads the saved values and
+  shows the "changed somewhere else" banner of Edit Goal; nothing is retried. Delete sends no
+  version.
+- **Source:** owner, 2026-12-07; ADR-012 (amended 2026-12-07); EPIC-04 §11; design README →
+  EPIC-04 → Edit
+- **Affects:** US-04-04-api, US-04-05-api, US-04-07-api, US-04-08-api, US-04-13-web
+
+### D-04-04 — The link from Goal Details opens the list up to today
+
+- **Status:** DECIDED
+- **Decision:** The Contributions section of Goal Details links to
+  `/contributions?goalId=…&to=<today>` with no `from`. Only `to` means everything up to that day,
+  so the list shows every Contribution of the Goal and the line under the filters says "Up to
+  <date>". `to` alone (and `from` alone) is a valid filter on the api and in the web.
+- **Source:** owner, 2026-12-07; design README → EPIC-04 → From Goal Details, Filters
+- **Affects:** US-04-05-api, US-04-06-api, US-04-06-web, US-04-09-web, US-04-11-web
+
+### D-04-05 — A filled `destructive` button and a form dialog
+
+- **Status:** DECIDED
+- **Decision:** The confirm button of an action that removes data is a new filled `destructive`
+  button variant (white on `--destructive`) with the trash icon; first used by Delete
+  Contribution (US-04-08-web); Archive keeps the primary button. A dialog that holds a form is
+  `max-w-lg`, has a close control in the title row, opens with the focus on its first field that
+  needs input, and has 16 px padding below 360 px; first used by Add Contribution
+  (US-04-04-web).
+- **Source:** owner, 2026-12-07; design README → Foundations → Actions, Dialogs
+- **Affects:** US-04-04-web, US-04-07-web, US-04-08-web
+
+### D-04-06 — A `goalId` that is not of the selected `projectId`
+
+- **Status:** OPEN
+- **Question:** The list URL (or the filters) can carry a `goalId` whose Goal belongs to another
+  Project than `projectId`. Is that an empty result, a validation error, or is the Goal filter
+  cleared? EPIC-04 §13 question 2; design README → EPIC-04 → Filters "Open for the story".
+- **Decision:**
+- **Source:**
+- **Affects:** US-04-05-api, US-04-06-api, US-04-09-web
+
+### D-04-07 — The shared paged-list hook is extracted before the Contributions List
+
+- **Status:** DECIDED
+- **Decision:** `useGoalList` and `useProjectList` are near copies (first rows, Load More,
+  first-rows retry, ended session, focus after the last page); the Contributions List is the third
+  paged list (D-03-39). A foundation story (US-00-26-web) moves the shared mechanic into one hook
+  under `src/hooks/` with both lists on it and no visible change, before US-04-05-web, which then
+  uses it. The alternative, extracting it inside the Contributions List story, makes that story
+  touch three features.
+- **Source:** backlog-sync, 2026-12-07 (owner item D-03-39 "consider the shared paged-list hook");
+  apps/api/AGENTS.md "new shared abstractions require at least two concrete use cases"; to be
+  confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-00-26-web, US-04-05-web
+
+### D-04-08 — Where the week, "today" and the Goal eligibility come from
+
+- **Status:** DECIDED
+- **Decision:** The rest of ADR-014 — week rows, the finalized state, the shared lock that every
+  Contribution mutation takes, the week of a local date — is the first api story
+  (US-04-01-api), with no HTTP endpoint. The web never computes "today" or a week (ADR-014 →
+  Web, ADR-017), so an api read returns today, the current week and the week of a given date
+  (US-04-02-api); the Add dialog, the DatePicker limit, the default range line, the Goal Details
+  link and the cross-week status line use it. The `goals` contract method that answers "can this
+  Goal take a Contribution on this date" (current state, Project Active, Active and not archived
+  during part of the date, the pre-creation exception) is its own story (US-04-03-api, D-03-05),
+  so Create stays one module plus contract calls.
+- **Source:** backlog-sync, 2026-12-07 (ADR-014 Consequences, D-03-03, D-03-05); to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-04-01-api, US-04-02-api, US-04-03-api, US-04-04-api, US-04-07-api,
+  US-04-08-api, US-04-04-web, US-04-06-web, US-04-11-web, US-04-13-web
+
+### D-04-09 — No success notification on Create; a status line when the entry is outside the list
+
+- **Status:** DECIDED
+- **Decision:** A successful Create shows no success notification (BRD FR-049, D31): the dialog
+  closes, the page stays and its data refresh. On the Contributions List, when the Contribution
+  just added is not in the list as shown (its date outside the dates, or its Goal or Project
+  outside the filters), one inline status line under the filters says it was saved and links to
+  its week ("Show that week"), with Close; it disappears on the next change of a filter. An entry
+  that is in the list gets no line. The line is an inline status of the page, which FR-049 does
+  not count as a notification. Built by US-04-19-web.
+- **Source:** owner, 2026-12-08, HUMAN_BACKLOG_APPROVAL (rejection with feedback, fifth round);
+  BRD FR-049, D31; EPIC-04 CON-AC-11, CF-05 step 4 (commit 4804bae); design README → EPIC-04 →
+  Saved outside the list; mockup `01-contributions-list.html`, state Saved outside the list
+- **Affects:** US-04-04-web, US-04-12-web, US-04-19-web
+
+### D-04-10 — Finalized weeks are seeded until EPIC-08
+
+- **Status:** DECIDED
+- **Decision:** Nothing can finalize a week before EPIC-08 (ADR-014). The finalized-week rules
+  (CON-AC-12, 17–20, 28, 41) are proven with a week whose `finalized_at` is set by the test or a
+  seed, and the race with a running mutation with a concurrent lock in an integration test.
+  EPIC-08 proves the same with its Finalize action and its workflow. Likewise no Progress Event
+  exists before EPIC-05: US-04-17-api proves that Create, Edit and Delete leave the Goal's
+  progress and `version` untouched; EPIC-05 proves that Progress Events are untouched
+  (CON-AC-31). A profile timezone change arrives with EPIC-09: CON-AC-21, 22 are proven with a
+  second timezone-history entry written by the test (D-03-33).
+- **Source:** backlog-sync, 2026-12-07 (EPIC-03 precedent: 100% from seeded data); ADR-014;
+  D-03-33
+- **Affects:** US-04-01-api, US-04-04-api, US-04-07-api, US-04-08-api, US-04-17-api
+- **Hands off to:** EPIC-05 (CON-AC-31 with real Progress Events, after US-04-17-api), EPIC-08
+  (finalization racing a Contribution mutation through the Finalize workflow), EPIC-09 (a profile
+  timezone change never moves a Contribution to another week)
+
+### D-04-11 — Keyboard pass of the Contributions screens and the re-run of changed rows
+
+- **Status:** DECIDED
+- **Decision:** As in EPIC-03 (D-03-02), one ops story after the last web story runs the keyboard
+  checklist of `docs/runbooks/keyboard-verification.md` on the Contributions screens (list,
+  filters, Add, Edit, Delete dialogs, Goal Details section) in Chrome, Firefox and Safari, and
+  re-runs the rows the foundation stories change: GL-6 (now the focus lands on the first filter,
+  D-03-48) and the Deadline rows of the Goal forms (GF-1, GF-2, GF-6; DatePicker, D-03-50). Web
+  stories cannot write `docs/runbooks/`. A defect it finds becomes a web story.
+- **Source:** backlog-sync, 2026-12-07 (D-03-02 precedent, BRD NFR-005 D39, infra/AGENTS.md →
+  Manual verification); to be confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-04-15-ops
+
+### D-04-12 — Risk of the Contribution mutations, redistributed
+
+- **Status:** DECIDED
+- **Decision:** The owner lowers the risk by moving work out of the mutation stories:
+  1. **Create** (US-04-04-api) stays `risk: high`, without the repeat behaviour (item 7).
+  2. **Repeated create** (the repeat of ADR-016 §3; the old AC-4 of Create) is its own api story,
+     US-04-16-api, `risk: normal`, right after Create. The web stories that send `requestId`
+     (US-04-04-web, US-04-12-web) depend on it. Create has no repeat behaviour until
+     US-04-16-api is DONE; no consumer calls Create before then and the epic merges into `dev`
+     only after it, so ADR-016 §3 holds when the epic merges.
+  3. **One internal function** of `contributions`, added by Create: lock the weeks (one or more,
+     ascending, ADR-014), check the Goal through the eligibility contract (US-04-03-api), run the
+     caller's write, in one transaction. Edit and Delete reuse it.
+  4. **Edit** (US-04-07-api) and **Delete** (US-04-08-api) are `risk: normal`: the cross-module
+     transaction is built and reviewed once, in Create. This is the owner's reading of
+     `story_rules.risk` for these stories; SPECIFICATION may still raise a risk.
+  5. **Goal/Project lifecycle and Contributions leave each other unchanged** (the old AC-4 of
+     Delete) is its own api story, US-04-17-api, `risk: normal`, after Delete.
+  6. US-04-01-api stays `normal`. The placements D-04-07, D-04-08 and D-04-11 stay as proposed
+     (no objection).
+  7. **`requestId`:** Create (US-04-04-api) takes the required `requestId` and stores it; the
+     column is `request_id uuid NOT NULL` with the unique index `(workspace_id, request_id)`,
+     exactly as ADR-016 §3, created in the migration that creates the table. Create has no repeat
+     behaviour. US-04-16-api adds only the repeat: on a violation of that index it returns the
+     Contribution already created with `200`; it has no migration. (Third round: replaces "left
+     empty" and closes the question about `NOT NULL`.)
+- **Source:** owner, 2026-12-08, HUMAN_BACKLOG_APPROVAL (rejection with feedback; item 7: second
+  rejection, rewritten at the third, same day)
+- **Affects:** US-04-04-api, US-04-16-api, US-04-07-api, US-04-08-api, US-04-17-api,
+  US-04-04-web, US-04-12-web
+
+### D-04-13 — The daily-total warning in Edit Contribution
+
+- **Status:** DECIDED
+- **Decision:** The warning when a day's total exceeds 24 hours (CON-AC-09, BR-012) is shown in
+  Edit Contribution too, not only in Add. In Edit the day's total counts the edited entry with its
+  new values and not its stored ones, so the day's total read (US-04-06-api) can leave out one
+  Contribution. The Edit dialog shows the warning in its own web story, US-04-18-web, which
+  depends on that read and extends the Edit dialog (US-04-07-web) with the warning of Add
+  (US-04-10-web). It never blocks the save.
+- **Source:** owner, 2026-12-08, HUMAN_BACKLOG_APPROVAL (rejection with feedback, fourth round);
+  EPIC-04 CON-AC-09 and revision log 2026-12-08
+- **Affects:** US-04-06-api, US-04-10-web, US-04-18-web
+
+### D-04-14 — "Today" is the date in the timezone of the current week
+
+- **Status:** DECIDED
+- **Decision:** BR-013 vs ADR-014 is settled by wording only: "Today" (the default Create date and
+  the limit of "not in the future") and the current week are the date and the week in the
+  timezone of the current week, as ADR-014 and the delivered US-03-11-api already do. It differs
+  from the profile timezone only between a timezone change and the end of that week (BR-018).
+  No behaviour, story scope, AC or risk changes; the stories already say so (US-04-02-api AC-1,
+  US-04-04-api AC-3).
+- **Source:** owner, 2026-12-08, HUMAN_BACKLOG_APPROVAL (rejection with feedback, sixth round);
+  BRD BR-013 (v1.7), BR-018 D22; EPIC-04 §4, §5, §6, CON-AC-06 and revision log 2026-12-08;
+  design README → Foundations → Dates (commit 35187d01d4cb); ADR-014
+- **Affects:** US-04-02-api, US-04-04-api, US-04-07-api, US-04-04-web (wording only)
+- **Hands off to:** EPIC-09 (§10 item 6: the week boundary after a timezone change — a gap after a
+  move west, an overlap after a move east; suggested rule, to be confirmed and written into
+  ADR-014 by the timezone story: the current week is the latest week that has started, and
+  "today" is the date in its timezone, so the date never goes back)

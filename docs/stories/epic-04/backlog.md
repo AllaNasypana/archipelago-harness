@@ -1,0 +1,276 @@
+---
+artifact_type: backlog
+epic: EPIC-04
+version: 7
+status: APPROVED
+updated_at: 2026-12-07T22:52:48Z
+produced_by: backlog-sync
+inputs:
+  - { path: docs/epics/EPIC-04_Contributions_Management.md, commit: 35187d01d4cb }
+  - { path: docs/product/archipelago-business-requirements.md, commit: 35187d01d4cb }
+  - { path: docs/product/Archipelago_PRD_v1.2.md, commit: 5055a55519c8 }
+  - { path: docs/design/README.md, commit: 35187d01d4cb }
+  - { path: docs/adr/ADR-001-web-testing.md, commit: db980bbea522 }
+  - { path: docs/adr/ADR-002-google-sign-in.md, commit: e7e72ecfe7d7 }
+  - { path: docs/adr/ADR-003-react-compiler.md, commit: db980bbea522 }
+  - { path: docs/adr/ADR-004-shared-validation-vectors.md, commit: 6713c3d23d6b }
+  - { path: docs/adr/ADR-005-id-strategy.md, commit: 70980302ed3d }
+  - { path: docs/adr/ADR-006-date-time-handling.md, commit: 77e8a60a7236 }
+  - { path: docs/adr/ADR-007-logging-format.md, commit: 70980302ed3d }
+  - { path: docs/adr/ADR-008-api-error-format.md, commit: 67528c7c4569 }
+  - { path: docs/adr/ADR-009-password-hashing.md, commit: d62ca60c074a }
+  - { path: docs/adr/ADR-010-session-generation.md, commit: 67528c7c4569 }
+  - { path: docs/adr/ADR-011-workspace-scoping.md, commit: d20b2d6c45c0 }
+  - { path: docs/adr/ADR-012-optimistic-concurrency.md, commit: e459ebb1b721 }
+  - { path: docs/adr/ADR-013-pagination.md, commit: 4acc679544fe }
+  - { path: docs/adr/ADR-014-weeks-module.md, commit: 77e8a60a7236 }
+  - { path: docs/adr/ADR-015-unique-name-comparison.md, commit: 96d4ee834c4d }
+  - { path: docs/adr/ADR-016-idempotent-mutations.md, commit: 9fd29f1103f7 }
+  - { path: docs/adr/ADR-017-date-library.md, commit: 77e8a60a7236 }
+  - { path: docs/adr/ADR-018-name-ordering.md, commit: 17d13e09a788 }
+  - { path: docs/adr/ADR-019-list-reads.md, commit: 4acc679544fe }
+  - { path: docs/adr/ADR-020-locale-aware-formatting.md, commit: d9920eda5a3f }
+  - { path: AGENTS.md, commit: d9920eda5a3f }
+  - { path: apps/api/AGENTS.md, commit: 6713c3d23d6b }
+  - { path: apps/api/docs/api-patterns.md, commit: 63841d71728f }
+  - { path: docs/architecture/module-map.md, commit: 03e7e57b7fca }
+  - { path: apps/web/AGENTS.md, commit: 6713c3d23d6b }
+  - { path: apps/web/docs/web-patterns.md, commit: 8bf84095236b }
+  - { path: infra/AGENTS.md, commit: ab7923dc1e19 }
+  - { path: docs/stories/epic-01/decisions.md, version: 30 }
+  - { path: docs/stories/epic-02/decisions.md, version: 24 }
+  - { path: docs/stories/epic-03/decisions.md, version: 45 }
+  - { path: docs/stories/epic-03/backlog.md, version: 9 }
+feedback:
+  - {
+      at: 2026-12-07T22:17:26Z,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: 'Owner, 2026-12-08: lower the risk by redistributing. (1) US-04-04-api Create stays high but without requestId: the idempotent repeat (its AC-4, ADR-016 §3) becomes its own api story, risk normal, right after Create. (2) Create adds one internal function of the contributions module — lock the weeks, check the Goal, run the write — that Edit and Delete reuse. (3) US-04-07-api Edit and US-04-08-api Delete are risk normal. (4) AC-4 of Delete (Goal/Project lifecycle and Contributions do not touch each other) moves to its own small api story, risk normal. US-04-01-api stays normal. Web stories that depend on requestId depend on the new story.',
+    }
+  - {
+      at: 2026-12-07T22:28:42Z,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: 'Owner, 2026-12-08: the request_id column is created by US-04-04-api Create, in the migration that creates the table, in its final shape (with its unique index per Workspace) but left empty and with no repeat logic; US-04-16-api only starts to use it and has no migration, so it alters no existing table. Change nothing else.',
+    }
+  - {
+      at: 2026-12-08,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: "Owner, 2026-12-08: US-04-04-api Create takes the required requestId and stores it; the column is request_id uuid NOT NULL with the unique index (workspace_id, request_id), exactly as ADR-016 §3, created in the table's migration. Create has no repeat behaviour. US-04-16-api adds only the repeat: on a violation of that index it returns the Contribution already created with 200; it has no migration. This replaces 'left empty' of D-04-12 item 7 and closes the open question about NOT NULL. Change nothing else.",
+    }
+  - {
+      at: 2026-12-08,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: "Owner, 2026-12-08: the daily-total warning over 24 hours (CON-AC-09, BR-012) is needed in Edit Contribution too, not only in Add; the epic's CON-AC-09 now says so. In Edit the day's total counts the edited entry with its new values and not its stored ones, so the totals read (US-04-06-api) must be able to leave out one Contribution; a web story shows the warning in the Edit dialog (extend US-04-10-web or US-04-13-web, or add a story, whichever keeps stories small) and depends on what it needs. Record it in decisions.md and remove the item from Open questions. Change nothing else.",
+    }
+  - {
+      at: 2026-12-08,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: "Owner, 2026-12-08: CON-AC-11 is rewritten in the epic (commit on the epic branch): a successful Create shows no success notification (BRD FR-049); when the Contribution just added is not in the list as shown (its date outside the dates, or its Goal or Project outside the filters), an inline status under the filters says it was saved and links to its week ('Show that week'), with Close; it disappears on the next change of a filter; an entry that is in the list gets no line. Mockup: docs/design/mockups/epic-04-contributions/01-contributions-list.html, state Saved outside the list; design README → EPIC-04 → Saved outside the list. Add it to US-04-04-web, or as its own small web story if that keeps stories small; update D-04-09 and remove the CON-AC-11 item from Open questions. The epic's CON-AC-09 (warning in Edit) is committed too. Change nothing else.",
+    }
+  - {
+      at: 2026-12-08,
+      from: HUMAN_BACKLOG_APPROVAL,
+      comment: "Owner, 2026-12-08: BR-013 vs ADR-014 is settled by wording only (commit on the epic branch): BRD v1.7 BR-013 and EPIC-04 §4, §5, §6, CON-AC-06 say Today is the date in the timezone of the current week, as ADR-014; no behaviour and no story scope changes. Remove the item from Open questions, fix any story text that says 'profile timezone' for today or the current week, record it in decisions.md, and record the hand-off to EPIC-09 (EPIC-09 §10 item 6: the week boundary after a timezone change — gap or overlap; suggested rule: the current week is the latest week that has started). Move the pins of the epic, the BRD and the design README to the new commit. Change nothing else.",
+    }
+---
+
+# EPIC-04 Contributions Management — Backlog
+
+28 stories: 4 foundation (`US-00`, folder `epic-00/`) and 24 epic stories; 11 `api`, 16 `web`,
+1 `ops`. 1 `risk: high` — Create a Contribution (US-04-04-api): a new module and the first use case
+that holds the week lock of `weeks` and the Goal/Project lock of `goals`/`projects` in one
+transaction (CON-AC-41). It adds the one internal function that locks the weeks, checks the Goal
+and runs the write; Edit and Delete reuse it and are `normal`, as are the repeated create
+(US-04-16-api) and the lifecycle-independence checks (US-04-17-api) — the owner's decision D-04-12.
+Deferred in part: Progress Events untouched (CON-AC-31 → EPIC-05), finalization through the real
+Finalize action (→ EPIC-08), a profile timezone change (→ EPIC-09); D-04-10. One product question
+is `OPEN` (D-04-06).
+
+## Stories
+
+| ID                                               | Layer | Title                                                    | Depends on   | Risk   | BRD refs                                 | Epic refs                                   | ACs | Status   |
+| ------------------------------------------------ | ----- | -------------------------------------------------------- | ------------ | ------ | ---------------------------------------- | ------------------------------------------- | --- | -------- |
+| [US-00-23-api](../epic-00/US-00-23-api/story.md) | api   | Keep deleteExpired within its batch limit                | —            | normal | NFR-011, NFR-008                         | D-04-01, D-03-49                            | 3   | DONE     |
+| [US-00-24-web](../epic-00/US-00-24-web/story.md) | web   | Move the focus to the first filter after Clear filters   | —            | normal | NFR-005, FR-017                          | D-04-01, D-03-48, GOAL-AC-17                | 3   | READY    |
+| [US-00-25-web](../epic-00/US-00-25-web/story.md) | web   | Choose a date in the shared DatePicker                   | —            | normal | FR-016, FR-018, FR-051, NFR-005, NFR-006 | D-04-01, D-03-50, GOAL-AC-06                | 5   | READY    |
+| [US-00-26-web](../epic-00/US-00-26-web/story.md) | web   | Share one paged-list hook between the lists              | —            | normal | FR-013, FR-017, NFR-005                  | D-04-07, D-03-39, 41, 42, 44                | 4   | READY    |
+| [US-04-01-api](US-04-01-api/story.md)            | api   | Keep each week open or finalized under one lock          | —            | normal | BR-015, BR-018, NFR-003                  | CON-AC-12, 17, 21, 22, 41, D-03-03          | 5   | READY    |
+| [US-04-02-api](US-04-02-api/story.md)            | api   | Report today and the week of a date                      | —            | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, 19, D-04-08                  | 4   | READY    |
+| [US-04-03-api](US-04-03-api/story.md)            | api   | Tell whether a Goal can take a Contribution on a date    | —            | normal | BR-014, BR-010, BR-011, NFR-002          | CON-AC-13…16, 26, D-03-05                   | 5   | READY    |
+| [US-04-04-api](US-04-04-api/story.md)            | api   | Create a Contribution                                    | —            | high   | FR-022, BR-012…015, NFR-002              | CON-AC-01, 02, 04, 05, 07, 08, 12…17, 40…41 | 4   | READY    |
+| [US-04-16-api](US-04-16-api/story.md)            | api   | Repeat a Contribution create without a duplicate         | —            | normal | FR-022, NFR-002, NFR-003                 | CON-AC-40, epic §11, D-04-12                | 3   | READY    |
+| [US-04-05-api](US-04-05-api/story.md)            | api   | List Contributions with filters                          | —            | normal | FR-023, BR-015, NFR-002                  | CON-AC-18, 33…35, 40, D-04-02, D-04-06      | 5   | READY    |
+| [US-04-06-api](US-04-06-api/story.md)            | api   | Total the Contributions that match the filters           | —            | normal | FR-022, FR-023, BR-012, NFR-002          | CON-AC-09, 30, 35, D-04-04, D-04-13         | 4   | READY    |
+| [US-04-05-web](US-04-05-web/story.md)            | web   | Contributions List page                                  | US-04-05-api | normal | FR-023, NFR-005, NFR-006                 | CON-AC-18, 33, 34, 39, 42, CF-08            | 5   | READY    |
+| [US-04-09-web](US-04-09-web/story.md)            | web   | Filter the Contributions List through the URL            | US-04-05-api | normal | FR-023, NFR-005, NFR-006                 | CON-AC-35…39, 42, D-04-02, D-03-48          | 5   | READY    |
+| [US-04-06-web](US-04-06-web/story.md)            | web   | Show the range and total time of the list                | US-04-06-api | normal | FR-023, BR-032                           | CON-AC-30, 35, D15, D-04-04                 | 4   | READY    |
+| [US-04-04-web](US-04-04-web/story.md)            | web   | Add a Contribution from the Contributions List           | US-04-16-api | normal | FR-022, FR-049…051, BR-012, NFR-006      | CON-AC-01…07, 10…14, 17, CF-01, CF-06       | 5   | READY    |
+| [US-04-19-web](US-04-19-web/story.md)            | web   | Say when an added Contribution is outside the list       | US-04-02-api | normal | FR-022, FR-049, NFR-005                  | CON-AC-11, D-04-09                          | 4   | READY    |
+| [US-04-10-web](US-04-10-web/story.md)            | web   | Warn when a day's total exceeds 24 hours                 | US-04-06-api | normal | FR-022, BR-012                           | CON-AC-09                                   | 3   | READY    |
+| [US-04-11-web](US-04-11-web/story.md)            | web   | Show a Goal's Contributions on Goal Details              | US-04-06-api | normal | FR-022, FR-023, NFR-005                  | CON-AC-15, 16, 33, CF-02, D-04-04           | 4   | READY    |
+| [US-04-12-web](US-04-12-web/story.md)            | web   | Add a Contribution from Goal Details                     | US-04-16-api | normal | FR-022, FR-049, FR-050, NFR-006          | CON-AC-01, 11, 15, 16, CF-02                | 4   | READY    |
+| [US-04-07-api](US-04-07-api/story.md)            | api   | Edit a Contribution                                      | —            | normal | FR-024, BR-012…015, NFR-002, NFR-003     | CON-AC-04, 05, 07, 18…20, 24…26, 28, 40, 41 | 5   | READY    |
+| [US-04-07-web](US-04-07-web/story.md)            | web   | Edit a Contribution from the list                        | US-04-07-api | normal | FR-024, FR-050, FR-051, NFR-006          | CON-AC-18, 20, 23…26, 32, CF-04             | 5   | READY    |
+| [US-04-13-web](US-04-13-web/story.md)            | web   | Show cross-week and conflict states in Edit Contribution | US-04-07-api | normal | FR-024, NFR-003, NFR-005                 | CON-AC-19, 32, CF-07, D-04-03               | 4   | READY    |
+| [US-04-18-web](US-04-18-web/story.md)            | web   | Warn when an edit makes a day's total exceed 24 hours    | US-04-06-api | normal | FR-022, FR-024, BR-012                   | CON-AC-09, D-04-13                          | 3   | READY    |
+| [US-04-08-api](US-04-08-api/story.md)            | api   | Delete a Contribution                                    | —            | normal | FR-025, BR-009, BR-011, BR-015, NFR-003  | CON-AC-18, 26, 30, 40, 41, D-04-12          | 4   | READY    |
+| [US-04-17-api](US-04-17-api/story.md)            | api   | Keep Goal and Project lifecycle apart from Contributions | —            | normal | BR-009, BR-011, BR-016                   | CON-AC-31, D-02-04, D-03-05, GOAL-AC-36     | 3   | READY    |
+| [US-04-08-web](US-04-08-web/story.md)            | web   | Delete a Contribution from the list                      | US-04-08-api | normal | FR-025, FR-049, NFR-005, NFR-006         | CON-AC-18, 26, 29, 30, 32, CF-05            | 5   | READY    |
+| [US-04-14-web](US-04-14-web/story.md)            | web   | Restore a Goal or Project from a Contribution row        | US-04-05-api | normal | FR-015, FR-020, FR-049, BR-011           | CON-AC-26…28                                | 4   | READY    |
+| [US-04-15-ops](US-04-15-ops/story.md)            | ops   | Verify the Contributions screens by keyboard             | US-04-14-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-03-02, D-03-48, D-03-50          | 4   | READY    |
+
+- **Order.** Foundation first (D-04-01): the `deleteExpired` fix stands alone; Clear-filters focus
+  (US-00-24-web) and the DatePicker (US-00-25-web) before the Contributions filters and forms that
+  follow them; the paged-list hook (US-00-26-web, D-04-07) before the Contributions List. None of
+  the foundation web stories calls a new endpoint (`depends_on: null`).
+- **Api before web.** `weeks` (US-04-01-api) before every mutation; today and the week of a date
+  (US-04-02-api) and the Goal eligibility contract (US-04-03-api) before Create; the repeated
+  create (US-04-16-api) right after Create (D-04-12); Create, List and Totals before the first
+  screens, so the list has data. Edit and Delete api come right before their web stories and
+  reuse Create's internal lock-check-write function (D-04-12); the lifecycle-independence checks
+  (US-04-17-api) follow Delete, as they need all three mutations.
+- **Web.** The list page, then its filters and the range line, then Add (list, then the status line
+  for an entry outside the list, then warning, then Goal Details), then Edit (dialog, then cross-week and conflict states, then the daily-total warning,
+  D-04-13), then Delete, then Restore from a row; the keyboard pass last, before
+  `EPIC_REVIEW` (D-04-11).
+- **`depends_on`** names the one api story whose contract the web story calls first; the others
+  it reads are earlier in the order and named in its Notes: Create (US-04-04-api) for
+  US-04-04-web and US-04-12-web, which depend on US-04-16-api for the repeat; today and weeks
+  (US-04-02-api) for US-04-04, 06, 09, 11, 13-web, and the `depends_on` of US-04-19-web; totals (US-04-06-api) for US-04-04-web's refresh; the list
+  (US-04-05-api) for US-04-11-web; Edit (US-04-07-api) and the Edit dialog (US-04-07-web) for
+  US-04-18-web. US-04-10-web, US-04-12-web and US-04-19-web extend the dialog of US-04-04-web (US-04-19-web
+  its success on the list, with the filters of US-04-09-web); US-04-13-web and
+  US-04-18-web extend the Edit dialog of US-04-07-web.
+- **Row actions arrive with their stories:** the list starts without actions (US-04-05-web);
+  Add, Edit, Delete and Restore are added by US-04-04, 07, 08 and 14-web.
+- **First implementations** (each later story reuses them):
+
+  | Rule                                                         | First story  | Promotes at its HUMAN_ACCEPTANCE                     |
+  | ------------------------------------------------------------ | ------------ | ---------------------------------------------------- |
+  | Focus after Clear filters (D-03-48)                          | US-00-24-web | web pattern 04; design README → Filters              |
+  | Shared `DatePicker` (D-03-50)                                | US-00-25-web | pattern 10a; design README → Dates ("Not built yet") |
+  | Shared paged-list hook (D-04-07)                             | US-00-26-web | web pattern 04 or 06                                 |
+  | Week rows, finalized state, lock order (ADR-014)             | US-04-01-api | api-patterns §1, §4 Week row; module map             |
+  | `requestId` for creates without a natural key (ADR-016 §3)   | US-04-16-api | api-patterns §4 Repeated mutations; web pattern 07   |
+  | Form dialog + unsaved-changes guard on a dialog (FR-050 D35) | US-04-04-web | web patterns 03 / 10a                                |
+  | Filled `destructive` button variant (D-04-05)                | US-04-08-web | web pattern 9a                                       |
+
+- **Reused, not reinvented:** ADR-011 helper and codes; ADR-012 `version` and the `stale_write`
+  banner of Edit Goal (`use-stale-edit`); ADR-013 envelope, cursor codec and Load More (D-03-39,
+  D-03-44); ADR-016 §5, §6; ADR-019 TanStack list with D-03-41, D-03-42; ADR-020 date, range,
+  duration and plurals; the shared `Select` (D-03-46); the leave guard (D-02-23…25); error-only
+  toasts (D-02-22); `projects` `lockOfChild` and `summariesOf`; the Goal lifecycle history.
+- **Justified size exceptions** are stated in the Notes of US-00-25-web (one primitive and its two
+  callers), US-00-26-web (one shared hook and its two callers), US-04-04-web (one dialog with all
+  its states), US-04-11-web and US-04-12-web (the Goal Details page in `goals` composes a section
+  of `contributions`).
+
+## Coverage
+
+| Epic AC   | Covered by                                          | Note                                                                     |
+| --------- | --------------------------------------------------- | ------------------------------------------------------------------------ |
+| CON-AC-01 | US-04-04-api, US-04-04-web, US-04-12-web            |                                                                          |
+| CON-AC-02 | US-04-04-api, US-04-04-web                          | shared vectors (ADR-004)                                                 |
+| CON-AC-03 | US-04-04-web                                        | Hours/Minutes are UI; the api takes `durationMinutes` (epic §2)          |
+| CON-AC-04 | US-04-04-api, US-04-07-api, US-04-04-web            | shared vectors                                                           |
+| CON-AC-05 | US-04-04-api, US-04-07-api, US-04-04-web            | shared vectors                                                           |
+| CON-AC-06 | US-04-02-api, US-04-04-web                          | today from the server (ADR-014 → Web)                                    |
+| CON-AC-07 | US-04-04-api, US-04-07-api, US-04-04-web            | DatePicker has no day after today; the api refuses too                   |
+| CON-AC-08 | US-04-04-api                                        |                                                                          |
+| CON-AC-09 | US-04-06-api, US-04-10-web, US-04-18-web            | Add and Edit; Edit leaves the stored entry out of the day (D-04-13)      |
+| CON-AC-10 | US-04-04-web                                        |                                                                          |
+| CON-AC-11 | US-04-04-web, US-04-19-web, US-04-12-web            | no notification; inline status when outside the list (D-04-09)           |
+| CON-AC-12 | US-04-01-api, US-04-04-api, US-04-04-web            | finalized weeks seeded until EPIC-08 (D-04-10)                           |
+| CON-AC-13 | US-04-03-api, US-04-04-api                          |                                                                          |
+| CON-AC-14 | US-04-03-api, US-04-04-api, US-04-04-web            | Goal history only (D23, Q-04-1)                                          |
+| CON-AC-15 | US-04-03-api, US-04-04-api, US-04-11/12-web         | Goal Details: muted line, no Add                                         |
+| CON-AC-16 | US-04-03-api, US-04-04-api, US-04-12-web            |                                                                          |
+| CON-AC-17 | US-04-01-api, US-04-04-api, US-04-04-web            | seeded (D-04-10)                                                         |
+| CON-AC-18 | US-04-05-api, 07-api, 08-api, 05-web, 07/08-web     | Finalized badge, no actions; the api refuses                             |
+| CON-AC-19 | US-04-07-api, US-04-13-web                          | status line names both weeks (US-04-02-api)                              |
+| CON-AC-20 | US-04-07-api, US-04-07-web                          | atomic: the whole edit refused                                           |
+| CON-AC-21 | US-04-01-api                                        | second timezone entry written by the test (D-03-33, D-04-10)             |
+| CON-AC-22 | US-04-01-api; **deferred** part                     | the change itself: EPIC-09 (D-04-10)                                     |
+| CON-AC-23 | US-04-07-web                                        |                                                                          |
+| CON-AC-24 | US-04-07-api, US-04-07-web                          |                                                                          |
+| CON-AC-25 | US-04-07-api, US-04-07-web                          | Completed Goal allowed (D24, Q-04-2)                                     |
+| CON-AC-26 | US-04-03-api, 07-api, 08-api, 07/08/14-web          |                                                                          |
+| CON-AC-27 | US-04-14-web                                        | order enforced by the delivered Restore Goal (BR-011, EPIC-03)           |
+| CON-AC-28 | US-04-07-api, US-04-14-web                          |                                                                          |
+| CON-AC-29 | US-04-08-web                                        | copy names Progress (epic §6)                                            |
+| CON-AC-30 | US-04-08-api, US-04-06-api, 06-web, 08-web          | totals computed on read                                                  |
+| CON-AC-31 | US-04-17-api; **deferred** part                     | progress and Goal `version` unchanged here; Progress Events → EPIC-05    |
+| CON-AC-32 | US-04-07-web, US-04-13-web, US-04-08-web            |                                                                          |
+| CON-AC-33 | US-04-05-api, US-04-05-web, US-04-11-web            |                                                                          |
+| CON-AC-34 | US-04-05-api, US-04-05-web                          | then ID descending (ADR-013)                                             |
+| CON-AC-35 | US-04-05-api, US-04-06-api, US-04-09-web            |                                                                          |
+| CON-AC-36 | US-04-09-web                                        |                                                                          |
+| CON-AC-37 | US-04-09-web                                        |                                                                          |
+| CON-AC-38 | US-04-09-web                                        | focus to the first filter (D-03-48)                                      |
+| CON-AC-39 | US-04-05-web, US-04-09-web                          | TanStack list (ADR-019)                                                  |
+| CON-AC-40 | every api story                                     |                                                                          |
+| CON-AC-41 | US-04-01-api, US-04-04/07/08-api; **deferred** part | race proven with a concurrent lock; through Finalize → EPIC-08 (D-04-10) |
+| CON-AC-42 | US-04-05-web, US-04-09-web                          |                                                                          |
+
+Requirements outside §8 that need a home:
+
+| Requirement                                             | Covered by                                                   | Note                               |
+| ------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------- |
+| Epic §11 Week contract prerequisite (ADR-014)           | US-04-01-api, US-04-02-api                                   | D-03-03, D-04-08                   |
+| Epic §11 repeated save (`requestId`, NFR-003 D30)       | US-04-16-api, US-04-04-web, US-04-12-web                     | ADR-016 §3, D-04-12                |
+| Epic §11 Goal lifecycle history from the Goals contract | US-04-03-api                                                 | D-03-05                            |
+| Epic §11 `version`, stale edit (ADR-012)                | US-04-07-api, US-04-13-web                                   | D-04-03                            |
+| Epic §9 desktop states 1–16                             | US-04-05, 09, 06, 04, 19, 10, 11, 12, 07, 13, 18, 08, 14-web | each story names its mockup states |
+| FR-050 dialog forms (D35), FR-051 Enter                 | US-04-04-web (first), 07-web, 12-web                         |                                    |
+| FR-049 no success notification                          | US-04-04, 19, 07, 08, 12, 14-web                             | D-02-22, D-04-09                   |
+| NFR-005 tables, dialogs; keyboard pass                  | every web story; US-04-15-ops                                | D-04-11                            |
+| NFR-006 / D33 Add Contribution at 320 px                | US-04-04-web, US-04-12-web, US-04-15-ops                     | manual check at acceptance         |
+| Localization gate (BR-032, FR-044)                      | every web story                                              | `en` + `uk` in the same change     |
+
+### Carried over
+
+| Decision         | From    | What this backlog does                                                                                                                                               |
+| ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-02-02          | EPIC-02 | archived Project blocks create/edit/delete → US-04-03-api, 04, 07, 08-api; the archive race (§13.7) is settled by US-04-03-api (Goal and Project locked for sharing) |
+| D-02-04          | EPIC-02 | Project operations never change Contributions → US-04-17-api AC-3                                                                                                    |
+| D-02-22          | EPIC-02 | no success toast on Contribution save, Restore → US-04-04, 07, 08, 12, 14-web                                                                                        |
+| D-03-03          | EPIC-03 | week rows, finalized state, lock, other operations of ADR-014 → US-04-01-api, US-04-02-api                                                                           |
+| D-03-05          | EPIC-03 | Contributions blocked for Completed/Archived Goal or Project and the eligibility contract → US-04-03-api, 04-api; GOAL-AC-36 → US-04-17-api AC-2                     |
+| D-03-33          | EPIC-03 | instant at a timezone switch → US-04-01-api, US-04-02-api (inherited, tested with two entries)                                                                       |
+| D-03-39          | EPIC-03 | Load More reused (25 rows) → US-04-05-web; shared hook → US-00-26-web (D-04-07)                                                                                      |
+| D-03-41, D-03-42 | EPIC-03 | ended session in a `GET`, no retry, no focus refetch → US-00-26-web, US-04-05-web                                                                                    |
+| D-03-48          | EPIC-03 | US-00-24-web; the Contributions filters follow it (US-04-09-web AC-4); runbook GL-6 → US-04-15-ops                                                                   |
+| D-03-49          | EPIC-03 | US-00-23-api                                                                                                                                                         |
+| D-03-50          | EPIC-03 | US-00-25-web (supersedes D-03-19); every Contributions date field uses it; Goal-form rows → US-04-15-ops                                                             |
+
+Not received here: EPIC-01 hands nothing to EPIC-04. **Handed off by this backlog:** D-04-10 →
+EPIC-05, EPIC-08, EPIC-09; D-04-14 → EPIC-09 (§10 item 6, the week boundary after a timezone
+change).
+
+## Open questions
+
+Nothing blocks slicing.
+
+- **D-04-06 (OPEN, owner):** a `goalId` not of the selected `projectId` — answered at
+  US-04-05-api CLARIFICATION; affects US-04-06-api, US-04-09-web. The rest of epic §13 Q2
+  (malformed values) is an implementation policy settled there too, like D-03-20.
+- **Placements proposed at this gate:** D-04-07 (shared hook as a foundation story), D-04-08
+  (`weeks` completion, today/week read, eligibility contract as separate api stories), D-04-11
+  (one keyboard pass with the re-run of GL-6 and the Deadline rows); the owner did not object and
+  they stay as proposed. The risk reading is settled by D-04-12.
+- **Goal choices of the Add dialog:** read from the delivered Goals list (Active, not archived),
+  leaving out Goals of an archived Project by the item's `project.archived`; no new endpoint is
+  proposed. If SPECIFICATION finds that read insufficient, a backlog amend adds a `goals` api
+  story.
+- **PRD drift:** none found (PRD §7 CT-01…CT-11 and §15 Contributions match the BRD and the epic).
+- Design README → EPIC-04 has the `**Reference: the HTML mockups**` line (approved 2026-12-07).
+
+## Feedback addressed
+
+| Owner's point (2026-12-08, sixth round)                    | What changed                                                                                                                                                                                             |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Remove BR-013 vs ADR-014 from Open questions               | Item removed                                                                                                                                                                                             |
+| Fix story text that says "profile timezone" for today/week | None found: US-04-02-api AC-1, US-04-04-api AC-3 already say "the timezone of the current week", US-04-05-api AC-1 "in its timezone"; "profile timezone change" in D-04-10 names the change itself, kept |
+| Record it in decisions.md, with the hand-off to EPIC-09    | decisions.md v7: new D-04-14 (DECIDED, wording only; **Hands off to** EPIC-09 §10 item 6); hand-off line under Carried over                                                                              |
+| Move the pins of the epic, the BRD and the design README   | All three pinned to `35187d01d4cb`                                                                                                                                                                       |
+| Change nothing else                                        | Stories, risks, order, coverage and the other decisions unchanged                                                                                                                                        |
