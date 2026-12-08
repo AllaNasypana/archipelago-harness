@@ -40,3 +40,53 @@ export function todayOf(history: readonly TimeZoneEntry[], now: Date): string {
   if (owner === undefined) throw new Error(NO_ENTRY);
   return zonedNow(now, owner.entry.timeZone).toPlainDate().toString();
 }
+
+const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+
+function plainDateOf(date: string): Temporal.PlainDate {
+  if (!DATE_FORMAT.test(date)) {
+    throw new RangeError(`weeks: not a YYYY-MM-DD date: ${date}`);
+  }
+  return Temporal.PlainDate.from(date, { overflow: 'reject' });
+}
+
+/** The Monday on or before the calendar `date` (`YYYY-MM-DD`); no timezone involved (BR-018). */
+export function mondayOf(date: string): string {
+  const day = plainDateOf(date);
+  return day.subtract({ days: day.dayOfWeek - 1 }).toString();
+}
+
+/** Throws `RangeError` unless `weekStart` is a valid `YYYY-MM-DD` Monday. */
+export function assertMonday(weekStart: string): void {
+  if (mondayOf(weekStart) !== weekStart) {
+    throw new RangeError(`weeks: not a Monday: ${weekStart}`);
+  }
+}
+
+/** The zone of the entry with the greatest `effectiveFromWeek` <= `weekStart`, else the earliest entry's (D-04-17). */
+export function timeZoneOfWeek(
+  history: readonly TimeZoneEntry[],
+  weekStart: string,
+): string {
+  let owner: TimeZoneEntry | undefined;
+  let earliest: TimeZoneEntry | undefined;
+  for (const entry of history) {
+    if (
+      entry.effectiveFromWeek <= weekStart &&
+      (owner === undefined || entry.effectiveFromWeek > owner.effectiveFromWeek)
+    ) {
+      owner = entry;
+    }
+    if (
+      earliest === undefined ||
+      entry.effectiveFromWeek < earliest.effectiveFromWeek
+    ) {
+      earliest = entry;
+    }
+  }
+  const found = owner ?? earliest;
+  if (found === undefined) {
+    throw new Error('weeks: no timezone entry for the week');
+  }
+  return found.timeZone;
+}

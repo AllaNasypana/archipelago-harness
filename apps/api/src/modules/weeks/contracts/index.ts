@@ -1,1 +1,3 @@
-export { WeekCalendar } from '../application/week-calendar.js';
+export { WeekCalendar, type WeekRef } from '../application/week-calendar.js';
+export { WeekLock } from '../application/week-lock.js';
+export { WeekFinalizedError } from '../domain/errors.js';

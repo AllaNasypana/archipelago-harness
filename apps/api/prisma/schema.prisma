@@ -177,6 +177,7 @@ model Workspace {
   goals           Goal[]
   goalTransitions GoalTransition[]
   timeZones       WorkspaceTimeZoneRecord[]
+  weeks           WeekRecord[]
 
   @@map("workspaces")
 }
@@ -283,4 +284,16 @@ model WorkspaceTimeZoneRecord {
 
   @@unique([workspaceId, effectiveFromWeek])
   @@map("workspace_time_zones")
+}
+
+/// Owned by the weeks module (ADR-014). Created on first use; open while `finalizedAt` is null. `week_start` is read and written by raw SQL only (pattern 06); the Monday CHECK lives in the migration.
+model WeekRecord {
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  weekStart   DateTime  @map("week_start") @db.Date
+  finalizedAt DateTime? @map("finalized_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, weekStart])
+  @@map("weeks")
 }

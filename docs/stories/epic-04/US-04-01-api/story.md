@@ -5,7 +5,7 @@ layer: api
 title: Keep each week open or finalized under one lock
 risk: normal
 depends_on: null
-brd_refs: [BR-015, BR-018, NFR-003]
+brd_refs: [BR-015, BR-018, NFR-002, NFR-003]
 epic_refs:
   [
     CON-AC-12,
@@ -18,8 +18,9 @@ epic_refs:
     D-03-33,
     D-04-08,
     D-04-10,
+    D-04-17,
   ]
-version: 1
+version: 2
 ---
 
 # US-04-01-api — Keep each week open or finalized under one lock
@@ -30,10 +31,12 @@ safely against a finalization at the same moment, **so that** finalized history 
 - **AC-1** Given a local date (`YYYY-MM-DD`), when another module asks for its week, then the
   answer is the Monday on or before that date as the week ID, with the week's fixed timezone
   from the Workspace's timezone history; the date never moves to another week when a later
-  timezone entry is added. _(BR-018, CON-AC-21, CON-AC-22, D-03-33)_
+  timezone entry is added; a week before the Workspace's first timezone entry takes the earliest
+  entry's timezone. _(BR-018, CON-AC-21, CON-AC-22, D-03-33, D-04-17)_
 - **AC-2** Given one or more weeks a mutation touches, when it asks the contract to assert they
   are open inside its transaction, then each week's row is created on first use and locked for
-  sharing in ascending week order, and the call succeeds while no week is finalized.
+  sharing in ascending week order, also when two mutations use a new week at the same time, and
+  the call succeeds while no week is finalized.
   _(ADR-014 → Finalized state and the lock, CON-AC-12)_
 - **AC-3** Given a week whose finalized state is set, when a mutation asserts it open, then the
   module's "week finalized" error is raised before anything changes, so the caller can map it to

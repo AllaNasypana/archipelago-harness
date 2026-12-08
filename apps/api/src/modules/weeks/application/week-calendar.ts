@@ -1,7 +1,17 @@
 import type { Clock } from '../../../common/clock.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
-import { todayOf, weekContaining } from '../domain/week.js';
+import {
+  mondayOf,
+  timeZoneOfWeek,
+  todayOf,
+  weekContaining,
+} from '../domain/week.js';
 import type { TimeZoneHistoryRepository } from './time-zone-history-repository.js';
+
+export interface WeekRef {
+  weekStart: string;
+  timeZone: string;
+}
 
 /** What other modules ask of `weeks` (ADR-014): both calls run inside the caller's transaction. */
 export class WeekCalendar {
@@ -31,5 +41,16 @@ export class WeekCalendar {
   async today(workspaceId: string, tx: TransactionContext): Promise<string> {
     const entries = await this.history.listOf(workspaceId, tx);
     return todayOf(entries, this.clock.now());
+  }
+
+  /** The week (Monday and its fixed timezone) of a local date `YYYY-MM-DD` (BR-018, D-04-17). */
+  async weekOf(
+    workspaceId: string,
+    date: string,
+    tx: TransactionContext,
+  ): Promise<WeekRef> {
+    const weekStart = mondayOf(date);
+    const entries = await this.history.listOf(workspaceId, tx);
+    return { weekStart, timeZone: timeZoneOfWeek(entries, weekStart) };
   }
 }

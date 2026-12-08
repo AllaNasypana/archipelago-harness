@@ -1,5 +1,12 @@
 import { WEEK_VECTORS } from '../../../../test/support/week-vectors.js';
-import { todayOf, weekContaining, type TimeZoneEntry } from './week.js';
+import {
+  assertMonday,
+  mondayOf,
+  timeZoneOfWeek,
+  todayOf,
+  weekContaining,
+  type TimeZoneEntry,
+} from './week.js';
 
 const NO_ENTRY = 'weeks: no timezone entry for the instant';
 const at = (iso: string) => new Date(iso);
@@ -118,5 +125,111 @@ describe('todayOf without an owning entry (C1)', () => {
     }
     expect(message).toBe(NO_ENTRY);
     expect(message).not.toContain('Kyiv');
+  });
+});
+
+describe('mondayOf (BR-018, D22, US-04-01-api AC-1)', () => {
+  it.each([
+    ['a Monday', '2026-03-16', '2026-03-16'],
+    ['a Tuesday', '2026-03-17', '2026-03-16'],
+    ['a Sunday', '2026-03-22', '2026-03-16'],
+    ['a Sunday before a Monday', '2026-03-15', '2026-03-09'],
+    ['a year boundary', '2027-01-01', '2026-12-28'],
+    ['a year boundary Monday', '2024-01-01', '2024-01-01'],
+    ['the leap day', '2024-02-29', '2024-02-26'],
+    ['the day after the leap day', '2024-03-01', '2024-02-26'],
+  ])('answers the Monday on or before %s (AC-1)', (_name, date, monday) => {
+    expect(mondayOf(date)).toBe(monday);
+  });
+
+  it.each(['2026-02-30', '2026-13-01', '2026-00-10', 'x', '', '2026-3-16'])(
+    'rejects %j with a RangeError (AC-7)',
+    (date) => {
+      expect(() => mondayOf(date)).toThrow(RangeError);
+    },
+  );
+});
+
+describe('assertMonday (US-04-01-api AC-7)', () => {
+  it('accepts a Monday', () => {
+    expect(() => assertMonday('2026-03-16')).not.toThrow();
+  });
+
+  it.each(['2026-03-17', '2026-03-22', '2026-02-30', 'x', ''])(
+    'rejects %j with a RangeError (AC-7)',
+    (weekStart) => {
+      expect(() => assertMonday(weekStart)).toThrow(RangeError);
+    },
+  );
+});
+
+describe('timeZoneOfWeek (D-04-17, D-03-33, US-04-01-api AC-1)', () => {
+  it('answers the only entry', () => {
+    expect(
+      timeZoneOfWeek([entry('Europe/Kyiv', '2026-03-09')], '2026-03-16'),
+    ).toBe('Europe/Kyiv');
+  });
+
+  it('answers the zone of the entry whose week equals the week (AC-1)', () => {
+    expect(
+      timeZoneOfWeek([entry('Europe/Kyiv', '2026-03-16')], '2026-03-16'),
+    ).toBe('Europe/Kyiv');
+  });
+
+  it.each([
+    [
+      'east',
+      [
+        entry('America/New_York', '2026-10-26'),
+        entry('Europe/Kyiv', '2026-11-02'),
+      ],
+    ],
+    [
+      'west',
+      [
+        entry('Europe/Kyiv', '2026-10-26'),
+        entry('America/New_York', '2026-11-02'),
+      ],
+    ],
+  ])(
+    'uses the latest entry not after the week, switching %s (AC-1)',
+    (_d, history) => {
+      const [first, second] = history as [TimeZoneEntry, TimeZoneEntry];
+      expect(timeZoneOfWeek(history, '2026-10-26')).toBe(first.timeZone);
+      expect(timeZoneOfWeek(history, '2026-11-02')).toBe(second.timeZone);
+      expect(timeZoneOfWeek(history, '2026-12-28')).toBe(second.timeZone);
+      expect(timeZoneOfWeek([...history].reverse(), '2026-11-02')).toBe(
+        second.timeZone,
+      );
+    },
+  );
+
+  it('takes the earliest entry for a week before the first entry (AC-1)', () => {
+    const history = [
+      entry('Asia/Tokyo', '2026-11-02'),
+      entry('Europe/Kyiv', '2026-10-26'),
+    ];
+    expect(timeZoneOfWeek(history, '2020-01-06')).toBe('Europe/Kyiv');
+  });
+
+  it('leaves an earlier week unchanged when a later entry is added (AC-1)', () => {
+    const before = [entry('Europe/Kyiv', '2026-03-09')];
+    const after = [...before, entry('Asia/Tokyo', '2026-06-01')];
+    expect(timeZoneOfWeek(after, '2026-03-16')).toBe(
+      timeZoneOfWeek(before, '2026-03-16'),
+    );
+  });
+
+  it('throws a plain Error when the history is empty (AC-7)', () => {
+    let caught: unknown;
+    try {
+      timeZoneOfWeek([], '2026-03-16');
+    } catch (error) {
+      caught = error;
+    }
+    expect((caught as Error).constructor).toBe(Error);
+    expect((caught as Error).message).toBe(
+      'weeks: no timezone entry for the week',
+    );
   });
 });

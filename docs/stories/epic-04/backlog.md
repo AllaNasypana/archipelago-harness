@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-04
-version: 7
+version: 8
 status: APPROVED
-updated_at: 2026-12-07T22:52:48Z
+updated_at: 2026-12-08T10:14:18Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-04_Contributions_Management.md, commit: 35187d01d4cb }
@@ -72,11 +72,16 @@ feedback:
       from: HUMAN_BACKLOG_APPROVAL,
       comment: "Owner, 2026-12-08: BR-013 vs ADR-014 is settled by wording only (commit on the epic branch): BRD v1.7 BR-013 and EPIC-04 §4, §5, §6, CON-AC-06 say Today is the date in the timezone of the current week, as ADR-014; no behaviour and no story scope changes. Remove the item from Open questions, fix any story text that says 'profile timezone' for today or the current week, record it in decisions.md, and record the hand-off to EPIC-09 (EPIC-09 §10 item 6: the week boundary after a timezone change — gap or overlap; suggested rule: the current week is the latest week that has started). Move the pins of the epic, the BRD and the design README to the new commit. Change nothing else.",
     }
+  - {
+      at: 2026-12-08T10:14:18Z,
+      from: owner,
+      comment: 'D-04-16: move US-04-01-api and US-04-02-api above US-00-25-web; US-00-25-web depends_on US-04-02-api; add a web story "Read today through the BFF" (BFF GET over US-04-02-api''s today read, depends_on US-04-02-api) before US-00-25-web, and make US-00-25-web depend on it instead',
+    }
 ---
 
 # EPIC-04 Contributions Management — Backlog
 
-28 stories: 4 foundation (`US-00`, folder `epic-00/`) and 24 epic stories; 11 `api`, 16 `web`,
+29 stories: 4 foundation (`US-00`, folder `epic-00/`) and 25 epic stories; 11 `api`, 17 `web`,
 1 `ops`. 1 `risk: high` — Create a Contribution (US-04-04-api): a new module and the first use case
 that holds the week lock of `weeks` and the Goal/Project lock of `goals`/`projects` in one
 transaction (CON-AC-41). It adds the one internal function that locks the weeks, checks the Goal
@@ -92,10 +97,11 @@ is `OPEN` (D-04-06).
 | ------------------------------------------------ | ----- | -------------------------------------------------------- | ------------ | ------ | ---------------------------------------- | ------------------------------------------- | --- | -------- |
 | [US-00-23-api](../epic-00/US-00-23-api/story.md) | api   | Keep deleteExpired within its batch limit                | —            | normal | NFR-011, NFR-008                         | D-04-01, D-03-49                            | 3   | DONE     |
 | [US-00-24-web](../epic-00/US-00-24-web/story.md) | web   | Move the focus to the first filter after Clear filters   | —            | normal | NFR-005, FR-017                          | D-04-01, D-03-48, GOAL-AC-17                | 3   | DONE     |
-| [US-00-25-web](../epic-00/US-00-25-web/story.md) | web   | Choose a date in the shared DatePicker                   | —            | normal | FR-016, FR-018, FR-051, NFR-005, NFR-006 | D-04-01, D-03-50, GOAL-AC-06                | 5   | READY    |
-| [US-00-26-web](../epic-00/US-00-26-web/story.md) | web   | Share one paged-list hook between the lists              | —            | normal | FR-013, FR-017, NFR-005                  | D-04-07, D-03-39, 41, 42, 44                | 4   | READY    |
-| [US-04-01-api](US-04-01-api/story.md)            | api   | Keep each week open or finalized under one lock          | —            | normal | BR-015, BR-018, NFR-003                  | CON-AC-12, 17, 21, 22, 41, D-03-03          | 5   | READY    |
+| [US-04-01-api](US-04-01-api/story.md)            | api   | Keep each week open or finalized under one lock          | —            | normal | BR-015, BR-018, NFR-003                  | CON-AC-12, 17, 21, 22, 41, D-03-03          | 5   | DONE     |
 | [US-04-02-api](US-04-02-api/story.md)            | api   | Report today and the week of a date                      | —            | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, 19, D-04-08                  | 4   | READY    |
+| [US-04-20-web](US-04-20-web/story.md)            | web   | Read today through the BFF                               | US-04-02-api | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, D-04-08, D-04-16             | 4   | READY    |
+| [US-00-25-web](../epic-00/US-00-25-web/story.md) | web   | Choose a date in the shared DatePicker                   | US-04-20-web | normal | FR-016, FR-018, FR-051, NFR-005, NFR-006 | D-04-01, D-03-50, GOAL-AC-06                | 5   | READY    |
+| [US-00-26-web](../epic-00/US-00-26-web/story.md) | web   | Share one paged-list hook between the lists              | —            | normal | FR-013, FR-017, NFR-005                  | D-04-07, D-03-39, 41, 42, 44                | 4   | READY    |
 | [US-04-03-api](US-04-03-api/story.md)            | api   | Tell whether a Goal can take a Contribution on a date    | —            | normal | BR-014, BR-010, BR-011, NFR-002          | CON-AC-13…16, 26, D-03-05                   | 5   | READY    |
 | [US-04-04-api](US-04-04-api/story.md)            | api   | Create a Contribution                                    | —            | high   | FR-022, BR-012…015, NFR-002              | CON-AC-01, 02, 04, 05, 07, 08, 12…17, 40…41 | 4   | READY    |
 | [US-04-16-api](US-04-16-api/story.md)            | api   | Repeat a Contribution create without a duplicate         | —            | normal | FR-022, NFR-002, NFR-003                 | CON-AC-40, epic §11, D-04-12                | 3   | READY    |
@@ -121,10 +127,13 @@ is `OPEN` (D-04-06).
 
 - **Order.** Foundation first (D-04-01): the `deleteExpired` fix stands alone; Clear-filters focus
   (US-00-24-web) and the DatePicker (US-00-25-web) before the Contributions filters and forms that
-  follow them; the paged-list hook (US-00-26-web, D-04-07) before the Contributions List. None of
-  the foundation web stories calls a new endpoint (`depends_on: null`).
+  follow them; the paged-list hook (US-00-26-web, D-04-07) before the Contributions List. The
+  DatePicker takes today from the api (D-04-16), so `weeks` (US-04-01-api), today (US-04-02-api)
+  and its BFF read (US-04-20-web) come before it; the other foundation web stories call no new
+  endpoint (`depends_on: null`).
 - **Api before web.** `weeks` (US-04-01-api) before every mutation; today and the week of a date
-  (US-04-02-api) and the Goal eligibility contract (US-04-03-api) before Create; the repeated
+  (US-04-02-api) before the BFF today read (US-04-20-web) and the DatePicker (D-04-16); the Goal
+  eligibility contract (US-04-03-api) before Create; the repeated
   create (US-04-16-api) right after Create (D-04-12); Create, List and Totals before the first
   screens, so the list has data. Edit and Delete api come right before their web stories and
   reuse Create's internal lock-check-write function (D-04-12); the lifecycle-independence checks
@@ -133,7 +142,9 @@ is `OPEN` (D-04-06).
   for an entry outside the list, then warning, then Goal Details), then Edit (dialog, then cross-week and conflict states, then the daily-total warning,
   D-04-13), then Delete, then Restore from a row; the keyboard pass last, before
   `EPIC_REVIEW` (D-04-11).
-- **`depends_on`** names the one api story whose contract the web story calls first; the others
+- **`depends_on`** names the one api story whose contract the web story calls first, with one
+  exception by the owner's decision D-04-16: US-00-25-web names the web story US-04-20-web, whose
+  BFF today read it uses. Every later web story that needs today reuses that route. The others
   it reads are earlier in the order and named in its Notes: Create (US-04-04-api) for
   US-04-04-web and US-04-12-web, which depend on US-04-16-api for the repeat; today and weeks
   (US-04-02-api) for US-04-04, 06, 09, 11, 13-web, and the `depends_on` of US-04-19-web; totals (US-04-06-api) for US-04-04-web's refresh; the list
@@ -174,8 +185,8 @@ is `OPEN` (D-04-06).
 | CON-AC-03 | US-04-04-web                                        | Hours/Minutes are UI; the api takes `durationMinutes` (epic §2)          |
 | CON-AC-04 | US-04-04-api, US-04-07-api, US-04-04-web            | shared vectors                                                           |
 | CON-AC-05 | US-04-04-api, US-04-07-api, US-04-04-web            | shared vectors                                                           |
-| CON-AC-06 | US-04-02-api, US-04-04-web                          | today from the server (ADR-014 → Web)                                    |
-| CON-AC-07 | US-04-04-api, US-04-07-api, US-04-04-web            | DatePicker has no day after today; the api refuses too                   |
+| CON-AC-06 | US-04-02-api, US-04-20-web, US-04-04-web            | today from the server through the BFF (ADR-014 → Web)                    |
+| CON-AC-07 | US-04-04-api, 07-api, US-04-20-web, US-04-04-web    | DatePicker has no day after today; the api refuses too                   |
 | CON-AC-08 | US-04-04-api                                        |                                                                          |
 | CON-AC-09 | US-04-06-api, US-04-10-web, US-04-18-web            | Add and Edit; Edit leaves the stored entry out of the day (D-04-13)      |
 | CON-AC-10 | US-04-04-web                                        |                                                                          |
@@ -216,7 +227,7 @@ Requirements outside §8 that need a home:
 
 | Requirement                                             | Covered by                                                   | Note                               |
 | ------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------- |
-| Epic §11 Week contract prerequisite (ADR-014)           | US-04-01-api, US-04-02-api                                   | D-03-03, D-04-08                   |
+| Epic §11 Week contract prerequisite (ADR-014)           | US-04-01-api, US-04-02-api, US-04-20-web                     | D-03-03, D-04-08, D-04-16          |
 | Epic §11 repeated save (`requestId`, NFR-003 D30)       | US-04-16-api, US-04-04-web, US-04-12-web                     | ADR-016 §3, D-04-12                |
 | Epic §11 Goal lifecycle history from the Goals contract | US-04-03-api                                                 | D-03-05                            |
 | Epic §11 `version`, stale edit (ADR-012)                | US-04-07-api, US-04-13-web                                   | D-04-03                            |
@@ -265,12 +276,25 @@ Nothing blocks slicing.
 - **PRD drift:** none found (PRD §7 CT-01…CT-11 and §15 Contributions match the BRD and the epic).
 - Design README → EPIC-04 has the `**Reference: the HTML mockups**` line (approved 2026-12-07).
 
+## Amendment (v8)
+
+- **Added:** [US-04-20-web](US-04-20-web/story.md) — Read today through the BFF (`PROPOSED`,
+  `risk: normal` as the other BFF reads, `depends_on: US-04-02-api`), placed before
+  US-00-25-web. Epic ID, not foundation: today is the EPIC-04 contract of D-04-08. ID checked
+  unused in every backlog and in Git history.
+- **Moved:** US-04-01-api and US-04-02-api above US-00-25-web; the relative order of every other
+  row is unchanged.
+- **READY story constrained, not rewritten:** US-00-25-web — its backlog row depends on
+  US-04-20-web; its `story.md` (READY) is unchanged. The pending "Story changes" of its
+  clarification apply `depends_on: US-04-20-web` (not US-04-02-api as listed there) when the
+  interview resumes, and its BFF read of today is US-04-20-web's (D-04-16).
+- **Decisions:** D-04-16 rewritten (decisions.md v10).
+- **Drop on approval:** none.
+
 ## Feedback addressed
 
-| Owner's point (2026-12-08, sixth round)                    | What changed                                                                                                                                                                                             |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remove BR-013 vs ADR-014 from Open questions               | Item removed                                                                                                                                                                                             |
-| Fix story text that says "profile timezone" for today/week | None found: US-04-02-api AC-1, US-04-04-api AC-3 already say "the timezone of the current week", US-04-05-api AC-1 "in its timezone"; "profile timezone change" in D-04-10 names the change itself, kept |
-| Record it in decisions.md, with the hand-off to EPIC-09    | decisions.md v7: new D-04-14 (DECIDED, wording only; **Hands off to** EPIC-09 §10 item 6); hand-off line under Carried over                                                                              |
-| Move the pins of the epic, the BRD and the design README   | All three pinned to `35187d01d4cb`                                                                                                                                                                       |
-| Change nothing else                                        | Stories, risks, order, coverage and the other decisions unchanged                                                                                                                                        |
+| Owner's point (2026-12-08, amend for D-04-16)                       | What changed                                                                                    |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Move US-04-01-api and US-04-02-api above US-00-25-web               | Both rows moved right after US-00-24-web; Order and Api-before-web notes updated                |
+| Add web story "Read today through the BFF", depends_on US-04-02-api | US-04-20-web added before US-00-25-web, 4 ACs; counts 29 / 25 / 17 web; coverage CON-AC-06, §11 |
+| US-00-25-web depends on the new story instead of US-04-02-api       | Backlog row `Depends on` = US-04-20-web; the `depends_on` note states the exception; D-04-16    |

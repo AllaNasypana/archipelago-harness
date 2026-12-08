@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 8
-updated_at: 2026-12-08T09:15:00Z
+version: 11
+updated_at: 2026-12-08T10:42:00Z
 produced_by: backlog-sync
 ---
 
@@ -13,7 +13,8 @@ Seeded at BACKLOG_SYNC. D-04-01…05 record the owner's decisions passed with `/
 D-04-07…11 are placements by backlog-sync that the human confirms or changes at
 HUMAN_BACKLOG_APPROVAL; D-04-12 and D-04-13 record the owner's feedback at that gate (2026-12-08, four
 rounds); D-04-09 was rewritten at the fifth; D-04-14 records the sixth; D-04-15 records the owner's
-answers at the clarification of US-00-24-web (2026-12-08).
+answers at the clarification of US-00-24-web (2026-12-08); D-04-16 records the answer at the
+clarification of US-00-25-web and the backlog amend that follows it (2026-12-08).
 
 ### D-04-01 — Foundation stories at the start of EPIC-04
 
@@ -242,3 +243,31 @@ answers at the clarification of US-00-24-web (2026-12-08).
 - **Source:** owner, 2026-12-08, CLARIFICATION of US-00-24-web (Q1–Q4); D-03-48; D-04-01 item 2;
   NFR-005; `apps/web/AGENTS.md` (shared code after a second feature needs it)
 - **Affects:** US-00-24-web, US-04-09-web
+
+### D-04-16 — The DatePicker's "today" in the Goal forms comes from US-04-02-api
+
+- **Status:** DECIDED
+- **Decision:** The shared `DatePicker` marks today and opens an empty date on today's month only
+  from the api's today (D-04-08), never the browser clock, including in Create Goal and Edit Goal.
+  The BFF read of today is its own web story, US-04-20-web (`depends_on: US-04-02-api`); the
+  Goal pages and every later Contributions story read today through that route and its server
+  adapter. Backlog order: US-04-01-api, US-04-02-api, US-04-20-web, then US-00-25-web.
+  US-00-25-web depends on US-04-20-web (a web story, by the owner's decision), not on
+  US-04-02-api: its clarification's pending "Story changes" apply `depends_on: US-04-20-web`
+  in place of the `US-04-02-api` listed there, and its spec only wires the Goal pages to that
+  read (the "BFF read of today" item of its Spec checklist is US-04-20-web's).
+- **Source:** owner, 2026-12-08, CLARIFICATION of US-00-25-web (Q1); owner, 2026-12-08, backlog
+  amend (backlog v8); D-04-08; ADR-014 → Web; ADR-020; design README → Foundations → Dates
+- **Affects:** US-00-25-web, US-04-01-api, US-04-02-api, US-04-20-web
+
+### D-04-17 — A week before the Workspace's first timezone entry takes that entry's timezone
+
+- **Status:** DECIDED
+- **Decision:** When no timezone-history entry has `effective_from_week` ≤ the week's Monday (a
+  date before the registration or backfilled first week), the week takes the timezone of the
+  Workspace's earliest entry. "The week of a local date" therefore always answers for a Workspace
+  with at least one entry; a Workspace with no entry remains an invariant breach (`500`, as
+  `today`). Whether Create accepts a date before registration is not decided here (US-04-04-api).
+- **Source:** owner, 2026-12-08, CLARIFICATION of US-04-01-api (Q1); BR-018 (D22); ADR-014 →
+  Timezone per week; CON-AC-13
+- **Affects:** US-04-01-api, US-04-02-api, US-04-04-api, US-04-05-api, EPIC-09
