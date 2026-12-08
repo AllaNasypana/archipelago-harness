@@ -1,0 +1,119 @@
+import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { ApiErrorBody, ApiErrorException } from '../../../common/api-error.js';
+import {
+  GoalArchivedError,
+  GoalCompletedError,
+  GoalNotActiveOnDateError,
+  GoalProjectArchivedError,
+} from '../../goals/contracts/index.js';
+import {
+  CurrentPrincipal,
+  SessionGuard,
+  type AuthenticatedPrincipal,
+} from '../../identity/contracts/index.js';
+import { WeekFinalizedError } from '../../weeks/contracts/index.js';
+import {
+  WorkspaceAccessDeniedError,
+  WorkspaceResourceNotFoundError,
+} from '../../workspaces/contracts/index.js';
+import { CreateContribution } from '../application/create-contribution.js';
+import { ContributionDateInFutureError } from '../domain/errors.js';
+import { ContributionResponseDto } from './contribution.response.dto.js';
+import { CreateContributionRequestDto } from './create-contribution.request.dto.js';
+
+@ApiTags('contributions')
+@Controller('contributions')
+export class ContributionsController {
+  constructor(private readonly createContributionUseCase: CreateContribution) {}
+
+  @Post()
+  @HttpCode(201)
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'createContribution' })
+  @ApiCreatedResponse({ type: ContributionResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`week_finalized` (BR-015), `project_archived`, `goal_archived` or `goal_completed` (BR-014).',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`date_in_future` (BR-013), or `goal_not_active_on_date` (BR-014).',
+  })
+  async create(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Body() body: CreateContributionRequestDto,
+  ): Promise<ContributionResponseDto> {
+    try {
+      const view = await this.createContributionUseCase.execute({
+        userId: principal.userId,
+        goalId: body.goalId,
+        date: body.date,
+        durationMinutes: body.durationMinutes,
+        note: body.note ?? null,
+        requestId: body.requestId,
+      });
+      return ContributionResponseDto.from(view);
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+}
+
+/** One mapping for every Contribution endpoint (D-04-20): the same refusal answers the same way. */
+function toApiError(error: unknown): unknown {
+  if (error instanceof ContributionDateInFutureError) {
+    return new ApiErrorException(422, 'date_in_future');
+  }
+  if (error instanceof WeekFinalizedError) {
+    return new ApiErrorException(409, 'week_finalized');
+  }
+  if (error instanceof WorkspaceResourceNotFoundError) {
+    return new ApiErrorException(404, 'goal_not_found');
+  }
+  if (error instanceof WorkspaceAccessDeniedError) {
+    return new ApiErrorException(403, 'forbidden');
+  }
+  if (error instanceof GoalProjectArchivedError) {
+    return new ApiErrorException(409, 'project_archived');
+  }
+  if (error instanceof GoalArchivedError) {
+    return new ApiErrorException(409, 'goal_archived');
+  }
+  if (error instanceof GoalCompletedError) {
+    return new ApiErrorException(409, 'goal_completed');
+  }
+  if (error instanceof GoalNotActiveOnDateError) {
+    return new ApiErrorException(422, 'goal_not_active_on_date');
+  }
+  return error;
+}

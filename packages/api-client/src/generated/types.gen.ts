@@ -23,6 +23,24 @@ export type ConfirmPasswordResetRequestDto = {
     token: string;
 };
 
+export type ContributionResponseDto = {
+    date: string;
+    durationMinutes: number;
+    goalId: string;
+    id: string;
+    note: string | null;
+    projectId: string;
+    version: number;
+};
+
+export type CreateContributionRequestDto = {
+    date: string;
+    durationMinutes: number;
+    goalId: string;
+    note?: string | null;
+    requestId: string;
+};
+
 export type CreateGoalRequestDto = {
     deadline?: string | null;
     description?: string | null;
@@ -536,6 +554,45 @@ export type VerifyEmailResponses = {
 };
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
+
+export type CreateContributionData = {
+    body: CreateContributionRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/contributions';
+};
+
+export type CreateContributionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived` or `goal_completed` (BR-014).
+     */
+    409: ApiError;
+    /**
+     * `date_in_future` (BR-013), or `goal_not_active_on_date` (BR-014).
+     */
+    422: ApiError;
+};
+
+export type CreateContributionError = CreateContributionErrors[keyof CreateContributionErrors];
+
+export type CreateContributionResponses = {
+    201: ContributionResponseDto;
+};
+
+export type CreateContributionResponse = CreateContributionResponses[keyof CreateContributionResponses];
 
 export type ListGoalsData = {
     body?: never;

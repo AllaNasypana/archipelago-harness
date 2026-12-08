@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 14
-updated_at: 2026-12-08T20:50:00Z
+version: 17
+updated_at: 2026-12-08T21:25:00Z
 produced_by: backlog-sync
 ---
 
@@ -315,3 +315,38 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** owner, 2026-12-08, CLARIFICATION of US-04-03-api (Q3); BR-011, BR-014, CON-AC-27,
   epic §4 item 8, ADR-008
 - **Affects:** US-04-03-api, US-04-04-api, US-04-07-api, US-04-08-api and their web stories
+
+### D-04-21 — A Contribution date has no lower bound
+
+- **Status:** DECIDED
+- **Decision:** A Contribution's date (Create, and the new date of Edit) is any valid calendar
+  date not after today; there is no lower bound, also before the Workspace's registration or
+  first timezone entry (such a week takes the earliest entry's timezone, D-04-17). No extra
+  refusal, code or vector. Answers the question D-04-17 left to US-04-04-api.
+- **Source:** owner, 2026-12-08, CLARIFICATION of US-04-04-api (Q1); CON-AC-13, D-04-17
+- **Affects:** US-04-04-api, US-04-07-api and their web stories
+
+### D-04-22 — The Contribution Note follows the Description rules
+
+- **Status:** DECIDED
+- **Decision:** The Note (Create and Edit) follows the Description rules (PRJ-BR-010, D-02-07,
+  D-02-12) with the bound 500: both ends trimmed, empty or blank after trim stored as `null`,
+  `\p{Cc}` other than tab/LF/CR refused (`control_characters`), length in UTF-16 units counted
+  after trim, no NFC; `null` or absent = no note. `contributionVectors.note` is a
+  `NormalizedVectorSet` with `stored` entries (ADR-004), written by US-04-04-api.
+- **Source:** owner, 2026-12-08, CLARIFICATION of US-04-04-api (Q2); BR-012, CON-AC-05
+- **Affects:** US-04-04-api, US-04-07-api and their web stories
+
+### D-04-23 — A future Contribution date: code and precedence
+
+- **Status:** DECIDED
+- **Decision:** A Contribution date after today (today in the timezone of the current week,
+  D-04-14) is refused by the use case with `422 date_in_future` (no `fieldErrors`; "today" is per
+  Workspace, so it is not a DTO bound). Refusals apply in this order: `400 validation_failed` →
+  `422 date_in_future` (before any week lock, so no row is created for a future week) →
+  `409 week_finalized` → `404 goal_not_found` / `403 forbidden` → the D-04-20 order. The week is
+  the caller's own, so `409` before `403` reveals nothing about another Workspace. Web stories
+  show "Future dates are not allowed" for `date_in_future`.
+- **Source:** owner, 2026-12-08, CLARIFICATION of US-04-04-api (Q3); BR-013, CON-AC-07, ADR-008,
+  ADR-014 (lock order)
+- **Affects:** US-04-04-api, US-04-07-api and their web stories

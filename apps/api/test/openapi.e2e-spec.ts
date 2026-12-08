@@ -733,6 +733,89 @@ describe('OpenAPI document (e2e, F15)', () => {
     },
   );
 
+  it('describes POST /api/v1/contributions as createContribution with ContributionResponseDto, bearer security and ApiError on 400, 401, 403, 404, 409 and 422 (US-04-04-api AC-1, AC-3)', () => {
+    const operation = document.paths['/api/v1/contributions']?.post as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('createContribution');
+    expect(operation?.tags).toEqual(['contributions']);
+    expect(operation?.security).toEqual([{ bearer: [] }]);
+    expect(schemaOf('201')).toBe(
+      '#/components/schemas/ContributionResponseDto',
+    );
+    for (const status of ['400', '401', '403', '404', '409', '422']) {
+      expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
+    }
+    for (const [status, codes] of [
+      [
+        '409',
+        [
+          'week_finalized',
+          'project_archived',
+          'goal_archived',
+          'goal_completed',
+        ],
+      ],
+      ['422', ['date_in_future', 'goal_not_active_on_date']],
+      ['404', ['goal_not_found']],
+    ] as const) {
+      const described = JSON.stringify(operation?.responses[status]);
+      for (const code of codes) expect(described).toContain(code);
+    }
+  });
+
+  it('defines CreateContributionRequestDto with four required fields, a nullable note of at most 500 and a duration of 1 to 1440 (US-04-04-api AC-2, AC-3)', () => {
+    const schema = document.components.schemas[
+      'CreateContributionRequestDto'
+    ] as
+      | {
+          properties: Record<string, Record<string, unknown>>;
+          required: string[];
+        }
+      | undefined;
+
+    expect([...(schema?.required ?? [])].sort()).toEqual([
+      'date',
+      'durationMinutes',
+      'goalId',
+      'requestId',
+    ]);
+    expect(schema?.properties['note']).toMatchObject({
+      nullable: true,
+      maxLength: 500,
+    });
+    expect(schema?.properties['durationMinutes']).toMatchObject({
+      minimum: 1,
+      maximum: 1440,
+    });
+    expect(schema?.properties['goalId']).toMatchObject({ format: 'uuid' });
+    expect(schema?.properties['requestId']).toMatchObject({ format: 'uuid' });
+    expect(schema?.properties['date']).toMatchObject({ format: 'date' });
+  });
+
+  it('defines ContributionResponseDto with the seven fields and no requestId (US-04-04-api AC-1)', () => {
+    const schema = document.components.schemas['ContributionResponseDto'] as
+      { properties: Record<string, unknown>; required: string[] } | undefined;
+
+    expect(Object.keys(schema?.properties ?? {}).sort()).toEqual([
+      'date',
+      'durationMinutes',
+      'goalId',
+      'id',
+      'note',
+      'projectId',
+      'version',
+    ]);
+    expect(schema?.properties).not.toHaveProperty('requestId');
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

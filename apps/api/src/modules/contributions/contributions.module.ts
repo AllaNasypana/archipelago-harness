@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common';
+import { provide } from '../../common/provide.js';
+import { UnitOfWork } from '../../common/unit-of-work.js';
+import { DatabaseModule } from '../../infrastructure/database/database.module.js';
+import { GoalReferences } from '../goals/contracts/index.js';
+import { GoalsModule } from '../goals/goals.module.js';
+import { IdentityModule } from '../identity/identity.module.js';
+import { WeekCalendar, WeekLock } from '../weeks/contracts/index.js';
+import { WeeksModule } from '../weeks/weeks.module.js';
+import { CallerWorkspace } from '../workspaces/contracts/index.js';
+import { WorkspacesModule } from '../workspaces/workspaces.module.js';
+import { ContributionGate } from './application/contribution-gate.js';
+import { ContributionRepository } from './application/contribution-repository.js';
+import { CreateContribution } from './application/create-contribution.js';
+import { PrismaContributionRepository } from './infrastructure/prisma-contribution-repository.js';
+import { ContributionsController } from './presentation/contributions.controller.js';
+
+/** Time spent on Goals (FR-022); uses `weeks` and `goals` only through their contracts. */
+@Module({
+  imports: [
+    DatabaseModule,
+    IdentityModule,
+    WorkspacesModule,
+    WeeksModule,
+    GoalsModule,
+  ],
+  controllers: [ContributionsController],
+  providers: [
+    { provide: ContributionRepository, useClass: PrismaContributionRepository },
+    provide(ContributionGate, [WeekCalendar, WeekLock, GoalReferences]),
+    provide(CreateContribution, [
+      UnitOfWork,
+      CallerWorkspace,
+      ContributionGate,
+      ContributionRepository,
+    ]),
+  ],
+})
+export class ContributionsModule {}
