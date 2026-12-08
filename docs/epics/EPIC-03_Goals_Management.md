@@ -40,7 +40,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 | Name | Required; trim leading/trailing whitespace; 2–100 characters after trim. |
 | Description | Optional; maximum 1,000 characters. |
 | Priority | Required: P1, P2 or P3; **no preselected default** in Create Goal. |
-| Deadline | Optional calendar date; past, present and future dates allowed. |
+| Deadline | Optional calendar date; today or later (profile timezone) when set or changed. |
 | Status | `Active` or `Completed`. |
 | Archived | Independent archive flag, separate from status. |
 | Progress | Percentage 0–100; initially 0%. |
@@ -86,7 +86,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 
 ### 2.5 Deadline and Overdue
 
-- Deadline is optional and can be in the past.
+- Deadline is optional; a new or changed Deadline is not before today (profile timezone). An unchanged Deadline that has since passed stays on edit.
 - A past deadline may produce an **Overdue** indicator, but never automatically changes Goal status.
 - The Overdue indicator is shown only for Active, non-archived Goals whose Deadline is before today in the profile timezone; Completed and Archived Goals never show it (D13).
 
@@ -209,7 +209,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - **GOAL-AC-03:** Goal Name is unique per Project, ignoring case and leading/trailing whitespace, including under concurrent requests.
 - **GOAL-AC-04:** Description is optional and limited to 1,000 characters.
 - **GOAL-AC-05:** Priority must be explicitly selected from P1, P2, P3; no default selection is made on Create.
-- **GOAL-AC-06:** Deadline is optional and accepts past, current and future dates.
+- **GOAL-AC-06:** Deadline is optional and accepts today and future dates; a date before today is rejected when the Deadline is set or changed, and an unchanged past Deadline is kept on edit.
 - **GOAL-AC-07:** New Goal is Active, unarchived, with 0% progress.
 - **GOAL-AC-08:** Successful creation navigates to `/goals/[id]`.
 - **GOAL-AC-09:** Project is immutable after Goal creation.

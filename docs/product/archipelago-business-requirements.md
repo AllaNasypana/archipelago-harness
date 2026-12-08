@@ -188,7 +188,7 @@ erDiagram
 - **Source:** S2 PRJ-BR-008–011; Q11/D10
 
 ### BR-008 — Goal fields and uniqueness
-- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional (past allowed); initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project. The stored form and the comparison of names follow BR-007 (D29).
+- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional, not before today (profile timezone) when it is set or changed; an unchanged past Deadline stays on edit; initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project. The stored form and the comparison of names follow BR-007 (D29).
 - **Source:** S3 §2.1; Q11/D10
 
 ### BR-009 — Project lifecycle
