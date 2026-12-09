@@ -33,7 +33,10 @@ that block if the prompt carries none), plus any command under `plan.md` → Che
 command, exit code and a trimmed output. Send each command's
 output to a file and read only its tail (`… > /tmp/<name>.log 2>&1; tail -n 30 /tmp/<name>.log`):
 a passing run needs its counts, a failing one its first failure. A check that cannot run is
-reported as not run, with the reason — never as passed.
+reported as not run, with the reason — never as passed. Lint exits 0 with warnings: `grep` its
+log for warnings in the files of the diff, tests included; one on a line the story added or
+changed is a blocking finding: `implementation_issues` in code, `test_gap` in a test file (its
+owner fixes it; no expectation changes).
 
 ## 2. Review
 
@@ -104,7 +107,7 @@ risks, follow-ups for later stories.
 Keep `review.md` short: a passing check is one table row; a finding is one row with its fix, not
 a paragraph; AC coverage is one row per AC.
 
-A failing check or a security problem is always blocking. A line the story added or changed that
+A failing check, a lint warning on a line of the story or a security problem is always blocking. A line the story added or changed that
 breaks a pattern topic is blocking (`implementation_issues`) — for example `web-patterns.md` §8
 "File roles" (logic in a UI file or page, a type outside `types.ts` other than
 `<Component>Props`, an import past a feature's `index.ts`) or §9 "Styles" (a copied class set, a

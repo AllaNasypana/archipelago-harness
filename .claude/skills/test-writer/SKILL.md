@@ -46,7 +46,15 @@ path the plan gives it ("File roles"); utils and hooks are tested without render
 6. ESM: relative imports end in `.js` in `apps/api`; mocks are `vi.fn()`.
 7. Run the new tests: `pnpm --filter <package> test` (and `test:e2e` when written). Every new test
    must **fail**, and fail because the behavior is missing — not from a syntax, import or setup
-   error. Fix those until the failure is the right one.
+   error. Fix those until the failure is the right one: the test reaches the `expect` that
+   states the AC and fails there (or at the call of a stub that throws `not implemented`). A
+   test that stops in its arrange step — a seed row the schema's CHECK, unique or foreign-key
+   constraint refuses, a fixture the DTO rejects, a render that throws — is not red, it is
+   broken: read the constraint (`schema.prisma`, the migration, the DTO) and fix the data.
+   Before the red run, read each expected value against **every** AC that speaks about the same
+   state, element or value, not only the AC in the test name, and against what the runtime
+   really returns (e.g. `Intl` output per locale): two ACs that disagree are
+   `specification_gap`.
 8. Run each new test file on its own once before the red run and fix what is yours to fix: a
    wrong import path, a missing setup call, a selector that cannot match the planned markup, a
    typo. A test that fails for such a reason costs a whole loop later.
@@ -86,7 +94,8 @@ Files created only so tests compile (removed or filled by IMPLEMENTATION).
 
 ## Red run
 
-Command, exit code, and one line per failing test: its name and the reason. No raw output.
+Command, exit code, and one line per failing test: its name and where it fails — the assertion
+(expected → received) or the stub call. No raw output.
 
 ## Green on entry
 

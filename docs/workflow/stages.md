@@ -114,20 +114,24 @@ then `--no-ff` into `dev` and push at epic acceptance. Only the orchestrator tou
 
 ## Decisions
 
-| Topic          | Decision                                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------------------------ |
-| Story source   | `BACKLOG_SYNC` cuts the active epic into stories under `docs/stories/epic-<nn>/` (2026-11-11)                |
-| Design         | A section of `spec.md` per layer, not a separate stage (2026-11-11)                                          |
-| Implementor    | One `IMPLEMENTATION` stage, Skill chosen by layer: api, web, ops (2026-11-09, ops 2026-11-25)                |
-| Web tests      | Vitest + Testing Library; Playwright later — [ADR-001](../adr/ADR-001-web-testing.md) (was OQ-4)             |
-| Story ID       | `US-<epic>-<nn>-<layer>` (2026-11-09)                                                                        |
-| Workflow size  | Compact flow; plan gate for `risk: high` only (2026-11-11); migration rule narrowed (2026-11-25)             |
-| Git flow       | Epic branch from `dev`, one commit per story, `--no-ff` merge and push at epic acceptance                    |
-| Context packet | Product documents are read by `BACKLOG_SYNC` and `CONTEXT` only; other stages read `context.md` (2026-11-25) |
-| Clarification  | Preparation in a subagent (`CONTEXT`), the interview in the main session (2026-11-25)                        |
-| State          | Written only by `scripts/harness.mjs`; `stage-runner` subagent; permission denies (2026-11-25)               |
-| Test repairs   | The implementor may repair technical defects in tests, recorded and reviewed (2026-11-25)                    |
-| Artifact size  | Hard byte limits with `REWORK` (2026-11-25)                                                                  |
-| Patterns       | Index + topic files; Promote only what another feature must follow (2026-11-25)                              |
-| Epic review    | Targeted checks on the seams between stories, no whole-epic diff (2026-11-25)                                |
-| Mockups        | Drawn and approved before `/so:epic`, outside the stages; `/so:epic` asks when they are missing (2026-11-27) |
+| Topic          | Decision                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Story source   | `BACKLOG_SYNC` cuts the active epic into stories under `docs/stories/epic-<nn>/` (2026-11-11)                          |
+| Design         | A section of `spec.md` per layer, not a separate stage (2026-11-11)                                                    |
+| Implementor    | One `IMPLEMENTATION` stage, Skill chosen by layer: api, web, ops (2026-11-09, ops 2026-11-25)                          |
+| Web tests      | Vitest + Testing Library; Playwright later — [ADR-001](../adr/ADR-001-web-testing.md) (was OQ-4)                       |
+| Story ID       | `US-<epic>-<nn>-<layer>` (2026-11-09)                                                                                  |
+| Workflow size  | Compact flow; plan gate for `risk: high` only (2026-11-11); migration rule narrowed (2026-11-25)                       |
+| Git flow       | Epic branch from `dev`, one commit per story, `--no-ff` merge and push at epic acceptance                              |
+| Context packet | Product documents are read by `BACKLOG_SYNC` and `CONTEXT` only; other stages read `context.md` (2026-11-25)           |
+| Clarification  | Preparation in a subagent (`CONTEXT`), the interview in the main session (2026-11-25)                                  |
+| State          | Written only by `scripts/harness.mjs`; `stage-runner` subagent; permission denies (2026-11-25)                         |
+| Test repairs   | The implementor may repair technical defects in tests, recorded and reviewed (2026-11-25)                              |
+| Artifact size  | Hard byte limits with `REWORK` (2026-11-25)                                                                            |
+| Patterns       | Index + topic files; Promote only what another feature must follow (2026-11-25)                                        |
+| Epic review    | Targeted checks on the seams between stories, no whole-epic diff (2026-11-25)                                          |
+| Models         | A web `SPECIFICATION` runs on opus from the first attempt (`model_by_layer`); api and ops start on sonnet (2026-12-09) |
+| Input versions | The script raises outdated `inputs` versions when a stage passes, so a forgotten pin costs no re-run (2026-12-09)      |
+| Cheap findings | A lint warning in a story's line is blocking; the gate lists every non-blocking finding (2026-12-09)                   |
+| Red tests      | A test must fail at its assertion, with the arrange step passing (2026-12-09)                                          |
+| Mockups        | Drawn and approved before `/so:epic`, outside the stages; `/so:epic` asks when they are missing (2026-11-27)           |

@@ -9,16 +9,16 @@ script validates it and writes both files.
 | `docs/workflow/workflow-state.yaml` | `scripts/harness.mjs` only              |
 | `docs/workflow/history.jsonl`       | `scripts/harness.mjs` only, append-only |
 
-| Command (`node scripts/harness.mjs …`)                                                                 | Effect                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve`                                                                                              | Read-only: what runs next and with what — stage, Skill, model, inputs, outputs, re-entry, reuse, staleness, problems, or the gate |
-| `begin`                                                                                                | Snapshots the working tree (`node_modules/.cache/harness/`) so the stage's writes can be checked                                  |
-| `verify`                                                                                               | Read-only: the output checks `record stage` would apply                                                                           |
-| `record stage --verdict … [--key …] [--issue …] [--findings n] [--model m] [--reuse] [--allow-path p]` | Checks outputs, limits and write paths; records the transition; enters or skips the next gate                                     |
-| `record approve` / `record reject [TARGET]`                                                            | A gate decision (`--comment`)                                                                                                     |
-| `record stale` / `record continue`                                                                     | Stale routing / clearing a block on the human's word                                                                              |
-| `record marker --verdict … [--patch json]`                                                             | Rare epic-level events (`epic-flow.md`)                                                                                           |
-| `start <StoryId>`                                                                                      | Activates a story at the first story stage                                                                                        |
+| Command (`node scripts/harness.mjs …`)                                                                 | Effect                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve`                                                                                              | Read-only: what runs next and with what — stage, Skill, model, inputs, outputs, re-entry, reuse, staleness, problems, or the gate                   |
+| `begin`                                                                                                | Snapshots the working tree (`node_modules/.cache/harness/`) so the stage's writes can be checked                                                    |
+| `verify`                                                                                               | Read-only: the output checks `record stage` would apply                                                                                             |
+| `record stage --verdict … [--key …] [--issue …] [--findings n] [--model m] [--reuse] [--allow-path p]` | Checks outputs, limits and write paths; raises outdated `inputs` versions of a passed output; records the transition; enters or skips the next gate |
+| `record approve` / `record reject [TARGET]`                                                            | A gate decision (`--comment`)                                                                                                                       |
+| `record stale` / `record continue`                                                                     | Stale routing / clearing a block on the human's word                                                                                                |
+| `record marker --verdict … [--patch json]`                                                             | Rare epic-level events (`epic-flow.md`)                                                                                                             |
+| `start <StoryId>`                                                                                      | Activates a story at the first story stage                                                                                                          |
 
 Story statuses live in the epic's `backlog.md` (`artifact-paths.yaml`), not here. Keep state
 short: identifiers, statuses, counts and paths. Findings and reasoning belong in artifacts.

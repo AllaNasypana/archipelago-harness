@@ -517,7 +517,9 @@ function resolve() {
       ? map.models.interactive
       : again || state.attempt >= 2
         ? map.models.escalate_to
-        : (state.story?.risk === 'high' && def.model_high_risk) || def.model;
+        : (state.story?.risk === 'high' && def.model_high_risk) ||
+          def.model_by_layer?.[state.story?.layer] ||
+          def.model;
   return {
     ...base,
     type: def.type,
@@ -651,6 +653,28 @@ function verify(state, def, verdict, allowed = [], checkPaths = true) {
   return { hard, rework, path_check: paths.skipped ?? 'done' };
 }
 
+// A stage that ran was given its inputs at their current versions, so a lower version left
+// under `inputs` is a slip of the pen, not staleness: without this the next step would route
+// back and run the whole stage again. Entries the stage did not list are not added.
+function pinInputs(path) {
+  const text = read(path);
+  const end = text.indexOf('\n---\n', 4);
+  let head = text.slice(0, end);
+  const pinned = [];
+  for (const input of frontMatter(path)?.inputs ?? []) {
+    const current = frontMatter(input.path)?.version;
+    if (!Number.isInteger(input.version) || !(current > input.version)) continue;
+    const entry = new RegExp(
+      `(path:\\s*${input.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[,\\n]\\s*version:\\s*)\\d+`,
+    );
+    if (!entry.test(head)) continue;
+    head = head.replace(entry, `$1${current}`);
+    pinned.push(`${input.path} v${input.version}→v${current}`);
+  }
+  if (pinned.length) writeFileSync(at(path), head + text.slice(end));
+  return pinned;
+}
+
 // --- transitions ---------------------------------------------------------------------
 function resetStory(state) {
   Object.assign(state, {
@@ -737,6 +761,11 @@ function recordStage(options) {
     key = null;
   }
 
+  const primary = outputsOf(def, state)[0].path;
+  const pinned =
+    verdict === 'PASS' && def.type === 'automated_skill' && state.story && !options.reuse
+      ? pinInputs(primary)
+      : [];
   const artifacts = outputsOf(def, state)
     .filter((output) => !output.path.includes('*') && exists(output.path))
     .map((output) => ({
@@ -761,7 +790,9 @@ function recordStage(options) {
     verdict,
     artifacts: artifacts.map((artifact) => artifact.path),
     attempt: state.attempt,
-    note: options.reuse ? 'reused the current output' : (options.note ?? null),
+    note: options.reuse
+      ? 'reused the current output'
+      : (options.note ?? (pinned.length ? `inputs pinned: ${pinned.join('; ')}` : null)),
     ...(looping || verdict === 'BLOCKED' ? { loop_back_key: key, issues } : {}),
   });
   history.push(event);
@@ -809,6 +840,7 @@ function recordStage(options) {
     attempt: state.attempt,
     blocking_issues: state.blocking_issues,
     path_check: checked.path_check,
+    ...(pinned.length ? { inputs_pinned: pinned } : {}),
   };
 }
 

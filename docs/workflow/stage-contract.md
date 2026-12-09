@@ -61,6 +61,8 @@ running again first marks every blocking finding of its previous version `resolv
   them).
 - Format only the files you changed (`pnpm exec prettier --write <files>`); never run a
   formatter over the repository or over `docs/`.
+- A line you add or change, in a test as in code, leaves no lint warning: run the package's
+  `lint` and read its warnings for your files, not only its exit code. `REVIEW` blocks on one.
 
 ## Manual checks
 
@@ -111,7 +113,8 @@ feedback: # only after a re-entry: one entry per round, appended, never removed
 `inputs` lists workflow artifacts only (`docs/stories/**`); rule files and product documents are
 pinned once, in `context.md`. Never list your own artifact or the artifact of a later stage (the
 review or rejection that sent the work back): `feedback` records it, and the script sends such an
-artifact back (`REWORK`). `feedback` copies `at` and `from` from the re-entry, with its `key`
+artifact back (`REWORK`). When an automated stage passes, the script raises any `inputs` version
+that is below the current one: the stage was given the current files. `feedback` copies `at` and `from` from the re-entry, with its `key`
 or `comment`. Reviews add `verdict`, the same value as the envelope.
 
 ## Result envelope

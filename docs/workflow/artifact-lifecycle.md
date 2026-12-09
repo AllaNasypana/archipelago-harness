@@ -32,7 +32,9 @@ Rules:
   above).
 - **Staleness** is computed by `scripts/harness.mjs`, never by a Skill:
   - an artifact is stale when a workflow artifact under its `inputs` is now at a higher
-    `version`;
+    `version`. When an automated story stage passes, `record stage` raises every lower version
+    under its output's `inputs` to the current one (the stage ran on the current files; history
+    note `inputs pinned: …`), so only a change made after the stage ran makes its output stale;
   - `context.md` is also stale when a passage it quotes is no longer in its source file, or a
     file under its `rules` has a newer commit. A change elsewhere in the BRD, the epic or an ADR
     does **not** make the story stale: only the passages that bind it are watched;

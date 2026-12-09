@@ -73,7 +73,8 @@ models:
   choose: >
     `escalate_to` when the stage was re-entered (a loop-back, REWORK or
     rejection into it) or runs again (attempt >= 2); else `model_high_risk`
-    when story.risk is high and the stage has one; else the stage's `model`.
+    when story.risk is high and the stage has one; else `model_by_layer` for
+    the story's layer when the stage has one; else the stage's `model`.
   escalate_to: opus
   interactive: session # CLARIFICATION and the orchestrator use the session model
   record: every stage event in history.jsonl carries the `model` it ran on
@@ -282,6 +283,7 @@ story_stages:
     skill: spec-writer
     model: sonnet
     model_high_risk: opus
+    model_by_layer: { web: opus } # half of the sonnet web specs came back from SPEC_REVIEW (EPIC-03, EPIC-04)
     inputs: [story, context, clarification, dependency_spec, rules]
     outputs: [specification]
     next: SPEC_REVIEW
