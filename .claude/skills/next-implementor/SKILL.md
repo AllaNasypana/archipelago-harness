@@ -18,7 +18,7 @@ binding.
 ## Inputs
 
 `story`, `context` (the design corrections and rules behind the spec), `specification`,
-`implementation_plan`, `test_report`, `dependency_spec` (the api story's `spec.md`: calls,
+`implementation_plan`, `test_report`, `dependency_spec` (the `spec.md` of the story in `depends_on`; for an api story: calls,
 errors, shared vector sets), `rules`. Open the mockup panels the spec's Design row names
 (`docs/design/mockups/`) for layout and spacing; the corrections quoted in `context.md` and the
 spec win over the image. Next.js APIs: as `stage-contract.md` → What to read (5) says, from

@@ -135,13 +135,16 @@ story_rules:
       docs/runbooks, and recorded manual verification of delivered behavior.
       Never changes apps/*/src, packages/*/src, a Prisma schema or a migration;
       a defect it finds in app code becomes an api or web story.
-  ops_depends_on: >
-    An ops story may name any earlier story in `depends_on` (the endpoint a
-    health check calls, the behavior a verification pass checks) and starts
-    only when that story is DONE.
+  depends_on: >
+    A story of any layer may name one earlier story of any layer in
+    `depends_on` (the endpoint a web page or a health check calls, the shared
+    component a later web story builds on, the behavior a verification pass
+    checks) and starts only when that story is DONE. Its `specification` is
+    the story's `dependency_spec`.
   web_depends_on_api: >
     A web story that consumes an endpoint names its api story in `depends_on`
-    and may start only when that story is DONE: OpenAPI is generated from code,
+    (the api story comes first when it also builds on another story, which
+    is then simply earlier in the backlog): OpenAPI is generated from code,
     so the contract is the merged endpoint, the regenerated client and the
     shared validation vectors. A missing vector set is a contract gap. A
     contract gap found later makes the web story BLOCKED; a backlog amend
@@ -469,7 +472,8 @@ story_stages:
 #     EPIC_REVIEW) is the layer's AGENTS.md and pattern index; topics are
 #     opened from the index as needed.
 #   - `dependency_spec` is the `specification` of the story in `depends_on`
-#     (the api dependency of a web story, any earlier story for an ops story);
+#     (story_rules.depends_on: any earlier story, the api story for a web
+#     story that consumes an endpoint);
 #     absent, and skipped, when there is none.
 #   - `design_index` is passed to web stories only. The mockup images it lists
 #     (docs/design/mockups/) are read freely by web stages, like code.

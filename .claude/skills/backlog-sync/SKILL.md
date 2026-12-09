@@ -62,10 +62,12 @@ an ADR.
      `en`/`uk` strings, mockup panels. It refers to api rules ("mirrors BR-009") instead of
      restating them.
    - Usually a pair with one number: `US-03-02-api`, then `US-03-02-web` with `depends_on`.
-     A web story without an api call has `depends_on: null`; api stories never have one.
+     `depends_on` names one earlier story of any layer (`story_rules.depends_on`): for a web
+     story that calls an endpoint it is that api story; otherwise the story it builds on, or
+     `null`.
    - `ops`: a requirement about CI, infrastructure, a runbook or a manual verification pass
      (`stage-map.yaml` → `story_rules.layers.ops`). Its ACs name what is checked and how (a
-     command, or a manual check with recorded evidence). It may `depends_on` any earlier story.
+     command, or a manual check with recorded evidence).
      Never fold app code into it: the endpoint a health check calls is an api or web story.
 3. **Make each story small** (`story_rules.small`). Too big → split by state, by operation, or
    write vs read. A justified exception (e.g. one Unit of Work across modules) is stated in the
@@ -105,8 +107,8 @@ an ADR.
 - One layer per story; no api story mentions pages or components, no web story changes NestJS
   code or the `app` schema, no ops story changes app code or a Prisma schema.
 - IDs unique across all backlogs, format `US-<epic>-<nn>-<layer>`; titles short and verb-first.
-- A web story's `depends_on` points to an earlier `api` story; an ops story's to any earlier
-  story; no cycles.
+- Every `depends_on` points to an earlier story; a web story that calls an endpoint points to
+  its `api` story; no cycles.
 - Each AC is testable on its own; no story has more than 5.
 - Tables first, details after: a person reads the backlog in a few minutes.
 
