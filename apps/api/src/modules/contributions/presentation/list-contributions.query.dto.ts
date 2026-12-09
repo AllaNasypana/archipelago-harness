@@ -1,43 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
-import { IsCalendarDate } from '../../../common/calendar-date.validator.js';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { digitsToNumber } from '../../../common/digits-to-number.js';
 import { IsContributionCursor } from './contribution-cursor.validator.js';
-import { IsDateRangeOrdered } from './date-range.validator.js';
+import { ContributionFilterQueryDto } from './contribution-filter.query.dto.js';
 
-export class ListContributionsQueryDto {
-  @ApiPropertyOptional({
-    type: String,
-    format: 'date',
-    description:
-      'First day, inclusive. With no `from` and no `to`: the current week.',
-  })
-  @IsOptional()
-  @IsCalendarDate()
-  @IsDateRangeOrdered()
-  from?: string;
-
-  @ApiPropertyOptional({
-    type: String,
-    format: 'date',
-    description: 'Last day, inclusive; not before `from`.',
-  })
-  @IsOptional()
-  @IsCalendarDate()
-  @IsDateRangeOrdered()
-  to?: string;
-
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  projectId?: string;
-
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  goalId?: string;
-
+export class ListContributionsQueryDto extends ContributionFilterQueryDto {
   @ApiPropertyOptional({
     type: 'integer',
     minimum: 1,

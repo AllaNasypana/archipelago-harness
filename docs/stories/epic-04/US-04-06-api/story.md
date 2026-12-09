@@ -7,7 +7,7 @@ risk: normal
 depends_on: null
 brd_refs: [FR-022, FR-023, BR-012, NFR-002]
 epic_refs: [CON-AC-09, CON-AC-30, CON-AC-35, epic §5, epic §6, D-04-04, D-04-06, D-04-13]
-version: 2
+version: 3
 ---
 
 # US-04-06-api — Total the Contributions that match the filters
@@ -21,9 +21,10 @@ that matches my filters **so that** I see the whole period, not only the rows lo
   `to` alone, `from` alone, or both). _(FR-023, CON-AC-35, design README → Range and total,
   D-04-04)_
 - **AC-2** Given one date (`from` = `to`), then the answer is that day's total minutes across all
-  Goals, so the web can warn when a new duration makes the day exceed 24 hours; given also one
-  Contribution to leave out, that Contribution is not counted, so Edit counts the entry with its
-  new values and not its stored ones. _(BR-012, CON-AC-09, D-04-13)_
+  Goals, so the web can warn when a new duration makes the day exceed 24 hours; given also
+  `excludeId`, the ID of one Contribution to leave out, that Contribution is not counted, so Edit
+  counts the entry with its new values and not its stored ones; an unknown ID, another
+  Workspace's ID or one outside the range leaves nothing out. _(BR-012, CON-AC-09, D-04-13)_
 - **AC-3** Given a Contribution was created, edited or deleted, then the next total reflects it.
   _(CON-AC-30)_
 - **AC-4** Given filters that match nothing, then the total is 0 minutes and 0 entries; the
@@ -32,5 +33,6 @@ that matches my filters **so that** I see the whole period, not only the rows lo
 
 Notes: module `contributions`; computed on read (no stored aggregate; EPIC-04 §13 Q5 is
 SPECIFICATION's). The count is shown by Goal Details (design README → From Goal Details), which
-ADR-013 requires before a count is returned. Whether this is its own endpoint or part of the list
-response is SPECIFICATION's.
+ADR-013 requires before a count is returned. Its own read, `GET /contributions/total`, answering
+the applied range, the total minutes and the count (clarification C3). AC-3 is proven with rows
+changed and deleted directly in the test, since Edit and Delete come later (C1).

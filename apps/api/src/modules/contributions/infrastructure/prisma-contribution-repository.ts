@@ -4,6 +4,7 @@ import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-
 import {
   ContributionRepository,
   type ContributionListFilter,
+  type ContributionTotalFilter,
   type NewContribution,
   type StoredContribution,
 } from '../application/contribution-repository.js';
@@ -28,18 +29,28 @@ function toStored(row: ContributionRow): StoredContribution {
   };
 }
 
+function termsOf(filter: {
+  workspaceId: string;
+  from: string | null;
+  to: string | null;
+  goalIds: string[] | null;
+}): Prisma.Sql[] {
+  const terms = [Prisma.sql`workspace_id = ${filter.workspaceId}::uuid`];
+  if (filter.from !== null)
+    terms.push(Prisma.sql`date >= ${filter.from}::date`);
+  if (filter.to !== null) terms.push(Prisma.sql`date <= ${filter.to}::date`);
+  if (filter.goalIds !== null) {
+    terms.push(Prisma.sql`goal_id = ANY(${filter.goalIds}::uuid[])`);
+  }
+  return terms;
+}
+
 export class PrismaContributionRepository extends ContributionRepository {
   async list(
     filter: ContributionListFilter,
     tx: TransactionContext,
   ): Promise<StoredContribution[]> {
-    const terms = [Prisma.sql`workspace_id = ${filter.workspaceId}::uuid`];
-    if (filter.from !== null)
-      terms.push(Prisma.sql`date >= ${filter.from}::date`);
-    if (filter.to !== null) terms.push(Prisma.sql`date <= ${filter.to}::date`);
-    if (filter.goalIds !== null) {
-      terms.push(Prisma.sql`goal_id = ANY(${filter.goalIds}::uuid[])`);
-    }
+    const terms = termsOf(filter);
     if (filter.after !== null) {
       terms.push(
         Prisma.sql`(date < ${filter.after.date}::date
@@ -54,6 +65,27 @@ export class PrismaContributionRepository extends ContributionRepository {
       ORDER BY date DESC, id DESC
       LIMIT ${filter.take}`;
     return rows.map(toStored);
+  }
+
+  async total(
+    filter: ContributionTotalFilter,
+    tx: TransactionContext,
+  ): Promise<{ totalMinutes: number; count: number }> {
+    const terms = termsOf(filter);
+    if (filter.excludeId !== null) {
+      terms.push(Prisma.sql`id <> ${filter.excludeId}::uuid`);
+    }
+    const [row] = await prismaClientOf(tx).$queryRaw<
+      { total_minutes: bigint; count: bigint }[]
+    >`
+      SELECT COALESCE(SUM(duration_minutes), 0)::bigint AS total_minutes,
+        COUNT(*)::bigint AS count
+      FROM app.contributions
+      WHERE ${Prisma.join(terms, ' AND ')}`;
+    return {
+      totalMinutes: Number(row!.total_minutes),
+      count: Number(row!.count),
+    };
   }
 
   /** No lock: a repeat reads the row as stored now. */

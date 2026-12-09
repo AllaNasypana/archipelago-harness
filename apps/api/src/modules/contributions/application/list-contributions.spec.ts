@@ -48,6 +48,10 @@ class FakeContributionRepository extends ContributionRepository {
     return Promise.resolve(this.rows.slice(0, filter.take));
   }
 
+  total(): Promise<{ totalMinutes: number; count: number }> {
+    return Promise.reject(new Error('unused'));
+  }
+
   findByRequestId(): Promise<StoredContribution | null> {
     return Promise.reject(new Error('unused'));
   }

@@ -209,6 +209,37 @@
         ],
         "type": "object"
       },
+      "ContributionTotalResponseDto": {
+        "properties": {
+          "count": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "from": {
+            "description": "The first day applied; `null` when only `to` was given.",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "description": "The last day applied; `null` when only `from` was given.",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "totalMinutes": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "totalMinutes",
+          "count"
+        ],
+        "type": "object"
+      },
       "CreateContributionRequestDto": {
         "properties": {
           "date": {
@@ -1872,6 +1903,103 @@
               }
             },
             "description": "`date_in_future` (BR-013), or `goal_not_active_on_date` (BR-014)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/api/v1/contributions/total": {
+      "get": {
+        "description": "Minutes and entries of every Contribution the filters match, with the range applied (FR-023).",
+        "operationId": "getContributionTotal",
+        "parameters": [
+          {
+            "description": "First day, inclusive. With no `from` and no `to`: the current week.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, inclusive; not before `from`.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "goalId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A Contribution to leave out of the total (Edit counts the entry with its new values).",
+            "in": "query",
+            "name": "excludeId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributionTotalResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
           }
         },
         "security": [

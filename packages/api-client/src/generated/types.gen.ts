@@ -64,6 +64,19 @@ export type ContributionResponseDto = {
     version: number;
 };
 
+export type ContributionTotalResponseDto = {
+    count: number;
+    /**
+     * The first day applied; `null` when only `to` was given.
+     */
+    from: string | null;
+    /**
+     * The last day applied; `null` when only `from` was given.
+     */
+    to: string | null;
+    totalMinutes: number;
+};
+
 export type CreateContributionRequestDto = {
     date: string;
     durationMinutes: number;
@@ -667,6 +680,44 @@ export type CreateContributionResponses = {
 };
 
 export type CreateContributionResponse = CreateContributionResponses[keyof CreateContributionResponses];
+
+export type GetContributionTotalData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * First day, inclusive. With no `from` and no `to`: the current week.
+         */
+        from?: string;
+        /**
+         * Last day, inclusive; not before `from`.
+         */
+        to?: string;
+        projectId?: string;
+        goalId?: string;
+        /**
+         * A Contribution to leave out of the total (Edit counts the entry with its new values).
+         */
+        excludeId?: string;
+    };
+    url: '/api/v1/contributions/total';
+};
+
+export type GetContributionTotalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetContributionTotalError = GetContributionTotalErrors[keyof GetContributionTotalErrors];
+
+export type GetContributionTotalResponses = {
+    200: ContributionTotalResponseDto;
+};
+
+export type GetContributionTotalResponse = GetContributionTotalResponses[keyof GetContributionTotalResponses];
 
 export type ListGoalsData = {
     body?: never;

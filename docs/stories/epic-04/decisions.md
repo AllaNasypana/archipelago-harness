@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 20
-updated_at: 2026-12-09T19:38:00Z
+version: 21
+updated_at: 2026-12-09T20:05:53Z
 produced_by: backlog-sync
 ---
 
@@ -378,3 +378,14 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
   sends an invalid value. Closes the rest of EPIC-04 §13 question 2.
 - **Source:** owner, 2026-12-09, CLARIFICATION of US-04-05-api (Q2); epic §5, §13 question 2
 - **Affects:** US-04-05-api, US-04-06-api, US-04-09-web
+
+### D-04-26 — Goal Details totals a Goal up to today
+
+- **Status:** DECIDED
+- **Decision:** The Contributions section of Goal Details asks for its total time and number of
+  entries with `goalId` and `to=<today>` and no `from`, the same range as its link to the list
+  (D-04-04), so the section and the list it links to agree. The total (US-04-06-api) has no "all
+  dates" mode: with no date it is the current week, as the list.
+- **Source:** owner, 2026-12-09, CLARIFICATION of US-04-06-api (Q4); design README → From Goal
+  Details, D-04-04
+- **Affects:** US-04-06-api, US-04-11-web

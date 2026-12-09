@@ -27,6 +27,14 @@ export interface ContributionListFilter {
   take: number;
 }
 
+export interface ContributionTotalFilter {
+  workspaceId: string;
+  from: string | null;
+  to: string | null;
+  goalIds: string[] | null;
+  excludeId: string | null;
+}
+
 export abstract class ContributionRepository {
   abstract findByRequestId(
     workspaceId: string,
@@ -39,6 +47,12 @@ export abstract class ContributionRepository {
     filter: ContributionListFilter,
     tx: TransactionContext,
   ): Promise<StoredContribution[]>;
+
+  /** Sum of minutes and number of the matching rows, Workspace-scoped; `excludeId` leaves one row out. */
+  abstract total(
+    filter: ContributionTotalFilter,
+    tx: TransactionContext,
+  ): Promise<{ totalMinutes: number; count: number }>;
 
   /** `null` when the `requestId` is already taken in the Workspace (the first request wins, ADR-016). */
   abstract create(

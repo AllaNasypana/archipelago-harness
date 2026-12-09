@@ -1,6 +1,7 @@
 import type { Clock } from '../../src/common/clock.js';
 import { ContributionGate } from '../../src/modules/contributions/application/contribution-gate.js';
 import { CreateContribution } from '../../src/modules/contributions/application/create-contribution.js';
+import { GetContributionTotal } from '../../src/modules/contributions/application/get-contribution-total.js';
 import { ListContributions } from '../../src/modules/contributions/application/list-contributions.js';
 import { PrismaContributionRepository } from '../../src/modules/contributions/infrastructure/prisma-contribution-repository.js';
 import {
@@ -21,6 +22,7 @@ export interface ContributionsTestApp extends GoalsTestApp {
   contributionGate: ContributionGate;
   createContribution: CreateContribution;
   listContributions: ListContributions;
+  getContributionTotal: GetContributionTotal;
 }
 
 /** The goals pieces of `compileGoalsTestModule` plus the weeks lock and the contributions pieces, wired by hand. */
@@ -56,6 +58,13 @@ export async function compileContributionsTestModule(
       app.goalReferences,
       app.weekCalendar,
       weekStatus,
+    ),
+    getContributionTotal: new GetContributionTotal(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      contributions,
+      app.goalReferences,
+      app.weekCalendar,
     ),
   };
 }

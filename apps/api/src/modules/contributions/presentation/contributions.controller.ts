@@ -40,11 +40,14 @@ import {
 } from '../../workspaces/contracts/index.js';
 import { parseContributionCursor } from '../application/contribution-cursor.js';
 import { CreateContribution } from '../application/create-contribution.js';
+import { GetContributionTotal } from '../application/get-contribution-total.js';
 import { ListContributions } from '../application/list-contributions.js';
 import { ContributionDateInFutureError } from '../domain/errors.js';
 import { ContributionPageResponseDto } from './contribution-page.response.dto.js';
+import { ContributionTotalResponseDto } from './contribution-total.response.dto.js';
 import { ContributionResponseDto } from './contribution.response.dto.js';
 import { CreateContributionRequestDto } from './create-contribution.request.dto.js';
+import { GetContributionTotalQueryDto } from './get-contribution-total.query.dto.js';
 import { ListContributionsQueryDto } from './list-contributions.query.dto.js';
 
 @ApiTags('contributions')
@@ -53,6 +56,7 @@ export class ContributionsController {
   constructor(
     private readonly createContributionUseCase: CreateContribution,
     private readonly listContributionsUseCase: ListContributions,
+    private readonly getContributionTotalUseCase: GetContributionTotal,
   ) {}
 
   @Get()
@@ -81,6 +85,40 @@ export class ContributionsController {
         after: query.cursor ? parseContributionCursor(query.cursor) : null,
       });
       return ContributionPageResponseDto.from(page);
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  @Get('total')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getContributionTotal',
+    description:
+      'Minutes and entries of every Contribution the filters match, with the range applied (FR-023).',
+  })
+  @ApiOkResponse({ type: ContributionTotalResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  async getContributionTotal(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Query() query: GetContributionTotalQueryDto,
+  ): Promise<ContributionTotalResponseDto> {
+    try {
+      const total = await this.getContributionTotalUseCase.execute({
+        userId: principal.userId,
+        from: query.from ?? null,
+        to: query.to ?? null,
+        projectId: query.projectId ?? null,
+        goalId: query.goalId ?? null,
+        excludeId: query.excludeId ?? null,
+      });
+      return ContributionTotalResponseDto.from(total);
     } catch (error) {
       throw toApiError(error);
     }

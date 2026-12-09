@@ -7,6 +7,7 @@ import {
   formatContributionCursor,
   type ContributionCursor,
 } from './contribution-cursor.js';
+import { resolveContributionFilter } from './contribution-filter.js';
 import type { ContributionRepository } from './contribution-repository.js';
 
 export interface ContributionListItem {
@@ -45,26 +46,10 @@ export class ListContributions {
       const caller = { userId: command.userId, workspaceId };
       const empty = { items: [], nextCursor: null };
 
-      let { from, to } = command;
-      if (from === null && to === null) {
-        const week = await this.calendar.currentWeek(workspaceId, tx);
-        from = week.weekStart;
-        to = week.weekEnd;
-      }
-
-      let goalIds: string[] | null = null;
-      if (command.projectId !== null) {
-        const ofProject = await this.goals.idsOfProject(
-          { projectId: command.projectId, caller },
-          tx,
-        );
-        goalIds =
-          command.goalId === null
-            ? ofProject
-            : ofProject.filter((id) => id === command.goalId);
-      } else if (command.goalId !== null) {
-        goalIds = [command.goalId];
-      }
+      const { from, to, goalIds } = await resolveContributionFilter(
+        { goals: this.goals, calendar: this.calendar },
+        { workspaceId, caller, tx, ...command },
+      );
       if (goalIds?.length === 0) return empty;
 
       const rows = await this.contributions.list(
