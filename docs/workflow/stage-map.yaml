@@ -31,7 +31,7 @@ commands:
   epic: '/so:epic <Epic> [feedback]' # activate an epic, or amend its approved backlog
   start: '/so:start <StoryId>' # activate a READY story of the active epic
   run: '/so:run' # run stages until a human is needed
-  next: '/so:next [continue]' # run the current stage; `continue` clears an attempt limit
+  next: '/so:next [continue]' # run the current stage; `continue` clears a block the human looked at
   status: '/so:status'
   approve: '/so:approve [comment]'
   reject: '/so:reject [target-stage] <comment>'

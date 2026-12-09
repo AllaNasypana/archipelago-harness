@@ -92,7 +92,7 @@ pending_human_gate:
 2. `/so:epic` needs no active epic, or one that is `DONE`; with feedback it amends the active
    epic's (or a `DONE` epic's) approved backlog (`epic-flow.md`). `/so:start` needs an epic
    `IN_DELIVERY`, no active story, a story `READY` in its backlog (or a `US-00` story it lists),
-   for a `web` story with `depends_on` that story `DONE`, every earlier story in the table `DONE`
+   its `depends_on` story (if any) `DONE`, every earlier story in the table `DONE`
    or `DROPPED` (or the human's confirmation), and a clean `apps/` + `packages/` tree. The first
    stage is `CONTEXT`.
 3. `PASS` → `next`. `CHANGES_REQUIRED` → the `loop_back` target; `REWORK` → the same stage. Both

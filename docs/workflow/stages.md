@@ -23,21 +23,21 @@ between gates; each automated stage runs in a fresh `stage-runner` subagent.
 
 ## Who reads what
 
-The product documents are large (the BRD alone is ~90 KB), so they are read **once per epic** and
+The product documents are large (the BRD alone is ~100 KB), so they are read **once per epic** and
 **once per story**, not by every stage.
 
-| Stage            | Skill                                 | Reads                                                          | Writes                              |
-| ---------------- | ------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
-| `BACKLOG_SYNC`   | `backlog-sync`                        | epic, BRD, PRD, ADRs, design README, rules                     | `backlog.md`, `story.md`, decisions |
-| `CONTEXT`        | `context-builder`                     | story + epic, BRD, PRD, ADRs, decisions, design README, rules  | `context.md`                        |
-| `CLARIFICATION`  | `story-clarifier`                     | story, context                                                 | `clarification.md`, story changes   |
-| `SPECIFICATION`  | `spec-writer`                         | story, context, clarification, dependency spec, rule files     | `spec.md`                           |
-| `SPEC_REVIEW`    | `spec-reviewer`                       | the same + spec; spot-checks quotes against their sources      | `spec-review.md`                    |
-| `PLANNING`       | `implementation-planner`              | story, context, spec, spec review, dependency spec, rule files | `plan.md`                           |
-| `TEST_FIRST`     | `test-writer`                         | story, spec, plan, dependency spec, rule files                 | tests, `tests.md`                   |
-| `IMPLEMENTATION` | `nest-` / `next-` / `ops-implementor` | story, context, spec, plan, tests, dependency spec, rule files | code, `implementation.md`           |
-| `REVIEW`         | `story-reviewer`                      | all of the above + the story diff; runs the checks             | `review.md`                         |
-| `EPIC_REVIEW`    | `epic-reviewer`                       | backlog, decisions, epic, rule files; file lists per commit    | `epic-review.md`                    |
+| Stage            | Skill                                 | Reads                                                                                                            | Writes                              |
+| ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `BACKLOG_SYNC`   | `backlog-sync`                        | epic, BRD, PRD, ADRs, design README, rules                                                                       | `backlog.md`, `story.md`, decisions |
+| `CONTEXT`        | `context-builder`                     | story + epic, BRD, PRD, ADRs, decisions, design README, dependency spec, rules                                   | `context.md`                        |
+| `CLARIFICATION`  | `story-clarifier`                     | story, context                                                                                                   | `clarification.md`, story changes   |
+| `SPECIFICATION`  | `spec-writer`                         | story, context, clarification, dependency spec, rule files                                                       | `spec.md`                           |
+| `SPEC_REVIEW`    | `spec-reviewer`                       | the same + spec; spot-checks quotes against their sources                                                        | `spec-review.md`                    |
+| `PLANNING`       | `implementation-planner`              | story, context, spec, spec review, dependency spec, rule files                                                   | `plan.md`                           |
+| `TEST_FIRST`     | `test-writer`                         | story, spec, plan, dependency spec, rule files                                                                   | tests, `tests.md`                   |
+| `IMPLEMENTATION` | `nest-` / `next-` / `ops-implementor` | story, context, spec, plan, tests, dependency spec, rule files                                                   | code, `implementation.md`           |
+| `REVIEW`         | `story-reviewer`                      | story, context, spec, plan, tests, implementation, dependency spec, rule files + the story diff; runs the checks | `review.md`                         |
+| `EPIC_REVIEW`    | `epic-reviewer`                       | backlog, decisions, epic, rule files; file lists per commit                                                      | `epic-review.md`                    |
 
 **`context.md` — the context packet.** `CONTEXT` quotes, word for word, every rule that binds the
 story (BRD rules, epic ACs and sections, ADR decisions, epic decisions, design corrections), each
@@ -130,8 +130,8 @@ then `--no-ff` into `dev` and push at epic acceptance. Only the orchestrator tou
 | Artifact size  | Hard byte limits with `REWORK` (2026-11-25)                                                                            |
 | Patterns       | Index + topic files; Promote only what another feature must follow (2026-11-25)                                        |
 | Epic review    | Targeted checks on the seams between stories, no whole-epic diff (2026-11-25)                                          |
+| Mockups        | Drawn and approved before `/so:epic`, outside the stages; `/so:epic` asks when they are missing (2026-11-27)           |
 | Models         | A web `SPECIFICATION` runs on opus from the first attempt (`model_by_layer`); api and ops start on sonnet (2026-12-09) |
 | Input versions | The script raises outdated `inputs` versions when a stage passes, so a forgotten pin costs no re-run (2026-12-09)      |
 | Cheap findings | A lint warning in a story's line is blocking; the gate lists every non-blocking finding (2026-12-09)                   |
 | Red tests      | A test must fail at its assertion, with the arrange step passing (2026-12-09)                                          |
-| Mockups        | Drawn and approved before `/so:epic`, outside the stages; `/so:epic` asks when they are missing (2026-11-27)           |

@@ -24,12 +24,11 @@ Rules:
 
 - An artifact is revised in place: its owner increments `version` and resets `status: DRAFT`.
   Git keeps the old text; there are no superseded copies.
-- On `/so:approve` the orchestrator sets the gate's `required_artifacts` to `APPROVED` (also
-  `epic_review` at `HUMAN_EPIC_ACCEPTANCE`); on `DONE`
-  it sets every artifact of the story to `APPROVED`. `story-clarifier` sets `clarification` to
-  `APPROVED` itself, because the human confirms inside the stage.
-- A Skill never changes the status of an artifact it does not own (except the orchestrator as
-  above).
+- On `/so:approve` the script sets the gate's `required_artifacts` to `APPROVED` (also
+  `epic_review` at `HUMAN_EPIC_ACCEPTANCE`); on `DONE` it sets every artifact of the story to
+  `APPROVED`. `story-clarifier` sets `clarification` to `APPROVED` itself, because the human
+  confirms inside the stage.
+- A Skill never changes the status of an artifact it does not own.
 - **Staleness** is computed by `scripts/harness.mjs`, never by a Skill:
   - an artifact is stale when a workflow artifact under its `inputs` is now at a higher
     `version`. When an automated story stage passes, `record stage` raises every lower version

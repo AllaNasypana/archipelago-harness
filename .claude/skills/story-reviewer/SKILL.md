@@ -34,9 +34,7 @@ command, exit code and a trimmed output. Send each command's
 output to a file and read only its tail (`… > /tmp/<name>.log 2>&1; tail -n 30 /tmp/<name>.log`):
 a passing run needs its counts, a failing one its first failure. A check that cannot run is
 reported as not run, with the reason — never as passed. Lint exits 0 with warnings: `grep` its
-log for warnings in the files of the diff, tests included; one on a line the story added or
-changed is a blocking finding: `implementation_issues` in code, `test_gap` in a test file (its
-owner fixes it; no expectation changes).
+log for warnings in the files of the diff, tests included (Verdict says what they cost).
 
 ## 2. Review
 
@@ -107,13 +105,15 @@ risks, follow-ups for later stories.
 Keep `review.md` short: a passing check is one table row; a finding is one row with its fix, not
 a paragraph; AC coverage is one row per AC.
 
-A failing check, a lint warning on a line of the story or a security problem is always blocking. A line the story added or changed that
+A failing check or a security problem is always blocking. So is a lint warning on a line the
+story added or changed: `implementation_issues` in code, `test_gap` in a test file (its owner
+fixes it; no expectation changes). A line the story added or changed that
 breaks a pattern topic is blocking (`implementation_issues`) — for example `web-patterns.md` §8
 "File roles" (logic in a UI file or page, a type outside `types.ts` other than
 `<Component>Props`, an import past a feature's `index.ts`) or §9 "Styles" (a copied class set, a
 raw hex value, `style={{}}`). Other readability findings are blocking only when they would make
 the code hard to change; otherwise non-blocking.
 
-Review the diff, not the codebase. Code the story did not add or change is not checked against
-the patterns and is not a finding. The one exception is code that breaks the app or opens a
-vulnerability: name it under "For the human"; it does not send the story back.
+Review the diff, not the codebase (`stage-contract.md` → While working). Code outside the diff
+that breaks the app or opens a vulnerability goes under "For the human"; it does not send the
+story back.
