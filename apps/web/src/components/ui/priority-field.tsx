@@ -18,8 +18,8 @@ export function PriorityField({ legend, error, registration }: PriorityFieldProp
   const options = messages.priorityOptions;
 
   return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-medium">
+    <fieldset className="field-group">
+      <legend className="field-group-legend">
         {legend}
         <span aria-hidden="true" className="text-primary">
           {' *'}

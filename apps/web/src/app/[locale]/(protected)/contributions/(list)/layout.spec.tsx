@@ -1,6 +1,13 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
-import { ContributionList, ContributionTableFallback } from '@/features/contributions';
+import {
+  AddContribution,
+  ContributionAddAction,
+  ContributionFormGate,
+  ContributionList,
+  ContributionListEmptyGate,
+  ContributionTableFallback,
+} from '@/features/contributions';
 import ContributionsListLayout from './layout';
 
 vi.mock('next/navigation', () => ({
@@ -11,49 +18,107 @@ vi.mock('next/navigation', () => ({
 
 type Props = { children?: ReactNode; fallback?: ReactNode } & Record<string, unknown>;
 
+/** Every element of the tree, through `children` and through any prop that holds an element (a slot). */
 function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
+  if (Array.isArray(node)) {
+    for (const item of node) collect(item as ReactNode, found);
+    return found;
+  }
   if (!isValidElement<Props>(node)) return found;
   found.push(node);
-  for (const child of [node.props.children].flat()) collect(child, found);
+  for (const value of Object.values(node.props)) collect(value as ReactNode, found);
   return found;
 }
 
 const child = <p>page</p>;
 const render = (locale: string) =>
   ContributionsListLayout({ children: child, params: Promise.resolve({ locale }) } as never);
+const treeOf = async (locale: string) => collect((await render(locale)) as ReactNode);
+const suspenseAround = (tree: ReactElement<Props>[], type: unknown) =>
+  tree.find(
+    (element) =>
+      element.type === Suspense && collect(element.props.children).some((e) => e.type === type),
+  );
 
-describe('contributions list layout', () => {
+describe('contributions list layout (US-04-04-web)', () => {
   it.each([
     ['en', 'Contributions', 'Time you invested in your goals.'],
     ['uk', 'Внески', 'Час, який ви вклали у свої цілі.'],
   ])(
-    'renders the %s header with no actions and no back link (AC-1)',
+    'renders the %s header with the Add Contribution slot and no back link (AC-1)',
     async (locale, title, subtitle) => {
-      const tree = collect((await render(locale)) as ReactNode);
+      const tree = await treeOf(locale);
 
       const headers = tree.filter((element) => element.type === PageHeader);
       expect(headers).toHaveLength(1);
       expect(headers[0]?.props).toMatchObject({ title, subtitle });
-      expect(headers[0]?.props.actions).toBeUndefined();
       expect(headers[0]?.props.backHref).toBeUndefined();
+      expect(headers[0]?.props.actions).toBeDefined();
     },
   );
 
   it.each(['en', 'uk'])(
-    'renders the header, then the page, then the list in a Suspense with the table fallback, for %s (AC-1, AC-3)',
+    'puts ContributionAddAction for %s in the header actions inside a Suspense with no fallback (AC-1)',
     async (locale) => {
-      const tree = collect((await render(locale)) as ReactNode);
+      const tree = await treeOf(locale);
 
-      const boundary = tree.find((element) => element.type === Suspense);
-      expect((boundary?.props.fallback as ReactElement).type).toBe(ContributionTableFallback);
-      const list = tree.find((element) => element.type === ContributionList);
+      const header = tree.find((element) => element.type === PageHeader);
+      const slot = header?.props.actions as ReactElement<Props>;
+      expect(slot.type).toBe(Suspense);
+      expect(slot.props.fallback ?? null).toBeNull();
+      const action = collect(slot.props.children).find((e) => e.type === ContributionAddAction);
+      expect(action?.props.locale).toBe(locale);
+    },
+  );
+
+  it.each(['en', 'uk'])(
+    'wraps header, page and list in one AddContribution owner with the dialog slot for %s (AC-1, AC-4)',
+    async (locale) => {
+      const tree = await treeOf(locale);
+
+      const owners = tree.filter((element) => element.type === AddContribution);
+      expect(owners).toHaveLength(1);
+      const owner = owners[0] as ReactElement<Props>;
+      const inside = collect(owner.props.children);
+      expect(inside.some((e) => e.type === PageHeader)).toBe(true);
+      expect(inside).toContain(child);
+      expect(inside.some((e) => e.type === ContributionList)).toBe(true);
+      const dialog = owner.props.dialog as ReactElement<Props>;
+      expect(dialog.type).toBe(Suspense);
+      expect(dialog.props.fallback ?? null).toBeNull();
+      const gate = collect(dialog.props.children).find((e) => e.type === ContributionFormGate);
+      expect(gate?.props.locale).toBe(locale);
+    },
+  );
+
+  it.each(['en', 'uk'])(
+    'renders the header, then the page, then the list in a Suspense with the table fallback, for %s (AC-1)',
+    async (locale) => {
+      const tree = await treeOf(locale);
+
+      const boundary = suspenseAround(tree, ContributionList) as ReactElement<Props>;
+      expect((boundary.props.fallback as ReactElement).type).toBe(ContributionTableFallback);
+      const list = collect(boundary.props.children).find((e) => e.type === ContributionList);
       expect(list?.props.locale).toBe(locale);
-      expect(collect(boundary?.props.children)).toContain(list);
       const header = tree.findIndex((element) => element.type === PageHeader);
       const page = tree.indexOf(child as ReactElement<Props>);
       expect(header).toBeGreaterThanOrEqual(0);
       expect(page).toBeGreaterThan(header);
-      expect(page).toBeLessThan(tree.indexOf(boundary!));
+      expect(page).toBeLessThan(tree.indexOf(boundary));
+    },
+  );
+
+  it.each(['en', 'uk'])(
+    'gives the list its empty slot: ContributionListEmptyGate for %s in a Suspense with the table fallback (AC-1)',
+    async (locale) => {
+      const tree = await treeOf(locale);
+
+      const list = tree.find((element) => element.type === ContributionList) as ReactElement<Props>;
+      const empty = list.props.empty as ReactElement<Props>;
+      expect(empty.type).toBe(Suspense);
+      expect((empty.props.fallback as ReactElement).type).toBe(ContributionTableFallback);
+      const gate = collect(empty.props.children).find((e) => e.type === ContributionListEmptyGate);
+      expect(gate?.props.locale).toBe(locale);
     },
   );
 

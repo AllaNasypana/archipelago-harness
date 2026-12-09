@@ -1,2 +1,41 @@
+import type { FieldPath } from 'react-hook-form';
+import type { ContributionFormInput } from './types';
+
 /** The prefix of every Contributions List query: a mutation invalidates it (ADR-019). */
 export const CONTRIBUTION_LIST_QUERY_KEY = ['contributions', 'list'] as const;
+
+/** The prefix of every Contributions query; a mutation settles it so the list re-reads (ADR-016 §6). */
+export const CONTRIBUTIONS_QUERY_KEY = ['contributions'] as const;
+
+/** The form fields in tab order; the BFF reports field errors for these only. */
+export const CREATE_CONTRIBUTION_FIELDS = ['goalId', 'date', 'durationMinutes', 'note'] as const;
+
+/** The longest Note, in UTF-16 units (D-04-22). */
+export const NOTE_MAX = 500;
+
+/** The `date` error codes that say the chosen Date can no longer receive a Contribution (C2). */
+export const DATE_REFUSAL_CODES = [
+  'date_in_future',
+  'week_finalized',
+  'goal_not_active_on_date',
+] as const;
+
+/** The `goalId` error codes that say the chosen Goal can no longer receive a Contribution (C2). */
+export const GOAL_REFUSAL_CODES = [
+  'project_archived',
+  'goal_archived',
+  'goal_completed',
+  'goal_not_found',
+  'forbidden',
+] as const;
+
+/** The Duration error belongs to the Hours and Minutes pair, so it has no input of its own. */
+export const DURATION_ERROR_KEY = 'durationMinutes' as FieldPath<ContributionFormInput>;
+
+/** The input that takes the focus for a field's error; the Duration error belongs to Hours first. */
+export const FIELD_FOCUS_TARGET = {
+  goalId: 'goalId',
+  date: 'date',
+  durationMinutes: 'hours',
+  note: 'note',
+} as const;

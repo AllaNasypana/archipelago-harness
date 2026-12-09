@@ -4,7 +4,7 @@ import { isOnSentinel, pushSentinel } from '@/lib/utils/history-sentinel';
 import { attachBackListener, attachUnloadConfirm } from '@/lib/utils/leave-listeners';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import { restoreFocus } from '@/lib/utils/restore-focus';
-import type { LeaveGuard } from '@/providers/leave-guard-context';
+import type { GuardScope, LeaveGuard } from '@/providers/leave-guard-context';
 
 type LeaveGuardDialogProps = ComponentProps<typeof UnsavedChangesDialog>;
 
@@ -16,6 +16,8 @@ const LEAVE_FALLBACK_MS = 500;
 /** The guard's state and its one dialog; the history rules are in the story spec ("Guard state"). */
 export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDialogProps } {
   const [held, setHeld] = useState<HeldRequest | null>(null);
+  /** The scope of the last arming; it stays while the question fades out. */
+  const [scope, setScope] = useState<GuardScope>('page');
   const isArmed = useRef(false);
   const discardHandler = useRef<() => void>(() => {});
   const heldRef = useRef<HeldRequest | null>(null);
@@ -23,6 +25,8 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
   const detachBack = useRef<(() => void) | null>(null);
   const pendingLeave = useRef<Promise<void> | null>(null);
   const version = useRef(0);
+  /** `arm()` calls waiting for a pending leave; a `disarm()` must cancel them. */
+  const queuedArms = useRef(0);
   const focusOrigin = useRef<HTMLElement | null>(null);
   const isFocusKept = useRef(false);
 
@@ -56,21 +60,28 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     if (!isOnSentinel()) pushSentinel();
   }
 
-  function arm(onDiscard: () => void) {
+  function arm(onDiscard: () => void, armedScope: GuardScope = 'page') {
     discardHandler.current = onDiscard;
+    setScope(armedScope);
     version.current += 1;
     const armedVersion = version.current;
     if (!pendingLeave.current) {
       activate();
       return;
     }
+    queuedArms.current += 1;
     void pendingLeave.current.then(() => {
+      queuedArms.current -= 1;
       if (version.current === armedVersion) activate();
     });
   }
 
+  /**
+   * Changes `version` only when something is armed or waiting to arm, so a form that unmounts
+   * after Discard Changes does not cancel the exit Discard is about to run.
+   */
   function disarm() {
-    version.current += 1;
+    if (isArmed.current || queuedArms.current > 0) version.current += 1;
     isArmed.current = false;
     detachAll();
     if (heldRef.current) {
@@ -101,7 +112,9 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     return leaving;
   }
 
+  /** Always changes `version`: a second `leave()` cancels the exit a Discard still holds. */
   function leave(): Promise<void> {
+    version.current += 1;
     disarm();
     return popSentinel();
   }
@@ -166,6 +179,7 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     guard,
     dialog: {
       open: held !== null,
+      scope,
       onStay: handleStay,
       onDiscard: () => void handleDiscard(),
       onCloseAutoFocus: handleCloseAutoFocus,

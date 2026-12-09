@@ -16,7 +16,7 @@ Settled in US-00-03-web. Code: `components/ui` (`Field`, `Input`, `PasswordInput
 - A date is the shared `DatePicker` (`components/ui/date-picker.tsx`, D-03-50): a field-surface button that opens a modal Radix Popover holding `react-day-picker`. The value is `''` or `YYYY-MM-DD`. `today` is a prop read on the server through `getToday()` (D-04-16), never from the browser clock. Options: `min` / `max`, `clearable`, `yearSpan`. A chosen value before `min` stays shown, filled and dimmed, and cannot be chosen again; the calendar opens on `min`'s month with the focus on `min`, and Previous and the Selects reach back to the value's month, no further (US-04-21-web). A form joins it through a `Controller` and keeps a bare `register(name)` slot. `isDatePickerTrigger` makes the trigger a form field: Enter opens it, Ctrl/Cmd+Enter submits. All calendar text comes from `features/i18n` styles or messages. (US-00-25-web)
 - Fields shared by Project and Goal forms live once: `PriorityField`, `DescriptionField`
   (`components/ui`, the counter from `fields.descriptionCounter`) and the Zod `nameField`,
-  `descriptionField`, `priorityField`, `PRIORITIES` (`lib/utils/form-fields.ts`). (US-03-01-web)
+  `descriptionField`, `priorityField`, `PRIORITIES` (`lib/utils/form-fields.ts`). (US-03-01-web) `boundedTextField(max)` is the trimmed bounded text (Description 1000, Note 500); `DescriptionField` takes `max`. Client-only codes a form adds before the api (`goal_required`, `duration_range`, `minutes_range`) are also produced by the adapter for the api's `400` on the same field. (US-04-04-web)
 - A form calls `register()` in tab order, also for a field rendered by a child component (pass
   the registration down): react-hook-form focuses the first failing field in registration order.
   (US-02-01-web)
@@ -92,3 +92,4 @@ A form that navigates away after success stays mounted and hidden under Activity
 - A form whose opening value comes from a search param (`/goals/create?projectId=`) is keyed by
   that value in its gate, because Next.js keeps the page across a search-param change. A `Select` puts the chosen label in the server HTML itself. A form field joins through a `Controller`, and a bare `register(name)` in tab order keeps its slot for the first-error focus. (US-03-18-web) Test it with `renderToString` + `hydrateRoot` and a rerender
   with the new param. (US-03-10-web)
+- A form in a dialog arms the guard with `useUnsavedChangesGuard(hasChanges, close, 'dialog')`. The question then reads `unsavedChanges.dialogDescription`, Esc, an outside click and close go through `request(close)`, and Cancel awaits `leave()` then closes. `disarm()` cancels only an armed or queued guard; `leave()` always does. (US-04-04-web)

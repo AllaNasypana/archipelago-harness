@@ -11,7 +11,9 @@ import { Textarea } from './textarea';
 type DescriptionFieldProps = {
   label: string;
   placeholder: string;
-  registration: UseFormRegisterReturn<'description'>;
+  registration: UseFormRegisterReturn;
+  /** The counter's limit; default 1000. */
+  max?: number;
   error?: string;
   length: number;
   isOverLimit: boolean;
@@ -21,6 +23,7 @@ export function DescriptionField({
   label,
   placeholder,
   registration,
+  max = DESCRIPTION_MAX,
   error,
   length,
   isOverLimit,
@@ -40,7 +43,7 @@ export function DescriptionField({
           isOverLimit && 'text-destructive',
         )}
       >
-        {formatMessage(messages.fields.descriptionCounter, { count: length, max: DESCRIPTION_MAX })}
+        {formatMessage(messages.fields.descriptionCounter, { count: length, max })}
       </p>
     </div>
   );

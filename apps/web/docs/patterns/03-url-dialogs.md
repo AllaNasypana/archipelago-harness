@@ -9,6 +9,8 @@ intercepted route.
 A local confirmation uses `ConfirmDialog` (`components/ui/confirm-dialog.tsx`): focus starts on
 Cancel, and while `isBusy` the dialog cannot be dismissed. (US-02-05-web)
 
+A form dialog (Add / Edit Contribution, Update Progress) is `FormDialog` (`components/ui/form-dialog.tsx`, state in `hooks/use-form-dialog*.ts`): one owner per page, placed above every trigger and the content, so a `router.refresh()` swaps triggers, never the open form. On close the focus returns to the opener, else to the page title. `isBusy` blocks every close, and `onDismiss` takes Esc, outside click and close. The form mounts per opening. (US-04-04-web)
+
 ```text
 app/[locale]/(protected)/goals/
 ├── layout.tsx              # renders {children} and {modal}

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 21
-updated_at: 2026-12-09T20:05:53Z
+version: 22
+updated_at: 2026-12-09T22:00:00Z
 produced_by: backlog-sync
 ---
 
@@ -389,3 +389,17 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** owner, 2026-12-09, CLARIFICATION of US-04-06-api (Q4); design README → From Goal
   Details, D-04-04
 - **Affects:** US-04-06-api, US-04-11-web
+
+### D-04-27 — A failed save of a form dialog is shown inside the dialog
+
+- **Status:** DECIDED
+- **Decision:** A failed save of a form dialog (Add / Edit Contribution) that is not a field
+  error — `5xx`, timeout, network, an unknown code — is shown inside the dialog as a banner above
+  the actions ("Couldn't save the contribution. Try again."), with the values kept and the same
+  `requestId` on the next save; no toast, which a modal dialog would hide. Field errors stay under
+  their fields. Settles BRD FR-049 AC 1 (toast) against the design README → Form dialog and
+  mockup 06 for dialogs, as for the confirmations of EPIC-02/03; promoted to web pattern 07 at
+  the acceptance of US-04-04-web.
+- **Source:** owner, 2026-12-09, CLARIFICATION of US-04-04-web (Q1); design README → EPIC-04 →
+  Form dialog, Foundations → Messages
+- **Affects:** US-04-04-web, US-04-07-web, US-04-12-web

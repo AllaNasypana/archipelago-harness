@@ -13,11 +13,16 @@ export const nameField = z
   .refine((value) => value.length <= 100, 'max_length')
   .refine((value) => !/\p{Cc}/u.test(value), 'control_characters');
 
-export const descriptionField = z
-  .string({ error: 'is_string' })
-  .trim()
-  .refine((value) => value.length <= DESCRIPTION_MAX, 'max_length')
-  .refine((value) => !/[^\P{Cc}\t\n\r]/u.test(value), 'control_characters')
-  .transform((value) => (value === '' ? null : value));
+/** Trimmed text of at most `max` UTF-16 units (ADR-004); a blank text is stored as `null`. */
+export function boundedTextField(max: number) {
+  return z
+    .string({ error: 'is_string' })
+    .trim()
+    .refine((value) => value.length <= max, 'max_length')
+    .refine((value) => !/[^\P{Cc}\t\n\r]/u.test(value), 'control_characters')
+    .transform((value) => (value === '' ? null : value));
+}
+
+export const descriptionField = boundedTextField(DESCRIPTION_MAX);
 
 export const priorityField = z.enum(PRIORITIES, { error: 'is_in' });

@@ -33,7 +33,7 @@ function state(overrides: Partial<UseContributionList> = {}) {
   });
 }
 const render = (locale: 'en' | 'uk' = 'en') =>
-  renderWithI18n(<ContributionList locale={locale} />, locale);
+  renderWithI18n(<ContributionList locale={locale} empty={<p>The empty slot</p>} />, locale);
 
 beforeEach(() => {
   onActivate.mockReset();
@@ -138,18 +138,18 @@ describe('ContributionList', () => {
     expect(screen.getByRole('button', { name: /Try again/ })).toHaveAttribute('aria-busy', 'true');
   });
 
-  it.each([
-    ['en', 'No contributions this week'],
-    ['uk', 'Цього тижня внесків немає'],
-  ] as const)('shows the %s empty block with no action and no table (AC-3)', (locale, title) => {
-    state({ view: 'none', contributions: [] });
-    render(locale);
+  it.each(['en', 'uk'] as const)(
+    'shows the empty slot it is given on view none, with no table and not its own empty block in %s (US-04-04-web AC-1)',
+    (locale) => {
+      state({ view: 'none', contributions: [] });
+      render(locale);
 
-    expect(screen.getByRole('heading', { name: title })).toBeVisible();
-    expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
-  });
+      expect(screen.getByText('The empty slot')).toBeVisible();
+      expect(screen.queryByRole('table')).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'No contributions this week' })).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'Цього тижня внесків немає' })).toBeNull();
+    },
+  );
 
   it('wraps the table and the control in the element the hook focuses rows in (AC-2)', () => {
     const rootRef = createRef<HTMLDivElement>();

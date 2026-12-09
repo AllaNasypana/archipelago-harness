@@ -537,6 +537,23 @@
     }
   },
   "contributions": {
+    "add": { "action": "Add Contribution" },
+    "form": {
+      "close": "Close",
+      "cancel": "Cancel",
+      "goal": "Goal",
+      "goalPlaceholder": "Select a goal",
+      "goalOption": "{goal} — {project}",
+      "date": "Date",
+      "duration": "Duration",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "durationHint": "From 1 minute to 24 hours.",
+      "note": "Note (optional)",
+      "notePlaceholder": "What did you work on?",
+      "saveFailed": "Couldn't save the contribution. Try again.",
+      "goalUnavailable": "This goal can no longer receive contributions. Choose another goal."
+    },
     "list": {
       "pageTitle": "Contributions · Archipelago",
       "heading": "Contributions",
@@ -559,7 +576,12 @@
         "text": "Check your connection and try again.",
         "retry": "Try again"
       },
-      "loadMore": { "failed": "Couldn't load more contributions." }
+      "loadMore": { "failed": "Couldn't load more contributions." },
+      "noGoal": {
+        "title": "No active goal to add time to",
+        "text": "A contribution belongs to an active goal of an active project. Create a goal, or reopen or restore one.",
+        "action": "Go to Goals"
+      }
     }
   },
   "priorityOptions": {
@@ -583,10 +605,14 @@
   "errors": {
     "calendar_date": "Choose a valid date.",
     "control_characters": "Remove line breaks, tabs and other control characters.",
+    "date_in_future": "Future dates are not allowed.",
+    "duration_range": "Enter a duration from 1 minute to 24 hours.",
     "email_already_registered": "This email is already registered.",
     "equals": "Accept the Terms of Service and Privacy Policy to continue.",
     "goal_deadline_before_today": "The deadline can't be earlier than today.",
     "goal_name_taken": "A goal with this name already exists in this project. Archived goals count too.",
+    "goal_not_active_on_date": "The goal was not active on this date.",
+    "goal_required": "Select a goal.",
     "invalid_credentials": "Invalid email or password.",
     "is_email": "Enter a valid email address.",
     "is_in": "Choose a priority.",
@@ -595,15 +621,18 @@
     "matches_password": "Passwords do not match.",
     "max_length": "This value is too long.",
     "min_length": "This value is too short.",
+    "minutes_range": "Minutes must be from 0 to 59.",
     "password_policy": "The password does not meet every requirement in the list.",
     "project_archived": "This project was archived. Choose another project.",
     "project_name_taken": "A project with this name already exists. Archived projects count too.",
-    "unexpected": "Something went wrong. Please try again."
+    "unexpected": "Something went wrong. Please try again.",
+    "week_finalized": "The week of this date is finalized. Choose a date in an open week."
   },
   "unsavedChanges": {
     "title": "Unsaved changes",
     "description": "You have changes that are not saved. If you leave this page, they will be lost.",
     "stay": "Stay on Page",
-    "discard": "Discard Changes"
+    "discard": "Discard Changes",
+    "dialogDescription": "You have changes that are not saved. If you close this form, they will be lost."
   }
 }

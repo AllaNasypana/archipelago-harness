@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { createSession } from '@/lib/auth/session';
 import { getPrisma } from '@/lib/db/prisma';
 import { fakeCookies } from '@/test/fake-cookies';
-import { GET } from './route';
+import { GET, POST } from './route';
 
 const state = vi.hoisted(() => ({
   jar: undefined as unknown as ReturnType<typeof import('@/test/fake-cookies').fakeCookies>,
@@ -112,5 +112,66 @@ describe('GET /api/contributions (integration, AC-4, AC-7)', () => {
     expect(await response.json()).toEqual({ code: 'session_missing' });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(state.jar.setCalls).toEqual([]);
+  });
+});
+
+const GOAL_ID = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e5f';
+const validBody = {
+  goalId: GOAL_ID,
+  date: '2026-12-10',
+  durationMinutes: 90,
+  note: 'Ran',
+  requestId: '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e60',
+};
+const postBody = (body: unknown, requestOrigin: string | null = origin) =>
+  POST(
+    new Request(`${origin}/api/contributions`, {
+      method: 'POST',
+      headers: {
+        ...(requestOrigin !== null && { Origin: requestOrigin }),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    }),
+  );
+
+describe('POST /api/contributions (integration, US-04-04-web AC-3, AC-5)', () => {
+  it('answers 201 with the id for a seeded session, sending NestJS the access token and the requestId (AC-3)', async () => {
+    await seed();
+    fetchMock.mockResolvedValue(
+      json({ ...validBody, id: 'c-9', version: 1, projectId: 'p-1' }, 201),
+    );
+
+    const response = await postBody(validBody);
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ id: 'c-9' });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(new URL(url).pathname).toBe('/api/v1/contributions');
+    expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer ACCESS-secret');
+    expect(JSON.parse(init.body as string)).toEqual(validBody);
+    expect(state.jar.setCalls).toEqual([]);
+  });
+
+  it('ends the session when NestJS answers 401 session_expired (AC-5)', async () => {
+    await seed();
+    fetchMock.mockResolvedValue(json({ code: 'session_expired' }, 401));
+
+    const response = await postBody(validBody);
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ code: 'session_expired' });
+    expect(await stored()).toHaveLength(0);
+  });
+
+  it('answers 403 and makes no NestJS call for a cross-origin request (AC-3)', async () => {
+    await seed();
+
+    const response = await postBody(validBody, 'http://evil.com');
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await stored()).toHaveLength(1);
   });
 });

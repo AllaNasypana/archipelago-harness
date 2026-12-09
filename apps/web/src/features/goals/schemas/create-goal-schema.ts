@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { descriptionField, nameField, priorityField } from '@/lib/utils/form-fields';
-import { isCalendarDate } from '../utils/is-calendar-date';
+import { isCalendarDate } from '@/lib/utils/is-calendar-date';
 
 /** Messages are api error codes (pattern 10a); the project must be a UUID the api's `@IsUUID()` accepts. */
 const projectIdField = z.uuid({ error: 'is_uuid' });

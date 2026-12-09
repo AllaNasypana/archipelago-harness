@@ -1,0 +1,113 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AddContribution } from '@/features/contributions/components/add-contribution';
+import { AddContributionDialog } from '@/features/contributions/components/add-contribution-dialog';
+import { AddContributionTrigger } from '@/features/contributions/components/add-contribution-trigger';
+import type { ContributionFormData } from '@/features/contributions/types';
+import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+
+export const GOAL_RUN = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e5f';
+export const GOAL_READ = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e60';
+export const TODAY = '2026-12-10';
+export const FORM: ContributionFormData = {
+  today: TODAY,
+  goals: [
+    { id: GOAL_RUN, label: 'Run — Health Plan' },
+    { id: GOAL_READ, label: 'Read — Career' },
+  ],
+};
+
+export const bff = (status: number, body?: unknown) =>
+  new Response(body === undefined ? null : JSON.stringify(body), { status });
+
+type PageProps = { form: ContributionFormData | null; triggers: number };
+
+function Page({ form, triggers }: PageProps) {
+  return (
+    <AddContribution dialog={<AddContributionDialog form={form} />}>
+      <main>
+        <h1 tabIndex={-1}>Contributions</h1>
+        {Array.from({ length: triggers }, (_, index) => (
+          <AddContributionTrigger key={index} />
+        ))}
+        <a href="#top">Outside link</a>
+      </main>
+    </AddContribution>
+  );
+}
+
+/** The real owner, trigger, dialog and leave guard; only the network (`fetch`) and the router are faked by the spec. */
+export function renderAddContribution({
+  locale = 'en',
+  form = FORM,
+  triggers = 1,
+}: { locale?: Locale; form?: ContributionFormData | null; triggers?: number } = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const ui = (props: PageProps) => (
+    <I18nProvider locale={locale} messages={getMessages(locale)}>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <Page {...props} />
+        </QueryClientProvider>
+      </LeaveGuardProvider>
+    </I18nProvider>
+  );
+  const view = render(ui({ form, triggers }));
+  return {
+    user: userEvent.setup({ pointerEventsCheck: 0 }),
+    invalidate,
+    /** The server re-read: new form data and, optionally, a page whose trigger is gone. */
+    reread: (next: ContributionFormData | null, nextTriggers = triggers) =>
+      view.rerender(ui({ form: next, triggers: nextTriggers })),
+  };
+}
+export type Harness = ReturnType<typeof renderAddContribution>;
+
+export const ADD = { en: 'Add Contribution', uk: 'Додати внесок' } as const;
+export const dialog = (locale: Locale = 'en') => screen.getByRole('dialog', { name: ADD[locale] });
+export const inDialog = (locale: Locale = 'en') => within(dialog(locale));
+export const opener = (locale: Locale = 'en', index = 0) =>
+  screen.getAllByRole('button', { name: ADD[locale] })[index] as HTMLElement;
+export const L = {
+  en: { goal: /^Goal/, date: /^Date/, hours: /^Hours/, minutes: /^Minutes/, note: /^Note/ },
+  uk: { goal: /^Ціль/, date: /^Дата/, hours: /^Години/, minutes: /^Хвилини/, note: /^Нотатка/ },
+} as const;
+
+export async function openDialog({ user }: Harness, locale: Locale = 'en', index = 0) {
+  await user.click(opener(locale, index));
+  return dialog(locale);
+}
+export const goalField = (locale: Locale = 'en') =>
+  inDialog(locale).getByRole('combobox', { name: L[locale].goal });
+export const dateField = (locale: Locale = 'en') =>
+  inDialog(locale).getByRole('button', { name: L[locale].date });
+export const hoursField = (locale: Locale = 'en') =>
+  inDialog(locale).getByRole('textbox', { name: L[locale].hours });
+export const minutesField = (locale: Locale = 'en') =>
+  inDialog(locale).getByRole('textbox', { name: L[locale].minutes });
+export const noteField = (locale: Locale = 'en') =>
+  inDialog(locale).getByRole('textbox', { name: L[locale].note });
+/** Anchored: while saving the name gains the sr-only "Loading…". */
+export const submitButton = (locale: Locale = 'en') =>
+  inDialog(locale).getByRole('button', { name: new RegExp(`^${ADD[locale]}`) });
+
+export async function chooseGoal({ user }: Harness, label: string, locale: Locale = 'en') {
+  await user.click(goalField(locale));
+  const listbox = await screen.findByRole('listbox');
+  await user.click(within(listbox).getByRole('option', { name: label }));
+}
+
+/** A valid entry: Goal Run, 1 h 30 min, Date left at today. */
+export async function fillValid(harness: Harness, { note = '' }: { note?: string } = {}) {
+  const { user } = harness;
+  await chooseGoal(harness, 'Run — Health Plan');
+  await user.type(hoursField(), '1');
+  await user.type(minutesField(), '30');
+  if (note) await user.type(noteField(), note);
+}
+export async function submit({ user }: Harness, locale: Locale = 'en') {
+  await user.click(submitButton(locale));
+}

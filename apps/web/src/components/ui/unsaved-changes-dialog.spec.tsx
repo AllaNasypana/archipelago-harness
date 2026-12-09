@@ -175,3 +175,30 @@ describe('UnsavedChangesDialog', () => {
     });
   });
 });
+
+describe('UnsavedChangesDialog scope (US-04-04-web AC-6)', () => {
+  const DIALOG_TEXTS = {
+    en: 'You have changes that are not saved. If you close this form, they will be lost.',
+    uk: 'Ви маєте незбережені зміни. Якщо ви закриєте цю форму, їх буде втрачено.',
+  } as const;
+
+  it.each(['en', 'uk'] as const)(
+    'describes itself with the dialogDescription for scope "dialog" in %s (AC-6)',
+    (locale) => {
+      renderWithI18n(
+        <UnsavedChangesDialog
+          open
+          scope="dialog"
+          onStay={onStay}
+          onDiscard={onDiscard}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />,
+        locale,
+      );
+
+      expect(screen.getByRole('dialog', { name: TEXTS[locale].title })).toHaveAccessibleDescription(
+        DIALOG_TEXTS[locale],
+      );
+    },
+  );
+});

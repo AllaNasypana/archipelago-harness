@@ -84,6 +84,15 @@
     @apply mx-auto flex w-full max-w-6xl flex-col gap-6;
   }
 
+  /* A fieldset of related controls (Priority, Duration) and its legend. */
+  .field-group {
+    @apply flex flex-col gap-1.5;
+  }
+
+  .field-group-legend {
+    @apply mb-1.5 text-sm font-medium;
+  }
+
   /* Form actions row: Cancel then Submit, stacked below sm, right-aligned from sm. */
   .form-actions {
     @apply flex flex-col gap-3 sm:flex-row sm:justify-end;

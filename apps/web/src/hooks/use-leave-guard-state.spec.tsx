@@ -475,3 +475,25 @@ describe('dropSentinel (AC-5, D-02-25)', () => {
     await act(() => Promise.all([dropping, leaving]));
   });
 });
+
+describe('scope of the question (US-04-04-web AC-6)', () => {
+  it('carries the dialog scope of the armed guard in the dialog props of a held request (AC-6)', () => {
+    const { result } = renderGuard();
+    act(() => result.current.guard.arm(vi.fn(), 'dialog'));
+
+    act(() => result.current.guard.request(vi.fn()));
+
+    expect(result.current.dialog.open).toBe(true);
+    expect(result.current.dialog.scope).toBe('dialog');
+  });
+
+  it('asks with the dialog scope on Back while a dialog is armed (AC-6)', () => {
+    const { result } = renderGuard();
+    act(() => result.current.guard.arm(vi.fn(), 'dialog'));
+
+    browserBack();
+
+    expect(result.current.dialog.open).toBe(true);
+    expect(result.current.dialog.scope).toBe('dialog');
+  });
+});

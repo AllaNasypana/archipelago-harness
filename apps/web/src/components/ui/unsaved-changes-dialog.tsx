@@ -3,12 +3,15 @@
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useI18n } from '@/features/i18n';
+import type { GuardScope } from '@/providers/leave-guard-context';
 
 type UnsavedChangesDialogProps = {
   open: boolean;
   onStay: () => void;
   onDiscard: () => void;
   onCloseAutoFocus: (event: Event) => void;
+  /** `dialog` asks over an open dialog (`dialogDescription`). */
+  scope?: GuardScope;
 };
 
 export function UnsavedChangesDialog({
@@ -16,6 +19,7 @@ export function UnsavedChangesDialog({
   onStay,
   onDiscard,
   onCloseAutoFocus,
+  scope = 'page',
 }: UnsavedChangesDialogProps) {
   const { messages } = useI18n();
   const text = messages.unsavedChanges;
@@ -26,7 +30,7 @@ export function UnsavedChangesDialog({
       onOpenChange={(isOpen) => !isOpen && onStay()}
       isBusy={false}
       title={text.title}
-      description={text.description}
+      description={scope === 'dialog' ? text.dialogDescription : text.description}
       onCloseAutoFocus={onCloseAutoFocus}
       actions={
         <>

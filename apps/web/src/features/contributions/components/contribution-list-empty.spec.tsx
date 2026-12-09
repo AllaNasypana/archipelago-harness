@@ -29,3 +29,21 @@ describe('ContributionListEmpty', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 });
+
+describe('ContributionListEmpty action (US-04-04-web AC-1)', () => {
+  it('renders the action it is given inside the block, after the text (AC-1)', () => {
+    renderWithI18n(
+      <ContributionListEmpty
+        locale="en"
+        action={<button type="button">Add Contribution</button>}
+      />,
+    );
+
+    const action = screen.getByRole('button', { name: 'Add Contribution' });
+    expect(action).toBeVisible();
+    expect(
+      screen.getByText(TEXTS.en.text).compareDocumentPosition(action) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});

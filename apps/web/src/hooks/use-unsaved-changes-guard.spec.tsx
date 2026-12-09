@@ -84,3 +84,21 @@ describe('useUnsavedChangesGuard', () => {
     expect(guard.arm).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('useUnsavedChangesGuard scope (US-04-04-web AC-6)', () => {
+  it('arms the guard with the page scope by default (AC-6)', () => {
+    const { guard } = renderGuardHook({ isDirty: true });
+
+    expect(guard.arm).toHaveBeenCalledWith(expect.any(Function), 'page');
+  });
+
+  it('forwards the dialog scope to arm (AC-6)', () => {
+    const guard = fakeLeaveGuard();
+    const Wrapper = guardWrapper(guard);
+
+    renderHook(() => useUnsavedChangesGuard(true, () => {}, 'dialog'), { wrapper: Wrapper });
+
+    expect(guard.arm).toHaveBeenCalledTimes(1);
+    expect(guard.arm).toHaveBeenCalledWith(expect.any(Function), 'dialog');
+  });
+});

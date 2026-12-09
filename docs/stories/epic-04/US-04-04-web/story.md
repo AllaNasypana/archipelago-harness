@@ -25,8 +25,9 @@ epic_refs:
     CF-06,
     D-04-05,
     D-04-09,
+    D-04-27,
   ]
-version: 4
+version: 5
 ---
 
 # US-04-04-web — Add a Contribution from the Contributions List
@@ -43,15 +44,20 @@ time in a few seconds without leaving the page.
   24 h 00 min, or a note over 500, then the errors appear under their fields (one under Duration
   names the allowed total), the button stays enabled and nothing is sent; the rules use the shared
   vectors. _(CON-AC-02…05, ADR-004)_
-- **AC-3** Given a valid submit, then the dialog closes, the list and its total refresh and no
-  notification is shown; a repeat after an unclear failure sends the same `requestId`, a new
-  dialog a new one. _(FR-049, CON-AC-11 → D-04-09, NFR-003, ADR-016 §3, §6)_
+- **AC-3** Given a valid submit, then the dialog closes, the Contributions queries are re-read (the
+  list refreshes; the total line is US-04-06-web's) and no notification is shown; a repeat after
+  an unclear failure sends the same `requestId`, a new dialog a new one. _(FR-049, CON-AC-11 →
+  D-04-09, NFR-003, ADR-016 §3, §6)_
 - **AC-4** Given the api refuses the date ("Week finalized", "Goal was not active on this date",
-  "Future dates are not allowed") or the Goal is no longer available, then the message is shown
-  under the field with the values kept; any other failure is shown inside the dialog with the
-  values kept. _(CON-AC-07, 10, 12…14, 17, CF-06)_
+  "Future dates are not allowed"), then the message is shown under Date; given it refuses the Goal
+  (archived Project or Goal, completed, not found, forbidden), then "This goal can no longer
+  receive contributions. Choose another goal." is shown under Goal and the choices are re-read;
+  any other failure is a banner inside the dialog (D-04-27); the values are kept in every case.
+  _(CON-AC-07, 10, 12…14, 17, CF-06, D-04-27)_
 - **AC-5** Given changed values, when I close by Esc, an outside click or the close control, or
-  start to leave the page, then Stay on Page / Discard Changes is asked, Cancel closes without a question; Enter moves to the
+  start to leave the page, then Stay on Page / Discard Changes is asked (over a dialog the Unsaved
+  Changes text is "If you close this form, they will be lost."), Cancel closes without a
+  question; Enter moves to the
   next field and never submits; the focus starts on the first field that needs input and returns
   to Add Contribution on close; at 320 px the dialog fills the width with a 16 px margin and
   scrolls inside. _(FR-050 D35, FR-051, NFR-005, NFR-006)_

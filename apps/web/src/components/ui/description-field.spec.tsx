@@ -3,9 +3,9 @@ import { useForm } from 'react-hook-form';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { DescriptionField } from './description-field';
 
-type Props = { error?: string; length?: number; isOverLimit?: boolean };
+type Props = { error?: string; length?: number; isOverLimit?: boolean; max?: number };
 
-function Harness({ error, length = 0, isOverLimit = false }: Props) {
+function Harness({ error, length = 0, isOverLimit = false, max }: Props) {
   const { register } = useForm<{ description: string }>();
   return (
     <DescriptionField
@@ -15,6 +15,7 @@ function Harness({ error, length = 0, isOverLimit = false }: Props) {
       error={error}
       length={length}
       isOverLimit={isOverLimit}
+      max={max}
     />
   );
 }
@@ -67,5 +68,14 @@ describe('DescriptionField (R2)', () => {
     renderField();
 
     expect(textarea()).not.toHaveAttribute('aria-invalid');
+  });
+});
+
+describe('DescriptionField max (US-04-04-web AC-1)', () => {
+  it.each(['en', 'uk'] as const)('counts against the given max in %s (AC-1)', (locale) => {
+    renderField({ length: 7, max: 500 }, locale);
+
+    expect(screen.getByText('7 / 500')).toBeInTheDocument();
+    expect(screen.queryByText('7 / 1000')).toBeNull();
   });
 });
