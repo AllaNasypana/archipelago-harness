@@ -1,0 +1,111 @@
+import { getContributionListPage } from './get-contribution-list-page';
+
+const fetchMock = vi.fn<typeof fetch>();
+const redirectIfEnded = vi.fn<(body: unknown) => boolean>();
+const item = {
+  id: 'c-1',
+  date: '2026-11-23',
+  durationMinutes: 150,
+  note: null,
+  goal: { id: 'g-1', name: 'Run' },
+  project: { name: 'Health Plan' },
+  weekFinalized: false,
+};
+const reply = (status: number, body?: unknown) =>
+  fetchMock.mockResolvedValue(
+    new Response(body === undefined ? null : JSON.stringify(body), { status }),
+  );
+const called = () => new URL((fetchMock.mock.calls[0] as [string])[0], 'http://x');
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  redirectIfEnded.mockReset().mockReturnValue(false);
+  vi.stubGlobal('fetch', fetchMock);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('getContributionListPage', () => {
+  it('GETs the same-origin BFF route once with no query for the first page (AC-2, AC-7)', async () => {
+    reply(200, { items: [], nextCursor: null });
+
+    await getContributionListPage(null, redirectIfEnded);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit | undefined];
+    expect(init?.method ?? 'GET').toBe('GET');
+    expect(called().pathname).toBe('/api/contributions');
+    expect([...called().searchParams]).toEqual([]);
+  });
+
+  it('sends the cursor encoded and nothing else (AC-2)', async () => {
+    reply(200, { items: [], nextCursor: null });
+
+    await getContributionListPage('a b/c=?', redirectIfEnded);
+
+    expect(Object.fromEntries(called().searchParams)).toEqual({ cursor: 'a b/c=?' });
+  });
+
+  it('maps a 200 to the page (AC-1, AC-2)', async () => {
+    reply(200, { items: [item], nextCursor: 'C1' });
+
+    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+      kind: 'page',
+      page: { items: [item], nextCursor: 'C1' },
+    });
+  });
+
+  it.each([
+    ['not an object', 'x'],
+    ['no items', { nextCursor: null }],
+    ['items not an array', { items: {}, nextCursor: null }],
+    ['a bad nextCursor', { items: [], nextCursor: 5 }],
+    ['an item with no goal', { items: [{ ...item, goal: undefined }], nextCursor: null }],
+    [
+      'a numeric duration as text',
+      { items: [{ ...item, durationMinutes: '5' }], nextCursor: null },
+    ],
+    ['a non-boolean weekFinalized', { items: [{ ...item, weekFinalized: 1 }], nextCursor: null }],
+    ['a note that is a number', { items: [{ ...item, note: 3 }], nextCursor: null }],
+  ])('is failed for a 200 body with %s (AC-3)', async (_name, body) => {
+    reply(200, body);
+
+    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+      kind: 'failed',
+    });
+  });
+
+  it('is session_ended when the BFF says the session ended, after asking the handler (AC-4)', async () => {
+    reply(401, { code: 'session_expired' });
+    redirectIfEnded.mockReturnValue(true);
+
+    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+      kind: 'session_ended',
+    });
+    expect(redirectIfEnded).toHaveBeenCalledWith({ code: 'session_expired' });
+  });
+
+  it.each([
+    ['another 401', 401, { code: 'other' }],
+    ['a 400', 400, { code: 'validation_failed' }],
+    ['a 500', 500, { code: 'unexpected' }],
+    ['a 500 with no body', 500, undefined],
+  ])('is failed for %s (AC-2, AC-3)', async (_name, status, body) => {
+    reply(status, body);
+
+    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+      kind: 'failed',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('is failed, not a rejection, when fetch rejects, and does not retry (AC-3)', async () => {
+    fetchMock.mockRejectedValue(new TypeError('network'));
+
+    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+      kind: 'failed',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

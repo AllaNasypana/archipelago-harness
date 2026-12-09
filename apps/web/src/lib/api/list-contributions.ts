@@ -1,0 +1,88 @@
+import 'server-only';
+import type { ContributionListItemDto, ListContributionsData } from '@archipelago/api-client';
+import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
+import { apiFailure, unexpectedFailure } from './errors';
+import { getLiveAccessToken } from './live-access-token';
+import type { Result } from './types';
+
+const CONTRIBUTIONS_PATH = '/api/v1/contributions' satisfies ListContributionsData['url'];
+const PAGE_SIZE = 25;
+
+/** The fields the Contributions List shows: no `version`, no `archived`, no Project id. */
+export type ContributionRow = Pick<
+  ContributionListItemDto,
+  'id' | 'date' | 'durationMinutes' | 'note' | 'weekFinalized'
+> & { goal: { id: string; name: string }; project: { name: string } };
+export type ContributionPage = { items: ContributionRow[]; nextCursor: string | null };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function toRow(item: unknown): ContributionRow | null {
+  if (!isRecord(item)) return null;
+  const { id, date, durationMinutes, note, weekFinalized, goal, project } = item;
+  if (!isRecord(goal) || !isRecord(project)) return null;
+  if (
+    typeof id !== 'string' ||
+    typeof date !== 'string' ||
+    typeof durationMinutes !== 'number' ||
+    (typeof note !== 'string' && note !== null) ||
+    typeof weekFinalized !== 'boolean' ||
+    typeof goal.id !== 'string' ||
+    typeof goal.name !== 'string' ||
+    typeof project.name !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    id,
+    date,
+    durationMinutes,
+    note,
+    weekFinalized,
+    goal: { id: goal.id, name: goal.name },
+    project: { name: project.name },
+  };
+}
+
+function toPage(body: unknown): ContributionPage | null {
+  if (!isRecord(body)) return null;
+  const { items, nextCursor } = body;
+  if (!Array.isArray(items) || (typeof nextCursor !== 'string' && nextCursor !== null)) return null;
+  const rows = items.map(toRow);
+  return rows.every((row) => row !== null) ? { items: rows, nextCursor } : null;
+}
+
+/**
+ * One page of the Contributions List: `limit=25` is fixed here, `nextCursor` is the caller's to
+ * follow (ADR-013). Never throws, never retries, never logs (AGENTS.md §7).
+ */
+export async function listContributionPage(cursor?: string): Promise<Result<ContributionPage>> {
+  try {
+    const token = await getLiveAccessToken();
+    if (!token.ok) return token;
+
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+    if (cursor !== undefined) params.set('cursor', cursor);
+    const response = await fetch(`${parseApiBaseUrl(process.env)}${CONTRIBUTIONS_PATH}?${params}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token.data}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+    if (response.status !== 200) {
+      return await apiFailure(response, {
+        expected: [
+          [401, 'session_invalid'],
+          [401, 'session_expired'],
+        ],
+        fields: ['cursor'],
+      });
+    }
+    const page = toPage(await response.json());
+    return page ? { ok: true, data: page } : unexpectedFailure;
+  } catch {
+    return unexpectedFailure;
+  }
+}

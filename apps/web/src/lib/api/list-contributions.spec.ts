@@ -1,0 +1,200 @@
+// @vitest-environment node
+import { getLiveAccessToken } from './live-access-token';
+import { listContributionPage } from './list-contributions';
+
+vi.mock('./live-access-token', () => ({ getLiveAccessToken: vi.fn() }));
+
+const liveToken = vi.mocked(getLiveAccessToken);
+const fetchMock = vi.fn<typeof fetch>();
+const apiItem = (n: number, extra: object = {}) => ({
+  id: `c-${n}`,
+  date: '2026-11-23',
+  durationMinutes: 150,
+  note: 'Morning run',
+  goal: { id: `g-${n}`, name: `Goal ${n}`, extra: 'dropped' },
+  project: { id: 'p-1', name: 'Health Plan', archived: false },
+  version: 4,
+  weekFinalized: false,
+  extra: 'dropped',
+  ...extra,
+});
+const trimmed = (n: number, extra: object = {}) => ({
+  id: `c-${n}`,
+  date: '2026-11-23',
+  durationMinutes: 150,
+  note: 'Morning run',
+  goal: { id: `g-${n}`, name: `Goal ${n}` },
+  project: { name: 'Health Plan' },
+  weekFinalized: false,
+  ...extra,
+});
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const unexpected = { ok: false, status: 500, error: { code: 'unexpected' } };
+const urlOf = (call = 0) => new URL((fetchMock.mock.calls[call] as [string])[0]);
+const initOf = (call = 0) => (fetchMock.mock.calls[call] as [string, RequestInit])[1];
+
+beforeEach(() => {
+  vi.stubEnv('API_BASE_URL', 'http://localhost:3001');
+  liveToken.mockReset().mockResolvedValue({ ok: true, data: 'ACCESS' });
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+  for (const method of ['log', 'info', 'warn', 'error'] as const) vi.spyOn(console, method);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('listContributionPage request (AC-7)', () => {
+  it('sends GET /api/v1/contributions with limit=25 and no cursor on the first read, once (AC-7)', async () => {
+    fetchMock.mockResolvedValue(json({ items: [], nextCursor: null }));
+
+    await listContributionPage();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(urlOf().origin + urlOf().pathname).toBe('http://localhost:3001/api/v1/contributions');
+    expect(Object.fromEntries(urlOf().searchParams)).toEqual({ limit: '25' });
+    expect(initOf().method).toBe('GET');
+  });
+
+  it('sends the cursor next to limit=25 (AC-7)', async () => {
+    fetchMock.mockResolvedValue(json({ items: [], nextCursor: null }));
+
+    await listContributionPage('a b/c=?');
+
+    expect(Object.fromEntries(urlOf().searchParams)).toEqual({ limit: '25', cursor: 'a b/c=?' });
+  });
+
+  it('sends the Bearer token only, no-store and a timeout signal, and no X-Client-Ip (AC-7)', async () => {
+    fetchMock.mockResolvedValue(json({ items: [], nextCursor: null }));
+
+    await listContributionPage();
+
+    const init = initOf();
+    expect(Object.fromEntries(new Headers(init.headers))).toEqual({
+      authorization: 'Bearer ACCESS',
+    });
+    expect(init.cache).toBe('no-store');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('passes a token failure through without calling the api (AC-7)', async () => {
+    const failure = { ok: false, status: 401, error: { code: 'session_missing' } } as const;
+    liveToken.mockResolvedValue(failure);
+
+    await expect(listContributionPage()).resolves.toEqual(failure);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('listContributionPage answers (AC-7)', () => {
+  it('trims every row to the fields the page shows: no version, no archived, no Project id (AC-7, R9)', async () => {
+    fetchMock.mockResolvedValue(json({ items: [apiItem(1), apiItem(2)], nextCursor: 'C1' }));
+
+    const result = await listContributionPage();
+
+    expect(result).toEqual({
+      ok: true,
+      data: { items: [trimmed(1), trimmed(2)], nextCursor: 'C1' },
+    });
+  });
+
+  it('keeps a null note and a finalized flag, and the API order (AC-7)', async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        items: [apiItem(2, { note: null, weekFinalized: true }), apiItem(1)],
+        nextCursor: null,
+      }),
+    );
+
+    const result = await listContributionPage();
+
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        items: [trimmed(2, { note: null, weekFinalized: true }), trimmed(1)],
+        nextCursor: null,
+      },
+    });
+  });
+
+  it.each([
+    ['a non-object body', 'x'],
+    ['no items', { nextCursor: null }],
+    ['a bad nextCursor', { items: [], nextCursor: 1 }],
+    ['an item with no goal', { items: [apiItem(1, { goal: undefined })], nextCursor: null }],
+    ['an item with no project', { items: [apiItem(1, { project: null })], nextCursor: null }],
+    ['a text duration', { items: [apiItem(1, { durationMinutes: '5' })], nextCursor: null }],
+    [
+      'a non-boolean weekFinalized',
+      { items: [apiItem(1, { weekFinalized: 'no' })], nextCursor: null },
+    ],
+  ])('returns unexpected for %s (AC-7)', async (_name, body) => {
+    fetchMock.mockResolvedValue(json(body));
+
+    await expect(listContributionPage()).resolves.toEqual(unexpected);
+  });
+
+  it('returns unexpected for a non-JSON 200 body (AC-7)', async () => {
+    fetchMock.mockResolvedValue(new Response('<html>', { status: 200 }));
+
+    await expect(listContributionPage()).resolves.toEqual(unexpected);
+  });
+
+  it('answers a 400 on the cursor as an expected validation failure (AC-7)', async () => {
+    fetchMock.mockResolvedValue(
+      json({ code: 'validation_failed', fieldErrors: { cursor: ['invalid_cursor'] } }, 400),
+    );
+
+    await expect(listContributionPage('bad')).resolves.toEqual({
+      ok: false,
+      status: 400,
+      error: { code: 'validation_failed', fieldErrors: { cursor: ['invalid_cursor'] } },
+    });
+  });
+
+  it('treats a 400 on any other field as unexpected (AC-7)', async () => {
+    fetchMock.mockResolvedValue(
+      json({ code: 'validation_failed', fieldErrors: { from: ['calendar_date'] } }, 400),
+    );
+
+    await expect(listContributionPage()).resolves.toEqual(unexpected);
+  });
+
+  it.each(['session_invalid', 'session_expired'])(
+    'maps a 401 %s to that failure (AC-7)',
+    async (code) => {
+      fetchMock.mockResolvedValue(json({ code }, 401));
+
+      await expect(listContributionPage()).resolves.toEqual({
+        ok: false,
+        status: 401,
+        error: { code },
+      });
+    },
+  );
+
+  it.each([
+    ['a 500', () => fetchMock.mockResolvedValue(json({ code: 'unexpected' }, 500))],
+    ['a 403', () => fetchMock.mockResolvedValue(json({ code: 'forbidden' }, 403))],
+    ['a rejection', () => fetchMock.mockRejectedValue(new TypeError('network'))],
+    ['a timeout', () => fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'))],
+  ])('returns unexpected for %s, never throws and never retries (AC-7)', async (_name, arrange) => {
+    arrange();
+
+    await expect(listContributionPage()).resolves.toEqual(unexpected);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs nothing for a success or a failure (AC-7)', async () => {
+    fetchMock.mockResolvedValueOnce(json({ items: [apiItem(1)], nextCursor: null }));
+    await listContributionPage();
+    fetchMock.mockRejectedValueOnce(new Error('boom'));
+    await listContributionPage();
+
+    for (const method of ['log', 'info', 'warn', 'error'] as const) {
+      expect(console[method]).not.toHaveBeenCalled();
+    }
+  });
+});

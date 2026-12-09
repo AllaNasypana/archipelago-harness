@@ -3,7 +3,12 @@
     "appName": "Archipelago",
     "appDescription": "Align invested time with your chosen priorities.",
     "loading": "Loading…",
-    "loadMore": { "label": "Load more", "retry": "Try again" }
+    "loadMore": { "label": "Load more", "retry": "Try again" },
+    "duration": {
+      "hoursMinutes": "{hours} h {minutes} min",
+      "hours": "{hours} h",
+      "minutes": "{minutes} min"
+    }
   },
   "fields": {
     "showPassword": "Show password",
@@ -529,6 +534,32 @@
         "title": "Goal not found",
         "text": "Check the link, or open it from your Goals."
       }
+    }
+  },
+  "contributions": {
+    "list": {
+      "pageTitle": "Contributions · Archipelago",
+      "heading": "Contributions",
+      "subtitle": "Time you invested in your goals.",
+      "columns": {
+        "date": "Date",
+        "goal": "Goal",
+        "project": "Project",
+        "duration": "Duration",
+        "note": "Note",
+        "actions": "Actions"
+      },
+      "finalized": "Finalized",
+      "empty": {
+        "title": "No contributions this week",
+        "text": "Add the time you spent on a goal, or change the dates to see earlier weeks."
+      },
+      "loadError": {
+        "title": "Couldn't load contributions",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "loadMore": { "failed": "Couldn't load more contributions." }
     }
   },
   "priorityOptions": {

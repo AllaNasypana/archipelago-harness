@@ -21,7 +21,7 @@ epic_refs:
     D-03-44,
     D-04-07,
   ]
-version: 1
+version: 2
 ---
 
 # US-04-05-web — Contributions List page
@@ -36,8 +36,9 @@ version: 1
 - **AC-2** Given more than 25 rows, then **Load more** adds the next 25 with the control, pending
   state, failure line and focus of D-03-44; no page numbers. _(D15, ADR-013, D-03-39, D-03-44)_
 - **AC-3** Given loading, a failed first read (Error with Try again) or the current week with no
-  row ("No contributions this week"), then the matching state is shown; a read is not retried on
-  its own and an ended session goes through `/api/session/clear`.
+  row ("No contributions this week" with the mockup's text "Add the time you spent on a goal, or
+  change the dates to see earlier weeks." and no action), then the matching state is shown; a read
+  is not retried on its own and an ended session goes through `/api/session/clear`.
   _(CON-AC-42, D-03-41, D-03-42)_
 - **AC-4** Given a row of a finalized week, then it shows a "Finalized" badge under the Goal and no
   actions. _(CON-AC-18, CF-08)_
@@ -51,7 +52,8 @@ README → EPIC-04 → List (columns by width, no sort control); numbered pages 
 Strings: `en` + `uk`.
 
 Notes: feature `contributions`, the first TanStack list of the feature on the shared paged-list
-hook (US-00-26-web, D-04-07) over a BFF `GET` route; the query key holds the normalized filters
-(CON-AC-39, ADR-019). Filters, the range line, Add, Edit, Delete and Restore arrive with
+hook (US-00-26-web, D-04-07) over a BFF `GET` route; the query key is the list prefix plus a
+fixed empty filters object; parsing and forwarding filters, and so CON-AC-39, come with
+US-04-09-web (ADR-019). Filters, the range line, Add, Edit, Delete and Restore arrive with
 US-04-09-web, 06-web, 04-web, 07-web, 08-web and 14-web; until then the Actions column is empty
 and the empty block has no Add Contribution.

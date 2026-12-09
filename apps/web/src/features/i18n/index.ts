@@ -13,6 +13,7 @@ export {
   formatWeekdayLong,
   formatWeekdayShort,
 } from './utils/format-date';
+export { formatDuration } from './utils/format-duration';
 export { formatMessage } from './utils/format-message';
 export { formatInteger, formatPercent } from './utils/format-number';
 export { formatPlural } from './utils/format-plural';
