@@ -2,6 +2,7 @@ export {
   GoalReferences,
   type Caller,
   type GoalRef,
+  type GoalSummary,
 } from '../application/goal-references.js';
 export {
   GoalArchivedError,

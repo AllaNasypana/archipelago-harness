@@ -457,3 +457,127 @@ describe('GoalReferences.refOf (US-04-16-api AC-5)', () => {
     ).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
   });
 });
+
+const G2 = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c23';
+const P2 = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c12';
+const GOAL_ROWS = [
+  { id: GOAL_ID, name: 'Run', archived: false, projectId: PROJECT_ID },
+  { id: G2, name: 'Read', archived: true, projectId: P2 },
+];
+const PROJECT_ROWS = [
+  { id: PROJECT_ID, name: 'Health', archived: false },
+  { id: P2, name: 'Mind', archived: true },
+];
+
+describe('GoalReferences.idsOfProject (US-04-05-api AC-3, AC-5)', () => {
+  it('answers the Goal IDs of the repository for the caller Workspace, in the caller transaction, with no lock (AC-3)', async () => {
+    const { references, calls, log } = setupReferences({
+      projectGoalIds: [GOAL_ID, G2],
+    });
+
+    await expect(
+      references.idsOfProject({ projectId: PROJECT_ID, caller: CALLER }, TX),
+    ).resolves.toEqual([GOAL_ID, G2]);
+
+    expect(calls).toEqual([
+      {
+        method: 'repo.idsOfProject',
+        args: [PROJECT_ID, CALLER.workspaceId],
+        tx: TX,
+      },
+    ]);
+    neverRead(log, ['findForShare', 'lockOfChild']);
+  });
+
+  it('answers [] when the repository finds no Goal: a foreign or unknown Project (AC-5)', async () => {
+    const { references } = setupReferences({ projectGoalIds: [] });
+
+    await expect(
+      references.idsOfProject({ projectId: PROJECT_ID, caller: CALLER }, TX),
+    ).resolves.toEqual([]);
+  });
+});
+
+describe('GoalReferences.summariesOf (US-04-05-api AC-2, AC-5)', () => {
+  it('answers an empty map and reads nothing for no IDs (AC-2)', async () => {
+    const { references, log } = setupReferences({});
+
+    const result = await references.summariesOf(
+      { goalIds: [], caller: CALLER },
+      TX,
+    );
+
+    expect(result.size).toBe(0);
+    expect(log).toEqual([]);
+  });
+
+  it('reads Goals once and their distinct Projects once, composing the summaries (AC-2)', async () => {
+    const { references, calls, log } = setupReferences({
+      goalRows: [
+        ...GOAL_ROWS,
+        { id: 'g3', name: 'Walk', archived: false, projectId: PROJECT_ID },
+      ],
+      projectRows: PROJECT_ROWS,
+    });
+
+    const result = await references.summariesOf(
+      { goalIds: [GOAL_ID, G2, 'g3'], caller: CALLER },
+      TX,
+    );
+
+    expect(log).toEqual(['repo.summariesOf', 'projects.summariesOf']);
+    expect(calls[0]!.args).toEqual([[GOAL_ID, G2, 'g3'], CALLER.workspaceId]);
+    const projectRef = calls[1]!.args[0] as {
+      projectIds: string[];
+      caller: unknown;
+    };
+    expect([...projectRef.projectIds].sort()).toEqual([PROJECT_ID, P2].sort());
+    expect(projectRef.caller).toEqual(CALLER);
+    expect(calls.map((call) => call.tx)).toEqual([TX, TX]);
+    expect(result.get(G2)).toEqual({
+      id: G2,
+      name: 'Read',
+      archived: true,
+      project: { id: P2, name: 'Mind', archived: true },
+    });
+    expect(result.get(GOAL_ID)).toEqual({
+      id: GOAL_ID,
+      name: 'Run',
+      archived: false,
+      project: { id: PROJECT_ID, name: 'Health', archived: false },
+    });
+  });
+
+  it('throws a plain Error for a missing or foreign Goal ID: never 403 (AC-5)', async () => {
+    const { references, log } = setupReferences({
+      goalRows: GOAL_ROWS.slice(0, 1),
+      projectRows: PROJECT_ROWS,
+    });
+
+    const error = await references
+      .summariesOf({ goalIds: [GOAL_ID, G2], caller: CALLER }, TX)
+      .then(
+        () => null,
+        (caught: unknown) => caught,
+      );
+
+    expect((error as Error).constructor).toBe(Error);
+    expect(log).toContain('repo.summariesOf');
+  });
+
+  it('takes no lock, reads no day and no history (AC-2)', async () => {
+    const { references, log } = setupReferences({
+      goalRows: GOAL_ROWS.slice(0, 1),
+      projectRows: PROJECT_ROWS,
+    });
+
+    await references.summariesOf({ goalIds: [GOAL_ID], caller: CALLER }, TX);
+
+    neverRead(log, [
+      'findForShare',
+      'lockOfChild',
+      'dayBounds',
+      'transitionsOf',
+    ]);
+  });
+});

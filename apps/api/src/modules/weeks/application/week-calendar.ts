@@ -6,6 +6,7 @@ import {
   timeZoneOfWeek,
   todayOf,
   weekContaining,
+  weekEndOf,
 } from '../domain/week.js';
 import type { TimeZoneHistoryRepository } from './time-zone-history-repository.js';
 
@@ -47,6 +48,15 @@ export class WeekCalendar {
   async today(workspaceId: string, tx: TransactionContext): Promise<string> {
     const entries = await this.history.listOf(workspaceId, tx);
     return todayOf(entries, this.clock.now());
+  }
+
+  /** The week containing today: its Monday and Sunday (US-04-05-api); throws when no entry owns now. */
+  async currentWeek(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ weekStart: string; weekEnd: string }> {
+    const weekStart = mondayOf(await this.today(workspaceId, tx));
+    return { weekStart, weekEnd: weekEndOf(weekStart) };
   }
 
   /** The week (Monday and its fixed timezone) of a local date `YYYY-MM-DD` (BR-018, D-04-17). */

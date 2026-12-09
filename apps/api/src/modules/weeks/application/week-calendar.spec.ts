@@ -398,3 +398,98 @@ describe('WeekCalendar.dayBounds (US-04-03-api AC-6, D-04-17)', () => {
     );
   });
 });
+
+describe('WeekCalendar.currentWeek (US-04-05-api AC-1, ADR-017)', () => {
+  it('answers the Monday and Sunday of the week of today (AC-1)', async () => {
+    const { history, calendar } = setup(new Date('2026-03-18T12:00:00Z'));
+    history.rows.push({
+      workspaceId: 'ws-1',
+      timeZone: 'UTC',
+      effectiveFromWeek: '2026-03-09',
+    });
+
+    await expect(calendar.currentWeek('ws-1', TX)).resolves.toEqual({
+      weekStart: '2026-03-16',
+      weekEnd: '2026-03-22',
+    });
+  });
+
+  it.each([
+    [
+      'Sunday 23:59 UTC',
+      '2026-03-22T23:59:00Z',
+      'UTC',
+      '2026-03-16',
+      '2026-03-22',
+    ],
+    [
+      'Monday 00:00 UTC',
+      '2026-03-23T00:00:00Z',
+      'UTC',
+      '2026-03-23',
+      '2026-03-29',
+    ],
+    // Tokyo is UTC+9: 14:59 UTC on Sunday is 23:59 Sunday, 15:00 UTC is Monday 00:00.
+    [
+      'Sunday 23:59 Tokyo',
+      '2026-03-22T14:59:00Z',
+      'Asia/Tokyo',
+      '2026-03-16',
+      '2026-03-22',
+    ],
+    [
+      'Monday 00:00 Tokyo',
+      '2026-03-22T15:00:00Z',
+      'Asia/Tokyo',
+      '2026-03-23',
+      '2026-03-29',
+    ],
+  ])(
+    '%s: the week of the Workspace timezone (AC-1)',
+    async (_name, instant, timeZone, weekStart, weekEnd) => {
+      const { history, calendar } = setup(new Date(instant));
+      history.rows.push({
+        workspaceId: 'ws-1',
+        timeZone,
+        effectiveFromWeek: '2026-03-09',
+      });
+
+      await expect(calendar.currentWeek('ws-1', TX)).resolves.toEqual({
+        weekStart,
+        weekEnd,
+      });
+    },
+  );
+
+  it('takes the entry in force after a timezone change and reads that Workspace only, in the caller transaction (AC-1)', async () => {
+    const { history, calendar } = setup(new Date('2026-06-10T12:00:00Z'));
+    history.rows.push(
+      {
+        workspaceId: 'ws-1',
+        timeZone: 'Europe/Kyiv',
+        effectiveFromWeek: '2026-03-09',
+      },
+      {
+        workspaceId: 'ws-1',
+        timeZone: 'Asia/Tokyo',
+        effectiveFromWeek: '2026-06-01',
+      },
+      { workspaceId: 'ws-2', timeZone: 'UTC', effectiveFromWeek: '2026-03-09' },
+    );
+
+    await expect(calendar.currentWeek('ws-1', OTHER_TX)).resolves.toEqual({
+      weekStart: '2026-06-08',
+      weekEnd: '2026-06-14',
+    });
+    expect(history.listed.every((call) => call.workspaceId === 'ws-1')).toBe(
+      true,
+    );
+    expect(history.listed.every((call) => call.tx === OTHER_TX)).toBe(true);
+  });
+
+  it('throws the invariant error when no entry owns now (AC-1)', async () => {
+    const { calendar } = setup();
+
+    await expect(calendar.currentWeek('ws-1', TX)).rejects.toThrow(NO_ENTRY);
+  });
+});

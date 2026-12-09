@@ -11,7 +11,7 @@ function daysInMonth(year: number, month: number): number {
 }
 
 /** A real Gregorian date, years 0001-9999: pure arithmetic, since `Date` rolls `02-30` over (D-03-16). */
-function isCalendarDate(value: unknown): boolean {
+export function isCalendarDate(value: unknown): boolean {
   if (typeof value !== 'string') return false;
   const match = DATE_PATTERN.exec(value);
   if (!match) return false;

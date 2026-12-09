@@ -30,6 +30,10 @@ class FakeContributionRepository extends ContributionRepository {
     super();
   }
 
+  list(): Promise<StoredContribution[]> {
+    return Promise.reject(new Error('unused'));
+  }
+
   findByRequestId(
     workspaceId: string,
     requestId: string,

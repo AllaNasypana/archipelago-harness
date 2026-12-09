@@ -15,6 +15,7 @@ import {
 } from '../../../../test/support/week-fixtures.js';
 import { WeekFinalizedError, WeekLock } from '../contracts/index.js';
 import { WeeksModule } from '../weeks.module.js';
+import { PrismaWeekRepository } from './prisma-week-repository.js';
 
 const W1 = '2026-03-09';
 const W2 = '2026-03-16';
@@ -300,5 +301,69 @@ describe('WeekLock.assertOpen on PostgreSQL (int, US-04-01-api AC-2 to AC-6)', (
         await expect(finalizeWeek(b.workspaceId, W2)).resolves.toBeUndefined();
       });
     });
+  });
+});
+
+describe('PrismaWeekRepository.finalizedAmong on PostgreSQL (int, US-04-05-api AC-2)', () => {
+  let moduleRef: TestingModule;
+  let unitOfWork: UnitOfWork;
+  const repository = new PrismaWeekRepository();
+
+  beforeAll(async () => {
+    moduleRef = await Test.createTestingModule({
+      imports: [ConfigModule.forRoot(), WeeksModule],
+    }).compile();
+    await moduleRef.init();
+    unitOfWork = moduleRef.get(UnitOfWork, { strict: false });
+  });
+
+  afterEach(cleanIdentity);
+
+  afterAll(async () => {
+    await moduleRef?.close();
+    await closeIdentityDb();
+  });
+
+  const among = (workspaceId: string, weeks: string[]) =>
+    unitOfWork.run((tx) => repository.finalizedAmong(workspaceId, weeks, tx));
+
+  it('answers the finalized weeks only; an open week and a week without a row are absent (AC-2)', async () => {
+    const user = await createUserWithWorkspace();
+    await insertWeek(user.workspaceId, W1, true);
+    await insertWeek(user.workspaceId, W2, false);
+
+    const result = await among(user.workspaceId, [W1, W2, W3]);
+
+    expect(result).toEqual([W1]);
+  });
+
+  it('answers each week as YYYY-MM-DD for the given weeks only (AC-2)', async () => {
+    const user = await createUserWithWorkspace();
+    await insertWeek(user.workspaceId, W1, true);
+    await insertWeek(user.workspaceId, W3, true);
+
+    expect(await among(user.workspaceId, [W3])).toEqual([W3]);
+  });
+
+  it('does not see a finalized week of another Workspace (AC-2)', async () => {
+    const a = await createUserWithWorkspace();
+    const b = await createUserWithWorkspace();
+    await insertWeek(b.workspaceId, W1, true);
+
+    expect(await among(a.workspaceId, [W1])).toEqual([]);
+  });
+
+  it('creates no week row, also for a week without one (AC-2)', async () => {
+    const user = await createUserWithWorkspace();
+
+    await among(user.workspaceId, [W1, W2]);
+
+    expect(await weekRowsOf(user.workspaceId)).toEqual([]);
+  });
+
+  it('answers [] for no weeks (AC-2)', async () => {
+    const user = await createUserWithWorkspace();
+
+    expect(await among(user.workspaceId, [])).toEqual([]);
   });
 });

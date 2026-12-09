@@ -77,6 +77,39 @@ const goalColumns = Prisma.sql`id::text AS id, workspace_id::text AS workspace_i
 
 @Injectable()
 export class PrismaGoalRepository extends GoalRepository {
+  async idsOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<{ id: string }[]>`
+      SELECT id::text AS id FROM app.goals
+      WHERE project_id = ${projectId}::uuid AND workspace_id = ${workspaceId}::uuid`;
+    return rows.map((row) => row.id);
+  }
+
+  async summariesOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<
+    { id: string; name: string; archived: boolean; projectId: string }[]
+  > {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; name: string; archived: boolean; project_id: string }[]
+    >`
+      SELECT id::text AS id, name, archived_at IS NOT NULL AS archived,
+        project_id::text AS project_id
+      FROM app.goals
+      WHERE id = ANY(${goalIds}::uuid[]) AND workspace_id = ${workspaceId}::uuid`;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      archived: row.archived,
+      projectId: row.project_id,
+    }));
+  }
+
   async findById(
     id: string,
     tx: TransactionContext,

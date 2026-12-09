@@ -15,6 +15,10 @@ class FakeWeekRepository extends WeekRepository {
     super();
   }
 
+  finalizedAmong(): Promise<string[]> {
+    return Promise.reject(new Error('unused'));
+  }
+
   lockShared(
     workspaceId: string,
     weekStarts: string[],

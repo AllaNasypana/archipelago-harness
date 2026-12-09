@@ -316,5 +316,6 @@ model Contribution {
   goal            Goal      @relation(fields: [goalId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
 
   @@unique([workspaceId, requestId], map: "contributions_workspace_id_request_id_key")
+  @@index([workspaceId, date(sort: Desc), id(sort: Desc)], map: "contributions_workspace_id_date_id_idx")
   @@map("contributions")
 }

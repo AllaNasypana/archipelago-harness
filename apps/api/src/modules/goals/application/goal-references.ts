@@ -13,6 +13,12 @@ import type { GoalRepository } from './goal-repository.js';
 
 export type Caller = { userId: string; workspaceId: string };
 export type GoalRef = { goalId: string; projectId: string };
+export type GoalSummary = {
+  id: string;
+  name: string;
+  archived: boolean;
+  project: { id: string; name: string; archived: boolean };
+};
 
 /**
  * What `contributions` asks of `goals` (BR-014, D-04-08): inside the caller's transaction, locks the
@@ -48,6 +54,47 @@ export class GoalReferences {
     tx: TransactionContext,
   ): Promise<GoalRef> {
     return this.ownedGoal(ref.goalId, ref.caller, tx);
+  }
+
+  /** The Goal IDs of the caller's Project, no lock (US-04-05-api); `[]` for a foreign or unknown Project. */
+  idsOfProject(
+    ref: { projectId: string; caller: Caller },
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    return this.goals.idsOfProject(ref.projectId, ref.caller.workspaceId, tx);
+  }
+
+  /** Name, archived state and Project of each Goal, no lock (US-04-05-api); a missing or foreign ID is a plain `Error`. */
+  async summariesOf(
+    ref: { goalIds: string[]; caller: Caller },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, GoalSummary>> {
+    if (ref.goalIds.length === 0) return new Map();
+    const rows = await this.goals.summariesOf(
+      ref.goalIds,
+      ref.caller.workspaceId,
+      tx,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const projects = await this.projects.summariesOf(
+      {
+        projectIds: [...new Set(rows.map((row) => row.projectId))],
+        caller: ref.caller,
+      },
+      tx,
+    );
+    const summaries = new Map<string, GoalSummary>();
+    for (const id of ref.goalIds) {
+      const goal = byId.get(id);
+      if (!goal) throw new Error(`Goal ${id} is missing`);
+      summaries.set(id, {
+        id,
+        name: goal.name,
+        archived: goal.archived,
+        project: projects.get(goal.projectId)!,
+      });
+    }
+    return summaries;
   }
 
   /** The Goal's Project, read with no lock; `404`/`403` outside the caller's Workspace. */

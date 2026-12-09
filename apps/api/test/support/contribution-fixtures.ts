@@ -25,3 +25,29 @@ export async function contributionRowsOf(
   );
   return result.rows;
 }
+
+/** Raw insert of one Contribution (a fresh `request_id`); answers the id. `date` is `YYYY-MM-DD`. */
+export async function insertContribution(options: {
+  workspaceId: string;
+  goalId: string;
+  date: string;
+  durationMinutes?: number;
+  note?: string | null;
+  id?: string;
+}): Promise<string> {
+  const result = await db().query<{ id: string }>(
+    `INSERT INTO app.contributions
+       (id, workspace_id, goal_id, date, duration_minutes, note, request_id)
+     VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4::date, $5, $6, gen_random_uuid())
+     RETURNING id`,
+    [
+      options.id ?? null,
+      options.workspaceId,
+      options.goalId,
+      options.date,
+      options.durationMinutes ?? 30,
+      options.note ?? null,
+    ],
+  );
+  return result.rows[0]!.id;
+}

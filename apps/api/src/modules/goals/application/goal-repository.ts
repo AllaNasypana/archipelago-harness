@@ -132,6 +132,22 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<GoalLockView | null>;
 
+  /** Goal IDs of one Project in the Workspace: any archive state or status, no lock. */
+  abstract idsOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<string[]>;
+
+  /** Goal columns for the given IDs of the Workspace, no lock; foreign or unknown IDs are absent. */
+  abstract summariesOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<
+    { id: string; name: string; archived: boolean; projectId: string }[]
+  >;
+
   /** The lifecycle history of one Goal, oldest first, ties in write order. */
   abstract transitionsOf(
     id: string,

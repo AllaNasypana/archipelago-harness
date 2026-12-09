@@ -239,3 +239,136 @@ describe('PrismaGoalRepository.findForShare / transitionsOf (int, US-04-03-api A
     expect(rows.map((row) => row.kind)).toEqual(['completed']);
   });
 });
+
+describe('PrismaGoalRepository.idsOfProject / summariesOf (int, US-04-05-api AC-2, AC-3, AC-5)', () => {
+  let app: GoalsTestApp;
+
+  beforeEach(async () => {
+    app = await compileGoalsTestModule();
+  });
+
+  afterEach(async () => {
+    await cleanIdentity();
+    await app?.moduleRef.close();
+  });
+
+  afterAll(closeIdentityDb);
+
+  async function workspaceWithProject(name = 'Health') {
+    const user = await createUserWithWorkspace();
+    const projectId = await insertProject({
+      workspaceId: user.workspaceId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 1,
+    });
+    return { ...user, projectId };
+  }
+
+  const goalIn = (
+    owner: { workspaceId: string; projectId: string },
+    name: string,
+    options: Partial<Parameters<typeof insertGoal>[0]> = {},
+  ) =>
+    insertGoal({
+      workspaceId: owner.workspaceId,
+      projectId: owner.projectId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 2,
+      ...options,
+    });
+
+  const idsOf = (projectId: string, workspaceId: string) =>
+    app.unitOfWork.run((tx) =>
+      app.goals.idsOfProject(projectId, workspaceId, tx),
+    );
+
+  const summaries = (goalIds: string[], workspaceId: string) =>
+    app.unitOfWork.run((tx) => app.goals.summariesOf(goalIds, workspaceId, tx));
+
+  it('idsOfProject answers every Goal of the Project: Active, Completed and archived (AC-3)', async () => {
+    const owner = await workspaceWithProject();
+    const active = await goalIn(owner, 'Run');
+    const completed = await goalIn(owner, 'Swim', {
+      status: 'completed',
+      progress: 100,
+    });
+    const archived = await goalIn(owner, 'Walk', { archived: true });
+    const otherProject = await insertProject({
+      workspaceId: owner.workspaceId,
+      name: 'Mind',
+      nameKey: 'mind',
+      priority: 2,
+    });
+    await goalIn({ ...owner, projectId: otherProject }, 'Read');
+
+    const ids = await idsOf(owner.projectId, owner.workspaceId);
+
+    expect([...ids].sort()).toEqual([active, completed, archived].sort());
+  });
+
+  it('idsOfProject answers [] for an unknown Project and for a Project of another Workspace (AC-5)', async () => {
+    const owner = await workspaceWithProject();
+    await goalIn(owner, 'Run');
+    const other = await workspaceWithProject('Career');
+
+    await expect(idsOf(UNKNOWN_ID, owner.workspaceId)).resolves.toEqual([]);
+    await expect(idsOf(owner.projectId, other.workspaceId)).resolves.toEqual(
+      [],
+    );
+  });
+
+  it('summariesOf answers name, archived flag and projectId of each Goal, and nothing from app.projects (AC-2)', async () => {
+    const owner = await workspaceWithProject();
+    const run = await goalIn(owner, 'Run');
+    const walk = await goalIn(owner, 'Walk', { archived: true });
+
+    const rows = await summaries([run, walk], owner.workspaceId);
+
+    expect([...rows].sort((a, b) => a.name.localeCompare(b.name))).toEqual([
+      { id: run, name: 'Run', archived: false, projectId: owner.projectId },
+      { id: walk, name: 'Walk', archived: true, projectId: owner.projectId },
+    ]);
+  });
+
+  it('summariesOf leaves out a Goal of another Workspace and an unknown ID (AC-5)', async () => {
+    const owner = await workspaceWithProject();
+    const mine = await goalIn(owner, 'Run');
+    const other = await workspaceWithProject('Career');
+    const foreign = await goalIn(other, 'Learn');
+
+    const rows = await summaries(
+      [mine, foreign, UNKNOWN_ID],
+      owner.workspaceId,
+    );
+
+    expect(rows.map((row) => row.id)).toEqual([mine]);
+  });
+
+  it('summariesOf takes no row lock (AC-2)', async () => {
+    const owner = await workspaceWithProject();
+    const run = await goalIn(owner, 'Run');
+    let lockedInside = true;
+
+    await app.unitOfWork.run(async (tx) => {
+      await app.goals.summariesOf([run], owner.workspaceId, tx);
+      const other = await db().connect();
+      try {
+        await other.query('BEGIN');
+        await other.query(
+          'SELECT 1 FROM app.goals WHERE id = $1 FOR UPDATE NOWAIT',
+          [run],
+        );
+        lockedInside = false;
+      } catch (error) {
+        lockedInside = (error as { code?: string }).code === LOCK_NOT_AVAILABLE;
+      } finally {
+        await other.query('ROLLBACK');
+        other.release();
+      }
+    });
+
+    expect(lockedInside).toBe(false);
+  });
+});

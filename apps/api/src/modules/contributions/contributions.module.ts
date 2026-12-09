@@ -5,13 +5,18 @@ import { DatabaseModule } from '../../infrastructure/database/database.module.js
 import { GoalReferences } from '../goals/contracts/index.js';
 import { GoalsModule } from '../goals/goals.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
-import { WeekCalendar, WeekLock } from '../weeks/contracts/index.js';
+import {
+  WeekCalendar,
+  WeekLock,
+  WeekStatus,
+} from '../weeks/contracts/index.js';
 import { WeeksModule } from '../weeks/weeks.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ContributionGate } from './application/contribution-gate.js';
 import { ContributionRepository } from './application/contribution-repository.js';
 import { CreateContribution } from './application/create-contribution.js';
+import { ListContributions } from './application/list-contributions.js';
 import { PrismaContributionRepository } from './infrastructure/prisma-contribution-repository.js';
 import { ContributionsController } from './presentation/contributions.controller.js';
 
@@ -34,6 +39,14 @@ import { ContributionsController } from './presentation/contributions.controller
       ContributionGate,
       ContributionRepository,
       GoalReferences,
+    ]),
+    provide(ListContributions, [
+      UnitOfWork,
+      CallerWorkspace,
+      ContributionRepository,
+      GoalReferences,
+      WeekCalendar,
+      WeekStatus,
     ]),
   ],
 })

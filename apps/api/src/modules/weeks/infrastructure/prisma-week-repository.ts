@@ -3,6 +3,21 @@ import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-
 import { WeekRepository } from '../application/week-repository.js';
 
 export class PrismaWeekRepository extends WeekRepository {
+  async finalizedAmong(
+    workspaceId: string,
+    weekStarts: string[],
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    if (weekStarts.length === 0) return [];
+    const rows = await prismaClientOf(tx).$queryRaw<{ week_start: string }[]>`
+      SELECT to_char(week_start, 'YYYY-MM-DD') AS week_start
+      FROM app.weeks
+      WHERE workspace_id = ${workspaceId}::uuid
+        AND week_start = ANY(${weekStarts}::date[])
+        AND finalized_at IS NOT NULL`;
+    return rows.map((row) => row.week_start);
+  }
+
   /**
    * Per week, in the given order: create the row if missing, then lock it. `FOR SHARE` re-reads
    * the committed row after a finalizer's `FOR UPDATE`, so `finalized` is never a stale value.

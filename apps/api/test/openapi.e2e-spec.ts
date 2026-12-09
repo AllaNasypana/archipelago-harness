@@ -820,6 +820,83 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(schema?.properties).not.toHaveProperty('requestId');
   });
 
+  it('describes GET /api/v1/contributions as listContributions with six optional query parameters, ContributionPageResponseDto, bearer security and ApiError on 400 and 401 (US-04-05-api AC-1 to AC-6)', () => {
+    const operation = document.paths['/api/v1/contributions']?.get as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('listContributions');
+    expect(operation?.tags).toEqual(['contributions']);
+    expect(operation?.security).toEqual([{ bearer: [] }]);
+    const query = (operation?.parameters ?? []).filter(
+      (parameter) => parameter.in === 'query',
+    );
+    expect(query.map((parameter) => parameter.name)).toEqual(
+      expect.arrayContaining([
+        'cursor',
+        'from',
+        'goalId',
+        'limit',
+        'projectId',
+        'to',
+      ]),
+    );
+    expect(query).toHaveLength(6);
+    expect(query.some((parameter) => parameter.required)).toBe(false);
+    expect(schemaOf('200')).toBe(
+      '#/components/schemas/ContributionPageResponseDto',
+    );
+    expect(schemaOf('400')).toBe('#/components/schemas/ApiError');
+    expect(schemaOf('401')).toBe('#/components/schemas/ApiError');
+    expect(operation?.responses['403']).toBeUndefined();
+    expect(operation?.responses['404']).toBeUndefined();
+  });
+
+  it('defines ContributionListItemDto with eight required fields and the nested Goal and Project (US-04-05-api AC-2)', () => {
+    const schemas = document.components.schemas as Record<
+      string,
+      {
+        required?: string[];
+        properties?: Record<string, { $ref?: string; nullable?: boolean }>;
+      }
+    >;
+    const item = schemas['ContributionListItemDto'];
+
+    expect([...(item?.required ?? [])].sort()).toEqual([
+      'date',
+      'durationMinutes',
+      'goal',
+      'id',
+      'note',
+      'project',
+      'version',
+      'weekFinalized',
+    ]);
+    expect(item?.properties?.['note']).toMatchObject({ nullable: true });
+    expect(item?.properties).not.toHaveProperty('requestId');
+    expect(item?.properties).not.toHaveProperty('workspaceId');
+    for (const name of ['ContributionGoalDto', 'ContributionProjectDto']) {
+      expect([...(schemas[name]?.required ?? [])].sort()).toEqual([
+        'archived',
+        'id',
+        'name',
+      ]);
+    }
+    expect(schemas['ContributionPageResponseDto']?.required?.sort()).toEqual([
+      'items',
+      'nextCursor',
+    ]);
+    expect(
+      schemas['ContributionPageResponseDto']?.properties,
+    ).not.toHaveProperty('totalCount');
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

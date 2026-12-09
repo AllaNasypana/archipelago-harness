@@ -12,6 +12,7 @@ import { TimeZoneHistoryRepository } from './application/time-zone-history-repos
 import { WeekCalendar } from './application/week-calendar.js';
 import { WeekLock } from './application/week-lock.js';
 import { WeekRepository } from './application/week-repository.js';
+import { WeekStatus } from './application/week-status.js';
 import { PrismaTimeZoneHistoryRepository } from './infrastructure/prisma-time-zone-history-repository.js';
 import { PrismaWeekRepository } from './infrastructure/prisma-week-repository.js';
 import { WeeksController } from './presentation/weeks.controller.js';
@@ -29,9 +30,10 @@ import { WeeksController } from './presentation/weeks.controller.js';
     provide(WeekCalendar, [Clock, TimeZoneHistoryRepository]),
     { provide: WeekRepository, useClass: PrismaWeekRepository },
     provide(WeekLock, [WeekRepository]),
+    provide(WeekStatus, [WeekRepository]),
     provide(GetToday, [UnitOfWork, CallerWorkspace, WeekCalendar]),
     provide(GetWeekOfDate, [UnitOfWork, CallerWorkspace, WeekCalendar]),
   ],
-  exports: [WeekCalendar, WeekLock],
+  exports: [WeekCalendar, WeekLock, WeekStatus],
 })
 export class WeeksModule {}

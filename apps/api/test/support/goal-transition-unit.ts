@@ -58,6 +58,12 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
 
 /** The port as the guarded UPDATE behaves: a row only when the Goal is not yet at the target. */
 class FakeGoalRepository extends GoalRepository {
+  idsOfProject() {
+    return Promise.reject(new Error('unused'));
+  }
+  summariesOf() {
+    return Promise.reject(new Error('unused'));
+  }
   findForShare() {
     return Promise.reject(new Error('unused'));
   }

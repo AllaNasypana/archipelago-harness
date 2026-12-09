@@ -1,7 +1,9 @@
+import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
 import {
   ContributionRepository,
+  type ContributionListFilter,
   type NewContribution,
   type StoredContribution,
 } from '../application/contribution-repository.js';
@@ -27,6 +29,33 @@ function toStored(row: ContributionRow): StoredContribution {
 }
 
 export class PrismaContributionRepository extends ContributionRepository {
+  async list(
+    filter: ContributionListFilter,
+    tx: TransactionContext,
+  ): Promise<StoredContribution[]> {
+    const terms = [Prisma.sql`workspace_id = ${filter.workspaceId}::uuid`];
+    if (filter.from !== null)
+      terms.push(Prisma.sql`date >= ${filter.from}::date`);
+    if (filter.to !== null) terms.push(Prisma.sql`date <= ${filter.to}::date`);
+    if (filter.goalIds !== null) {
+      terms.push(Prisma.sql`goal_id = ANY(${filter.goalIds}::uuid[])`);
+    }
+    if (filter.after !== null) {
+      terms.push(
+        Prisma.sql`(date < ${filter.after.date}::date
+          OR (date = ${filter.after.date}::date AND id < ${filter.after.id}::uuid))`,
+      );
+    }
+    const rows = await prismaClientOf(tx).$queryRaw<ContributionRow[]>`
+      SELECT id::text AS id, goal_id::text AS goal_id,
+        to_char(date, 'YYYY-MM-DD') AS date, duration_minutes, note, version
+      FROM app.contributions
+      WHERE ${Prisma.join(terms, ' AND ')}
+      ORDER BY date DESC, id DESC
+      LIMIT ${filter.take}`;
+    return rows.map(toStored);
+  }
+
   /** No lock: a repeat reads the row as stored now. */
   async findByRequestId(
     workspaceId: string,

@@ -18,12 +18,27 @@ export interface StoredContribution {
   version: number;
 }
 
+export interface ContributionListFilter {
+  workspaceId: string;
+  from: string | null;
+  to: string | null;
+  goalIds: string[] | null;
+  after: { date: string; id: string } | null;
+  take: number;
+}
+
 export abstract class ContributionRepository {
   abstract findByRequestId(
     workspaceId: string,
     requestId: string,
     tx: TransactionContext,
   ): Promise<StoredContribution | null>;
+
+  /** Keyset page by `(date desc, id desc)`, at most `take` rows, Workspace-scoped. */
+  abstract list(
+    filter: ContributionListFilter,
+    tx: TransactionContext,
+  ): Promise<StoredContribution[]>;
 
   /** `null` when the `requestId` is already taken in the Workspace (the first request wins, ADR-016). */
   abstract create(

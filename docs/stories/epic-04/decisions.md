@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 18
-updated_at: 2026-12-09T00:00:00Z
+version: 20
+updated_at: 2026-12-09T19:38:00Z
 produced_by: backlog-sync
 ---
 
@@ -85,12 +85,15 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 
 ### D-04-06 — A `goalId` that is not of the selected `projectId`
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** The list URL (or the filters) can carry a `goalId` whose Goal belongs to another
   Project than `projectId`. Is that an empty result, a validation error, or is the Goal filter
   cleared? EPIC-04 §13 question 2; design README → EPIC-04 → Filters "Open for the story".
-- **Decision:**
-- **Source:**
+- **Decision:** An empty result. `projectId` and `goalId` are a plain AND (CON-AC-35): a `goalId`
+  whose Goal is in another Project than `projectId` answers `200` with an empty page
+  (`items: []`, `nextCursor: null`), the same as a foreign or unknown `goalId`; it is not a
+  validation error and the Goal filter is not cleared by the api.
+- **Source:** owner, 2026-12-09, CLARIFICATION of US-04-05-api (Q1); CON-AC-35, ADR-011
 - **Affects:** US-04-05-api, US-04-06-api, US-04-09-web
 
 ### D-04-07 — The shared paged-list hook is extracted before the Contributions List
@@ -363,3 +366,15 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** owner, 2026-12-09, CLARIFICATION of US-04-16-api (Q1); NFR-003 D30, ADR-016 §3,
   epic §11
 - **Affects:** US-04-16-api, US-04-04-web, US-04-12-web
+
+### D-04-25 — Malformed list query values are refused by the api
+
+- **Status:** DECIDED
+- **Decision:** The api does not normalize or ignore a malformed query value of the Contributions
+  list: a `from` / `to` that is not a calendar date, a `projectId` / `goalId` that is not a UUID,
+  a `limit` outside 1–100 or an undecodable `cursor` is `400 validation_failed` with
+  `fieldErrors` for that field, as the Goals list does (api pattern 07). "Handle invalid or
+  inconsistent parameters gracefully" (epic §5) is done in the web: it parses the URL and never
+  sends an invalid value. Closes the rest of EPIC-04 §13 question 2.
+- **Source:** owner, 2026-12-09, CLARIFICATION of US-04-05-api (Q2); epic §5, §13 question 2
+- **Affects:** US-04-05-api, US-04-06-api, US-04-09-web

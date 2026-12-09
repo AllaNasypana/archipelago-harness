@@ -1,4 +1,12 @@
-import { Body, Controller, Post, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import {
   ApiBadRequestResponse,
@@ -30,15 +38,53 @@ import {
   WorkspaceAccessDeniedError,
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
+import { parseContributionCursor } from '../application/contribution-cursor.js';
 import { CreateContribution } from '../application/create-contribution.js';
+import { ListContributions } from '../application/list-contributions.js';
 import { ContributionDateInFutureError } from '../domain/errors.js';
+import { ContributionPageResponseDto } from './contribution-page.response.dto.js';
 import { ContributionResponseDto } from './contribution.response.dto.js';
 import { CreateContributionRequestDto } from './create-contribution.request.dto.js';
+import { ListContributionsQueryDto } from './list-contributions.query.dto.js';
 
 @ApiTags('contributions')
 @Controller('contributions')
 export class ContributionsController {
-  constructor(private readonly createContributionUseCase: CreateContribution) {}
+  constructor(
+    private readonly createContributionUseCase: CreateContribution,
+    private readonly listContributionsUseCase: ListContributions,
+  ) {}
+
+  @Get()
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'listContributions' })
+  @ApiOkResponse({ type: ContributionPageResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  async list(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Query() query: ListContributionsQueryDto,
+  ): Promise<ContributionPageResponseDto> {
+    try {
+      const page = await this.listContributionsUseCase.execute({
+        userId: principal.userId,
+        from: query.from ?? null,
+        to: query.to ?? null,
+        projectId: query.projectId ?? null,
+        goalId: query.goalId ?? null,
+        limit: query.limit ?? 25,
+        after: query.cursor ? parseContributionCursor(query.cursor) : null,
+      });
+      return ContributionPageResponseDto.from(page);
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
 
   @Post()
   @UseGuards(SessionGuard)

@@ -37,6 +37,17 @@ export interface ReferencesOptions {
   vanishes?: boolean;
   /** Overrides the UTC day of the fake `dayBounds`. */
   bounds?: { start: Date; end: Date };
+  /** What the fake `idsOfProject` answers. */
+  projectGoalIds?: string[];
+  /** The Goal rows the fake `summariesOf` knows, by ID. */
+  goalRows?: {
+    id: string;
+    name: string;
+    archived: boolean;
+    projectId: string;
+  }[];
+  /** The Projects the fake `ProjectReferences.summariesOf` knows, by ID. */
+  projectRows?: { id: string; name: string; archived: boolean }[];
 }
 
 class FakeGoalRepository extends GoalRepository {
@@ -92,6 +103,28 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.resolve(this.options.transitions ?? []);
   }
 
+  idsOfProject(projectId: string, workspaceId: string, tx: TransactionContext) {
+    this.log.push('repo.idsOfProject');
+    this.calls.push({
+      method: 'repo.idsOfProject',
+      args: [projectId, workspaceId],
+      tx,
+    });
+    return Promise.resolve(this.options.projectGoalIds ?? []);
+  }
+
+  summariesOf(goalIds: string[], workspaceId: string, tx: TransactionContext) {
+    this.log.push('repo.summariesOf');
+    this.calls.push({
+      method: 'repo.summariesOf',
+      args: [goalIds, workspaceId],
+      tx,
+    });
+    return Promise.resolve(
+      (this.options.goalRows ?? []).filter((row) => goalIds.includes(row.id)),
+    );
+  }
+
   create() {
     return Promise.reject(new Error('unused'));
   }
@@ -131,6 +164,18 @@ export function setupReferences(options: ReferencesOptions = {}) {
       log.push('lockOfChild');
       calls.push({ method: 'lockOfChild', args: [ref], tx });
       return Promise.resolve({ archived: options.projectArchived ?? false });
+    },
+    summariesOf: (ref: unknown, tx: TransactionContext) => {
+      log.push('projects.summariesOf');
+      calls.push({ method: 'projects.summariesOf', args: [ref], tx });
+      const wanted = (ref as { projectIds: string[] }).projectIds;
+      return Promise.resolve(
+        new Map(
+          (options.projectRows ?? [])
+            .filter((row) => wanted.includes(row.id))
+            .map((row) => [row.id, row] as const),
+        ),
+      );
     },
   } as unknown as ProjectReferences;
   const weeks = {

@@ -23,6 +23,37 @@ export type ConfirmPasswordResetRequestDto = {
     token: string;
 };
 
+export type ContributionGoalDto = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
+export type ContributionListItemDto = {
+    date: string;
+    durationMinutes: number;
+    goal: ContributionGoalDto;
+    id: string;
+    note: string | null;
+    project: ContributionProjectDto;
+    version: number;
+    /**
+     * Whether the week of `date` is finalized (BR-015).
+     */
+    weekFinalized: boolean;
+};
+
+export type ContributionPageResponseDto = {
+    items: Array<ContributionListItemDto>;
+    nextCursor: string | null;
+};
+
+export type ContributionProjectDto = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
 export type ContributionResponseDto = {
     date: string;
     durationMinutes: number;
@@ -554,6 +585,45 @@ export type VerifyEmailResponses = {
 };
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
+
+export type ListContributionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * First day, inclusive. With no `from` and no `to`: the current week.
+         */
+        from?: string;
+        /**
+         * Last day, inclusive; not before `from`.
+         */
+        to?: string;
+        projectId?: string;
+        goalId?: string;
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/contributions';
+};
+
+export type ListContributionsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListContributionsError = ListContributionsErrors[keyof ListContributionsErrors];
+
+export type ListContributionsResponses = {
+    200: ContributionPageResponseDto;
+};
+
+export type ListContributionsResponse = ListContributionsResponses[keyof ListContributionsResponses];
 
 export type CreateContributionData = {
     body: CreateContributionRequestDto;

@@ -19,8 +19,9 @@ epic_refs:
     D-04-03,
     D-04-04,
     D-04-06,
+    D-04-25,
   ]
-version: 1
+version: 2
 ---
 
 # US-04-05-api — List Contributions with filters
@@ -36,11 +37,14 @@ version: 1
 - **AC-2** Given `from`, `to`, `projectId` and `goalId`, alone or combined, then only matching
   Contributions are returned; `to` alone means every day up to it, `from` alone every day from it.
   _(CON-AC-35, epic §5, D-04-04)_
-- **AC-3** Given `from` later than `to`, then the answer is `400 validation_failed` naming the
-  pair; the vectors of the pair rule are published for the web (ADR-004). Malformed values are
-  handled by the policy settled at this story's CLARIFICATION. _(D-04-02, epic §13 Q2)_
-- **AC-4** Given a `goalId` that is not of the selected `projectId`, then the answer follows
-  D-04-06 (OPEN, settled at this story's CLARIFICATION). _(D-04-06)_
+- **AC-3** Given `from` later than `to`, then the answer is `400 validation_failed` with
+  `date_range_order` under both `from` and `to`; the vectors of the pair rule (`dateRangeVectors`)
+  are published for the web (ADR-004). Given a malformed value (`from` / `to` not a calendar date,
+  `projectId` / `goalId` not a UUID, `limit` outside 1–100, an undecodable `cursor`), then the
+  answer is `400 validation_failed` naming that field; nothing is normalized.
+  _(D-04-02, D-04-25, epic §13 Q2)_
+- **AC-4** Given a `goalId` whose Goal is not of the selected `projectId`, then the answer is
+  `200` with an empty page. _(D-04-06)_
 - **AC-5** Given another Workspace's Contributions, or a `projectId` / `goalId` of another
   Workspace, then they are never returned and the answer is never `403`; no valid session is
   `401`. _(NFR-002, ADR-011, CON-AC-40)_
@@ -49,4 +53,6 @@ Notes: module `contributions`; Goal and Project names and archived state come th
 and `projects` contracts in one query per page (like `summariesOf`, D-03-22), the finalized state
 through `weeks`. Keyset on `(date, id)` (ADR-013, api-patterns §10); default limit 25. The Goal
 Details section reads its five newest with `goalId`, `to` and `limit` 5 (US-04-11-web). Writes the
-shared vectors of the `from`/`to` pair.
+shared vectors of the `from`/`to` pair. A `from` or `to` after today is accepted. Adds the index
+`(workspace_id, date DESC, id DESC)`; `projectId` is resolved through a `goals` contract read, not
+a column.
