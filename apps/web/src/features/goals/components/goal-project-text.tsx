@@ -20,7 +20,7 @@ export function GoalProjectText({ name }: { name: string }) {
       <p id={labelId} className="text-sm font-medium text-foreground">
         {messages.goals.form.project}
       </p>
-      <p className="flex min-h-10 items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
+      <p className="readonly-field min-h-10 items-center">
         <Layers aria-hidden="true" className="size-4 text-muted-foreground" />
         <span className="wrap-anywhere">{name}</span>
       </p>

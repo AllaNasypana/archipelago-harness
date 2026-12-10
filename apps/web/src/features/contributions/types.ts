@@ -22,6 +22,18 @@ export type GoalOption = { id: string; label: string };
 /** What the Add Contribution dialog needs from the server: the api's today and the Goal choices. */
 export type ContributionFormData = { today: string; goals: GoalOption[] };
 
+/** The Goal a dialog opened from Goal Details is fixed to; display data only. */
+export type FixedGoal = { id: string; name: string; projectName: string };
+/** What the form hook takes beyond the server read; `fixedGoal` is set on Goal Details only. */
+export type ContributionFormOptions = {
+  fixedGoal?: FixedGoal;
+  onSaved?: (saved: SavedContribution | null) => void;
+};
+/** What the Add dialog of Goal Details needs from the server: the api's today and its Goal. */
+export type GoalContributionFormData = { today: string; goal: FixedGoal };
+/** What the heading of the Goal Details section offers: the button, the Completed line or nothing. */
+export type GoalAddState = 'add' | 'completed' | 'none';
+
 /** The raw texts the form holds. */
 export type ContributionFormInput = {
   goalId: string;

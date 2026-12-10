@@ -108,6 +108,15 @@
     @apply list-disc space-y-1 pl-5 text-sm text-foreground;
   }
 
+  /* A muted line with a leading icon: the locked-by-Completed hints of Goal Details. */
+  .hint-line {
+    @apply flex items-start gap-2 text-sm text-muted-foreground;
+  }
+
+  .readonly-field {
+    @apply flex gap-2 rounded-md bg-muted px-3 py-2 text-sm;
+  }
+
   .section-title {
     @apply text-base font-semibold text-foreground;
   }

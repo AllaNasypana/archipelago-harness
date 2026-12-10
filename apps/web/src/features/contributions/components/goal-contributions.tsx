@@ -1,4 +1,5 @@
 import { Suspense, type ReactElement } from 'react';
+import { GoalAddContribution } from './goal-add-contribution';
 import { GoalContributionsGate } from './goal-contributions-gate';
 import { GoalContributionsSkeleton } from './goal-contributions-skeleton';
 
@@ -9,8 +10,10 @@ export function GoalContributions({
   params: Promise<{ locale: string; id: string }>;
 }): ReactElement {
   return (
-    <Suspense fallback={<GoalContributionsSkeleton />}>
-      <GoalContributionsGate params={params} />
-    </Suspense>
+    <GoalAddContribution>
+      <Suspense fallback={<GoalContributionsSkeleton />}>
+        <GoalContributionsGate params={params} />
+      </Suspense>
+    </GoalAddContribution>
   );
 }

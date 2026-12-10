@@ -618,6 +618,7 @@
       }
     },
     "goalSection": {
+      "completedLocked": "A completed goal takes no new contributions. Reopen the goal to add one.",
       "totalTime": "Total time:",
       "count": { "one": "{count} contribution", "other": "{count} contributions" },
       "viewAll": "View all in Contributions"

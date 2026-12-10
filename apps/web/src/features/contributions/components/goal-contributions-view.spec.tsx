@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithI18n } from '@/test/render-with-i18n';
+import { renderWithI18n, TestProviders } from '@/test/render-with-i18n';
 import { useGoalContributions } from '../hooks/use-goal-contributions';
 import type { GoalContributionsState } from '../types';
 import { GoalContributionsView } from './goal-contributions-view';
@@ -206,4 +206,84 @@ describe('GoalContributionsView loading (US-04-11-web AC-5)', () => {
       expect(screen.queryAllByRole('button')).toHaveLength(0);
     },
   );
+});
+
+describe('GoalContributionsView action and notice (US-04-12-web AC-1, AC-4)', () => {
+  const STATES: [string, GoalContributionsState][] = [
+    ['loading', { view: 'loading' }],
+    ['empty', { view: 'empty' }],
+    ['error', { view: 'error', retry: { onRetry, isPending: false } }],
+    ['populated', populated()],
+  ];
+  const withSlots = (locale: 'en' | 'uk' = 'en') => (
+    <TestProviders locale={locale}>
+      <GoalContributionsView
+        goalId={GOAL}
+        today={TODAY}
+        action={<button type="button">Add Contribution</button>}
+        notice={<p>Locked line</p>}
+      />
+    </TestProviders>
+  );
+
+  it.each(STATES)(
+    'puts the action in the heading row in the %s state, with the section kept (AC-1)',
+    (_name, state) => {
+      show(state);
+
+      render(withSlots());
+
+      const heading = screen.getByRole('heading', { level: 2, name: 'Contributions' });
+      const button = screen.getByRole('button', { name: 'Add Contribution' });
+      expect(heading.parentElement).toContainElement(button);
+      expect(screen.getByRole('region', { name: 'Contributions' })).toContainElement(button);
+    },
+  );
+
+  it.each(STATES)(
+    'puts the notice under the heading row in the %s state (AC-4)',
+    (_name, state) => {
+      show(state);
+
+      render(withSlots());
+
+      const heading = screen.getByRole('heading', { level: 2, name: 'Contributions' });
+      const notice = screen.getByText('Locked line');
+      expect(heading.parentElement).not.toContainElement(notice);
+      expect(screen.getByRole('region', { name: 'Contributions' })).toContainElement(notice);
+      expect(
+        heading.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
+
+  it('keeps the entries listed beside a notice (AC-4)', () => {
+    show(populated());
+
+    render(withSlots());
+
+    expect(screen.getByText('Locked line')).toBeVisible();
+    expect(screen.getAllByRole('row')).toHaveLength(1 + entries.length);
+  });
+
+  it('shows no button and no notice without them (AC-1)', () => {
+    show({ view: 'empty' });
+
+    view();
+
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText('Locked line')).toBeNull();
+  });
+
+  it('keeps the very same button node from loading to populated, so the opener stays connected (AC-1, AC-3)', () => {
+    show({ view: 'loading' });
+    const { rerender } = render(withSlots());
+    const button = screen.getByRole('button', { name: 'Add Contribution' });
+
+    show(populated());
+    rerender(withSlots());
+
+    expect(screen.getByRole('button', { name: 'Add Contribution' })).toBe(button);
+    expect(button).toBeInTheDocument();
+  });
 });

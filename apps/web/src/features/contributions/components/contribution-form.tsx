@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { Target } from 'lucide-react';
 import { Controller } from 'react-hook-form';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -16,11 +17,19 @@ import { cn } from '@/lib/utils/cn';
 import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
 import { NOTE_MAX } from '../constants';
 import { useContributionForm } from '../hooks/use-contribution-form';
-import type { ContributionFormData } from '../types';
+import type { ContributionFormData, FixedGoal, SavedContribution } from '../types';
 import { DayTotalWarning } from './day-total-warning';
 
 /** Add Contribution's dialog content; mount it per opening, its form state lives with it. */
-export function ContributionForm({ form: data }: { form: ContributionFormData | null }) {
+export function ContributionForm({
+  form: data,
+  fixedGoal: givenGoal,
+  onSaved,
+}: {
+  form: ContributionFormData | null;
+  fixedGoal?: FixedGoal;
+  onSaved?: (saved: SavedContribution | null) => void;
+}) {
   const { messages } = useI18n();
   const { add, form: texts } = messages.contributions;
   const {
@@ -29,6 +38,8 @@ export function ContributionForm({ form: data }: { form: ContributionFormData | 
     goals,
     goalId,
     today,
+    fixedGoal,
+    fixedGoalRef,
     handleGoalChange,
     handleDateChange,
     fieldErrors,
@@ -41,7 +52,9 @@ export function ContributionForm({ form: data }: { form: ContributionFormData | 
     onSubmit,
     handleCancel,
     handleDismiss,
-  } = useContributionForm(data);
+  } = useContributionForm(data, { fixedGoal: givenGoal, onSaved });
+  const goalLabelId = useId();
+  const goalErrorId = useId();
   const durationTextId = useId();
   const hoursId = useId();
   const minutesId = useId();
@@ -63,25 +76,54 @@ export function ContributionForm({ form: data }: { form: ContributionFormData | 
         onKeyDown={handleFormEnterKeyDown}
         className="flex flex-col gap-5"
       >
-        <Field required label={texts.goal} error={fieldErrors.goalId}>
-          {(fieldControl) => (
-            <Controller
-              name="goalId"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  {...fieldControl}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  placeholder={texts.goalPlaceholder}
-                  options={goals.map(({ id, label }) => ({ value: id, label }))}
-                  value={goalId}
-                  onValueChange={(value) => handleGoalChange(value, field.onChange)}
-                />
-              )}
-            />
-          )}
-        </Field>
+        {fixedGoal ? (
+          <div className="flex flex-col gap-2">
+            <p id={goalLabelId} className="text-sm font-medium">
+              {texts.goal}
+            </p>
+            <div
+              ref={fixedGoalRef}
+              role="group"
+              aria-labelledby={goalLabelId}
+              aria-describedby={fieldErrors.goalId ? goalErrorId : undefined}
+              tabIndex={-1}
+              className="focus-ring readonly-field min-h-10 items-start"
+            >
+              <Target aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <div className="flex min-w-0 flex-col">
+                <span className="wrap-anywhere">{fixedGoal.name}</span>
+                <span className="wrap-anywhere text-xs text-muted-foreground">
+                  {fixedGoal.projectName}
+                </span>
+              </div>
+            </div>
+            {fieldErrors.goalId ? (
+              <p id={goalErrorId} className="text-sm text-destructive">
+                {fieldErrors.goalId}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <Field required label={texts.goal} error={fieldErrors.goalId}>
+            {(fieldControl) => (
+              <Controller
+                name="goalId"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    {...fieldControl}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    placeholder={texts.goalPlaceholder}
+                    options={goals.map(({ id, label }) => ({ value: id, label }))}
+                    value={goalId}
+                    onValueChange={(value) => handleGoalChange(value, field.onChange)}
+                  />
+                )}
+              />
+            )}
+          </Field>
+        )}
         <Field required label={texts.date} error={fieldErrors.date}>
           {({ id, 'aria-invalid': invalid, 'aria-describedby': describedBy }) => (
             <Controller

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { ArrowRight, Calendar } from 'lucide-react';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { StateBlock } from '@/components/ui/state-block';
@@ -8,19 +9,28 @@ import { useGoalContributions } from '../hooks/use-goal-contributions';
 import { ContributionListError } from './contribution-list-error';
 import { GoalContributionsFrame } from './goal-contributions-frame';
 import { GoalContributionTable } from './goal-contribution-table';
-import { GoalContributionsSkeleton } from './goal-contributions-skeleton';
+import { GoalContributionsSkeletonBody } from './goal-contributions-skeleton-body';
 
 /** The Contributions section of Goal Details in the state its reads are in. */
-export function GoalContributionsView({ goalId, today }: { goalId: string; today: string | null }) {
+export function GoalContributionsView({
+  goalId,
+  today,
+  action,
+  notice,
+}: {
+  goalId: string;
+  today: string | null;
+  action?: ReactNode;
+  notice?: ReactNode;
+}) {
   const { locale, messages } = useI18n();
   const { totalTime, viewAll } = messages.contributions.goalSection;
   const details = messages.goals.details;
   const state = useGoalContributions(goalId, today);
 
-  if (state.view === 'loading') return <GoalContributionsSkeleton />;
-
   return (
-    <GoalContributionsFrame title={details.contributionsTitle}>
+    <GoalContributionsFrame title={details.contributionsTitle} action={action} notice={notice}>
+      {state.view === 'loading' ? <GoalContributionsSkeletonBody /> : null}
       {state.view === 'error' ? <ContributionListError inline retry={state.retry} /> : null}
       {state.view === 'empty' ? (
         <StateBlock

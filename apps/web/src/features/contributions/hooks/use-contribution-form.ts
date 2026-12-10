@@ -28,24 +28,29 @@ import type {
   CreateContributionFieldErrors,
   CreateContributionOutcome,
   CreateContributionValues,
+  ContributionFormOptions,
 } from '../types';
 import { useDayTotalWarning } from './use-day-total-warning';
-import { useSavedContribution } from './use-saved-contribution';
 
 /** The error code a refused Goal is shown with; its text is `contributions.form.goalUnavailable`. */
 const GOAL_UNAVAILABLE = 'goal_unavailable';
 
-export function useContributionForm(data: ContributionFormData | null) {
+export function useContributionForm(
+  data: ContributionFormData | null,
+  { fixedGoal: givenGoal, onSaved }: ContributionFormOptions = {},
+) {
   const { messages } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const redirectIfEnded = useSessionEndedRedirect();
   const { leave, request } = useLeaveGuard();
   const { close } = useFormDialog();
-  const { report } = useSavedContribution();
   const goals = data?.goals ?? [];
   /** The date of the opening: the default Date, the Date `max`, and the baseline of "changed". */
   const [today] = useState(() => data?.today ?? '');
+  /** The fixed Goal of the opening: a re-read never swaps it (fixed mode only). */
+  const [fixedGoal] = useState(givenGoal);
+  const openingGoalId = fixedGoal?.id ?? '';
   /** One per opening, kept on every retry, so a repeat is recognised by the api (ADR-016 §3). */
   const [requestId] = useState(() => crypto.randomUUID());
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
@@ -54,6 +59,7 @@ export function useContributionForm(data: ContributionFormData | null) {
   const isLocked = useRef(false);
   const hasSucceeded = useRef(false);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const fixedGoalRef = useRef<HTMLDivElement>(null);
   const mutation = useMutation({
     mutationFn: (values: CreateContributionValues) =>
       postCreateContribution({ ...values, requestId }, redirectIfEnded),
@@ -64,7 +70,7 @@ export function useContributionForm(data: ContributionFormData | null) {
   });
   const form = useForm<ContributionFormInput, unknown, CreateContributionValues>({
     resolver: zodResolver(contributionFormSchema),
-    defaultValues: { goalId: '', date: today, hours: '', minutes: '', note: '' },
+    defaultValues: { goalId: openingGoalId, date: today, hours: '', minutes: '', note: '' },
     reValidateMode: 'onSubmit',
     shouldFocusError: false,
   });
@@ -73,10 +79,11 @@ export function useContributionForm(data: ContributionFormData | null) {
     name: ['goalId', 'date', 'hours', 'minutes', 'note'],
   });
   const isRefusedGoalGone =
-    goalValue === refusedGoalId && !goals.some(({ id }) => id === goalValue);
+    !fixedGoal && goalValue === refusedGoalId && !goals.some(({ id }) => id === goalValue);
   const goalId = isRefusedGoalGone ? '' : goalValue;
   const dayTotalWarning = useDayTotalWarning(date, hours, minutes);
-  const hasChanges = goalId !== '' || date !== today || Boolean(hours || minutes || note);
+  const hasChanges =
+    goalId !== openingGoalId || date !== today || Boolean(hours || minutes || note);
   useUnsavedChangesGuard(hasChanges, close, 'dialog');
   const { errors } = form.formState;
   const noteLength = descriptionLength(note);
@@ -106,7 +113,8 @@ export function useContributionForm(data: ContributionFormData | null) {
   /** The first failing field in tab order takes the focus: react-hook-form does not know Duration. */
   function focusFirstFailing(failing: string[]) {
     const field = CREATE_CONTRIBUTION_FIELDS.find((name) => failing.includes(name));
-    if (field) form.setFocus(FIELD_FOCUS_TARGET[field]);
+    if (field === 'goalId' && fixedGoal) fixedGoalRef.current?.focus();
+    else if (field) form.setFocus(FIELD_FOCUS_TARGET[field]);
   }
 
   function showFieldErrors(fieldErrors: CreateContributionFieldErrors, sentGoalId: string) {
@@ -131,7 +139,7 @@ export function useContributionForm(data: ContributionFormData | null) {
     if (outcome.kind === 'created') {
       hasSucceeded.current = true;
       await leave();
-      report(outcome.saved);
+      onSaved?.(outcome.saved);
       close();
     } else if (outcome.kind === 'field_errors') {
       showFieldErrors(outcome.fieldErrors, values.goalId);
@@ -177,6 +185,8 @@ export function useContributionForm(data: ContributionFormData | null) {
     goals,
     goalId,
     today,
+    fixedGoal,
+    fixedGoalRef,
     handleGoalChange,
     handleDateChange,
     fieldErrors: {

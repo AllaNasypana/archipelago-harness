@@ -1,46 +1,173 @@
-import { requireToday } from '@/features/goals';
+import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { requireGoal, requireToday } from '@/features/goals';
+import type { GoalRead } from '@/lib/api/get-goal';
 import { GoalContributionsGate } from './goal-contributions-gate';
-import { GoalContributionsView } from './goal-contributions-view';
 
-vi.mock('@/features/goals', () => ({ requireToday: vi.fn() }));
-vi.mock('./goal-contributions-view', () => ({ GoalContributionsView: () => null }));
+vi.mock('@/features/goals', () => ({ requireGoal: vi.fn(), requireToday: vi.fn() }));
+vi.mock('./goal-contributions-view', () => ({
+  GoalContributionsView: ({
+    goalId,
+    today,
+    action,
+    notice,
+  }: {
+    goalId: string;
+    today: string | null;
+    action?: ReactNode;
+    notice?: ReactNode;
+  }) => (
+    <div data-testid="view" data-goal-id={goalId} data-today={today ?? 'null'}>
+      <div data-testid="action">{action}</div>
+      <div data-testid="notice">{notice}</div>
+    </div>
+  ),
+}));
+vi.mock('./add-contribution-trigger', () => ({
+  AddContributionTrigger: ({ variant, className }: { variant?: string; className?: string }) => (
+    <button type="button" data-variant={variant} className={className}>
+      Add Contribution
+    </button>
+  ),
+}));
+vi.mock('./goal-contribution-locked', () => ({
+  GoalContributionLocked: () => <p>Locked line</p>,
+}));
+vi.mock('./goal-contribution-dialog', () => ({
+  GoalContributionDialog: ({ form }: { form: unknown }) => (
+    <div data-testid="dialog">{JSON.stringify(form)}</div>
+  ),
+}));
 
-const read = vi.mocked(requireToday);
+const readGoal = vi.mocked(requireGoal);
+const readToday = vi.mocked(requireToday);
 const params = (locale: string, id = 'g-1') => Promise.resolve({ locale, id });
+const GOAL: GoalRead = {
+  id: 'g-9',
+  name: 'Run',
+  description: null,
+  priority: 'P1',
+  status: 'active',
+  archived: false,
+  progress: 0,
+  deadline: null,
+  version: 1,
+  overdue: false,
+  project: { id: 'p-1', name: 'Health Plan', archived: false },
+};
+const TODAY = '2026-12-10';
+const show = async (locale = 'en', id = 'g-9') =>
+  render(await GoalContributionsGate({ params: params(locale, id) }));
+const trigger = () => screen.queryByRole('button', { name: 'Add Contribution' });
+const locked = () => screen.queryByText('Locked line');
+const dialogForm = () => JSON.parse(screen.getByTestId('dialog').textContent ?? '') as unknown;
 
 beforeEach(() => {
-  read.mockReset().mockResolvedValue('2026-11-28');
+  readGoal.mockReset().mockResolvedValue(GOAL);
+  readToday.mockReset().mockResolvedValue(TODAY);
 });
 
-describe('GoalContributionsGate (US-04-11-web AC-2, AC-4)', () => {
+describe('GoalContributionsGate (US-04-12-web AC-1, AC-4, AC-6)', () => {
   it.each(['en', 'uk'] as const)(
-    'reads the api today for %s and renders the view with the Goal id and today (AC-2)',
+    'reads the Goal and the api today for %s and renders the view with the Goal id and today (AC-1)',
     async (locale) => {
-      const element = (await GoalContributionsGate({ params: params(locale, 'g-9') })) as {
-        type: unknown;
-        props: unknown;
-      };
+      await show(locale, 'g-9');
 
-      expect(read).toHaveBeenCalledExactlyOnceWith(locale);
-      expect(element.type).toBe(GoalContributionsView);
-      expect(element.props).toEqual({ goalId: 'g-9', today: '2026-11-28' });
+      expect(readGoal).toHaveBeenCalledExactlyOnceWith(locale, 'g-9');
+      expect(readToday).toHaveBeenCalledExactlyOnceWith(locale);
+      expect(screen.getByTestId('view')).toHaveAttribute('data-goal-id', 'g-9');
+      expect(screen.getByTestId('view')).toHaveAttribute('data-today', TODAY);
     },
   );
 
-  it('hands a null today to the view, which shows the section error (AC-4)', async () => {
-    read.mockResolvedValue(null);
+  it('gives an Active Goal the outline trigger, full width below xs, and no line (AC-1)', async () => {
+    await show();
 
-    const element = (await GoalContributionsGate({ params: params('en') })) as {
-      type: unknown;
-      props: unknown;
-    };
-
-    expect(element.type).toBe(GoalContributionsView);
-    expect(element.props).toEqual({ goalId: 'g-1', today: null });
+    expect(screen.getByTestId('action')).toContainElement(trigger());
+    expect(trigger()).toHaveAttribute('data-variant', 'outline');
+    expect(trigger()).toHaveClass('w-full', 'xs:w-auto');
+    expect(locked()).toBeNull();
   });
 
-  it('lets a session redirect propagate and returns nothing (AC-6)', async () => {
-    read.mockRejectedValue(new Error('NEXT_REDIRECT'));
+  it('gives a Completed Goal the locked line as the notice and no trigger (AC-4)', async () => {
+    readGoal.mockResolvedValue({ ...GOAL, status: 'completed' });
+
+    await show();
+
+    expect(screen.getByTestId('notice')).toContainElement(locked());
+    expect(trigger()).toBeNull();
+  });
+
+  it('gives a Completed Goal the line even when today is unreadable (AC-4)', async () => {
+    readGoal.mockResolvedValue({ ...GOAL, status: 'completed' });
+    readToday.mockResolvedValue(null);
+
+    await show();
+
+    expect(locked()).toBeVisible();
+    expect(trigger()).toBeNull();
+  });
+
+  it.each([
+    ['a Goal', { archived: true }],
+    ['a Project', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
+  ])('gives an archived %s neither the trigger nor the line (AC-4)', async (_name, patch) => {
+    readGoal.mockResolvedValue({ ...GOAL, ...patch });
+
+    await show();
+
+    expect(trigger()).toBeNull();
+    expect(locked()).toBeNull();
+    expect(screen.getByTestId('view')).toBeVisible();
+    expect(screen.getByTestId('dialog')).toBeInTheDocument();
+  });
+
+  it('gives no trigger when today is unreadable, and still renders the view (AC-1)', async () => {
+    readToday.mockResolvedValue(null);
+
+    await show();
+
+    expect(trigger()).toBeNull();
+    expect(locked()).toBeNull();
+    expect(screen.getByTestId('view')).toHaveAttribute('data-today', 'null');
+    expect(screen.getByTestId('dialog')).toBeInTheDocument();
+  });
+
+  it('gives neither the trigger nor the line when the Goal could not be read (AC-1, AC-4)', async () => {
+    readGoal.mockResolvedValue(null);
+
+    await show();
+
+    expect(trigger()).toBeNull();
+    expect(locked()).toBeNull();
+    expect(screen.getByTestId('view')).toBeVisible();
+    expect(screen.getByTestId('dialog')).toBeInTheDocument();
+  });
+
+  it('always renders the dialog, so a refresh after a refusal never unmounts it (AC-6)', async () => {
+    await show();
+    expect(dialogForm()).toEqual({
+      today: TODAY,
+      goal: { id: 'g-9', name: 'Run', projectName: 'Health Plan' },
+    });
+  });
+
+  it.each([
+    ['a Completed Goal', { status: 'completed' as const }, TODAY],
+    ['an archived Goal', { archived: true }, TODAY],
+    ['an unreadable today', {}, null],
+    ['an unreadable Goal', null, TODAY],
+  ])('renders the dialog for %s (AC-6)', async (_name, patch, today) => {
+    readGoal.mockResolvedValue(patch === null ? null : { ...GOAL, ...patch });
+    readToday.mockResolvedValue(today);
+
+    await show();
+
+    expect(screen.getByTestId('dialog')).toBeInTheDocument();
+  });
+
+  it('lets a session redirect propagate and returns nothing (AC-1)', async () => {
+    readGoal.mockRejectedValue(new Error('NEXT_REDIRECT'));
 
     await expect(GoalContributionsGate({ params: params('en') })).rejects.toThrow('NEXT_REDIRECT');
   });

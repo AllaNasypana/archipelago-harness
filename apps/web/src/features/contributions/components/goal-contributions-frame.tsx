@@ -3,9 +3,13 @@ import type { ReactNode } from 'react';
 /** The card of the Contributions section of Goal Details: its heading, then what the state shows. */
 export function GoalContributionsFrame({
   title,
+  action,
+  notice,
   children,
 }: {
   title: string;
+  action?: ReactNode;
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -14,7 +18,9 @@ export function GoalContributionsFrame({
         <h2 id="contributions-title" className="section-title">
           {title}
         </h2>
+        {action}
       </div>
+      {notice}
       {children}
     </section>
   );

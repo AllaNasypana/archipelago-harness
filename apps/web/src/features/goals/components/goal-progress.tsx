@@ -20,7 +20,7 @@ export function GoalProgress({ locale, goal }: GoalProgressProps) {
         <p className="numeric text-2xl font-semibold">{percent}</p>
         <ProgressBar value={goal.progress} />
         {hint === 'locked' ? (
-          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <p className="hint-line">
             <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             <span>{text.progressLocked}</span>
           </p>
