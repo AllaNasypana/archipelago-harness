@@ -29,6 +29,7 @@ import type {
   CreateContributionOutcome,
   CreateContributionValues,
 } from '../types';
+import { useSavedContribution } from './use-saved-contribution';
 
 /** The error code a refused Goal is shown with; its text is `contributions.form.goalUnavailable`. */
 const GOAL_UNAVAILABLE = 'goal_unavailable';
@@ -40,6 +41,7 @@ export function useContributionForm(data: ContributionFormData | null) {
   const redirectIfEnded = useSessionEndedRedirect();
   const { leave, request } = useLeaveGuard();
   const { close } = useFormDialog();
+  const { report } = useSavedContribution();
   const goals = data?.goals ?? [];
   /** The date of the opening: the default Date, the Date `max`, and the baseline of "changed". */
   const [today] = useState(() => data?.today ?? '');
@@ -127,6 +129,7 @@ export function useContributionForm(data: ContributionFormData | null) {
     if (outcome.kind === 'created') {
       hasSucceeded.current = true;
       await leave();
+      report(outcome.saved);
       close();
     } else if (outcome.kind === 'field_errors') {
       showFieldErrors(outcome.fieldErrors, values.goalId);

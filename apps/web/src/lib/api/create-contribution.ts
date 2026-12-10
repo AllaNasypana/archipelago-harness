@@ -7,6 +7,8 @@ import type { ApiFailure, Result } from './types';
 
 const PATH = '/api/v1/contributions' satisfies CreateContributionData['url'];
 
+export type CreatedContribution = { id: string; date: string; goalId: string; projectId: string };
+
 const DATE_REFUSALS = ['date_in_future', 'week_finalized', 'goal_not_active_on_date'];
 const GOAL_REFUSALS = [
   'project_archived',
@@ -44,14 +46,25 @@ function withRefusedField(failure: ApiFailure): ApiFailure {
   return failure;
 }
 
-/** One authenticated call to NestJS; `201` and `200` (a repeat) both return the id. Never throws, retries or logs (AGENTS.md §7). */
+function toCreated(body: unknown): CreatedContribution | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { id, date, goalId, projectId } = body as Record<string, unknown>;
+  return typeof id === 'string' &&
+    typeof date === 'string' &&
+    typeof goalId === 'string' &&
+    typeof projectId === 'string'
+    ? { id, date, goalId, projectId }
+    : null;
+}
+
+/** One authenticated call to NestJS; `201` and `200` (a repeat) both return the saved entry. Never throws, retries or logs (AGENTS.md §7). */
 export async function createContribution({
   goalId,
   date,
   durationMinutes,
   note,
   requestId,
-}: CreateContributionRequestDto): Promise<Result<{ id: string }>> {
+}: CreateContributionRequestDto): Promise<Result<CreatedContribution>> {
   try {
     const token = await getLiveAccessToken();
     if (!token.ok) return token;
@@ -75,8 +88,8 @@ export async function createContribution({
 
     if (response.status === 201 || response.status === 200) {
       const body: unknown = await response.json().catch(() => null);
-      const id = typeof body === 'object' && body !== null ? (body as { id?: unknown }).id : null;
-      return typeof id === 'string' ? { ok: true, data: { id } } : unexpectedFailure;
+      const created = toCreated(body);
+      return created ? { ok: true, data: created } : unexpectedFailure;
     }
 
     const failure = await apiFailure(response, {

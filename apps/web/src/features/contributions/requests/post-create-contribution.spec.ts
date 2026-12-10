@@ -7,6 +7,8 @@ const body = {
   note: null,
   requestId: '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e60',
 };
+const SAVED_BODY = { date: '2026-12-03', goalId: 'g-1', projectId: 'p-1' };
+const SAVED = { ...SAVED_BODY };
 const fetchMock = vi.fn<typeof fetch>();
 const redirectIfEnded = vi.fn<(body: unknown) => boolean>();
 const reply = (status: number, json?: unknown) =>
@@ -37,11 +39,43 @@ describe('postCreateContribution (AC-3, AC-5)', () => {
     expect(JSON.parse(init.body as string)).toEqual(body);
   });
 
-  it('maps a 201 to created (AC-3)', async () => {
-    reply(201, { id: 'c-1' });
+  it.each([201, 200])(
+    'maps a %d with the saved fields and the week to created with the entry (US-04-19-web AC-1, AC-3)',
+    async (status) => {
+      reply(status, { id: 'c-1', ...SAVED_BODY, weekStart: '2026-12-07', weekEnd: '2026-12-13' });
 
-    expect(await postCreateContribution(body, redirectIfEnded)).toMatchObject({ kind: 'created' });
+      expect(await postCreateContribution(body, redirectIfEnded)).toEqual({
+        kind: 'created',
+        saved: { ...SAVED, week: { weekStart: '2026-12-07', weekEnd: '2026-12-13' } },
+      });
+    },
+  );
+
+  it('maps a 201 without the week to created with the entry and no week (US-04-19-web AC-3, AC-6)', async () => {
+    reply(201, { id: 'c-1', ...SAVED_BODY });
+
+    expect(await postCreateContribution(body, redirectIfEnded)).toEqual({
+      kind: 'created',
+      saved: { ...SAVED, week: null },
+    });
   });
+
+  it.each([
+    ['an id-only body', () => reply(201, { id: 'c-1' })],
+    ['a non-JSON body', () => fetchMock.mockResolvedValue(new Response('<html>', { status: 201 }))],
+    ['an empty body', () => reply(201)],
+    ['a body with a numeric date', () => reply(201, { id: 'c-1', ...SAVED_BODY, date: 20261210 })],
+  ])(
+    'maps a 201 with %s to created with no saved entry: the save stands (US-04-19-web AC-1)',
+    async (_name, arrange) => {
+      arrange();
+
+      expect(await postCreateContribution(body, redirectIfEnded)).toEqual({
+        kind: 'created',
+        saved: null,
+      });
+    },
+  );
 
   it('maps a 409 week_finalized with fieldErrors.date to field_errors (AC-4)', async () => {
     reply(409, { code: 'week_finalized', fieldErrors: { date: ['week_finalized'] } });

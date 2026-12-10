@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import type { z } from 'zod';
 import type { Goal } from '@/lib/api/get-goal';
 import type { ContributionTotal } from '@/lib/api/get-contribution-total';
@@ -42,7 +43,7 @@ export type CreateContributionBody = CreateContributionValues & { requestId: str
 export type CreateContributionField = 'goalId' | 'date' | 'durationMinutes' | 'note';
 export type CreateContributionFieldErrors = Partial<Record<CreateContributionField, string[]>>;
 export type CreateContributionOutcome =
-  | { kind: 'created' }
+  | { kind: 'created'; saved: SavedContribution | null }
   | { kind: 'field_errors'; fieldErrors: CreateContributionFieldErrors }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
@@ -82,4 +83,31 @@ export type ContributionRangeTotalView = {
   isThisWeek: boolean;
   total:
     { kind: 'none' } | { kind: 'value'; text: string; isBusy: boolean } | { kind: 'unavailable' };
+};
+
+/** The entry a save reported: its date and Goal, Project and the api's week (`null` when unreadable). */
+export type SavedContribution = {
+  date: string;
+  goalId: string;
+  projectId: string;
+  week: { weekStart: string; weekEnd: string } | null;
+};
+/** A save and the page URL it was made on. */
+export type SavedContributionStamp = {
+  entry: SavedContribution;
+  pathname: string;
+  search: string;
+};
+export type SavedContributionValue = {
+  stamp: SavedContributionStamp | null;
+  report(entry: SavedContribution | null): void;
+  clear(): void;
+};
+
+/** What the line under the filters shows and does; `href` is `null` when the api gave no week. */
+export type ContributionSavedLineView = {
+  text: string;
+  href: string | null;
+  handleShowWeek: (event: MouseEvent<HTMLAnchorElement>) => void;
+  handleClose: () => void;
 };

@@ -7,6 +7,7 @@ import {
   ContributionList,
   ContributionListEmptyGate,
   ContributionRangeTotalGate,
+  ContributionSavedRegion,
   ContributionTableFallback,
 } from '@/features/contributions';
 import ContributionsListLayout from './layout';
@@ -141,6 +142,28 @@ describe('contributions list layout (US-04-04-web)', () => {
       const page = tree.indexOf(child as ReactElement<Props>);
       expect(tree.indexOf(boundary)).toBeGreaterThan(page);
       expect(tree.indexOf(boundary)).toBeLessThan(tree.indexOf(list));
+    },
+  );
+
+  it.each(['en', 'uk'])(
+    'puts the saved-line region for %s inside the owner, after the page and before the range gate, outside any Suspense (US-04-19-web AC-4)',
+    async (locale) => {
+      const tree = await treeOf(locale);
+
+      const regions = tree.filter((element) => element.type === ContributionSavedRegion);
+      expect(regions).toHaveLength(1);
+      const region = regions[0] as ReactElement<Props>;
+      expect(region.props.locale).toBe(locale);
+      const owner = tree.find((element) => element.type === AddContribution) as ReactElement<Props>;
+      expect(collect(owner.props.children)).toContain(region);
+      const page = tree.indexOf(child as ReactElement<Props>);
+      const range = suspenseAround(tree, ContributionRangeTotalGate) as ReactElement<Props>;
+      expect(tree.indexOf(region)).toBeGreaterThan(page);
+      expect(tree.indexOf(region)).toBeLessThan(tree.indexOf(range));
+      const wrapping = tree.filter(
+        (element) => element.type === Suspense && collect(element.props.children).includes(region),
+      );
+      expect(wrapping).toHaveLength(0);
     },
   );
 

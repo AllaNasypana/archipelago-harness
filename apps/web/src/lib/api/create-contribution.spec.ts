@@ -84,15 +84,30 @@ describe('createContribution request (AC-3)', () => {
 });
 
 describe('createContribution answers (AC-3, AC-4, AC-5)', () => {
-  it.each([201, 200])('returns only the id of a %d (D-04-24, AC-3)', async (status) => {
-    reply(stored, status);
+  it.each([201, 200])(
+    'returns the id, date, goalId and projectId of a %d, nothing else (D-04-24, US-04-19-web AC-6)',
+    async (status) => {
+      reply({ ...stored, date: '2026-12-09' }, status);
 
-    expect(await createContribution(values)).toEqual({ ok: true, data: { id: stored.id } });
-  });
+      expect(await createContribution(values)).toEqual({
+        ok: true,
+        data: {
+          id: stored.id,
+          date: '2026-12-09',
+          goalId: stored.goalId,
+          projectId: stored.projectId,
+        },
+      });
+    },
+  );
 
   it.each([
     ['no id', { date: '2026-12-10' }],
     ['a numeric id', { id: 7 }],
+    ['no date', { ...stored, date: undefined }],
+    ['no goalId', { ...stored, goalId: undefined }],
+    ['a null projectId', { ...stored, projectId: null }],
+    ['a numeric date', { ...stored, date: 20261210 }],
     ['a non-object body', 'created'],
   ])('returns unexpected for a 201 with %s (AC-3)', async (_name, body) => {
     reply(body, 201);

@@ -169,21 +169,54 @@ const postBody = (body: unknown, requestOrigin: string | null = origin) =>
   );
 
 describe('POST /api/contributions (integration, US-04-04-web AC-3, AC-5)', () => {
-  it('answers 201 with the id for a seeded session, sending NestJS the access token and the requestId (AC-3)', async () => {
+  it('answers 201 with the saved fields and the week for a seeded session, sending NestJS the access token and the requestId (AC-3, US-04-19-web AC-6)', async () => {
     await seed();
-    fetchMock.mockResolvedValue(
-      json({ ...validBody, id: 'c-9', version: 1, projectId: 'p-1' }, 201),
+    fetchMock.mockImplementation(async (url) =>
+      String(url).includes('/weeks/of')
+        ? json({ weekStart: '2026-12-07', weekEnd: '2026-12-13' })
+        : json({ ...validBody, id: 'c-9', version: 1, projectId: 'p-1' }, 201),
     );
 
     const response = await postBody(validBody);
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ id: 'c-9' });
+    expect(await response.json()).toEqual({
+      id: 'c-9',
+      date: '2026-12-10',
+      goalId: GOAL_ID,
+      projectId: 'p-1',
+      weekStart: '2026-12-07',
+      weekEnd: '2026-12-13',
+    });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(new URL(url).pathname).toBe('/api/v1/contributions');
     expect(init.method).toBe('POST');
     expect(new Headers(init.headers).get('authorization')).toBe('Bearer ACCESS-secret');
     expect(JSON.parse(init.body as string)).toEqual(validBody);
+    const [weekUrl] = fetchMock.mock.calls[1] as [string];
+    expect(new URL(weekUrl).pathname).toBe('/api/v1/weeks/of');
+    expect(new URL(weekUrl).searchParams.get('date')).toBe('2026-12-10');
+    expect(state.jar.setCalls).toEqual([]);
+  });
+
+  it('answers 201 without the week and keeps the session and the cookie when the week read answers 401 session_expired (US-04-19-web AC-6)', async () => {
+    await seed();
+    fetchMock.mockImplementation(async (url) =>
+      String(url).includes('/weeks/of')
+        ? json({ code: 'session_expired' }, 401)
+        : json({ ...validBody, id: 'c-9', version: 1, projectId: 'p-1' }, 201),
+    );
+
+    const response = await postBody(validBody);
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({
+      id: 'c-9',
+      date: '2026-12-10',
+      goalId: GOAL_ID,
+      projectId: 'p-1',
+    });
+    expect(await stored()).toHaveLength(1);
     expect(state.jar.setCalls).toEqual([]);
   });
 

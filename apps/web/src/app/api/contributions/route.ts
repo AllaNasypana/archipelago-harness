@@ -7,6 +7,7 @@ import {
 } from '@/features/contributions/server';
 import { createContribution } from '@/lib/api/create-contribution';
 import { bffErrorResponse, unexpectedFailure } from '@/lib/api/errors';
+import { getWeekOf } from '@/lib/api/get-week-of';
 import { listContributionPage } from '@/lib/api/list-contributions';
 import { sessionFailureResponse } from '@/lib/api/session-failure-response';
 import { withSameOrigin } from '@/lib/auth/same-origin';
@@ -36,16 +37,20 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 }
 
-/** The browser body is parsed down to the five known keys, never forwarded raw. */
+/**
+ * The browser body is parsed down to the five known keys, never forwarded raw. The answer is the
+ * saved entry and its week from the api; a failed week read leaves the week out and never ends
+ * the session (the save stands).
+ */
 export const POST = withSameOrigin(async (request) => {
   try {
     const parsed = parseCreateContributionBody(await request.json().catch(() => undefined));
     if (!parsed.ok) return Response.json(parsed.error, { status: 400 });
 
     const result = await createContribution(parsed.data);
-    return result.ok
-      ? Response.json({ id: result.data.id }, { status: 201 })
-      : await sessionFailureResponse(result);
+    if (!result.ok) return await sessionFailureResponse(result);
+    const week = await getWeekOf(result.data.date);
+    return Response.json({ ...result.data, ...(week.ok ? week.data : {}) }, { status: 201 });
   } catch {
     return bffErrorResponse(unexpectedFailure);
   }

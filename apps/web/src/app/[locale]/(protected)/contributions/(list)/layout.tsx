@@ -7,6 +7,7 @@ import {
   ContributionList,
   ContributionListEmptyGate,
   ContributionRangeTotalGate,
+  ContributionSavedRegion,
   ContributionTableFallback,
 } from '@/features/contributions';
 import { getMessages, resolveLocale } from '@/features/i18n';
@@ -15,7 +16,8 @@ import { getMessages, resolveLocale } from '@/features/i18n';
  * Holds the header and the list apart from the page, so a later filter navigation keeps the rows
  * mounted (`03-file-conventions/layout.md` → Query params). Each gate reads what it shows.
  * `AddContribution` owns the open dialog above all of them, so a re-read swaps triggers and
- * blocks, never the form.
+ * blocks, never the form. The saved-entry status region sits under the filters, outside any
+ * Suspense, so it stays mounted.
  */
 export default async function ContributionsListLayout({
   children,
@@ -42,6 +44,7 @@ export default async function ContributionsListLayout({
         }
       />
       {children}
+      <ContributionSavedRegion locale={locale} />
       <Suspense fallback={null}>
         <ContributionRangeTotalGate locale={locale} />
       </Suspense>

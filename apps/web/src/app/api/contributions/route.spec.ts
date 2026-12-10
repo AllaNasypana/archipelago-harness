@@ -321,9 +321,23 @@ const post = ({ origin = APP_ORIGIN, body }: { origin?: string | null; body?: st
 const sentToNest = () =>
   JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string);
 
+const WEEK_OF = { weekStart: '2026-12-07', weekEnd: '2026-12-13' };
+let week: Reply;
+const nestCalls = () =>
+  fetchMock.mock.calls.filter(([url]) => !String(url).includes('/weeks/of')) as [
+    string,
+    RequestInit,
+  ][];
+const weekCalls = () =>
+  fetchMock.mock.calls.filter(([url]) => String(url).includes('/weeks/of')) as [string][];
+
 describe('POST /api/contributions (US-04-04-web AC-3, AC-4, AC-5)', () => {
   beforeEach(() => {
     nest = reply(201, nestStored);
+    week = reply(200, WEEK_OF);
+    fetchMock.mockImplementation(async (url) =>
+      String(url).includes('/weeks/of') ? week() : nest(),
+    );
   });
 
   it.each([
@@ -345,7 +359,7 @@ describe('POST /api/contributions (US-04-04-web AC-3, AC-4, AC-5)', () => {
   it('calls NestJS once at the contributions path with the stored token and the rebuilt body (AC-3)', async () => {
     await post({ body: json({ ...valid, workspaceId: GOAL_ID, hours: '1' }) });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(nestCalls()).toHaveLength(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('http://localhost:3001/api/v1/contributions');
     expect(init.method).toBe('POST');
@@ -363,18 +377,85 @@ describe('POST /api/contributions (US-04-04-web AC-3, AC-4, AC-5)', () => {
     ['201', 201],
     ['200', 200],
   ])(
-    'answers 201 with only the id for a NestJS %s, no cookie write (AC-3)',
+    'answers 201 with the saved fields and the week for a NestJS %s, no cookie write (US-04-19-web AC-6)',
     async (_name, status) => {
       nest = reply(status, nestStored);
 
       const response = await post({ body: json(valid) });
 
       expect(response.status).toBe(201);
-      expect(await response.json()).toEqual({ id: nestStored.id });
+      expect(await response.json()).toEqual({
+        id: nestStored.id,
+        date: nestStored.date,
+        goalId: nestStored.goalId,
+        projectId: nestStored.projectId,
+        ...WEEK_OF,
+      });
       expect(state.jar.setCalls).toEqual([]);
       expect(deleteSessionByHash).not.toHaveBeenCalled();
     },
   );
+
+  it('reads the week of the date NestJS stored with the stored token, not the submitted date: a repeat (D-04-24, US-04-19-web AC-6)', async () => {
+    nest = reply(200, { ...nestStored, date: '2026-12-03' });
+
+    const response = await post({ body: json({ ...valid, date: '2026-12-10' }) });
+
+    expect(weekCalls()).toHaveLength(1);
+    const [url] = weekCalls()[0] as [string];
+    expect(new URL(url).pathname).toBe('/api/v1/weeks/of');
+    expect(new URL(url).searchParams.get('date')).toBe('2026-12-03');
+    const init = fetchMock.mock.calls.find(([u]) => String(u).includes('/weeks/of'))?.[1];
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer ACCESS-credential');
+    expect(await response.json()).toMatchObject({ date: '2026-12-03' });
+  });
+
+  it.each([
+    ['a 500', reply(500, { code: 'internal_error' })],
+    ['a malformed body', reply(200, { weekStart: 'soon' })],
+    ['a non-JSON body', () => new Response('<html>', { status: 200 })],
+    [
+      'a 400 validation_failed',
+      reply(400, { code: 'validation_failed', fieldErrors: { date: ['calendar_date'] } }),
+    ],
+    ['a 401 session_expired', reply(401, { code: 'session_expired' })],
+    ['a 401 session_invalid', reply(401, { code: 'session_invalid' })],
+    [
+      'a network failure',
+      () => {
+        throw new Error('network');
+      },
+    ],
+  ])(
+    'answers 201 without the week when the week read fails with %s, keeping the session and the cookie (US-04-19-web AC-6)',
+    async (_name, failure) => {
+      week = failure as Reply;
+
+      const response = await post({ body: json(valid) });
+
+      expect(response.status).toBe(201);
+      expect(await response.json()).toEqual({
+        id: nestStored.id,
+        date: nestStored.date,
+        goalId: nestStored.goalId,
+        projectId: nestStored.projectId,
+      });
+      expect(state.jar.setCalls).toEqual([]);
+      expect(deleteSessionByHash).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['a 400', reply(400, { code: 'validation_failed', fieldErrors: { note: ['max_length'] } })],
+    ['a 409', reply(409, { code: 'week_finalized' })],
+    ['a 500', reply(500, { code: 'x' })],
+  ])('does not read the week when NestJS answers %s (US-04-19-web AC-6)', async (_name, answer) => {
+    nest = answer;
+
+    await post({ body: json(valid) });
+
+    expect(weekCalls()).toHaveLength(0);
+  });
 
   it.each([
     ['invalid JSON', '{not json'],
