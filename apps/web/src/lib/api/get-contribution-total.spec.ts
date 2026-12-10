@@ -39,13 +39,45 @@ describe('getContributionTotal adapter request (US-04-06-web AC-2)', () => {
     expect(initOf().method).toBe('GET');
   });
 
-  it('sends only the four present filters, never limit, cursor or excludeId (AC-2)', async () => {
+  it('sends only the four present filters, never limit or cursor (AC-2)', async () => {
     fetchMock.mockResolvedValue(json(nestBody));
     const query = { from: '2026-11-09', to: '2026-11-28', projectId: 'p-1', goalId: 'g-1' };
 
     await getContributionTotal(query);
 
     expect(Object.fromEntries(urlOf().searchParams)).toEqual(query);
+  });
+
+  it('sends excludeId after the four filters when given, never limit or cursor (AC-6)', async () => {
+    fetchMock.mockResolvedValue(json(nestBody));
+    const query = {
+      from: '2026-11-09',
+      to: '2026-11-28',
+      projectId: 'p-1',
+      goalId: 'g-1',
+      excludeId: 'e-1',
+    };
+
+    await getContributionTotal(query);
+
+    expect(Object.fromEntries(urlOf().searchParams)).toEqual(query);
+    expect([...urlOf().searchParams.keys()].at(-1)).toBe('excludeId');
+  });
+
+  it('sends excludeId alone with a day, and no excludeId key when absent (AC-6)', async () => {
+    fetchMock.mockResolvedValue(json(nestBody));
+
+    await getContributionTotal({ from: '2026-11-10', to: '2026-11-10', excludeId: 'e-1' });
+    await getContributionTotal({ from: '2026-11-10', to: '2026-11-10' });
+
+    const first = new URL((fetchMock.mock.calls[0] as [string])[0]);
+    const second = new URL((fetchMock.mock.calls[1] as [string])[0]);
+    expect(Object.fromEntries(first.searchParams)).toEqual({
+      from: '2026-11-10',
+      to: '2026-11-10',
+      excludeId: 'e-1',
+    });
+    expect(second.searchParams.has('excludeId')).toBe(false);
   });
 
   it('sends no key for an absent filter (AC-2)', async () => {
@@ -135,7 +167,7 @@ describe('getContributionTotal adapter answers (US-04-06-web AC-1, AC-5)', () =>
   });
 
   it.each(['limit', 'cursor', 'excludeId'])(
-    'treats a 400 on %s as unexpected (AC-2, AC-5)',
+    'treats a 400 on %s as unexpected (AC-2, AC-5, AC-6)',
     async (field) => {
       fetchMock.mockResolvedValue(
         json({ code: 'validation_failed', fieldErrors: { [field]: ['x'] } }, 400),

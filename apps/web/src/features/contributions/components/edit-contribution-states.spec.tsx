@@ -5,6 +5,7 @@ import { bff } from '@/test/contribution-form-harness';
 import {
   editButton,
   editDate,
+  editDayTotal,
   editDialog,
   editHours,
   editMinutes,
@@ -19,6 +20,7 @@ import {
   routeLive,
   save,
   saveButton,
+  totalCalls,
   type EditRow,
   type LiveHarness,
   type LiveSource,
@@ -103,7 +105,8 @@ const titleClose = () =>
   inEdit()
     .getAllByRole('button', { name: 'Close' })
     .find((button) => !actions().contains(button)) as HTMLElement;
-const crossWeekLine = () => inEdit().getByRole('status');
+// The view always mounts two polite statuses: the day-total warning, then the cross-week line (US-04-18-web).
+const crossWeekLine = () => inEdit().getAllByRole('status').at(-1) as HTMLElement;
 const unload = () => {
   const event = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(event);
@@ -473,5 +476,60 @@ describe('the notices above the actions (US-04-13-web AC-6)', () => {
     await save(harness);
 
     await gone();
+  });
+});
+
+describe('the day-total warning after a conflict or a lock (US-04-18-web AC-4)', () => {
+  const reads = () =>
+    totalCalls(fetchMock).map(([input]) => new URL(String(input), 'http://localhost'));
+  /** The other entries of every day: 23 h, so the stored 2 h 30 min is over 24 h. */
+  const total = () => bff(200, { totalMinutes: 1380, count: 1 });
+
+  it('shows no warning once the entry is locked, though the day is still over 24 h (AC-4)', async () => {
+    const harness = await ready({ patch: refused('goal_archived'), total });
+    await waitFor(() => expect(editDayTotal()).not.toBeEmptyDOMElement());
+    await harness.user.type(editNote(), ' x');
+
+    await save(harness);
+
+    await inEdit().findByText(TEXTS.lockedTitle);
+    expect(editDayTotal()).toBeEmptyDOMElement();
+    expect(inEdit().queryByText(/adds up to/)).toBeNull();
+  });
+
+  it('follows the reloaded Duration after a stale_write, still reading with the entry id (AC-4)', async () => {
+    const harness = await ready({ patch: stale, total });
+    await waitFor(() => expect(editDayTotal()).toHaveTextContent('25 h 30 min'));
+    source.rows = [editRow(1, { version: 5, durationMinutes: 45 })];
+    await harness.user.type(editNote(), ' x');
+
+    await save(harness);
+
+    await inEdit().findByText(TEXTS.staleTitle);
+    await waitFor(() => expect(editDayTotal()).toBeEmptyDOMElement());
+    expect(reads().every((url) => url.searchParams.get('excludeId') === 'c-1')).toBe(true);
+  });
+
+  it('follows the reloaded Date after a stale_write: the new day is read with the same excludeId (AC-4)', async () => {
+    const harness = await ready({
+      patch: stale,
+      total: (url) =>
+        bff(200, {
+          totalMinutes: url.searchParams.get('from') === '2026-12-09' ? 1400 : 0,
+          count: 1,
+        }),
+    });
+    await waitFor(() => expect(totalCalls(fetchMock).length).toBeGreaterThan(0));
+    expect(editDayTotal()).toBeEmptyDOMElement();
+    source.rows = [editRow(1, { version: 5, date: '2026-12-09' })];
+    await harness.user.type(editNote(), ' x');
+
+    await save(harness);
+
+    await inEdit().findByText(TEXTS.staleTitle);
+    await waitFor(() => expect(editDayTotal()).toHaveTextContent('25 h 50 min'));
+    const moved = reads().filter((url) => url.searchParams.get('from') === '2026-12-09');
+    expect(moved.length).toBeGreaterThan(0);
+    expect(moved.every((url) => url.searchParams.get('excludeId') === 'c-1')).toBe(true);
   });
 });

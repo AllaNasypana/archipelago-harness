@@ -1,6 +1,9 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { formatCalendarDate, formatDuration, type Locale } from '@/features/i18n';
+import { bff } from '@/test/contribution-form-harness';
 import {
   editDate,
+  editDayTotal,
   editDialog,
   editHours,
   editMinutes,
@@ -146,7 +149,8 @@ describe('Edit dialog Date and day total (US-04-07-web AC-2)', () => {
     expect(isDisabled(await day(/June 30, 2025/))).toBe(false);
   });
 
-  it('shows no day-total status and reads no day total, even after Hours change (AC-2, D-04-13)', async () => {
+  it('reads the day total with the entry as excludeId and shows no warning for an invalid Duration (AC-1, AC-2, D-04-13)', async () => {
+    routeUpdate(fetchMock, { total: () => bff(200, { totalMinutes: 0, count: 0 }) });
     const harness = renderEdit({ rows: [editRow(1, { durationMinutes: 1440 })] });
     await openEdit(harness);
 
@@ -154,9 +158,161 @@ describe('Edit dialog Date and day total (US-04-07-web AC-2)', () => {
     await harness.user.type(editHours(), '24');
     await harness.user.type(editMinutes(), '5');
 
-    expect(inEdit().queryByText(/adds up to/)).toBeNull();
-    expect(totalCalls(fetchMock)).toHaveLength(0);
+    await waitFor(() => expect(totalCalls(fetchMock).length).toBeGreaterThan(0));
+    const url = new URL(String(totalCalls(fetchMock)[0]?.[0]), 'http://localhost');
+    expect(url.searchParams.get('excludeId')).toBe('c-1');
+    expect(editDayTotal()).toBeEmptyDOMElement();
     expect(patchCalls(fetchMock)).toHaveLength(0);
+  });
+});
+
+describe('Edit dialog daily total warning (US-04-18-web AC-1 to AC-5)', () => {
+  const sentence = (locale: Locale, date: string, minutes: number) =>
+    locale === 'en'
+      ? `With this entry, ${formatCalendarDate(locale, date)} adds up to ${formatDuration(locale, minutes)} — more than 24 hours. You can still save it.`
+      : `Із цим записом за ${formatCalendarDate(locale, date)} набирається ${formatDuration(locale, minutes)} — це більше ніж 24 години. Зберегти його все одно можна.`;
+  const plain = (text: string | null) => (text ?? '').replace(/\s/g, ' ');
+  /** The other entries of the day (the stored one left out by `excludeId`): 23 h. */
+  const OTHERS = 1380;
+  const others = (minutes: number) => () => bff(200, { totalMinutes: minutes, count: 1 });
+
+  it.each(['en', 'uk'] as const)(
+    'shows the %s warning in a status above the actions as soon as the dialog opens over 24 h, with no submit (AC-1)',
+    async (locale) => {
+      routeUpdate(fetchMock, { total: others(OTHERS) });
+      const harness = renderEdit({ locale });
+
+      await openEdit(harness, 0, locale);
+
+      await waitFor(() =>
+        expect(plain(editDayTotal(locale).textContent)).toBe(
+          plain(sentence(locale, '2026-12-03', OTHERS + 150)),
+        ),
+      );
+      const actions = inEdit(locale).getAllByRole('button').at(-1) as HTMLElement;
+      expect(
+        editDayTotal(locale).compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(patchCalls(fetchMock)).toHaveLength(0);
+      const url = new URL(String(totalCalls(fetchMock)[0]?.[0]), 'http://localhost');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        from: '2026-12-03',
+        to: '2026-12-03',
+        excludeId: 'c-1',
+      });
+    },
+  );
+
+  it('keeps Save enabled and saves with the warning shown (AC-2)', async () => {
+    routeUpdate(fetchMock, { total: others(OTHERS) });
+    const harness = renderEdit();
+    await openEdit(harness);
+    await waitFor(() => expect(editDayTotal()).not.toBeEmptyDOMElement());
+
+    expect(saveButton()).toBeEnabled();
+    await harness.user.click(saveButton());
+
+    await waitFor(() => expect(patchCalls(fetchMock)).toHaveLength(1));
+  });
+
+  it('removes the warning when Hours drop the day to 24 h or less and brings it back above (AC-2)', async () => {
+    routeUpdate(fetchMock, { total: others(OTHERS) });
+    const harness = renderEdit();
+    await openEdit(harness);
+    await waitFor(() => expect(editDayTotal()).not.toBeEmptyDOMElement());
+
+    await harness.user.clear(editHours());
+    await harness.user.type(editHours(), '1');
+    await harness.user.clear(editMinutes());
+    await waitFor(() => expect(editDayTotal()).toBeEmptyDOMElement());
+
+    await harness.user.type(editMinutes(), '1');
+    await waitFor(() =>
+      expect(plain(editDayTotal().textContent)).toBe(plain(sentence('en', '2026-12-03', 1441))),
+    );
+  });
+
+  it('never adds the stored Duration on top of the entered one (AC-2)', async () => {
+    routeUpdate(fetchMock, { total: others(1290) });
+    const harness = renderEdit({ rows: [editRow(1, { durationMinutes: 600 })] });
+    await openEdit(harness);
+
+    await harness.user.clear(editHours());
+    await harness.user.type(editHours(), '2');
+    await harness.user.clear(editMinutes());
+    await harness.user.type(editMinutes(), '30');
+
+    await waitFor(() => expect(totalCalls(fetchMock).length).toBeGreaterThan(0));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+    expect(editDayTotal()).toBeEmptyDOMElement();
+  });
+
+  it('reads the new Date with excludeId when the Date moves (AC-2)', async () => {
+    routeUpdate(fetchMock, { total: others(0) });
+    const harness = renderEdit();
+    await openEdit(harness);
+    await waitFor(() => expect(totalCalls(fetchMock).length).toBeGreaterThan(0));
+
+    await harness.user.click(editDate());
+    await harness.user.click(await day(/December 9, 2026/));
+
+    await waitFor(() => {
+      const reads = totalCalls(fetchMock).map(([input]) => new URL(String(input), 'http://x'));
+      expect(reads.some((url) => url.searchParams.get('from') === '2026-12-09')).toBe(true);
+      expect(reads.every((url) => url.searchParams.get('excludeId') === 'c-1')).toBe(true);
+    });
+  });
+
+  it.each([
+    ['a 500', () => bff(500, { code: 'unexpected' })],
+    ['a 400', () => bff(400, { code: 'validation_failed' })],
+    ['a malformed 200', () => bff(200, { totalMinutes: 'x' })],
+    ['a 401 session_expired', () => bff(401, { code: 'session_expired' })],
+    ['a network error', () => Promise.reject(new TypeError('network'))],
+  ])('shows no warning for %s, does not redirect and still saves (AC-3)', async (_name, answer) => {
+    routeUpdate(fetchMock, { total: answer });
+    const harness = renderEdit();
+    await openEdit(harness);
+    await waitFor(() => expect(totalCalls(fetchMock).length).toBeGreaterThan(0));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+
+    expect(editDayTotal()).toBeEmptyDOMElement();
+    expect(window.location.pathname).toBe('/en/contributions');
+    await harness.user.click(saveButton());
+    await waitFor(() => expect(patchCalls(fetchMock)).toHaveLength(1));
+  });
+
+  it('shows no warning while the total is still loading (AC-3)', async () => {
+    routeUpdate(fetchMock, { total: () => new Promise<Response>(() => {}) });
+    const harness = renderEdit();
+
+    await openEdit(harness);
+
+    expect(editDayTotal()).toBeEmptyDOMElement();
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it('shows the warning before the save-failed banner when a save fails unexpectedly (AC-5)', async () => {
+    routeUpdate(fetchMock, {
+      total: others(OTHERS),
+      patch: () => bff(500, { code: 'unexpected' }),
+    });
+    const harness = renderEdit();
+    await openEdit(harness);
+    await waitFor(() => expect(editDayTotal()).not.toBeEmptyDOMElement());
+
+    await harness.user.click(saveButton());
+
+    const banner = await inEdit().findByRole('alert');
+    expect(banner).toHaveTextContent("Couldn't save the contribution. Try again.");
+    expect(editDayTotal()).not.toBeEmptyDOMElement();
+    expect(
+      editDayTotal().compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 

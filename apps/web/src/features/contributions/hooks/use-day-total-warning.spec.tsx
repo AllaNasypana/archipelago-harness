@@ -24,7 +24,13 @@ const sentence = (locale: Locale, date: string, minutes: number) =>
     : `Із цим записом за ${formatCalendarDate(locale, date)} набирається ${formatDuration(locale, minutes)} — це більше ніж 24 години. Зберегти його все одно можна.`;
 
 let client: QueryClient;
-function setup(date: string, hours: string, minutes: string, locale: Locale = 'en') {
+function setup(
+  date: string,
+  hours: string,
+  minutes: string,
+  locale: Locale = 'en',
+  excludeId?: string,
+) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -32,7 +38,7 @@ function setup(date: string, hours: string, minutes: string, locale: Locale = 'e
   );
   return renderHook(
     (props: { date: string; hours: string; minutes: string }) =>
-      useDayTotalWarning(props.date, props.hours, props.minutes),
+      useDayTotalWarning(props.date, props.hours, props.minutes, excludeId),
     { wrapper, initialProps: { date, hours, minutes } },
   );
 }
@@ -171,5 +177,117 @@ describe('useDayTotalWarning (US-04-10-web AC-1, AC-2, AC-3, AC-5, AC-6)', () =>
     });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.current).toBeNull();
+  });
+});
+
+describe('useDayTotalWarning with excludeId (US-04-18-web AC-1, AC-2, AC-3)', () => {
+  const ENTRY = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const excluded = (hours: string, minutes: string) => setup(DAY, hours, minutes, 'en', ENTRY);
+  const urlOf = (index = 0) =>
+    new URL(String(fetchMock.mock.calls[index]?.[0]), 'http://localhost');
+
+  it('reads the day with excludeId and gives the sentence when over 24 h (AC-1)', async () => {
+    answers({ [DAY]: () => total(1380) });
+
+    const { result } = excluded('1', '1');
+
+    await waitFor(() => expect(result.current).not.toBeNull());
+    expect(urlOf().searchParams.get('excludeId')).toBe(ENTRY);
+    expect(plain(result.current)).toBe(plain(sentence('en', DAY, 1441)));
+  });
+
+  it('reads without excludeId when none is passed, as the Add dialog does (AC-1)', async () => {
+    answers({ [DAY]: () => total(1380) });
+
+    setup(DAY, '1', '1');
+
+    await settled();
+    expect(urlOf().searchParams.has('excludeId')).toBe(false);
+  });
+
+  it.each([
+    ['1380 + 60 is 24 h exactly', 1380, '1', '0'],
+    ['0 + 24 h is 24 h exactly', 0, '24', ''],
+  ])('is null for %s (AC-2)', async (_name, dayTotal, hours, minutes) => {
+    answers({ [DAY]: () => total(dayTotal) });
+
+    const { result } = excluded(hours, minutes);
+
+    await settled();
+    expect(result.current).toBeNull();
+  });
+
+  it('goes when the Duration drops to 24 h or less (AC-2)', async () => {
+    answers({ [DAY]: () => total(1380) });
+    const { result, rerender } = excluded('1', '1');
+    await waitFor(() => expect(result.current).not.toBeNull());
+
+    rerender({ date: DAY, hours: '1', minutes: '' });
+
+    expect(result.current).toBeNull();
+  });
+
+  it.each([
+    ['empty Hours and Minutes', '', ''],
+    ['Minutes 60', '1', '60'],
+    ['Hours over 24', '25', ''],
+  ])('is null for %s whatever the total (AC-2)', async (_name, hours, minutes) => {
+    answers({ [DAY]: () => total(1440) });
+
+    const { result } = excluded(hours, minutes);
+
+    await settled();
+    expect(result.current).toBeNull();
+  });
+
+  it('does not reuse the total cached without excludeId for the same Date (AC-2)', async () => {
+    answers({ [DAY]: () => total(1380) });
+    const add = setup(DAY, '1', '1');
+    await waitFor(() => expect(add.result.current).not.toBeNull());
+    answers({ [DAY]: () => total(0) });
+
+    const { result } = excluded('1', '1');
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(result.current).toBeNull();
+    expect(urlOf(1).searchParams.get('excludeId')).toBe(ENTRY);
+  });
+
+  it.each([
+    ['a 500', () => reply(500, { code: 'unexpected' })],
+    ['a 400', () => reply(400, { code: 'validation_failed' })],
+    ['a 401 session_expired', () => reply(401, { code: 'session_expired' })],
+    ['a malformed 200', () => reply(200, { totalMinutes: 'x' })],
+    ['a network error', () => Promise.reject(new TypeError('network'))],
+  ])('is null for %s (AC-3)', async (_name, answer) => {
+    answers({ [DAY]: answer });
+
+    const { result } = excluded('1', '1');
+
+    await settled();
+    expect(result.current).toBeNull();
+  });
+
+  it('is null while the total is loading (AC-3)', () => {
+    fetchMock.mockReturnValue(new Promise<Response>(() => {}));
+
+    const { result } = excluded('1', '1');
+
+    expect(result.current).toBeNull();
+  });
+
+  it('reads another Date also with excludeId (AC-2)', async () => {
+    answers({ [DAY]: () => total(0), [OTHER]: () => total(1400) });
+    const { result, rerender } = excluded('1', '1');
+    await settled();
+
+    rerender({ date: OTHER, hours: '1', minutes: '1' });
+
+    await waitFor(() => expect(result.current).not.toBeNull());
+    const reads = fetchMock.mock.calls.map(
+      (call) => new URL(String(call[0]), 'http://localhost').searchParams,
+    );
+    expect(reads.every((query) => query.get('excludeId') === ENTRY)).toBe(true);
   });
 });

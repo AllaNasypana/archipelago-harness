@@ -6,10 +6,15 @@ import { contributionDayTotalQueryOptions } from '../utils/contribution-day-tota
 import { exceededDayTotal } from '../utils/exceeded-day-total';
 import { toDurationMinutes } from '../utils/to-duration-minutes';
 
-/** The day-total warning text for the chosen Date and Duration, or `null` (BR-012). */
-export function useDayTotalWarning(date: string, hours: string, minutes: string): string | null {
+/** The day-total warning text for the chosen Date and Duration, or `null` (BR-012); Edit passes the entry's id to leave it out of the total. */
+export function useDayTotalWarning(
+  date: string,
+  hours: string,
+  minutes: string,
+  excludeId?: string,
+): string | null {
   const { locale, messages } = useI18n();
-  const { data } = useQuery(contributionDayTotalQueryOptions(date));
+  const { data } = useQuery(contributionDayTotalQueryOptions(date, excludeId));
   if (data?.kind !== 'total') return null;
   const sum = exceededDayTotal(data.total.totalMinutes, toDurationMinutes(hours, minutes));
   if (sum === null) return null;

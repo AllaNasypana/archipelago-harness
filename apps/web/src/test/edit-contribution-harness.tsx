@@ -112,6 +112,9 @@ export const editNote = (locale: Locale = 'en') =>
 /** Anchored: while saving the name gains the sr-only "Loading…". */
 export const saveButton = (locale: Locale = 'en') =>
   inEdit(locale).getByRole('button', { name: new RegExp(`^${SAVE[locale]}`) });
+/** The day-total warning's status: the first of the two the view always mounts, before the cross-week line. */
+export const editDayTotal = (locale: Locale = 'en') =>
+  inEdit(locale).getAllByRole('status')[0] as HTMLElement;
 /** The fixed Goal: a labelled group with the Goal name and its Project, not a form control. */
 export const fixedGoal = (locale: Locale = 'en') =>
   inEdit(locale).getByRole('group', { name: L[locale].goal });
@@ -122,6 +125,9 @@ export async function save({ user }: Pick<EditHarness, 'user'>, locale: Locale =
 
 type Fetch = ReturnType<typeof vi.fn<typeof fetch>>;
 const TOTAL_URL = '/api/contributions/total';
+/** Answers one read of the day's total from its URL (`from`, `to`, `excludeId`). */
+export type TotalReply = (url: URL) => Response | Promise<Response>;
+const noTotal: TotalReply = () => bff(200, { totalMinutes: 0, count: 0 });
 
 /**
  * Answers `fetch` by method: the save (`PATCH /api/contributions/<id>`) and, if anything asks,
@@ -129,7 +135,10 @@ const TOTAL_URL = '/api/contributions/total';
  */
 export function routeUpdate(
   fetchMock: Fetch,
-  { patch = () => bff(200, { id: 'c-1' }) }: { patch?: BffReply | BffReply[] } = {},
+  {
+    patch = () => bff(200, { id: 'c-1' }),
+    total = noTotal,
+  }: { patch?: BffReply | BffReply[]; total?: TotalReply } = {},
 ) {
   const queue = [patch].flat();
   const take = () => (queue.length > 1 ? queue.shift() : queue[0]) as BffReply;
@@ -137,7 +146,7 @@ export function routeUpdate(
     const url = new URL(String(input), 'http://localhost');
     if (url.pathname === '/api/weeks/of')
       return bff(200, weekOfDate(url.searchParams.get('date') ?? ''));
-    return String(input).startsWith(TOTAL_URL) ? bff(200, { totalMinutes: 0, count: 0 }) : take()();
+    return String(input).startsWith(TOTAL_URL) ? total(url) : take()();
   });
 }
 export const patchCalls = (fetchMock: Fetch) =>
@@ -148,7 +157,7 @@ export const patchBody = (fetchMock: Fetch, call = 0) =>
     string,
     unknown
   >;
-/** Every read of the day's total: Edit makes none. */
+/** Every read of the day's total (US-04-18-web: Edit reads it with `excludeId`). */
 export const totalCalls = (fetchMock: Fetch) =>
   fetchMock.mock.calls.filter(([input]) => String(input).startsWith(TOTAL_URL));
 
@@ -235,14 +244,19 @@ export function routeLive(
   {
     patch = () => bff(200, { id: 'c-1' }),
     weeks = (date) => bff(200, weekOfDate(date)),
-  }: { patch?: BffReply | BffReply[]; weeks?: (date: string) => Response | Promise<Response> } = {},
+    total = noTotal,
+  }: {
+    patch?: BffReply | BffReply[];
+    weeks?: (date: string) => Response | Promise<Response>;
+    total?: TotalReply;
+  } = {},
 ) {
   const queue = [patch].flat();
   const take = () => (queue.length > 1 ? queue.shift() : queue[0]) as BffReply;
   fetchMock.mockImplementation(async (input, init) => {
     const url = new URL(String(input), 'http://localhost');
     if (url.pathname === '/api/weeks/of') return weeks(url.searchParams.get('date') ?? '');
-    if (url.pathname === TOTAL_URL) return bff(200, { totalMinutes: 0, count: 0 });
+    if (url.pathname === TOTAL_URL) return total(url);
     if (init?.method === 'PATCH') return take()();
     await source.hold;
     return bff(200, { items: source.rows, nextCursor: null });

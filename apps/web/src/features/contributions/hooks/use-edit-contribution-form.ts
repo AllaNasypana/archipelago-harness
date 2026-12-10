@@ -22,6 +22,7 @@ import { contributionFormSchema } from '../schemas/contribution-form-schema';
 import { clearOnChangeRegister } from '../utils/clear-on-change-register';
 import { toEditValues } from '../utils/to-edit-values';
 import { useCrossWeekLine } from './use-cross-week-line';
+import { useDayTotalWarning } from './use-day-total-warning';
 import { useEditContributionReload } from './use-edit-contribution-reload';
 import type {
   ContributionFormInput,
@@ -96,6 +97,7 @@ export function useEditContributionForm(
   const { isLocked } = reload;
   useUnsavedChangesGuard(hasChanges && !isLocked, close, 'dialog');
   const crossWeekLine = useCrossWeekLine(reload.current.date, date);
+  const dayTotalWarning = useDayTotalWarning(date, hours, minutes, reload.current.id);
 
   /** A reset drops the registered fields until the next render, so Date takes the focus after it; a lock gives it to Close. */
   const { current } = reload;
@@ -191,6 +193,7 @@ export function useEditContributionForm(
     },
     noteLength,
     isNoteOverLimit: noteLength > NOTE_MAX,
+    dayTotalWarning: isLocked ? null : dayTotalWarning,
     crossWeekLine: isLocked ? null : crossWeekLine,
     isStale: reload.isStale && !reload.isRereading,
     isLocked,

@@ -14,9 +14,11 @@ export type ContributionTotalQuery = {
   to?: string;
   projectId?: string;
   goalId?: string;
+  excludeId?: string;
 };
 
-const QUERY_KEYS = ['from', 'to', 'projectId', 'goalId'] as const;
+const FILTER_KEYS = ['from', 'to', 'projectId', 'goalId'] as const;
+const QUERY_KEYS = [...FILTER_KEYS, 'excludeId'] as const;
 
 function toTotal(body: unknown): ContributionTotal | null {
   if (typeof body !== 'object' || body === null) return null;
@@ -55,7 +57,7 @@ export async function getContributionTotal(
           [401, 'session_invalid'],
           [401, 'session_expired'],
         ],
-        fields: [...QUERY_KEYS],
+        fields: [...FILTER_KEYS],
       });
     }
     const total = toTotal(await response.json());

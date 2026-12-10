@@ -49,7 +49,7 @@ export const FIELD_FOCUS_TARGET = {
   note: 'note',
 } as const;
 
-/** The prefix of the day-total reads of the Add dialog; under `CONTRIBUTIONS_QUERY_KEY`, outside `'total'`. */
+/** The prefix of the day-total reads of the Add and Edit dialogs; under `CONTRIBUTIONS_QUERY_KEY`, outside `'total'`. */
 export const CONTRIBUTION_DAY_TOTAL_QUERY_KEY = ['contributions', 'day-total'] as const;
 
 /** The minutes of a day: a day's total above it is warned about (BR-012). */

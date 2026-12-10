@@ -1,5 +1,8 @@
 import { deadlineVectors } from '@archipelago/shared/validation-vectors';
-import { contributionFiltersSchema } from './contribution-filters-schema';
+import {
+  contributionFiltersSchema,
+  contributionTotalQuerySchema,
+} from './contribution-filters-schema';
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const OTHER = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -75,5 +78,57 @@ describe('contributionFiltersSchema (AC-5, AC-7e)', () => {
     expect(() =>
       contributionFiltersSchema.parse({ from: ['x'], to: 5, projectId: null, goalId: {} }),
     ).not.toThrow();
+  });
+});
+
+describe('contributionTotalQuerySchema (US-04-18-web AC-6)', () => {
+  it('keeps a UUID excludeId next to the four filters (AC-6)', () => {
+    expect(
+      contributionTotalQuerySchema.parse({
+        from: '2026-12-01',
+        to: '2026-12-09',
+        projectId: ID,
+        goalId: OTHER,
+        excludeId: ID,
+      }),
+    ).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-09',
+      projectId: ID,
+      goalId: OTHER,
+      excludeId: ID,
+    });
+  });
+
+  it('lower-cases an upper-case excludeId (AC-6, ADR-005)', () => {
+    expect(contributionTotalQuerySchema.parse({ excludeId: ID.toUpperCase() }).excludeId).toBe(ID);
+  });
+
+  it.each(['', 'abc', '123', `${ID}x`, ID.slice(1), 'not-a-uuid', [ID, ID]])(
+    'drops the malformed excludeId %j and keeps the other keys (AC-6)',
+    (value) => {
+      expect(contributionTotalQuerySchema.parse({ from: '2026-12-01', excludeId: value })).toEqual({
+        from: '2026-12-01',
+      });
+    },
+  );
+
+  it('reads the four filters as contributionFiltersSchema does and ignores unknown keys (AC-6)', () => {
+    const input = {
+      from: '2026-02-30',
+      to: '2026-12-09',
+      projectId: 'abc',
+      cursor: 'x',
+      limit: '5',
+    };
+    expect(contributionTotalQuerySchema.parse(input)).toEqual(
+      contributionFiltersSchema.parse(input),
+    );
+  });
+
+  it('leaves contributionFiltersSchema at four keys: it strips excludeId (AC-6)', () => {
+    expect(contributionFiltersSchema.parse({ goalId: OTHER, excludeId: ID })).toEqual({
+      goalId: OTHER,
+    });
   });
 });

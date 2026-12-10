@@ -43,13 +43,38 @@ describe('getContributionTotal request (US-04-06-web AC-2, AC-5)', () => {
     });
   });
 
-  it('sends all four filters and no limit, cursor or excludeId (AC-2)', async () => {
+  it('sends all four filters and no limit, cursor or excludeId when none is given (AC-2, AC-6)', async () => {
     reply(200, { totalMinutes: 0, count: 0 });
     const filters = { from: '2026-11-09', to: '2026-11-28', projectId: ID, goalId: GOAL };
 
     await getContributionTotal(filters, redirectIfEnded);
 
     expect(Object.fromEntries(called().searchParams)).toEqual(filters);
+  });
+
+  it('sends excludeId after the four filters when given (AC-6)', async () => {
+    reply(200, { totalMinutes: 0, count: 0 });
+    const filters = { from: '2026-11-09', to: '2026-11-28', projectId: ID, goalId: GOAL };
+
+    await getContributionTotal({ ...filters, excludeId: ID }, redirectIfEnded);
+
+    expect(Object.fromEntries(called().searchParams)).toEqual({ ...filters, excludeId: ID });
+    expect([...called().searchParams.keys()].at(-1)).toBe('excludeId');
+  });
+
+  it('sends a day with its excludeId alone (AC-6)', async () => {
+    reply(200, { totalMinutes: 0, count: 0 });
+
+    await getContributionTotal(
+      { from: '2026-11-10', to: '2026-11-10', excludeId: ID },
+      redirectIfEnded,
+    );
+
+    expect(Object.fromEntries(called().searchParams)).toEqual({
+      from: '2026-11-10',
+      to: '2026-11-10',
+      excludeId: ID,
+    });
   });
 
   it('maps a 200 to the total (AC-1)', async () => {

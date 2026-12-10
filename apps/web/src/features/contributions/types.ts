@@ -67,8 +67,8 @@ export type EditableContribution = Pick<
   'id' | 'version' | 'date' | 'durationMinutes' | 'note' | 'goal' | 'project'
 >;
 /**
- * What the form markup reads of a form hook: Add holds the Goal choice and the day-total warning,
- * Edit holds neither (`dayTotalWarning` absent hides the warning).
+ * What the form markup reads of a form hook: Add holds the Goal choice; Add and Edit both supply
+ * `dayTotalWarning` (`null` hides it; Edit gives `null` while locked).
  */
 export type ContributionFormState = {
   register: UseFormRegister<ContributionFormInput>;

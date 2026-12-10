@@ -79,9 +79,9 @@ describe('GET /api/contributions/total forwarding (US-04-06-web AC-2, AC-3)', ()
     expect([...nestUrl().searchParams]).toEqual([]);
   });
 
-  it('forwards the four filters; limit, cursor, excludeId and unknown keys are never forwarded (AC-2)', async () => {
+  it('forwards the four filters; limit, cursor and unknown keys are never forwarded (AC-6)', async () => {
     await get(
-      `?from=2026-11-01&to=2026-11-30&projectId=${PROJECT}&goalId=${GOAL}&limit=100&cursor=C&excludeId=${GOAL}&workspaceId=z`,
+      `?from=2026-11-01&to=2026-11-30&projectId=${PROJECT}&goalId=${GOAL}&limit=100&cursor=C&workspaceId=z`,
     );
 
     expect(Object.fromEntries(nestUrl().searchParams)).toEqual({
@@ -90,6 +90,50 @@ describe('GET /api/contributions/total forwarding (US-04-06-web AC-2, AC-3)', ()
       projectId: PROJECT,
       goalId: GOAL,
     });
+  });
+
+  it('forwards a UUID excludeId lower-cased next to the four filters, still dropping limit, cursor and unknown keys (AC-6, ADR-005)', async () => {
+    await get(
+      `?from=2026-11-01&to=2026-11-30&projectId=${PROJECT}&goalId=${GOAL}&limit=100&cursor=C&excludeId=${GOAL.toUpperCase()}&workspaceId=z`,
+    );
+
+    expect(Object.fromEntries(nestUrl().searchParams)).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      projectId: PROJECT,
+      goalId: GOAL,
+      excludeId: GOAL,
+    });
+  });
+
+  it('forwards excludeId alone for a day read (AC-6)', async () => {
+    await get(`?from=2026-11-10&to=2026-11-10&excludeId=${PROJECT}`);
+
+    expect(Object.fromEntries(nestUrl().searchParams)).toEqual({
+      from: '2026-11-10',
+      to: '2026-11-10',
+      excludeId: PROJECT,
+    });
+  });
+
+  it.each(['abc', '123', ''])(
+    'drops a malformed excludeId %j and the read goes on without it (AC-6)',
+    async (value) => {
+      const response = await get(`?from=2026-11-10&to=2026-11-10&excludeId=${value}`);
+
+      expect(response.status).toBe(200);
+      expect(Object.fromEntries(nestUrl().searchParams)).toEqual({
+        from: '2026-11-10',
+        to: '2026-11-10',
+      });
+    },
+  );
+
+  it('still answers 400 date_range_order for a reversed range with an excludeId, never calling NestJS (AC-6)', async () => {
+    const response = await get(`?from=2026-11-30&to=2026-11-01&excludeId=${PROJECT}`);
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('forwards one lone date and lower-cases an upper-case ID (AC-2, ADR-005)', async () => {

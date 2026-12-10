@@ -11,3 +11,8 @@ export const contributionFiltersSchema = z.object({
   projectId: id.optional().catch(undefined),
   goalId: id.optional().catch(undefined),
 });
+
+/** The total read: the four filters plus the entry Edit leaves out of its day's total (US-04-06-api AC-2). */
+export const contributionTotalQuerySchema = contributionFiltersSchema.extend({
+  excludeId: id.optional().catch(undefined),
+});

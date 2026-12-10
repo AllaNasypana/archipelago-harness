@@ -14,11 +14,13 @@ function toTotal(body: unknown): ContributionTotal | null {
  * and nothing is retried (D-03-42).
  */
 export async function getContributionTotal(
-  filters: ContributionFilters,
+  filters: ContributionFilters & { excludeId?: string },
   redirectIfEnded: (body: unknown) => boolean,
 ): Promise<ContributionTotalOutcome> {
   try {
-    const query = contributionFilterParams(filters).toString();
+    const params = contributionFilterParams(filters);
+    if (filters.excludeId) params.set('excludeId', filters.excludeId);
+    const query = params.toString();
     const response = await fetch(`/api/contributions/total${query ? `?${query}` : ''}`);
     const body: unknown = await response.json().catch(() => null);
     if (response.status === 200) {
