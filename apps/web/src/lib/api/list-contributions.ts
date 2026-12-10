@@ -65,18 +65,19 @@ export type ContributionPageQuery = {
 const QUERY_KEYS = ['cursor', 'from', 'to', 'projectId', 'goalId'] as const;
 
 /**
- * One page of the Contributions List: `limit=25` is fixed here, `nextCursor` is the caller's to
- * follow (ADR-013), the present filters are sent as they are. Never throws, never retries, never
- * logs (AGENTS.md §7).
+ * One page of Contributions: `limit` is the page size (25 for the List, fixed by its route),
+ * `nextCursor` is the caller's to follow (ADR-013), the present filters are sent as they are.
+ * Never throws, never retries, never logs (AGENTS.md §7).
  */
 export async function listContributionPage(
   query: ContributionPageQuery,
+  limit = PAGE_SIZE,
 ): Promise<Result<ContributionPage>> {
   try {
     const token = await getLiveAccessToken();
     if (!token.ok) return token;
 
-    const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+    const params = new URLSearchParams({ limit: String(limit) });
     for (const key of QUERY_KEYS) {
       const value = query[key];
       if (value !== undefined) params.set(key, value);

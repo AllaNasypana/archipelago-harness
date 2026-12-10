@@ -10,6 +10,9 @@ export const CONTRIBUTIONS_QUERY_KEY = ['contributions'] as const;
 /** The prefix of the total reads of the Contributions List; it lies under `CONTRIBUTIONS_QUERY_KEY`, outside `'list'`. */
 export const CONTRIBUTION_TOTAL_QUERY_KEY = ['contributions', 'total'] as const;
 
+/** The prefix of the latest-entries reads of Goal Details; under `CONTRIBUTIONS_QUERY_KEY`, outside `'list'` and `'total'`. */
+export const CONTRIBUTION_LATEST_QUERY_KEY = ['contributions', 'latest'] as const;
+
 /** The form fields in tab order; the BFF reports field errors for these only. */
 export const CREATE_CONTRIBUTION_FIELDS = ['goalId', 'date', 'durationMinutes', 'note'] as const;
 

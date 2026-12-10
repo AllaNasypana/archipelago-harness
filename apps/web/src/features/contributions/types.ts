@@ -111,3 +111,21 @@ export type ContributionSavedLineView = {
   handleShowWeek: (event: MouseEvent<HTMLAnchorElement>) => void;
   handleClose: () => void;
 };
+
+/** What Goal Details shows of an entry: Date, Duration and Note. */
+export type LatestContribution = Pick<ContributionRow, 'id' | 'date' | 'durationMinutes' | 'note'>;
+export type LatestContributionsOutcome =
+  { kind: 'items'; items: LatestContribution[] } | { kind: 'session_ended' } | { kind: 'failed' };
+
+/** What the Contributions section of Goal Details shows; `view` picks its body. */
+export type GoalContributionsState =
+  | { view: 'loading' }
+  | { view: 'error'; retry: { onRetry: () => void; isPending: boolean } }
+  | { view: 'empty' }
+  | {
+      view: 'populated';
+      totalText: string;
+      countText: string;
+      entries: LatestContribution[];
+      href: string;
+    };

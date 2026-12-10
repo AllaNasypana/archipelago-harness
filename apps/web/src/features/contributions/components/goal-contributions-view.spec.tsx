@@ -1,0 +1,209 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithI18n } from '@/test/render-with-i18n';
+import { useGoalContributions } from '../hooks/use-goal-contributions';
+import type { GoalContributionsState } from '../types';
+import { GoalContributionsView } from './goal-contributions-view';
+
+vi.mock('../hooks/use-goal-contributions', () => ({ useGoalContributions: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+
+const onRetry = vi.fn();
+const GOAL = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+const TODAY = '2026-11-28';
+const show = (state: GoalContributionsState) =>
+  vi.mocked(useGoalContributions).mockReturnValue(state);
+const entries = [
+  { id: 'c-1', date: '2026-11-23', durationMinutes: 90, note: 'Morning run' },
+  { id: 'c-2', date: '2026-11-22', durationMinutes: 40, note: null },
+];
+const populated = (extra: object = {}): GoalContributionsState => ({
+  view: 'populated',
+  totalText: '2 h 10 min',
+  countText: '3 contributions',
+  entries,
+  href: `/en/contributions?goalId=${GOAL}&to=${TODAY}`,
+  ...extra,
+});
+const TEXTS = {
+  en: {
+    title: 'Contributions',
+    total: 'Total time: 2 h 10 min · 3 contributions',
+    viewAll: 'View all in Contributions',
+    empty: 'No contributions yet',
+    emptyText: 'Time you invest in this goal will appear here.',
+    error: "Couldn't load contributions",
+    errorText: 'Check your connection and try again.',
+    retry: 'Try again',
+    loading: 'Loading…',
+  },
+  uk: {
+    title: 'Внески',
+    total: 'Усього часу: 2 год 10 хв · 3 внески',
+    viewAll: 'Переглянути всі у Внесках',
+    empty: 'Внесків ще немає',
+    emptyText: 'Тут зʼявиться час, який ви вкладете в цю ціль.',
+    error: 'Не вдалося завантажити внески',
+    errorText: 'Перевірте зʼєднання та спробуйте ще раз.',
+    retry: 'Спробувати ще раз',
+    loading: 'Завантаження…',
+  },
+} as const;
+const view = (locale: 'en' | 'uk' = 'en') =>
+  renderWithI18n(<GoalContributionsView goalId={GOAL} today={TODAY} />, locale);
+
+beforeEach(() => {
+  onRetry.mockReset();
+  vi.mocked(useGoalContributions).mockReset();
+});
+
+describe('GoalContributionsView populated (US-04-11-web AC-1, AC-2)', () => {
+  it('reads the state of its goal and today through one hook call (AC-1)', () => {
+    show(populated());
+
+    view();
+
+    expect(useGoalContributions).toHaveBeenCalledExactlyOnceWith(GOAL, TODAY);
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'shows the %s heading, the total line and the entries (AC-1)',
+    (locale) => {
+      show(
+        populated({
+          totalText: locale === 'en' ? '2 h 10 min' : '2 год 10 хв',
+          countText: locale === 'en' ? '3 contributions' : '3 внески',
+          href: `/${locale}/contributions?goalId=${GOAL}&to=${TODAY}`,
+        }),
+      );
+
+      view(locale);
+
+      const section = within(screen.getByRole('region', { name: TEXTS[locale].title }));
+      expect(section.getByRole('heading', { level: 2, name: TEXTS[locale].title })).toHaveAttribute(
+        'id',
+        'contributions-title',
+      );
+      const line = section.getByText(
+        (_, element) =>
+          element?.tagName === 'P' && /Total time:|Усього часу:/.test(element.textContent),
+      );
+      expect(line).toHaveTextContent(TEXTS[locale].total);
+      expect(line).toHaveClass('text-sm', 'text-muted-foreground');
+      expect(within(line).getByText(locale === 'en' ? '2 h 10 min' : '2 год 10 хв')).toHaveClass(
+        'numeric',
+        'font-medium',
+        'text-foreground',
+      );
+      expect(section.getByRole('table', { name: TEXTS[locale].title })).toBeVisible();
+      expect(section.getAllByRole('row')).toHaveLength(1 + entries.length);
+    },
+  );
+
+  it('shows no row actions (AC-1)', () => {
+    show(populated());
+
+    view();
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByRole('columnheader', { name: /Actions|Дії/ })).toBeNull();
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'ends with the %s link to the list of the Goal up to today (AC-2)',
+    (locale) => {
+      show(populated({ href: `/${locale}/contributions?goalId=${GOAL}&to=${TODAY}` }));
+
+      view(locale);
+
+      const link = screen.getByRole('link', { name: TEXTS[locale].viewAll });
+      expect(link).toHaveAttribute('href', `/${locale}/contributions?goalId=${GOAL}&to=${TODAY}`);
+      expect(link).toHaveClass('link');
+      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    },
+  );
+
+  it('shows the line and the link, with no table, when the entries are empty (F2)', () => {
+    show(populated({ entries: [] }));
+
+    view();
+
+    expect(screen.getByText(/Total time:/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'View all in Contributions' })).toBeVisible();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+});
+
+describe('GoalContributionsView empty (US-04-11-web AC-3)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows the %s empty block with no line, table or link (AC-3)',
+    (locale) => {
+      show({ view: 'empty' });
+
+      view(locale);
+
+      expect(screen.getByRole('region', { name: TEXTS[locale].title })).toBeVisible();
+      expect(screen.getByText(TEXTS[locale].empty)).toBeVisible();
+      expect(screen.getByText(TEXTS[locale].emptyText)).toBeVisible();
+      expect(screen.queryByRole('table')).toBeNull();
+      expect(screen.queryAllByRole('link')).toHaveLength(0);
+      expect(screen.queryByText(/Total time|Усього часу/)).toBeNull();
+    },
+  );
+});
+
+describe('GoalContributionsView error (US-04-11-web AC-4)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows the %s section error, inline, with Try again (AC-4)',
+    (locale) => {
+      show({ view: 'error', retry: { onRetry, isPending: false } });
+
+      view(locale);
+
+      const section = within(screen.getByRole('region', { name: TEXTS[locale].title }));
+      expect(section.getByText(TEXTS[locale].error)).toBeVisible();
+      expect(section.getByText(TEXTS[locale].errorText)).toBeVisible();
+      expect(section.getByRole('button', { name: TEXTS[locale].retry })).toBeEnabled();
+      expect(section.queryByRole('heading', { name: TEXTS[locale].error })).toBeNull();
+      expect(screen.queryByRole('table')).toBeNull();
+      expect(screen.queryAllByRole('link')).toHaveLength(0);
+      expect(screen.queryByText(/Total time|Усього часу|unavailable/)).toBeNull();
+    },
+  );
+
+  it('calls retry once on a click of Try again, with no toast or alert (AC-4)', async () => {
+    show({ view: 'error', retry: { onRetry, isPending: false } });
+    view();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('shows Try again busy while the retry is pending (AC-4)', () => {
+    show({ view: 'error', retry: { onRetry, isPending: true } });
+
+    view();
+
+    expect(screen.getByRole('button', { name: /Try again/ })).toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('GoalContributionsView loading (US-04-11-web AC-5)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows the %s card with skeleton rows and a loading status (AC-5)',
+    (locale) => {
+      show({ view: 'loading' });
+
+      const { container } = view(locale);
+
+      expect(screen.getByRole('heading', { level: 2, name: TEXTS[locale].title })).toBeVisible();
+      expect(screen.getByRole('status')).toHaveTextContent(TEXTS[locale].loading);
+      expect(container.querySelectorAll('.data-table-skeleton-row')).toHaveLength(3);
+      expect(screen.queryAllByRole('link')).toHaveLength(0);
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    },
+  );
+});

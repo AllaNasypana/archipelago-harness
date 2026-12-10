@@ -1,9 +1,8 @@
-import { Calendar } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { DescriptionText } from '@/components/ui/description-text';
 import { DetailRow } from '@/components/ui/detail-row';
 import { PageHeader } from '@/components/ui/page-header';
 import { PriorityBadge } from '@/components/ui/priority-badge';
-import { StateBlock } from '@/components/ui/state-block';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { formatCalendarDate, getMessages, type Locale } from '@/features/i18n';
 import type { GoalRead } from '@/lib/api/get-goal';
@@ -15,9 +14,9 @@ import { GoalProgress } from './goal-progress';
 import { GoalStateActions } from './goal-state-actions';
 import { GoalStatusBadge } from './goal-status-badge';
 
-type GoalDetailsProps = { locale: Locale; goal: GoalRead };
+type GoalDetailsProps = { locale: Locale; goal: GoalRead; contributions: ReactNode };
 
-export function GoalDetails({ locale, goal }: GoalDetailsProps) {
+export function GoalDetails({ locale, goal, contributions }: GoalDetailsProps) {
   const messages = getMessages(locale);
   const text = messages.goals.details;
   const priority = messages.priorityOptions[goal.priority];
@@ -91,18 +90,7 @@ export function GoalDetails({ locale, goal }: GoalDetailsProps) {
         </dl>
       </section>
       <GoalProgress locale={locale} goal={goal} />
-      <section aria-labelledby="contributions-title" className="card p-6">
-        <h2 id="contributions-title" className="section-title">
-          {text.contributionsTitle}
-        </h2>
-        <StateBlock
-          inline
-          icon={Calendar}
-          tone="bg-muted text-muted-foreground"
-          title={text.contributionsEmptyTitle}
-          text={text.contributionsEmptyText}
-        />
-      </section>
+      {contributions}
     </>
   );
 }

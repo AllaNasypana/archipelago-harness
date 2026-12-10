@@ -1,10 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { buttonVariants } from '@/components/ui/button-variants';
 import type { GoalRead } from '@/lib/api/get-goal';
 import { TestProviders } from '@/test/render-with-i18n';
-import { GoalDetails } from './goal-details';
+import { GoalDetails as GoalDetailsBase } from './goal-details';
+
+/** Goal Details takes the Contributions section as a slot (D-04-29); most cases leave it empty. */
+function GoalDetails({
+  contributions = null,
+  ...props
+}: Omit<ComponentProps<typeof GoalDetailsBase>, 'contributions'> & { contributions?: ReactNode }) {
+  return <GoalDetailsBase {...props} contributions={contributions} />;
+}
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -162,16 +170,31 @@ describe('GoalDetails (Active)', () => {
   });
 
   it.each(['en', 'uk'] as const)(
-    'shows the Progress section and the empty Contributions block in %s (AC-1)',
+    'shows the Progress section and no built-in Contributions block in %s (US-04-11-web AC-1)',
     (locale) => {
       renderWithI18n(<GoalDetails locale={locale} goal={active} />, locale);
 
       expect(section(TEXTS[locale].progress).getByText('72%')).toBeVisible();
-      const contributions = section(TEXTS[locale].contributions);
-      expect(contributions.getByText(TEXTS[locale].empty)).toBeVisible();
-      expect(contributions.getByText(TEXTS[locale].emptyText)).toBeVisible();
+      expect(screen.queryByRole('region', { name: TEXTS[locale].contributions })).toBeNull();
+      expect(screen.queryByText(TEXTS[locale].empty)).toBeNull();
+      expect(screen.queryByText(TEXTS[locale].emptyText)).toBeNull();
     },
   );
+
+  it('renders the Contributions slot after Progress, as given (US-04-11-web AC-1, D-04-29)', () => {
+    renderWithI18n(
+      <GoalDetails
+        locale="en"
+        goal={active}
+        contributions={<section aria-label="Slot section">Slot content</section>}
+      />,
+    );
+
+    const progress = screen.getByRole('region', { name: 'Progress' });
+    const slot = screen.getByRole('region', { name: 'Slot section' });
+    expect(slot).toHaveTextContent('Slot content');
+    expect(progress.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 
   it.each([
     ['P1', 'badge-accent'],

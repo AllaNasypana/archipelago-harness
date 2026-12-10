@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 23
-updated_at: 2026-12-10T14:20:00Z
+version: 24
+updated_at: 2026-12-10T14:45:00Z
 produced_by: backlog-sync
 ---
 
@@ -416,3 +416,14 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
   actions, the warning first.
 - **Source:** owner, 2026-12-10, CLARIFICATION of US-04-10-web (Q1–Q4)
 - **Affects:** US-04-10-web, US-04-12-web, US-04-18-web
+
+### D-04-29 — Goal Details takes the Contributions section as a slot
+
+- **Status:** DECIDED
+- **Decision:** `features/goals` never imports `features/contributions` (which already imports
+  `@/features/goals`). The `app/` Goal Details page (or `GoalDetailsGate`) passes the
+  Contributions section into `GoalDetails` as a slot prop, rendered after Progress only when the
+  Goal loaded — the one-way direction `projects` → `goals` already has. Later Goal Details work
+  (Add Contribution, US-04-12-web) goes through that slot.
+- **Source:** owner, 2026-12-10, CLARIFICATION of US-04-11-web (Q1); AGENTS.md §6 (no cycles)
+- **Affects:** US-04-11-web, US-04-12-web

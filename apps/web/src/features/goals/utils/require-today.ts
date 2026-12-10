@@ -22,3 +22,8 @@ export async function requireTodayWeek(locale: Locale): Promise<Today | null> {
 export async function requireToday(locale: Locale): Promise<string | null> {
   return (await requireTodayWeek(locale))?.today ?? null;
 }
+
+/** Starts the today read without waiting, so it overlaps another read; `requireToday` reuses it. */
+export function preloadToday(): void {
+  void readToday();
+}

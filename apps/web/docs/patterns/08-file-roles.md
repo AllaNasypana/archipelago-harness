@@ -47,7 +47,10 @@ features/<feature>/
   - Hooks used only by `components/layout` or `components/ui` live in `src/hooks` and import no
     feature. When a layout component needs a feature's Server Function, the route passes it in
     as a prop (`onCollapsedChange={setSidebarCookie}`), so the component never imports the
-    feature. (US-00-04-web)
+    feature. (US-00-04-web) Likewise a page section owned by a feature that already imports the
+    receiving one is passed in by the `app/` page as a `ReactNode` slot prop
+    (`<GoalDetailsGate contributions={<GoalContributions params={params} />} />`); the receiving
+    feature renders it in place and never imports that feature. (US-04-11-web, D-04-29)
 - `index.ts` exports only what other modules use; files inside the feature import each other
   directly, never through `index.ts`. No `index.ts` inside subfolders.
 - A feature used by `proxy.ts` or `app/api` route handlers adds `server.ts`, re-exporting only server or pure code; `proxy.ts`, route handlers and any file reached from a `server.ts` import a feature through its `server.ts`; pages and components keep `index.ts`. `src/features/server-entries.spec.ts` fails if a `server.ts` reaches client code. Not marked `server-only` (pure code also bundled for the client). (US-00-06-web)

@@ -616,6 +616,11 @@
         "text": "A contribution belongs to an active goal of an active project. Create a goal, or reopen or restore one.",
         "action": "Go to Goals"
       }
+    },
+    "goalSection": {
+      "totalTime": "Total time:",
+      "count": { "one": "{count} contribution", "other": "{count} contributions" },
+      "viewAll": "View all in Contributions"
     }
   },
   "priorityOptions": {

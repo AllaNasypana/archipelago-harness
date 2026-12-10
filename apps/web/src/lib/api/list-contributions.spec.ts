@@ -252,3 +252,17 @@ describe('listContributionPage answers (AC-7)', () => {
     }
   });
 });
+
+describe('listContributionPage size (US-04-11-web AC-7)', () => {
+  it('sends limit=5 with goalId and to and no cursor when asked for five (AC-7)', async () => {
+    fetchMock.mockResolvedValue(json({ items: [], nextCursor: null }));
+
+    await listContributionPage({ goalId: 'g-1', to: '2026-11-28' }, 5);
+
+    expect(Object.fromEntries(urlOf().searchParams)).toEqual({
+      limit: '5',
+      goalId: 'g-1',
+      to: '2026-11-28',
+    });
+  });
+});

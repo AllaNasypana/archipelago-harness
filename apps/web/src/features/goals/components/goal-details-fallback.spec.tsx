@@ -24,4 +24,11 @@ describe('GoalDetailsFallback', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
+
+  it('draws three cards: Details, Progress and Contributions (US-04-11-web AC-5)', () => {
+    const { container } = renderWithI18n(<GoalDetailsFallback />);
+
+    expect(container.querySelectorAll('.card')).toHaveLength(3);
+    expect(container.querySelectorAll('.card.section-card')).toHaveLength(3);
+  });
 });

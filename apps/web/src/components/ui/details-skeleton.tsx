@@ -21,7 +21,7 @@ export function DetailsSkeleton({ header, cards }: DetailsSkeletonProps) {
         </p>
       </div>
       {cards.map((bars, card) => (
-        <div key={card} className="card flex flex-col gap-4 p-6">
+        <div key={card} className="card section-card">
           {bars.map((size, bar) => (
             <span key={bar} className={cn('skeleton', size)} />
           ))}

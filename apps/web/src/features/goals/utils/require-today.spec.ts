@@ -1,16 +1,30 @@
 // @vitest-environment node
 import { redirectIfSessionEnded } from '@/features/auth';
 import { getToday } from '@/lib/api/get-today';
-import { requireToday, requireTodayWeek } from './require-today';
+import { preloadToday, requireToday, requireTodayWeek } from './require-today';
 
 vi.mock('@/lib/api/get-today', () => ({ getToday: vi.fn() }));
 vi.mock('@/features/auth', () => ({ redirectIfSessionEnded: vi.fn() }));
+
+// React `cache` only dedupes inside a server render; this stand-in memoizes by arguments per test.
+const memo = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react')>()),
+  cache:
+    <A extends unknown[], R>(fn: (...args: A) => R) =>
+    (...args: A): R => {
+      const key = JSON.stringify(args);
+      if (!memo.has(key)) memo.set(key, fn(...args));
+      return memo.get(key) as R;
+    },
+}));
 
 const read = vi.mocked(getToday);
 const SESSION_CODES = ['session_invalid', 'session_expired', 'session_missing'];
 const today = { today: '2026-11-28', weekStart: '2026-11-23', weekEnd: '2026-11-29' };
 
 beforeEach(() => {
+  memo.clear();
   read.mockReset();
   vi.mocked(redirectIfSessionEnded)
     .mockReset()
@@ -72,5 +86,34 @@ describe('requireTodayWeek (US-04-09-web AC-2, AC-6c)', () => {
 
     expect(await requireTodayWeek('en')).toBeNull();
     expect(redirectIfSessionEnded).toHaveBeenCalledExactlyOnceWith('en', code);
+  });
+});
+
+describe('preloadToday (US-04-11-web AC-5)', () => {
+  it('starts the api today read and returns nothing (AC-5)', () => {
+    read.mockResolvedValue({ ok: true, data: today });
+
+    expect(preloadToday()).toBeUndefined();
+
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the later requireToday reuse the same read, with no second call (AC-5)', async () => {
+    read.mockResolvedValue({ ok: true, data: today });
+
+    preloadToday();
+    const result = await requireToday('en');
+
+    expect(result).toBe('2026-11-28');
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not throw when the read failed, and requireToday still answers null (AC-5)', async () => {
+    fail(500, 'unexpected');
+
+    expect(() => preloadToday()).not.toThrow();
+
+    expect(await requireToday('en')).toBeNull();
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

@@ -45,4 +45,20 @@ describe('ContributionListError', () => {
     await userEvent.setup().click(button);
     expect(onRetry).not.toHaveBeenCalled();
   });
+
+  it.each(['en', 'uk'] as const)(
+    'inside a card (inline) shows the %s title as text, not a heading, with the text and Try again (US-04-11-web AC-4)',
+    async (locale) => {
+      renderWithI18n(
+        <ContributionListError inline retry={{ onRetry, isPending: false }} />,
+        locale,
+      );
+
+      expect(screen.queryByRole('heading')).toBeNull();
+      expect(screen.getByText(TEXTS[locale].title)).toBeVisible();
+      expect(screen.getByText(TEXTS[locale].text)).toBeVisible();
+      await userEvent.setup().click(screen.getByRole('button', { name: TEXTS[locale].retry }));
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    },
+  );
 });
