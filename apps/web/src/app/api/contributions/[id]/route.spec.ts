@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { deleteSessionByHash, findSessionByHash } from '@/lib/db/session-repository';
 import { fakeCookies } from '@/test/fake-cookies';
-import { PATCH } from './route';
+import { DELETE, PATCH } from './route';
 
 const state = vi.hoisted(() => ({
   jar: undefined as unknown as ReturnType<typeof import('@/test/fake-cookies').fakeCookies>,
@@ -316,6 +316,162 @@ describe('PATCH /api/contributions/[id] privacy (AC-3)', () => {
     arrange();
 
     const response = await patch({ body: json(valid) });
+
+    expect(await response.text()).not.toMatch(/ACCESS|REFRESH|credential/);
+    for (const method of ['log', 'info', 'warn', 'error'] as const) {
+      expect(console[method]).not.toHaveBeenCalled();
+    }
+  });
+});
+
+const del = ({ origin = APP_ORIGIN, id = ID }: Pick<Options, 'origin' | 'id'> = {}) =>
+  DELETE(
+    new Request(`${APP_ORIGIN}/api/contributions/${id}`, {
+      method: 'DELETE',
+      headers: { ...(origin !== null && { Origin: origin }) },
+    }),
+    { params: Promise.resolve({ id }) },
+  );
+
+describe('DELETE /api/contributions/[id] origin (US-04-08-web AC-4)', () => {
+  it.each([
+    ['a foreign origin', 'http://evil.com'],
+    ['a missing origin', null],
+    ['Origin null', 'null'],
+  ])(
+    'answers 403 origin_not_allowed for %s and does nothing else (AC-4)',
+    async (_name, origin) => {
+      const response = await del({ origin });
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ code: 'origin_not_allowed' });
+      expect(findSessionByHash).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(state.jar.setCalls).toEqual([]);
+    },
+  );
+});
+
+describe('DELETE /api/contributions/[id] forwarding and answers (AC-4 to AC-7)', () => {
+  it('calls NestJS once at the awaited id path with the stored access token and no body (AC-4)', async () => {
+    nest(204);
+
+    await del();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = nestCall();
+    expect(url).toBe(`http://localhost:3001/api/v1/contributions/${ID}`);
+    expect(init.method).toBe('DELETE');
+    expect(init.body ?? null).toBeNull();
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer ACCESS-credential');
+    expect(JSON.stringify([...new Headers(init.headers).entries()])).not.toContain('REFRESH');
+  });
+
+  it('answers 204 with an empty body and no cookie write (AC-4)', async () => {
+    nest(204);
+
+    const response = await del();
+
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe('');
+    expect(state.jar.setCalls).toEqual([]);
+    expect(deleteSessionByHash).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [404, 'contribution_not_found'],
+    [409, 'week_finalized'],
+    [409, 'project_archived'],
+    [409, 'goal_archived'],
+    [409, 'stale_write'],
+    [403, 'forbidden'],
+  ])(
+    'passes %d %s through as that status and code only, with no session change (AC-4 to AC-6)',
+    async (status, code) => {
+      nest(status, { code });
+
+      const response = await del();
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      expect(deleteSessionByHash).not.toHaveBeenCalled();
+      expect(state.jar.setCalls).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['a 500', () => nest(500, { code: 'internal', detail: 'secret stack' })],
+    [
+      'a 400 on the id',
+      () => nest(400, { code: 'validation_failed', fieldErrors: { id: ['uuid'] } }),
+    ],
+    [
+      'an unreadable body',
+      () => fetchMock.mockResolvedValue(new Response('<html>', { status: 502 })),
+    ],
+    ['a network failure', () => fetchMock.mockRejectedValue(new Error('network'))],
+    ['a timeout', () => fetchMock.mockRejectedValue(new DOMException('slow', 'TimeoutError'))],
+  ])('answers 500 unexpected for %s, with no NestJS text (AC-7)', async (_name, arrange) => {
+    arrange();
+
+    const response = await del();
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ code: 'unexpected' });
+    expect(deleteSessionByHash).not.toHaveBeenCalled();
+  });
+
+  it('answers 500 unexpected and calls nothing when the route gets no context (AC-7)', async () => {
+    const response = await DELETE(
+      new Request(`${APP_ORIGIN}/api/contributions/${ID}`, {
+        method: 'DELETE',
+        headers: { Origin: APP_ORIGIN },
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ code: 'unexpected' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('DELETE /api/contributions/[id] session ended (AC-7)', () => {
+  it('answers 401 session_missing without a cookie, without calling NestJS, and clears the cookie (AC-7)', async () => {
+    state.jar = fakeCookies();
+
+    const response = await del();
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ code: 'session_missing' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(state.jar.setCalls).toEqual([sessionClear]);
+  });
+
+  it.each(['session_expired', 'session_invalid'])(
+    'passes a NestJS 401 %s after deleting the row and clearing the cookie (AC-7)',
+    async (code) => {
+      nest(401, { code });
+
+      const response = await del();
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ code });
+      expect(deleteSessionByHash).toHaveBeenCalledExactlyOnceWith(sha256(SESSION_ID));
+      expect(state.jar.setCalls).toEqual([sessionClear]);
+    },
+  );
+});
+
+describe('DELETE /api/contributions/[id] privacy (AGENTS.md §7)', () => {
+  it.each([
+    ['204', () => nest(204)],
+    ['409', () => nest(409, { code: 'stale_write' })],
+    ['500', () => nest(500, { code: 'x' })],
+    ['401', () => nest(401, { code: 'session_invalid' })],
+  ])('logs nothing and leaks no credential for %s', async (_name, arrange) => {
+    arrange();
+
+    const response = await del();
 
     expect(await response.text()).not.toMatch(/ACCESS|REFRESH|credential/);
     for (const method of ['log', 'info', 'warn', 'error'] as const) {

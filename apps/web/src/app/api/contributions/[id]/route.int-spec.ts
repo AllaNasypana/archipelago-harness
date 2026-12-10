@@ -2,7 +2,7 @@
 import { createSession } from '@/lib/auth/session';
 import { getPrisma } from '@/lib/db/prisma';
 import { fakeCookies } from '@/test/fake-cookies';
-import { PATCH } from './route';
+import { DELETE, PATCH } from './route';
 
 // The session lives in `archipelago_bff_test`; NestJS is the stubbed `fetch`. Each case asserts the
 // request `PATCH` sends to NestJS and the answer it maps back; proof against a real NestJS is the
@@ -148,6 +148,68 @@ describe('PATCH /api/contributions/[id] on a mocked NestJS (integration, US-04-0
     nest(status, reply);
 
     const response = await patch(validBody());
+
+    expect(await response.text()).not.toMatch(new RegExp(`${ACCESS}|${REFRESH}|ACCESS|REFRESH`));
+  });
+});
+
+const del = () =>
+  DELETE(
+    new Request(`${origin}/api/contributions/${ID}`, { method: 'DELETE', headers: { origin } }),
+    { params: Promise.resolve({ id: ID }) },
+  );
+
+describe('DELETE /api/contributions/[id] on a mocked NestJS (integration, US-04-08-web AC-4, AC-7)', () => {
+  it('sends a body-less DELETE with the stored Bearer and answers 204 with no body, keeping the session (AC-4)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const response = await del();
+
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe('');
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(apiUrl);
+    expect(init.method).toBe('DELETE');
+    expect(init.body ?? null).toBeNull();
+    expect(new Headers(init.headers).get('authorization')).toBe(`Bearer ${ACCESS}`);
+    expect(await sessionRows()).toBe(1);
+  });
+
+  it.each([
+    [404, 'contribution_not_found'],
+    [409, 'stale_write'],
+    [409, 'week_finalized'],
+  ])(
+    'passes a NestJS %d %s through with that code only, keeping the session (AC-4 to AC-6)',
+    async (status, code) => {
+      nest(status, { code });
+
+      const response = await del();
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      expect(await sessionRows()).toBe(1);
+    },
+  );
+
+  it.each(['session_expired', 'session_invalid'])(
+    'ends the session for a NestJS 401 %s: answers it, deletes the row and clears the cookie (AC-7)',
+    async (code) => {
+      nest(401, { code });
+
+      const response = await del();
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ code });
+      expect(await sessionRows()).toBe(0);
+      expect(state.jar.setCalls.at(-1)).toMatchObject([COOKIE, '', { maxAge: 0 }]);
+    },
+  );
+
+  it('never puts a token in the 409 answer (AC-4)', async () => {
+    nest(409, { code: 'stale_write' });
+
+    const response = await del();
 
     expect(await response.text()).not.toMatch(new RegExp(`${ACCESS}|${REFRESH}|ACCESS|REFRESH`));
   });

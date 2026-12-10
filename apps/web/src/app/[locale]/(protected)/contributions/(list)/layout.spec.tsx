@@ -10,6 +10,7 @@ import {
   ContributionRangeTotalGate,
   ContributionSavedRegion,
   ContributionTableFallback,
+  DeleteContribution,
 } from '@/features/contributions';
 import ContributionsListLayout from './layout';
 
@@ -169,7 +170,7 @@ describe('contributions list layout (US-04-04-web)', () => {
   );
 
   it.each(['en', 'uk'])(
-    'wraps only the list in ContributionEditGate for %s, inside the table Suspense and the Add owner (US-04-07-web AC-1, C4)',
+    'wraps only the list in DeleteContribution inside ContributionEditGate for %s, inside the table Suspense and the Add owner (US-04-07-web AC-1, C4, US-04-08-web AC-1, C3)',
     async (locale) => {
       const tree = await treeOf(locale);
 
@@ -177,14 +178,19 @@ describe('contributions list layout (US-04-04-web)', () => {
       expect(gates).toHaveLength(1);
       const gate = gates[0] as ReactElement<Props>;
       expect(gate.props.locale).toBe(locale);
-      const inside = collect(gate.props.children);
+      const owners = tree.filter((element) => element.type === DeleteContribution);
+      expect(owners).toHaveLength(1);
+      const owner = owners[0] as ReactElement<Props>;
+      expect(gate.props.children).toBe(owner);
+      const inside = collect(owner.props.children);
       expect(inside.some((e) => e.type === ContributionList)).toBe(true);
       expect(inside.some((e) => e.type === PageHeader)).toBe(false);
       expect(inside).not.toContain(child);
+      expect(collect(gate.props.children).some((e) => e.type === ContributionList)).toBe(true);
       const boundary = suspenseAround(tree, ContributionEditGate) as ReactElement<Props>;
       expect((boundary.props.fallback as ReactElement).type).toBe(ContributionTableFallback);
-      const owner = tree.find((element) => element.type === AddContribution) as ReactElement<Props>;
-      expect(collect(owner.props.children)).toContain(gate);
+      const add = tree.find((element) => element.type === AddContribution) as ReactElement<Props>;
+      expect(collect(add.props.children)).toContain(gate);
     },
   );
 

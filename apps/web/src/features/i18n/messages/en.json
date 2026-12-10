@@ -537,6 +537,25 @@
     }
   },
   "contributions": {
+    "delete": {
+      "action": "Delete: {duration}, {date}, {goal}",
+      "title": "Delete this contribution?",
+      "entry": "{duration} on {date} for “{goal}” will be deleted.",
+      "totals": "The time totals of that day and week are recalculated.",
+      "progress": "The goal's progress and its history do not change.",
+      "undo": "This cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "failed": "Couldn't delete the contribution. Try again.",
+      "locked": {
+        "title": "This contribution can no longer be deleted",
+        "text": "Its week was finalized, or its goal or project was archived."
+      },
+      "stale": {
+        "title": "This contribution was changed somewhere else",
+        "text": "Check it before you delete it."
+      }
+    },
     "edit": {
       "title": "Edit Contribution",
       "submit": "Save Changes",

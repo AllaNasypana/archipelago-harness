@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { formatCalendarDate, formatDuration, getMessages, type Locale } from '@/features/i18n';
 import type { ContributionListItem } from '../types';
+import { ContributionDeleteAction } from './contribution-delete-action';
 import { ContributionEditAction } from './contribution-edit-action';
 import { ContributionTableFrame } from './contribution-table-frame';
 
@@ -61,6 +62,7 @@ export function ContributionTable({
             <td className="px-2 py-1.5 sm:px-4">
               <span className="data-table-actions">
                 <ContributionEditAction row={contribution} locale={locale} />
+                <ContributionDeleteAction row={contribution} locale={locale} />
               </span>
             </td>
           </tr>

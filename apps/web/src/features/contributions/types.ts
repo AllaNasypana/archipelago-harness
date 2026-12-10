@@ -233,3 +233,17 @@ export type EditContributionReload = {
   handleStale: () => Promise<void>;
   handleWeekFinalized: () => 'locked' | 'under_date';
 };
+
+/** What the browser request of a Delete reports; failures are values, never rejections. */
+export type DeleteContributionOutcome =
+  | { kind: 'deleted' }
+  | { kind: 'not_deletable' }
+  | { kind: 'stale' }
+  | { kind: 'session_ended' }
+  | { kind: 'unexpected' };
+/** The one banner a Delete dialog shows, or none. */
+export type DeleteNotice = 'failed' | 'locked' | 'stale' | null;
+/** The Delete action the list rows call. */
+export type DeleteContributionValue = {
+  open: (row: EditableContribution, event: MouseEvent<HTMLElement>) => void;
+};

@@ -10,6 +10,7 @@ import {
   ContributionRangeTotalGate,
   ContributionSavedRegion,
   ContributionTableFallback,
+  DeleteContribution,
 } from '@/features/contributions';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
@@ -19,6 +20,7 @@ import { getMessages, resolveLocale } from '@/features/i18n';
  * `AddContribution` owns the open dialog above all of them, so a re-read swaps triggers and
  * blocks, never the form. `ContributionEditGate` is the second owner, of Edit's dialog, around the
  * list only: it renders that dialog beside the list, so the Add triggers in the list keep Add's.
+ * `DeleteContribution`, inside it, is the third owner, of Delete's confirmation.
  * The saved-entry status region sits under the filters, outside any Suspense, so it stays mounted.
  */
 export default async function ContributionsListLayout({
@@ -52,14 +54,16 @@ export default async function ContributionsListLayout({
       </Suspense>
       <Suspense fallback={<ContributionTableFallback />}>
         <ContributionEditGate locale={locale}>
-          <ContributionList
-            locale={locale}
-            empty={
-              <Suspense fallback={<ContributionTableFallback />}>
-                <ContributionListEmptyGate locale={locale} />
-              </Suspense>
-            }
-          />
+          <DeleteContribution>
+            <ContributionList
+              locale={locale}
+              empty={
+                <Suspense fallback={<ContributionTableFallback />}>
+                  <ContributionListEmptyGate locale={locale} />
+                </Suspense>
+              }
+            />
+          </DeleteContribution>
         </ContributionEditGate>
       </Suspense>
     </AddContribution>

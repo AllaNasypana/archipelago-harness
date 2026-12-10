@@ -1,4 +1,5 @@
 import { parseUpdateContributionBody } from '@/features/contributions/server';
+import { deleteContribution } from '@/lib/api/delete-contribution';
 import { bffErrorResponse, unexpectedFailure } from '@/lib/api/errors';
 import { sessionFailureResponse } from '@/lib/api/session-failure-response';
 import { updateContribution } from '@/lib/api/update-contribution';
@@ -18,6 +19,18 @@ export const PATCH = withSameOrigin(async (request, context?: RouteContext) => {
     return result.ok
       ? Response.json({ id: result.data.id }, { status: 200 })
       : await sessionFailureResponse(result);
+  } catch {
+    return bffErrorResponse(unexpectedFailure);
+  }
+});
+
+/** Deletes with no body; the id comes from the path only. */
+export const DELETE = withSameOrigin(async (_request, context?: RouteContext) => {
+  try {
+    if (!context) return bffErrorResponse(unexpectedFailure);
+    const { id } = await context.params;
+    const result = await deleteContribution(id);
+    return result.ok ? new Response(null, { status: 204 }) : await sessionFailureResponse(result);
   } catch {
     return bffErrorResponse(unexpectedFailure);
   }

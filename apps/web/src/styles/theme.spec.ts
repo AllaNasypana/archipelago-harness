@@ -112,6 +112,9 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['foreground', 'muted', 4.5],
     ['foreground', 'pressed', 4.5],
     ['destructive-active', 'card', 4.5],
+    // The filled destructive button (US-04-08-web AC-3): rest and hover / pressed.
+    ['primary-foreground', 'destructive', 4.5],
+    ['primary-foreground', 'destructive-active', 4.5],
     // Create Project page (US-02-01-web): Priority cards, counter, errors, hover border.
     ['foreground', 'card', 4.5],
     ['muted-foreground', 'card', 4.5],

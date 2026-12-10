@@ -6,6 +6,7 @@ import { renderWithI18n } from '@/test/render-with-i18n';
 import { useContributionList } from '../hooks/use-contribution-list';
 import type { ContributionListItem, UseContributionList } from '../types';
 import { ContributionList } from './contribution-list';
+import { DeleteContributionContext } from './delete-contribution-context';
 import { EditContributionContext } from './edit-contribution-context';
 
 vi.mock('../hooks/use-contribution-list', () => ({ useContributionList: vi.fn() }));
@@ -68,7 +69,9 @@ function state(overrides: Partial<UseContributionList> = {}) {
 const render = (locale: 'en' | 'uk' = 'en') =>
   renderWithI18n(
     <EditContributionContext value={{ open: null }}>
-      <ContributionList locale={locale} empty={<p>The empty slot</p>} />
+      <DeleteContributionContext value={{ open: vi.fn() }}>
+        <ContributionList locale={locale} empty={<p>The empty slot</p>} />
+      </DeleteContributionContext>
     </EditContributionContext>,
     locale,
   );

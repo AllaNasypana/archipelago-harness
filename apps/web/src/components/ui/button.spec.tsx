@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { Button } from './button';
+import { buttonVariants } from './button-variants';
 
 describe('Button', () => {
   it('shows spinner, keeps the label and announces loading (AC-4)', () => {
@@ -162,5 +163,31 @@ describe('Button', () => {
       expect(button).toBeEnabled();
       expect(button).not.toHaveAttribute('aria-disabled');
     });
+  });
+});
+
+describe('Button destructive variant (US-04-08-web AC-3, D-04-05)', () => {
+  it('is a filled destructive surface with primary-foreground text and a darker hover and pressed surface', () => {
+    renderWithI18n(<Button variant="destructive">Delete</Button>);
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass(
+      'bg-destructive',
+      'text-primary-foreground',
+      'hover:bg-destructive-active',
+      'active:bg-destructive-active',
+    );
+  });
+
+  it('has the shadow of the default variant at size default and none as an icon (AC-3)', () => {
+    expect(buttonVariants({ variant: 'destructive' }).split(' ')).toContain('shadow-sm');
+    expect(buttonVariants({ variant: 'destructive', size: 'icon' }).split(' ')).not.toContain(
+      'shadow-sm',
+    );
+  });
+
+  it('leaves default and danger as they are (AC-3)', () => {
+    expect(buttonVariants({ variant: 'danger' })).toContain('text-destructive');
+    expect(buttonVariants({ variant: 'danger' })).not.toContain('bg-destructive');
+    expect(buttonVariants({ variant: 'default' })).toContain('bg-primary');
   });
 });

@@ -10,3 +10,4 @@ export { ContributionRangeTotalGate } from './components/contribution-range-tota
 export { ContributionSavedRegion } from './components/contribution-saved-region';
 export { GoalContributions } from './components/goal-contributions';
 export { ContributionEditGate } from './components/contribution-edit-gate';
+export { DeleteContribution } from './components/delete-contribution';

@@ -19,6 +19,9 @@ export const buttonVariants = cva(
         // A destructive text action (Log Out): no surface, so the red keeps its contrast.
         danger:
           'bg-transparent text-destructive underline-offset-4 hover:underline active:text-destructive-active',
+        // The filled confirm of an irreversible action (Delete); `danger` is the text-only form.
+        destructive:
+          'bg-destructive text-primary-foreground hover:bg-destructive-active active:bg-destructive-active',
       },
       size: {
         default: 'h-10 px-4',
@@ -28,7 +31,9 @@ export const buttonVariants = cva(
         iconSm: 'size-6 rounded-sm',
       },
     },
-    compoundVariants: [{ variant: 'default', size: 'default', className: 'shadow-sm' }],
+    compoundVariants: [
+      { variant: ['default', 'destructive'], size: 'default', className: 'shadow-sm' },
+    ],
     defaultVariants: { variant: 'default', size: 'default' },
   },
 );

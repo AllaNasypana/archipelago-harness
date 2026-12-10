@@ -2,8 +2,13 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import type { ContributionListItem, EditContributionValue } from '../types';
+import type {
+  ContributionListItem,
+  DeleteContributionValue,
+  EditContributionValue,
+} from '../types';
 import { ContributionTable } from './contribution-table';
+import { DeleteContributionContext } from './delete-contribution-context';
 import { EditContributionContext } from './edit-contribution-context';
 
 const row = (n: number, extra: Partial<ContributionListItem> = {}): ContributionListItem => ({
@@ -25,6 +30,7 @@ const HEADERS = {
 } as const;
 
 const open = vi.fn<NonNullable<EditContributionValue['open']>>();
+const deleteOpen = vi.fn<DeleteContributionValue['open']>();
 
 /** Edit is offered by the owner above the table: `value.open` is a function, or `null` while today is unreadable. */
 function render(
@@ -34,14 +40,17 @@ function render(
 ) {
   return renderWithI18n(
     <EditContributionContext value={value}>
-      <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
-      <ContributionTable locale={locale} contributions={rows} />
+      <DeleteContributionContext value={{ open: deleteOpen }}>
+        <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
+        <ContributionTable locale={locale} contributions={rows} />
+      </DeleteContributionContext>
     </EditContributionContext>,
     locale,
   );
 }
 beforeEach(() => {
   open.mockReset();
+  deleteOpen.mockReset();
 });
 const bodyRows = () => screen.getAllByRole('row').slice(1);
 const cells = (tr: HTMLElement) => within(tr).getAllByRole('cell');
@@ -185,14 +194,13 @@ describe('ContributionTable', () => {
     expect(screen.getByText('Фіналізовано')).toBeVisible();
   });
 
-  it('shows no action in the Actions cell of a finalized and an open row while no Edit is offered (AC-5, D-04-10)', () => {
+  it('shows no action on a finalized row, and only Delete on an open row, while no Edit is offered (AC-5, D-04-10, US-04-08-web AC-1)', () => {
     render([row(1, { weekFinalized: true }), row(2)]);
 
-    for (const tr of bodyRows()) {
-      const actions = cells(tr).at(-1) as HTMLElement;
-      expect(actions.querySelector('button, a')).toBeNull();
-      expect(within(tr).queryByRole('button')).toBeNull();
-    }
+    const [finalized, opened] = bodyRows() as [HTMLElement, HTMLElement];
+    expect(within(finalized).queryByRole('button')).toBeNull();
+    expect(within(opened).getAllByRole('button')).toHaveLength(1);
+    expect(within(opened).getByRole('button', { name: /^Delete:/ })).toBeVisible();
     expect(screen.getAllByRole('link')).toHaveLength(2);
   });
 });
@@ -222,7 +230,7 @@ describe('ContributionTable Edit action (US-04-07-web AC-1)', () => {
         expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
         expect(button.closest('.data-table-actions')).not.toBeNull();
         expect(cells(tr).at(-1)).toContainElement(button);
-        expect(within(tr).getAllByRole('button')).toHaveLength(1);
+        expect(within(tr).getAllByRole('button')).toHaveLength(2); // Edit and Delete
       }
     },
   );
@@ -242,7 +250,7 @@ describe('ContributionTable Edit action (US-04-07-web AC-1)', () => {
   it('gives no row an Edit action when the owner offers none (today unreadable) (AC-1)', () => {
     render([row(1), row(2)], 'en', { open: null });
 
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: /^Edit:/ })).toHaveLength(0);
   });
 
   it('hands the row and the clicked button to the owner on activation (AC-1, AC-2)', async () => {
@@ -271,5 +279,75 @@ describe('ContributionTable Edit action (US-04-07-web AC-1)', () => {
     expect(
       screen.getByRole('button', { name: 'Редагувати: 2 год 30 хв, 23 лист. 2026 р., Edit: 1 h' }),
     ).toBeVisible();
+  });
+});
+
+const DELETE_NAMES = {
+  en: ['Delete: 2 h 30 min, Nov 23, 2026, Goal 1', 'Delete: 2 h 30 min, Nov 23, 2026, Goal 2'],
+  uk: [
+    'Видалити: 2 год 30 хв, 23 лист. 2026 р., Goal 1',
+    'Видалити: 2 год 30 хв, 23 лист. 2026 р., Goal 2',
+  ],
+} as const;
+
+describe('ContributionTable Delete action (US-04-08-web AC-1)', () => {
+  it.each(['en', 'uk'] as const)(
+    'gives each open row a Delete icon button named with its duration, date and Goal in %s, after Edit in .data-table-actions (AC-1, CON-AC-18)',
+    (locale) => {
+      render([row(1), row(2)], locale, { open });
+
+      for (const [tr, name] of [
+        [bodyRows()[0], DELETE_NAMES[locale][0]],
+        [bodyRows()[1], DELETE_NAMES[locale][1]],
+      ] as [HTMLElement, string][]) {
+        const button = within(tr).getByRole('button', { name });
+        expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+        expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+        expect(button.closest('.data-table-actions')).not.toBeNull();
+        expect(cells(tr).at(-1)).toContainElement(button);
+        const [edit, remove] = within(tr).getAllByRole('button');
+        expect(remove).toBe(button);
+        expect(edit?.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      }
+    },
+  );
+
+  it('shows Delete while the owner offers no Edit (the api today is unreadable) (AC-1)', () => {
+    render([row(1)], 'en', { open: null });
+
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: DELETE_NAMES.en[0] })).toBeVisible();
+  });
+
+  it.each([
+    ['a finalized week', { weekFinalized: true }],
+    ['an archived Goal', { goal: { id: 'g-1', name: 'Goal 1', archived: true } }],
+    ['an archived Project', { project: { name: 'Health Plan', archived: true } }],
+  ])(
+    'gives the row of %s no Delete action, its badge unchanged (AC-1, CON-AC-26)',
+    (_name, extra) => {
+      render([row(1, extra), row(2)], 'en', { open });
+
+      const [first, second] = bodyRows() as [HTMLElement, HTMLElement];
+      expect(within(first).queryByRole('button')).toBeNull();
+      expect(within(second).getByRole('button', { name: DELETE_NAMES.en[1] })).toBeVisible();
+      expect(screen.queryAllByText('Finalized')).toHaveLength('weekFinalized' in extra ? 1 : 0);
+    },
+  );
+
+  it('hands the row and the clicked button to the Delete owner, not the Edit owner (AC-1, AC-2)', async () => {
+    const user = userEvent.setup();
+    let clicked: HTMLElement | null = null;
+    deleteOpen.mockImplementation((_row, event) => {
+      clicked = event.currentTarget;
+    });
+    render([row(1), row(2)], 'en', { open });
+
+    await user.click(screen.getByRole('button', { name: DELETE_NAMES.en[1] }));
+
+    expect(open).not.toHaveBeenCalled();
+    expect(deleteOpen).toHaveBeenCalledTimes(1);
+    expect(deleteOpen.mock.calls[0]?.[0]).toMatchObject({ id: 'c-2', version: 4 });
+    expect(clicked).toBe(screen.getByRole('button', { name: DELETE_NAMES.en[1] }));
   });
 });
