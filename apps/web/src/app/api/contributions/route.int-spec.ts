@@ -90,6 +90,39 @@ describe('GET /api/contributions (integration, AC-4, AC-7)', () => {
     expect(state.jar.setCalls).toEqual([]);
   });
 
+  it('forwards the filters to NestJS with the stored access token (US-04-09-web AC-7f)', async () => {
+    await seed();
+    fetchMock.mockResolvedValue(json({ items: [], nextCursor: null }));
+
+    const response = await get(
+      '?from=2026-11-01&to=2026-11-30&goalId=7c9e6679-7425-40de-944b-e07fc1f90ae7&limit=100',
+    );
+
+    expect(response.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
+      limit: '25',
+      from: '2026-11-01',
+      to: '2026-11-30',
+      goalId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    });
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer ACCESS-secret');
+  });
+
+  it('answers 400 date_range_order for a reversed pair with a real session row and no NestJS call (US-04-09-web AC-7f)', async () => {
+    await seed();
+
+    const response = await get('?from=2026-11-30&to=2026-11-01');
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: 'validation_failed',
+      fieldErrors: { from: ['date_range_order'], to: ['date_range_order'] },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await stored()).toHaveLength(1);
+  });
+
   it.each(['session_expired', 'session_invalid'])(
     'passes a NestJS 401 %s, keeps the session row and sets no cookie (AC-4, AC-7)',
     async (code) => {

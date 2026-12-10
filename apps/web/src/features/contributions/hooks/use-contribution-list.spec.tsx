@@ -6,6 +6,11 @@ import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { TestProviders } from '@/test/render-with-i18n';
 import { useContributionList } from './use-contribution-list';
 
+let search = '';
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(search),
+}));
+
 const fetchMock = vi.fn<typeof fetch>();
 type Handler = (url: URL) => Response | Promise<Response>;
 let handler: Handler;
@@ -75,6 +80,7 @@ const original = window.location;
 const replace = vi.fn();
 
 beforeEach(() => {
+  search = '';
   client = new QueryClient({ defaultOptions: QUERY_DEFAULTS });
   handler = TWO_PAGES;
   fetchMock
@@ -155,6 +161,140 @@ describe('useContributionList rows (AC-1, AC-2)', () => {
 
     await act(async () => next.resolve(pageOf(4, 5, null)));
     await waitFor(() => expect(ids(result)).toHaveLength(5));
+  });
+});
+
+const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const GOAL = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+const sentParams = (call = 0) =>
+  Object.fromEntries(new URL((fetchMock.mock.calls[call] as [string])[0], 'http://x').searchParams);
+
+describe('useContributionList filters of the URL (US-04-09-web AC-1, AC-3, AC-5)', () => {
+  it('reads no filter as {}, never the shown week, and sends no filter key (AC-5)', async () => {
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.view).toBe('rows'));
+
+    expect(result.current.filters).toEqual({});
+    expect(result.current.hasFilters).toBe(false);
+    expect(result.current.isRangeInvalid).toBe(false);
+    expect(sentParams()).toEqual({});
+  });
+
+  it('sends the four filters of the URL, in the key as parsed, lower-cased (AC-1, AC-5)', async () => {
+    search = `from=2026-12-01&to=2026-12-09&projectId=${ID.toUpperCase()}&goalId=${GOAL}`;
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.view).toBe('rows'));
+
+    const filters = { from: '2026-12-01', to: '2026-12-09', projectId: ID, goalId: GOAL };
+    expect(result.current.filters).toEqual(filters);
+    expect(result.current.hasFilters).toBe(true);
+    expect(sentParams()).toEqual(filters);
+    expect(
+      client
+        .getQueryCache()
+        .getAll()
+        .map((query) => query.queryKey),
+    ).toEqual([['contributions', 'list', filters]]);
+  });
+
+  it('drops a malformed or repeated value from the filters, the key and the request (AC-7e)', async () => {
+    search = `from=2026-02-30&to=2026-12-09&projectId=abc&goalId=${GOAL}&goalId=${GOAL}&cursor=X`;
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.view).toBe('rows'));
+
+    expect(result.current.filters).toEqual({ to: '2026-12-09' });
+    expect(sentParams()).toEqual({ to: '2026-12-09' });
+    expect(
+      client
+        .getQueryCache()
+        .getAll()
+        .map((query) => query.queryKey),
+    ).toEqual([['contributions', 'list', { to: '2026-12-09' }]]);
+  });
+
+  it('keeps a UUID with no option in the request and an empty page is none (AC-7a)', async () => {
+    search = `goalId=${GOAL}`;
+    handler = () => pageOf(1, 0, null);
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.view).toBe('none'));
+
+    expect(sentParams()).toEqual({ goalId: GOAL });
+    expect(result.current.hasFilters).toBe(true);
+  });
+
+  it('on a URL change starts at page 1, keeps the old rows dimmed, then replaces them (AC-1, AC-5)', async () => {
+    const next = deferred();
+    handler = (url) =>
+      url.searchParams.get('projectId') === ID ? next.promise : pageOf(1, 3, 'C1');
+    const { result, rerender } = setup();
+    await waitFor(() => expect(result.current.view).toBe('rows'));
+
+    search = `projectId=${ID}`;
+    rerender();
+
+    await waitFor(() => expect(result.current.isDimmed).toBe(true));
+    expect(ids(result)).toEqual(['c-1', 'c-2', 'c-3']);
+    expect(cursorOf(1)).toBeNull();
+    await act(async () => next.resolve(pageOf(7, 7, null)));
+    await waitFor(() => expect(ids(result)).toEqual(['c-7']));
+    expect(result.current.isDimmed).toBe(false);
+  });
+
+  it('returns the filters and the rows of the URL on Back and Forward, from the cache (AC-3)', async () => {
+    handler = (url) =>
+      url.searchParams.get('to') === '2026-12-09' ? pageOf(7, 7, null) : pageOf(1, 3, null);
+    const { result, rerender } = setup();
+    await waitFor(() => expect(ids(result)).toEqual(['c-1', 'c-2', 'c-3']));
+    search = 'to=2026-12-09';
+    rerender();
+    await waitFor(() => expect(ids(result)).toEqual(['c-7']));
+
+    search = '';
+    rerender();
+
+    await waitFor(() => expect(ids(result)).toEqual(['c-1', 'c-2', 'c-3']));
+    expect(result.current.filters).toEqual({});
+    search = 'to=2026-12-09';
+    rerender();
+    await waitFor(() => expect(ids(result)).toEqual(['c-7']));
+    expect(result.current.filters).toEqual({ to: '2026-12-09' });
+  });
+
+  it('sends no request for a reversed pair and says the range is invalid (AC-4)', async () => {
+    search = 'from=2026-12-09&to=2026-12-01';
+    const { result } = setup();
+
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+
+    expect(result.current.isRangeInvalid).toBe(true);
+    expect(result.current.filters).toEqual({ from: '2026-12-09', to: '2026-12-01' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves the invalid state for an ordered URL and reads it (AC-4)', async () => {
+    search = 'from=2026-12-09&to=2026-12-01';
+    const { result, rerender } = setup();
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+
+    search = '';
+    rerender();
+
+    await waitFor(() => expect(result.current.view).toBe('rows'));
+    expect(result.current.isRangeInvalid).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not range-invalid for a lone date or equal dates (AC-3)', async () => {
+    search = 'from=2026-12-09&to=2026-12-09';
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.view).toBe('rows'));
+
+    expect(result.current.isRangeInvalid).toBe(false);
   });
 });
 

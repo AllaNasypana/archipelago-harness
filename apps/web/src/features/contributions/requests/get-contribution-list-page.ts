@@ -1,8 +1,10 @@
 import type {
+  ContributionFilters,
   ContributionListItem,
   ContributionListPage,
   ContributionListPageOutcome,
 } from '../types';
+import { contributionFilterParams } from '../utils/contribution-filters';
 
 function isContributionListItem(item: unknown): item is ContributionListItem {
   if (typeof item !== 'object' || item === null) return false;
@@ -39,12 +41,15 @@ function toPage(body: unknown): ContributionListPage | null {
  * function can read it and never rejects. Nothing is retried here (D-03-42).
  */
 export async function getContributionListPage(
+  filters: ContributionFilters,
   cursor: string | null,
   redirectIfEnded: (body: unknown) => boolean,
 ): Promise<ContributionListPageOutcome> {
   try {
-    const query = cursor === null ? '' : `?${new URLSearchParams({ cursor })}`;
-    const response = await fetch(`/api/contributions${query}`);
+    const params = contributionFilterParams(filters);
+    if (cursor !== null) params.set('cursor', cursor);
+    const query = params.toString();
+    const response = await fetch(`/api/contributions${query ? `?${query}` : ''}`);
     const body: unknown = await response.json().catch(() => null);
     if (response.status === 200) {
       const page = toPage(body);

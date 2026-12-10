@@ -577,6 +577,27 @@
         "retry": "Try again"
       },
       "loadMore": { "failed": "Couldn't load more contributions." },
+      "filters": {
+        "from": "From",
+        "to": "To",
+        "project": "Project",
+        "goal": "Goal",
+        "allProjects": "All projects",
+        "allGoals": "All goals",
+        "projectArchived": "(archived)",
+        "goalArchived": "(archived)",
+        "unknownProject": "Unknown project",
+        "unknownGoal": "Unknown goal",
+        "clear": "Clear filters"
+      },
+      "emptyFiltered": {
+        "title": "No contributions match these filters",
+        "text": "Change or clear the filters to see more contributions."
+      },
+      "invalidRange": {
+        "title": "Choose a valid date range",
+        "text": "Change one of the dates, or clear the filters."
+      },
       "noGoal": {
         "title": "No active goal to add time to",
         "text": "A contribution belongs to an active goal of an active project. Create a goal, or reopen or restore one.",
@@ -606,6 +627,7 @@
     "calendar_date": "Choose a valid date.",
     "control_characters": "Remove line breaks, tabs and other control characters.",
     "date_in_future": "Future dates are not allowed.",
+    "date_range_order": "From can't be later than To.",
     "duration_range": "Enter a duration from 1 minute to 24 hours.",
     "email_already_registered": "This email is already registered.",
     "equals": "Accept the Terms of Service and Privacy Policy to continue.",

@@ -635,3 +635,34 @@ describe('Select in the server HTML (AC-6, D-03-46)', () => {
     },
   );
 });
+
+describe('Select with a value that has no option (US-04-09-web AC-7c, C3.3)', () => {
+  it('shows the placeholder muted, not a blank trigger, for a non-empty value with no option (AC-7c)', () => {
+    setup({ initial: 'zzz' });
+
+    expect(trigger()).toHaveTextContent('Select a project');
+    expect(trigger()).toHaveAttribute('data-placeholder');
+  });
+
+  it('still shows the "All …" label for "" and the option label for a known value (AC-7c)', () => {
+    setup({ options: WITH_ALL, initial: '' });
+    expect(trigger()).toHaveTextContent('All projects');
+    expect(trigger()).not.toHaveAttribute('data-placeholder');
+  });
+
+  it('selects no listed option for it (AC-7c)', async () => {
+    const { user } = setup({ initial: 'zzz' });
+
+    await user.click(trigger());
+
+    for (const option of await screen.findAllByRole('option')) {
+      expect(option).not.toHaveAttribute('aria-selected', 'true');
+    }
+  });
+
+  it('keeps a blank trigger when there is no placeholder to show (AC-7c)', () => {
+    setup({ initial: 'zzz', placeholder: undefined });
+
+    expect(trigger()).toHaveTextContent('');
+  });
+});

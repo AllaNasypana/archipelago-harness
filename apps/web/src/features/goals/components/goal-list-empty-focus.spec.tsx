@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react';
 import { GoalListEmptyFocus } from './goal-list-empty-focus';
 
-const useNoGoalsYetFocus = vi.hoisted(() => vi.fn());
-vi.mock('../hooks/use-no-goals-yet-focus', () => ({ useNoGoalsYetFocus }));
+const usePageTitleFocus = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/use-page-title-focus', () => ({ usePageTitleFocus }));
 
-beforeEach(() => useNoGoalsYetFocus.mockClear());
+beforeEach(() => usePageTitleFocus.mockClear());
 
 describe('GoalListEmptyFocus', () => {
   it('renders nothing (AC-4)', () => {
@@ -16,6 +16,6 @@ describe('GoalListEmptyFocus', () => {
   it('calls the hook with its clearHref (AC-4)', () => {
     render(<GoalListEmptyFocus clearHref="/uk/goals" />);
 
-    expect(useNoGoalsYetFocus).toHaveBeenCalledWith('/uk/goals');
+    expect(usePageTitleFocus).toHaveBeenCalledWith('/uk/goals');
   });
 });

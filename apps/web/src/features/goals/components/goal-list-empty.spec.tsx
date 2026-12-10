@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
-import { markGoalFilterFocus, takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
+import { markFilterFocus, takeFilterFocus } from '@/lib/utils/pending-filter-focus';
 import { GoalListEmpty } from './goal-list-empty';
 
 const TEXTS = {
@@ -17,8 +17,8 @@ const TEXTS = {
 } as const;
 
 beforeEach(() => {
-  takeGoalFilterFocus('/en/goals');
-  takeGoalFilterFocus('/uk/goals');
+  takeFilterFocus('/en/goals');
+  takeFilterFocus('/uk/goals');
 });
 
 describe('GoalListEmpty', () => {
@@ -49,7 +49,7 @@ describe('GoalListEmpty', () => {
       title.id = PAGE_TITLE_ID;
       title.tabIndex = -1;
       document.body.append(title);
-      markGoalFilterFocus({ control: 'status', href: `/${locale}/goals` });
+      markFilterFocus({ control: 'status', href: `/${locale}/goals` });
 
       render(<GoalListEmpty locale={locale} />);
 

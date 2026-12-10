@@ -1,5 +1,8 @@
+import type { z } from 'zod';
+import type { Goal } from '@/lib/api/get-goal';
 import type { ContributionPage, ContributionRow } from '@/lib/api/list-contributions';
 import type { PagedList } from '@/types/paged-list';
+import type { contributionFiltersSchema } from './schemas/contribution-filters-schema';
 
 export type ContributionListItem = ContributionRow;
 export type ContributionListPage = ContributionPage;
@@ -7,6 +10,9 @@ export type ContributionListPageOutcome =
   { kind: 'page'; page: ContributionListPage } | { kind: 'session_ended' } | { kind: 'failed' };
 export type UseContributionList = Omit<PagedList<ContributionListItem>, 'items'> & {
   contributions: ContributionListItem[];
+  filters: ContributionFilters;
+  hasFilters: boolean;
+  isRangeInvalid: boolean;
 };
 
 /** A Goal that can receive a Contribution, as the Select offers it ("Goal — Project"). */
@@ -43,3 +49,18 @@ export type CreateContributionOutcome =
 /** Hours and Minutes read as one Duration: its minutes, or the code of the range they break. */
 export type DurationResult =
   { ok: true; minutes: number } | { ok: false; code: 'duration_range' | 'minutes_range' };
+
+/** The URL filters of the Contributions List; an absent filter is absent, never `''`. */
+export type ContributionFilters = z.infer<typeof contributionFiltersSchema>;
+export type ContributionDateField = 'from' | 'to';
+export type { ProjectFilterOption as FilterProject } from '@/types/project';
+/** What the Goal options need of a Goal. */
+export type FilterGoal = Pick<Goal, 'id' | 'name' | 'archived' | 'project'>;
+/** The words an option list adds: its "All …" label and the archived suffix. */
+export type FilterOptionText = { all: string; archived: string };
+/** A rejected date pick, shown only while the URL search it was made on is current (C2). */
+export type ContributionDateDraft = {
+  search: string;
+  field: ContributionDateField;
+  value: string;
+};

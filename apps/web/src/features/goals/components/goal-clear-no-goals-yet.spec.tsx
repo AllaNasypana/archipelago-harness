@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { TestProviders } from '@/test/render-with-i18n';
-import { markGoalFilterFocus, takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
+import { markFilterFocus, takeFilterFocus } from '@/lib/utils/pending-filter-focus';
 import { GoalFilterBar } from './goal-filter-bar';
 import { GoalListEmptyFocus } from './goal-list-empty-focus';
 
@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
 
 const HREF = '/en/goals';
 
-beforeEach(() => takeGoalFilterFocus(HREF));
+beforeEach(() => takeFilterFocus(HREF));
 
 describe('Clear filters from a filtered list to "No goals yet" (AC-4, F5)', () => {
   it('lands on the title, the unmounted bar never takes the mark first (AC-4)', () => {
@@ -27,7 +27,7 @@ describe('Clear filters from a filtered list to "No goals yet" (AC-4, F5)', () =
         <GoalFilterBar projects={[]} />
       </TestProviders>,
     );
-    markGoalFilterFocus({ control: 'status', href: HREF });
+    markFilterFocus({ control: 'status', href: HREF });
 
     // The navigation commit: the gate returns null (no bar), the empty part mounts, the URL is clean.
     search = '';

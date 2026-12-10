@@ -54,17 +54,33 @@ function toPage(body: unknown): ContributionPage | null {
   return rows.every((row) => row !== null) ? { items: rows, nextCursor } : null;
 }
 
+export type ContributionPageQuery = {
+  cursor?: string;
+  from?: string;
+  to?: string;
+  projectId?: string;
+  goalId?: string;
+};
+
+const QUERY_KEYS = ['cursor', 'from', 'to', 'projectId', 'goalId'] as const;
+
 /**
  * One page of the Contributions List: `limit=25` is fixed here, `nextCursor` is the caller's to
- * follow (ADR-013). Never throws, never retries, never logs (AGENTS.md §7).
+ * follow (ADR-013), the present filters are sent as they are. Never throws, never retries, never
+ * logs (AGENTS.md §7).
  */
-export async function listContributionPage(cursor?: string): Promise<Result<ContributionPage>> {
+export async function listContributionPage(
+  query: ContributionPageQuery,
+): Promise<Result<ContributionPage>> {
   try {
     const token = await getLiveAccessToken();
     if (!token.ok) return token;
 
     const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
-    if (cursor !== undefined) params.set('cursor', cursor);
+    for (const key of QUERY_KEYS) {
+      const value = query[key];
+      if (value !== undefined) params.set(key, value);
+    }
     const response = await fetch(`${parseApiBaseUrl(process.env)}${CONTRIBUTIONS_PATH}?${params}`, {
       method: 'GET',
       headers: { Authorization: `Bearer ${token.data}` },
@@ -77,7 +93,7 @@ export async function listContributionPage(cursor?: string): Promise<Result<Cont
           [401, 'session_invalid'],
           [401, 'session_expired'],
         ],
-        fields: ['cursor'],
+        fields: [...QUERY_KEYS],
       });
     }
     const page = toPage(await response.json());

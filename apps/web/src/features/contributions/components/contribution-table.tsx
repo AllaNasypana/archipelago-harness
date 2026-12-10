@@ -7,14 +7,16 @@ import { ContributionTableFrame } from './contribution-table-frame';
 export function ContributionTable({
   locale,
   contributions,
+  busy,
 }: {
   locale: Locale;
   contributions: ContributionListItem[];
+  busy?: boolean;
 }) {
   const { list } = getMessages(locale).contributions;
 
   return (
-    <ContributionTableFrame columns={list.columns}>
+    <ContributionTableFrame columns={list.columns} busy={busy}>
       {contributions.map(({ id, date, durationMinutes, note, goal, project, weekFinalized }) => {
         const dateText = formatCalendarDate(locale, date);
         const durationText = formatDuration(locale, durationMinutes);

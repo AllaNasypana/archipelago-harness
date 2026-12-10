@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { redirectIfSessionEnded } from '@/features/auth';
 import { getToday } from '@/lib/api/get-today';
-import { requireToday } from './require-today';
+import { requireToday, requireTodayWeek } from './require-today';
 
 vi.mock('@/lib/api/get-today', () => ({ getToday: vi.fn() }));
 vi.mock('@/features/auth', () => ({ redirectIfSessionEnded: vi.fn() }));
@@ -45,6 +45,32 @@ describe('requireToday (AC-2, D-04-16)', () => {
     fail(status, code);
 
     expect(await requireToday('en')).toBeNull();
+    expect(redirectIfSessionEnded).toHaveBeenCalledExactlyOnceWith('en', code);
+  });
+});
+
+describe('requireTodayWeek (US-04-09-web AC-2, AC-6c)', () => {
+  it('returns today and the week bounds of an ok result with one getToday call (AC-2)', async () => {
+    read.mockResolvedValue({ ok: true, data: today });
+
+    expect(await requireTodayWeek('uk')).toEqual(today);
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it.each(SESSION_CODES)('lets the session redirect of %s propagate (AC-2)', async (code) => {
+    fail(401, code);
+
+    await expect(requireTodayWeek('en')).rejects.toThrow('NEXT_REDIRECT');
+    expect(redirectIfSessionEnded).toHaveBeenCalledExactlyOnceWith('en', code);
+  });
+
+  it.each([
+    [500, 'unexpected'],
+    [429, 'rate_limited'],
+  ])('returns null for %i %s, after checking the session (AC-6c)', async (status, code) => {
+    fail(status, code);
+
+    expect(await requireTodayWeek('en')).toBeNull();
     expect(redirectIfSessionEnded).toHaveBeenCalledExactlyOnceWith('en', code);
   });
 });

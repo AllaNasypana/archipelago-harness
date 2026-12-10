@@ -135,3 +135,72 @@ describe('useDatePicker earliest and the open day (US-04-21-web AC-2, AC-6)', ()
     expect(result.current.month.slice(0, 7)).toBe('2026-10');
   });
 });
+
+describe('useDatePicker with a value after max (US-04-09-web AC-2, C4)', () => {
+  const MAX = '2026-11-28';
+  const hook = (value: string, max?: string) =>
+    renderHook(() => useDatePicker({ value, today: MAX, max, onValueChange }));
+  const focusOn = (result: ReturnType<typeof hook>['result']) => {
+    const root = document.createElement('div');
+    root.innerHTML =
+      '<div data-day="2026-11-28"><button></button></div><div data-day="2026-12-13"><button></button></div>';
+    result.current.handleOpenAutoFocus({
+      preventDefault: vi.fn(),
+      currentTarget: root,
+    } as unknown as Event);
+    return root;
+  };
+
+  it('a value after max: the calendar opens on the month of max (C4)', () => {
+    const { result } = hook('2026-12-13', MAX);
+
+    act(() => result.current.handleOpenChange(true));
+
+    expect(result.current.month).toBe(MAX);
+  });
+
+  it('a value after max: the auto-focus targets the day of max (C4)', () => {
+    const { result } = hook('2026-12-13', MAX);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    const root = focusOn(result);
+
+    expect(focus.mock.contexts[0]).toBe(root.querySelector('[data-day="2026-11-28"] button'));
+    focus.mockRestore();
+  });
+
+  it('a month change reaches forward to the month of the value and no further (C4)', () => {
+    const { result } = hook('2026-12-13', MAX);
+
+    act(() => result.current.handleMonthChange('2027-03-01'));
+    expect(result.current.month.slice(0, 7)).toBe('2026-12');
+
+    act(() => result.current.handleMonthChange('2026-10-01'));
+    expect(result.current.month.slice(0, 7)).toBe('2026-10');
+  });
+
+  it.each([
+    ['equal to max', '2026-11-28'],
+    ['before max', '2026-11-10'],
+    ['empty', ''],
+  ])(
+    'a value %s: the calendar opens as before and a month change clamps at max (C4)',
+    (_n, value) => {
+      const { result } = hook(value, MAX);
+
+      act(() => result.current.handleOpenChange(true));
+      expect(result.current.month).toBe(value || MAX);
+
+      act(() => result.current.handleMonthChange('2027-03-01'));
+      expect(result.current.month.slice(0, 7)).toBe('2026-11');
+    },
+  );
+
+  it('with no max the value is never after it and nothing changes (C4)', () => {
+    const { result } = hook('2030-05-05');
+
+    act(() => result.current.handleOpenChange(true));
+
+    expect(result.current.month).toBe('2030-05-05');
+  });
+});

@@ -22,7 +22,7 @@ type SelectProps = Omit<
   /** `''` = no choice, or the option whose value is `''`. */
   value: string;
   onValueChange: (value: string) => void;
-  /** Shown muted when `value` is `''` and no option has value `''`. */
+  /** Shown muted when `value` is `''` and no option has value `''`, or when `value` has no option. */
   placeholder?: string;
   /** Placeholder and name of the search field of a long list. */
   searchPlaceholder?: string;
@@ -71,6 +71,8 @@ export function Select({
   const toRadix = (optionValue: string) =>
     optionValue === '' && hasEmptyOption ? EMPTY_OPTION : optionValue;
   const chosen = options.find((option) => option.value === value);
+  // A value with no option (a stale URL id) shows the placeholder, muted, not a blank trigger.
+  const isUnknown = value !== '' && !chosen;
 
   function chooseOption(next: string) {
     if (next !== value) onValueChange(next);
@@ -95,6 +97,7 @@ export function Select({
           'relative h-10 cursor-pointer pr-9 text-left data-[placeholder]:text-muted-foreground',
           className,
         )}
+        {...(isUnknown && placeholder && { 'data-placeholder': '' })}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           handleTriggerKeyDown(event);
@@ -102,7 +105,9 @@ export function Select({
       >
         {/* Radix drops `className` on `Value`, so the wrapper truncates. */}
         <span className="block truncate">
-          <SelectPrimitive.Value placeholder={placeholder}>{chosen?.label}</SelectPrimitive.Value>
+          <SelectPrimitive.Value placeholder={placeholder}>
+            {isUnknown ? placeholder : chosen?.label}
+          </SelectPrimitive.Value>
         </span>
         <ChevronDown aria-hidden="true" className="field-icon right-3" />
       </SelectPrimitive.Trigger>

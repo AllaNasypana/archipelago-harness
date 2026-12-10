@@ -1,5 +1,9 @@
 import type { NextRequest } from 'next/server';
-import { parseCreateContributionBody } from '@/features/contributions/server';
+import {
+  contributionFiltersSchema,
+  isDateRangeOrdered,
+  parseCreateContributionBody,
+} from '@/features/contributions/server';
 import { createContribution } from '@/lib/api/create-contribution';
 import { bffErrorResponse, unexpectedFailure } from '@/lib/api/errors';
 import { listContributionPage } from '@/lib/api/list-contributions';
@@ -11,14 +15,26 @@ import { searchParamsRecord } from '@/lib/utils/search-params-record';
 /**
  * One page of the Contributions List (25 rows, `limit` is fixed server-side). A GET: it may renew
  * the access token but never ends the session or touches a cookie; the client leaves through
- * `session_*`. Only `cursor` is read: every other key is ignored.
+ * `session_*`. Only `cursor` and the four filters are read, a malformed filter is dropped like on
+ * the page, a reversed range is a `400` and never reaches NestJS; every other key is ignored.
  */
 export async function GET(request: NextRequest): Promise<Response> {
   try {
-    const query = parseListCursor(searchParamsRecord(request.nextUrl.searchParams));
+    const record = searchParamsRecord(request.nextUrl.searchParams);
+    const query = parseListCursor(record);
     if (!query.ok) return Response.json(query.error, { status: 400 });
+    const filters = contributionFiltersSchema.parse(record);
+    if (!isDateRangeOrdered(filters)) {
+      return Response.json(
+        {
+          code: 'validation_failed',
+          fieldErrors: { from: ['date_range_order'], to: ['date_range_order'] },
+        },
+        { status: 400 },
+      );
+    }
 
-    const result = await listContributionPage(query.cursor);
+    const result = await listContributionPage({ ...filters, cursor: query.cursor });
     return result.ok
       ? Response.json(result.data, { headers: { 'Cache-Control': 'no-store' } })
       : bffErrorResponse(result);

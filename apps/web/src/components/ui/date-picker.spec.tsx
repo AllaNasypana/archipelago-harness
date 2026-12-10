@@ -749,3 +749,87 @@ describe('DatePicker with a value inside min (US-04-21-web AC-6)', () => {
     expect(isDisabled(previous())).toBe(true);
   });
 });
+
+describe('DatePicker with a value after max (US-04-09-web AC-2, C4)', () => {
+  const LATE = { max: '2026-06-10', initial: '2026-09-15' } as const;
+  const next = () => screen.getByRole('button', { name: 'Next month' });
+
+  it('shows the stored date in the closed field (C4)', () => {
+    setup(LATE);
+
+    expect(plain(trigger().textContent)).toContain('Sep 15, 2026');
+  });
+
+  it('opens on the month of max with the focus on max, an enabled day (C4)', async () => {
+    const { user } = setup(LATE);
+    await open(user);
+
+    expect(grid()).toHaveAccessibleName('June 2026');
+    await waitFor(() => expect(day(/June 10, 2026/)).toHaveFocus());
+    expect(isDisabled(day(/June 10, 2026/))).toBe(false);
+    expect(isDisabled(day(/June 11, 2026/))).toBe(true);
+  });
+
+  it('Next reaches the month of the stored value and then stops (C4)', async () => {
+    const { user } = setup(LATE);
+    await open(user);
+
+    await user.click(next());
+    await user.click(next());
+    await user.click(next());
+    expect(grid()).toHaveAccessibleName('September 2026');
+    expect(isDisabled(next())).toBe(true);
+    await user.click(next());
+    expect(grid()).toHaveAccessibleName('September 2026');
+  });
+
+  it('the Month Select clamps to the month of the stored value (C4)', async () => {
+    const { user } = setup(LATE);
+    await open(user);
+
+    await user.click(screen.getByRole('combobox', { name: 'Month' }));
+    await user.click(await screen.findByRole('option', { name: 'November' }));
+
+    expect(grid()).toHaveAccessibleName('September 2026');
+  });
+
+  it('shows the stored day chosen and dimmed, and neither click nor keys choose it (C4)', async () => {
+    const onValueChange = vi.fn();
+    const { user } = setup({ ...LATE, onValueChange });
+    await open(user);
+    for (let i = 0; i < 3; i += 1) await user.click(next());
+
+    const stored = day(/September 15, 2026/);
+    expect(isSelected(stored)).toBe(true);
+    expect(isDisabled(stored)).toBe(true);
+    await user.click(stored);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(dialog()).not.toBeNull();
+  });
+
+  it('has no Clear when it is not clearable, also for the stored value (C4, AC-2)', async () => {
+    const { user } = setup(LATE);
+    await open(user);
+
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+  });
+
+  it('a value inside max opens on its month as before (C4)', async () => {
+    const { user } = setup({ max: '2026-12-31', initial: '2026-09-15' });
+    await open(user);
+
+    expect(grid()).toHaveAccessibleName('September 2026');
+    await waitFor(() => expect(day(/September 15, 2026/)).toHaveFocus());
+  });
+});
+
+describe('DatePicker align (US-04-09-web AC-2, R15)', () => {
+  it('opens at the start edge by default and at the end edge with align="end"', async () => {
+    const first = setup();
+    expect(await open(first.user)).toHaveAttribute('data-align', 'start');
+    first.unmount();
+
+    const second = setup({ align: 'end' });
+    expect(await open(second.user)).toHaveAttribute('data-align', 'end');
+  });
+});

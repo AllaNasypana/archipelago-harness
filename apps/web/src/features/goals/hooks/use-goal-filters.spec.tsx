@@ -2,7 +2,7 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import type { ProjectFilterOption } from '../types';
-import { markGoalFilterFocus, takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
+import { markFilterFocus, takeFilterFocus } from '@/lib/utils/pending-filter-focus';
 import { useGoalFilters } from './use-goal-filters';
 
 let search = '';
@@ -34,7 +34,7 @@ function setup(query: string, locale: Locale = 'en', options: ProjectFilterOptio
 
 beforeEach(() => {
   push.mockReset();
-  takeGoalFilterFocus('/en/goals');
+  takeFilterFocus('/en/goals');
 });
 
 describe('useGoalFilters', () => {
@@ -161,7 +161,7 @@ describe('useGoalFilters', () => {
 
     act(() => result.current.handlePillNavigate('/en/goals?view=all'));
 
-    expect(takeGoalFilterFocus('/en/goals?view=all')).toBe('view');
+    expect(takeFilterFocus('/en/goals?view=all')).toBe('view');
   });
 
   it('sets no mark for a pill click on the current href (AC-1)', () => {
@@ -169,14 +169,14 @@ describe('useGoalFilters', () => {
 
     act(() => result.current.handlePillNavigate('/en/goals?view=all'));
 
-    expect(takeGoalFilterFocus('/en/goals?view=all')).toBeNull();
+    expect(takeFilterFocus('/en/goals?view=all')).toBeNull();
   });
 
   it('marks the select used with the target href before pushing (AC-1)', () => {
     const { result } = setup('');
     let marked: string | null = null;
     push.mockImplementation((href: string) => {
-      marked = takeGoalFilterFocus(href);
+      marked = takeFilterFocus(href);
     });
 
     act(() => result.current.handleSelect('priority', '2'));
@@ -217,20 +217,20 @@ describe('useGoalFilters focus after Clear filters (US-00-24-web)', () => {
   };
 
   it('focuses the Status trigger once the marked href renders, and takes the mark (AC-1)', () => {
-    markGoalFilterFocus({ control: 'status', href: '/en/goals' });
+    markFilterFocus({ control: 'status', href: '/en/goals' });
 
     renderHarness('');
 
     expect(screen.getByRole('button', { name: 'Status' })).toHaveFocus();
-    expect(takeGoalFilterFocus('/en/goals')).toBeNull();
+    expect(takeFilterFocus('/en/goals')).toBeNull();
   });
 
   it('focuses nothing when another href renders (Back), and the mark is gone (AC-3)', () => {
-    markGoalFilterFocus({ control: 'status', href: '/en/goals' });
+    markFilterFocus({ control: 'status', href: '/en/goals' });
 
     renderHarness('status=active');
 
     expect(document.body).toHaveFocus();
-    expect(takeGoalFilterFocus('/en/goals')).toBeNull();
+    expect(takeFilterFocus('/en/goals')).toBeNull();
   });
 });

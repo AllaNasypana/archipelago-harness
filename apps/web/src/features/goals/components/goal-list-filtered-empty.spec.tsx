@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
+import { takeFilterFocus } from '@/lib/utils/pending-filter-focus';
 import { GoalListFilteredEmpty } from './goal-list-filtered-empty';
 
 const TEXT = {
@@ -48,7 +48,7 @@ vi.mock('next/link', () => ({
 }));
 
 beforeEach(() => {
-  takeGoalFilterFocus('/en/goals');
+  takeFilterFocus('/en/goals');
 });
 
 describe('GoalListFilteredEmpty', () => {
@@ -107,7 +107,7 @@ describe('GoalListFilteredEmpty Clear filters focus (US-00-24-web)', () => {
 
       await userEvent.setup().click(screen.getByRole('link', { name: 'Clear filters' }));
 
-      expect(takeGoalFilterFocus('/en/goals')).toBe('status');
+      expect(takeFilterFocus('/en/goals')).toBe('status');
     },
   );
 
@@ -119,6 +119,6 @@ describe('GoalListFilteredEmpty Clear filters focus (US-00-24-web)', () => {
     await user.click(screen.getByRole('link', { name: 'Clear filters' }));
     await user.keyboard('{/Control}');
 
-    expect(takeGoalFilterFocus('/en/goals')).toBeNull();
+    expect(takeFilterFocus('/en/goals')).toBeNull();
   });
 });

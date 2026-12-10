@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestProviders } from '@/test/render-with-i18n';
 import type { ProjectFilterOption } from '../types';
-import { markGoalFilterFocus, takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
+import { markFilterFocus, takeFilterFocus } from '@/lib/utils/pending-filter-focus';
 import { GoalFilterBar } from './goal-filter-bar';
 
 let search = '';
@@ -107,7 +107,7 @@ function renderBar(query = '', locale: 'en' | 'uk' = 'en') {
 
 beforeEach(() => {
   push.mockReset();
-  takeGoalFilterFocus('/en/goals');
+  takeFilterFocus('/en/goals');
 });
 
 describe('GoalFilterBar', () => {
@@ -357,17 +357,17 @@ describe('GoalFilterBar with several bars in the document (AC-1, C7, R6)', () =>
   ] as const)(
     'focuses the %s select of the visible bar for its marked href (AC-1)',
     (control, name) => {
-      markGoalFilterFocus({ control, href: '/en/goals' });
+      markFilterFocus({ control, href: '/en/goals' });
 
       renderTwo();
 
       expect(barB().getByRole('combobox', { name })).toHaveFocus();
-      expect(takeGoalFilterFocus('/en/goals')).toBeNull();
+      expect(takeFilterFocus('/en/goals')).toBeNull();
     },
   );
 
   it('focuses the selected pill of the visible bar for a view mark (AC-1)', () => {
-    markGoalFilterFocus({ control: 'view', href: '/en/goals?view=all' });
+    markFilterFocus({ control: 'view', href: '/en/goals?view=all' });
 
     renderTwo('view=all');
 
@@ -375,7 +375,7 @@ describe('GoalFilterBar with several bars in the document (AC-1, C7, R6)', () =>
   });
 
   it('focuses nothing for another href (AC-1)', () => {
-    markGoalFilterFocus({ control: 'status', href: '/en/goals?status=completed' });
+    markFilterFocus({ control: 'status', href: '/en/goals?status=completed' });
 
     renderTwo('');
 
@@ -616,7 +616,7 @@ describe('GoalFilterBar Clear filters focus (US-00-24-web)', () => {
 
     await newUser().click(clear());
 
-    expect(takeGoalFilterFocus('/en/goals')).toBe('status');
+    expect(takeFilterFocus('/en/goals')).toBe('status');
   });
 
   it('marks the Status focus for the bare list of the locale (AC-1)', async () => {
@@ -624,7 +624,7 @@ describe('GoalFilterBar Clear filters focus (US-00-24-web)', () => {
 
     await newUser().click(screen.getByRole('link', { name: 'Скинути фільтри' }));
 
-    expect(takeGoalFilterFocus('/uk/goals')).toBe('status');
+    expect(takeFilterFocus('/uk/goals')).toBe('status');
   });
 
   it('marks nothing on a modified click (AC-1)', async () => {
@@ -635,12 +635,12 @@ describe('GoalFilterBar Clear filters focus (US-00-24-web)', () => {
     await user.click(clear());
     await user.keyboard('{/Meta}');
 
-    expect(takeGoalFilterFocus('/en/goals')).toBeNull();
+    expect(takeFilterFocus('/en/goals')).toBeNull();
   });
 
   it('after the clear, focus is on Status and Tab goes Project, Priority, with no Clear link and no live region (AC-1, AC-2)', async () => {
     const user = newUser();
-    markGoalFilterFocus({ control: 'status', href: '/en/goals' });
+    markFilterFocus({ control: 'status', href: '/en/goals' });
 
     renderBar('');
 

@@ -13,7 +13,7 @@ type UseDatePickerOptions = {
 };
 
 /**
- * A date picker's open state, the shown month (reset to the chosen day, else today, on each open; a chosen day before `min` opens on `min`),
+ * A date picker's open state, the shown month (reset to the chosen day, else today, on each open; a chosen day before `min` or after `max` opens on that bound),
  * the choose / clear actions and the keys of the closed field (D-03-50, D-03-37).
  */
 export function useDatePicker({ value, today, min, max, onValueChange }: UseDatePickerOptions) {
@@ -25,7 +25,10 @@ export function useDatePicker({ value, today, min, max, onValueChange }: UseDate
   const isBeforeLowest = Boolean(value) && value < lowest;
   // A value before `min` stays shown and dimmed: the calendar reaches back to its month, no further.
   const earliest = isBeforeLowest ? value : lowest;
-  const openDay = isBeforeLowest ? lowest : anchor;
+  // A value after `max` is mirrored: the calendar reaches forward to its month, no further.
+  const isAfterHighest = Boolean(value) && value > highest;
+  const latest = isAfterHighest ? value : highest;
+  const openDay = isBeforeLowest ? lowest : isAfterHighest ? highest : anchor;
 
   function handleOpenChange(next: boolean) {
     if (next) setMonth(openDay);
@@ -33,7 +36,7 @@ export function useDatePicker({ value, today, min, max, onValueChange }: UseDate
   }
 
   function handleMonthChange(isoDate: string) {
-    setMonth(clampMonth(isoDate, earliest, highest));
+    setMonth(clampMonth(isoDate, earliest, latest));
   }
 
   function handleChoose(isoDate: string) {
@@ -77,6 +80,7 @@ export function useDatePicker({ value, today, min, max, onValueChange }: UseDate
     lowest,
     earliest,
     highest,
+    latest,
     handleOpenChange,
     handleMonthChange,
     handleChoose,

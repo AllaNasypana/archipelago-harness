@@ -1,3 +1,5 @@
+import { Suspense, type ReactElement } from 'react';
+import { ContributionFilterFallback, ContributionFilterGate } from '@/features/contributions';
 import ContributionsPage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -16,9 +18,20 @@ describe('contributions list page', () => {
     expect((await generateMetadata(input(locale) as never)).title).toBe(title);
   });
 
-  it('renders nothing: the slot of the filter bar of a later story (AC-1)', async () => {
-    expect(await ContributionsPage(input('en') as never)).toBeNull();
-  });
+  it.each(['en', 'uk'])(
+    'renders the filter gate in a Suspense with the bar fallback, reading no searchParams (US-04-09-web AC-1, %s)',
+    async (locale) => {
+      const element = (await ContributionsPage(input(locale) as never)) as unknown as ReactElement<{
+        fallback: ReactElement;
+        children: ReactElement<{ locale: string }>;
+      }>;
+
+      expect(element.type).toBe(Suspense);
+      expect(element.props.fallback.type).toBe(ContributionFilterFallback);
+      expect(element.props.children.type).toBe(ContributionFilterGate);
+      expect(element.props.children.props).toEqual({ locale });
+    },
+  );
 
   it('calls notFound() for an unknown locale (AC-1)', async () => {
     await expect(ContributionsPage(input('fr') as never)).rejects.toThrow('NEXT_NOT_FOUND');

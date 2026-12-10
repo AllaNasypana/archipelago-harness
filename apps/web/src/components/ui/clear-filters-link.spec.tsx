@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { takeGoalFilterFocus } from '../utils/pending-goal-filter-focus';
-import { GoalClearFiltersLink } from './goal-clear-filters-link';
+import { takeFilterFocus } from '@/lib/utils/pending-filter-focus';
+import { ClearFiltersLink } from './clear-filters-link';
 
 vi.mock('next/link', () => ({
   default: ({
@@ -30,19 +30,19 @@ vi.mock('next/link', () => ({
 const HREF = '/en/goals';
 const newUser = () => userEvent.setup({ pointerEventsCheck: 0 });
 
-function renderLink() {
+function renderLink(focusControl = 'status') {
   return render(
-    <GoalClearFiltersLink href={HREF} variant="ghost">
+    <ClearFiltersLink href={HREF} variant="ghost" focusControl={focusControl}>
       Clear filters
-    </GoalClearFiltersLink>,
+    </ClearFiltersLink>,
   );
 }
 
 beforeEach(() => {
-  takeGoalFilterFocus(HREF);
+  takeFilterFocus(HREF);
 });
 
-describe('GoalClearFiltersLink', () => {
+describe('ClearFiltersLink', () => {
   it('is a link to its href with its children (AC-1)', () => {
     renderLink();
 
@@ -63,8 +63,16 @@ describe('GoalClearFiltersLink', () => {
 
     await newUser().click(screen.getByRole('link', { name: 'Clear filters' }));
 
-    expect(takeGoalFilterFocus(HREF)).toBe('status');
-    expect(takeGoalFilterFocus(HREF)).toBeNull();
+    expect(takeFilterFocus(HREF)).toBe('status');
+    expect(takeFilterFocus(HREF)).toBeNull();
+  });
+
+  it('marks the control it is given, not a fixed one: from (AC-6a, D-04-15)', async () => {
+    renderLink('from');
+
+    await newUser().click(screen.getByRole('link', { name: 'Clear filters' }));
+
+    expect(takeFilterFocus(HREF)).toBe('from');
   });
 
   it('marks the Status focus for the href on Enter (AC-1)', async () => {
@@ -74,7 +82,7 @@ describe('GoalClearFiltersLink', () => {
     await user.tab();
     await user.keyboard('{Enter}');
 
-    expect(takeGoalFilterFocus(HREF)).toBe('status');
+    expect(takeFilterFocus(HREF)).toBe('status');
   });
 
   it.each(['Meta', 'Control', 'Shift', 'Alt'])(
@@ -87,7 +95,7 @@ describe('GoalClearFiltersLink', () => {
       await user.click(screen.getByRole('link', { name: 'Clear filters' }));
       await user.keyboard(`{/${key}}`);
 
-      expect(takeGoalFilterFocus(HREF)).toBeNull();
+      expect(takeFilterFocus(HREF)).toBeNull();
     },
   );
 
@@ -99,6 +107,6 @@ describe('GoalClearFiltersLink', () => {
       target: screen.getByRole('link', { name: 'Clear filters' }),
     });
 
-    expect(takeGoalFilterFocus(HREF)).toBeNull();
+    expect(takeFilterFocus(HREF)).toBeNull();
   });
 });

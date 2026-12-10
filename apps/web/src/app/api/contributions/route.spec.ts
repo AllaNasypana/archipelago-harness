@@ -53,6 +53,8 @@ const reply =
     new Response(body === undefined ? null : JSON.stringify(body), { status });
 let nest: Reply;
 const get = (query = '') => GET(new NextRequest(`${APP_ORIGIN}/api/contributions${query}`));
+const PROJECT = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const GOAL = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const nestUrl = () => new URL((fetchMock.mock.calls[0] as [string])[0]);
 
 beforeEach(() => {
@@ -92,10 +94,74 @@ describe('GET /api/contributions forwarding (AC-7)', () => {
     expect(Object.fromEntries(nestUrl().searchParams)).toEqual({ limit: '25', cursor: 'CUR-2' });
   });
 
-  it('forwards nothing else: from, to, goalId, projectId and a browser limit are ignored (AC-7, C1)', async () => {
-    await get('?from=2026-11-01&to=2026-11-30&goalId=x&projectId=y&limit=100&workspaceId=z');
+  it('forwards the four filters and the cursor; a browser limit and unknown keys stay ignored (US-04-09-web AC-7f)', async () => {
+    await get(
+      `?from=2026-11-01&to=2026-11-30&projectId=${PROJECT}&goalId=${GOAL}&cursor=CUR-2&limit=100&workspaceId=z`,
+    );
 
-    expect(Object.fromEntries(nestUrl().searchParams)).toEqual({ limit: '25' });
+    expect(Object.fromEntries(nestUrl().searchParams)).toEqual({
+      limit: '25',
+      cursor: 'CUR-2',
+      from: '2026-11-01',
+      to: '2026-11-30',
+      projectId: PROJECT,
+      goalId: GOAL,
+    });
+  });
+
+  it('forwards one lone date and lower-cases an upper-case ID (AC-7e, ADR-005)', async () => {
+    await get(`?to=2026-11-30&goalId=${GOAL.toUpperCase()}`);
+
+    expect(Object.fromEntries(nestUrl().searchParams)).toEqual({
+      limit: '25',
+      to: '2026-11-30',
+      goalId: GOAL,
+    });
+  });
+
+  it.each([
+    ['a date that is not on the calendar', '?from=2026-02-30', {}],
+    ['a one-digit date', '?to=2026-1-1', {}],
+    ['an ID that is no UUID', '?projectId=abc&goalId=123', {}],
+    ['a repeated from', '?from=2026-11-01&from=2026-11-02', {}],
+    ['a repeated goalId', `?goalId=${GOAL}&goalId=${GOAL}`, {}],
+    [
+      'a malformed value next to a valid one',
+      `?from=nope&projectId=${PROJECT}`,
+      { projectId: PROJECT },
+    ],
+  ])('drops %s and calls NestJS without it (AC-7e)', async (_name, query, kept) => {
+    const response = await get(query);
+
+    expect(response.status).toBe(200);
+    expect(Object.fromEntries(nestUrl().searchParams)).toEqual({ limit: '25', ...kept });
+  });
+
+  it('answers 400 validation_failed with date_range_order under from and to for a reversed pair, never calling NestJS (AC-7f, C7)', async () => {
+    const response = await get('?from=2026-11-30&to=2026-11-01');
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: 'validation_failed',
+      fieldErrors: { from: ['date_range_order'], to: ['date_range_order'] },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(state.jar.setCalls).toEqual([]);
+  });
+
+  it.each([
+    ['equal days', '?from=2026-11-10&to=2026-11-10'],
+    ['an ordered pair', '?from=2026-11-01&to=2026-11-10'],
+  ])('does not refuse %s (AC-7f)', async (_name, query) => {
+    expect((await get(query)).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not refuse a pair when one side is malformed: it is dropped first (AC-7e, AC-7f)', async () => {
+    const response = await get('?from=2026-11-30&to=2026-02-30');
+
+    expect(response.status).toBe(200);
+    expect(Object.fromEntries(nestUrl().searchParams)).toEqual({ limit: '25', from: '2026-11-30' });
   });
 
   it.each([

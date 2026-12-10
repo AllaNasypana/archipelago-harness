@@ -1,7 +1,7 @@
 import { Target } from 'lucide-react';
+import { ClearFiltersLink } from '@/components/ui/clear-filters-link';
 import { StateBlock } from '@/components/ui/state-block';
 import { getMessages, type Locale } from '@/features/i18n';
-import { GoalClearFiltersLink } from './goal-clear-filters-link';
 
 type GoalListFilteredEmptyProps = {
   locale: Locale;
@@ -22,9 +22,9 @@ export function GoalListFilteredEmpty({ locale, kind, clearHref }: GoalListFilte
       text={text.text}
       action={
         clearHref ? (
-          <GoalClearFiltersLink href={clearHref} variant="outline">
+          <ClearFiltersLink href={clearHref} variant="outline" focusControl="status">
             {list.filters.clear}
-          </GoalClearFiltersLink>
+          </ClearFiltersLink>
         ) : undefined
       }
     />

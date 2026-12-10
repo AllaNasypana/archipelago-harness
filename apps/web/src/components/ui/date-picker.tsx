@@ -22,12 +22,14 @@ export type DatePickerProps = Omit<
   onValueChange: (value: string) => void;
   /** The api's today, never the browser clock. */
   today: string;
-  /** The first and last day that can be chosen; days outside are dimmed, a chosen value before `min` stays shown. */
+  /** The first and last day that can be chosen; days outside are dimmed, a chosen value outside them stays shown. */
   min?: string;
   max?: string;
   clearable?: boolean;
   /** Years listed on each side of the chosen year (else today's). */
   yearSpan?: number;
+  /** The edge of the field the calendar aligns to. */
+  align?: 'start' | 'end';
 };
 
 /** A date field: a button with the field surface that opens a Monday-first calendar (D-03-50). */
@@ -39,6 +41,7 @@ export function DatePicker({
   max,
   clearable = false,
   yearSpan = DEFAULT_YEAR_SPAN,
+  align = 'start',
   id,
   className,
   onKeyDown,
@@ -75,7 +78,7 @@ export function DatePicker({
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           side="bottom"
-          align="start"
+          align={align}
           sideOffset={4}
           collisionPadding={8}
           aria-label={messages.fields.datePicker.panel}
@@ -90,6 +93,7 @@ export function DatePicker({
             lowest={picker.lowest}
             earliest={picker.earliest}
             highest={picker.highest}
+            latest={picker.latest}
             yearSpan={yearSpan}
             anchorYear={Number(picker.anchor.slice(0, 4))}
             clearable={clearable}

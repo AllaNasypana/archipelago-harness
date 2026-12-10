@@ -30,7 +30,7 @@ describe('getContributionListPage', () => {
   it('GETs the same-origin BFF route once with no query for the first page (AC-2, AC-7)', async () => {
     reply(200, { items: [], nextCursor: null });
 
-    await getContributionListPage(null, redirectIfEnded);
+    await getContributionListPage({}, null, redirectIfEnded);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit | undefined];
@@ -42,15 +42,33 @@ describe('getContributionListPage', () => {
   it('sends the cursor encoded and nothing else (AC-2)', async () => {
     reply(200, { items: [], nextCursor: null });
 
-    await getContributionListPage('a b/c=?', redirectIfEnded);
+    await getContributionListPage({}, 'a b/c=?', redirectIfEnded);
 
     expect(Object.fromEntries(called().searchParams)).toEqual({ cursor: 'a b/c=?' });
+  });
+
+  it('sends exactly the present filters, and no key for an absent one (AC-1, AC-5)', async () => {
+    reply(200, { items: [], nextCursor: null });
+    const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
+    await getContributionListPage({ from: '2026-12-01', goalId: ID }, null, redirectIfEnded);
+
+    expect(Object.fromEntries(called().searchParams)).toEqual({ from: '2026-12-01', goalId: ID });
+  });
+
+  it('sends the filters with the cursor, and nothing else (AC-1, AC-5)', async () => {
+    reply(200, { items: [], nextCursor: null });
+    const filters = { from: '2026-12-01', to: '2026-12-09', projectId: 'p-1', goalId: 'g-1' };
+
+    await getContributionListPage(filters, 'C1', redirectIfEnded);
+
+    expect(Object.fromEntries(called().searchParams)).toEqual({ ...filters, cursor: 'C1' });
   });
 
   it('maps a 200 to the page (AC-1, AC-2)', async () => {
     reply(200, { items: [item], nextCursor: 'C1' });
 
-    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+    await expect(getContributionListPage({}, null, redirectIfEnded)).resolves.toEqual({
       kind: 'page',
       page: { items: [item], nextCursor: 'C1' },
     });
@@ -71,7 +89,7 @@ describe('getContributionListPage', () => {
   ])('is failed for a 200 body with %s (AC-3)', async (_name, body) => {
     reply(200, body);
 
-    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+    await expect(getContributionListPage({}, null, redirectIfEnded)).resolves.toEqual({
       kind: 'failed',
     });
   });
@@ -80,7 +98,7 @@ describe('getContributionListPage', () => {
     reply(401, { code: 'session_expired' });
     redirectIfEnded.mockReturnValue(true);
 
-    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+    await expect(getContributionListPage({}, null, redirectIfEnded)).resolves.toEqual({
       kind: 'session_ended',
     });
     expect(redirectIfEnded).toHaveBeenCalledWith({ code: 'session_expired' });
@@ -94,7 +112,7 @@ describe('getContributionListPage', () => {
   ])('is failed for %s (AC-2, AC-3)', async (_name, status, body) => {
     reply(status, body);
 
-    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+    await expect(getContributionListPage({}, null, redirectIfEnded)).resolves.toEqual({
       kind: 'failed',
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -103,7 +121,7 @@ describe('getContributionListPage', () => {
   it('is failed, not a rejection, when fetch rejects, and does not retry (AC-3)', async () => {
     fetchMock.mockRejectedValue(new TypeError('network'));
 
-    await expect(getContributionListPage(null, redirectIfEnded)).resolves.toEqual({
+    await expect(getContributionListPage({}, null, redirectIfEnded)).resolves.toEqual({
       kind: 'failed',
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
