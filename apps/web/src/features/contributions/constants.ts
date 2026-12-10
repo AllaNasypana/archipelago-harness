@@ -16,6 +16,9 @@ export const CONTRIBUTION_LATEST_QUERY_KEY = ['contributions', 'latest'] as cons
 /** The form fields in tab order; the BFF reports field errors for these only. */
 export const CREATE_CONTRIBUTION_FIELDS = ['goalId', 'date', 'durationMinutes', 'note'] as const;
 
+/** The fields of the Edit body; the BFF reports field errors for these only. */
+export const UPDATE_CONTRIBUTION_FIELDS = ['date', 'durationMinutes', 'note'] as const;
+
 /** The longest Note, in UTF-16 units (D-04-22). */
 export const NOTE_MAX = 500;
 

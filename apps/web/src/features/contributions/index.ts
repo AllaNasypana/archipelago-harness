@@ -9,3 +9,4 @@ export { ContributionFilterFallback } from './components/contribution-filter-fal
 export { ContributionRangeTotalGate } from './components/contribution-range-total-gate';
 export { ContributionSavedRegion } from './components/contribution-saved-region';
 export { GoalContributions } from './components/goal-contributions';
+export { ContributionEditGate } from './components/contribution-edit-gate';

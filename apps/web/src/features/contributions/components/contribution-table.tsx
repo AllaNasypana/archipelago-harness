@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { formatCalendarDate, formatDuration, getMessages, type Locale } from '@/features/i18n';
 import type { ContributionListItem } from '../types';
+import { ContributionEditAction } from './contribution-edit-action';
 import { ContributionTableFrame } from './contribution-table-frame';
 
 export function ContributionTable({
@@ -17,7 +18,8 @@ export function ContributionTable({
 
   return (
     <ContributionTableFrame columns={list.columns} busy={busy}>
-      {contributions.map(({ id, date, durationMinutes, note, goal, project, weekFinalized }) => {
+      {contributions.map((contribution) => {
+        const { id, date, durationMinutes, note, goal, project, weekFinalized } = contribution;
         const dateText = formatCalendarDate(locale, date);
         const durationText = formatDuration(locale, durationMinutes);
         return (
@@ -56,7 +58,11 @@ export function ContributionTable({
                 </span>
               )}
             </td>
-            <td className="px-2 py-1.5 sm:px-4" />
+            <td className="px-2 py-1.5 sm:px-4">
+              <span className="data-table-actions">
+                <ContributionEditAction row={contribution} locale={locale} />
+              </span>
+            </td>
           </tr>
         );
       })}

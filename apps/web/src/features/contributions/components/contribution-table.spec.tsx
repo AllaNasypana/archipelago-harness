@@ -1,16 +1,19 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import type { ContributionListItem } from '../types';
+import type { ContributionListItem, EditContributionValue } from '../types';
 import { ContributionTable } from './contribution-table';
+import { EditContributionContext } from './edit-contribution-context';
 
 const row = (n: number, extra: Partial<ContributionListItem> = {}): ContributionListItem => ({
   id: `c-${n}`,
   date: '2026-11-23',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: `g-${n}`, name: `Goal ${n}` },
-  project: { name: 'Health Plan' },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  project: { name: 'Health Plan', archived: false },
+  version: 4,
   weekFinalized: false,
   ...extra,
 });
@@ -21,15 +24,25 @@ const HEADERS = {
   uk: ['Дата', 'Ціль', 'Проєкт', 'Тривалість', 'Нотатка', 'Дії'],
 } as const;
 
-function render(rows: ContributionListItem[], locale: 'en' | 'uk' = 'en') {
+const open = vi.fn<NonNullable<EditContributionValue['open']>>();
+
+/** Edit is offered by the owner above the table: `value.open` is a function, or `null` while today is unreadable. */
+function render(
+  rows: ContributionListItem[],
+  locale: 'en' | 'uk' = 'en',
+  value: EditContributionValue = { open: null },
+) {
   return renderWithI18n(
-    <>
+    <EditContributionContext value={value}>
       <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
       <ContributionTable locale={locale} contributions={rows} />
-    </>,
+    </EditContributionContext>,
     locale,
   );
 }
+beforeEach(() => {
+  open.mockReset();
+});
 const bodyRows = () => screen.getAllByRole('row').slice(1);
 const cells = (tr: HTMLElement) => within(tr).getAllByRole('cell');
 const squash = (text: string | null) => (text ?? '').replace(/\s+/g, ' ').trim();
@@ -100,7 +113,7 @@ describe('ContributionTable', () => {
 
   it('shows names and notes as authored, long unbroken ones wrapping (AC-1, AC-6)', () => {
     const name = 'A'.repeat(120);
-    render([row(1, { goal: { id: 'g-1', name }, note: '  <b>Hi</b>  ' })]);
+    render([row(1, { goal: { id: 'g-1', name, archived: false }, note: '  <b>Hi</b>  ' })]);
 
     expect(screen.getByRole('link', { name })).toHaveClass('wrap-anywhere');
     expect(screen.getAllByText('<b>Hi</b>', { exact: false }).length).toBeGreaterThan(0);
@@ -172,14 +185,91 @@ describe('ContributionTable', () => {
     expect(screen.getByText('Фіналізовано')).toBeVisible();
   });
 
-  it('leaves the Actions cell empty for a finalized and an open row (AC-5, D-04-10)', () => {
+  it('shows no action in the Actions cell of a finalized and an open row while no Edit is offered (AC-5, D-04-10)', () => {
     render([row(1, { weekFinalized: true }), row(2)]);
 
     for (const tr of bodyRows()) {
       const actions = cells(tr).at(-1) as HTMLElement;
-      expect(actions).toBeEmptyDOMElement();
+      expect(actions.querySelector('button, a')).toBeNull();
       expect(within(tr).queryByRole('button')).toBeNull();
     }
     expect(screen.getAllByRole('link')).toHaveLength(2);
+  });
+});
+
+const NAMES = {
+  en: ['Edit: 2 h 30 min, Nov 23, 2026, Goal 1', 'Edit: 2 h 30 min, Nov 23, 2026, Goal 2'],
+  uk: [
+    'Редагувати: 2 год 30 хв, 23 лист. 2026 р., Goal 1',
+    'Редагувати: 2 год 30 хв, 23 лист. 2026 р., Goal 2',
+  ],
+} as const;
+
+describe('ContributionTable Edit action (US-04-07-web AC-1)', () => {
+  it.each(['en', 'uk'] as const)(
+    'gives each open row one Edit icon button named with its duration, date and Goal in %s, inside .data-table-actions (AC-1, CON-AC-18)',
+    (locale) => {
+      render([row(1), row(2)], locale, { open });
+
+      const [first, second] = bodyRows() as [HTMLElement, HTMLElement];
+      for (const [tr, name] of [
+        [first, NAMES[locale][0]],
+        [second, NAMES[locale][1]],
+      ] as const) {
+        const button = within(tr).getByRole('button', { name });
+        expect(button).toHaveAttribute('type', 'button');
+        expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+        expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+        expect(button.closest('.data-table-actions')).not.toBeNull();
+        expect(cells(tr).at(-1)).toContainElement(button);
+        expect(within(tr).getAllByRole('button')).toHaveLength(1);
+      }
+    },
+  );
+
+  it.each([
+    ['a finalized week', { weekFinalized: true }],
+    ['an archived Goal', { goal: { id: 'g-1', name: 'Goal 1', archived: true } }],
+    ['an archived Project', { project: { name: 'Health Plan', archived: true } }],
+  ])('gives the row of %s no Edit action (AC-1, CON-AC-18, CON-AC-26)', (_name, extra) => {
+    render([row(1, extra), row(2)], 'en', { open });
+
+    const [first, second] = bodyRows() as [HTMLElement, HTMLElement];
+    expect(within(first).queryByRole('button')).toBeNull();
+    expect(within(second).getByRole('button', { name: NAMES.en[1] })).toBeVisible();
+  });
+
+  it('gives no row an Edit action when the owner offers none (today unreadable) (AC-1)', () => {
+    render([row(1), row(2)], 'en', { open: null });
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('hands the row and the clicked button to the owner on activation (AC-1, AC-2)', async () => {
+    const user = userEvent.setup();
+    let clicked: HTMLElement | null = null;
+    open.mockImplementation((_row, event) => {
+      clicked = event.currentTarget;
+    });
+    render([row(1), row(2)], 'en', { open });
+
+    await user.click(screen.getByRole('button', { name: NAMES.en[1] }));
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.mock.calls[0]?.[0]).toMatchObject({
+      id: 'c-2',
+      version: 4,
+      durationMinutes: 150,
+      date: '2026-11-23',
+    });
+    expect(clicked).toBe(screen.getByRole('button', { name: NAMES.en[1] }));
+  });
+
+  it('puts a user-authored Goal name into the name as it is, untranslated (AC-1, BR-032)', () => {
+    render([row(1, { goal: { id: 'g-1', name: 'Edit: 1 h', archived: false } })], 'uk', { open });
+
+    expect(
+      screen.getByRole('button', { name: 'Редагувати: 2 год 30 хв, 23 лист. 2026 р., Edit: 1 h' }),
+    ).toBeVisible();
   });
 });

@@ -19,7 +19,7 @@ epic_refs:
     D-04-03,
     D-04-05,
   ]
-version: 1
+version: 2
 ---
 
 # US-04-07-web — Edit a Contribution from the list
@@ -35,12 +35,15 @@ version: 1
   editable. _(CON-AC-23, CON-AC-24, BR-014 D24)_
 - **AC-3** Given a valid save, then the dialog closes, the row and the total refresh and no
   notification is shown. _(CON-AC-25, FR-049)_
-- **AC-4** Given the api refuses the new date ("Week finalized" for the target week, "Goal was not
-  active on this date", "Future dates are not allowed"), then the message is under Date with the
-  values kept and the stored entry unchanged; any other failure is shown inside the dialog with
-  the values kept. _(CON-AC-20, CON-AC-32)_
+- **AC-4** Given the api refuses the new date (`week_finalized` — for the source or the target
+  week, "Week finalized"; `goal_not_active_on_date`, "Goal was not active on this date";
+  `date_in_future`, "Future dates are not allowed"), then the message is under Date with the values
+  kept and the stored entry unchanged; any other failure (`stale_write`, `contribution_not_found`,
+  `goal_archived`, `project_archived`, `forbidden`, `5xx`, timeout, network) is the D-04-27 banner
+  inside the dialog with the values kept. _(CON-AC-20, CON-AC-32, D-04-27)_
 - **AC-5** Given changed values, then the unsaved-changes and Enter rules of the Add dialog apply,
-  and the focus returns to the row's Edit action on close; 320 px has no horizontal page scroll.
+  and the focus returns to the row's Edit action on close, or to the page title when that action
+  no longer exists; 320 px has no horizontal page scroll.
   _(FR-050 D35, FR-051, NFR-005, NFR-006)_
 
 UI: `docs/design/mockups/epic-04-contributions/10-edit-contribution.html` — states Default,

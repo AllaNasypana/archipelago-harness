@@ -537,6 +537,12 @@
     }
   },
   "contributions": {
+    "edit": {
+      "title": "Edit Contribution",
+      "submit": "Save Changes",
+      "goalHint": "A contribution's goal can't be changed.",
+      "action": "Edit: {duration}, {date}, {goal}"
+    },
     "add": { "action": "Add Contribution" },
     "form": {
       "close": "Close",

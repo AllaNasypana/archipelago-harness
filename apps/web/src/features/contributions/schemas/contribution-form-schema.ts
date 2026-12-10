@@ -6,6 +6,7 @@ import type {
   ContributionFormInput,
   CreateContributionBody,
   CreateContributionValues,
+  UpdateContributionBody,
 } from '../types';
 import { toDurationMinutes } from '../utils/to-duration-minutes';
 
@@ -13,6 +14,11 @@ import { toDurationMinutes } from '../utils/to-duration-minutes';
 const goalIdField = z.uuid({ error: 'goal_required' });
 const dateField = z.string({ error: 'calendar_date' }).refine(isCalendarDate, 'calendar_date');
 const noteField = boundedTextField(NOTE_MAX);
+const durationMinutesField = z
+  .number({ error: 'duration_range' })
+  .int({ error: 'duration_range' })
+  .min(1, { error: 'duration_range' })
+  .max(1440, { error: 'duration_range' });
 
 /** The form holds the raw Hours and Minutes; one Duration error is reported for the pair (C4). */
 export const contributionFormSchema: z.ZodType<CreateContributionValues, ContributionFormInput> = z
@@ -44,12 +50,18 @@ export const createContributionRequestSchema: z.ZodType<CreateContributionBody, 
   {
     goalId: goalIdField,
     date: dateField,
-    durationMinutes: z
-      .number({ error: 'duration_range' })
-      .int({ error: 'duration_range' })
-      .min(1, { error: 'duration_range' })
-      .max(1440, { error: 'duration_range' }),
+    durationMinutes: durationMinutesField,
     note: z.preprocess((value) => value ?? '', noteField),
     requestId: z.uuid({ error: 'is_uuid' }),
+  },
+);
+
+/** BFF PATCH body: `goalId` and `requestId` are not part of it and are stripped; `version` is the row's. */
+export const updateContributionRequestSchema: z.ZodType<UpdateContributionBody, unknown> = z.object(
+  {
+    date: dateField,
+    durationMinutes: durationMinutesField,
+    note: z.preprocess((value) => value ?? '', noteField),
+    version: z.number({ error: 'is_int' }).int({ error: 'is_int' }).min(1).max(2147483647),
   },
 );

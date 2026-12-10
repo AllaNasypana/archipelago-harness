@@ -40,7 +40,7 @@ const nestItem = (n: number) => ({
   date: '2026-11-23',
   durationMinutes: 90,
   note: n === 2 ? null : 'Morning run',
-  goal: { id: `g-${n}`, name: `Goal ${n}` },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 2,
   weekFinalized: true,

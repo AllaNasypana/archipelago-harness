@@ -1,0 +1,149 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AddContribution } from '@/features/contributions/components/add-contribution';
+import { AddContributionDialog } from '@/features/contributions/components/add-contribution-dialog';
+import { AddContributionTrigger } from '@/features/contributions/components/add-contribution-trigger';
+import { ContributionEditAction } from '@/features/contributions/components/contribution-edit-action';
+import { EditContribution } from '@/features/contributions/components/edit-contribution';
+import type { EditableContribution } from '@/features/contributions/types';
+import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { bff, FORM, GOAL_RUN, L, TODAY, type BffReply } from './contribution-form-harness';
+
+export { bff, fails, reply, TODAY } from './contribution-form-harness';
+
+export type EditRow = EditableContribution & { weekFinalized: boolean };
+
+/** A stored entry of 2 h 30 min on 3 December: Goal Run of Health Plan, both open. */
+export const editRow = (n = 1, extra: Partial<EditRow> = {}): EditRow => ({
+  id: `c-${n}`,
+  version: 4,
+  date: '2026-12-03',
+  durationMinutes: 150,
+  note: 'Morning run',
+  goal: { id: GOAL_RUN, name: 'Run', archived: false },
+  project: { name: 'Health Plan', archived: false },
+  weekFinalized: false,
+  ...extra,
+});
+
+type PageProps = { rows: EditRow[]; today: string | null; emptyAdd: boolean; locale: Locale };
+
+/** The page as the layout builds it: Add owns the page, Edit owns the rows and renders its dialog after them. */
+function Page({ rows, today, emptyAdd, locale }: PageProps) {
+  return (
+    <AddContribution dialog={<AddContributionDialog form={FORM} />}>
+      <main>
+        <h1 tabIndex={-1}>Contributions</h1>
+        <AddContributionTrigger />
+        <EditContribution today={today}>
+          <ul>
+            {rows.map((row) => (
+              <li key={row.id}>
+                <ContributionEditAction row={row} locale={locale} />
+              </li>
+            ))}
+          </ul>
+          {emptyAdd ? <AddContributionTrigger variant="outline" /> : null}
+        </EditContribution>
+        <a href="#top">Outside link</a>
+      </main>
+    </AddContribution>
+  );
+}
+
+/** The real owners, actions, dialogs and leave guard; the spec fakes `fetch` and the router only. */
+export function renderEdit({
+  locale = 'en',
+  rows = [editRow(1)],
+  today = TODAY,
+  emptyAdd = false,
+}: { locale?: Locale; rows?: EditRow[]; today?: string | null; emptyAdd?: boolean } = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const ui = (props: PageProps) => (
+    <I18nProvider locale={locale} messages={getMessages(locale)}>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <Page {...props} />
+        </QueryClientProvider>
+      </LeaveGuardProvider>
+    </I18nProvider>
+  );
+  const view = render(ui({ rows, today, emptyAdd, locale }));
+  return {
+    user: userEvent.setup({ pointerEventsCheck: 0 }),
+    invalidate,
+    /** The list re-read: other rows (the opened one may be gone) and, optionally, another today. */
+    reread: (nextRows: EditRow[], nextToday: string | null = today) =>
+      view.rerender(ui({ rows: nextRows, today: nextToday, emptyAdd, locale })),
+  };
+}
+export type EditHarness = ReturnType<typeof renderEdit>;
+
+export const EDIT_TITLE = { en: 'Edit Contribution', uk: 'Редагувати внесок' } as const;
+export const SAVE = { en: 'Save Changes', uk: 'Зберегти зміни' } as const;
+const ACTION = { en: /^Edit:/, uk: /^Редагувати:/ } as const;
+
+export const editButtons = (locale: Locale = 'en') =>
+  screen.queryAllByRole('button', { name: ACTION[locale] });
+export const editButton = (index = 0, locale: Locale = 'en') =>
+  screen.getAllByRole('button', { name: ACTION[locale] })[index] as HTMLElement;
+export const editDialog = (locale: Locale = 'en') =>
+  screen.getByRole('dialog', { name: EDIT_TITLE[locale] });
+export const inEdit = (locale: Locale = 'en') => within(editDialog(locale));
+export const addDialog = () => screen.queryByRole('dialog', { name: 'Add Contribution' });
+
+export async function openEdit({ user }: EditHarness, index = 0, locale: Locale = 'en') {
+  await user.click(editButton(index, locale));
+  return editDialog(locale);
+}
+
+export const editDate = (locale: Locale = 'en') =>
+  inEdit(locale).getByRole('button', { name: L[locale].date });
+export const editHours = (locale: Locale = 'en') =>
+  inEdit(locale).getByRole('textbox', { name: L[locale].hours });
+export const editMinutes = (locale: Locale = 'en') =>
+  inEdit(locale).getByRole('textbox', { name: L[locale].minutes });
+export const editNote = (locale: Locale = 'en') =>
+  inEdit(locale).getByRole('textbox', { name: L[locale].note });
+/** Anchored: while saving the name gains the sr-only "Loading…". */
+export const saveButton = (locale: Locale = 'en') =>
+  inEdit(locale).getByRole('button', { name: new RegExp(`^${SAVE[locale]}`) });
+/** The fixed Goal: a labelled group with the Goal name and its Project, not a form control. */
+export const fixedGoal = (locale: Locale = 'en') =>
+  inEdit(locale).getByRole('group', { name: L[locale].goal });
+
+export async function save({ user }: EditHarness, locale: Locale = 'en') {
+  await user.click(saveButton(locale));
+}
+
+type Fetch = ReturnType<typeof vi.fn<typeof fetch>>;
+const TOTAL_URL = '/api/contributions/total';
+
+/**
+ * Answers `fetch` by method: the save (`PATCH /api/contributions/<id>`) and, if anything asks,
+ * the day's total. A list replies in order, the last one repeating.
+ */
+export function routeUpdate(
+  fetchMock: Fetch,
+  { patch = () => bff(200, { id: 'c-1' }) }: { patch?: BffReply | BffReply[] } = {},
+) {
+  const queue = [patch].flat();
+  const take = () => (queue.length > 1 ? queue.shift() : queue[0]) as BffReply;
+  fetchMock.mockImplementation(async (input) =>
+    String(input).startsWith(TOTAL_URL) ? bff(200, { totalMinutes: 0, count: 0 }) : take()(),
+  );
+}
+export const patchCalls = (fetchMock: Fetch) =>
+  fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+/** The body of the n-th save. */
+export const patchBody = (fetchMock: Fetch, call = 0) =>
+  JSON.parse((patchCalls(fetchMock)[call]?.[1] as RequestInit).body as string) as Record<
+    string,
+    unknown
+  >;
+/** Every read of the day's total: Edit makes none. */
+export const totalCalls = (fetchMock: Fetch) =>
+  fetchMock.mock.calls.filter(([input]) => String(input).startsWith(TOTAL_URL));

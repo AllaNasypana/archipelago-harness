@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import {
   AddContribution,
   ContributionAddAction,
+  ContributionEditGate,
   ContributionFormGate,
   ContributionList,
   ContributionListEmptyGate,
@@ -164,6 +165,26 @@ describe('contributions list layout (US-04-04-web)', () => {
         (element) => element.type === Suspense && collect(element.props.children).includes(region),
       );
       expect(wrapping).toHaveLength(0);
+    },
+  );
+
+  it.each(['en', 'uk'])(
+    'wraps only the list in ContributionEditGate for %s, inside the table Suspense and the Add owner (US-04-07-web AC-1, C4)',
+    async (locale) => {
+      const tree = await treeOf(locale);
+
+      const gates = tree.filter((element) => element.type === ContributionEditGate);
+      expect(gates).toHaveLength(1);
+      const gate = gates[0] as ReactElement<Props>;
+      expect(gate.props.locale).toBe(locale);
+      const inside = collect(gate.props.children);
+      expect(inside.some((e) => e.type === ContributionList)).toBe(true);
+      expect(inside.some((e) => e.type === PageHeader)).toBe(false);
+      expect(inside).not.toContain(child);
+      const boundary = suspenseAround(tree, ContributionEditGate) as ReactElement<Props>;
+      expect((boundary.props.fallback as ReactElement).type).toBe(ContributionTableFallback);
+      const owner = tree.find((element) => element.type === AddContribution) as ReactElement<Props>;
+      expect(collect(owner.props.children)).toContain(gate);
     },
   );
 

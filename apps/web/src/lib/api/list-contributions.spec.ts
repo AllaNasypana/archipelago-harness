@@ -11,7 +11,7 @@ const apiItem = (n: number, extra: object = {}) => ({
   date: '2026-11-23',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: `g-${n}`, name: `Goal ${n}`, extra: 'dropped' },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, extra: 'dropped' },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 4,
   weekFinalized: false,
@@ -23,8 +23,9 @@ const trimmed = (n: number, extra: object = {}) => ({
   date: '2026-11-23',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: `g-${n}`, name: `Goal ${n}` },
-  project: { name: 'Health Plan' },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  project: { name: 'Health Plan', archived: false },
+  version: 4,
   weekFinalized: false,
   ...extra,
 });
@@ -122,7 +123,7 @@ describe('listContributionPage request (AC-7)', () => {
 });
 
 describe('listContributionPage answers (AC-7)', () => {
-  it('trims every row to the fields the page shows: no version, no archived, no Project id (AC-7, R9)', async () => {
+  it('trims every row to the fields the page uses: version and both archived flags kept, no Project id, no extras (US-04-07-web AC-1, AC-3, AC-7, R9)', async () => {
     fetchMock.mockResolvedValue(json({ items: [apiItem(1), apiItem(2)], nextCursor: 'C1' }));
 
     const result = await listContributionPage({});
@@ -159,6 +160,23 @@ describe('listContributionPage answers (AC-7)', () => {
     ['an item with no goal', { items: [apiItem(1, { goal: undefined })], nextCursor: null }],
     ['an item with no project', { items: [apiItem(1, { project: null })], nextCursor: null }],
     ['a text duration', { items: [apiItem(1, { durationMinutes: '5' })], nextCursor: null }],
+    ['an item with no version', { items: [apiItem(1, { version: undefined })], nextCursor: null }],
+    ['a text version', { items: [apiItem(1, { version: '4' })], nextCursor: null }],
+    [
+      'an item with no Goal archived flag',
+      { items: [apiItem(1, { goal: { id: 'g-1', name: 'Goal 1' } })], nextCursor: null },
+    ],
+    [
+      'a non-boolean Goal archived flag',
+      {
+        items: [apiItem(1, { goal: { id: 'g-1', name: 'Goal 1', archived: 'no' } })],
+        nextCursor: null,
+      },
+    ],
+    [
+      'an item with no Project archived flag',
+      { items: [apiItem(1, { project: { id: 'p-1', name: 'Health Plan' } })], nextCursor: null },
+    ],
     [
       'a non-boolean weekFinalized',
       { items: [apiItem(1, { weekFinalized: 'no' })], nextCursor: null },

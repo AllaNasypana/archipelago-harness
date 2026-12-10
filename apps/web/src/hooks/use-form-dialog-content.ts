@@ -5,10 +5,15 @@ import { useFormDialogValue } from './use-form-dialog-value';
 type UseFormDialogContentOptions = {
   isBusy: boolean;
   onDismiss?: () => void;
+  initialFocus?: string;
 };
 
 /** The close, focus and dismissal handlers of the modal panel. */
-export function useFormDialogContent({ isBusy, onDismiss }: UseFormDialogContentOptions) {
+export function useFormDialogContent({
+  isBusy,
+  onDismiss,
+  initialFocus,
+}: UseFormDialogContentOptions) {
   const { close, openerRef } = useFormDialogValue();
 
   function dismiss() {
@@ -29,7 +34,10 @@ export function useFormDialogContent({ isBusy, onDismiss }: UseFormDialogContent
 
   function handleOpenAutoFocus(event: Event) {
     event.preventDefault();
-    focusFirstField(event.currentTarget as HTMLElement);
+    const content = event.currentTarget as HTMLElement;
+    const target = initialFocus ? content.querySelector<HTMLElement>(initialFocus) : null;
+    if (target) target.focus();
+    else focusFirstField(content);
   }
 
   function handleCloseAutoFocus(event: Event) {

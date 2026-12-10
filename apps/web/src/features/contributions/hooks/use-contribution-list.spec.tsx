@@ -20,8 +20,9 @@ const item = (n: number) => ({
   date: '2026-11-23',
   durationMinutes: 30,
   note: null,
-  goal: { id: `g-${n}`, name: `Goal ${n}` },
-  project: { name: 'Plan' },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  project: { name: 'Plan', archived: false },
+  version: 1,
   weekFinalized: false,
 });
 const pageOf = (from: number, to: number, nextCursor: string | null) =>

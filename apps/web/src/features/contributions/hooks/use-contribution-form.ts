@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { startTransition, useRef, useState, type BaseSyntheticEvent } from 'react';
-import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
+import { useForm, useWatch, type FieldError } from 'react-hook-form';
 import { useFormDialog } from '@/hooks/use-form-dialog';
 import { errorText, useI18n } from '@/features/i18n';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -20,8 +20,8 @@ import {
 } from '../constants';
 import { postCreateContribution } from '../requests/post-create-contribution';
 import { contributionFormSchema } from '../schemas/contribution-form-schema';
+import { clearOnChangeRegister } from '../utils/clear-on-change-register';
 import { isGoalRefusal } from '../utils/is-goal-refusal';
-import { toErrorKey } from '../utils/to-error-key';
 import type {
   ContributionFormData,
   ContributionFormInput,
@@ -88,17 +88,7 @@ export function useContributionForm(
   const { errors } = form.formState;
   const noteLength = descriptionLength(note);
 
-  /** Editing a field removes its error; it is checked again on the next submit only (AC-2). */
-  const register: UseFormRegister<ContributionFormInput> = (name, options) => {
-    const field = form.register(name, options);
-    return {
-      ...field,
-      onChange: (event) => {
-        form.clearErrors(toErrorKey(name));
-        return field.onChange(event);
-      },
-    };
-  };
+  const register = clearOnChangeRegister(form);
 
   function handleGoalChange(value: string, onChange: (value: string) => void) {
     form.clearErrors('goalId');

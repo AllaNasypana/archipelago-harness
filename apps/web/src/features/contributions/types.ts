@@ -1,4 +1,5 @@
-import type { MouseEvent } from 'react';
+import type { BaseSyntheticEvent, MouseEvent, RefObject } from 'react';
+import type { Control, UseFormRegister } from 'react-hook-form';
 import type { z } from 'zod';
 import type { Goal } from '@/lib/api/get-goal';
 import type { ContributionTotal } from '@/lib/api/get-contribution-total';
@@ -59,6 +60,55 @@ export type CreateContributionOutcome =
   | { kind: 'field_errors'; fieldErrors: CreateContributionFieldErrors }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
+
+/** What Edit needs of a list row. */
+export type EditableContribution = Pick<
+  ContributionListItem,
+  'id' | 'version' | 'date' | 'durationMinutes' | 'note' | 'goal' | 'project'
+>;
+/**
+ * What the form markup reads of a form hook: Add holds the Goal choice and the day-total warning,
+ * Edit holds neither (`dayTotalWarning` absent hides the warning).
+ */
+export type ContributionFormState = {
+  register: UseFormRegister<ContributionFormInput>;
+  control: Control<ContributionFormInput, unknown, CreateContributionValues>;
+  goals?: GoalOption[];
+  goalId?: string;
+  today: string;
+  fixedGoal?: FixedGoal;
+  fixedGoalRef: RefObject<HTMLDivElement | null>;
+  handleGoalChange?: (value: string, onChange: (value: string) => void) => void;
+  handleDateChange: (value: string, onChange: (value: string) => void) => void;
+  fieldErrors: { goalId?: string; date?: string; duration?: string; note?: string };
+  noteLength: number;
+  isNoteOverLimit: boolean;
+  dayTotalWarning?: string | null;
+  hasSaveFailed: boolean;
+  isBusy: boolean;
+  submitRef: RefObject<HTMLButtonElement | null>;
+  onSubmit: (event?: BaseSyntheticEvent) => Promise<void>;
+  handleCancel: () => Promise<void>;
+  handleDismiss: () => void;
+};
+/** The BFF PATCH body: the values plus the `version` the row was read at. */
+export type UpdateContributionBody = {
+  date: string;
+  durationMinutes: number;
+  note: string | null;
+  version: number;
+};
+export type UpdateContributionField = 'date' | 'durationMinutes' | 'note';
+export type UpdateContributionFieldErrors = Partial<Record<UpdateContributionField, string[]>>;
+export type UpdateContributionOutcome =
+  | { kind: 'updated' }
+  | { kind: 'field_errors'; fieldErrors: UpdateContributionFieldErrors }
+  | { kind: 'session_ended' }
+  | { kind: 'unexpected' };
+/** The Edit action the list rows call; `open` is `null` while the api's today is unreadable. */
+export type EditContributionValue = {
+  open: ((row: EditableContribution, event: MouseEvent<HTMLElement>) => void) | null;
+};
 
 /** Hours and Minutes read as one Duration: its minutes, or the code of the range they break. */
 export type DurationResult =

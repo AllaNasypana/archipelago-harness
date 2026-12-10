@@ -7,8 +7,9 @@ const row = (n: number, note: string | null = 'Morning run') => ({
   durationMinutes: 90,
   note,
   weekFinalized: true,
-  goal: { id: `g-${n}`, name: `Goal ${n}` },
-  project: { name: 'Health Plan' },
+  version: 1,
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  project: { name: 'Health Plan', archived: false },
 });
 
 describe('toLatestContributions (US-04-11-web AC-7)', () => {

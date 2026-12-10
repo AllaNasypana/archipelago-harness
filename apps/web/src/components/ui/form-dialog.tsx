@@ -8,12 +8,26 @@ import { DialogOverlay } from '@/components/ui/dialog-overlay';
 import { useFormDialogValue } from '@/hooks/use-form-dialog-value';
 import { useFormDialogContent } from '@/hooks/use-form-dialog-content';
 import { useFormDialogState } from '@/hooks/use-form-dialog-state';
-import { FormDialogContext } from '@/providers/form-dialog-context';
+import { FormDialogContext, type FormDialogValue } from '@/providers/form-dialog-context';
 
-/** One modal form dialog with any number of triggers; the state is local, no route (pattern 03). */
-export function FormDialog({ children }: { children: ReactNode }) {
+/**
+ * One modal form dialog with any number of triggers; the state is local, no route (pattern 03).
+ * An owner that needs to open it with data passes the `state` it made with `useFormDialogState`.
+ */
+export function FormDialog({ children, state }: { children: ReactNode; state?: FormDialogValue }) {
+  return state ? (
+    <FormDialogRoot dialog={state}>{children}</FormDialogRoot>
+  ) : (
+    <OwnFormDialog>{children}</OwnFormDialog>
+  );
+}
+
+function OwnFormDialog({ children }: { children: ReactNode }) {
   const dialog = useFormDialogState();
+  return <FormDialogRoot dialog={dialog}>{children}</FormDialogRoot>;
+}
 
+function FormDialogRoot({ dialog, children }: { dialog: FormDialogValue; children: ReactNode }) {
   return (
     <FormDialogContext value={dialog}>
       <Dialog.Root open={dialog.isOpen} onOpenChange={dialog.handleOpenChange}>
@@ -47,6 +61,8 @@ type FormDialogContentProps = {
   isBusy?: boolean;
   /** Takes over the close control, Escape and an outside click; the owner then calls `close()`. */
   onDismiss?: () => void;
+  /** A selector for the element that takes the focus on open; the first field when absent. */
+  initialFocus?: string;
   children: ReactNode;
 };
 
@@ -56,6 +72,7 @@ export function FormDialogContent({
   closeLabel,
   isBusy = false,
   onDismiss,
+  initialFocus,
   children,
 }: FormDialogContentProps) {
   const {
@@ -64,7 +81,7 @@ export function FormDialogContent({
     handlePointerDownOutside,
     handleOpenAutoFocus,
     handleCloseAutoFocus,
-  } = useFormDialogContent({ isBusy, onDismiss });
+  } = useFormDialogContent({ isBusy, onDismiss, initialFocus });
 
   return (
     <Dialog.Portal>

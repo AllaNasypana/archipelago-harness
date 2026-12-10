@@ -40,7 +40,7 @@ const nestItem = (n: number) => ({
   date: '2026-11-23',
   durationMinutes: 90,
   note: null,
-  goal: { id: `g-${n}`, name: `Goal ${n}`, extra: 'dropped' },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, extra: 'dropped' },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 2,
   weekFinalized: true,
@@ -180,7 +180,7 @@ describe('GET /api/contributions forwarding (AC-7)', () => {
 });
 
 describe('GET /api/contributions answers (AC-7)', () => {
-  it('answers 200 with only the row fields and nextCursor, no-store, no cookie write (AC-7, R9)', async () => {
+  it('answers 200 with only the row fields (version and both archived flags included) and nextCursor, no-store, no cookie write (AC-7, R9)', async () => {
     const response = await get();
 
     expect(response.status).toBe(200);
@@ -192,8 +192,9 @@ describe('GET /api/contributions answers (AC-7)', () => {
           date: '2026-11-23',
           durationMinutes: 90,
           note: null,
-          goal: { id: 'g-1', name: 'Goal 1' },
-          project: { name: 'Health Plan' },
+          goal: { id: 'g-1', name: 'Goal 1', archived: false },
+          project: { name: 'Health Plan', archived: false },
+          version: 2,
           weekFinalized: true,
         },
       ],

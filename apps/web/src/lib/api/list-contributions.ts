@@ -8,11 +8,14 @@ import type { Result } from './types';
 const CONTRIBUTIONS_PATH = '/api/v1/contributions' satisfies ListContributionsData['url'];
 const PAGE_SIZE = 25;
 
-/** The fields the Contributions List shows: no `version`, no `archived`, no Project id. */
+/** The fields the Contributions List shows and Edit needs: `version` and the `archived` flags, no Project id. */
 export type ContributionRow = Pick<
   ContributionListItemDto,
-  'id' | 'date' | 'durationMinutes' | 'note' | 'weekFinalized'
-> & { goal: { id: string; name: string }; project: { name: string } };
+  'id' | 'date' | 'durationMinutes' | 'note' | 'weekFinalized' | 'version'
+> & {
+  goal: { id: string; name: string; archived: boolean };
+  project: { name: string; archived: boolean };
+};
 export type ContributionPage = { items: ContributionRow[]; nextCursor: string | null };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -21,7 +24,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function toRow(item: unknown): ContributionRow | null {
   if (!isRecord(item)) return null;
-  const { id, date, durationMinutes, note, weekFinalized, goal, project } = item;
+  const { id, date, durationMinutes, note, weekFinalized, version, goal, project } = item;
   if (!isRecord(goal) || !isRecord(project)) return null;
   if (
     typeof id !== 'string' ||
@@ -29,9 +32,12 @@ function toRow(item: unknown): ContributionRow | null {
     typeof durationMinutes !== 'number' ||
     (typeof note !== 'string' && note !== null) ||
     typeof weekFinalized !== 'boolean' ||
+    typeof version !== 'number' ||
     typeof goal.id !== 'string' ||
     typeof goal.name !== 'string' ||
-    typeof project.name !== 'string'
+    typeof goal.archived !== 'boolean' ||
+    typeof project.name !== 'string' ||
+    typeof project.archived !== 'boolean'
   ) {
     return null;
   }
@@ -41,8 +47,9 @@ function toRow(item: unknown): ContributionRow | null {
     durationMinutes,
     note,
     weekFinalized,
-    goal: { id: goal.id, name: goal.name },
-    project: { name: project.name },
+    version,
+    goal: { id: goal.id, name: goal.name, archived: goal.archived },
+    project: { name: project.name, archived: project.archived },
   };
 }
 

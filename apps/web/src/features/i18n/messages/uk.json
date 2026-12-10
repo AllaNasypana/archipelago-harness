@@ -542,6 +542,12 @@
     }
   },
   "contributions": {
+    "edit": {
+      "title": "Редагувати внесок",
+      "submit": "Зберегти зміни",
+      "goalHint": "Ціль внеску змінити не можна.",
+      "action": "Редагувати: {duration}, {date}, {goal}"
+    },
     "add": { "action": "Додати внесок" },
     "form": {
       "close": "Закрити",

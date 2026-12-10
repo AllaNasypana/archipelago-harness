@@ -6,6 +6,7 @@ import { renderWithI18n } from '@/test/render-with-i18n';
 import { useContributionList } from '../hooks/use-contribution-list';
 import type { ContributionListItem, UseContributionList } from '../types';
 import { ContributionList } from './contribution-list';
+import { EditContributionContext } from './edit-contribution-context';
 
 vi.mock('../hooks/use-contribution-list', () => ({ useContributionList: vi.fn() }));
 // A plain anchor: a click in jsdom must not start a real navigation.
@@ -44,8 +45,9 @@ const contribution = (n: number): ContributionListItem => ({
   date: '2026-11-23',
   durationMinutes: 150,
   note: null,
-  goal: { id: `g-${n}`, name: `Goal ${n}` },
-  project: { name: 'Health Plan' },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  project: { name: 'Health Plan', archived: false },
+  version: 1,
   weekFinalized: false,
 });
 
@@ -64,7 +66,12 @@ function state(overrides: Partial<UseContributionList> = {}) {
   });
 }
 const render = (locale: 'en' | 'uk' = 'en') =>
-  renderWithI18n(<ContributionList locale={locale} empty={<p>The empty slot</p>} />, locale);
+  renderWithI18n(
+    <EditContributionContext value={{ open: null }}>
+      <ContributionList locale={locale} empty={<p>The empty slot</p>} />
+    </EditContributionContext>,
+    locale,
+  );
 
 beforeEach(() => {
   takeFilterFocus('/en/contributions');

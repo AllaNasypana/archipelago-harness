@@ -7,8 +7,9 @@ const item = {
   date: '2026-11-23',
   durationMinutes: 150,
   note: null,
-  goal: { id: 'g-1', name: 'Run' },
-  project: { name: 'Health Plan' },
+  goal: { id: 'g-1', name: 'Run', archived: false },
+  project: { name: 'Health Plan', archived: false },
+  version: 1,
   weekFinalized: false,
 };
 const reply = (status: number, body?: unknown) =>

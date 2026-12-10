@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
 import { useFormDialog } from '@/hooks/use-form-dialog';
+import { useFormDialogState } from '@/hooks/use-form-dialog-state';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { FormDialog, FormDialogContent, FormDialogTrigger } from './form-dialog';
 
@@ -226,6 +227,83 @@ describe('FormDialog focus return (AC-7)', () => {
 
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'Page title', hidden: true })).toHaveFocus(),
+    );
+  });
+});
+
+function Owned({ initialFocus }: { initialFocus?: string }) {
+  const state = useFormDialogState();
+  return (
+    <>
+      <p data-testid="owner-open">{String(state.isOpen)}</p>
+      <h1 tabIndex={-1}>Owned page title</h1>
+      <button
+        type="button"
+        onClick={(event) => {
+          state.rememberOpener(event);
+          state.handleOpenChange(true);
+        }}
+      >
+        Open owned
+      </button>
+      <FormDialog state={state}>
+        <FormDialogContent title="Owned thing" closeLabel="Close" initialFocus={initialFocus}>
+          <input aria-label="First field" />
+          <input aria-label="Second field" data-start="" />
+          <Closer />
+        </FormDialogContent>
+      </FormDialog>
+    </>
+  );
+}
+const ownedSetup = (initialFocus?: string) => ({
+  user: userEvent.setup({ pointerEventsCheck: 0 }),
+  ...renderWithI18n(<Owned initialFocus={initialFocus} />),
+});
+const owned = () => screen.getByRole('dialog', { name: 'Owned thing' });
+
+describe('FormDialog with an external state (US-04-07-web AC-2, AC-6)', () => {
+  it('opens and closes by the state its owner made, and the owner reads it (AC-2)', async () => {
+    const { user } = ownedSetup();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Open owned' }));
+
+    expect(owned()).toBeVisible();
+    expect(screen.getByTestId('owner-open')).toHaveTextContent('true');
+    await user.click(within(owned()).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByTestId('owner-open')).toHaveTextContent('false');
+  });
+
+  it('returns the focus to the opener the owner remembered (AC-6)', async () => {
+    const { user } = ownedSetup();
+    await user.click(screen.getByRole('button', { name: 'Open owned' }));
+
+    await user.click(within(owned()).getByRole('button', { name: 'Done' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open owned' })).toHaveFocus());
+  });
+});
+
+describe('FormDialogContent initialFocus (US-04-07-web AC-2)', () => {
+  it('focuses the element the selector names instead of the first field (AC-2)', async () => {
+    const { user } = ownedSetup('[data-start]');
+
+    await user.click(screen.getByRole('button', { name: 'Open owned' }));
+
+    await waitFor(() =>
+      expect(within(owned()).getByRole('textbox', { name: 'Second field' })).toHaveFocus(),
+    );
+  });
+
+  it('keeps the first field as the start when no selector is given (AC-2)', async () => {
+    const { user } = ownedSetup();
+
+    await user.click(screen.getByRole('button', { name: 'Open owned' }));
+
+    await waitFor(() =>
+      expect(within(owned()).getByRole('textbox', { name: 'First field' })).toHaveFocus(),
     );
   });
 });

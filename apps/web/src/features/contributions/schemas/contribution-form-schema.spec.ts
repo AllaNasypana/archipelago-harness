@@ -3,6 +3,7 @@ import { splitMinutes } from '@/lib/utils/split-minutes';
 import {
   contributionFormSchema,
   createContributionRequestSchema,
+  updateContributionRequestSchema,
 } from './contribution-form-schema';
 
 const GOAL_ID = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e5f';
@@ -222,4 +223,117 @@ describe('createContributionRequestSchema (AC-2, ADR-004)', () => {
       ),
     ).toBe(true);
   });
+});
+
+describe('updateContributionRequestSchema (US-04-07-web AC-3, AC-4, ADR-004)', () => {
+  const update = { date: '2026-12-10', durationMinutes: 90, note: ' Ran ', version: 4 };
+
+  it('accepts a valid body and stores the Note trimmed (AC-3)', () => {
+    expect(updateContributionRequestSchema.safeParse(update)).toMatchObject({
+      success: true,
+      data: { date: '2026-12-10', durationMinutes: 90, note: 'Ran', version: 4 },
+    });
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['null', null],
+    ['blank', '  '],
+  ])('stores a %s Note as null (AC-3)', (_name, note) => {
+    expect(updateContributionRequestSchema.safeParse({ ...update, note })).toMatchObject({
+      success: true,
+      data: { note: null },
+    });
+  });
+
+  it('strips goalId, requestId and every other unknown key (AC-3)', () => {
+    const result = updateContributionRequestSchema.safeParse({
+      ...update,
+      goalId: GOAL_ID,
+      requestId: REQUEST_ID,
+      workspaceId: GOAL_ID,
+    });
+
+    expect(Object.keys((result as { data: object }).data).sort()).toEqual([
+      'date',
+      'durationMinutes',
+      'note',
+      'version',
+    ]);
+  });
+
+  it.each(['', '2026-13-01', '2026-02-30', 'yesterday', null, undefined])(
+    'reports calendar_date for the Date %j (AC-4)',
+    (date) => {
+      expect(
+        codeOf(issues(updateContributionRequestSchema.safeParse({ ...update, date })), 'date'),
+      ).toBe('calendar_date');
+    },
+  );
+
+  it.each([0, 1441, 1.5, -1, '90', null, undefined])(
+    'reports duration_range for the durationMinutes %j (AC-4)',
+    (durationMinutes) => {
+      expect(
+        codeOf(
+          issues(updateContributionRequestSchema.safeParse({ ...update, durationMinutes })),
+          'durationMinutes',
+        ),
+      ).toBe('duration_range');
+    },
+  );
+
+  it.each(contributionVectors.durationMinutes.accept.map((v) => [v.note, v.value] as const))(
+    'accepts the durationMinutes vector "%s" (AC-4)',
+    (_note, durationMinutes) => {
+      expect(
+        updateContributionRequestSchema.safeParse({ ...update, durationMinutes }).success,
+      ).toBe(true);
+    },
+  );
+
+  it.each(contributionVectors.durationMinutes.reject.map((v) => [v.note, v.value] as const))(
+    'rejects the durationMinutes vector "%s" (AC-4)',
+    (_note, durationMinutes) => {
+      expect(
+        codeOf(
+          issues(updateContributionRequestSchema.safeParse({ ...update, durationMinutes })),
+          'durationMinutes',
+        ),
+      ).toBe('duration_range');
+    },
+  );
+
+  it.each(contributionVectors.note.accept.map((v) => [v.note, v] as const))(
+    'accepts the note vector "%s" with its stored form (AC-4)',
+    (_note, vector) => {
+      expect(
+        updateContributionRequestSchema.safeParse({ ...update, note: vector.value }),
+      ).toMatchObject({ success: true, data: { note: vector.stored } });
+    },
+  );
+
+  it.each(contributionVectors.note.reject.map((v) => [v.note, v.value] as const))(
+    'rejects the note vector "%s" (AC-4)',
+    (_note, note) => {
+      expect(['max_length', 'control_characters']).toContain(
+        codeOf(issues(updateContributionRequestSchema.safeParse({ ...update, note })), 'note'),
+      );
+    },
+  );
+
+  it.each([1, 7, 2147483647])('accepts the version %d (AC-3)', (version) => {
+    expect(updateContributionRequestSchema.safeParse({ ...update, version }).success).toBe(true);
+  });
+
+  it.each([0, -1, 1.5, 2147483648, '1', null, undefined])(
+    'rejects the version %j (AC-3)',
+    (version) => {
+      expect(
+        issues(updateContributionRequestSchema.safeParse({ ...update, version })).some(
+          (i) => i.path[0] === 'version',
+        ),
+      ).toBe(true);
+    },
+  );
 });
