@@ -956,6 +956,35 @@
         ],
         "type": "object"
       },
+      "UpdateContributionRequestDto": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "durationMinutes": {
+            "maximum": 1440,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "note": {
+            "maxLength": 500,
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "durationMinutes",
+          "version"
+        ],
+        "type": "object"
+      },
       "UpdateGoalRequestDto": {
         "properties": {
           "deadline": {
@@ -2000,6 +2029,114 @@
               }
             },
             "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "contributions"
+        ]
+      }
+    },
+    "/api/v1/contributions/{id}": {
+      "patch": {
+        "description": "Changes date, duration and note, conditional on `version` (FR-024, ADR-012); the Goal never changes.",
+        "operationId": "updateContribution",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContributionRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContributionResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`forbidden`: the Contribution belongs to another Workspace (ADR-011)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`contribution_not_found`."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-012)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`date_in_future` (BR-013), or `goal_not_active_on_date` (BR-014)."
           }
         },
         "security": [

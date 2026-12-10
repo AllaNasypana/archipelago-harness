@@ -18,6 +18,20 @@ export interface StoredContribution {
   version: number;
 }
 
+export type StoredContributionOwned = StoredContribution & {
+  workspaceId: string;
+};
+
+export interface UpdatedContribution {
+  id: string;
+  workspaceId: string;
+  version: number;
+  expectedDate: string;
+  date: string;
+  durationMinutes: number;
+  note: string | null;
+}
+
 export interface ContributionListFilter {
   workspaceId: string;
   from: string | null;
@@ -57,6 +71,18 @@ export abstract class ContributionRepository {
   /** `null` when the `requestId` is already taken in the Workspace (the first request wins, ADR-016). */
   abstract create(
     input: NewContribution,
+    tx: TransactionContext,
+  ): Promise<StoredContribution | null>;
+
+  /** No lock; the row of any Workspace, `null` when the ID is unknown. */
+  abstract findById(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<StoredContributionOwned | null>;
+
+  /** Conditional on `version` and `expectedDate`; `null` when no row matches. */
+  abstract update(
+    input: UpdatedContribution,
     tx: TransactionContext,
   ): Promise<StoredContribution | null>;
 }

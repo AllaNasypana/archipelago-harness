@@ -897,6 +897,75 @@ describe('OpenAPI document (e2e, F15)', () => {
     ).not.toHaveProperty('totalCount');
   });
 
+  it('describes PATCH /api/v1/contributions/{id} as updateContribution with ContributionResponseDto, an id path parameter, bearer security and ApiError on 400, 401, 403, 404, 409 and 422 (US-04-07-api AC-1, AC-3 to AC-5)', () => {
+    const operation = document.paths['/api/v1/contributions/{id}']?.patch as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('updateContribution');
+    expect(operation?.tags).toEqual(['contributions']);
+    expect(operation?.security).toEqual([{ bearer: [] }]);
+    expect(
+      operation?.parameters?.find((parameter) => parameter.name === 'id'),
+    ).toMatchObject({ in: 'path', required: true });
+    expect(schemaOf('200')).toBe(
+      '#/components/schemas/ContributionResponseDto',
+    );
+    for (const status of ['400', '401', '403', '404', '409', '422']) {
+      expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
+    }
+    for (const [status, codes] of [
+      [
+        '409',
+        ['week_finalized', 'project_archived', 'goal_archived', 'stale_write'],
+      ],
+      ['422', ['date_in_future', 'goal_not_active_on_date']],
+      ['404', ['contribution_not_found']],
+    ] as const) {
+      const described = JSON.stringify(operation?.responses[status]);
+      for (const code of codes) expect(described).toContain(code);
+    }
+  });
+
+  it('defines UpdateContributionRequestDto with three required fields and a nullable note of at most 500, a duration of 1 to 1440 and no goalId (US-04-07-api AC-1, AC-3)', () => {
+    const schema = document.components.schemas[
+      'UpdateContributionRequestDto'
+    ] as
+      | {
+          properties: Record<string, Record<string, unknown>>;
+          required: string[];
+        }
+      | undefined;
+
+    expect([...(schema?.required ?? [])].sort()).toEqual([
+      'date',
+      'durationMinutes',
+      'version',
+    ]);
+    expect(Object.keys(schema?.properties ?? {}).sort()).toEqual([
+      'date',
+      'durationMinutes',
+      'note',
+      'version',
+    ]);
+    expect(schema?.properties['note']).toMatchObject({
+      nullable: true,
+      maxLength: 500,
+    });
+    expect(schema?.properties['durationMinutes']).toMatchObject({
+      minimum: 1,
+      maximum: 1440,
+    });
+    expect(schema?.properties['date']).toMatchObject({ format: 'date' });
+    expect(schema?.properties['version']).toMatchObject({ minimum: 1 });
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

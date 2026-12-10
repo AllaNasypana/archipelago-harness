@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  Patch,
   Post,
   Query,
   Res,
@@ -42,13 +44,19 @@ import { parseContributionCursor } from '../application/contribution-cursor.js';
 import { CreateContribution } from '../application/create-contribution.js';
 import { GetContributionTotal } from '../application/get-contribution-total.js';
 import { ListContributions } from '../application/list-contributions.js';
-import { ContributionDateInFutureError } from '../domain/errors.js';
+import { UpdateContribution } from '../application/update-contribution.js';
+import {
+  ContributionDateInFutureError,
+  StaleContributionWriteError,
+} from '../domain/errors.js';
+import { ContributionIdParamDto } from './contribution-id.param.dto.js';
 import { ContributionPageResponseDto } from './contribution-page.response.dto.js';
 import { ContributionTotalResponseDto } from './contribution-total.response.dto.js';
 import { ContributionResponseDto } from './contribution.response.dto.js';
 import { CreateContributionRequestDto } from './create-contribution.request.dto.js';
 import { GetContributionTotalQueryDto } from './get-contribution-total.query.dto.js';
 import { ListContributionsQueryDto } from './list-contributions.query.dto.js';
+import { UpdateContributionRequestDto } from './update-contribution.request.dto.js';
 
 @ApiTags('contributions')
 @Controller('contributions')
@@ -57,6 +65,7 @@ export class ContributionsController {
     private readonly createContributionUseCase: CreateContribution,
     private readonly listContributionsUseCase: ListContributions,
     private readonly getContributionTotalUseCase: GetContributionTotal,
+    private readonly updateContributionUseCase: UpdateContribution,
   ) {}
 
   @Get()
@@ -180,6 +189,60 @@ export class ContributionsController {
       throw toApiError(error);
     }
   }
+
+  @Patch(':id')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'updateContribution',
+    description:
+      'Changes date, duration and note, conditional on `version` (FR-024, ADR-012); the Goal never changes.',
+  })
+  @ApiOkResponse({ type: ContributionResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Contribution belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`contribution_not_found`.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-012).',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`date_in_future` (BR-013), or `goal_not_active_on_date` (BR-014).',
+  })
+  async update(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: ContributionIdParamDto,
+    @Body() body: UpdateContributionRequestDto,
+  ): Promise<ContributionResponseDto> {
+    try {
+      const contribution = await this.updateContributionUseCase.execute({
+        userId: principal.userId,
+        contributionId: params.id,
+        date: body.date,
+        durationMinutes: body.durationMinutes,
+        note: body.note ?? null,
+        version: body.version,
+      });
+      return ContributionResponseDto.from(contribution);
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
 }
 
 /** One mapping for every Contribution endpoint (D-04-20): the same refusal answers the same way. */
@@ -191,7 +254,15 @@ function toApiError(error: unknown): unknown {
     return new ApiErrorException(409, 'week_finalized');
   }
   if (error instanceof WorkspaceResourceNotFoundError) {
-    return new ApiErrorException(404, 'goal_not_found');
+    return new ApiErrorException(
+      404,
+      error.resourceType === 'contribution'
+        ? 'contribution_not_found'
+        : 'goal_not_found',
+    );
+  }
+  if (error instanceof StaleContributionWriteError) {
+    return new ApiErrorException(409, 'stale_write');
   }
   if (error instanceof WorkspaceAccessDeniedError) {
     return new ApiErrorException(403, 'forbidden');

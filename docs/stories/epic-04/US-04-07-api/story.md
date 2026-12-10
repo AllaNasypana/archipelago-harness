@@ -22,8 +22,9 @@ epic_refs:
     CON-AC-41,
     D-04-03,
     D-04-12,
+    D-04-30,
   ]
-version: 2
+version: 3
 ---
 
 # US-04-07-api — Edit a Contribution
@@ -45,12 +46,13 @@ open week **so that** my record matches what I did.
   current week is finalized, or its Goal or Project is archived, then the edit is refused and
   restoring the Goal or Project never unlocks a Contribution of a finalized week.
   _(NFR-003, ADR-012, CON-AC-18, CON-AC-26, CON-AC-28)_
-- **AC-5** Given a Contribution of another Workspace the answer is `403 forbidden`, an unknown ID
-  `404`, no valid session `401`; the week locks (in ascending order) and the Goal check run in the
-  edit's transaction. _(NFR-002, ADR-011, CON-AC-40, CON-AC-41)_
+- **AC-5** Given a Contribution of another Workspace the answer is `403 forbidden`, an unknown or
+  concurrently deleted ID `404 contribution_not_found`, no valid session `401`; the week locks (in
+  ascending order) and the Goal check run in the edit's transaction. Refusals apply in the D-04-30
+  order. _(NFR-002, ADR-011, CON-AC-40, CON-AC-41)_
 
 Notes: module `contributions`; runs through the internal function of Create (US-04-04-api,
 D-04-12) with one or two weeks to lock (US-04-01-api) and the eligibility contract (US-04-03-api,
 edit mode). Risk `normal` (owner, D-04-12): the cross-module transaction is built and reviewed in
-Create; this story adds the stale check and the second week. Exact codes and the precedence of
-refusals are SPECIFICATION's. Finalized weeks are seeded (D-04-10).
+Create; this story adds the stale check and the second week. The precedence of refusals is
+D-04-30. Finalized weeks are seeded (D-04-10).

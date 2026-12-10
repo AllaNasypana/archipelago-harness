@@ -30,6 +30,14 @@ class FakeContributionRepository extends ContributionRepository {
     super();
   }
 
+  findById(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  update(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   list(): Promise<StoredContribution[]> {
     return Promise.reject(new Error('unused'));
   }

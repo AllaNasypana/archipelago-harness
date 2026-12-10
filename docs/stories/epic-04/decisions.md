@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 24
-updated_at: 2026-12-10T14:45:00Z
+version: 25
+updated_at: 2026-12-10T17:20:00Z
 produced_by: backlog-sync
 ---
 
@@ -427,3 +427,20 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
   (Add Contribution, US-04-12-web) goes through that slot.
 - **Source:** owner, 2026-12-10, CLARIFICATION of US-04-11-web (Q1); AGENTS.md §6 (no cycles)
 - **Affects:** US-04-11-web, US-04-12-web
+
+### D-04-30 — Edit Contribution: precedence of refusals and an edit racing a delete
+
+- **Status:** DECIDED
+- **Decision:** Edit Contribution answers its refusals in this order: `400 validation_failed` →
+  `404 contribution_not_found` / `403 forbidden` (the Contribution is loaded by ID and checked
+  first, ADR-011; nothing is locked yet, so a foreign Contribution's week is never revealed) →
+  `422 date_in_future` (the new date, before any week lock, D-04-23) → `409 week_finalized`
+  (source or destination week) → the D-04-20 order (`409 project_archived` → `409 goal_archived`
+  → `422 goal_not_active_on_date`) → `409 stale_write` last, from the conditional write (a
+  blocking state wins over a stale version, as Update Goal). When the conditional write matches no
+  row and the re-read in the same transaction finds the Contribution gone (a concurrent delete),
+  the answer is `404 contribution_not_found`, as for a deleted ID and a repeated delete
+  (ADR-016 §5); a row still present means `409 stale_write`. Web stories map both codes.
+- **Source:** owner, 2026-12-10, CLARIFICATION of US-04-07-api (Q1, Q2); ADR-011, ADR-012,
+  ADR-016 §5, D-04-20, D-04-23
+- **Affects:** US-04-07-api, US-04-07-web, US-04-13-web

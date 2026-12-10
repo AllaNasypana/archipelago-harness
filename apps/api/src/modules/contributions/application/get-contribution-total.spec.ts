@@ -32,6 +32,14 @@ class FakeContributionRepository extends ContributionRepository {
     super();
   }
 
+  findById(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  update(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   total(filter: ContributionTotalFilter, tx: TransactionContext) {
     this.log.push('total');
     this.calls.push({ filter, tx });

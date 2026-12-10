@@ -303,6 +303,13 @@ export type TodayResponseDto = {
     weekStart: string;
 };
 
+export type UpdateContributionRequestDto = {
+    date: string;
+    durationMinutes: number;
+    note?: string | null;
+    version: number;
+};
+
 export type UpdateGoalRequestDto = {
     deadline?: string | null;
     description?: string | null;
@@ -718,6 +725,47 @@ export type GetContributionTotalResponses = {
 };
 
 export type GetContributionTotalResponse = GetContributionTotalResponses[keyof GetContributionTotalResponses];
+
+export type UpdateContributionData = {
+    body: UpdateContributionRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/contributions/{id}';
+};
+
+export type UpdateContributionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Contribution belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `contribution_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-012).
+     */
+    409: ApiError;
+    /**
+     * `date_in_future` (BR-013), or `goal_not_active_on_date` (BR-014).
+     */
+    422: ApiError;
+};
+
+export type UpdateContributionError = UpdateContributionErrors[keyof UpdateContributionErrors];
+
+export type UpdateContributionResponses = {
+    200: ContributionResponseDto;
+};
+
+export type UpdateContributionResponse = UpdateContributionResponses[keyof UpdateContributionResponses];
 
 export type ListGoalsData = {
     body?: never;

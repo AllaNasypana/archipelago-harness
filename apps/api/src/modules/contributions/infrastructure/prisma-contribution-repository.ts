@@ -7,6 +7,8 @@ import {
   type ContributionTotalFilter,
   type NewContribution,
   type StoredContribution,
+  type StoredContributionOwned,
+  type UpdatedContribution,
 } from '../application/contribution-repository.js';
 
 interface ContributionRow {
@@ -117,6 +119,38 @@ export class PrismaContributionRepository extends ContributionRepository {
         ${input.workspaceId}::uuid, ${input.goalId}::uuid, ${input.date}::date,
         ${input.durationMinutes}, ${input.note}, ${input.requestId}::uuid)
       ON CONFLICT (workspace_id, request_id) DO NOTHING
+      RETURNING id::text AS id, goal_id::text AS goal_id,
+        to_char(date, 'YYYY-MM-DD') AS date, duration_minutes, note, version`;
+    return rows[0] ? toStored(rows[0]) : null;
+  }
+
+  /** No lock: the row of any Workspace, for the load-then-check (ADR-011). */
+  async findById(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<StoredContributionOwned | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      (ContributionRow & { workspace_id: string })[]
+    >`
+      SELECT id::text AS id, goal_id::text AS goal_id, workspace_id::text AS workspace_id,
+        to_char(date, 'YYYY-MM-DD') AS date, duration_minutes, note, version
+      FROM app.contributions
+      WHERE id = ${id}::uuid`;
+    const row = rows[0];
+    return row ? { ...toStored(row), workspaceId: row.workspace_id } : null;
+  }
+
+  /** `goal_id` and `request_id` are never set; the row must still hold `version` and `expectedDate` (ADR-012). */
+  async update(
+    input: UpdatedContribution,
+    tx: TransactionContext,
+  ): Promise<StoredContribution | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<ContributionRow[]>`
+      UPDATE app.contributions SET
+        date = ${input.date}::date, duration_minutes = ${input.durationMinutes},
+        note = ${input.note}, updated_at = now(), version = version + 1
+      WHERE id = ${input.id}::uuid AND workspace_id = ${input.workspaceId}::uuid
+        AND version = ${input.version} AND date = ${input.expectedDate}::date
       RETURNING id::text AS id, goal_id::text AS goal_id,
         to_char(date, 'YYYY-MM-DD') AS date, duration_minutes, note, version`;
     return rows[0] ? toStored(rows[0]) : null;

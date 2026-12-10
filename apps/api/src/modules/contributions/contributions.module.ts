@@ -18,6 +18,7 @@ import { ContributionRepository } from './application/contribution-repository.js
 import { CreateContribution } from './application/create-contribution.js';
 import { GetContributionTotal } from './application/get-contribution-total.js';
 import { ListContributions } from './application/list-contributions.js';
+import { UpdateContribution } from './application/update-contribution.js';
 import { PrismaContributionRepository } from './infrastructure/prisma-contribution-repository.js';
 import { ContributionsController } from './presentation/contributions.controller.js';
 
@@ -47,6 +48,12 @@ import { ContributionsController } from './presentation/contributions.controller
       ContributionRepository,
       GoalReferences,
       WeekCalendar,
+    ]),
+    provide(UpdateContribution, [
+      UnitOfWork,
+      CallerWorkspace,
+      ContributionGate,
+      ContributionRepository,
     ]),
     provide(ListContributions, [
       UnitOfWork,

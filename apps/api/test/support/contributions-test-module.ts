@@ -3,6 +3,7 @@ import { ContributionGate } from '../../src/modules/contributions/application/co
 import { CreateContribution } from '../../src/modules/contributions/application/create-contribution.js';
 import { GetContributionTotal } from '../../src/modules/contributions/application/get-contribution-total.js';
 import { ListContributions } from '../../src/modules/contributions/application/list-contributions.js';
+import { UpdateContribution } from '../../src/modules/contributions/application/update-contribution.js';
 import { PrismaContributionRepository } from '../../src/modules/contributions/infrastructure/prisma-contribution-repository.js';
 import {
   WeekLock,
@@ -21,6 +22,7 @@ export interface ContributionsTestApp extends GoalsTestApp {
   contributions: PrismaContributionRepository;
   contributionGate: ContributionGate;
   createContribution: CreateContribution;
+  updateContribution: UpdateContribution;
   listContributions: ListContributions;
   getContributionTotal: GetContributionTotal;
 }
@@ -50,6 +52,12 @@ export async function compileContributionsTestModule(
       contributionGate,
       contributions,
       app.goalReferences,
+    ),
+    updateContribution: new UpdateContribution(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      contributionGate,
+      contributions,
     ),
     listContributions: new ListContributions(
       app.unitOfWork,
