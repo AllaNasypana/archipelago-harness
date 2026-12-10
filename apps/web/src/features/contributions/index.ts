@@ -6,3 +6,4 @@ export { ContributionFormGate } from './components/contribution-form-gate';
 export { ContributionListEmptyGate } from './components/contribution-list-empty-gate';
 export { ContributionFilterGate } from './components/contribution-filter-gate';
 export { ContributionFilterFallback } from './components/contribution-filter-fallback';
+export { ContributionRangeTotalGate } from './components/contribution-range-total-gate';

@@ -6,6 +6,7 @@ import {
   ContributionFormGate,
   ContributionList,
   ContributionListEmptyGate,
+  ContributionRangeTotalGate,
   ContributionTableFallback,
 } from '@/features/contributions';
 import ContributionsListLayout from './layout';
@@ -119,6 +120,27 @@ describe('contributions list layout (US-04-04-web)', () => {
       expect((empty.props.fallback as ReactElement).type).toBe(ContributionTableFallback);
       const gate = collect(empty.props.children).find((e) => e.type === ContributionListEmptyGate);
       expect(gate?.props.locale).toBe(locale);
+    },
+  );
+
+  it.each(['en', 'uk'])(
+    'puts the range and total gate for %s in a Suspense with no fallback, after the page and before the list (US-04-06-web AC-1)',
+    async (locale) => {
+      const tree = await treeOf(locale);
+
+      const boundary = suspenseAround(tree, ContributionRangeTotalGate) as ReactElement<Props>;
+      expect(boundary).toBeDefined();
+      expect(boundary.props.fallback ?? null).toBeNull();
+      const gate = collect(boundary.props.children).find(
+        (e) => e.type === ContributionRangeTotalGate,
+      );
+      expect(gate?.props.locale).toBe(locale);
+      const owner = tree.find((element) => element.type === AddContribution) as ReactElement<Props>;
+      expect(collect(owner.props.children)).toContain(boundary);
+      const list = suspenseAround(tree, ContributionList) as ReactElement<Props>;
+      const page = tree.indexOf(child as ReactElement<Props>);
+      expect(tree.indexOf(boundary)).toBeGreaterThan(page);
+      expect(tree.indexOf(boundary)).toBeLessThan(tree.indexOf(list));
     },
   );
 

@@ -6,15 +6,16 @@ import {
   ContributionFormGate,
   ContributionList,
   ContributionListEmptyGate,
+  ContributionRangeTotalGate,
   ContributionTableFallback,
 } from '@/features/contributions';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
 /**
  * Holds the header and the list apart from the page, so a later filter navigation keeps the rows
- * mounted (`03-file-conventions/layout.md` → Query params). It reads no data: each gate reads
- * what it shows. `AddContribution` owns the open dialog above all of them, so a re-read swaps
- * triggers and blocks, never the form.
+ * mounted (`03-file-conventions/layout.md` → Query params). Each gate reads what it shows.
+ * `AddContribution` owns the open dialog above all of them, so a re-read swaps triggers and
+ * blocks, never the form.
  */
 export default async function ContributionsListLayout({
   children,
@@ -41,6 +42,9 @@ export default async function ContributionsListLayout({
         }
       />
       {children}
+      <Suspense fallback={null}>
+        <ContributionRangeTotalGate locale={locale} />
+      </Suspense>
       <Suspense fallback={<ContributionTableFallback />}>
         <ContributionList
           locale={locale}

@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { Goal } from '@/lib/api/get-goal';
+import type { ContributionTotal } from '@/lib/api/get-contribution-total';
 import type { ContributionPage, ContributionRow } from '@/lib/api/list-contributions';
 import type { PagedList } from '@/types/paged-list';
 import type { contributionFiltersSchema } from './schemas/contribution-filters-schema';
@@ -63,4 +64,22 @@ export type ContributionDateDraft = {
   search: string;
   field: ContributionDateField;
   value: string;
+};
+
+/** The total time and the number of the Contributions that match the filters. */
+export type { ContributionTotal } from '@/lib/api/get-contribution-total';
+export type ContributionTotalOutcome =
+  { kind: 'total'; total: ContributionTotal } | { kind: 'session_ended' } | { kind: 'failed' };
+
+/** The range the line names: the api's week, the URL dates, or one lone URL date. */
+export type ContributionRange =
+  | { kind: 'week' | 'between'; from: string; to: string }
+  | { kind: 'upTo'; to: string }
+  | { kind: 'from'; from: string };
+/** What the line shows of the total: nothing, the value (dimmed while a read is in flight) or the notice. */
+export type ContributionRangeTotalView = {
+  range: string | null;
+  isThisWeek: boolean;
+  total:
+    { kind: 'none' } | { kind: 'value'; text: string; isBusy: boolean } | { kind: 'unavailable' };
 };

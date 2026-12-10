@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import {
   contributionFiltersSchema,
+  dateRangeOrderResponse,
   isDateRangeOrdered,
   parseCreateContributionBody,
 } from '@/features/contributions/server';
@@ -24,15 +25,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     const query = parseListCursor(record);
     if (!query.ok) return Response.json(query.error, { status: 400 });
     const filters = contributionFiltersSchema.parse(record);
-    if (!isDateRangeOrdered(filters)) {
-      return Response.json(
-        {
-          code: 'validation_failed',
-          fieldErrors: { from: ['date_range_order'], to: ['date_range_order'] },
-        },
-        { status: 400 },
-      );
-    }
+    if (!isDateRangeOrdered(filters)) return dateRangeOrderResponse();
 
     const result = await listContributionPage({ ...filters, cursor: query.cursor });
     return result.ok

@@ -7,6 +7,9 @@ export const CONTRIBUTION_LIST_QUERY_KEY = ['contributions', 'list'] as const;
 /** The prefix of every Contributions query; a mutation settles it so the list re-reads (ADR-016 §6). */
 export const CONTRIBUTIONS_QUERY_KEY = ['contributions'] as const;
 
+/** The prefix of the total reads of the Contributions List; it lies under `CONTRIBUTIONS_QUERY_KEY`, outside `'list'`. */
+export const CONTRIBUTION_TOTAL_QUERY_KEY = ['contributions', 'total'] as const;
+
 /** The form fields in tab order; the BFF reports field errors for these only. */
 export const CREATE_CONTRIBUTION_FIELDS = ['goalId', 'date', 'durationMinutes', 'note'] as const;
 

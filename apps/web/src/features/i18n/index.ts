@@ -7,6 +7,7 @@ export type { Locale, Messages, PluralMessage } from './types';
 export {
   formatCalendarDate,
   formatCalendarDay,
+  formatCalendarRange,
   formatCalendarYear,
   formatMonthName,
   formatMonthYear,

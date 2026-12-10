@@ -577,6 +577,13 @@
         "retry": "Try again"
       },
       "loadMore": { "failed": "Couldn't load more contributions." },
+      "range": {
+        "thisWeek": "This week",
+        "upTo": "Up to {date}",
+        "from": "From {date}",
+        "total": "Total:",
+        "totalUnavailable": "Total unavailable"
+      },
       "filters": {
         "from": "From",
         "to": "To",
