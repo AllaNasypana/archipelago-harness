@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type BaseSyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError } from 'react-hook-form';
 import { errorText, useI18n } from '@/features/i18n';
 import { useFormDialog } from '@/hooks/use-form-dialog';
@@ -21,6 +21,8 @@ import { patchUpdateContribution } from '../requests/patch-update-contribution';
 import { contributionFormSchema } from '../schemas/contribution-form-schema';
 import { clearOnChangeRegister } from '../utils/clear-on-change-register';
 import { toEditValues } from '../utils/to-edit-values';
+import { useCrossWeekLine } from './use-cross-week-line';
+import { useEditContributionReload } from './use-edit-contribution-reload';
 import type {
   ContributionFormInput,
   ContributionFormState,
@@ -30,28 +32,50 @@ import type {
   UpdateContributionOutcome,
 } from '../types';
 
-/** Edit's form state: prefilled from the row, saved with the row's `version`; mount it per opening. `today` is the api's, the Date `max`. */
+/**
+ * Edit's form state: prefilled from the row, saved with the `version` of the row it stands on;
+ * mount it per opening. `today` is the api's, the Date `max`. `onDeleted` runs when the entry is
+ * gone (AC-4); a conflict or a lock changes the row in place, the form is never remounted.
+ */
 export function useEditContributionForm(
   row: EditableContribution,
   today: string,
+  onDeleted: () => void,
 ): ContributionFormState {
   const { messages } = useI18n();
   const queryClient = useQueryClient();
   const redirectIfEnded = useSessionEndedRedirect();
-  const { leave, request } = useLeaveGuard();
+  const { arm, leave, request } = useLeaveGuard();
   const { close } = useFormDialog();
-  /** The opening values: the defaults and the baseline of "changed". */
+  /** The opening values: the form's defaults. */
   const [opening] = useState(() => toEditValues(row));
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
-  const isLocked = useRef(false);
+  const isSubmitting = useRef(false);
   const hasSucceeded = useRef(false);
   const submitRef = useRef<HTMLButtonElement>(null);
   const fixedGoalRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const form = useForm<ContributionFormInput, unknown, CreateContributionValues>({
+    resolver: zodResolver(contributionFormSchema),
+    defaultValues: opening,
+    reValidateMode: 'onSubmit',
+    shouldFocusError: false,
+  });
+  const reload = useEditContributionReload({
+    row,
+    reset: (fresh) => form.reset(toEditValues(fresh)),
+    onDeleted,
+    onUnchanged: () => {
+      setHasSaveFailed(true);
+      submitRef.current?.focus();
+      arm(close, 'dialog');
+    },
+  });
   const mutation = useMutation({
     mutationFn: ({ date, durationMinutes, note }: CreateContributionValues) =>
       patchUpdateContribution(
-        row.id,
-        { date, durationMinutes, note, version: row.version },
+        reload.current.id,
+        { date, durationMinutes, note, version: reload.current.version },
         redirectIfEnded,
       ),
     onSettled: (outcome: UpdateContributionOutcome | undefined) => {
@@ -59,22 +83,26 @@ export function useEditContributionForm(
       return queryClient.invalidateQueries({ queryKey: CONTRIBUTIONS_QUERY_KEY });
     },
   });
-  const form = useForm<ContributionFormInput, unknown, CreateContributionValues>({
-    resolver: zodResolver(contributionFormSchema),
-    defaultValues: opening,
-    reValidateMode: 'onSubmit',
-    shouldFocusError: false,
-  });
   const [date, hours, minutes, note] = useWatch({
     control: form.control,
     name: ['date', 'hours', 'minutes', 'note'],
   });
+  const baseline = toEditValues(reload.current);
   const hasChanges =
-    date !== opening.date ||
-    hours !== opening.hours ||
-    minutes !== opening.minutes ||
-    note !== opening.note;
-  useUnsavedChangesGuard(hasChanges, close, 'dialog');
+    date !== baseline.date ||
+    hours !== baseline.hours ||
+    minutes !== baseline.minutes ||
+    note !== baseline.note;
+  const { isLocked } = reload;
+  useUnsavedChangesGuard(hasChanges && !isLocked, close, 'dialog');
+  const crossWeekLine = useCrossWeekLine(reload.current.date, date);
+
+  /** A reset drops the registered fields until the next render, so Date takes the focus after it; a lock gives it to Close. */
+  const { current } = reload;
+  useEffect(() => {
+    if (isLocked) closeRef.current?.focus();
+    else if (current !== row) form.setFocus('date');
+  }, [isLocked, current, row, form]);
   const { errors } = form.formState;
   const noteLength = descriptionLength(note);
 
@@ -108,6 +136,14 @@ export function useEditContributionForm(
       close();
     } else if (outcome.kind === 'field_errors') {
       showFieldErrors(outcome.fieldErrors);
+    } else if (outcome.kind === 'week_finalized') {
+      if (reload.handleWeekFinalized() === 'under_date') showFieldErrors(outcome.fieldErrors);
+    } else if (outcome.kind === 'stale') {
+      await reload.handleStale();
+    } else if (outcome.kind === 'not_editable') {
+      reload.lock();
+    } else if (outcome.kind === 'deleted') {
+      onDeleted();
     } else if (outcome.kind === 'unexpected') {
       setHasSaveFailed(true);
       submitRef.current?.focus();
@@ -117,17 +153,19 @@ export function useEditContributionForm(
   /** The lock is set synchronously: a disabled button alone cannot stop two submits in one tick. */
   async function onSubmit(event?: BaseSyntheticEvent) {
     event?.preventDefault();
-    if (isLocked.current || hasSucceeded.current) return;
-    isLocked.current = true;
+    if (isSubmitting.current || hasSucceeded.current) return;
+    isSubmitting.current = true;
     setHasSaveFailed(false);
+    reload.onSubmitStart();
     try {
       await form.handleSubmit(handleValid, (invalid) => focusFirstFailing(Object.keys(invalid)))();
     } finally {
-      isLocked.current = false;
+      isSubmitting.current = false;
     }
   }
 
-  const isBusy = form.formState.isSubmitting || mutation.data?.kind === 'updated';
+  const isBusy =
+    form.formState.isSubmitting || mutation.data?.kind === 'updated' || reload.isRereading;
 
   /** Cancel is exempt from the guard: it takes the sentinel off, then closes. */
   async function handleCancel() {
@@ -153,6 +191,10 @@ export function useEditContributionForm(
     },
     noteLength,
     isNoteOverLimit: noteLength > NOTE_MAX,
+    crossWeekLine: isLocked ? null : crossWeekLine,
+    isStale: reload.isStale && !reload.isRereading,
+    isLocked,
+    closeRef,
     hasSaveFailed,
     isBusy,
     submitRef,

@@ -10,8 +10,14 @@ import { useI18n } from '@/features/i18n';
  * Edit page `version`, so it survives the remount that shows the reloaded values (AC-3).
  * `version` is the one on the page: a re-read that ends with the same one found nothing new,
  * so the flag clears and `errors.unexpected` is shown.
+ * A caller that reads the data itself passes `custom`: its `reread` replaces the router refresh
+ * and resolves `false` when it found nothing new, which clears the flag and calls `onUnchanged`
+ * instead of the toast.
  */
-export function useStaleEdit(version?: number) {
+export function useStaleEdit(
+  version?: number,
+  custom?: { reread: () => Promise<boolean>; onUnchanged: () => void },
+) {
   const router = useRouter();
   const { messages } = useI18n();
   const errorToast = useErrorToast();
@@ -19,6 +25,7 @@ export function useStaleEdit(version?: number) {
   const [isRefreshing, startRefresh] = useTransition();
   const staleVersion = useRef<number | undefined>(undefined);
   const wasRefreshing = useRef(false);
+  const foundNew = useRef(true);
 
   /** The page is shown again after Activity hid it: no conflict banner (AC-3). */
   useLayoutEffect(() => () => setIsStale(false), []);
@@ -31,15 +38,26 @@ export function useStaleEdit(version?: number) {
     }
     if (!wasRefreshing.current) return;
     wasRefreshing.current = false;
+    if (custom) {
+      if (!foundNew.current) custom.onUnchanged();
+      return;
+    }
     if (version === undefined || version !== staleVersion.current) return;
     setIsStale(false);
     errorToast.show({ tone: 'destructive', title: messages.errors.unexpected });
-  }, [isRefreshing, version, errorToast, messages]);
+  }, [isRefreshing, version, custom, errorToast, messages]);
 
   function onStale() {
     staleVersion.current = version;
     setIsStale(true);
-    startRefresh(() => router.refresh());
+    if (!custom) {
+      startRefresh(() => router.refresh());
+      return;
+    }
+    startRefresh(async () => {
+      foundNew.current = await custom.reread();
+      if (!foundNew.current) setIsStale(false);
+    });
   }
 
   return { isStale, isRefreshing, onStale, onSubmitStart: () => setIsStale(false) };

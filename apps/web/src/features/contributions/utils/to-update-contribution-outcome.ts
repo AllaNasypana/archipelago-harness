@@ -22,13 +22,22 @@ function fieldErrorsOf(body: Record<string, unknown>): UpdateContributionFieldEr
   return Object.keys(result).length > 0 ? result : null;
 }
 
+const CODE_OUTCOMES = new Map<string, UpdateContributionOutcome>([
+  ['stale_write', { kind: 'stale' }],
+  ['goal_archived', { kind: 'not_editable' }],
+  ['project_archived', { kind: 'not_editable' }],
+  ['contribution_not_found', { kind: 'deleted' }],
+]);
+
 /** Maps a BFF answer by its `code`, never by status (ADR-008); only field errors are shown under a field. */
-export function toUpdateContributionOutcome(
-  body: unknown,
-): Extract<UpdateContributionOutcome, { kind: 'field_errors' | 'unexpected' }> {
-  if (!isRecord(body) || typeof body.code !== 'string' || !REFUSAL_CODES.includes(body.code)) {
-    return { kind: 'unexpected' };
-  }
+export function toUpdateContributionOutcome(body: unknown): UpdateContributionOutcome {
+  if (!isRecord(body) || typeof body.code !== 'string') return { kind: 'unexpected' };
+  const byCode = CODE_OUTCOMES.get(body.code);
+  if (byCode) return byCode;
+  if (!REFUSAL_CODES.includes(body.code)) return { kind: 'unexpected' };
   const fieldErrors = fieldErrorsOf(body);
-  return fieldErrors ? { kind: 'field_errors', fieldErrors } : { kind: 'unexpected' };
+  if (!fieldErrors) return { kind: 'unexpected' };
+  return body.code === 'week_finalized'
+    ? { kind: 'week_finalized', fieldErrors }
+    : { kind: 'field_errors', fieldErrors };
 }

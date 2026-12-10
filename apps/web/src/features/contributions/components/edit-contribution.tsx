@@ -17,13 +17,13 @@ export function EditContribution({
   today: string | null;
   children: ReactNode;
 }) {
-  const { dialog, row, value } = useEditContributionState(today);
+  const { dialog, row, value, handleDeleted } = useEditContributionState(today);
 
   return (
     <>
       <EditContributionContext value={value}>{children}</EditContributionContext>
       <FormDialog state={dialog}>
-        <EditContributionDialog row={row} today={today} />
+        <EditContributionDialog row={row} today={today} onDeleted={handleDeleted} />
       </FormDialog>
     </>
   );

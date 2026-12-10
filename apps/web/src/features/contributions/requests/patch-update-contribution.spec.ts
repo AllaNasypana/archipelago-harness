@@ -55,8 +55,16 @@ describe('patchUpdateContribution (US-04-07-web AC-3, AC-4, AC-5)', () => {
     });
   });
 
+  it('maps a 409 week_finalized with fieldErrors.date to its own kind (US-04-13-web AC-3, AC-5)', async () => {
+    reply(409, { code: 'week_finalized', fieldErrors: { date: ['week_finalized'] } });
+
+    expect(await patchUpdateContribution('c-1', body, redirectIfEnded)).toEqual({
+      kind: 'week_finalized',
+      fieldErrors: { date: ['week_finalized'] },
+    });
+  });
+
   it.each([
-    [409, 'week_finalized'],
     [422, 'goal_not_active_on_date'],
     [422, 'date_in_future'],
   ])('maps a %d %s with fieldErrors.date to field_errors (AC-4)', async (status, code) => {
@@ -78,13 +86,21 @@ describe('patchUpdateContribution (US-04-07-web AC-3, AC-4, AC-5)', () => {
   });
 
   it.each([
-    [409, 'stale_write'],
-    [404, 'contribution_not_found'],
-    [409, 'goal_archived'],
-    [409, 'project_archived'],
-    [403, 'forbidden'],
-  ])('maps a %d %s to unexpected: the banner (AC-4)', async (status, code) => {
-    reply(status, { code });
+    [409, 'stale_write', 'stale'],
+    [404, 'contribution_not_found', 'deleted'],
+    [409, 'goal_archived', 'not_editable'],
+    [409, 'project_archived', 'not_editable'],
+  ])(
+    'maps a %d %s to the %s outcome (US-04-13-web AC-2, AC-3, AC-4)',
+    async (status, code, kind) => {
+      reply(status, { code });
+
+      expect(await patchUpdateContribution('c-1', body, redirectIfEnded)).toEqual({ kind });
+    },
+  );
+
+  it('maps a 403 forbidden to unexpected: the banner (AC-4, R7)', async () => {
+    reply(403, { code: 'forbidden' });
 
     expect(await patchUpdateContribution('c-1', body, redirectIfEnded)).toEqual({
       kind: 'unexpected',

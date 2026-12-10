@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils/cn';
 import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
 import { NOTE_MAX } from '../constants';
 import type { ContributionFormState } from '../types';
+import { CrossWeekLine } from './cross-week-line';
 import { DayTotalWarning } from './day-total-warning';
 
 /** The dialog markup Add and Edit share; the state is the owner's, the words come in as props. */
@@ -34,7 +35,7 @@ export function ContributionFormView({
   initialFocus?: string;
 }) {
   const { messages } = useI18n();
-  const { form: texts } = messages.contributions;
+  const { form: texts, edit } = messages.contributions;
   const {
     register,
     control,
@@ -49,6 +50,10 @@ export function ContributionFormView({
     noteLength,
     isNoteOverLimit,
     dayTotalWarning,
+    crossWeekLine,
+    isStale = false,
+    isLocked = false,
+    closeRef,
     hasSaveFailed,
     isBusy,
     submitRef,
@@ -136,88 +141,111 @@ export function ContributionFormView({
             )}
           </Field>
         )}
-        <Field required label={texts.date} error={fieldErrors.date}>
-          {({ id, 'aria-invalid': invalid, 'aria-describedby': describedBy }) => (
-            <Controller
-              name="date"
-              control={control}
-              render={({ field }) => (
-                <DatePicker
-                  id={id}
-                  aria-invalid={invalid}
-                  aria-describedby={describedBy}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  className="xs:max-w-56"
-                  today={today}
-                  max={today}
-                  value={field.value}
-                  onValueChange={(value) => handleDateChange(value, field.onChange)}
-                />
-              )}
-            />
-          )}
-        </Field>
-        <fieldset className="field-group">
-          <legend className="field-group-legend">
-            {texts.duration}
-            <span aria-hidden="true" className="text-primary">
-              {' *'}
-            </span>
-          </legend>
-          <div className="grid grid-cols-2 gap-3 xs:max-w-56">
-            {durationInputs.map(({ id, label, registration }) => (
-              <div key={registration.name} className="flex flex-col gap-1">
-                <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
-                  {label}
-                </Label>
-                <Input
-                  id={id}
-                  {...registration}
-                  aria-describedby={durationTextId}
-                  aria-invalid={fieldErrors.duration ? true : undefined}
-                  inputMode="numeric"
-                  maxLength={2}
-                  autoComplete="off"
-                  placeholder="0"
-                  className="numeric"
-                />
-              </div>
-            ))}
-          </div>
-          <p
-            id={durationTextId}
-            className={cn(
-              fieldErrors.duration ? 'text-sm text-destructive' : 'text-xs text-muted-foreground',
+        <fieldset disabled={isLocked} className="contents">
+          <Field required label={texts.date} error={fieldErrors.date}>
+            {({ id, 'aria-invalid': invalid, 'aria-describedby': describedBy }) => (
+              <Controller
+                name="date"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    id={id}
+                    aria-invalid={invalid}
+                    aria-describedby={describedBy}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    className="xs:max-w-56"
+                    today={today}
+                    max={today}
+                    value={field.value}
+                    onValueChange={(value) => handleDateChange(value, field.onChange)}
+                  />
+                )}
+              />
             )}
-          >
-            {fieldErrors.duration ?? texts.durationHint}
-          </p>
+          </Field>
+          <fieldset className="field-group">
+            <legend className="field-group-legend">
+              {texts.duration}
+              <span aria-hidden="true" className="text-primary">
+                {' *'}
+              </span>
+            </legend>
+            <div className="grid grid-cols-2 gap-3 xs:max-w-56">
+              {durationInputs.map(({ id, label, registration }) => (
+                <div key={registration.name} className="flex flex-col gap-1">
+                  <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
+                    {label}
+                  </Label>
+                  <Input
+                    id={id}
+                    {...registration}
+                    aria-describedby={durationTextId}
+                    aria-invalid={fieldErrors.duration ? true : undefined}
+                    inputMode="numeric"
+                    maxLength={2}
+                    autoComplete="off"
+                    placeholder="0"
+                    className="numeric"
+                  />
+                </div>
+              ))}
+            </div>
+            <p
+              id={durationTextId}
+              className={cn(
+                fieldErrors.duration ? 'text-sm text-destructive' : 'text-xs text-muted-foreground',
+              )}
+            >
+              {fieldErrors.duration ?? texts.durationHint}
+            </p>
+          </fieldset>
+          <DescriptionField
+            label={texts.note}
+            placeholder={texts.notePlaceholder}
+            registration={register('note')}
+            max={NOTE_MAX}
+            error={fieldErrors.note}
+            length={noteLength}
+            isOverLimit={isNoteOverLimit}
+          />
         </fieldset>
-        <DescriptionField
-          label={texts.note}
-          placeholder={texts.notePlaceholder}
-          registration={register('note')}
-          max={NOTE_MAX}
-          error={fieldErrors.note}
-          length={noteLength}
-          isOverLimit={isNoteOverLimit}
-        />
         {dayTotalWarning !== undefined ? <DayTotalWarning text={dayTotalWarning} /> : null}
-        {hasSaveFailed ? <Banner tone="destructive" title={texts.saveFailed} /> : null}
+        {crossWeekLine !== undefined ? <CrossWeekLine text={crossWeekLine} /> : null}
+        {isLocked ? (
+          <Banner tone="warning" title={edit.locked.title} description={edit.locked.text} />
+        ) : isStale ? (
+          <Banner tone="warning" title={edit.stale.title} description={edit.stale.text} />
+        ) : hasSaveFailed ? (
+          <Banner tone="destructive" title={texts.saveFailed} />
+        ) : null}
         <div className="form-actions">
-          <Button
-            type="button"
-            variant="outline"
-            keepFocus
-            disabled={isBusy}
-            onClick={() => void handleCancel()}
-          >
-            {texts.cancel}
-          </Button>
-          <Button ref={submitRef} type="submit" isLoading={isBusy} keepFocus>
-            {submitLabel}
-          </Button>
+          {isLocked ? (
+            <Button
+              ref={closeRef}
+              type="button"
+              variant="outline"
+              keepFocus
+              onClick={handleDismiss}
+            >
+              {texts.close}
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                keepFocus
+                disabled={isBusy}
+                onClick={() => void handleCancel()}
+              >
+                {texts.cancel}
+              </Button>
+              <Button ref={submitRef} type="submit" isLoading={isBusy} keepFocus>
+                {submitLabel}
+              </Button>
+            </>
+          )}
         </div>
       </form>
     </FormDialogContent>

@@ -27,6 +27,7 @@ import {
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),
@@ -289,10 +290,6 @@ describe('other outcomes (US-04-07-web AC-4)', () => {
   });
 
   it.each([
-    ['a 409 stale_write', () => patchWith(409, { code: 'stale_write' })],
-    ['a 404 contribution_not_found', () => patchWith(404, { code: 'contribution_not_found' })],
-    ['a 409 goal_archived', () => patchWith(409, { code: 'goal_archived' })],
-    ['a 409 project_archived', () => patchWith(409, { code: 'project_archived' })],
     ['a 403 forbidden', () => patchWith(403, { code: 'forbidden' })],
     ['a 500', () => patchWith(500, { code: 'unexpected' })],
     ['an unknown code', () => patchWith(422, { code: 'whatever' })],
@@ -332,7 +329,7 @@ describe('other outcomes (US-04-07-web AC-4)', () => {
 
   it('sends the same version again on the next Save after a banner failure, and closes on success (AC-4, A1)', async () => {
     routeUpdate(fetchMock, {
-      patch: [() => bff(409, { code: 'stale_write' }), () => bff(200, { id: 'c-1' })],
+      patch: [() => bff(500, { code: 'unexpected' }), () => bff(200, { id: 'c-1' })],
     });
     const harness = await ready(editRow(1, { version: 7 }));
     await save(harness);

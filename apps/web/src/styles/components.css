@@ -98,6 +98,11 @@
     @apply mb-1.5 text-sm font-medium;
   }
 
+  /* A one-line notice above a form's actions (day-total warning, cross-week line); the tone classes stay with the component. */
+  .notice-line {
+    @apply flex items-start gap-3 rounded-lg border p-3 text-sm;
+  }
+
   /* Form actions row: Cancel then Submit, stacked below sm, right-aligned from sm. */
   .form-actions {
     @apply flex flex-col gap-3 sm:flex-row sm:justify-end;

@@ -6,6 +6,8 @@ export type FormDialogValue = {
   openerRef: RefObject<HTMLElement | null>;
   handleOpenChange: (next: boolean) => void;
   rememberOpener: (event: MouseEvent<HTMLElement>) => void;
+  /** The opener is gone with its row: the close restores focus to the page title instead. */
+  forgetOpener: () => void;
 };
 
 export const FormDialogContext = createContext<FormDialogValue | null>(null);

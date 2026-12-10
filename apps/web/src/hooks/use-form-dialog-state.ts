@@ -19,5 +19,9 @@ export function useFormDialogState(): FormDialogValue {
     openerRef.current = event.currentTarget;
   }
 
-  return { isOpen, close, openerRef, handleOpenChange, rememberOpener };
+  function forgetOpener() {
+    openerRef.current = null;
+  }
+
+  return { isOpen, close, openerRef, handleOpenChange, rememberOpener, forgetOpener };
 }

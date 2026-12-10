@@ -18,6 +18,7 @@ import {
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -153,7 +154,7 @@ describe('Edit dialog Date and day total (US-04-07-web AC-2)', () => {
     await harness.user.type(editHours(), '24');
     await harness.user.type(editMinutes(), '5');
 
-    expect(inEdit().queryByRole('status')).toBeNull();
+    expect(inEdit().queryByText(/adds up to/)).toBeNull();
     expect(totalCalls(fetchMock)).toHaveLength(0);
     expect(patchCalls(fetchMock)).toHaveLength(0);
   });

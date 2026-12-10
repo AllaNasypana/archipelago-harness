@@ -6,9 +6,17 @@ import type { EditableContribution } from '../types';
 import { ContributionFormView } from './contribution-form-view';
 
 /** Edit Contribution's dialog content; mount it per opening, its form state lives with it. */
-export function EditContributionForm({ row, today }: { row: EditableContribution; today: string }) {
+export function EditContributionForm({
+  row,
+  today,
+  onDeleted,
+}: {
+  row: EditableContribution;
+  today: string;
+  onDeleted: () => void;
+}) {
   const { edit } = useI18n().messages.contributions;
-  const state = useEditContributionForm(row, today);
+  const state = useEditContributionForm(row, today, onDeleted);
 
   return (
     <ContributionFormView

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddContribution } from '@/features/contributions/components/add-contribution';
@@ -6,6 +6,7 @@ import { AddContributionDialog } from '@/features/contributions/components/add-c
 import { AddContributionTrigger } from '@/features/contributions/components/add-contribution-trigger';
 import { ContributionEditAction } from '@/features/contributions/components/contribution-edit-action';
 import { EditContribution } from '@/features/contributions/components/edit-contribution';
+import { contributionListQueryOptions } from '@/features/contributions/utils/contribution-list-query';
 import type { EditableContribution } from '@/features/contributions/types';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
@@ -115,7 +116,7 @@ export const saveButton = (locale: Locale = 'en') =>
 export const fixedGoal = (locale: Locale = 'en') =>
   inEdit(locale).getByRole('group', { name: L[locale].goal });
 
-export async function save({ user }: EditHarness, locale: Locale = 'en') {
+export async function save({ user }: Pick<EditHarness, 'user'>, locale: Locale = 'en') {
   await user.click(saveButton(locale));
 }
 
@@ -124,7 +125,7 @@ const TOTAL_URL = '/api/contributions/total';
 
 /**
  * Answers `fetch` by method: the save (`PATCH /api/contributions/<id>`) and, if anything asks,
- * the day's total. A list replies in order, the last one repeating.
+ * the week of a date and the day's total. A list replies in order, the last one repeating.
  */
 export function routeUpdate(
   fetchMock: Fetch,
@@ -132,9 +133,12 @@ export function routeUpdate(
 ) {
   const queue = [patch].flat();
   const take = () => (queue.length > 1 ? queue.shift() : queue[0]) as BffReply;
-  fetchMock.mockImplementation(async (input) =>
-    String(input).startsWith(TOTAL_URL) ? bff(200, { totalMinutes: 0, count: 0 }) : take()(),
-  );
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL(String(input), 'http://localhost');
+    if (url.pathname === '/api/weeks/of')
+      return bff(200, weekOfDate(url.searchParams.get('date') ?? ''));
+    return String(input).startsWith(TOTAL_URL) ? bff(200, { totalMinutes: 0, count: 0 }) : take()();
+  });
 }
 export const patchCalls = (fetchMock: Fetch) =>
   fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
@@ -147,3 +151,110 @@ export const patchBody = (fetchMock: Fetch, call = 0) =>
 /** Every read of the day's total: Edit makes none. */
 export const totalCalls = (fetchMock: Fetch) =>
   fetchMock.mock.calls.filter(([input]) => String(input).startsWith(TOTAL_URL));
+
+/** The rows the live list answers with; a spec changes `rows` to change what the next list read sees, and sets `hold` to keep a read pending. */
+export type LiveSource = { rows: EditRow[]; hold?: Promise<void> };
+
+/** A Monday-start week of a date: the fake api's answer, the browser computes none. */
+export function weekOfDate(date: string): { weekStart: string; weekEnd: string } {
+  const day = new Date(`${date}T00:00:00Z`);
+  const start = new Date(day.getTime() - ((day.getUTCDay() + 6) % 7) * 86_400_000);
+  const end = new Date(start.getTime() + 6 * 86_400_000);
+  const iso = (value: Date) => value.toISOString().slice(0, 10);
+  return { weekStart: iso(start), weekEnd: iso(end) };
+}
+
+/** The rows the page shows, read by the real list query (the key of the URL without filters). */
+function LiveRows({ locale }: { locale: Locale }) {
+  const { data } = useInfiniteQuery(contributionListQueryOptions({}, () => false));
+  const items = data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <ul>
+      {items.map((row) => (
+        <li key={row.id}>
+          <ContributionEditAction row={row} locale={locale} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LivePage({ locale }: { locale: Locale }) {
+  return (
+    <AddContribution dialog={<AddContributionDialog form={FORM} />}>
+      <main>
+        <h1 tabIndex={-1}>Contributions</h1>
+        <AddContributionTrigger />
+        <EditContribution today={TODAY}>
+          <LiveRows locale={locale} />
+        </EditContribution>
+        <a href="#top">Outside link</a>
+      </main>
+    </AddContribution>
+  );
+}
+
+/**
+ * Like `renderEdit`, but the rows come from a real list query behind the faked `fetch`
+ * (`routeLive`), so a re-read after a save sees what `source.rows` holds then.
+ */
+export function renderLiveEdit({
+  locale = 'en',
+  source = { rows: [editRow(1)] },
+}: { locale?: Locale; source?: LiveSource } = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  render(
+    <I18nProvider locale={locale} messages={getMessages(locale)}>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <LivePage locale={locale} />
+        </QueryClientProvider>
+      </LeaveGuardProvider>
+    </I18nProvider>,
+  );
+  return { user: userEvent.setup({ pointerEventsCheck: 0 }), invalidate, client, source };
+}
+export type LiveHarness = ReturnType<typeof renderLiveEdit>;
+
+/** Waits for the list to load, then opens the n-th row's Edit. */
+export async function openLive({ user }: LiveHarness, index = 0, locale: Locale = 'en') {
+  await screen.findAllByRole('button', { name: ACTION[locale] });
+  await user.click(editButton(index, locale));
+  return editDialog(locale);
+}
+
+/**
+ * Answers `fetch` for a live page: the list (`GET /api/contributions`) with `source.rows`, the week
+ * of a date (`GET /api/weeks/of`), the day's total, and the save by method. `patch` replies in
+ * order, the last one repeating.
+ */
+export function routeLive(
+  fetchMock: Fetch,
+  source: LiveSource,
+  {
+    patch = () => bff(200, { id: 'c-1' }),
+    weeks = (date) => bff(200, weekOfDate(date)),
+  }: { patch?: BffReply | BffReply[]; weeks?: (date: string) => Response | Promise<Response> } = {},
+) {
+  const queue = [patch].flat();
+  const take = () => (queue.length > 1 ? queue.shift() : queue[0]) as BffReply;
+  fetchMock.mockImplementation(async (input, init) => {
+    const url = new URL(String(input), 'http://localhost');
+    if (url.pathname === '/api/weeks/of') return weeks(url.searchParams.get('date') ?? '');
+    if (url.pathname === TOTAL_URL) return bff(200, { totalMinutes: 0, count: 0 });
+    if (init?.method === 'PATCH') return take()();
+    await source.hold;
+    return bff(200, { items: source.rows, nextCursor: null });
+  });
+}
+/** Every read of the list. */
+export const listCalls = (fetchMock: Fetch) =>
+  fetchMock.mock.calls.filter(
+    ([input, init]) =>
+      new URL(String(input), 'http://localhost').pathname === '/api/contributions' &&
+      init?.method !== 'PATCH',
+  );
+/** Every read of a week. */
+export const weekCalls = (fetchMock: Fetch) =>
+  fetchMock.mock.calls.filter(([input]) => String(input).startsWith('/api/weeks/of'));

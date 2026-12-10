@@ -541,7 +541,16 @@
       "title": "Edit Contribution",
       "submit": "Save Changes",
       "goalHint": "A contribution's goal can't be changed.",
-      "action": "Edit: {duration}, {date}, {goal}"
+      "action": "Edit: {duration}, {date}, {goal}",
+      "crossWeek": "This moves the contribution from the week of {from} to the week of {to}. It can be saved while both weeks are open.",
+      "stale": {
+        "title": "This contribution was changed somewhere else",
+        "text": "The form now shows the latest saved values. Make your changes again and save."
+      },
+      "locked": {
+        "title": "This contribution can no longer be changed",
+        "text": "Its week was finalized, or its goal or project was archived. Your changes were not saved."
+      }
     },
     "add": { "action": "Add Contribution" },
     "form": {
@@ -650,6 +659,7 @@
   },
   "errors": {
     "calendar_date": "Choose a valid date.",
+    "contribution_not_found": "This contribution was deleted somewhere else.",
     "control_characters": "Remove line breaks, tabs and other control characters.",
     "date_in_future": "Future dates are not allowed.",
     "date_range_order": "From can't be later than To.",

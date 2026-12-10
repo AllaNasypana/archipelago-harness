@@ -8,11 +8,15 @@ import { EditContributionForm } from './edit-contribution-form';
 export function EditContributionDialog({
   row,
   today,
+  onDeleted,
 }: {
   row: EditableContribution | null;
   today: string | null;
+  onDeleted: () => void;
 }) {
   const { isOpen } = useFormDialog();
 
-  return isOpen && row && today ? <EditContributionForm row={row} today={today} /> : null;
+  return isOpen && row && today ? (
+    <EditContributionForm row={row} today={today} onDeleted={onDeleted} />
+  ) : null;
 }

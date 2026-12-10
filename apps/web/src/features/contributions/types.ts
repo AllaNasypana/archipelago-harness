@@ -84,6 +84,14 @@ export type ContributionFormState = {
   noteLength: number;
   isNoteOverLimit: boolean;
   dayTotalWarning?: string | null;
+  /** Edit only: the sentence when the chosen Date leaves the entry's week; `undefined` in Add. */
+  crossWeekLine?: string | null;
+  /** Edit only: the "changed somewhere else" banner. */
+  isStale?: boolean;
+  /** Edit only: the entry can no longer change; Date, Duration and Note are disabled. */
+  isLocked?: boolean;
+  /** Edit only: takes the focus when the dialog locks. */
+  closeRef?: RefObject<HTMLButtonElement | null>;
   hasSaveFailed: boolean;
   isBusy: boolean;
   submitRef: RefObject<HTMLButtonElement | null>;
@@ -103,8 +111,21 @@ export type UpdateContributionFieldErrors = Partial<Record<UpdateContributionFie
 export type UpdateContributionOutcome =
   | { kind: 'updated' }
   | { kind: 'field_errors'; fieldErrors: UpdateContributionFieldErrors }
+  | { kind: 'week_finalized'; fieldErrors: UpdateContributionFieldErrors }
+  | { kind: 'stale' }
+  | { kind: 'not_editable' }
+  | { kind: 'deleted' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
+/** The api's week of a date, or nothing: a failed read shows no cross-week line. */
+export type WeekOfOutcome =
+  { kind: 'week'; week: { weekStart: string; weekEnd: string } } | { kind: 'failed' };
+/** What the list the page shows says of the row a save was made on. */
+export type ReloadedRow =
+  | { kind: 'gone' }
+  | { kind: 'unchanged' }
+  | { kind: 'locked'; row: EditableContribution }
+  | { kind: 'fresh'; row: EditableContribution };
 /** The Edit action the list rows call; `open` is `null` while the api's today is unreadable. */
 export type EditContributionValue = {
   open: ((row: EditableContribution, event: MouseEvent<HTMLElement>) => void) | null;
@@ -191,3 +212,24 @@ export type GoalContributionsState =
       entries: LatestContribution[];
       href: string;
     };
+
+/** What `useEditContributionReload` takes. */
+export type EditContributionReloadOptions = {
+  row: EditableContribution;
+  /** Shows a fresh row in the form without remounting it. */
+  reset: (row: EditableContribution) => void;
+  onDeleted: () => void;
+  /** The re-read found the same `version`: nothing new to show. */
+  onUnchanged: () => void;
+};
+/** What `useEditContributionReload` returns. */
+export type EditContributionReload = {
+  current: EditableContribution;
+  isLocked: boolean;
+  isStale: boolean;
+  isRereading: boolean;
+  onSubmitStart: () => void;
+  lock: () => void;
+  handleStale: () => Promise<void>;
+  handleWeekFinalized: () => 'locked' | 'under_date';
+};
