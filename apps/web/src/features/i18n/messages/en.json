@@ -552,6 +552,7 @@
       "note": "Note (optional)",
       "notePlaceholder": "What did you work on?",
       "saveFailed": "Couldn't save the contribution. Try again.",
+      "dayTotalOver": "With this entry, {date} adds up to {total} — more than 24 hours. You can still save it.",
       "goalUnavailable": "This goal can no longer receive contributions. Choose another goal."
     },
     "list": {

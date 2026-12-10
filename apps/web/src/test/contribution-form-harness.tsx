@@ -22,6 +22,46 @@ export const FORM: ContributionFormData = {
 export const bff = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
 
+/** A reply is made per call: a `Response` body can be read once. */
+export type BffReply = () => Response | Promise<Response>;
+export const reply =
+  (status: number, body?: unknown): BffReply =>
+  () =>
+    bff(status, body);
+export const fails =
+  (error: unknown): BffReply =>
+  () =>
+    Promise.reject(error);
+const TOTAL_URL = '/api/contributions/total';
+
+/**
+ * Answers `fetch` by URL: the save (`POST /api/contributions`) and the day's total (`GET
+ * /api/contributions/total`). A list replies in order, the last one repeating. The call history
+ * is kept, so a spec can change the replies mid-way.
+ */
+export function routeBff(
+  fetchMock: ReturnType<typeof vi.fn<typeof fetch>>,
+  {
+    post = reply(201, { id: 'c-1' }),
+    total = reply(200, { totalMinutes: 0, count: 0 }),
+  }: { post?: BffReply | BffReply[]; total?: BffReply | BffReply[] } = {},
+) {
+  const queues = { post: [post].flat(), total: [total].flat() };
+  const take = (queue: BffReply[]) => (queue.length > 1 ? queue.shift() : queue[0]) as BffReply;
+  fetchMock.mockImplementation(async (input) =>
+    String(input).startsWith(TOTAL_URL) ? take(queues.total)() : take(queues.post)(),
+  );
+}
+/** The saves only: the dialog also reads the day's total when it opens. */
+export const postCalls = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) =>
+  fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST');
+/** The body of the n-th save. */
+export const sentBody = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, call = 0) =>
+  JSON.parse((postCalls(fetchMock)[call]?.[1] as RequestInit).body as string) as Record<
+    string,
+    unknown
+  >;
+
 type PageProps = { form: ContributionFormData | null; triggers: number };
 
 function Page({ form, triggers }: PageProps) {

@@ -17,6 +17,7 @@ import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
 import { NOTE_MAX } from '../constants';
 import { useContributionForm } from '../hooks/use-contribution-form';
 import type { ContributionFormData } from '../types';
+import { DayTotalWarning } from './day-total-warning';
 
 /** Add Contribution's dialog content; mount it per opening, its form state lives with it. */
 export function ContributionForm({ form: data }: { form: ContributionFormData | null }) {
@@ -33,6 +34,7 @@ export function ContributionForm({ form: data }: { form: ContributionFormData | 
     fieldErrors,
     noteLength,
     isNoteOverLimit,
+    dayTotalWarning,
     hasSaveFailed,
     isBusy,
     submitRef,
@@ -147,6 +149,7 @@ export function ContributionForm({ form: data }: { form: ContributionFormData | 
           length={noteLength}
           isOverLimit={isNoteOverLimit}
         />
+        <DayTotalWarning text={dayTotalWarning} />
         {hasSaveFailed ? <Banner tone="destructive" title={texts.saveFailed} /> : null}
         <div className="form-actions">
           <Button

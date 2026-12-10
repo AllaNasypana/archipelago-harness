@@ -1,6 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import {
-  bff,
   chooseGoal,
   dateField,
   dialog,
@@ -12,7 +11,11 @@ import {
   noteField,
   openDialog,
   opener,
+  postCalls,
   renderAddContribution,
+  reply,
+  routeBff,
+  sentBody,
   submit,
   submitButton,
 } from '@/test/contribution-form-harness';
@@ -28,7 +31,8 @@ let back: ReturnType<typeof vi.spyOn>;
 beforeEach(async () => {
   // A dialog left open by the previous test reports its close-autofocus in a timeout after cleanup.
   await new Promise((resolve) => setTimeout(resolve));
-  fetchMock.mockReset().mockResolvedValue(bff(201, { id: 'c-1' }));
+  fetchMock.mockReset();
+  routeBff(fetchMock);
   refresh.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   window.history.replaceState({}, '', '/en/contributions');
@@ -84,7 +88,7 @@ describe('AddContribution owner (US-04-04-web AC-1)', () => {
     await openDialog(harness);
     await chooseGoal(harness, 'Run — Health Plan');
     await harness.user.type(hoursField(), '2');
-    fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+    routeBff(fetchMock, { post: reply(500, { code: 'unexpected' }) });
     await submit(harness);
     await screen.findByRole('alert');
 
@@ -95,12 +99,10 @@ describe('AddContribution owner (US-04-04-web AC-1)', () => {
     act(() => harness.reread(null, 0));
     expect(dialog()).toBeVisible();
     expect(hoursField()).toHaveValue('2');
-    fetchMock.mockResolvedValue(bff(201, { id: 'c-1' }));
+    routeBff(fetchMock);
     await submit(harness);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const requestId = (call: number) =>
-      JSON.parse((fetchMock.mock.calls[call]?.[1] as RequestInit).body as string).requestId;
-    expect(requestId(1)).toBe(requestId(0));
+    await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(2));
+    expect(sentBody(fetchMock, 1).requestId).toBe(sentBody(fetchMock, 0).requestId);
   });
 
   it('starts every opening empty, Date at today, with a new requestId (AC-3, R2)', async () => {
@@ -283,13 +285,13 @@ describe('AddContribution leave guard (US-04-04-web AC-6)', () => {
 describe('AddContribution while saving (US-04-04-web AC-6)', () => {
   it('ignores Escape, an outside click, the close control and Cancel and keeps the focus on Add (AC-6)', async () => {
     let finish: (response: Response) => void = () => {};
-    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (finish = resolve)));
+    routeBff(fetchMock, { post: () => new Promise<Response>((resolve) => (finish = resolve)) });
     const harness = renderAddContribution();
     await openDialog(harness);
     await chooseGoal(harness, 'Run — Health Plan');
     await harness.user.type(hoursField(), '1');
     await submit(harness);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(1));
     expect(submitButton()).toHaveFocus();
     expect(submitButton()).toHaveAttribute('aria-busy', 'true');
 
@@ -301,8 +303,8 @@ describe('AddContribution while saving (US-04-04-web AC-6)', () => {
 
     expect(dialog()).toBeVisible();
     expect(unsaved()).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    await act(async () => finish(bff(201, { id: 'c-1' })));
+    expect(postCalls(fetchMock)).toHaveLength(1);
+    await act(async () => finish(new Response(JSON.stringify({ id: 'c-1' }), { status: 201 })));
     await gone();
   });
 });

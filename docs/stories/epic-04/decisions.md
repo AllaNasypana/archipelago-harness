@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 22
-updated_at: 2026-12-09T22:00:00Z
+version: 23
+updated_at: 2026-12-10T14:20:00Z
 produced_by: backlog-sync
 ---
 
@@ -403,3 +403,16 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** owner, 2026-12-09, CLARIFICATION of US-04-04-web (Q1); design README → EPIC-04 →
   Form dialog, Foundations → Messages
 - **Affects:** US-04-04-web, US-04-07-web, US-04-12-web
+
+### D-04-28 — How the daily-total warning of a form dialog behaves
+
+- **Status:** DECIDED
+- **Decision:** The warning that a day's total exceeds 24 hours (CON-AC-09) in a Contribution form
+  dialog is a polite `role="status"` with one sentence and the warning icon, as mockup 06 draws it,
+  not an alert. It counts the entered Duration only when it is valid (1–1440 minutes); an empty or
+  invalid Duration shows no warning. Its day-total read never redirects: a session-ended answer is
+  treated as an unreadable total (no warning), and the Save handles the ended session as built.
+  When a save has failed (D-04-27), the warning and the failure banner are both shown above the
+  actions, the warning first.
+- **Source:** owner, 2026-12-10, CLARIFICATION of US-04-10-web (Q1–Q4)
+- **Affects:** US-04-10-web, US-04-12-web, US-04-18-web

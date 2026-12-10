@@ -15,6 +15,7 @@ import {
   hoursField,
   minutesField,
   opener,
+  routeBff,
   submitButton,
   type Harness,
 } from '@/test/contribution-form-harness';
@@ -46,7 +47,7 @@ function Probe() {
 const stampOf = () => JSON.parse(screen.getByTestId('stamp').textContent ?? 'null') as unknown;
 
 async function saveWith(response: Response) {
-  fetchMock.mockResolvedValue(response);
+  routeBff(fetchMock, { post: () => response });
   window.history.replaceState({}, '', '/en/contributions?goalId=g1');
   const user = userEvent.setup({ pointerEventsCheck: 0 });
   render(

@@ -29,6 +29,7 @@ import type {
   CreateContributionOutcome,
   CreateContributionValues,
 } from '../types';
+import { useDayTotalWarning } from './use-day-total-warning';
 import { useSavedContribution } from './use-saved-contribution';
 
 /** The error code a refused Goal is shown with; its text is `contributions.form.goalUnavailable`. */
@@ -74,6 +75,7 @@ export function useContributionForm(data: ContributionFormData | null) {
   const isRefusedGoalGone =
     goalValue === refusedGoalId && !goals.some(({ id }) => id === goalValue);
   const goalId = isRefusedGoalGone ? '' : goalValue;
+  const dayTotalWarning = useDayTotalWarning(date, hours, minutes);
   const hasChanges = goalId !== '' || date !== today || Boolean(hours || minutes || note);
   useUnsavedChangesGuard(hasChanges, close, 'dialog');
   const { errors } = form.formState;
@@ -185,6 +187,7 @@ export function useContributionForm(data: ContributionFormData | null) {
     },
     noteLength,
     isNoteOverLimit: noteLength > NOTE_MAX,
+    dayTotalWarning,
     hasSaveFailed,
     isBusy,
     submitRef,

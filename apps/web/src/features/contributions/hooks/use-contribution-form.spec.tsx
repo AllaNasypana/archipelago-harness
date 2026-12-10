@@ -9,6 +9,7 @@ import {
   dateField,
   dialog,
   fillValid,
+  fails,
   FORM,
   GOAL_READ,
   GOAL_RUN,
@@ -18,7 +19,10 @@ import {
   noteField,
   openDialog,
   opener,
+  postCalls,
   renderAddContribution,
+  routeBff,
+  sentBody as sentBodyOf,
   submit,
   submitButton,
   TODAY,
@@ -44,6 +48,9 @@ vi.mock('sonner', () => ({
 }));
 
 const fetchMock = vi.fn<typeof fetch>();
+/** The save answers with `response`; the day's total keeps its default. */
+const postWith = (response: Response) => routeBff(fetchMock, { post: () => response.clone() });
+const postFails = (error: unknown) => routeBff(fetchMock, { post: fails(error) });
 const locationReplace = vi.fn();
 const originalLocation = window.location;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,7 +68,8 @@ beforeEach(async () => {
   // A dialog left open by the previous test reports its close-autofocus in a timeout after cleanup.
   await new Promise((resolve) => setTimeout(resolve));
   vi.clearAllMocks();
-  fetchMock.mockReset().mockResolvedValue(bff(201, { id: 'c-1' }));
+  fetchMock.mockReset();
+  routeBff(fetchMock);
   refresh.mockReset();
   locationReplace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -89,11 +97,7 @@ const noToast = () => {
   expect(toast.success).not.toHaveBeenCalled();
   expect(toast.error).not.toHaveBeenCalled();
 };
-const sentBody = (call = 0) =>
-  JSON.parse((fetchMock.mock.calls[call]?.[1] as RequestInit).body as string) as Record<
-    string,
-    unknown
-  >;
+const sentBody = (call = 0) => sentBodyOf(fetchMock, call);
 const invalidated = (harness: Harness) =>
   harness.invalidate.mock.calls.some(
     ([filters]) =>
@@ -112,15 +116,15 @@ describe('a valid submit (US-04-04-web AC-3)', () => {
   it.each([201, 200])(
     'posts the values once, closes on %d, re-reads the Contributions, shows no notification and returns the focus (AC-3)',
     async (status) => {
-      fetchMock.mockResolvedValue(bff(status, { id: 'c-1' }));
+      postWith(bff(status, { id: 'c-1' }));
       const harness = await ready();
       await harness.user.type(noteField(), ' Ran ');
 
       await submit(harness);
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(postCalls(fetchMock)).toHaveLength(1);
+      const [url, init] = postCalls(fetchMock)[0] as [string, RequestInit];
       expect(url).toBe('/api/contributions');
       expect(init.method).toBe('POST');
       expect(sentBody()).toEqual({
@@ -143,14 +147,14 @@ describe('a valid submit (US-04-04-web AC-3)', () => {
 
     await submit(harness);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await waitFor(() => expect(postCalls(fetchMock)).not.toHaveLength(0));
     expect(sentBody()).toMatchObject({ note: null, durationMinutes: 90 });
   });
 
   it('sends the same requestId on a repeat after an unclear failure and a new one for a new opening (AC-3, ADR-016 §3)', async () => {
-    fetchMock
-      .mockRejectedValueOnce(new DOMException('slow', 'TimeoutError'))
-      .mockResolvedValue(bff(201, { id: 'c-1' }));
+    routeBff(fetchMock, {
+      post: [fails(new DOMException('slow', 'TimeoutError')), () => bff(201, { id: 'c-1' })],
+    });
     const harness = await ready();
 
     await submit(harness);
@@ -158,26 +162,26 @@ describe('a valid submit (US-04-04-web AC-3)', () => {
     await submit(harness);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(postCalls(fetchMock)).toHaveLength(2);
     expect(sentBody(1).requestId).toBe(sentBody(0).requestId);
     await openDialog(harness);
     await fillValid(harness);
     await submit(harness);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(3));
     expect(sentBody(2).requestId).toMatch(UUID);
     expect(sentBody(2).requestId).not.toBe(sentBody(0).requestId);
   });
 
   it('sends nothing twice for a double submit while the first is pending (AC-3)', async () => {
     let finish: (response: Response) => void = () => {};
-    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (finish = resolve)));
+    routeBff(fetchMock, { post: () => new Promise<Response>((resolve) => (finish = resolve)) });
     const harness = await ready();
 
     await submit(harness);
     await submit(harness);
     await harness.user.keyboard('{Control>}{Enter}{/Control}');
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(postCalls(fetchMock)).toHaveLength(1);
     await act(async () => finish(bff(201, { id: 'c-1' })));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -191,7 +195,7 @@ describe('a refused Date (US-04-04-web AC-4)', () => {
   ])(
     'shows the %d %s message under Date, focuses Date and keeps the values (AC-4)',
     async (status, code, text) => {
-      fetchMock.mockResolvedValue(bff(status, { code, fieldErrors: { date: [code] } }));
+      postWith(bff(status, { code, fieldErrors: { date: [code] } }));
       const harness = await ready();
 
       await submit(harness);
@@ -209,9 +213,7 @@ describe('a refused Date (US-04-04-web AC-4)', () => {
   );
 
   it('removes the Date message when another Date is chosen (AC-4)', async () => {
-    fetchMock.mockResolvedValue(
-      bff(409, { code: 'week_finalized', fieldErrors: { date: ['week_finalized'] } }),
-    );
+    postWith(bff(409, { code: 'week_finalized', fieldErrors: { date: ['week_finalized'] } }));
     const harness = await ready();
     await submit(harness);
     await inDialog().findByText(TEXTS.weekFinalized);
@@ -233,7 +235,7 @@ describe('a refused Goal (US-04-04-web AC-4)', () => {
   ])(
     'shows the Goal message for %d %s under Goal, focuses Goal, re-reads the choices and keeps the other values (AC-4)',
     async (status, code) => {
-      fetchMock.mockResolvedValue(bff(status, { code, fieldErrors: { goalId: [code] } }));
+      postWith(bff(status, { code, fieldErrors: { goalId: [code] } }));
       const harness = await ready();
 
       await submit(harness);
@@ -250,9 +252,7 @@ describe('a refused Goal (US-04-04-web AC-4)', () => {
   );
 
   it('drops the refused Goal when the new choices lack it, keeps the error until Goal changes and never sends the refused id again (AC-4, R17)', async () => {
-    fetchMock.mockResolvedValue(
-      bff(409, { code: 'goal_archived', fieldErrors: { goalId: ['goal_archived'] } }),
-    );
+    postWith(bff(409, { code: 'goal_archived', fieldErrors: { goalId: ['goal_archived'] } }));
     const harness = await ready();
     await submit(harness);
     await inDialog().findByText(TEXTS.goalUnavailable);
@@ -263,19 +263,17 @@ describe('a refused Goal (US-04-04-web AC-4)', () => {
     expect(inDialog().getByText(TEXTS.goalUnavailable)).toBeVisible();
     fetchMock.mockClear();
     await submit(harness);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(postCalls(fetchMock)).toHaveLength(0);
     expect(inDialog().getByText(TEXTS.goalRequired)).toBeVisible();
     await chooseGoal(harness, 'Read — Career');
     expect(inDialog().queryByText(TEXTS.goalUnavailable)).toBeNull();
     await submit(harness);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(1));
     expect(sentBody().goalId).toBe(GOAL_READ);
   });
 
   it('keeps the dialog open with no Goal offered and the Goal error when the re-read leaves no eligible Goal (AC-4, R17)', async () => {
-    fetchMock.mockResolvedValue(
-      bff(409, { code: 'goal_completed', fieldErrors: { goalId: ['goal_completed'] } }),
-    );
+    postWith(bff(409, { code: 'goal_completed', fieldErrors: { goalId: ['goal_completed'] } }));
     const harness = await ready();
     await submit(harness);
     await inDialog().findByText(TEXTS.goalUnavailable);
@@ -292,7 +290,7 @@ describe('a refused Goal (US-04-04-web AC-4)', () => {
 
 describe('other outcomes (US-04-04-web AC-4)', () => {
   it('shows each 400 field error under its field (AC-4)', async () => {
-    fetchMock.mockResolvedValue(
+    postWith(
       bff(400, {
         code: 'validation_failed',
         fieldErrors: { note: ['max_length'], date: ['calendar_date'] },
@@ -310,23 +308,18 @@ describe('other outcomes (US-04-04-web AC-4)', () => {
   });
 
   it.each([
-    ['a timeout', () => fetchMock.mockRejectedValue(new DOMException('slow', 'TimeoutError'))],
-    ['a network error', () => fetchMock.mockRejectedValue(new TypeError('network'))],
-    ['a 500', () => fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }))],
-    ['an unknown code', () => fetchMock.mockResolvedValue(bff(422, { code: 'whatever' }))],
+    ['a timeout', () => postFails(new DOMException('slow', 'TimeoutError'))],
+    ['a network error', () => postFails(new TypeError('network'))],
+    ['a 500', () => postWith(bff(500, { code: 'unexpected' }))],
+    ['an unknown code', () => postWith(bff(422, { code: 'whatever' }))],
     [
       'a requestId error',
       () =>
-        fetchMock.mockResolvedValue(
-          bff(400, { code: 'validation_failed', fieldErrors: { requestId: ['is_uuid'] } }),
-        ),
+        postWith(bff(400, { code: 'validation_failed', fieldErrors: { requestId: ['is_uuid'] } })),
     ],
     [
       'an unknown goalId code',
-      () =>
-        fetchMock.mockResolvedValue(
-          bff(409, { code: 'other', fieldErrors: { goalId: ['other'] } }),
-        ),
+      () => postWith(bff(409, { code: 'other', fieldErrors: { goalId: ['other'] } })),
     ],
   ])(
     'shows the banner inside the dialog for %s, no toast, values and requestId kept, focus on Add (AC-4, D-04-27)',
@@ -348,7 +341,7 @@ describe('other outcomes (US-04-04-web AC-4)', () => {
       expect(submitButton()).toBeEnabled();
       noToast();
       expect(invalidated(harness)).toBe(true);
-      fetchMock.mockResolvedValue(bff(201, { id: 'c-1' }));
+      postWith(bff(201, { id: 'c-1' }));
       await submit(harness);
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(sentBody(1).requestId).toBe(sentBody(0).requestId);
@@ -356,9 +349,13 @@ describe('other outcomes (US-04-04-web AC-4)', () => {
   );
 
   it('clears the banner at the next submit (AC-4)', async () => {
-    fetchMock.mockResolvedValueOnce(bff(500, { code: 'unexpected' }));
     let finish: (response: Response) => void = () => {};
-    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+    routeBff(fetchMock, {
+      post: [
+        () => bff(500, { code: 'unexpected' }),
+        () => new Promise<Response>((resolve) => (finish = resolve)),
+      ],
+    });
     const harness = await ready();
     await submit(harness);
     await screen.findByRole('alert');
@@ -374,7 +371,7 @@ describe('an ended session (US-04-04-web AC-5)', () => {
   it.each(['session_expired', 'session_invalid', 'session_missing'])(
     'replaces the page after a 401 %s, disarms the guard first, shows no error and does not re-read (AC-5)',
     async (code) => {
-      fetchMock.mockResolvedValue(bff(401, { code }));
+      postWith(bff(401, { code }));
       const harness = await ready();
 
       await submit(harness);

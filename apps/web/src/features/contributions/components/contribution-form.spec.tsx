@@ -1,10 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import { formatCalendarDate } from '@/features/i18n';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { formatCalendarDate, formatDuration, type Locale } from '@/features/i18n';
 import {
-  bff,
   chooseGoal,
   dateField,
   dialog,
+  fails,
   fillValid,
   goalField,
   hoursField,
@@ -12,10 +12,15 @@ import {
   minutesField,
   noteField,
   openDialog,
+  postCalls,
   renderAddContribution,
+  reply,
+  routeBff,
+  sentBody,
   submit,
   submitButton,
   TODAY,
+  type Harness,
 } from '@/test/contribution-form-harness';
 
 const refresh = vi.fn();
@@ -29,7 +34,8 @@ const plain = (text: string | null) => (text ?? '').replace(/\s/g, ' ');
 beforeEach(async () => {
   // A dialog left open by the previous test reports its close-autofocus in a timeout after cleanup.
   await new Promise((resolve) => setTimeout(resolve));
-  fetchMock.mockReset().mockResolvedValue(bff(201, { id: 'c-1' }));
+  fetchMock.mockReset();
+  routeBff(fetchMock);
   refresh.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -159,7 +165,7 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
 
       expect(inDialog(locale).getByText(TEXTS[locale].goalRequired)).toBeVisible();
       expect(inDialog(locale).getAllByText(TEXTS[locale].duration)).toHaveLength(1);
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(postCalls(fetchMock)).toHaveLength(0);
       expect(submitButton(locale)).toBeEnabled();
       expect(submitButton(locale)).not.toHaveAttribute('aria-disabled', 'true');
     },
@@ -205,7 +211,7 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
     await submit(harness);
 
     expect(inDialog().getByText(text)).toBeVisible();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(postCalls(fetchMock)).toHaveLength(0);
   });
 
   it('refuses a Note over 500 under Note, with the counter in the destructive colour (AC-2, D-04-22)', async () => {
@@ -219,7 +225,7 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
 
     expect(inDialog().getByText(TEXTS.en.tooLong)).toBeVisible();
     expect(inDialog().getByText('501 / 500')).toHaveClass('text-destructive');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(postCalls(fetchMock)).toHaveLength(0);
     expect(noteField()).toHaveFocus();
   });
 
@@ -231,10 +237,8 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
 
     await submit(harness);
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string)).toMatchObject({
-      durationMinutes: 1440,
-    });
+    await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(1));
+    expect(sentBody(fetchMock)).toMatchObject({ durationMinutes: 1440 });
   });
 
   it('removes an error when its field is edited and checks again only on the next submit (AC-2)', async () => {
@@ -246,7 +250,7 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
     expect(inDialog().queryByText(TEXTS.en.duration)).toBeNull();
     await chooseGoal(harness, 'Run — Health Plan');
     expect(inDialog().queryByText(TEXTS.en.goalRequired)).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(postCalls(fetchMock)).toHaveLength(0);
   });
 });
 
@@ -261,7 +265,7 @@ describe('ContributionForm keyboard (US-04-04-web AC-7)', () => {
     expect(minutesField()).toHaveFocus();
     await harness.user.keyboard('{Enter}');
     expect(noteField()).toHaveFocus();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(postCalls(fetchMock)).toHaveLength(0);
     expect(inDialog().queryByText(TEXTS.en.duration)).toBeNull();
   });
 
@@ -272,7 +276,7 @@ describe('ContributionForm keyboard (US-04-04-web AC-7)', () => {
     await harness.user.type(noteField(), 'one{Enter}two');
 
     expect(noteField()).toHaveValue('one\ntwo');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(postCalls(fetchMock)).toHaveLength(0);
   });
 
   it('opens the Goal list on Enter in Goal and the calendar on Enter in Date (AC-7)', async () => {
@@ -294,7 +298,7 @@ describe('ContributionForm keyboard (US-04-04-web AC-7)', () => {
     ['Ctrl', 'Control'],
     ['Cmd', 'Meta'],
   ])('submits on %s+Enter from Hours, Note, Goal and Date (AC-7)', async (_name, modifier) => {
-    fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+    routeBff(fetchMock, { post: reply(500, { code: 'unexpected' }) });
     const harness = renderAddContribution();
     await openDialog(harness);
     await fillValid(harness, { note: 'x' });
@@ -303,7 +307,7 @@ describe('ContributionForm keyboard (US-04-04-web AC-7)', () => {
     for (const [index, field] of fields.entries()) {
       field.focus();
       await harness.user.keyboard(`{${modifier}>}{Enter}{/${modifier}}`);
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(index + 1));
+      await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(index + 1));
     }
   });
 
@@ -332,5 +336,244 @@ describe('ContributionForm keyboard (US-04-04-web AC-7)', () => {
     expect(inDialog('uk').getByRole('button', { name: 'Закрити' })).toBeVisible();
     expect(inDialog('uk').getByRole('button', { name: 'Скасувати' })).toBeVisible();
     expect(dialog('uk')).toBeVisible();
+  });
+});
+
+describe('ContributionForm daily total (US-04-10-web AC-1 to AC-7)', () => {
+  const locationReplace = vi.fn();
+  const originalLocation = window.location;
+  const sentence = (locale: Locale, minutes: number, date = TODAY) =>
+    locale === 'en'
+      ? `With this entry, ${formatCalendarDate(locale, date)} adds up to ${formatDuration(locale, minutes)} — more than 24 hours. You can still save it.`
+      : `Із цим записом за ${formatCalendarDate(locale, date)} набирається ${formatDuration(locale, minutes)} — це більше ніж 24 години. Зберегти його все одно можна.`;
+  const totalCalls = () =>
+    fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/contributions/total'));
+  const status = (locale: Locale = 'en') => inDialog(locale).getByRole('status');
+  const total = (minutes: number) => reply(200, { totalMinutes: minutes, count: 1 });
+  /** The dialog has read the day's total and the page has rendered what follows from it. */
+  const settle = async () => {
+    await waitFor(() => expect(totalCalls().length).toBeGreaterThan(0));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+  };
+  const type = async (harness: Harness, hours: string, minutes: string, locale: Locale = 'en') => {
+    if (hours) await harness.user.type(hoursField(locale), hours);
+    if (minutes) await harness.user.type(minutesField(locale), minutes);
+  };
+
+  beforeEach(() => {
+    locationReplace.mockReset();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        ...originalLocation,
+        pathname: '/en/contributions',
+        search: '',
+        replace: locationReplace,
+      },
+    });
+  });
+  afterEach(() => {
+    Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'shows the %s warning in the status above the actions as soon as the Duration makes the day over 24 h, with no submit (AC-1)',
+    async (locale) => {
+      routeBff(fetchMock, { total: total(1380) });
+      const harness = renderAddContribution({ locale });
+      await openDialog(harness, locale);
+
+      await type(harness, '1', '1', locale);
+
+      await waitFor(() =>
+        expect(plain(status(locale).textContent)).toBe(plain(sentence(locale, 1441))),
+      );
+      const cancel = inDialog(locale).getByRole('button', {
+        name: locale === 'en' ? 'Cancel' : 'Скасувати',
+      });
+      expect(
+        status(locale).compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(postCalls(fetchMock)).toHaveLength(0);
+    },
+  );
+
+  it('follows Hours and Minutes as they are typed and asks for the day of the open dialog only (AC-1)', async () => {
+    routeBff(fetchMock, { total: total(1380) });
+    const harness = renderAddContribution();
+    await openDialog(harness);
+
+    await type(harness, '1', '', 'en');
+    await settle();
+    expect(status()).toBeEmptyDOMElement();
+    await harness.user.type(minutesField(), '1');
+    await waitFor(() => expect(status()).toHaveTextContent('24 h 1 min'));
+
+    const url = new URL(String(totalCalls()[0]?.[0]), 'http://localhost');
+    expect([...url.searchParams.entries()].sort()).toEqual([
+      ['from', TODAY],
+      ['to', TODAY],
+    ]);
+  });
+
+  it('shows nothing at 1440 and the warning at 1441, and removes it when the Duration falls back (AC-2)', async () => {
+    routeBff(fetchMock, { total: total(1380) });
+    const harness = renderAddContribution();
+    await openDialog(harness);
+
+    await type(harness, '1', '', 'en');
+    await settle();
+    expect(status()).toBeEmptyDOMElement();
+    await harness.user.type(minutesField(), '1');
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+    await harness.user.clear(minutesField());
+
+    await waitFor(() => expect(status()).toBeEmptyDOMElement());
+  });
+
+  it('removes the warning when another Date whose total is lower is chosen (AC-2)', async () => {
+    routeBff(fetchMock, { total: [total(1380), total(0)] });
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await type(harness, '1', '1');
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+
+    await harness.user.click(dateField());
+    await harness.user.click(await screen.findByRole('button', { name: /December 9, 2026/ }));
+
+    await waitFor(() => expect(status()).toBeEmptyDOMElement());
+  });
+
+  it.each([
+    ['an empty Duration', '', ''],
+    ['Minutes 60', '1', '60'],
+    ['24 h 01 min', '24', '01'],
+    ['a non-digit', '1a', ''],
+  ])(
+    'shows no warning for %s even when the day is at 1440, and no Duration error before submit (AC-3)',
+    async (_name, hours, minutes) => {
+      routeBff(fetchMock, { total: total(1440) });
+      const harness = renderAddContribution();
+      await openDialog(harness);
+
+      await type(harness, hours, minutes);
+      await settle();
+
+      expect(status()).toBeEmptyDOMElement();
+      expect(inDialog().queryByText(TEXTS.en.duration)).toBeNull();
+      expect(inDialog().queryByText(TEXTS.en.minutes)).toBeNull();
+    },
+  );
+
+  it('saves with the warning shown: the same body is posted and the dialog closes (AC-4)', async () => {
+    routeBff(fetchMock, { total: total(1380) });
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await chooseGoal(harness, 'Run — Health Plan');
+    await type(harness, '1', '1');
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+
+    await submit(harness);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(postCalls(fetchMock)).toHaveLength(1);
+    expect(sentBody(fetchMock)).toMatchObject({ durationMinutes: 61, date: TODAY });
+  });
+
+  it('keeps the Enter and Tab behaviour: Enter in Hours still moves to Minutes (AC-4)', async () => {
+    routeBff(fetchMock, { total: total(1380) });
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await type(harness, '1', '1');
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+
+    hoursField().focus();
+    await harness.user.keyboard('{Enter}');
+
+    expect(minutesField()).toHaveFocus();
+    expect(postCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it.each([
+    ['a 500', () => routeBff(fetchMock, { total: reply(500, { code: 'unexpected' }) })],
+    ['a network error', () => routeBff(fetchMock, { total: fails(new TypeError('network')) })],
+    ['a 400', () => routeBff(fetchMock, { total: reply(400, { code: 'validation_failed' }) })],
+    ['a malformed 200', () => routeBff(fetchMock, { total: reply(200, { totalMinutes: 'x' }) })],
+    [
+      'a 401 session_expired',
+      () => routeBff(fetchMock, { total: reply(401, { code: 'session_expired' }) }),
+    ],
+    [
+      'a 401 session_invalid',
+      () => routeBff(fetchMock, { total: reply(401, { code: 'session_invalid' }) }),
+    ],
+    [
+      'a 401 session_missing',
+      () => routeBff(fetchMock, { total: reply(401, { code: 'session_missing' }) }),
+    ],
+  ])(
+    'shows no warning and no error for an unreadable total (%s), keeps the dialog open and saves (AC-5)',
+    async (_name, arrange) => {
+      arrange();
+      const harness = renderAddContribution();
+      await openDialog(harness);
+      await chooseGoal(harness, 'Run — Health Plan');
+
+      await type(harness, '24', '');
+      await settle();
+
+      expect(status()).toBeEmptyDOMElement();
+      expect(inDialog().queryByRole('alert')).toBeNull();
+      expect(locationReplace).not.toHaveBeenCalled();
+      expect(dialog()).toBeVisible();
+      expect(hoursField()).toHaveValue('24');
+      await submit(harness);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(postCalls(fetchMock)).toHaveLength(1);
+    },
+  );
+
+  it('shows no warning while a newly chosen Date is loading, then the warning of its own total (AC-6)', async () => {
+    let finish: (response: Response) => void = () => {};
+    routeBff(fetchMock, {
+      total: [total(1380), () => new Promise<Response>((resolve) => (finish = resolve))],
+    });
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await type(harness, '1', '1');
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+
+    await harness.user.click(dateField());
+    await harness.user.click(await screen.findByRole('button', { name: /December 9, 2026/ }));
+
+    await waitFor(() => expect(totalCalls()).toHaveLength(2));
+    expect(status()).toBeEmptyDOMElement();
+    await act(async () =>
+      finish(new Response(JSON.stringify({ totalMinutes: 1400, count: 1 }), { status: 200 })),
+    );
+    await waitFor(() =>
+      expect(plain(status().textContent)).toBe(plain(sentence('en', 1461, '2026-12-09'))),
+    );
+  });
+
+  it('shows the warning first and then the save-failed banner, both above the actions (AC-7)', async () => {
+    routeBff(fetchMock, { total: total(1380), post: reply(500, { code: 'unexpected' }) });
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await chooseGoal(harness, 'Run — Health Plan');
+    await type(harness, '1', '1');
+    await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
+
+    await submit(harness);
+
+    const banner = await inDialog().findByRole('alert');
+    expect(banner).toHaveTextContent("Couldn't save the contribution. Try again.");
+    expect(status()).not.toBeEmptyDOMElement();
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(status(), banner)).toBe(true);
+    expect(follows(banner, submitButton())).toBe(true);
   });
 });
