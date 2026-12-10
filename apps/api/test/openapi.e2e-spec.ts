@@ -933,6 +933,41 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it('describes DELETE /api/v1/contributions/{id} as deleteContribution with an id path parameter, bearer security, 204 without content and ApiError on 400, 401, 403, 404 and 409 (US-04-08-api AC-1 to AC-4)', () => {
+    const operation = document.paths['/api/v1/contributions/{id}']?.delete as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          security?: unknown[];
+        })
+      | undefined;
+    const schemaOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('deleteContribution');
+    expect(operation?.tags).toEqual(['contributions']);
+    expect(operation?.security).toEqual([{ bearer: [] }]);
+    expect(
+      operation?.parameters?.find((parameter) => parameter.name === 'id'),
+    ).toMatchObject({ in: 'path', required: true });
+    expect(operation?.responses['204']).toBeDefined();
+    expect(operation?.responses['204']?.content).toBeUndefined();
+    for (const status of ['400', '401', '403', '404', '409']) {
+      expect(schemaOf(status)).toBe('#/components/schemas/ApiError');
+    }
+    for (const [status, codes] of [
+      [
+        '409',
+        ['week_finalized', 'project_archived', 'goal_archived', 'stale_write'],
+      ],
+      ['404', ['contribution_not_found']],
+      ['403', ['forbidden']],
+    ] as const) {
+      const described = JSON.stringify(operation?.responses[status]);
+      for (const code of codes) expect(described).toContain(code);
+    }
+  });
+
   it('defines UpdateContributionRequestDto with three required fields and a nullable note of at most 500, a duration of 1 to 1440 and no goalId (US-04-07-api AC-1, AC-3)', () => {
     const schema = document.components.schemas[
       'UpdateContributionRequestDto'

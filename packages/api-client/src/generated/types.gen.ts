@@ -726,6 +726,43 @@ export type GetContributionTotalResponses = {
 
 export type GetContributionTotalResponse = GetContributionTotalResponses[keyof GetContributionTotalResponses];
 
+export type DeleteContributionData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/contributions/{id}';
+};
+
+export type DeleteContributionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Contribution belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `contribution_not_found`, also for a repeated delete.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-016).
+     */
+    409: ApiError;
+};
+
+export type DeleteContributionError = DeleteContributionErrors[keyof DeleteContributionErrors];
+
+export type DeleteContributionResponses = {
+    204: void;
+};
+
+export type DeleteContributionResponse = DeleteContributionResponses[keyof DeleteContributionResponses];
+
 export type UpdateContributionData = {
     body: UpdateContributionRequestDto;
     path: {

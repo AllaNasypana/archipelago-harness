@@ -36,6 +36,10 @@ class FakeContributionRepository extends ContributionRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  delete(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   update(): Promise<never> {
     return Promise.reject(new Error('unused'));
   }

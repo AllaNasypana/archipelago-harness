@@ -76,6 +76,10 @@ class FakeContributionRepository extends ContributionRepository {
     );
   }
 
+  delete(): Promise<boolean> {
+    return Promise.reject(new Error('unused'));
+  }
+
   update(
     input: UpdatedContribution,
     tx: TransactionContext,

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 25
-updated_at: 2026-12-10T17:20:00Z
+version: 26
+updated_at: 2026-12-10T20:10:00Z
 produced_by: backlog-sync
 ---
 
@@ -444,3 +444,20 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** owner, 2026-12-10, CLARIFICATION of US-04-07-api (Q1, Q2); ADR-011, ADR-012,
   ADR-016 §5, D-04-20, D-04-23
 - **Affects:** US-04-07-api, US-04-07-web, US-04-13-web
+
+### D-04-31 — Delete Contribution: precedence of refusals and a delete racing an edit
+
+- **Status:** DECIDED
+- **Decision:** Delete Contribution answers its refusals in this order: `400 validation_failed`
+  (non-UUID `id`) → `404 contribution_not_found` / `403 forbidden` (loaded by ID and checked
+  first, ADR-011, before any lock) → `409 week_finalized` (the week of the stored date) →
+  `409 project_archived` → `409 goal_archived` (D-04-20; a Completed Goal does not block,
+  BR-014 D24) → the conditional delete. The delete is conditional on the stored date it read
+  (`id`, Workspace and `date`; no `version`, D-04-03), so it never removes a row from a week it did
+  not lock open. When it matches no row, a re-read in the same transaction decides: gone →
+  `404 contribution_not_found` (a concurrent or repeated delete, ADR-016 §5); still present (an
+  Edit moved its date) → `409 stale_write`. Nothing is retried. The web maps `404` as "already
+  deleted" and `409 stale_write` by reloading the list.
+- **Source:** owner, 2026-12-10, CLARIFICATION of US-04-08-api (Q1); ADR-011, ADR-014, ADR-016 §5,
+  D-04-03, D-04-20, D-04-30
+- **Affects:** US-04-08-api, US-04-08-web

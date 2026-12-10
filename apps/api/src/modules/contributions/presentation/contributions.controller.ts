@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -16,6 +18,7 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -42,6 +45,7 @@ import {
 } from '../../workspaces/contracts/index.js';
 import { parseContributionCursor } from '../application/contribution-cursor.js';
 import { CreateContribution } from '../application/create-contribution.js';
+import { DeleteContribution } from '../application/delete-contribution.js';
 import { GetContributionTotal } from '../application/get-contribution-total.js';
 import { ListContributions } from '../application/list-contributions.js';
 import { UpdateContribution } from '../application/update-contribution.js';
@@ -66,6 +70,7 @@ export class ContributionsController {
     private readonly listContributionsUseCase: ListContributions,
     private readonly getContributionTotalUseCase: GetContributionTotal,
     private readonly updateContributionUseCase: UpdateContribution,
+    private readonly deleteContributionUseCase: DeleteContribution,
   ) {}
 
   @Get()
@@ -239,6 +244,50 @@ export class ContributionsController {
         version: body.version,
       });
       return ContributionResponseDto.from(contribution);
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'deleteContribution',
+    description:
+      'Hard-deletes the Contribution; no body and no `version` (FR-025, D-04-03).',
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Contribution belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`contribution_not_found`, also for a repeated delete.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-016).',
+  })
+  async remove(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: ContributionIdParamDto,
+  ): Promise<void> {
+    try {
+      await this.deleteContributionUseCase.execute({
+        userId: principal.userId,
+        contributionId: params.id,
+      });
     } catch (error) {
       throw toApiError(error);
     }

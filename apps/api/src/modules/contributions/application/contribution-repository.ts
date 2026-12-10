@@ -32,6 +32,12 @@ export interface UpdatedContribution {
   note: string | null;
 }
 
+export interface DeleteContributionInput {
+  id: string;
+  workspaceId: string;
+  expectedDate: string;
+}
+
 export interface ContributionListFilter {
   workspaceId: string;
   from: string | null;
@@ -85,4 +91,10 @@ export abstract class ContributionRepository {
     input: UpdatedContribution,
     tx: TransactionContext,
   ): Promise<StoredContribution | null>;
+
+  /** Conditional on the stored date, no `version` (D-04-03); `true` when one row was removed. */
+  abstract delete(
+    input: DeleteContributionInput,
+    tx: TransactionContext,
+  ): Promise<boolean>;
 }

@@ -5,6 +5,7 @@ import {
   ContributionRepository,
   type ContributionListFilter,
   type ContributionTotalFilter,
+  type DeleteContributionInput,
   type NewContribution,
   type StoredContribution,
   type StoredContributionOwned,
@@ -154,5 +155,17 @@ export class PrismaContributionRepository extends ContributionRepository {
       RETURNING id::text AS id, goal_id::text AS goal_id,
         to_char(date, 'YYYY-MM-DD') AS date, duration_minutes, note, version`;
     return rows[0] ? toStored(rows[0]) : null;
+  }
+
+  async delete(
+    input: DeleteContributionInput,
+    tx: TransactionContext,
+  ): Promise<boolean> {
+    const rows = await prismaClientOf(tx).$queryRaw<{ id: string }[]>`
+      DELETE FROM app.contributions
+      WHERE id = ${input.id}::uuid AND workspace_id = ${input.workspaceId}::uuid
+        AND date = ${input.expectedDate}::date
+      RETURNING id::text AS id`;
+    return rows.length === 1;
   }
 }

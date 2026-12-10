@@ -16,6 +16,7 @@ import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ContributionGate } from './application/contribution-gate.js';
 import { ContributionRepository } from './application/contribution-repository.js';
 import { CreateContribution } from './application/create-contribution.js';
+import { DeleteContribution } from './application/delete-contribution.js';
 import { GetContributionTotal } from './application/get-contribution-total.js';
 import { ListContributions } from './application/list-contributions.js';
 import { UpdateContribution } from './application/update-contribution.js';
@@ -50,6 +51,12 @@ import { ContributionsController } from './presentation/contributions.controller
       WeekCalendar,
     ]),
     provide(UpdateContribution, [
+      UnitOfWork,
+      CallerWorkspace,
+      ContributionGate,
+      ContributionRepository,
+    ]),
+    provide(DeleteContribution, [
       UnitOfWork,
       CallerWorkspace,
       ContributionGate,

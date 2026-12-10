@@ -1,6 +1,7 @@
 import type { Clock } from '../../src/common/clock.js';
 import { ContributionGate } from '../../src/modules/contributions/application/contribution-gate.js';
 import { CreateContribution } from '../../src/modules/contributions/application/create-contribution.js';
+import { DeleteContribution } from '../../src/modules/contributions/application/delete-contribution.js';
 import { GetContributionTotal } from '../../src/modules/contributions/application/get-contribution-total.js';
 import { ListContributions } from '../../src/modules/contributions/application/list-contributions.js';
 import { UpdateContribution } from '../../src/modules/contributions/application/update-contribution.js';
@@ -23,6 +24,7 @@ export interface ContributionsTestApp extends GoalsTestApp {
   contributionGate: ContributionGate;
   createContribution: CreateContribution;
   updateContribution: UpdateContribution;
+  deleteContribution: DeleteContribution;
   listContributions: ListContributions;
   getContributionTotal: GetContributionTotal;
 }
@@ -54,6 +56,12 @@ export async function compileContributionsTestModule(
       app.goalReferences,
     ),
     updateContribution: new UpdateContribution(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      contributionGate,
+      contributions,
+    ),
+    deleteContribution: new DeleteContribution(
       app.unitOfWork,
       new CallerWorkspace(app.workspaces),
       contributionGate,
