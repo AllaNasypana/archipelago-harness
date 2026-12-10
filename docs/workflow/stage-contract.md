@@ -35,7 +35,8 @@ quote that is not in its source, or an input from a later stage), or the human's
 ## Re-entry
 
 Read the sending artifact and fix exactly what its blocking findings, the `REWORK` list or the
-comment name; keep the rest. Revise in place (`version + 1`, `status: DRAFT`), append the
+comment name; keep the rest. After a human rejection the sending artifact is the review the
+re-entry names: a finding ID in the comment ("fix F2") is a row of its Findings table. Revise in place (`version + 1`, `status: DRAFT`), append the
 re-entry to `feedback`, and write a **Feedback addressed** section for **this round only** (each
 finding or comment → what changed, or why not), replacing the previous round's. A reviewer
 running again first marks every blocking finding of its previous version `resolved` or
@@ -85,7 +86,9 @@ cannot run or cannot reach its assertion as written, and records every repair in
 expects — a status code, an error code, a value, a text the spec states, the number of calls, or
 which cases run — and never deletes, skips or loosens a test; the same holds for an existing test
 that `tests.md` does not list. A wrong expectation, an existing test the story makes wrong, or an
-AC without a test is `CHANGES_REQUIRED` + `test_gap`, naming each test and why. `REVIEW` reads the
+AC without a test is `CHANGES_REQUIRED` + `test_gap`, naming each test and why. When the test
+only repeats what `spec.md` states and the spec is what is wrong (two ACs that disagree, a literal
+the rules forbid), the key is `specification_gap`, naming the spec line. `REVIEW` reads the
 diff of every repaired file: an unrecorded or non-technical change is blocking.
 
 ## Size

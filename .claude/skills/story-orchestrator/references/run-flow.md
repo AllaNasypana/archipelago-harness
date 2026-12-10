@@ -34,7 +34,7 @@ Checks (REVIEW): <commands from resolve.checks>
 Re-entry: none
   | at <timestamp> from <STAGE>: key <key>; blocking issues: <list>; read <sending artifact>
   | at <timestamp>: REWORK — <list>
-  | at <timestamp> from <GATE>: comment "<comment>"
+  | at <timestamp> from <GATE>: comment "<comment>"; read <reentry.artifacts> (the review the comment's finding IDs refer to)
 ```
 
 `BACKLOG_SYNC` also gets its mode (`new`, `revise`, `amend`) and the feedback (`epic-flow.md`).

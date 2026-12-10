@@ -515,7 +515,7 @@ function resolve() {
   const model =
     def.type === 'interactive_skill'
       ? map.models.interactive
-      : again || state.attempt >= 2
+      : again?.verdict !== 'REWORK' && (again || state.attempt >= 2)
         ? map.models.escalate_to
         : (state.story?.risk === 'high' && def.model_high_risk) ||
           def.model_by_layer?.[state.story?.layer] ||

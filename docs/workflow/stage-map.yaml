@@ -71,10 +71,12 @@ git:
 # -----------------------------------------------------------------------------
 models:
   choose: >
-    `escalate_to` when the stage was re-entered (a loop-back, REWORK or
-    rejection into it) or runs again (attempt >= 2); else `model_high_risk`
-    when story.risk is high and the stage has one; else `model_by_layer` for
-    the story's layer when the stage has one; else the stage's `model`.
+    `escalate_to` when the stage was re-entered by a loop-back or a rejection,
+    or runs again (attempt >= 2); else `model_high_risk` when story.risk is
+    high and the stage has one; else `model_by_layer` for the story's layer
+    when the stage has one; else the stage's `model`. A REWORK re-entry (an
+    artifact to shorten, a quote to re-copy, an `inputs` line to remove) is
+    not escalated: it runs on the model the stage would start on.
   escalate_to: opus
   interactive: session # CLARIFICATION and the orchestrator use the session model
   record: every stage event in history.jsonl carries the `model` it ran on
@@ -286,7 +288,7 @@ story_stages:
     skill: spec-writer
     model: sonnet
     model_high_risk: opus
-    model_by_layer: { web: opus } # half of the sonnet web specs came back from SPEC_REVIEW (EPIC-03, EPIC-04)
+    model_by_layer: { web: opus, ops: opus } # half of the sonnet web and ops specs came back from SPEC_REVIEW (EPIC-01…EPIC-04); api stays on sonnet (1 of 15)
     inputs: [story, context, clarification, dependency_spec, rules]
     outputs: [specification]
     next: SPEC_REVIEW
@@ -389,6 +391,7 @@ story_stages:
       partial: IMPLEMENTATION
       test_gap: TEST_FIRST # a test expects the wrong behavior, or an AC has no test
       plan_gap: PLANNING
+      specification_gap: SPECIFICATION # the spec itself is wrong: a test and the plan only repeat it
 
   REVIEW:
     type: automated_skill

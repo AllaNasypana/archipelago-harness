@@ -40,6 +40,23 @@ whole; read them completely.
      to open.
    - `dependency_spec`: quote nothing — later stages read it whole. Name the endpoints, errors and
      vector sets the story consumes under **Existing code**.
+   - **Cross-cutting rules.** No story names them in `brd_refs`, and a search for the story's
+     nouns does not find them, yet they bind whatever has the trigger. Check each row against
+     the story and quote the bullets that apply (the smallest passage, as always):
+
+     | The story has…                                  | Read in the BRD                                     |
+     | ----------------------------------------------- | --------------------------------------------------- |
+     | a create or edit form, on a page or in a dialog | FR-050 (every AC), FR-051 (every AC), NFR-005 Forms |
+     | a dialog, a menu or a table                     | the NFR-005 bullet of that element                  |
+     | any screen or visible element (web)             | NFR-006, NFR-007                                    |
+     | an error or a notification shown to the user    | FR-049                                              |
+     | a change of data (api)                          | NFR-002, NFR-003 (and ADR-016 for a repeated save)  |
+     | a log line or a diagnostic                      | NFR-004                                             |
+
+     A BRD decision (`D<n>`) that says it **extends** or **supersedes** a rule you quote is
+     quoted with it. A row that turns out to miss a rule a later stage needed is fixed here, in
+     this table, by the human — say so in the `context_gap` round's **Feedback addressed**.
+
    - PRD: only a scope or principle statement the BRD and epic do not have. On a contradiction
      the higher source wins (BRD → epic → PRD); note it under **Drift**, do not quote the loser.
 2. **Quote, never paraphrase.** Copy each passage exactly as it stands in the source — a table row
