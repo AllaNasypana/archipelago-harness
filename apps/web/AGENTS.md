@@ -26,8 +26,8 @@ apps/web/
 │   ├── features/
 │   │   └── <feature>/          # One product area; inside it: see "File roles"
 │   ├── components/
-│   │   ├── ui/                 # shadcn/ui primitives
-│   │   └── layout/             # Shared layout components
+│   │   ├── ui/                 # shadcn/ui primitives, one folder each (`<name>/index.tsx`)
+│   │   └── layout/             # Shared layout components, one folder each
 │   ├── lib/
 │   │   ├── api/                # Server-only NestJS client adapters
 │   │   ├── auth/               # BFF session handling; server-only

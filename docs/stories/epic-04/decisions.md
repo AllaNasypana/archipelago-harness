@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 34
-updated_at: 2026-12-12T00:00:00Z
+version: 35
+updated_at: 2026-12-12T00:30:00Z
 produced_by: backlog-sync
 ---
 
@@ -24,7 +24,8 @@ are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKL
 D-04-37 records an answer at the clarification of US-00-27-web; D-04-38 records the owner's
 extension of the folder rule to `src/providers` and the backlog amend (v12) that slices it.
 D-04-43 and D-04-44 were added after the epic review v5 (2026-12-12): the Goal option label the
-owner set at the acceptance of US-04-23-web, and the review findings that wait for later work.
+owner set at the acceptance of US-04-23-web, and the review finding that waits for later work.
+D-04-45 records the owner's answers to the epic review v6 (2026-12-12).
 
 ### D-04-01 — Foundation stories at the start of EPIC-04
 
@@ -301,7 +302,7 @@ owner set at the acceptance of US-04-23-web, and the review findings that wait f
   side to the picker's first day and the api's error, so there is no Zod mirror and no vector set
   (ADR-004); a Zod mirror later takes a backlog amend. "Today" is read as the
   api's today (US-04-02-api), the same today Overdue uses (D-04-14 reading; placement by
-  backlog-sync, to be confirmed at HUMAN_BACKLOG_APPROVAL). Supersedes "past, today and future
+  backlog-sync, confirmed by the owner on 2026-12-12 after EPIC_REVIEW v6 F7). Supersedes "past, today and future
   are all valid" of D-03-16 (its format rule and `deadlineVectors` stay) and "no limits for
   Deadline" of US-00-25-web AC-3.
 - **Source:** owner, 2026-12-08 (backlog amend); BRD BR-008 and EPIC-03 §2.5, GOAL-AC-06 (commit
@@ -656,16 +657,33 @@ owner set at the acceptance of US-04-23-web, and the review findings that wait f
   review's three choices); recorded here on 2026-12-12 after EPIC_REVIEW v5 F15
 - **Affects:** US-04-23-web
 
-### D-04-44 — Epic review findings left for later work
+### D-04-44 — The duplicate `ProjectOption` type moves with EPIC-05
 
 - **Status:** DECIDED
-- **Decision:** Two non-blocking findings of the epic review v5 are not fixed in this epic.
-  F7: the header, Amendment (v12) and Open questions of `backlog.md` still describe the state
-  before the last stories were delivered (actual: 41 `DONE`, 1 `DROPPED`). F12:
-  `type ProjectOption = { id: string; name: string }` is declared in both
+- **Decision:** `type ProjectOption = { id: string; name: string }` is declared in both
   `features/goals/types.ts` and `features/contributions/types.ts`, although a type of two
-  features belongs in `src/types/` (web pattern 08).
-- **Source:** owner, 2026-12-12, after EPIC_REVIEW v5 (F7, F12)
-- **Affects:** `docs/stories/epic-04/backlog.md`; `apps/web/src/types/project.ts`
-- **Hands off to:** `backlog-sync`, the next time it touches this backlog (F7); the next web
-  story that touches either `types.ts` file moves `ProjectOption` to `src/types/project.ts` (F12)
+  features belongs in `src/types/` (web pattern 08). It is not fixed in this epic (EPIC_REVIEW
+  F12): it moves to `src/types/project.ts`, next to `ProjectFilterOption`, in EPIC-05.
+- **Source:** owner, 2026-12-12, after EPIC_REVIEW v5 (F12) and v6 (F16: a receiving epic named)
+- **Affects:** `apps/web/src/types/project.ts`, `features/goals/types.ts`,
+  `features/contributions/types.ts`
+- **Hands off to:** EPIC-05 — its `backlog-sync` carries this over into a web story (a foundation
+  story, or the first web story that touches either `types.ts`)
+
+### D-04-45 — The owner's answers to the epic review v6
+
+- **Status:** DECIDED
+- **Decision:**
+  1. F7: "today" of D-04-18 is the api's today, as the stories read it. The stale header and
+     Open questions lines of `backlog.md` are corrected in place (41 `DONE`, 1 `DROPPED`), so
+     nothing of F7 is handed off.
+  2. F8: the owner ran the manual checks the review lists and all were fine: the 320 px list
+     states, Edit, Delete, Restore wrap and the saved line; the `uk` range text and hydration in
+     Chrome and Safari; the screen-reader announcement of the day-total warning; the long-name
+     320 px checks of US-04-23-web AC-6 and US-04-24-web M-1.
+  3. F14: the `ui/` and `layout/` lines of the `apps/web/AGENTS.md` tree name the folder rule
+     (D-04-35), as the `providers/` line does.
+  4. F16: D-04-44 names EPIC-05 as the receiving epic.
+- **Source:** owner, 2026-12-12, at HUMAN_EPIC_ACCEPTANCE after EPIC_REVIEW v6: "F7 — confirm;
+  F8 — the checks were done, all ok; F16 — make the fix; F14 — add the rule" (translated)
+- **Affects:** `docs/stories/epic-04/backlog.md`, `apps/web/AGENTS.md`, D-04-18, D-04-44

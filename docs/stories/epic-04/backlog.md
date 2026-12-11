@@ -104,9 +104,8 @@ feedback:
 # EPIC-04 Contributions Management — Backlog
 
 42 stories: 10 foundation (`US-00`, folder `epic-00/`) and 32 epic stories; 12 `api`, 28 `web`,
-2 `ops`; 31 `DONE`, 10 `READY` (the v11 amendment, owner's feedback at HUMAN_EPIC_ACCEPTANCE,
-2026-12-11), 1 `PROPOSED` by the v12 amendment (US-00-32-web, which replaces US-00-28-web; see
-Amendment). 1 `risk: high` — Create a Contribution (US-04-04-api): a new module and the first use case
+2 `ops`; 41 `DONE`, 1 `DROPPED` (US-00-28-web, replaced by US-00-32-web in the v12 amendment; see
+Amendment, which records the state at that amend). 1 `risk: high` — Create a Contribution (US-04-04-api): a new module and the first use case
 that holds the week lock of `weeks` and the Goal/Project lock of `goals`/`projects` in one
 transaction (CON-AC-41). It adds the one internal function that locks the weeks, checks the Goal
 and runs the write; Edit and Delete reuse it and are `normal`, as are the repeated create
@@ -324,11 +323,11 @@ Nothing blocks slicing.
 - **Project fields not in the epic or the mockups (D-04-32, D-04-34):** epic §6 Create and Edit
   dialog, CF-01, CF-02 and the design README → EPIC-04 → Form dialog and From Goal Details, with
   mockups 06, 07 and 10, have neither the Project select, the read-only Project nor the preset
-  Project filter. The README says a design change is made in the mockup first; the owner updates
-  the epic and the mockups before the CONTEXT of US-04-23-web, or states that D-04-32 and D-04-34
-  stand in for them (as D-04-18 did). Does not block slicing.
-- **Placements proposed at this gate (v11):** D-04-33 (what the Project select offers) and D-04-36
-  (one story per area, F4 in US-04-22-web, the keyboard re-run US-04-26-ops).
+  Project filter. Answered 2026-12-12: the design README → EPIC-04 states that D-04-32, D-04-33,
+  D-04-34, D-04-41, D-04-42 and D-04-43 stand in for them until they are redrawn.
+- **Placements of the v11 amendment:** D-04-33 (what the Project select offers) and D-04-36
+  (one story per area, F4 in US-04-22-web, the keyboard re-run US-04-26-ops); the owner did not
+  object and the stories are delivered.
 - **ADR-021 (Proposed):** real-browser checks for web stories; its foundation ops story is not
   sliced until the owner accepts the ADR. The new web stories keep manual checks at acceptance.
 - **Placements proposed at this gate:** D-04-07 (shared hook as a foundation story), D-04-08
@@ -339,7 +338,7 @@ Nothing blocks slicing.
   leaving out Goals of an archived Project by the item's `project.archived`; no new endpoint is
   proposed. If SPECIFICATION finds that read insufficient, a backlog amend adds a `goals` api
   story.
-- **Today for the Goal Deadline (D-04-18, owner to confirm; asked again by EPIC_REVIEW F7):** BR-008 says "profile timezone";
+- **Today for the Goal Deadline (D-04-18, confirmed by the owner on 2026-12-12):** BR-008 says "profile timezone";
   the stories read it as the api's today (US-04-02-api), the timezone of the current week, as
   Overdue (FR-021) already does and D-04-14 settled for BR-013, so the server check and the
   DatePicker's first day agree. The two differ only between a timezone change and the end of that
