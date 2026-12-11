@@ -6,8 +6,8 @@ title: Give each Projects component its own folder
 risk: normal
 depends_on: US-00-27-web
 brd_refs: [NFR-005]
-epic_refs: [D-04-35, D-04-36]
-version: 1
+epic_refs: [D-04-35, D-04-36, D-04-39, D-04-40]
+version: 2
 ---
 
 # US-00-30-web — Give each Projects component its own folder
@@ -17,7 +17,7 @@ component **so that** I find all of a component in one place.
 
 - **AC-1** Given `features/projects/components`, then every component has its own kebab-case folder with the main component
   in the index file and the components that belong only to it and their tests beside it, as
-  US-00-27-web settled (D-04-35). _(D-04-35)_
+  US-00-27-web settled (D-04-35). _(D-04-35, D-04-40)_
 - **AC-2** Given a component file placed directly in `features/projects/components`, then the repository test of
   US-00-27-web fails and names the file. _(D-04-35)_
 - **AC-3** Given the Projects List, Project Details, Create and Edit Project, Archive and Restore, then nothing visible changes: every existing test passes with the
@@ -29,4 +29,5 @@ component **so that** I find all of a component in one place.
 UI: no visible change. Strings: none.
 
 Notes: feature `features/projects` (26 files, 25 tests in `components/`). Justified size exception: a move of every component file of the area with its
-import rewrites and no behaviour change; Git shows renames. Placement D-04-36 (to be confirmed).
+import rewrites and no behaviour change; Git shows renames. Placement D-04-36. Parts sit flat in their owner's folder (D-04-40); the feature's hooks and utils stay in
+its role folders (D-04-39).

@@ -1,0 +1,25 @@
+import { screen } from '@testing-library/react';
+import { renderWithI18n } from '@/test/render-with-i18n';
+import { ProjectDetailsFallback } from './index';
+
+describe('ProjectDetailsFallback', () => {
+  it.each([
+    ['en', 'Loading…'],
+    ['uk', 'Завантаження…'],
+  ] as const)(
+    'announces a polite %s loading status inside a busy skeleton (AC-4, AC-5)',
+    (locale, text) => {
+      const { container } = renderWithI18n(<ProjectDetailsFallback />, locale);
+
+      expect(screen.getByRole('status')).toHaveTextContent(text);
+      expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    },
+  );
+
+  it('shows no real data, heading or control while loading (AC-4)', () => {
+    renderWithI18n(<ProjectDetailsFallback />);
+
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+});

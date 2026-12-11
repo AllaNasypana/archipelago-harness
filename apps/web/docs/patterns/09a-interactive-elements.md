@@ -47,7 +47,7 @@ States, the same for every element of a kind:
   pointing at the heading of the page or section that shows it: no `caption`, no new string
   (D-03-08). The item's name cell is `<th scope="row">` with `text-left font-normal`, so it looks
   like a body cell; loading skeleton cells stay `td`. Example:
-  `features/projects/components/project-table.tsx`. (US-00-15-web)
+  `features/projects/components/project-list/project-table.tsx`. (US-00-15-web)
 - Keyboard (WCAG 2.1.1, 2.4.3, 2.4.11): everything works with Tab, Enter and Space, in visual
   order; a menu, dialog or tooltip closes on Escape and returns focus to its trigger; when the action removes its trigger (a state change such as Archive
   or Restore), focus moves to the page title (`PAGE_TITLE_ID`, `h1` with `tabIndex={-1}`) instead (US-02-05-web) through `focusPageTitle()` (`src/lib/utils/focus-page-title.ts`); a
