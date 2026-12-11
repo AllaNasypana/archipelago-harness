@@ -5,7 +5,7 @@ import { LoaderCircle } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 
 type ButtonProps = ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & { isLoading?: boolean; keepFocus?: boolean };

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import Link from 'next/link';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { Field } from './index';
-import { fieldLabelId } from '@/components/ui/field-label-id';
+import { fieldLabelId } from '@/lib/utils/field-label-id';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 

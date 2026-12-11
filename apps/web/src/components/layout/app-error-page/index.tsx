@@ -3,7 +3,7 @@
 import { CircleAlert, RefreshCw } from 'lucide-react';
 import { AuthFrame } from '@/components/layout/auth-frame';
 import { LogoMark } from '@/components/layout/logo-mark';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { PageStateBlock } from '@/components/ui/page-state-block';
 import type { Messages } from '@/features/i18n';
 

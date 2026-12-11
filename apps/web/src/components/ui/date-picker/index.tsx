@@ -7,9 +7,9 @@ import { formatCalendarDate, useI18n } from '@/features/i18n';
 import { useDatePicker } from './use-date-picker';
 import { cn } from '@/lib/utils/cn';
 import { DatePickerCalendar } from './date-picker-calendar';
-import { fieldLabelId } from '@/components/ui/field-label-id';
-import { fieldSurface } from '@/components/ui/field-surface';
-import { popoverSurface } from '@/components/ui/popover-surface';
+import { fieldLabelId } from '@/lib/utils/field-label-id';
+import { fieldSurface } from '@/styles/field-surface';
+import { popoverSurface } from '@/styles/popover-surface';
 
 const DEFAULT_YEAR_SPAN = 100;
 

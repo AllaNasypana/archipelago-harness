@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { Button } from './index';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 
 describe('Button', () => {
   it('shows spinner, keeps the label and announces loading (AC-4)', () => {

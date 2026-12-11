@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import type { ProjectListItem } from '../../types';

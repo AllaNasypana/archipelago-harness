@@ -65,9 +65,11 @@ features/<feature>/
   hooks and helpers only it uses, with their tests. (US-00-27-web, US-04-22-web, US-00-32-web;
   D-04-35, D-04-37…40)
   - `index.tsx` is the component, not a public API; callers import `@/components/ui/<name>`.
-  - A non-component file shared by several components or imported from outside stays flat as
-    `.ts` (`button-variants.ts`); in `src/providers` so do the contexts
-    (`form-dialog-context.ts`, `leave-guard-context.ts`).
+  - Only `toast-pause-context.ts` stays flat in `components/ui`; a shared class string goes to
+    `src/styles/<name>.ts` (next to the CSS), a shared helper to `src/lib/utils/`; in
+    `src/providers` the contexts stay flat (`form-dialog-context.ts`, `leave-guard-context.ts`).
+    `component-folders.spec.ts` asserts the flat-file list of `components/ui`. (US-00-33-web,
+    D-04-46)
   - A component whose importers are all in one component folder sits flat in it, also a part of
     a part (no nested folders); a component imported from two folders gets its own folder;
     `src/test/` harnesses do not count.

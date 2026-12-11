@@ -6,8 +6,8 @@ import type { ComponentProps } from 'react';
 import { useSelect } from './use-select';
 import { cn } from '@/lib/utils/cn';
 import { filterOptions, isSearchable } from './select-search';
-import { fieldSurface } from '@/components/ui/field-surface';
-import { popoverItem, popoverSurface } from '@/components/ui/popover-surface';
+import { fieldSurface } from '@/styles/field-surface';
+import { popoverItem, popoverSurface } from '@/styles/popover-surface';
 import { SelectNoMatches } from './select-no-matches';
 import { SelectSearchField } from './select-search-field';
 

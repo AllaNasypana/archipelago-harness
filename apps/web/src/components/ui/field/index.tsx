@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { fieldLabelId } from '@/components/ui/field-label-id';
+import { fieldLabelId } from '@/lib/utils/field-label-id';
 import { Label } from '@/components/ui/label';
 
 export type FieldControlProps = {

@@ -5,7 +5,7 @@ import { Check } from 'lucide-react';
 import { createContext, use, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { useDropdownMenu } from './use-dropdown-menu';
 import { cn } from '@/lib/utils/cn';
-import { popoverItem, popoverSurface } from '@/components/ui/popover-surface';
+import { popoverItem, popoverSurface } from '@/styles/popover-surface';
 
 type MenuState = ReturnType<typeof useDropdownMenu>;
 

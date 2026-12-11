@@ -3,7 +3,7 @@
 import { X } from 'lucide-react';
 import { ClearFiltersLink } from '@/components/ui/clear-filters-link';
 import { DatePicker } from '@/components/ui/date-picker';
-import { fieldLabelId } from '@/components/ui/field-label-id';
+import { fieldLabelId } from '@/lib/utils/field-label-id';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { useI18n } from '@/features/i18n';

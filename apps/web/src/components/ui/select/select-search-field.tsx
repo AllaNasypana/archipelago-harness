@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import type { ChangeEventHandler, KeyboardEventHandler, Ref } from 'react';
 import { useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
-import { fieldSurface } from '@/components/ui/field-surface';
+import { fieldSurface } from '@/styles/field-surface';
 
 type SelectSearchFieldProps = {
   ref: Ref<HTMLInputElement>;

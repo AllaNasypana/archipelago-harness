@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 import { render, screen } from '@testing-library/react';
-import { fieldSurface } from '@/components/ui/field-surface';
+import { fieldSurface } from '@/styles/field-surface';
 import { Input } from './index';
 
 describe('Input', () => {

@@ -34,7 +34,7 @@ apps/web/
 │   │   ├── db/                 # Access exclusively to PostgreSQL schema bff
 │   │   └── utils/
 │   ├── hooks/                  # Hooks used by ≥2 features
-│   ├── styles/                 # theme.css (tokens), utilities.css (@utility), components.css (shared classes)
+│   ├── styles/                 # theme.css (tokens), utilities.css (@utility), components.css (shared classes), <name>.ts (shared class strings: buttonVariants, fieldSurface, popoverSurface)
 │   ├── providers/              # client providers, one folder each (`<name>/index.tsx`); contexts flat
 │   └── types/                  # Types used by ≥2 features; not duplicates of API DTOs
 ├── prisma/                    # BFF session schema/migrations only, when needed
@@ -70,7 +70,7 @@ A pattern is used only when it removes real complexity.
 
 ## Styling
 
-Every reused style has one home, and a utility set that appears a second time moves there: tokens in `src/styles/theme.css`, `@utility` in `utilities.css`, markup classes in `components.css`, interactive elements with variants in `src/components/ui`. No raw hex values, `style={{}}`, CSS Modules, `!important` or copied class strings. The rules are [`web-patterns.md` §9](docs/patterns/09-styles.md); interaction states and WCAG 2.2 AA are [§9a](docs/patterns/09a-interactive-elements.md).
+Every reused style has one home, and a utility set that appears a second time moves there: tokens in `src/styles/theme.css`, `@utility` in `utilities.css`, markup classes in `components.css`, interactive elements in `src/components/ui`, their `cva` variants and shared class strings in `src/styles/<name>.ts`. No raw hex values, `style={{}}`, CSS Modules, `!important` or copied class strings. The rules are [`web-patterns.md` §9](docs/patterns/09-styles.md); interaction states and WCAG 2.2 AA are [§9a](docs/patterns/09a-interactive-elements.md).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

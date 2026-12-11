@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { showErrorToast } from '@/components/ui/error-toast';
 import { formatCalendarDate, formatDuration } from '@/features/i18n';
 import type { Locale } from '@/features/i18n';

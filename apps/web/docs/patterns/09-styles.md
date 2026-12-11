@@ -3,13 +3,13 @@
 Every reused style has exactly one home. A utility set that appears a **second** time moves to
 the home below; it is never copied.
 
-| What repeats                                   | Home                                                | Example                               |
-| ---------------------------------------------- | --------------------------------------------------- | ------------------------------------- |
-| A value: color, radius, font                   | `src/styles/theme.css` (token + `@theme inline`)    | `--primary`, `--radius`               |
-| A small utility that combines with variants    | `src/styles/utilities.css` (`@utility`)             | `focus-ring`                          |
-| A non-interactive markup pattern               | `src/styles/components.css` (`@layer components`)   | `.card`, `.page-title`, `.badge-info` |
-| An interactive element, possibly with variants | `src/components/ui/<name>.tsx` (variants via `cva`) | `Button variant="ghost"`              |
-| A style used in one component only             | Tailwind classes in that component's JSX            | `flex items-center gap-1`             |
+| What repeats                                   | Home                                                                                | Example                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------- |
+| A value: color, radius, font                   | `src/styles/theme.css` (token + `@theme inline`)                                    | `--primary`, `--radius`               |
+| A small utility that combines with variants    | `src/styles/utilities.css` (`@utility`)                                             | `focus-ring`                          |
+| A non-interactive markup pattern               | `src/styles/components.css` (`@layer components`)                                   | `.card`, `.page-title`, `.badge-info` |
+| An interactive element, possibly with variants | `src/components/ui/<name>/` (variants via `cva` in `src/styles/<name>-variants.ts`) | `Button variant="ghost"`              |
+| A style used in one component only             | Tailwind classes in that component's JSX                                            | `flex items-center gap-1`             |
 
 - Text sizes and spacing use the Tailwind scale; no custom typography tokens.
 - Three oranges, each with one job (D-01-19, D-01-21, D-01-22, D-03-11). `--primary` `#c2410c` is the AA-safe orange for button fills, links in every state, the required asterisk, the active nav item on `--primary-soft`, accents on the canvas and sidebar on every surface. `--ring` `#cf6a36` (a third, muted orange, D-03-11) is the 2px focus ring of buttons and links with a 1px offset (D-03-12, US-00-19-web). `--accent-bright` `#ff5a00` (3.13:1 on white, non-text only) is used only on white surfaces: the input focus border and the logo mark; it is never text. The resting input border `--input` `#868e96` reaches 3:1 on white (WCAG 1.4.11). `src/styles/theme.spec.ts` asserts the values and every used pair (4.5:1 text, 3:1 non-text). Orange is never an error color: errors use `destructive` plus text (NFR-007). (US-00-05-web) Warning badge text uses `--warning-text` `#b45309` (4.67:1 on `--warning-soft`, asserted in `theme.spec.ts`); `--warning` stays the fill and icon orange of banners, toasts and state icons and is never badge text. (D-03-35, US-03-12-web)
@@ -31,10 +31,10 @@ the home below; it is never copied.
 ```
 
 - Inputs use `field-focus` (a 2px `accent-bright` border on `:focus-visible`, `destructive` when `aria-invalid`, left padding −1px so text does not move, no ring or shadow); a control inside a field (the Show/Hide button) is a plain `<button>` with no ring, and its wrapper is a `group` so the field shows the border. Buttons and links keep `focus-ring`. Text links use the `link` utility (`text-primary`, underline on hover only, `focus-ring`). Form buttons (`default`, `outline`) carry `shadow-sm`; `ghost` and icon buttons do not. (US-00-05-web)
-- A floating panel (menu, select list) uses `popoverSurface`, and its rows use `popoverItem` (`components/ui/popover-surface.ts`); each adds only its own sizing. An icon inside a field uses `field-icon` (`styles/utilities.css`) plus its side (`left-3` / `right-3`). A field with a leading icon pairs `pl-9` with `focus-visible:pl-[calc(2.25rem-1px)]`, because `field-focus` resets the left padding on focus. (US-03-18-web)
+- A floating panel (menu, select list) uses `popoverSurface`, and its rows use `popoverItem` (`src/styles/popover-surface.ts`); each adds only its own sizing. An icon inside a field uses `field-icon` (`styles/utilities.css`) plus its side (`left-3` / `right-3`). A field with a leading icon pairs `pl-9` with `focus-visible:pl-[calc(2.25rem-1px)]`, because `field-focus` resets the left padding on focus. (US-03-18-web)
 - Navigation that looks like a button is a link, not a `<button>`: use `ButtonLink`
   (`src/components/ui/button-link/`, `next/link` + `buttonVariants`, same `variant`/`size`).
-  `buttonVariants` lives in the directive-free `src/components/ui/button-variants.ts`, so both
+  `buttonVariants` lives in the directive-free `src/styles/button-variants.ts`, so both
   `Button` (`'use client'`) and Server Components use it; never copy its classes onto a `Link`. Exception: a control that starts a GET with side effects (the Google start route writes a row and sets a cookie) is a `<button type="button">`, never a `Link` or `ButtonLink` (§13). (US-01-02-web, US-01-11-web)
 - A URL filter pill is `PillLink` (`components/ui/pill-link/`: `Link`, `aria-current="page"` when selected, fill and weight not colour alone, optional `onNavigate` on a plain click as `GuardedLink`); its loading row is `PillLinkSkeletonRow` (`components/ui/pill-link-skeleton-row/`). (US-03-05-web)
 - A round state icon above a page heading uses `.status-icon` (`components.css`: size, centring, `rounded-full`, no color); the caller adds the token pair with `cn()`, e.g. `cn('status-icon', 'bg-success-soft text-success')`. A decorative state icon is `aria-hidden` and the heading text names the state, so its pair is not asserted in `theme.spec.ts` (WCAG 1.4.11). (US-01-06-web)

@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { ProjectGoalsSection } from './project-goals-section';
 

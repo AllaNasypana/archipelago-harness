@@ -1,6 +1,6 @@
 'use client';
 
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';

@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { fieldSurface } from '@/components/ui/field-surface';
+import { fieldSurface } from '@/styles/field-surface';
 
 /** Same look as `Input`; the top padding gives back the 1 px `field-focus` adds to the border. */
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { cn } from '@/lib/utils/cn';
 import { useLocaleToggle } from '../../hooks/use-locale-toggle';
 

@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { ArchiveProjectDialog } from './archive-project-dialog';
 

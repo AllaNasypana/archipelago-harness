@@ -1,16 +1,16 @@
 ---
 artifact_type: backlog
 epic: EPIC-04
-version: 12
+version: 13
 status: APPROVED
-updated_at: 2026-12-11T12:54:37Z
+updated_at: 2026-12-11T23:08:22Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-04_Contributions_Management.md, commit: 35187d01d4cb }
   - { path: docs/epics/EPIC-03_Goals_Management.md, commit: 20d137a9d45d }
   - { path: docs/product/archipelago-business-requirements.md, commit: 20d137a9d45d }
   - { path: docs/product/Archipelago_PRD_v1.2.md, commit: 5055a55519c8 }
-  - { path: docs/design/README.md, commit: b9bd3cfd90e2 }
+  - { path: docs/design/README.md, commit: c4bf11163a90 }
   - { path: docs/adr/ADR-001-web-testing.md, commit: db980bbea522 }
   - { path: docs/adr/ADR-002-google-sign-in.md, commit: e7e72ecfe7d7 }
   - { path: docs/adr/ADR-003-react-compiler.md, commit: db980bbea522 }
@@ -36,8 +36,8 @@ inputs:
   - { path: apps/api/AGENTS.md, commit: 6713c3d23d6b }
   - { path: apps/api/docs/api-patterns.md, commit: 5cbca0676551 }
   - { path: docs/architecture/module-map.md, commit: 50121c065dd6 }
-  - { path: apps/web/AGENTS.md, commit: 6713c3d23d6b }
-  - { path: apps/web/docs/web-patterns.md, commit: 7a400c55fabc }
+  - { path: apps/web/AGENTS.md, commit: 87090850634c }
+  - { path: apps/web/docs/web-patterns.md, commit: 3bd01bc80b2e }
   - { path: infra/AGENTS.md, commit: ab7923dc1e19 }
   - { path: docs/stories/epic-01/decisions.md, version: 30 }
   - { path: docs/stories/epic-02/decisions.md, version: 24 }
@@ -99,13 +99,18 @@ feedback:
       from: owner,
       comment: 'Розширити US-00-28-web: правило «папка на компонент» (D-04-35) поширюється також на src/providers (query-provider.tsx, leave-guard-provider.tsx)',
     }
+  - {
+      at: 2026-12-11T23:05:34Z,
+      from: HUMAN_EPIC_ACCEPTANCE,
+      comment: "Owner feedback at HUMAN_EPIC_ACCEPTANCE (2026-12-12), one foundation web story to deliver in EPIC-04: move the flat non-component files out of apps/web/src/components/ui. (1) Styles: field-surface.ts (fieldSurface), popover-surface.ts (popoverSurface, popoverItem) and button-variants.ts (buttonVariants, cva) move as they are to apps/web/src/styles/ as .ts files next to the CSS; only import paths change. (2) Functions: field-label-id.ts (fieldLabelId) moves to apps/web/src/lib/utils/. (3) toast-pause-context.ts stays flat in components/ui, as the contexts of src/providers do (D-04-38). No behaviour change. This amends D-04-37 (a shared non-component file stays flat in components/ui) and the lines of web patterns 08 and 09 that name these paths; F17 of the epic review (backlog version) is fixed by this amend's version bump.",
+    }
 ---
 
 # EPIC-04 Contributions Management — Backlog
 
-42 stories: 10 foundation (`US-00`, folder `epic-00/`) and 32 epic stories; 12 `api`, 28 `web`,
-2 `ops`; 41 `DONE`, 1 `DROPPED` (US-00-28-web, replaced by US-00-32-web in the v12 amendment; see
-Amendment, which records the state at that amend). 1 `risk: high` — Create a Contribution (US-04-04-api): a new module and the first use case
+43 stories: 11 foundation (`US-00`, folder `epic-00/`) and 32 epic stories; 12 `api`, 29 `web`,
+2 `ops`. US-00-28-web was dropped and replaced by US-00-32-web (v12); US-00-33-web is added by
+the v13 amendment (see Amendment). 1 `risk: high` — Create a Contribution (US-04-04-api): a new module and the first use case
 that holds the week lock of `weeks` and the Goal/Project lock of `goals`/`projects` in one
 transaction (CON-AC-41). It adds the one internal function that locks the weeks, checks the Goal
 and runs the write; Edit and Delete reuse it and are `normal`, as are the repeated create
@@ -116,50 +121,51 @@ is `OPEN`.
 
 ## Stories
 
-| ID                                               | Layer | Title                                                           | Depends on   | Risk   | BRD refs                                 | Epic refs                                   | ACs | Status  |
-| ------------------------------------------------ | ----- | --------------------------------------------------------------- | ------------ | ------ | ---------------------------------------- | ------------------------------------------- | --- | ------- |
-| [US-00-23-api](../epic-00/US-00-23-api/story.md) | api   | Keep deleteExpired within its batch limit                       | —            | normal | NFR-011, NFR-008                         | D-04-01, D-03-49                            | 3   | DONE    |
-| [US-00-24-web](../epic-00/US-00-24-web/story.md) | web   | Move the focus to the first filter after Clear filters          | —            | normal | NFR-005, FR-017                          | D-04-01, D-03-48, GOAL-AC-17                | 3   | DONE    |
-| [US-04-01-api](US-04-01-api/story.md)            | api   | Keep each week open or finalized under one lock                 | —            | normal | BR-015, BR-018, NFR-003                  | CON-AC-12, 17, 21, 22, 41, D-03-03          | 5   | DONE    |
-| [US-04-02-api](US-04-02-api/story.md)            | api   | Report today and the week of a date                             | —            | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, 19, D-04-08                  | 4   | DONE    |
-| [US-04-20-web](US-04-20-web/story.md)            | web   | Read today through the BFF                                      | US-04-02-api | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, D-04-08, D-04-16             | 4   | DONE    |
-| [US-00-25-web](../epic-00/US-00-25-web/story.md) | web   | Choose a date in the shared DatePicker                          | US-04-20-web | normal | FR-016, FR-018, FR-051, NFR-005, NFR-006 | D-04-01, D-03-50, GOAL-AC-06                | 5   | DONE    |
-| [US-00-26-web](../epic-00/US-00-26-web/story.md) | web   | Share one paged-list hook between the lists                     | —            | normal | FR-013, FR-017, NFR-005                  | D-04-07, D-03-39, 41, 42, 44                | 4   | DONE    |
-| [US-04-21-api](US-04-21-api/story.md)            | api   | Refuse a new Goal Deadline before today                         | —            | normal | BR-008, BR-018, FR-016, FR-018           | EPIC-03 GOAL-AC-06, 11, 20, D-04-18         | 5   | DONE    |
-| [US-04-21-web](US-04-21-web/story.md)            | web   | Limit the Goal Deadline to today or later                       | US-04-21-api | normal | BR-008, FR-016, FR-018, FR-050           | EPIC-03 GOAL-AC-06, 11, D-04-18             | 5   | DONE    |
-| [US-04-03-api](US-04-03-api/story.md)            | api   | Tell whether a Goal can take a Contribution on a date           | —            | normal | BR-014, BR-010, BR-011, NFR-002          | CON-AC-13…16, 26, D-03-05                   | 5   | DONE    |
-| [US-04-04-api](US-04-04-api/story.md)            | api   | Create a Contribution                                           | —            | high   | FR-022, BR-012…015, NFR-002              | CON-AC-01, 02, 04, 05, 07, 08, 12…17, 40…41 | 4   | DONE    |
-| [US-04-16-api](US-04-16-api/story.md)            | api   | Repeat a Contribution create without a duplicate                | —            | normal | FR-022, NFR-002, NFR-003                 | CON-AC-40, epic §11, D-04-12                | 3   | DONE    |
-| [US-04-05-api](US-04-05-api/story.md)            | api   | List Contributions with filters                                 | —            | normal | FR-023, BR-015, NFR-002                  | CON-AC-18, 33…35, 40, D-04-02, D-04-06      | 5   | DONE    |
-| [US-04-06-api](US-04-06-api/story.md)            | api   | Total the Contributions that match the filters                  | —            | normal | FR-022, FR-023, BR-012, NFR-002          | CON-AC-09, 30, 35, D-04-04, D-04-13         | 4   | DONE    |
-| [US-04-05-web](US-04-05-web/story.md)            | web   | Contributions List page                                         | US-04-05-api | normal | FR-023, NFR-005, NFR-006                 | CON-AC-18, 33, 34, 39, 42, CF-08            | 5   | DONE    |
-| [US-04-09-web](US-04-09-web/story.md)            | web   | Filter the Contributions List through the URL                   | US-04-05-api | normal | FR-023, NFR-005, NFR-006                 | CON-AC-35…39, 42, D-04-02, D-03-48          | 5   | DONE    |
-| [US-04-06-web](US-04-06-web/story.md)            | web   | Show the range and total time of the list                       | US-04-06-api | normal | FR-023, BR-032                           | CON-AC-30, 35, D15, D-04-04                 | 4   | DONE    |
-| [US-04-04-web](US-04-04-web/story.md)            | web   | Add a Contribution from the Contributions List                  | US-04-16-api | normal | FR-022, FR-049…051, BR-012, NFR-006      | CON-AC-01…07, 10…14, 17, CF-01, CF-06       | 5   | DONE    |
-| [US-04-19-web](US-04-19-web/story.md)            | web   | Say when an added Contribution is outside the list              | US-04-02-api | normal | FR-022, FR-049, NFR-005                  | CON-AC-11, D-04-09                          | 4   | DONE    |
-| [US-04-10-web](US-04-10-web/story.md)            | web   | Warn when a day's total exceeds 24 hours                        | US-04-06-api | normal | FR-022, BR-012                           | CON-AC-09                                   | 3   | DONE    |
-| [US-04-11-web](US-04-11-web/story.md)            | web   | Show a Goal's Contributions on Goal Details                     | US-04-06-api | normal | FR-022, FR-023, NFR-005                  | CON-AC-15, 16, 33, CF-02, D-04-04           | 4   | DONE    |
-| [US-04-12-web](US-04-12-web/story.md)            | web   | Add a Contribution from Goal Details                            | US-04-16-api | normal | FR-022, FR-049, FR-050, NFR-006          | CON-AC-01, 11, 15, 16, CF-02                | 4   | DONE    |
-| [US-04-07-api](US-04-07-api/story.md)            | api   | Edit a Contribution                                             | —            | normal | FR-024, BR-012…015, NFR-002, NFR-003     | CON-AC-04, 05, 07, 18…20, 24…26, 28, 40, 41 | 5   | DONE    |
-| [US-04-07-web](US-04-07-web/story.md)            | web   | Edit a Contribution from the list                               | US-04-07-api | normal | FR-024, FR-050, FR-051, NFR-006          | CON-AC-18, 20, 23…26, 32, CF-04             | 5   | DONE    |
-| [US-04-13-web](US-04-13-web/story.md)            | web   | Show cross-week and conflict states in Edit Contribution        | US-04-07-api | normal | FR-024, NFR-003, NFR-005                 | CON-AC-19, 32, CF-07, D-04-03               | 4   | DONE    |
-| [US-04-18-web](US-04-18-web/story.md)            | web   | Warn when an edit makes a day's total exceed 24 hours           | US-04-06-api | normal | FR-022, FR-024, BR-012                   | CON-AC-09, D-04-13                          | 3   | DONE    |
-| [US-04-08-api](US-04-08-api/story.md)            | api   | Delete a Contribution                                           | —            | normal | FR-025, BR-009, BR-011, BR-015, NFR-003  | CON-AC-18, 26, 30, 40, 41, D-04-12          | 4   | DONE    |
-| [US-04-17-api](US-04-17-api/story.md)            | api   | Keep Goal and Project lifecycle apart from Contributions        | —            | normal | BR-009, BR-011, BR-016                   | CON-AC-31, D-02-04, D-03-05, GOAL-AC-36     | 3   | DONE    |
-| [US-04-08-web](US-04-08-web/story.md)            | web   | Delete a Contribution from the list                             | US-04-08-api | normal | FR-025, FR-049, NFR-005, NFR-006         | CON-AC-18, 26, 29, 30, 32, CF-05            | 5   | DONE    |
-| [US-04-14-web](US-04-14-web/story.md)            | web   | Restore a Goal or Project from a Contribution row               | US-04-05-api | normal | FR-015, FR-020, FR-049, BR-011           | CON-AC-26…28                                | 4   | DONE    |
-| [US-04-15-ops](US-04-15-ops/story.md)            | ops   | Verify the Contributions screens by keyboard                    | US-04-14-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-03-02, D-03-48, D-03-50          | 4   | DONE    |
-| [US-00-27-web](../epic-00/US-00-27-web/story.md) | web   | Give each shared UI component its own folder                    | —            | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE    |
-| [US-04-22-web](US-04-22-web/story.md)            | web   | Give each Contributions component its own folder                | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36, EPIC_REVIEW F4            | 4   | DONE    |
-| [US-04-23-web](US-04-23-web/story.md)            | web   | Choose a Project to narrow the Goals in Add Contribution        | US-04-22-web | normal | FR-022, FR-050, FR-051, NFR-006          | CON-AC-01, 02, CF-01, D-04-32, D-04-33      | 5   | DONE    |
-| [US-04-24-web](US-04-24-web/story.md)            | web   | Show the Project read-only in Edit and in Add from Goal Details | US-04-23-web | normal | FR-022, FR-024, NFR-005, NFR-006         | CON-AC-23, 24, CF-02, CF-04, D-04-32        | 3   | DONE    |
-| [US-04-25-web](US-04-25-web/story.md)            | web   | Preset the Project filter from Goal Details                     | US-04-22-web | normal | FR-023, NFR-005                          | CON-AC-35…38, D-04-34, D-04-04              | 4   | DONE    |
-| [US-00-28-web](../epic-00/US-00-28-web/story.md) | web   | Give each layout and i18n component its own folder              | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DROPPED |
-| [US-00-32-web](../epic-00/US-00-32-web/story.md) | web   | Give each layout, i18n and provider component its own folder    | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36, D-04-38                   | 4   | DONE    |
-| [US-00-29-web](../epic-00/US-00-29-web/story.md) | web   | Give each Auth component its own folder                         | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE    |
-| [US-00-30-web](../epic-00/US-00-30-web/story.md) | web   | Give each Projects component its own folder                     | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE    |
-| [US-00-31-web](../epic-00/US-00-31-web/story.md) | web   | Give each Goals component its own folder                        | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE    |
-| [US-04-26-ops](US-04-26-ops/story.md)            | ops   | Re-run the keyboard rows of the new Project fields              | US-04-25-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-04-32, D-04-34, D-04-36          | 4   | DONE    |
+| ID                                               | Layer | Title                                                           | Depends on   | Risk   | BRD refs                                 | Epic refs                                   | ACs | Status   |
+| ------------------------------------------------ | ----- | --------------------------------------------------------------- | ------------ | ------ | ---------------------------------------- | ------------------------------------------- | --- | -------- |
+| [US-00-23-api](../epic-00/US-00-23-api/story.md) | api   | Keep deleteExpired within its batch limit                       | —            | normal | NFR-011, NFR-008                         | D-04-01, D-03-49                            | 3   | DONE     |
+| [US-00-24-web](../epic-00/US-00-24-web/story.md) | web   | Move the focus to the first filter after Clear filters          | —            | normal | NFR-005, FR-017                          | D-04-01, D-03-48, GOAL-AC-17                | 3   | DONE     |
+| [US-04-01-api](US-04-01-api/story.md)            | api   | Keep each week open or finalized under one lock                 | —            | normal | BR-015, BR-018, NFR-003                  | CON-AC-12, 17, 21, 22, 41, D-03-03          | 5   | DONE     |
+| [US-04-02-api](US-04-02-api/story.md)            | api   | Report today and the week of a date                             | —            | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, 19, D-04-08                  | 4   | DONE     |
+| [US-04-20-web](US-04-20-web/story.md)            | web   | Read today through the BFF                                      | US-04-02-api | normal | BR-013, BR-018, NFR-002                  | CON-AC-06, 07, D-04-08, D-04-16             | 4   | DONE     |
+| [US-00-25-web](../epic-00/US-00-25-web/story.md) | web   | Choose a date in the shared DatePicker                          | US-04-20-web | normal | FR-016, FR-018, FR-051, NFR-005, NFR-006 | D-04-01, D-03-50, GOAL-AC-06                | 5   | DONE     |
+| [US-00-26-web](../epic-00/US-00-26-web/story.md) | web   | Share one paged-list hook between the lists                     | —            | normal | FR-013, FR-017, NFR-005                  | D-04-07, D-03-39, 41, 42, 44                | 4   | DONE     |
+| [US-04-21-api](US-04-21-api/story.md)            | api   | Refuse a new Goal Deadline before today                         | —            | normal | BR-008, BR-018, FR-016, FR-018           | EPIC-03 GOAL-AC-06, 11, 20, D-04-18         | 5   | DONE     |
+| [US-04-21-web](US-04-21-web/story.md)            | web   | Limit the Goal Deadline to today or later                       | US-04-21-api | normal | BR-008, FR-016, FR-018, FR-050           | EPIC-03 GOAL-AC-06, 11, D-04-18             | 5   | DONE     |
+| [US-04-03-api](US-04-03-api/story.md)            | api   | Tell whether a Goal can take a Contribution on a date           | —            | normal | BR-014, BR-010, BR-011, NFR-002          | CON-AC-13…16, 26, D-03-05                   | 5   | DONE     |
+| [US-04-04-api](US-04-04-api/story.md)            | api   | Create a Contribution                                           | —            | high   | FR-022, BR-012…015, NFR-002              | CON-AC-01, 02, 04, 05, 07, 08, 12…17, 40…41 | 4   | DONE     |
+| [US-04-16-api](US-04-16-api/story.md)            | api   | Repeat a Contribution create without a duplicate                | —            | normal | FR-022, NFR-002, NFR-003                 | CON-AC-40, epic §11, D-04-12                | 3   | DONE     |
+| [US-04-05-api](US-04-05-api/story.md)            | api   | List Contributions with filters                                 | —            | normal | FR-023, BR-015, NFR-002                  | CON-AC-18, 33…35, 40, D-04-02, D-04-06      | 5   | DONE     |
+| [US-04-06-api](US-04-06-api/story.md)            | api   | Total the Contributions that match the filters                  | —            | normal | FR-022, FR-023, BR-012, NFR-002          | CON-AC-09, 30, 35, D-04-04, D-04-13         | 4   | DONE     |
+| [US-04-05-web](US-04-05-web/story.md)            | web   | Contributions List page                                         | US-04-05-api | normal | FR-023, NFR-005, NFR-006                 | CON-AC-18, 33, 34, 39, 42, CF-08            | 5   | DONE     |
+| [US-04-09-web](US-04-09-web/story.md)            | web   | Filter the Contributions List through the URL                   | US-04-05-api | normal | FR-023, NFR-005, NFR-006                 | CON-AC-35…39, 42, D-04-02, D-03-48          | 5   | DONE     |
+| [US-04-06-web](US-04-06-web/story.md)            | web   | Show the range and total time of the list                       | US-04-06-api | normal | FR-023, BR-032                           | CON-AC-30, 35, D15, D-04-04                 | 4   | DONE     |
+| [US-04-04-web](US-04-04-web/story.md)            | web   | Add a Contribution from the Contributions List                  | US-04-16-api | normal | FR-022, FR-049…051, BR-012, NFR-006      | CON-AC-01…07, 10…14, 17, CF-01, CF-06       | 5   | DONE     |
+| [US-04-19-web](US-04-19-web/story.md)            | web   | Say when an added Contribution is outside the list              | US-04-02-api | normal | FR-022, FR-049, NFR-005                  | CON-AC-11, D-04-09                          | 4   | DONE     |
+| [US-04-10-web](US-04-10-web/story.md)            | web   | Warn when a day's total exceeds 24 hours                        | US-04-06-api | normal | FR-022, BR-012                           | CON-AC-09                                   | 3   | DONE     |
+| [US-04-11-web](US-04-11-web/story.md)            | web   | Show a Goal's Contributions on Goal Details                     | US-04-06-api | normal | FR-022, FR-023, NFR-005                  | CON-AC-15, 16, 33, CF-02, D-04-04           | 4   | DONE     |
+| [US-04-12-web](US-04-12-web/story.md)            | web   | Add a Contribution from Goal Details                            | US-04-16-api | normal | FR-022, FR-049, FR-050, NFR-006          | CON-AC-01, 11, 15, 16, CF-02                | 4   | DONE     |
+| [US-04-07-api](US-04-07-api/story.md)            | api   | Edit a Contribution                                             | —            | normal | FR-024, BR-012…015, NFR-002, NFR-003     | CON-AC-04, 05, 07, 18…20, 24…26, 28, 40, 41 | 5   | DONE     |
+| [US-04-07-web](US-04-07-web/story.md)            | web   | Edit a Contribution from the list                               | US-04-07-api | normal | FR-024, FR-050, FR-051, NFR-006          | CON-AC-18, 20, 23…26, 32, CF-04             | 5   | DONE     |
+| [US-04-13-web](US-04-13-web/story.md)            | web   | Show cross-week and conflict states in Edit Contribution        | US-04-07-api | normal | FR-024, NFR-003, NFR-005                 | CON-AC-19, 32, CF-07, D-04-03               | 4   | DONE     |
+| [US-04-18-web](US-04-18-web/story.md)            | web   | Warn when an edit makes a day's total exceed 24 hours           | US-04-06-api | normal | FR-022, FR-024, BR-012                   | CON-AC-09, D-04-13                          | 3   | DONE     |
+| [US-04-08-api](US-04-08-api/story.md)            | api   | Delete a Contribution                                           | —            | normal | FR-025, BR-009, BR-011, BR-015, NFR-003  | CON-AC-18, 26, 30, 40, 41, D-04-12          | 4   | DONE     |
+| [US-04-17-api](US-04-17-api/story.md)            | api   | Keep Goal and Project lifecycle apart from Contributions        | —            | normal | BR-009, BR-011, BR-016                   | CON-AC-31, D-02-04, D-03-05, GOAL-AC-36     | 3   | DONE     |
+| [US-04-08-web](US-04-08-web/story.md)            | web   | Delete a Contribution from the list                             | US-04-08-api | normal | FR-025, FR-049, NFR-005, NFR-006         | CON-AC-18, 26, 29, 30, 32, CF-05            | 5   | DONE     |
+| [US-04-14-web](US-04-14-web/story.md)            | web   | Restore a Goal or Project from a Contribution row               | US-04-05-api | normal | FR-015, FR-020, FR-049, BR-011           | CON-AC-26…28                                | 4   | DONE     |
+| [US-04-15-ops](US-04-15-ops/story.md)            | ops   | Verify the Contributions screens by keyboard                    | US-04-14-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-03-02, D-03-48, D-03-50          | 4   | DONE     |
+| [US-00-27-web](../epic-00/US-00-27-web/story.md) | web   | Give each shared UI component its own folder                    | —            | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE     |
+| [US-04-22-web](US-04-22-web/story.md)            | web   | Give each Contributions component its own folder                | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36, EPIC_REVIEW F4            | 4   | DONE     |
+| [US-04-23-web](US-04-23-web/story.md)            | web   | Choose a Project to narrow the Goals in Add Contribution        | US-04-22-web | normal | FR-022, FR-050, FR-051, NFR-006          | CON-AC-01, 02, CF-01, D-04-32, D-04-33      | 5   | DONE     |
+| [US-04-24-web](US-04-24-web/story.md)            | web   | Show the Project read-only in Edit and in Add from Goal Details | US-04-23-web | normal | FR-022, FR-024, NFR-005, NFR-006         | CON-AC-23, 24, CF-02, CF-04, D-04-32        | 3   | DONE     |
+| [US-04-25-web](US-04-25-web/story.md)            | web   | Preset the Project filter from Goal Details                     | US-04-22-web | normal | FR-023, NFR-005                          | CON-AC-35…38, D-04-34, D-04-04              | 4   | DONE     |
+| [US-00-28-web](../epic-00/US-00-28-web/story.md) | web   | Give each layout and i18n component its own folder              | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DROPPED  |
+| [US-00-32-web](../epic-00/US-00-32-web/story.md) | web   | Give each layout, i18n and provider component its own folder    | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36, D-04-38                   | 4   | DONE     |
+| [US-00-29-web](../epic-00/US-00-29-web/story.md) | web   | Give each Auth component its own folder                         | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE     |
+| [US-00-30-web](../epic-00/US-00-30-web/story.md) | web   | Give each Projects component its own folder                     | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE     |
+| [US-00-31-web](../epic-00/US-00-31-web/story.md) | web   | Give each Goals component its own folder                        | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE     |
+| [US-04-26-ops](US-04-26-ops/story.md)            | ops   | Re-run the keyboard rows of the new Project fields              | US-04-25-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-04-32, D-04-34, D-04-36          | 4   | DONE     |
+| [US-00-33-web](../epic-00/US-00-33-web/story.md) | web   | Move the shared style and helper files out of components/ui     | US-00-27-web | normal | NFR-005                                  | D-04-46, D-04-37, D-04-38                   | 4   | DONE     |
 
 - **Dropped.** US-00-28-web (2026-12-11, v12 amendment): the owner widened its scope to
   `src/providers` (D-04-38); a `READY` story is never rewritten, so US-00-32-web replaces it.
@@ -190,6 +196,9 @@ is `OPEN`.
   US-00-28-web and adds `src/providers` (v12, D-04-38), and US-00-29…31-web, each only on
   US-00-27-web, in any order); the keyboard re-run (US-04-26-ops) last, so it sees the final
   layout.
+- **v13 amendment (D-04-46).** US-00-33-web moves the shared style files of `components/ui` to
+  `src/styles` and `fieldLabelId` to `src/lib/utils`; no story depends on it, so it comes last.
+  It changes no behaviour, so the keyboard pass is not re-run.
 - **`depends_on`** names the one api story whose contract the web story calls first, with one
   exception by the owner's decision D-04-16: US-00-25-web names the web story US-04-20-web, whose
   BFF today read it uses. Every later web story that needs today reuses that route. The others
@@ -204,17 +213,18 @@ is `OPEN`.
   Add, Edit, Delete and Restore are added by US-04-04, 07, 08 and 14-web.
 - **First implementations** (each later story reuses them):
 
-  | Rule                                                         | First story  | Promotes at its HUMAN_ACCEPTANCE                    |
-  | ------------------------------------------------------------ | ------------ | --------------------------------------------------- |
-  | Focus after Clear filters (D-03-48)                          | US-00-24-web | web pattern 04; design README → Filters             |
-  | Shared `DatePicker` (D-03-50)                                | US-00-25-web | pattern 10a; design README → Dates                  |
-  | Shared paged-list hook (D-04-07)                             | US-00-26-web | web pattern 04 or 06                                |
-  | Week rows, finalized state, lock order (ADR-014)             | US-04-01-api | api-patterns §1, §4 Week row; module map            |
-  | `requestId` for creates without a natural key (ADR-016 §3)   | US-04-16-api | api-patterns §4 Repeated mutations; web pattern 07  |
-  | Form dialog + unsaved-changes guard on a dialog (FR-050 D35) | US-04-04-web | web patterns 03 / 10a                               |
-  | Filled `destructive` button variant (D-04-05)                | US-04-08-web | web pattern 9a                                      |
-  | One folder per component, index file = component (D-04-35)   | US-00-27-web | web pattern 08; `apps/web/AGENTS.md` structure tree |
-  | The folder rule in `src/providers` (D-04-38)                 | US-00-32-web | web pattern 08; `providers/` line of the tree       |
+  | Rule                                                                        | First story  | Promotes at its HUMAN_ACCEPTANCE                                                           |
+  | --------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+  | Focus after Clear filters (D-03-48)                                         | US-00-24-web | web pattern 04; design README → Filters                                                    |
+  | Shared `DatePicker` (D-03-50)                                               | US-00-25-web | pattern 10a; design README → Dates                                                         |
+  | Shared paged-list hook (D-04-07)                                            | US-00-26-web | web pattern 04 or 06                                                                       |
+  | Week rows, finalized state, lock order (ADR-014)                            | US-04-01-api | api-patterns §1, §4 Week row; module map                                                   |
+  | `requestId` for creates without a natural key (ADR-016 §3)                  | US-04-16-api | api-patterns §4 Repeated mutations; web pattern 07                                         |
+  | Form dialog + unsaved-changes guard on a dialog (FR-050 D35)                | US-04-04-web | web patterns 03 / 10a                                                                      |
+  | Filled `destructive` button variant (D-04-05)                               | US-04-08-web | web pattern 9a                                                                             |
+  | One folder per component, index file = component (D-04-35)                  | US-00-27-web | web pattern 08; `apps/web/AGENTS.md` structure tree                                        |
+  | The folder rule in `src/providers` (D-04-38)                                | US-00-32-web | web pattern 08; `providers/` line of the tree                                              |
+  | Shared style `.ts` in `src/styles`, `fieldLabelId` in `lib/utils` (D-04-46) | US-00-33-web | web patterns 08, 09, 09a, 10a; `styles/` line and Styles paragraph of `apps/web/AGENTS.md` |
 
 - **Reused, not reinvented:** ADR-011 helper and codes; ADR-012 `version` and the `stale_write`
   banner of Edit Goal (`use-stale-edit`); ADR-013 envelope, cursor codec and Load More (D-03-39,
@@ -225,7 +235,8 @@ is `OPEN`.
   callers), US-00-26-web (one shared hook and its two callers), US-04-04-web (one dialog with all
   its states), US-04-11-web and US-04-12-web (the Goal Details page in `goals` composes a section
   of `contributions`), and the folder moves US-00-27-web, US-00-29…32-web and US-04-22-web (every file of one
-  area moved with its import rewrites, no behaviour change; Git shows renames).
+  area moved with its import rewrites, no behaviour change; Git shows renames), and the file
+  moves of US-00-33-web (four files and their importers, as those).
 
 ## Coverage
 
@@ -287,6 +298,7 @@ Requirements outside §8 that need a home:
 | Project filter preset from Goal Details                               | US-04-25-web, US-04-26-ops                                   | owner, 2026-12-11, D-04-34          |
 | One folder per component in `apps/web`                                | US-00-27-web, US-04-22-web, US-00-29…32-web                  | owner, 2026-12-11, D-04-35          |
 | The folder rule in `src/providers`                                    | US-00-32-web                                                 | owner, 2026-12-11, D-04-38          |
+| Flat non-component files out of `components/ui`                       | US-00-33-web                                                 | owner, 2026-12-12, D-04-46          |
 | Epic review F4 (one `isDateShape`)                                    | US-04-22-web                                                 | D-04-36                             |
 | Epic §9 desktop states 1–16                                           | US-04-05, 09, 06, 04, 19, 10, 11, 12, 07, 13, 18, 08, 14-web | each story names its mockup states  |
 | FR-050 dialog forms (D35), FR-051 Enter                               | US-04-04-web (first), 07-web, 12-web                         |                                     |
@@ -346,25 +358,30 @@ Nothing blocks slicing.
 - **PRD drift:** none found (PRD §7 CT-01…CT-11 and §15 Contributions match the BRD and the epic).
 - Design README → EPIC-04 has the `**Reference: the HTML mockups**` line (approved 2026-12-07).
 
-## Amendment (v12)
+## Amendment (v13)
 
-- **Added (`PROPOSED`, `risk: normal`):** US-00-32-web — the folder rule (D-04-35) for
-  `src/components/layout`, `features/i18n/components` and, new, `src/providers`
-  (`query-provider.tsx`, `leave-guard-provider.tsx`; their two contexts follow D-04-37). It
-  carries over US-00-28-web's four ACs, each widened to `src/providers`; `depends_on`
-  US-00-27-web, as before.
-- **Drop on approval:** US-00-28-web — the owner widened its scope to `src/providers`; the story
-  is `READY` and is never rewritten, so US-00-32-web replaces it with the wider scope.
-- **ID:** `US-00-32` is the next free foundation ID in every backlog and in Git history.
-- **Decisions:** D-04-38 added (owner's words); D-04-35, D-04-36 item 1 and D-04-37 name
-  US-00-32-web; `decisions.md` v29.
-- **Unchanged:** every other story, its status and order; no api, ops or coverage change beyond
-  the folder-rule rows.
+- **Added (`PROPOSED`, `risk: normal`):** US-00-33-web — `field-surface.ts`,
+  `popover-surface.ts` and `button-variants.ts` move to `src/styles/`, `field-label-id.ts` to
+  `src/lib/utils/`; `toast-pause-context.ts` stays flat in `components/ui`; no behaviour change.
+  `depends_on` US-00-27-web, which placed these files (D-04-37).
+- **Drop on approval:** none.
+- **ID:** `US-00-33` is the next free foundation ID in every backlog and in Git history.
+- **Decisions:** D-04-46 added (owner's words); D-04-37 gains an **Amended** line naming D-04-46
+  and US-00-33-web; `decisions.md` v36.
+- **Promotion wider than the comment names:** besides web patterns 08 and 09, the old paths are
+  named in 09a (Button row), 10a (`fieldSurface`) and `apps/web/AGENTS.md` (`styles/` line, Styles
+  paragraph); the promotion row lists them all, for the owner to confirm at HUMAN_ACCEPTANCE.
+- **Unchanged:** every other story, its status and order; no api, ops or epic AC coverage change.
 
 ## Feedback addressed
 
-| Point (owner, 2026-12-11, backlog amend)                                  | What changed                                                                                                                                                      |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Extend US-00-28-web: the folder rule (D-04-35) covers `src/providers` too | Done by replacement, as US-00-28-web is `READY`: US-00-32-web AC-1…4 add `src/providers`; US-00-28-web goes under Drop on approval; D-04-38 records the extension |
-| `query-provider.tsx`, `leave-guard-provider.tsx`                          | Each gets its own folder (US-00-32-web AC-1), the guard names a flat one (AC-2), the path `@/providers/<name>` stays (AC-4); promotion row added                  |
-| Inputs                                                                    | `apps/web/docs/web-patterns.md` re-pinned at its last commit (US-00-27-web's promotion); the other pins re-checked, unchanged                                     |
+| Point (owner, 2026-12-12, HUMAN_EPIC_ACCEPTANCE)                                   | What changed                                                                                                              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| One foundation web story: move the flat non-component files out of `components/ui` | US-00-33-web added (`PROPOSED`), last in the order; coverage row and promotion row added                                  |
+| (1) Styles to `src/styles/` as `.ts`, only import paths change                     | US-00-33-web AC-1, AC-4                                                                                                   |
+| (2) `fieldLabelId` to `src/lib/utils/`                                             | US-00-33-web AC-2                                                                                                         |
+| (3) `toast-pause-context.ts` stays flat (D-04-38)                                  | US-00-33-web AC-3                                                                                                         |
+| No behaviour change                                                                | US-00-33-web AC-4; no keyboard re-run                                                                                     |
+| Amends D-04-37 and the lines of web patterns 08, 09                                | D-04-46; D-04-37 **Amended** line; promotion row (with 09a, 10a, `apps/web/AGENTS.md`)                                    |
+| F17 (backlog version not bumped)                                                   | Fixed: this file is `version: 13` with a new `updated_at`                                                                 |
+| Inputs                                                                             | design README, `apps/web/AGENTS.md`, `web-patterns.md` re-pinned at their last commits (diffs read); other pins unchanged |

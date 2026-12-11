@@ -1,7 +1,7 @@
 'use client';
 
 import { LoaderCircle } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { formatMessage, useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
 import { useResendVerification } from '../../hooks/use-resend-verification';

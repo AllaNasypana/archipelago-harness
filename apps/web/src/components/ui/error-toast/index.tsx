@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useI18n } from '@/features/i18n';
 import { useToastLifetime } from './use-toast-lifetime';
 import { cn } from '@/lib/utils/cn';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 
 export type ErrorToastContent = {
   tone: 'destructive' | 'warning' | 'info';

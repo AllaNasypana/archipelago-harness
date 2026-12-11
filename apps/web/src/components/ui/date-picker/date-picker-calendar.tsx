@@ -11,7 +11,7 @@ import {
 import { toIsoDate, toUtcDate } from './calendar-date';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { DatePickerCaption } from './date-picker-caption';
 import { DatePickerDay } from './date-picker-day';
 import { DatePickerMonthCaption } from './date-picker-month-caption';

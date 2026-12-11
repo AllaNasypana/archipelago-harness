@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import type { GoalRead } from '@/lib/api/get-goal';
 import { TestProviders } from '@/test/render-with-i18n';
 import { GoalDetails as GoalDetailsBase } from './goal-details';

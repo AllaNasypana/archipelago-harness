@@ -29,7 +29,14 @@ function flatComponentFiles(root: string): string[] {
     .sort();
 }
 
-describe('component folders (US-00-27-web, US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web, US-00-31-web AC-1, AC-2)', () => {
+function flatFiles(root: string): string[] {
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+describe('component folders (US-00-27-web, US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web, US-00-31-web AC-1, AC-2, US-00-33-web AC-3)', () => {
   const temps: string[] = [];
 
   function tempRoot(files: string[]): string {
@@ -87,5 +94,9 @@ describe('component folders (US-00-27-web, US-04-22-web, US-00-32-web, US-00-29-
     const root = tempRoot(['x/deep/inner.tsx', 'x/part.tsx']);
 
     expect(flatComponentFiles(root)).toEqual([]);
+  });
+
+  it('leaves only the toast context flat in components/ui (US-00-33-web AC-3)', () => {
+    expect(flatFiles(join(srcRoot, 'components/ui'))).toEqual(['toast-pause-context.ts']);
   });
 });

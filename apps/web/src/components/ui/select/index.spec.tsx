@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { fieldSurface } from '@/components/ui/field-surface';
+import { fieldSurface } from '@/styles/field-surface';
 import { Select, type SelectOption } from './index';
 
 const OPTIONS: SelectOption[] = [

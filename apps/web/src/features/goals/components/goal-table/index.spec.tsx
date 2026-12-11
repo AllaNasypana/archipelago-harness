@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonVariants } from '@/styles/button-variants';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { formatPercent } from '@/features/i18n';
 import type { Goal } from '@/lib/api/get-goal';

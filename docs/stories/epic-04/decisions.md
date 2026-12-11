@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 35
-updated_at: 2026-12-12T00:30:00Z
+version: 36
+updated_at: 2026-12-11T23:08:22Z
 produced_by: backlog-sync
 ---
 
@@ -25,7 +25,8 @@ D-04-37 records an answer at the clarification of US-00-27-web; D-04-38 records 
 extension of the folder rule to `src/providers` and the backlog amend (v12) that slices it.
 D-04-43 and D-04-44 were added after the epic review v5 (2026-12-12): the Goal option label the
 owner set at the acceptance of US-04-23-web, and the review finding that waits for later work.
-D-04-45 records the owner's answers to the epic review v6 (2026-12-12).
+D-04-45 records the owner's answers to the epic review v6 (2026-12-12). D-04-46 records the
+owner's feedback at HUMAN_EPIC_ACCEPTANCE (2026-12-12) and the backlog amend (v13) that slices it.
 
 ### D-04-01 — Foundation stories at the start of EPIC-04
 
@@ -574,9 +575,13 @@ D-04-45 records the owner's answers to the epic review v6 (2026-12-12).
   only by `components/layout` or `components/ui` live in `src/hooks`" and "A helper for
   `components/ui`, `components/layout` or `src/hooks` lives in `src/lib/utils/`" of web pattern 08;
   promoted with the rule of D-04-35 at US-00-27-web's HUMAN_ACCEPTANCE.
+- **Amended:** by D-04-46 (owner, 2026-12-12): of the flat files listed above, only
+  `toast-pause-context.ts` stays in `components/ui`; `button-variants.ts`, `field-surface.ts`
+  and `popover-surface.ts` move to `src/styles/`, `field-label-id.ts` to `src/lib/utils/`
+  (US-00-33-web).
 - **Source:** owner, 2026-12-11, CLARIFICATION of US-00-27-web (Q1); D-04-35
 - **Affects:** US-00-27-web, US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web,
-  US-00-31-web
+  US-00-31-web, US-00-33-web
 
 ### D-04-38 — The folder rule covers `src/providers`
 
@@ -687,3 +692,24 @@ D-04-45 records the owner's answers to the epic review v6 (2026-12-12).
 - **Source:** owner, 2026-12-12, at HUMAN_EPIC_ACCEPTANCE after EPIC_REVIEW v6: "F7 — confirm;
   F8 — the checks were done, all ok; F16 — make the fix; F14 — add the rule" (translated)
 - **Affects:** `docs/stories/epic-04/backlog.md`, `apps/web/AGENTS.md`, D-04-18, D-04-44
+
+### D-04-46 — Shared style files move to `src/styles`, the shared helper to `src/lib/utils`
+
+- **Status:** DECIDED
+- **Decision:** The flat non-component files leave `apps/web/src/components/ui`:
+  1. Styles: `field-surface.ts` (`fieldSurface`), `popover-surface.ts` (`popoverSurface`,
+     `popoverItem`) and `button-variants.ts` (`buttonVariants`, `cva`) move as they are to
+     `apps/web/src/styles/`, as `.ts` files next to the CSS; only import paths change.
+  2. Functions: `field-label-id.ts` (`fieldLabelId`) moves to `apps/web/src/lib/utils/`.
+  3. `toast-pause-context.ts` stays flat in `components/ui`, as the contexts of `src/providers`
+     do (D-04-38).
+  4. No behaviour change. Delivered by US-00-33-web, a foundation web story.
+- **Amends:** D-04-37 ("a shared non-component file stays flat in `components/ui`") and the lines
+  of web patterns 08 and 09 that name these paths; the lines of 09a, 10a and `apps/web/AGENTS.md`
+  that name them are promoted with them at US-00-33-web's HUMAN_ACCEPTANCE (its Notes; 09a,
+  10a and `apps/web/AGENTS.md`: placement by backlog-sync, to be confirmed at
+  HUMAN_BACKLOG_APPROVAL).
+- **Source:** owner, 2026-12-12, HUMAN_EPIC_ACCEPTANCE (rejection with feedback): "one foundation
+  web story to deliver in EPIC-04: move the flat non-component files out of
+  apps/web/src/components/ui"
+- **Affects:** US-00-33-web; D-04-37; web patterns 08, 09, 09a, 10a; `apps/web/AGENTS.md`
