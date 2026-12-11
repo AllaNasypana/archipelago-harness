@@ -10,16 +10,13 @@ Settled in US-00-03-web. Code: `components/ui` (`Field`, `Input`, `PasswordInput
   The render prop carries `id`, `required`, `aria-invalid` and `aria-describedby`, so a field
   never sets them itself. `Field` is a Client Component taking a function child, so it is rendered
   from Client Components (the form) only.
-- `Input` and `Textarea` share one surface, `fieldSurface` (`components/ui/field-surface.ts`),
+- `Input` and `Textarea` share one surface, `fieldSurface` (`src/styles/field-surface.ts`),
   and add only their sizing. (US-02-01-web)
-- A choice from a list is `Select` (`components/ui/select.tsx`, `@radix-ui/react-select`, D-03-46): `options`, `value`, `onValueChange`, optional `placeholder` (muted, never listed). An option with value `""` ("All …") is a real choice, mapped to a sentinel inside `Select`. With more than `SELECT_SEARCH_THRESHOLD` (8, `lib/utils/select-search.ts`) options, the list shows a search field: substring, case-insensitive, named by the optional `searchPlaceholder` (default `fields.selectSearch`). Trigger: `fieldSurface` + `field-focus`, label on one line with an ellipsis. List: `popoverSurface`. The chosen row is `bg-primary-soft` + a trailing check. (US-03-05-web, US-03-18-web)
-- A date is `Input type="date"`. A native date input reports `""` for both an empty and a partly
-  typed date, so the form reads `validity.badInput` from the registered input at submit, in a
-  resolver wrapper that adds `calendar_date` to the Zod errors of the same submit
-  (`features/goals/utils/goal-resolver.ts`, D-03-19). Empty is no date. (US-03-01-web)
+- A choice from a list is `Select` (`components/ui/select/`, `@radix-ui/react-select`, D-03-46): `options`, `value`, `onValueChange`, optional `placeholder` (muted, never listed); a non-empty `value` with no option shows `placeholder`, muted, never a blank trigger (US-04-09-web). An option with value `""` ("All …") is a real choice, mapped to a sentinel inside `Select`. With more than `SELECT_SEARCH_THRESHOLD` (8, `components/ui/select/select-search.ts`) options, the list shows a search field: substring, case-insensitive, named by the optional `searchPlaceholder` (default `fields.selectSearch`). Trigger: `fieldSurface` + `field-focus`, label on one line with an ellipsis. List: `popoverSurface`. The chosen row is `bg-primary-soft` + a trailing check. (US-03-05-web, US-03-18-web)
+- A date is the shared `DatePicker` (`components/ui/date-picker/`, D-03-50): a field-surface button that opens a modal Radix Popover holding `react-day-picker`. The value is `''` or `YYYY-MM-DD`; `today` is a prop read on the server through `getToday()` (D-04-16), never from the browser clock. A stored value outside `min` / `max` stays shown, dimmed, and cannot be chosen again (US-04-21-web, US-04-09-web). A form joins it through a `Controller` and keeps a bare `register(name)` slot; Enter opens it, Ctrl/Cmd+Enter submits. All calendar text comes from `features/i18n`. (US-00-25-web)
 - Fields shared by Project and Goal forms live once: `PriorityField`, `DescriptionField`
   (`components/ui`, the counter from `fields.descriptionCounter`) and the Zod `nameField`,
-  `descriptionField`, `priorityField`, `PRIORITIES` (`lib/utils/form-fields.ts`). (US-03-01-web)
+  `descriptionField`, `priorityField`, `PRIORITIES` (`lib/utils/form-fields.ts`). (US-03-01-web) `boundedTextField(max)` is the trimmed bounded text (Description 1000, Note 500); `DescriptionField` takes `max`. Client-only codes a form adds before the api (`goal_required`, `duration_range`, `minutes_range`) are also produced by the adapter for the api's `400` on the same field. (US-04-04-web)
 - A form calls `register()` in tab order, also for a field rendered by a child component (pass
   the registration down): react-hook-form focuses the first failing field in registration order.
   (US-02-01-web)
@@ -95,3 +92,4 @@ A form that navigates away after success stays mounted and hidden under Activity
 - A form whose opening value comes from a search param (`/goals/create?projectId=`) is keyed by
   that value in its gate, because Next.js keeps the page across a search-param change. A `Select` puts the chosen label in the server HTML itself. A form field joins through a `Controller`, and a bare `register(name)` in tab order keeps its slot for the first-error focus. (US-03-18-web) Test it with `renderToString` + `hydrateRoot` and a rerender
   with the new param. (US-03-10-web)
+- A form in a dialog arms the guard with `useUnsavedChangesGuard(hasChanges, close, 'dialog')`. The question then reads `unsavedChanges.dialogDescription`, Esc, an outside click and close go through `request(close)`, and Cancel awaits `leave()` then closes. `disarm()` cancels only an armed or queued guard; `leave()` always does. (US-04-04-web)

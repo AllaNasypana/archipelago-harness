@@ -82,7 +82,7 @@
             label: '06 Dialog default',
             url: URL,
             note:
-              'Local dialog state, no URL change (§5: no /contributions/create). No Goal is preselected; Date is today in the profile timezone (CON-AC-06); Hours and Minutes are empty. The focus starts on Goal. Approved 2026-12-07: the form dialog — wider than a confirmation (max-w-lg), a close control in the title row, the fields in one column, Cancel left of the one primary button; at 320 px it fills the width with a 16 px margin and scrolls inside (BRD NFR-006). Approved 2026-12-07: Goal is the shared Select (D-03-46) with the Goals that can receive a Contribution — Active, not archived, in an Active Project — in the order of the Goals List, each with its Project; it becomes searchable as every long Select. Date is the shared DatePicker (owner, 2026-12-07; state Date calendar). ' +
+              'Local dialog state, no URL change (§5: no /contributions/create). No Goal is preselected; Date is today, which the page gets from the server (the timezone of the current week, CON-AC-06); Hours and Minutes are empty. The focus starts on Goal. Approved 2026-12-07: the form dialog — wider than a confirmation (max-w-lg), a close control in the title row, the fields in one column, Cancel left of the one primary button; at 320 px it fills the width with a 16 px margin and scrolls inside (BRD NFR-006). Approved 2026-12-07: Goal is the shared Select (D-03-46) with the Goals that can receive a Contribution — Active, not archived, in an Active Project — in the order of the Goals List, each with its Project; it becomes searchable as every long Select. Date is the shared DatePicker (owner, 2026-12-07; state Date calendar). ' +
               Mockup.NOTES.enterDialog,
           },
           {
@@ -90,7 +90,7 @@
             label: 'Date calendar',
             url: URL,
             note:
-              'Owner decision of 2026-12-07. The days after today — today in the profile timezone, which the page gets from the server — cannot be chosen (CON-AC-07); earlier days can, as far back as the month arrows go (CF-06). The calendar does not mark finalized weeks or the days before the Goal existed: the api answers those on Save (states Week finalized, Goal not active). The calendar opens over the fields under it and, in the real page, outside the dialog when it does not fit; at 320 px it is as wide as the dialog. ' +
+              'Owner decision of 2026-12-07. The days after today — the date the page gets from the server, in the timezone of the current week — cannot be chosen (CON-AC-07); earlier days can, as far back as the month arrows go (CF-06). The calendar does not mark finalized weeks or the days before the Goal existed: the api answers those on Save (states Week finalized, Goal not active). The calendar opens over the fields under it and, in the real page, outside the dialog when it does not fit; at 320 px it is as wide as the dialog. ' +
               Mockup.NOTES.datePicker,
           },
           {
@@ -115,7 +115,7 @@
             id: 'future-date',
             label: 'Future date refused',
             url: URL,
-            note: 'CON-AC-07 on the server: the calendar does not offer a future day, so this answer comes only when "today" of the open page is ahead of the server — the profile timezone was changed in another tab. The text is under Date, and the values stay.',
+            note: 'CON-AC-07 on the server: the calendar does not offer a future day, and "today" of the server only moves forward, so the form cannot normally get this answer; the api still refuses a future date (CON-AC-40), and if it does the text is under Date and the values stay.',
           },
           {
             id: 'day-total',
@@ -127,7 +127,7 @@
             id: 'earlier-week',
             label: 'Earlier week (CF-06)',
             url: URL,
-            note: 'A date in an earlier open week, also one before the Goal was created, is saved like any other (CON-AC-12, CON-AC-13). Approved 2026-12-07: the dialog says nothing about it — the "Late contribution" box of the PNG board explains a rule the user did not ask about. The new row is outside the current week, so the list does not show it; the list keeps its range.',
+            note: 'A date in an earlier open week, also one before the Goal was created, is saved like any other (CON-AC-12, CON-AC-13). Approved 2026-12-07: the dialog says nothing about it — the "Late contribution" box of the PNG board explains a rule the user did not ask about. The new row is outside the current week, so the list does not show it and keeps its range; a status line under the filters says the entry was saved and offers its week (list state Saved outside the list).',
           },
           {
             id: 'week-finalized',

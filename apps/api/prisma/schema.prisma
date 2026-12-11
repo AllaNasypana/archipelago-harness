@@ -169,14 +169,16 @@ enum MembershipRole {
 
 /// Owned by the workspaces module (D-01-27). No name column: the MVP has one personal Workspace per user (C5).
 model Workspace {
-  id              String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  id              String                    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   kind            WorkspaceKind
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   memberships     Membership[]
   projects        Project[]
   goals           Goal[]
   goalTransitions GoalTransition[]
   timeZones       WorkspaceTimeZoneRecord[]
+  weeks           WeekRecord[]
+  contributions   Contribution[]
 
   @@map("workspaces")
 }
@@ -226,23 +228,24 @@ enum GoalStatus {
 
 /// Owned by the goals module. `deadline` is a calendar date: written and read only through raw SQL as `YYYY-MM-DD` (ADR-006).
 model Goal {
-  id          String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  workspaceId String           @map("workspace_id") @db.Uuid
-  projectId   String           @map("project_id") @db.Uuid
-  name        String
-  nameKey     String           @map("name_key")
-  description String?
-  priority    Int              @db.SmallInt
-  status      GoalStatus       @default(active)
-  archivedAt  DateTime?        @map("archived_at") @db.Timestamptz(3)
-  progress    Int              @default(0) @db.SmallInt
-  deadline    DateTime?        @db.Date
-  version     Int              @default(1)
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
-  project     Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  transitions GoalTransition[]
+  id            String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId   String           @map("workspace_id") @db.Uuid
+  projectId     String           @map("project_id") @db.Uuid
+  name          String
+  nameKey       String           @map("name_key")
+  description   String?
+  priority      Int              @db.SmallInt
+  status        GoalStatus       @default(active)
+  archivedAt    DateTime?        @map("archived_at") @db.Timestamptz(3)
+  progress      Int              @default(0) @db.SmallInt
+  deadline      DateTime?        @db.Date
+  version       Int              @default(1)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace     Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  transitions   GoalTransition[]
+  contributions Contribution[]
 
   @@unique([projectId, nameKey], map: "goals_project_id_name_key_key")
   @@unique([id, workspaceId], map: "goals_id_workspace_id_key")
@@ -283,4 +286,36 @@ model WorkspaceTimeZoneRecord {
 
   @@unique([workspaceId, effectiveFromWeek])
   @@map("workspace_time_zones")
+}
+
+/// Owned by the weeks module (ADR-014). Created on first use; open while `finalizedAt` is null. `week_start` is read and written by raw SQL only (pattern 06); the Monday CHECK lives in the migration.
+model WeekRecord {
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  weekStart   DateTime  @map("week_start") @db.Date
+  finalizedAt DateTime? @map("finalized_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, weekStart])
+  @@map("weeks")
+}
+
+/// Owned by the contributions module (FR-022). `date` is read and written by raw SQL only (pattern 06); the 1 to 1440 CHECK on `duration_minutes` lives in the migration.
+model Contribution {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId     String    @map("workspace_id") @db.Uuid
+  goalId          String    @map("goal_id") @db.Uuid
+  date            DateTime  @db.Date
+  durationMinutes Int       @map("duration_minutes")
+  note            String?
+  version         Int       @default(1)
+  requestId       String    @map("request_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  goal            Goal      @relation(fields: [goalId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+
+  @@unique([workspaceId, requestId], map: "contributions_workspace_id_request_id_key")
+  @@index([workspaceId, date(sort: Desc), id(sort: Desc)], map: "contributions_workspace_id_date_id_idx")
+  @@map("contributions")
 }

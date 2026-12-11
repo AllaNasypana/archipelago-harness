@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: 1.6
-updated: 2026-11-29
+version: 1.7
+updated: 2026-12-08
 interview_language: uk
 ---
 
@@ -188,7 +188,7 @@ erDiagram
 - **Source:** S2 PRJ-BR-008–011; Q11/D10
 
 ### BR-008 — Goal fields and uniqueness
-- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional (past allowed); initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project. The stored form and the comparison of names follow BR-007 (D29).
+- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional, not before today (profile timezone) when it is set or changed; an unchanged past Deadline stays on edit; initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project. The stored form and the comparison of names follow BR-007 (D29).
 - **Source:** S3 §2.1; Q11/D10
 
 ### BR-009 — Project lifecycle
@@ -209,7 +209,7 @@ erDiagram
 - **Source:** S4 §2
 
 ### BR-013 — Contribution date
-- **Rule:** Not in the future; defaults to Today in the user's profile timezone; week membership uses that week's fixed timezone.
+- **Rule:** Not in the future; defaults to Today in the timezone of the current week (the profile timezone, except after a timezone change, which applies from the next week — BR-018); "not in the future" is judged by the same Today; week membership uses that week's fixed timezone.
 - **Source:** S4 §4
 
 ### BR-014 — Contribution eligibility (create/edit)
@@ -1201,6 +1201,7 @@ Also confirmed in round 6 without a rule change: the password policy of BR-002 s
 
 | Version | Date | Change |
 |---|---|---|
+| 1.7 | 2026-12-08 | Wording only, no behaviour changed: BR-013 "Today" is the date in the timezone of the current week, as BR-018 (D22), FR-008 and ADR-014 already say; it differs from the profile timezone only between a timezone change and the end of that week |
 | 1.6 | 2026-11-29 | Q38/D37: Enter in the last single-line field goes to the submit button (FR-051). Q39/D38: arrow-key navigation in the header menus (FR-045). Q40/D39: keyboard rules for forms, menus, dialogs and tables, verified in Chrome, Safari and Firefox (NFR-005) |
 | 1.5 | 2026-11-28 | Q34/D33: design supported from 320 px (NFR-006). Q35/D34: languages as a dropdown menu in the header at 320–359 px (FR-045). Q36/D35: unsaved changes in dialog forms (FR-050). Q37/D36: Enter in create and edit forms (FR-051) |
 | 1.4 | 2026-11-28 | Q32/D31: notifications only for errors, 10 s (FR-049; FR-015, FR-022). Q33/D32: unsaved changes in create and edit forms (FR-050) |

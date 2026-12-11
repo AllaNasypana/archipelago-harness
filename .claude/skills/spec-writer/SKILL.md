@@ -113,6 +113,11 @@ A web spec never changes the api contract. A gap in it → `BLOCKED`: a backlog 
   need (AGENTS.md §5).
 - Every AC traces to a story AC or a clarification decision; nothing new appears without one.
 - Reuse what exists: check the code for modules, components, tokens and helpers first.
+- Every fact about the repository is checked by a command before you return: a file or test
+  you name exists (`grep` its title), an existing test you lean on asserts what the AC needs
+  (an exact match, both locales), a story you hand a check to has that check in scope. Name a
+  test by file and title; write no line numbers and no counts ("37 callers") — they go stale
+  and each wrong one is a blocking finding.
 
 ## Result
 

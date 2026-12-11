@@ -456,3 +456,55 @@ describe('a Select inside an opted-in form (D-03-40, AC-4)', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });
+
+describe('handleFormEnterKeyDown on a DatePicker trigger (AC-4, FR-051)', () => {
+  // A raw trigger: this spec tests the form rule, not the DatePicker component.
+  function FormDate() {
+    return (
+      <TestForm>
+        <input aria-label="Name" />
+        <button type="button" data-date-picker-trigger>
+          Select a date
+        </button>
+        <button type="submit">Save</button>
+      </TestForm>
+    );
+  }
+  const trigger = () => screen.getByRole('button', { name: 'Select a date' });
+
+  it.each([
+    ['Ctrl+Enter', { ctrlKey: true }],
+    ['Cmd+Enter', { metaKey: true }],
+  ])('%s on the trigger submits once and is prevented (AC-4)', (_n, init) => {
+    render(<FormDate />);
+    focusOn(trigger());
+
+    expect(fireEvent.keyDown(trigger(), { key: 'Enter', ...init })).toBe(false);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['Enter', {}],
+    ['Shift+Enter', { shiftKey: true }],
+    ['a held Enter', { repeat: true }],
+  ])('%s on the trigger neither submits nor moves the focus on (AC-4)', (_n, init) => {
+    render(<FormDate />);
+    focusOn(trigger());
+
+    fireEvent.keyDown(trigger(), { key: 'Enter', ...init });
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('moves from the field before the trigger to the trigger (AC-4)', async () => {
+    const user = userEvent.setup();
+    render(<FormDate />);
+    focusOn(screen.getByRole('textbox', { name: 'Name' }));
+
+    await user.keyboard('{Enter}');
+
+    expect(trigger()).toHaveFocus();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});

@@ -81,7 +81,11 @@ export class PrismaAttemptCounterRepository extends AttemptCounterRepository {
       WHERE policy = ${policy} AND scope = ${scope} AND key_hash = ${keyHash}`;
   }
 
-  /** `SKIP LOCKED` keeps cleanup from waiting for, or deadlocking with, a reservation. */
+  /**
+   * `SKIP LOCKED` keeps cleanup from waiting for, or deadlocking with, a reservation. The CTE is
+   * `MATERIALIZED` so the batch is selected once: an `IN (subquery)` can be re-run under some
+   * plans and delete more than `limit` rows (D-03-49).
+   */
   deleteExpired(
     policy: string,
     now: Date,
@@ -89,12 +93,14 @@ export class PrismaAttemptCounterRepository extends AttemptCounterRepository {
     tx: TransactionContext,
   ): Promise<number> {
     return prismaClientOf(tx).$executeRaw`
-      DELETE FROM app.throttle_counters
-      WHERE id IN (
+      WITH due AS MATERIALIZED (
         SELECT id FROM app.throttle_counters
         WHERE policy = ${policy} AND expires_at <= ${now}
         ORDER BY expires_at
         LIMIT ${limit}
-        FOR UPDATE SKIP LOCKED)`;
+        FOR UPDATE SKIP LOCKED)
+      DELETE FROM app.throttle_counters t
+      USING due
+      WHERE t.id = due.id`;
   }
 }

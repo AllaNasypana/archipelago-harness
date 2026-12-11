@@ -34,7 +34,7 @@ src/
 ├── components/layout/  # app shell: header, sidebar, profile menu
 ├── lib/{api,auth,db,utils}
 ├── styles/             # theme.css (tokens), utilities.css (@utility), components.css (shared classes)
-├── providers/          # TanStack Query and other client providers
+├── providers/          # client providers, one folder each (`<name>/index.tsx`); contexts flat
 └── types/              # UI-only types (not copies of API DTOs)
 ```
 

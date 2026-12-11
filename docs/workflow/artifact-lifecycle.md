@@ -24,15 +24,16 @@ Rules:
 
 - An artifact is revised in place: its owner increments `version` and resets `status: DRAFT`.
   Git keeps the old text; there are no superseded copies.
-- On `/so:approve` the orchestrator sets the gate's `required_artifacts` to `APPROVED` (also
-  `epic_review` at `HUMAN_EPIC_ACCEPTANCE`); on `DONE`
-  it sets every artifact of the story to `APPROVED`. `story-clarifier` sets `clarification` to
-  `APPROVED` itself, because the human confirms inside the stage.
-- A Skill never changes the status of an artifact it does not own (except the orchestrator as
-  above).
+- On `/so:approve` the script sets the gate's `required_artifacts` to `APPROVED` (also
+  `epic_review` at `HUMAN_EPIC_ACCEPTANCE`); on `DONE` it sets every artifact of the story to
+  `APPROVED`. `story-clarifier` sets `clarification` to `APPROVED` itself, because the human
+  confirms inside the stage.
+- A Skill never changes the status of an artifact it does not own.
 - **Staleness** is computed by `scripts/harness.mjs`, never by a Skill:
   - an artifact is stale when a workflow artifact under its `inputs` is now at a higher
-    `version`;
+    `version`. When an automated story stage passes, `record stage` raises every lower version
+    under its output's `inputs` to the current one (the stage ran on the current files; history
+    note `inputs pinned: …`), so only a change made after the stage ran makes its output stale;
   - `context.md` is also stale when a passage it quotes is no longer in its source file, or a
     file under its `rules` has a newer commit. A change elsewhere in the BRD, the epic or an ADR
     does **not** make the story stale: only the passages that bind it are watched;
@@ -74,6 +75,7 @@ Every automated or interactive stage ends with one result envelope — the block
 | `PASS`             | Stage goal met; non-blocking findings may exist.                                                                                  | Advance to `next`.                      |
 | `CHANGES_REQUIRED` | Correctable problem upstream; `loop_back_key` names a key under this stage's `loop_back`.                                         | Route to the loop-back target.          |
 | `BLOCKED`          | Cannot proceed: missing or stale input, open blocking decision, environment failure, or no human confirmation at `CLARIFICATION`. | Hold the stage; show `blocking_issues`. |
+| `NEEDS_HUMAN`      | The stage needs a result only the human can produce (a manual verification pass); nothing is wrong.                               | Show what is asked; record the answer.  |
 
 The harness may record something else than the Skill returned:
 
@@ -97,7 +99,7 @@ Human gates and `DONE` are **stages**, not verdicts. The history markers (`HUMAN
 | ------------------- | --------------------------------------------------------------------- |
 | `IDLE`              | Nothing runs: no epic, or an epic `IN_DELIVERY` with no active story. |
 | `IN_PROGRESS`       | The current stage is runnable (or resumable) by `/so:next`.           |
-| `WAITING_FOR_HUMAN` | The current stage is a human gate; `pending_human_gate` is `PENDING`. |
+| `WAITING_FOR_HUMAN` | A human gate is `PENDING`, or the last stage returned `NEEDS_HUMAN`.  |
 | `BLOCKED`           | The last stage returned `BLOCKED`, or a workflow invariant failed.    |
 
 `pending_human_gate.status`: `PENDING`, `APPROVED`, `REJECTED`.

@@ -88,6 +88,8 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['info', 'info-soft', 3],
     ['muted-foreground', 'card', 3],
     ['success', 'card', 3],
+    ['primary', 'success-soft', 4.5],
+    ['muted-foreground', 'success-soft', 3],
     ['input', 'card', 3],
     ['accent-bright', 'card', 3],
     ['ring', 'card', 3],
@@ -110,6 +112,9 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['foreground', 'muted', 4.5],
     ['foreground', 'pressed', 4.5],
     ['destructive-active', 'card', 4.5],
+    // The filled destructive button (US-04-08-web AC-3): rest and hover / pressed.
+    ['primary-foreground', 'destructive', 4.5],
+    ['primary-foreground', 'destructive-active', 4.5],
     // Create Project page (US-02-01-web): Priority cards, counter, errors, hover border.
     ['foreground', 'card', 4.5],
     ['muted-foreground', 'card', 4.5],
@@ -123,7 +128,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
 
   it('draws the logo mark in accent-bright, not primary (AC-1)', () => {
     const logo = readFileSync(
-      resolve(process.cwd(), 'src/components/layout/logo-mark.tsx'),
+      resolve(process.cwd(), 'src/components/layout/logo-mark/index.tsx'),
       'utf8',
     );
 
@@ -138,7 +143,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
       .sort();
 
     expect(users).toEqual([
-      'components/layout/logo-mark.tsx',
+      'components/layout/logo-mark/index.tsx',
       'styles/theme.css',
       'styles/utilities.css',
     ]);
@@ -228,7 +233,7 @@ describe('state-block and page-column classes (US-00-09-web AC-1, AC-5, AC-6)', 
     expect(source).not.toContain('max-w-6xl');
   });
 
-  it.each(['components/ui/state-block.tsx', 'components/ui/page-state-block.tsx'])(
+  it.each(['components/ui/state-block/index.tsx', 'components/ui/page-state-block/index.tsx'])(
     '%s uses .state-block and no size-7 on the icon (AC-6)',
     (path) => {
       const source = read(path);

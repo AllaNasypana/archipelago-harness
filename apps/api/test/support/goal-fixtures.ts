@@ -61,12 +61,14 @@ export async function insertGoal(options: {
   description?: string | null;
   /** `YYYY-MM-DD`. */
   deadline?: string | null;
+  /** Sets `created_at` (default: now). */
+  createdAt?: Date;
 }): Promise<string> {
   const result = await db().query<{ id: string }>(
     `INSERT INTO app.goals (workspace_id, project_id, name, name_key, priority, archived_at,
-       progress, status, description, deadline)
+       progress, status, description, deadline, created_at)
      VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END,
-       $7, $8::app.goal_status, $9, $10::date)
+       $7, $8::app.goal_status, $9, $10::date, COALESCE($11::timestamptz, now()))
      RETURNING id`,
     [
       options.workspaceId,
@@ -79,7 +81,22 @@ export async function insertGoal(options: {
       options.status ?? 'active',
       options.description ?? null,
       options.deadline ?? null,
+      options.createdAt ?? null,
     ],
   );
   return result.rows[0]!.id;
+}
+
+/** Raw history row at an explicit instant; rows written one after another keep their write order. */
+export async function insertGoalTransition(options: {
+  goalId: string;
+  workspaceId: string;
+  kind: 'completed' | 'reopened' | 'archived' | 'restored';
+  occurredAt: Date;
+}): Promise<void> {
+  await db().query(
+    `INSERT INTO app.goal_transitions (workspace_id, goal_id, kind, occurred_at)
+     VALUES ($1, $2, $3::app.goal_transition_kind, $4)`,
+    [options.workspaceId, options.goalId, options.kind, options.occurredAt],
+  );
 }

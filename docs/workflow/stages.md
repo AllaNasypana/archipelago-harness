@@ -23,21 +23,21 @@ between gates; each automated stage runs in a fresh `stage-runner` subagent.
 
 ## Who reads what
 
-The product documents are large (the BRD alone is ~90 KB), so they are read **once per epic** and
+The product documents are large (the BRD alone is ~100 KB), so they are read **once per epic** and
 **once per story**, not by every stage.
 
-| Stage            | Skill                                 | Reads                                                          | Writes                              |
-| ---------------- | ------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
-| `BACKLOG_SYNC`   | `backlog-sync`                        | epic, BRD, PRD, ADRs, design README, rules                     | `backlog.md`, `story.md`, decisions |
-| `CONTEXT`        | `context-builder`                     | story + epic, BRD, PRD, ADRs, decisions, design README, rules  | `context.md`                        |
-| `CLARIFICATION`  | `story-clarifier`                     | story, context                                                 | `clarification.md`, story changes   |
-| `SPECIFICATION`  | `spec-writer`                         | story, context, clarification, dependency spec, rule files     | `spec.md`                           |
-| `SPEC_REVIEW`    | `spec-reviewer`                       | the same + spec; spot-checks quotes against their sources      | `spec-review.md`                    |
-| `PLANNING`       | `implementation-planner`              | story, context, spec, spec review, dependency spec, rule files | `plan.md`                           |
-| `TEST_FIRST`     | `test-writer`                         | story, spec, plan, dependency spec, rule files                 | tests, `tests.md`                   |
-| `IMPLEMENTATION` | `nest-` / `next-` / `ops-implementor` | story, context, spec, plan, tests, dependency spec, rule files | code, `implementation.md`           |
-| `REVIEW`         | `story-reviewer`                      | all of the above + the story diff; runs the checks             | `review.md`                         |
-| `EPIC_REVIEW`    | `epic-reviewer`                       | backlog, decisions, epic, rule files; file lists per commit    | `epic-review.md`                    |
+| Stage            | Skill                                 | Reads                                                                                                            | Writes                              |
+| ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `BACKLOG_SYNC`   | `backlog-sync`                        | epic, BRD, PRD, ADRs, design README, rules                                                                       | `backlog.md`, `story.md`, decisions |
+| `CONTEXT`        | `context-builder`                     | story + epic, BRD, PRD, ADRs, decisions, design README, dependency spec, rules                                   | `context.md`                        |
+| `CLARIFICATION`  | `story-clarifier`                     | story, context                                                                                                   | `clarification.md`, story changes   |
+| `SPECIFICATION`  | `spec-writer`                         | story, context, clarification, dependency spec, rule files                                                       | `spec.md`                           |
+| `SPEC_REVIEW`    | `spec-reviewer`                       | the same + spec; spot-checks quotes against their sources                                                        | `spec-review.md`                    |
+| `PLANNING`       | `implementation-planner`              | story, context, spec, spec review, dependency spec, rule files                                                   | `plan.md`                           |
+| `TEST_FIRST`     | `test-writer`                         | story, spec, plan, dependency spec, rule files                                                                   | tests, `tests.md`                   |
+| `IMPLEMENTATION` | `nest-` / `next-` / `ops-implementor` | story, context, spec, plan, tests, dependency spec, rule files                                                   | code, `implementation.md`           |
+| `REVIEW`         | `story-reviewer`                      | story, context, spec, plan, tests, implementation, dependency spec, rule files + the story diff; runs the checks | `review.md`                         |
+| `EPIC_REVIEW`    | `epic-reviewer`                       | backlog, decisions, epic, rule files; file lists per commit                                                      | `epic-review.md`                    |
 
 **`context.md` — the context packet.** `CONTEXT` quotes, word for word, every rule that binds the
 story (BRD rules, epic ACs and sections, ADR decisions, epic decisions, design corrections), each
@@ -64,15 +64,15 @@ misses a rule sends the story back (`context_gap`); it never reads around the pa
 
 ## Loop-backs and rejections
 
-| From             | Key                                                                                     | Goes to                                       |
-| ---------------- | --------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `SPECIFICATION`  | `context_gap`                                                                           | `CONTEXT`                                     |
-| `SPEC_REVIEW`    | `changes_required` / `clarification_gap` / `context_gap`                                | `SPECIFICATION` / `CLARIFICATION` / `CONTEXT` |
-| `PLANNING`       | `specification_gap`                                                                     | `SPECIFICATION`                               |
-| `TEST_FIRST`     | `plan_gap` / `specification_gap`                                                        | `PLANNING` / `SPECIFICATION`                  |
-| `IMPLEMENTATION` | `partial` / `test_gap` / `plan_gap`                                                     | itself / `TEST_FIRST` / `PLANNING`            |
-| `REVIEW`         | `implementation_issues` / `test_gap` / `plan_gap` / `specification_gap` / `context_gap` | the named stage                               |
-| `EPIC_REVIEW`    | `backlog_gap`                                                                           | `BACKLOG_SYNC` (amend)                        |
+| From             | Key                                                                                     | Goes to                                              |
+| ---------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `SPECIFICATION`  | `context_gap`                                                                           | `CONTEXT`                                            |
+| `SPEC_REVIEW`    | `changes_required` / `clarification_gap` / `context_gap`                                | `SPECIFICATION` / `CLARIFICATION` / `CONTEXT`        |
+| `PLANNING`       | `specification_gap`                                                                     | `SPECIFICATION`                                      |
+| `TEST_FIRST`     | `plan_gap` / `specification_gap`                                                        | `PLANNING` / `SPECIFICATION`                         |
+| `IMPLEMENTATION` | `partial` / `test_gap` / `plan_gap` / `specification_gap`                               | itself / `TEST_FIRST` / `PLANNING` / `SPECIFICATION` |
+| `REVIEW`         | `implementation_issues` / `test_gap` / `plan_gap` / `specification_gap` / `context_gap` | the named stage                                      |
+| `EPIC_REVIEW`    | `backlog_gap`                                                                           | `BACKLOG_SYNC` (amend)                               |
 
 `/so:reject [STAGE] <comment>` sends work back from a gate; the comment is the feedback. A revised
 artifact gets `version + 1`, later artifacts become stale and their stages and gates run again.
@@ -114,20 +114,30 @@ then `--no-ff` into `dev` and push at epic acceptance. Only the orchestrator tou
 
 ## Decisions
 
-| Topic          | Decision                                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------------------------ |
-| Story source   | `BACKLOG_SYNC` cuts the active epic into stories under `docs/stories/epic-<nn>/` (2026-11-11)                |
-| Design         | A section of `spec.md` per layer, not a separate stage (2026-11-11)                                          |
-| Implementor    | One `IMPLEMENTATION` stage, Skill chosen by layer: api, web, ops (2026-11-09, ops 2026-11-25)                |
-| Web tests      | Vitest + Testing Library; Playwright later — [ADR-001](../adr/ADR-001-web-testing.md) (was OQ-4)             |
-| Story ID       | `US-<epic>-<nn>-<layer>` (2026-11-09)                                                                        |
-| Workflow size  | Compact flow; plan gate for `risk: high` only (2026-11-11); migration rule narrowed (2026-11-25)             |
-| Git flow       | Epic branch from `dev`, one commit per story, `--no-ff` merge and push at epic acceptance                    |
-| Context packet | Product documents are read by `BACKLOG_SYNC` and `CONTEXT` only; other stages read `context.md` (2026-11-25) |
-| Clarification  | Preparation in a subagent (`CONTEXT`), the interview in the main session (2026-11-25)                        |
-| State          | Written only by `scripts/harness.mjs`; `stage-runner` subagent; permission denies (2026-11-25)               |
-| Test repairs   | The implementor may repair technical defects in tests, recorded and reviewed (2026-11-25)                    |
-| Artifact size  | Hard byte limits with `REWORK` (2026-11-25)                                                                  |
-| Patterns       | Index + topic files; Promote only what another feature must follow (2026-11-25)                              |
-| Epic review    | Targeted checks on the seams between stories, no whole-epic diff (2026-11-25)                                |
-| Mockups        | Drawn and approved before `/so:epic`, outside the stages; `/so:epic` asks when they are missing (2026-11-27) |
+| Topic          | Decision                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Story source   | `BACKLOG_SYNC` cuts the active epic into stories under `docs/stories/epic-<nn>/` (2026-11-11)                                                                |
+| Design         | A section of `spec.md` per layer, not a separate stage (2026-11-11)                                                                                          |
+| Implementor    | One `IMPLEMENTATION` stage, Skill chosen by layer: api, web, ops (2026-11-09, ops 2026-11-25)                                                                |
+| Web tests      | Vitest + Testing Library; Playwright later — [ADR-001](../adr/ADR-001-web-testing.md) (was OQ-4)                                                             |
+| Story ID       | `US-<epic>-<nn>-<layer>` (2026-11-09)                                                                                                                        |
+| Workflow size  | Compact flow; plan gate for `risk: high` only (2026-11-11); migration rule narrowed (2026-11-25)                                                             |
+| Git flow       | Epic branch from `dev`, one commit per story, `--no-ff` merge and push at epic acceptance                                                                    |
+| Context packet | Product documents are read by `BACKLOG_SYNC` and `CONTEXT` only; other stages read `context.md` (2026-11-25)                                                 |
+| Clarification  | Preparation in a subagent (`CONTEXT`), the interview in the main session (2026-11-25)                                                                        |
+| State          | Written only by `scripts/harness.mjs`; `stage-runner` subagent; permission denies (2026-11-25)                                                               |
+| Test repairs   | The implementor may repair technical defects in tests, recorded and reviewed (2026-11-25)                                                                    |
+| Artifact size  | Hard byte limits with `REWORK` (2026-11-25)                                                                                                                  |
+| Patterns       | Index + topic files; Promote only what another feature must follow (2026-11-25)                                                                              |
+| Epic review    | Targeted checks on the seams between stories, no whole-epic diff (2026-11-25)                                                                                |
+| Mockups        | Drawn and approved before `/so:epic`, outside the stages; `/so:epic` asks when they are missing (2026-11-27)                                                 |
+| Models         | A web or ops `SPECIFICATION` runs on opus from the first attempt (`model_by_layer`); api starts on sonnet; a `REWORK` re-entry is not escalated (2026-12-10) |
+| Input versions | The script raises outdated `inputs` versions when a stage passes, so a forgotten pin costs no re-run (2026-12-09)                                            |
+| Cheap findings | A lint warning or a mechanical fix in a story's line is blocking; the gate lists every non-blocking finding (2026-12-10)                                     |
+| Pattern check  | `scripts/pattern-check.mjs` checks a web story's added lines against the mechanical part of §8 and §9; run by the implementor and `REVIEW` (2026-12-10)      |
+| Comment width  | `pattern-check.mjs --width`: a comment line a story adds past the print width is `REWORK` for `TEST_FIRST` / `IMPLEMENTATION`, every layer (2026-12-11)      |
+| Shared cache   | `IMPLEMENTATION` ends with `pnpm turbo run lint typecheck test --filter=<package>`, so `REVIEW` replays unchanged results from the cache (2026-12-11)        |
+| Spec findings  | `SPEC_REVIEW`: a finding fixed inside the spec without a human decision is blocking, as in `REVIEW` (2026-12-11)                                             |
+| Loop keys      | `IMPLEMENTATION` may return `specification_gap`; a rejection's re-entry names the review its finding IDs refer to (2026-12-10)                               |
+| Context        | `CONTEXT` checks a table of cross-cutting BRD rules (forms, dialogs, 320 px) against every story (2026-12-10)                                                |
+| Red tests      | A test must fail at its assertion, with the arrange step passing (2026-12-09)                                                                                |

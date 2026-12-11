@@ -9,7 +9,8 @@ its stage. This file and that `SKILL.md` are all a stage needs from the harness:
 `story-orchestrator` passes: epic, story ID, layer, risk, stage, the resolved **input paths**, the
 **output paths** with their size limits, and — when the stage was re-entered — the **re-entry**:
 `at`, `from`, and either a loop-back `key` with `blocking_issues`, a `REWORK` list (too long, a
-quote that is not in its source, or an input from a later stage), or the human's `comment`. Never hard-code a path.
+quote that is not in its source, an input from a later stage, or a comment line past the print
+width), or the human's `comment`. Never hard-code a path.
 
 ## What to read
 
@@ -35,7 +36,8 @@ quote that is not in its source, or an input from a later stage), or the human's
 ## Re-entry
 
 Read the sending artifact and fix exactly what its blocking findings, the `REWORK` list or the
-comment name; keep the rest. Revise in place (`version + 1`, `status: DRAFT`), append the
+comment name; keep the rest. After a human rejection the sending artifact is the review the
+re-entry names: a finding ID in the comment ("fix F2") is a row of its Findings table. Revise in place (`version + 1`, `status: DRAFT`), append the
 re-entry to `feedback`, and write a **Feedback addressed** section for **this round only** (each
 finding or comment → what changed, or why not), replacing the previous round's. A reviewer
 running again first marks every blocking finding of its previous version `resolved` or
@@ -55,12 +57,20 @@ running again first marks every blocking finding of its previous version `resolv
   project-wide convention without an Accepted ADR (AGENTS.md §5), is `BLOCKED` with the question.
 - Quote rule IDs (BR-, FR-, NFR-, epic AC IDs, `D-<epic>-<nn>`, ADR numbers) so every claim is
   traceable; do not copy the rule text again — it is in `context.md`.
-- Never edit `docs/workflow/**`, `.claude/**` or an `AGENTS.md`; never commit, push, branch or
-  stash; never run a destructive database command (one exception: `nest-implementor` → Prisma,
+- Never edit `docs/workflow/**`, `.claude/**`, `scripts/**` or an `AGENTS.md`; never commit,
+  push, branch or stash; never run a destructive database command (one exception: `nest-implementor` → Prisma,
   the test database); never start another agent or ask the human (only `CLARIFICATION` talks to
   them).
 - Format only the files you changed (`pnpm exec prettier --write <files>`); never run a
   formatter over the repository or over `docs/`.
+- A line you add or change, in a test as in code, leaves no lint warning: run the package's
+  `lint` and read its warnings for your files, not only its exit code. `REVIEW` blocks on one.
+- Prettier rewraps code, never a comment: a comment line you add or change stays within the
+  print width (100). Before they finish, `TEST_FIRST` and `IMPLEMENTATION` run
+  `node scripts/pattern-check.mjs --width` and rewrap what it prints; the harness runs it again
+  and sends a remaining line back (`REWORK`).
+- `IMPLEMENTATION` runs its final checks through Turborepo, so `REVIEW` replays them from the
+  cache when nothing changed since: `pnpm turbo run lint typecheck test --filter=<package>`.
 
 ## Manual checks
 
@@ -73,10 +83,34 @@ is a non-blocking finding when automated tests cover the same AC, and the review
 first under "For the human" as **Before accepting** and names it in the envelope `summary`: the
 human makes it at `HUMAN_ACCEPTANCE`.
 
+A manual check that is the story's deliverable (an ops verification pass) and that only the
+human can make is asked for with `NEEDS_HUMAN`, not `BLOCKED`: write the artifact with those
+rows `not met`, and list in `blocking_issues` what to run and what to report — one observation
+per group of rows, since a bare "met" is not evidence. The human's answer comes back as the
+re-entry `HUMAN_INPUT`; record only what they stated, under an "Owner attestation" note, and
+mark a line that restates the expected text as owner-confirmed. `BLOCKED` stays for what stops
+the work: a missing input, an environment failure, a missing decision.
+
+## Test repairs
+
+Tests are the contract of `IMPLEMENTATION`, with one allowance. The implementor may repair a
+_technical_ defect in a test file — an import path, a missing `await`, setup or teardown, a
+mock's shape, a selector or accessible name that the spec does not fix, a typo — when the test
+cannot run or cannot reach its assertion as written, and records every repair in
+`implementation.md` (file, what changed, why it is technical). It never changes what a test
+expects — a status code, an error code, a value, a text the spec states, the number of calls, or
+which cases run — and never deletes, skips or loosens a test; the same holds for an existing test
+that `tests.md` does not list. A wrong expectation, an existing test the story makes wrong, or an
+AC without a test is `CHANGES_REQUIRED` + `test_gap`, naming each test and why. When the test
+only repeats what `spec.md` states and the spec is what is wrong (two ACs that disagree, a literal
+the rules forbid), the key is `specification_gap`, naming the spec line. `REVIEW` reads the
+diff of every repaired file: an unrecorded or non-technical change is blocking.
+
 ## Size
 
 Each artifact has a byte limit, passed with its output path. An artifact over it is sent back
-(`REWORK`). Write for the next stage, which reads the whole file:
+(`REWORK`), which costs a whole run: check `wc -c <artifact>` against the limit before the
+envelope and shorten it then. Write for the next stage, which reads the whole file:
 
 - English, tables and lists before prose, one fact once. Refer to another artifact by section
   instead of repeating it.
@@ -111,7 +145,8 @@ feedback: # only after a re-entry: one entry per round, appended, never removed
 `inputs` lists workflow artifacts only (`docs/stories/**`); rule files and product documents are
 pinned once, in `context.md`. Never list your own artifact or the artifact of a later stage (the
 review or rejection that sent the work back): `feedback` records it, and the script sends such an
-artifact back (`REWORK`). `feedback` copies `at` and `from` from the re-entry, with its `key`
+artifact back (`REWORK`). When an automated stage passes, the script raises any `inputs` version
+that is below the current one: the stage was given the current files. `feedback` copies `at` and `from` from the re-entry, with its `key`
 or `comment`. Reviews add `verdict`, the same value as the envelope.
 
 ## Result envelope
@@ -120,10 +155,10 @@ End your reply with exactly this block and nothing after it:
 
 ```yaml
 stage: SPEC_REVIEW
-verdict: PASS # PASS | CHANGES_REQUIRED | BLOCKED
+verdict: PASS # PASS | CHANGES_REQUIRED | BLOCKED | NEEDS_HUMAN
 loop_back_key: null # only with CHANGES_REQUIRED: a key your Skill lists
 artifacts: [docs/stories/epic-03/US-03-02-api/spec-review.md]
-blocking_issues: [] # with CHANGES_REQUIRED or BLOCKED: at most 10 one-line items, each naming its finding ID
+blocking_issues: [] # with CHANGES_REQUIRED, BLOCKED or NEEDS_HUMAN: at most 10 one-line items, each naming its finding ID
 non_blocking_findings: 0 # count; the findings stay in the artifact
 summary: One sentence for the human — what was produced, what needs their attention.
 ```

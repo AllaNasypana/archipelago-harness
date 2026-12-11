@@ -1,5 +1,14 @@
 import { WEEK_VECTORS } from '../../../../test/support/week-vectors.js';
-import { todayOf, weekContaining, type TimeZoneEntry } from './week.js';
+import {
+  assertMonday,
+  dayBoundsOf,
+  mondayOf,
+  timeZoneOfWeek,
+  todayOf,
+  weekContaining,
+  weekEndOf,
+  type TimeZoneEntry,
+} from './week.js';
 
 const NO_ENTRY = 'weeks: no timezone entry for the instant';
 const at = (iso: string) => new Date(iso);
@@ -119,4 +128,245 @@ describe('todayOf without an owning entry (C1)', () => {
     expect(message).toBe(NO_ENTRY);
     expect(message).not.toContain('Kyiv');
   });
+});
+
+describe('mondayOf (BR-018, D22, US-04-01-api AC-1)', () => {
+  it.each([
+    ['a Monday', '2026-03-16', '2026-03-16'],
+    ['a Tuesday', '2026-03-17', '2026-03-16'],
+    ['a Sunday', '2026-03-22', '2026-03-16'],
+    ['a Sunday before a Monday', '2026-03-15', '2026-03-09'],
+    ['a year boundary', '2027-01-01', '2026-12-28'],
+    ['a year boundary Monday', '2024-01-01', '2024-01-01'],
+    ['the leap day', '2024-02-29', '2024-02-26'],
+    ['the day after the leap day', '2024-03-01', '2024-02-26'],
+  ])('answers the Monday on or before %s (AC-1)', (_name, date, monday) => {
+    expect(mondayOf(date)).toBe(monday);
+  });
+
+  it.each(['2026-02-30', '2026-13-01', '2026-00-10', 'x', '', '2026-3-16'])(
+    'rejects %j with a RangeError (AC-7)',
+    (date) => {
+      expect(() => mondayOf(date)).toThrow(RangeError);
+    },
+  );
+});
+
+describe('assertMonday (US-04-01-api AC-7)', () => {
+  it('accepts a Monday', () => {
+    expect(() => assertMonday('2026-03-16')).not.toThrow();
+  });
+
+  it.each(['2026-03-17', '2026-03-22', '2026-02-30', 'x', ''])(
+    'rejects %j with a RangeError (AC-7)',
+    (weekStart) => {
+      expect(() => assertMonday(weekStart)).toThrow(RangeError);
+    },
+  );
+});
+
+describe('timeZoneOfWeek (D-04-17, D-03-33, US-04-01-api AC-1)', () => {
+  it('answers the only entry', () => {
+    expect(
+      timeZoneOfWeek([entry('Europe/Kyiv', '2026-03-09')], '2026-03-16'),
+    ).toBe('Europe/Kyiv');
+  });
+
+  it('answers the zone of the entry whose week equals the week (AC-1)', () => {
+    expect(
+      timeZoneOfWeek([entry('Europe/Kyiv', '2026-03-16')], '2026-03-16'),
+    ).toBe('Europe/Kyiv');
+  });
+
+  it.each([
+    [
+      'east',
+      [
+        entry('America/New_York', '2026-10-26'),
+        entry('Europe/Kyiv', '2026-11-02'),
+      ],
+    ],
+    [
+      'west',
+      [
+        entry('Europe/Kyiv', '2026-10-26'),
+        entry('America/New_York', '2026-11-02'),
+      ],
+    ],
+  ])(
+    'uses the latest entry not after the week, switching %s (AC-1)',
+    (_d, history) => {
+      const [first, second] = history as [TimeZoneEntry, TimeZoneEntry];
+      expect(timeZoneOfWeek(history, '2026-10-26')).toBe(first.timeZone);
+      expect(timeZoneOfWeek(history, '2026-11-02')).toBe(second.timeZone);
+      expect(timeZoneOfWeek(history, '2026-12-28')).toBe(second.timeZone);
+      expect(timeZoneOfWeek([...history].reverse(), '2026-11-02')).toBe(
+        second.timeZone,
+      );
+    },
+  );
+
+  it('takes the earliest entry for a week before the first entry (AC-1)', () => {
+    const history = [
+      entry('Asia/Tokyo', '2026-11-02'),
+      entry('Europe/Kyiv', '2026-10-26'),
+    ];
+    expect(timeZoneOfWeek(history, '2020-01-06')).toBe('Europe/Kyiv');
+  });
+
+  it('leaves an earlier week unchanged when a later entry is added (AC-1)', () => {
+    const before = [entry('Europe/Kyiv', '2026-03-09')];
+    const after = [...before, entry('Asia/Tokyo', '2026-06-01')];
+    expect(timeZoneOfWeek(after, '2026-03-16')).toBe(
+      timeZoneOfWeek(before, '2026-03-16'),
+    );
+  });
+
+  it('throws a plain Error when the history is empty (AC-7)', () => {
+    let caught: unknown;
+    try {
+      timeZoneOfWeek([], '2026-03-16');
+    } catch (error) {
+      caught = error;
+    }
+    expect((caught as Error).constructor).toBe(Error);
+    expect((caught as Error).message).toBe(
+      'weeks: no timezone entry for the week',
+    );
+  });
+});
+
+describe('weekEndOf (BR-018, AC-1)', () => {
+  it.each([
+    ['2026-03-16', '2026-03-22', 'an ordinary week'],
+    ['2026-03-30', '2026-04-05', 'across a month end'],
+    ['2026-12-28', '2027-01-03', 'across a year end'],
+    ['2024-02-26', '2024-03-03', 'across Feb 29 of a leap year'],
+    ['2026-02-23', '2026-03-01', 'across the end of a common February'],
+    [
+      '2026-03-23',
+      '2026-03-29',
+      'a week with a DST change is still seven calendar days',
+    ],
+    ['2026-10-26', '2026-11-01', 'a week ending on a DST change'],
+    ['0001-01-01', '0001-01-07', 'lower bound'],
+    ['9999-12-20', '9999-12-26', 'last Monday whose Sunday fits YYYY-MM-DD'],
+  ])('answers the Sunday of %s as %s (%s)', (monday, sunday) => {
+    expect(weekEndOf(monday)).toBe(sunday);
+  });
+
+  it.each([
+    '2026-03-17',
+    '2026-03-22',
+    '2026-03-15',
+    '2026-02-30',
+    '2026-3-16',
+    '',
+  ])('throws RangeError for %j, which is not a Monday date (AC-1)', (value) => {
+    expect(() => weekEndOf(value)).toThrow(RangeError);
+  });
+});
+
+describe('dayBoundsOf (US-04-03-api AC-6, BR-018, ADR-017 DST)', () => {
+  const bounds = (date: string, timeZone: string) => {
+    const { start, end } = dayBoundsOf(date, timeZone);
+    return { start: start.toISOString(), end: end.toISOString() };
+  };
+
+  it('answers Date instances (AC-6)', () => {
+    const { start, end } = dayBoundsOf('2026-03-16', 'UTC');
+    expect(start).toBeInstanceOf(Date);
+    expect(end).toBeInstanceOf(Date);
+  });
+
+  it.each([
+    [
+      'UTC',
+      '2026-03-16',
+      '2026-03-16T00:00:00.000Z',
+      '2026-03-17T00:00:00.000Z',
+    ],
+    [
+      'UTC',
+      '2024-02-29',
+      '2024-02-29T00:00:00.000Z',
+      '2024-03-01T00:00:00.000Z',
+    ],
+    [
+      'UTC',
+      '2026-12-31',
+      '2026-12-31T00:00:00.000Z',
+      '2027-01-01T00:00:00.000Z',
+    ],
+    [
+      'Asia/Tokyo',
+      '2026-03-16',
+      '2026-03-15T15:00:00.000Z',
+      '2026-03-16T15:00:00.000Z',
+    ],
+    [
+      'America/New_York',
+      '2026-03-16',
+      '2026-03-16T04:00:00.000Z',
+      '2026-03-17T04:00:00.000Z',
+    ],
+  ])(
+    'a day in %s: %s runs from %s to %s, the next day start (AC-6)',
+    (timeZone, date, start, end) => {
+      expect(bounds(date, timeZone)).toEqual({ start, end });
+    },
+  );
+
+  it('the 23-hour spring-forward day of Europe/Kyiv ends 23 hours after it starts (AC-6)', () => {
+    const result = bounds('2026-03-29', 'Europe/Kyiv');
+    expect(result).toEqual({
+      start: '2026-03-28T22:00:00.000Z',
+      end: '2026-03-29T21:00:00.000Z',
+    });
+    expect(Date.parse(result.end) - Date.parse(result.start)).toBe(
+      23 * 3_600_000,
+    );
+  });
+
+  it('the 25-hour fall-back day of Europe/Kyiv ends 25 hours after it starts (AC-6)', () => {
+    const result = bounds('2026-10-25', 'Europe/Kyiv');
+    expect(result).toEqual({
+      start: '2026-10-24T21:00:00.000Z',
+      end: '2026-10-25T22:00:00.000Z',
+    });
+    expect(Date.parse(result.end) - Date.parse(result.start)).toBe(
+      25 * 3_600_000,
+    );
+  });
+
+  it('a day whose 00:00 does not exist starts at its first instant, 01:00 local (AC-6)', () => {
+    // America/Sao_Paulo 2018-11-04: clocks jumped from 00:00 -03:00 to 01:00 -02:00.
+    expect(bounds('2018-11-04', 'America/Sao_Paulo')).toEqual({
+      start: '2018-11-04T03:00:00.000Z',
+      end: '2018-11-05T02:00:00.000Z',
+    });
+  });
+
+  it('the end of a day is the start of the next date (AC-6)', () => {
+    expect(dayBoundsOf('2026-03-28', 'Europe/Kyiv').end).toEqual(
+      dayBoundsOf('2026-03-29', 'Europe/Kyiv').start,
+    );
+    expect(dayBoundsOf('2026-03-29', 'Europe/Kyiv').end).toEqual(
+      dayBoundsOf('2026-03-30', 'Europe/Kyiv').start,
+    );
+  });
+
+  it.each([
+    '2026-02-30',
+    '2026-1-1',
+    '2026-13-01',
+    '',
+    'x',
+    '2026-03-16T00:00:00Z',
+  ])(
+    'throws RangeError for %j, which is not a real YYYY-MM-DD date (AC-6)',
+    (value) => {
+      expect(() => dayBoundsOf(value, 'UTC')).toThrow(RangeError);
+    },
+  );
 });

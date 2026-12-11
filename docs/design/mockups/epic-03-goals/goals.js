@@ -104,7 +104,7 @@
     [...goals].sort((a, b) => RANK[a.priority] - RANK[b.priority] || a.name.localeCompare(b.name));
 
   // --- ADR-020: the route locale maps to a fixed tag; named styles only ----------
-  /** Today in the profile timezone, as the sample data of EPIC-04 has it. */
+  /** Today as the server gives it (the timezone of the current week), in the sample data of EPIC-04. */
   const TODAY = '2026-11-28';
   const TAG = { en: 'en-US', uk: 'uk-UA' };
   /** A calendar date (ADR-006), style `medium`: "Nov 23, 2026" / "23 лист. 2026 р.". */

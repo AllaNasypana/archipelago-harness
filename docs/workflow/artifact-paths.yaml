@@ -128,13 +128,14 @@ artifacts:
     owner: story-reviewer
 
   # --- Workflow state --------------------------------------------------------
+  # Written by scripts/harness.mjs only, which story-orchestrator calls (state-schema.md).
   workflow_state:
     pattern: docs/workflow/workflow-state.yaml
-    owner: story-orchestrator
+    owner: scripts/harness.mjs
 
   workflow_history:
     pattern: docs/workflow/history.jsonl
-    owner: story-orchestrator
+    owner: scripts/harness.mjs
 
 # Example:
 #   docs/stories/epic-03/

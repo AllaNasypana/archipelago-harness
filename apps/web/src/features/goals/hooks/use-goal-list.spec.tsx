@@ -406,6 +406,42 @@ describe('useGoalList filter change (AC-3)', () => {
     expect(cursorOf(fetchMock.mock.calls.length - 1)).toBeNull();
   });
 
+  it('is loading, never none, while a filter with no Goals is replaced, then shows the new rows (AC-1, D-04-19)', async () => {
+    const fresh = deferred();
+    handler = (url) =>
+      url.searchParams.get('view') === 'all' ? fresh.promise : pageOf(1, 0, null);
+    const { result, rerender, seen } = setup();
+    await waitFor(() => expect(result.current.view).toBe('none'));
+    seen.views.clear();
+
+    state.params = new URLSearchParams('view=all');
+    rerender();
+
+    await waitFor(() => expect(result.current.isDimmed).toBe(true));
+    expect(result.current.view).toBe('loading');
+    expect(result.current.goals).toEqual([]);
+    expect(result.current.loadMore).toBeNull();
+    await act(async () => fresh.resolve(pageOf(10, 11, null)));
+    await waitFor(() => expect(result.current.view).toBe('rows'));
+    expect(names(result.current.goals)).toEqual(['Goal 10', 'Goal 11']);
+    expect(seen.views.has('none')).toBe(false);
+    expect(seen.views.has('error')).toBe(false);
+  });
+
+  it('is none when the new filter has its own empty first page (AC-1)', async () => {
+    handler = (url) =>
+      url.searchParams.get('view') === 'all' ? pageOf(1, 0, null) : TWO_PAGES(url);
+    const { result, rerender } = setup();
+    await idle(result);
+
+    state.params = new URLSearchParams('view=all');
+    rerender();
+
+    await waitFor(() => expect(result.current.view).toBe('none'));
+    expect(result.current.isDimmed).toBe(false);
+    expect(result.current.goals).toEqual([]);
+  });
+
   it('clears a Load More failure of the previous key (AC-4)', async () => {
     const fresh = deferred();
     handler = (url) => {
@@ -577,5 +613,36 @@ describe('useGoalList session end (AC-5, approval 2)', () => {
 
     await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
     expect(seen.views.has('error')).toBe(false);
+  });
+
+  it('stays loading when session_expired answers a filter change over an empty placeholder (AC-3)', async () => {
+    handler = (url) =>
+      url.searchParams.get('view') === 'all'
+        ? status(401, { code: 'session_expired' })
+        : pageOf(1, 0, null);
+    const { result, rerender } = setup();
+    await waitFor(() => expect(result.current.view).toBe('none'));
+
+    state.params = new URLSearchParams('view=all');
+    rerender();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(result.current.view).toBe('loading');
+    expect(result.current.goals).toEqual([]);
+  });
+
+  it('is loading, not an empty rows view, when a refetch says session_expired and no row is cached (AC-3, D-04-19)', async () => {
+    handler = () => pageOf(1, 0, null);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.view).toBe('none'));
+    handler = () => status(401, { code: 'session_expired' });
+
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY });
+    });
+
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(result.current.view).toBe('loading');
+    expect(result.current.goals).toEqual([]);
   });
 });

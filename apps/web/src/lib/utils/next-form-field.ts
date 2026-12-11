@@ -43,7 +43,9 @@ export function nextFormField(from: HTMLElement): HTMLElement | null {
   const form = (from as Field).form;
   if (!form) return null;
   const fields = Array.from(
-    form.querySelectorAll<Field>('input, textarea, button[role="combobox"]'),
+    form.querySelectorAll<Field>(
+      'input, textarea, button[role="combobox"], button[data-date-picker-trigger]',
+    ),
   ).filter(isCandidate);
   const stops = stopsOf(fields);
   const current = stops.findIndex((stop) => stop.members.includes(from as Field));

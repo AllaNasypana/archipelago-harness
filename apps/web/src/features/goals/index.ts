@@ -17,3 +17,6 @@ export { preloadGoals } from './utils/preload-goals';
 export { PROJECT_GOALS_TITLE_ID } from './constants';
 export { GoalList } from './components/goal-list';
 export { GoalListEmptyGate } from './components/goal-list-empty-gate';
+export { requireToday, requireTodayWeek } from './utils/require-today';
+export { requireAllProjects } from './utils/require-all-projects';
+export { requireGoal } from './utils/require-goal';

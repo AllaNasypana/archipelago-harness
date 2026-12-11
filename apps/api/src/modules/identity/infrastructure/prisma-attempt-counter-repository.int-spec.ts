@@ -16,6 +16,7 @@ import {
   insertExpiredCounters,
   throttleKeyHash,
 } from '../../../../test/support/throttle-fixtures.js';
+import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
 import type { CounterState } from '../domain/attempt-counter.js';
 import type { CounterKey } from '../application/attempt-counter-repository.js';
 
@@ -367,6 +368,98 @@ describe('PrismaAttemptCounterRepository (AC-6, A5, C4)', () => {
       await held.done;
       expect(await counterRow('account', locked)).toBeDefined();
       expect(await counterRow('account', free)).toBeUndefined();
+    });
+
+    const deleteExpired = (limit: number) =>
+      app.unitOfWork.run((tx) =>
+        app.counters.deleteExpired('sign_in', NOW, limit, tx),
+      );
+
+    it('returns the remainder on a second call after the limit was hit (AC-1)', async () => {
+      const [oldest, middle, newest] = [unique(), unique(), unique()];
+      await insertAt(middle, at(-2_000));
+      await insertAt(newest, at(-1_000));
+      await insertAt(oldest, at(-3_000));
+
+      expect(await deleteExpired(2)).toBe(2);
+      expect(await deleteExpired(2)).toBe(1);
+
+      expect(await counterRow('account', newest)).toBeUndefined();
+      expect(await counterRowCount()).toBe(0);
+    });
+
+    it('deletes the next batch of the limit on a second call (AC-1)', async () => {
+      await insertExpiredCounters(150, NOW);
+
+      expect(await deleteExpired(100)).toBe(100);
+      expect(await deleteExpired(100)).toBe(50);
+
+      expect(await counterRowCount()).toBe(0);
+    });
+
+    describe('with the nested-loop plan forced (AC-1a)', () => {
+      const deleteWithNestedLoop = (limit: number) =>
+        app.unitOfWork.run(async (tx) => {
+          const client = prismaClientOf(tx);
+          await client.$executeRaw`SET LOCAL enable_hashjoin = off`;
+          await client.$executeRaw`SET LOCAL enable_mergejoin = off`;
+          return app.counters.deleteExpired('sign_in', NOW, limit, tx);
+        });
+
+      it('deletes exactly the limit of 3 rows (AC-1a)', async () => {
+        await insertAt(unique(), at(-3_000));
+        await insertAt(unique(), at(-2_000));
+        await insertAt(unique(), at(-1_000));
+
+        expect(await deleteWithNestedLoop(2)).toBe(2);
+        expect(await counterRowCount()).toBe(1);
+      });
+
+      it('deletes exactly the limit of 150 rows (AC-1a)', async () => {
+        await insertExpiredCounters(150, NOW);
+
+        expect(await deleteWithNestedLoop(100)).toBe(100);
+        expect(await counterRowCount()).toBe(50);
+      });
+    });
+
+    it('deletes all expired rows below the limit and keeps a live one (AC-2)', async () => {
+      const live = unique();
+      await insertAt(unique(), at(-3_000));
+      await insertAt(unique(), at(-2_000));
+      await insertAt(unique(), at(-1_000));
+      await insertAt(live, at(1));
+
+      expect(await deleteExpired(100)).toBe(3);
+
+      expect(await counterRow('account', live)).toBeDefined();
+      expect(await counterRowCount()).toBe(1);
+    });
+
+    it('lets a second cleanup take only the rows the first has not selected (AC-3)', async () => {
+      await insertExpiredCounters(5, NOW);
+      let firstDeleted = 0;
+      const held = holdTransaction(app, async (tx) => {
+        firstDeleted = await app.counters.deleteExpired('sign_in', NOW, 2, tx);
+      });
+      await held.inside;
+
+      let secondDeleted: number | 'waited';
+      try {
+        secondDeleted = await Promise.race([
+          deleteExpired(100),
+          sleep(3_000).then(() => 'waited' as const),
+        ]);
+        expect(secondDeleted).toBe(3);
+        // The first batch is deleted only in its open transaction: still visible outside it.
+        expect(await counterRowCount()).toBe(2);
+      } finally {
+        held.release();
+        await held.done;
+      }
+      expect(firstDeleted).toBe(2);
+      expect(firstDeleted + (secondDeleted as number)).toBe(5);
+      expect(await counterRowCount()).toBe(0);
     });
   });
 

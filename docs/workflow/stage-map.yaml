@@ -16,6 +16,8 @@
 #   PASS             -> advance to `next`
 #   CHANGES_REQUIRED -> route to loop_back[<key>]; the key MUST exist here
 #   BLOCKED          -> hold at the current stage, surface blocking_issues
+#   NEEDS_HUMAN      -> hold at the current stage as WAITING_FOR_HUMAN; the human's
+#                       answer (`record continue --answer`) is the stage's re-entry
 #
 # Only story-orchestrator records transitions, and only through
 # `scripts/harness.mjs` (workflow-state.yaml + history.jsonl). Stage Skills
@@ -31,7 +33,7 @@ commands:
   epic: '/so:epic <Epic> [feedback]' # activate an epic, or amend its approved backlog
   start: '/so:start <StoryId>' # activate a READY story of the active epic
   run: '/so:run' # run stages until a human is needed
-  next: '/so:next [continue]' # run the current stage; `continue` clears an attempt limit
+  next: '/so:next [continue]' # run the current stage; `continue` clears a block the human looked at
   status: '/so:status'
   approve: '/so:approve [comment]'
   reject: '/so:reject [target-stage] <comment>'
@@ -71,9 +73,13 @@ git:
 # -----------------------------------------------------------------------------
 models:
   choose: >
-    `escalate_to` when the stage was re-entered (a loop-back, REWORK or
-    rejection into it) or runs again (attempt >= 2); else `model_high_risk`
-    when story.risk is high and the stage has one; else the stage's `model`.
+    `escalate_to` when the stage was re-entered by a loop-back or a rejection,
+    or runs again (attempt >= 2); else `model_high_risk` when story.risk is
+    high and the stage has one; else `model_by_layer` for the story's layer
+    when the stage has one; else the stage's `model`. A REWORK re-entry (an
+    artifact to shorten, a quote to re-copy, an `inputs` line to remove, a
+    comment line to rewrap) is not escalated: it runs on the model the stage
+    would start on.
   escalate_to: opus
   interactive: session # CLARIFICATION and the orchestrator use the session model
   record: every stage event in history.jsonl carries the `model` it ran on
@@ -98,7 +104,9 @@ limits:
 # Write paths. After every automated stage the harness compares the working
 # tree with the snapshot taken before it: a stage may change only its own
 # `outputs`, plus the `layer` paths where its stage says `writes: layer`.
-# Anything else is BLOCKED and shown to the human.
+# Anything else is BLOCKED and shown to the human. After a `writes: layer`
+# stage the harness also runs `scripts/pattern-check.mjs --width`: a comment
+# line the story added past the Prettier print width is REWORK for that stage.
 # -----------------------------------------------------------------------------
 write_paths:
   never: [docs/workflow/**, .claude/**, scripts/**, AGENTS.md, apps/*/AGENTS.md, infra/AGENTS.md]
@@ -134,13 +142,16 @@ story_rules:
       docs/runbooks, and recorded manual verification of delivered behavior.
       Never changes apps/*/src, packages/*/src, a Prisma schema or a migration;
       a defect it finds in app code becomes an api or web story.
-  ops_depends_on: >
-    An ops story may name any earlier story in `depends_on` (the endpoint a
-    health check calls, the behavior a verification pass checks) and starts
-    only when that story is DONE.
+  depends_on: >
+    A story of any layer may name one earlier story of any layer in
+    `depends_on` (the endpoint a web page or a health check calls, the shared
+    component a later web story builds on, the behavior a verification pass
+    checks) and starts only when that story is DONE. Its `specification` is
+    the story's `dependency_spec`.
   web_depends_on_api: >
     A web story that consumes an endpoint names its api story in `depends_on`
-    and may start only when that story is DONE: OpenAPI is generated from code,
+    (the api story comes first when it also builds on another story, which
+    is then simply earlier in the backlog): OpenAPI is generated from code,
     so the contract is the merged endpoint, the regenerated client and the
     shared validation vectors. A missing vector set is a contract gap. A
     contract gap found later makes the web story BLOCKED; a backlog amend
@@ -282,6 +293,7 @@ story_stages:
     skill: spec-writer
     model: sonnet
     model_high_risk: opus
+    model_by_layer: { web: opus, ops: opus } # half of the sonnet web and ops specs came back from SPEC_REVIEW (EPIC-01…EPIC-04); api stays on sonnet (1 of 15)
     inputs: [story, context, clarification, dependency_spec, rules]
     outputs: [specification]
     next: SPEC_REVIEW
@@ -384,6 +396,7 @@ story_stages:
       partial: IMPLEMENTATION
       test_gap: TEST_FIRST # a test expects the wrong behavior, or an AC has no test
       plan_gap: PLANNING
+      specification_gap: SPECIFICATION # the spec itself is wrong: a test and the plan only repeat it
 
   REVIEW:
     type: automated_skill
@@ -467,7 +480,8 @@ story_stages:
 #     EPIC_REVIEW) is the layer's AGENTS.md and pattern index; topics are
 #     opened from the index as needed.
 #   - `dependency_spec` is the `specification` of the story in `depends_on`
-#     (the api dependency of a web story, any earlier story for an ops story);
+#     (story_rules.depends_on: any earlier story, the api story for a web
+#     story that consumes an endpoint);
 #     absent, and skipped, when there is none.
 #   - `design_index` is passed to web stories only. The mockup images it lists
 #     (docs/design/mockups/) are read freely by web stages, like code.

@@ -15,6 +15,7 @@ import { CompleteGoal } from './application/complete-goal.js';
 import { CountGoalsByProject } from './application/count-goals-by-project.js';
 import { CreateGoal } from './application/create-goal.js';
 import { GetGoal } from './application/get-goal.js';
+import { GoalReferences } from './application/goal-references.js';
 import { GoalRepository } from './application/goal-repository.js';
 import { ListGoals } from './application/list-goals.js';
 import { ReopenGoal } from './application/reopen-goal.js';
@@ -39,6 +40,7 @@ import { GoalsController } from './presentation/goals.controller.js';
       CallerWorkspace,
       ProjectReferences,
       GoalRepository,
+      WeekCalendar,
     ]),
     provide(GetGoal, [
       UnitOfWork,
@@ -52,6 +54,7 @@ import { GoalsController } from './presentation/goals.controller.js';
       CallerWorkspace,
       GoalRepository,
       ProjectReferences,
+      WeekCalendar,
     ]),
     { provide: Clock, useClass: SystemClock },
     provide(ArchiveGoal, [
@@ -82,6 +85,7 @@ import { GoalsController } from './presentation/goals.controller.js';
       ProjectReferences,
       Clock,
     ]),
+    provide(GoalReferences, [GoalRepository, ProjectReferences, WeekCalendar]),
     provide(CountGoalsByProject, [UnitOfWork, CallerWorkspace, GoalRepository]),
     provide(ListGoals, [
       UnitOfWork,
@@ -90,5 +94,6 @@ import { GoalsController } from './presentation/goals.controller.js';
       ProjectReferences,
     ]),
   ],
+  exports: [GoalReferences],
 })
 export class GoalsModule {}

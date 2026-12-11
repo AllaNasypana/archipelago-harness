@@ -1,11 +1,17 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { useStaleEdit } from './use-stale-edit';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { showErrorToast } from '@/components/ui/error-toast';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, replace: vi.fn() }) }));
+
+vi.mock('@/components/ui/error-toast', () => ({
+  showErrorToast: vi.fn(),
+  dismissErrorToast: vi.fn(),
+}));
 
 let mode: 'visible' | 'hidden' = 'visible';
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -19,6 +25,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 beforeEach(() => {
   mode = 'visible';
   refresh.mockReset();
+  vi.mocked(showErrorToast).mockReset();
 });
 
 describe('useStaleEdit (AC-4)', () => {
@@ -71,5 +78,81 @@ describe('useStaleEdit (AC-4)', () => {
 
     expect(hook.result.current.isStale).toBe(false);
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('useStaleEdit with a custom re-read (US-04-13-web AC-2)', () => {
+  const custom = (reread: () => Promise<boolean>, onUnchanged = vi.fn()) => ({
+    reread,
+    onUnchanged,
+  });
+
+  it('runs the custom re-read instead of router.refresh, once (AC-2)', async () => {
+    const reread = vi.fn(() => Promise.resolve(true));
+    const { result } = renderHook(() => useStaleEdit(4, custom(reread)), { wrapper });
+
+    await act(async () => result.current.onStale());
+
+    expect(reread).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('is refreshing until the custom re-read ends (AC-2)', async () => {
+    let finish: (found: boolean) => void = () => {};
+    const reread = () => new Promise<boolean>((resolve) => (finish = resolve));
+    const { result } = renderHook(() => useStaleEdit(4, custom(reread)), { wrapper });
+
+    act(() => result.current.onStale());
+    expect(result.current.isStale).toBe(true);
+    expect(result.current.isRefreshing).toBe(true);
+
+    await act(async () => finish(true));
+    expect(result.current.isRefreshing).toBe(false);
+  });
+
+  it('keeps the flag and shows no toast and no unchanged callback when the re-read brought a new state (AC-2)', async () => {
+    const onUnchanged = vi.fn();
+    const { result } = renderHook(
+      () =>
+        useStaleEdit(
+          4,
+          custom(() => Promise.resolve(true), onUnchanged),
+        ),
+      { wrapper },
+    );
+
+    await act(async () => result.current.onStale());
+
+    expect(result.current.isStale).toBe(true);
+    expect(onUnchanged).not.toHaveBeenCalled();
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it('clears the flag and hands "same version" to the caller, with no toast, when the re-read found nothing new (AC-2)', async () => {
+    const onUnchanged = vi.fn();
+    const { result } = renderHook(
+      () =>
+        useStaleEdit(
+          4,
+          custom(() => Promise.resolve(false), onUnchanged),
+        ),
+      { wrapper },
+    );
+
+    await act(async () => result.current.onStale());
+
+    await waitFor(() => expect(onUnchanged).toHaveBeenCalledTimes(1));
+    expect(result.current.isStale).toBe(false);
+    expect(showErrorToast).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('without a custom re-read, the same version after the refresh still toasts errors.unexpected (AC-2, Edit Goal / Edit Project unchanged)', async () => {
+    const { result } = renderHook(() => useStaleEdit(4), { wrapper });
+
+    await act(async () => result.current.onStale());
+
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledTimes(1));
+    expect(result.current.isStale).toBe(false);
   });
 });

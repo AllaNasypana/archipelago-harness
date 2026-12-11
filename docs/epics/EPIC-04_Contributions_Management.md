@@ -76,7 +76,7 @@ All mutations are authorized and validated server-side; disabled UI actions are 
 
 ## 4. Historical Dates, Weekly Finalization, and Timezones
 
-1. The default Create date is **Today** in the user's profile timezone.
+1. The default Create date is **Today** in the timezone of the current week (the profile timezone, except after a timezone change, which applies from the next week — BR-018); ADR-014.
 2. Future dates are prohibited and show an inline validation error.
 3. Historical entries may be added to earlier weeks only when those weeks are not finalized.
 4. Weekly finalization is initiated by the user during Reflection; it is never automatic.
@@ -120,7 +120,7 @@ Example: `/contributions?from=2026-11-01&to=2026-11-09&projectId=123&goalId=456`
 - Handle invalid or inconsistent parameters gracefully.
 - TanStack Query keys include normalized filters.
 - Default sort is Contribution Date descending (newest first). A deterministic tie-breaker is an implementation choice.
-- Without date parameters the list shows the **current week** (Monday–Sunday in the profile timezone); 25 rows per page (D15). The mockup preset "Last 7 days" is superseded.
+- Without date parameters the list shows the **current week** (Monday–Sunday in that week's fixed timezone, BR-018); 25 rows per page (D15). The mockup preset "Last 7 days" is superseded.
 
 **Pagination:** cursor-based, 25 rows, then **Load More** — no page numbers (ADR-013; a mockup that draws numbered pages is superseded). The order is Date descending, then ID descending. **Implementation detail to finalize:** exact normalization of invalid values.
 
@@ -132,7 +132,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 ### Create Contribution dialog
 - Required: Goal, Date, Duration (Hours and Minutes).
 - Optional: Note, up to 500 characters.
-- Date defaults to Today in profile timezone.
+- Date defaults to Today in the timezone of the current week (§4).
 - From Goal Details, Goal is preselected.
 - Save validates fields, date, week status, current Goal/Project status and applicable historical eligibility (with the pre-creation exception).
 - If daily aggregate exceeds 24 hours, display a warning but permit Save.
@@ -184,7 +184,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 1. Select Delete on an eligible record.
 2. Show confirmation explaining time aggregate and Progress Event effects.
 3. Confirm; delete and recalculate aggregates.
-4. Show success or preserve dialog with error.
+4. Close the dialog and refresh the list (no success notification, BRD FR-049), or keep the dialog with the error.
 
 ### CF-06 — Add Historical Contribution
 1. Choose an earlier date, including a prior week or a date before Goal creation.
@@ -210,12 +210,12 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 - **CON-AC-03:** Hours accepts 0–24 and Minutes 0–59.
 - **CON-AC-04:** Total Duration must be 1–1440 minutes; `24h 00m` valid, `24h 01m` and `0h 00m` invalid.
 - **CON-AC-05:** Note is optional, maximum 500 characters.
-- **CON-AC-06:** Default Date is Today in the user's timezone.
+- **CON-AC-06:** Default Date is Today in the timezone of the current week (§4, BRD BR-013).
 - **CON-AC-07:** Future dates are rejected with inline validation.
 - **CON-AC-08:** Multiple Contributions for one Goal on one day are allowed.
-- **CON-AC-09:** Daily aggregate over 24 hours triggers warning without blocking Save.
+- **CON-AC-09:** Daily aggregate over 24 hours triggers warning without blocking Save. It applies to Add and to Edit; in Edit the day's total counts the entry with its new values, not its stored ones (owner, 2026-12-08).
 - **CON-AC-10:** Create server error preserves dialog and input and displays an error.
-- **CON-AC-11:** Successful Create stays on originating page and shows success feedback.
+- **CON-AC-11:** Successful Create stays on the originating page; no success notification is shown (BRD FR-049). When the saved Contribution is not in the list as shown (its date or Goal is outside the current filters), an inline status on the page says it was saved and links to its week (owner, 2026-12-08).
 
 ### Historical entries and finalization
 - **CON-AC-12:** Historical Contributions are allowed only in unfinalized weeks.
@@ -322,7 +322,7 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 
 - [ ] Create with 1 minute and with exactly 24h 00m.
 - [ ] Reject 0 minutes, 24h 01m, invalid Hours/Minutes, and Note >500 characters.
-- [ ] Reject future date; Today resolves in user timezone.
+- [ ] Reject future date; Today resolves in the timezone of the current week.
 - [ ] Allow multiple same-Goal, same-date entries.
 - [ ] Warn but permit daily aggregate >24h.
 - [ ] Allow pre-Goal-creation backfill with Active current Goal/Project and open week; do not require historical Active-on-date for pre-creation dates.
@@ -380,3 +380,6 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: UUID IDs and locale prefix noted; pagination ADR and Week contract named as prerequisites; Goal lifecycle history sourced from the Goals contract; product questions Q-04-1, Q-04-2 raised. No business rule changed | ADR-005, `api-patterns.md` §4, BR-014 |
 | 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Contribution dialog | BRD D33, D35, D36 (NFR-006) |
 | 2026-12-07: `from` later than `to` is a validation error (§13 question 2); a Contribution has a `version` and a stale edit is `409 stale_write` (§11); every date field is the shared DatePicker | owner (design session), ADR-012, design README → Foundations → Dates |
+| 2026-12-08: the daily-total warning applies to Edit Contribution as well as to Add (CON-AC-09) | owner (HUMAN_BACKLOG_APPROVAL) |
+| 2026-12-08: CON-AC-11 and CF-05 step 4 aligned with FR-049 (no success notification); an inline status when the added Contribution is outside the list as shown | owner (HUMAN_BACKLOG_APPROVAL), BRD FR-049 D31 |
+| 2026-12-08: "Today" and the current week are worded by the timezone of the current week, not the profile timezone (§4, §5, §6, CON-AC-06, QA). No behaviour changed | BRD BR-013 (v1.7), BR-018 D22, ADR-014 |

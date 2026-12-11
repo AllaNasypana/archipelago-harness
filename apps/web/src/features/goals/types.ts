@@ -47,13 +47,9 @@ export type GoalListFilters = {
 
 export type ViewPill = { value: GoalView; href: string; selected: boolean };
 
-/** A Project the filter can pick, archived ones included. */
-export type ProjectFilterOption = { id: string; name: string; archived: boolean };
+export type { ProjectFilterOption } from '@/types/project';
 
 export type GoalFilterControl = 'view' | 'status' | 'projectId' | 'priority';
-
-/** The filter control that changed the URL to `href` and keeps focus once it renders. */
-export type GoalFilterFocusTarget = { control: GoalFilterControl; href: string };
 
 export type UpdateGoalField = (typeof UPDATE_GOAL_FIELDS)[number];
 export type UpdateGoalFormInput = z.input<typeof updateGoalSchema>;

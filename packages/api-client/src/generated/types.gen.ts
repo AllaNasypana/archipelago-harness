@@ -23,6 +23,68 @@ export type ConfirmPasswordResetRequestDto = {
     token: string;
 };
 
+export type ContributionGoalDto = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
+export type ContributionListItemDto = {
+    date: string;
+    durationMinutes: number;
+    goal: ContributionGoalDto;
+    id: string;
+    note: string | null;
+    project: ContributionProjectDto;
+    version: number;
+    /**
+     * Whether the week of `date` is finalized (BR-015).
+     */
+    weekFinalized: boolean;
+};
+
+export type ContributionPageResponseDto = {
+    items: Array<ContributionListItemDto>;
+    nextCursor: string | null;
+};
+
+export type ContributionProjectDto = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
+export type ContributionResponseDto = {
+    date: string;
+    durationMinutes: number;
+    goalId: string;
+    id: string;
+    note: string | null;
+    projectId: string;
+    version: number;
+};
+
+export type ContributionTotalResponseDto = {
+    count: number;
+    /**
+     * The first day applied; `null` when only `to` was given.
+     */
+    from: string | null;
+    /**
+     * The last day applied; `null` when only `from` was given.
+     */
+    to: string | null;
+    totalMinutes: number;
+};
+
+export type CreateContributionRequestDto = {
+    date: string;
+    durationMinutes: number;
+    goalId: string;
+    note?: string | null;
+    requestId: string;
+};
+
 export type CreateGoalRequestDto = {
     deadline?: string | null;
     description?: string | null;
@@ -235,6 +297,19 @@ export type SignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type TodayResponseDto = {
+    today: string;
+    weekEnd: string;
+    weekStart: string;
+};
+
+export type UpdateContributionRequestDto = {
+    date: string;
+    durationMinutes: number;
+    note?: string | null;
+    version: number;
+};
+
 export type UpdateGoalRequestDto = {
     deadline?: string | null;
     description?: string | null;
@@ -252,6 +327,11 @@ export type UpdateProjectRequestDto = {
 
 export type VerifyEmailRequestDto = {
     token: string;
+};
+
+export type WeekResponseDto = {
+    weekEnd: string;
+    weekStart: string;
 };
 
 export type GetAccountData = {
@@ -526,6 +606,204 @@ export type VerifyEmailResponses = {
 
 export type VerifyEmailResponse = VerifyEmailResponses[keyof VerifyEmailResponses];
 
+export type ListContributionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * First day, inclusive. With no `from` and no `to`: the current week.
+         */
+        from?: string;
+        /**
+         * Last day, inclusive; not before `from`.
+         */
+        to?: string;
+        projectId?: string;
+        goalId?: string;
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/contributions';
+};
+
+export type ListContributionsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListContributionsError = ListContributionsErrors[keyof ListContributionsErrors];
+
+export type ListContributionsResponses = {
+    200: ContributionPageResponseDto;
+};
+
+export type ListContributionsResponse = ListContributionsResponses[keyof ListContributionsResponses];
+
+export type CreateContributionData = {
+    body: CreateContributionRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/contributions';
+};
+
+export type CreateContributionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived` or `goal_completed` (BR-014).
+     */
+    409: ApiError;
+    /**
+     * `date_in_future` (BR-013), or `goal_not_active_on_date` (BR-014).
+     */
+    422: ApiError;
+};
+
+export type CreateContributionError = CreateContributionErrors[keyof CreateContributionErrors];
+
+export type CreateContributionResponses = {
+    /**
+     * A repeat of an earlier create (same requestId): the stored Contribution (ADR-016 §3).
+     */
+    200: ContributionResponseDto;
+    201: ContributionResponseDto;
+};
+
+export type CreateContributionResponse = CreateContributionResponses[keyof CreateContributionResponses];
+
+export type GetContributionTotalData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * First day, inclusive. With no `from` and no `to`: the current week.
+         */
+        from?: string;
+        /**
+         * Last day, inclusive; not before `from`.
+         */
+        to?: string;
+        projectId?: string;
+        goalId?: string;
+        /**
+         * A Contribution to leave out of the total (Edit counts the entry with its new values).
+         */
+        excludeId?: string;
+    };
+    url: '/api/v1/contributions/total';
+};
+
+export type GetContributionTotalErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetContributionTotalError = GetContributionTotalErrors[keyof GetContributionTotalErrors];
+
+export type GetContributionTotalResponses = {
+    200: ContributionTotalResponseDto;
+};
+
+export type GetContributionTotalResponse = GetContributionTotalResponses[keyof GetContributionTotalResponses];
+
+export type DeleteContributionData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/contributions/{id}';
+};
+
+export type DeleteContributionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Contribution belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `contribution_not_found`, also for a repeated delete.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-016).
+     */
+    409: ApiError;
+};
+
+export type DeleteContributionError = DeleteContributionErrors[keyof DeleteContributionErrors];
+
+export type DeleteContributionResponses = {
+    204: void;
+};
+
+export type DeleteContributionResponse = DeleteContributionResponses[keyof DeleteContributionResponses];
+
+export type UpdateContributionData = {
+    body: UpdateContributionRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/contributions/{id}';
+};
+
+export type UpdateContributionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Contribution belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `contribution_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-012).
+     */
+    409: ApiError;
+    /**
+     * `date_in_future` (BR-013), or `goal_not_active_on_date` (BR-014).
+     */
+    422: ApiError;
+};
+
+export type UpdateContributionError = UpdateContributionErrors[keyof UpdateContributionErrors];
+
+export type UpdateContributionResponses = {
+    200: ContributionResponseDto;
+};
+
+export type UpdateContributionResponse = UpdateContributionResponses[keyof UpdateContributionResponses];
+
 export type ListGoalsData = {
     body?: never;
     path?: never;
@@ -584,6 +862,10 @@ export type CreateGoalErrors = {
      * `project_archived` (BR-009), or `goal_name_taken` (BR-008) with `fieldErrors.name`.
      */
     409: ApiError;
+    /**
+     * `goal_deadline_before_today` (BR-008) with `fieldErrors.deadline`: the Deadline is set or changed to a date before today of the Workspace.
+     */
+    422: ApiError;
 };
 
 export type CreateGoalError = CreateGoalErrors[keyof CreateGoalErrors];
@@ -676,6 +958,10 @@ export type UpdateGoalErrors = {
      * `project_archived` (BR-011), `goal_archived`, `stale_write` (ADR-012), or `goal_name_taken` (BR-008) with `fieldErrors.name`.
      */
     409: ApiError;
+    /**
+     * `goal_deadline_before_today` (BR-008) with `fieldErrors.deadline`: the Deadline is set or changed to a date before today of the Workspace.
+     */
+    422: ApiError;
 };
 
 export type UpdateGoalError = UpdateGoalErrors[keyof UpdateGoalErrors];
@@ -1026,3 +1312,50 @@ export type RestoreProjectResponses = {
 };
 
 export type RestoreProjectResponse = RestoreProjectResponses[keyof RestoreProjectResponses];
+
+export type GetWeekOfDateData = {
+    body?: never;
+    path?: never;
+    query: {
+        date: string;
+    };
+    url: '/api/v1/weeks/of';
+};
+
+export type GetWeekOfDateErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekOfDateError = GetWeekOfDateErrors[keyof GetWeekOfDateErrors];
+
+export type GetWeekOfDateResponses = {
+    200: WeekResponseDto;
+};
+
+export type GetWeekOfDateResponse = GetWeekOfDateResponses[keyof GetWeekOfDateResponses];
+
+export type GetTodayData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/weeks/today';
+};
+
+export type GetTodayErrors = {
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetTodayError = GetTodayErrors[keyof GetTodayErrors];
+
+export type GetTodayResponses = {
+    200: TodayResponseDto;
+};
+
+export type GetTodayResponse = GetTodayResponses[keyof GetTodayResponses];

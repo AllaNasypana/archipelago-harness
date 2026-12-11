@@ -44,26 +44,18 @@ concurrency, names, idempotency — follow them where the plan is silent), `spec
 5. Side effects (email, events) only through the outbox after commit.
 6. If the story changes an endpoint, regenerate `packages/api-client` with the project's
    generator; never edit generated files.
-7. Remove every stub listed in `tests.md`. **Tests are the contract, with one allowance.** You
-   may repair a _technical_ defect in a test file — an import path, a missing `await`, setup or
-   teardown, a mock's shape, a selector or accessible name that the spec does not fix, a typo —
-   when the test cannot run or cannot reach its assertion as written. Record every repair under
-   **Test repairs** (file, what changed, why it is technical). You may never change what a test
-   expects: a status code, an error code, a value, a text the spec states, the number of calls,
-   or which cases run; never delete, skip or loosen a test. The same holds for an existing test
-   that is not in `tests.md`: if the story makes its expectation wrong, that is `test_gap`. If the expectation itself is wrong,
-   or an AC has no test, stop and return `CHANGES_REQUIRED` + `test_gap` naming each test and
-   why. REVIEW reads the diff of every repaired file; an unrecorded or non-technical change is
-   blocking.
-8. A manual check in `tests.md` (`stage-contract.md` → Manual checks): perform it only if your
-   tools can, and record the result with its evidence; otherwise leave it `not met`.
+7. Remove every stub listed in `tests.md`. Tests are the contract: `stage-contract.md` → Test
+   repairs says what you may repair (recorded under **Test repairs**) and what is `test_gap`.
+8. Manual checks in `tests.md`: `stage-contract.md` → Manual checks.
 9. **Pattern self-check** before you finish: read your own diff (`git diff` plus the new files)
    against every pattern topic in `rules`, the way REVIEW will (`plan.md` → Patterns names what
    this story must meet): the layer of each file, imports across modules, Prisma types in DTOs,
-   Unit of Work and outbox use, a helper or fixture that already exists. Fix what you find; what
-   the plan or spec makes unavoidable is `plan_gap`.
-10. Finish with `pnpm --filter @archipelago/api lint typecheck test` and `test:e2e` when relevant.
-    Format only the files you changed (`pnpm exec prettier --write <files>`).
+   Unit of Work and outbox use, a helper or fixture that already exists. Then run
+   `node scripts/pattern-check.mjs --width` from the repository root and rewrap every comment
+   line it prints. Fix what you find; what the plan or spec makes unavoidable is `plan_gap`.
+10. Finish with `pnpm turbo run lint typecheck test --filter=@archipelago/api` (through
+    Turborepo, so REVIEW replays an unchanged result from the cache) and `test:e2e` when
+    relevant, after your last edit.
 
 ## Code bar
 
@@ -100,4 +92,4 @@ Anything the reviewer should look at closely.
 
 `PASS` when all story tests and the package checks pass. `CHANGES_REQUIRED` + `partial` when work
 remains and another run can finish it (say what is left); + `test_gap` when a test expects the wrong behavior or an AC has no test; +
-`plan_gap` when the plan cannot be followed. `BLOCKED` for an environment failure or a missing decision.
+`plan_gap` when the plan cannot be followed; + `specification_gap` when the spec itself is wrong and the test and plan only repeat it (name the spec line). `BLOCKED` for an environment failure or a missing decision.

@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react';
 
+import { isDatePickerTrigger } from './date-picker-trigger';
 import { isImeComposing } from './is-ime-composing';
 import { nextFormField } from './next-form-field';
 import { isSelectTrigger } from './select-trigger';
@@ -13,7 +14,9 @@ function isSubmitButton(target: EventTarget): boolean {
 
 function isFormField(target: EventTarget): target is HTMLElement {
   if (target instanceof HTMLInputElement) return !NON_FIELD_INPUTS.has(target.type);
-  return target instanceof HTMLTextAreaElement || isSelectTrigger(target);
+  return (
+    target instanceof HTMLTextAreaElement || isSelectTrigger(target) || isDatePickerTrigger(target)
+  );
 }
 
 /**
@@ -33,7 +36,12 @@ export function handleFormEnterKeyDown(event: KeyboardEvent<HTMLFormElement>): v
     (target as HTMLInputElement | HTMLButtonElement).form?.requestSubmit();
     return;
   }
-  if (target instanceof HTMLTextAreaElement || isSelectTrigger(target)) return;
+  if (
+    target instanceof HTMLTextAreaElement ||
+    isSelectTrigger(target) ||
+    isDatePickerTrigger(target)
+  )
+    return;
   event.preventDefault();
   if (event.repeat) return;
   const next = nextFormField(target) ?? event.currentTarget.querySelector<HTMLElement>(SUBMIT);

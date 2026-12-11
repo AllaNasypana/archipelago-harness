@@ -42,13 +42,14 @@ nothing was written: report the reason to the human, do not work around it.
 | `… begin`                                                                      | Snapshots the working tree; run it right before a stage's Skill                                                                               |
 | `… record stage --verdict V [--key K] [--issue "…"]… [--findings N] --model M` | Checks the outputs, size limits and write paths, then records the transition (and enters or skips the next gate)                              |
 | `… record stage --verdict PASS --reuse`                                        | Records a stage whose current output is reused                                                                                                |
-| `… record stale` / `… record continue`                                         | Routes back to the stale stage / clears a block after the human said to go on                                                                 |
+| `… record stale` / `… record continue [--answer "…"]`                          | Routes back to the stale stage / clears a block after the human said to go on; `--answer` carries their reply to a `NEEDS_HUMAN` stage        |
 | `… record approve [--comment "…"]`, `… record reject [TARGET] --comment "…"`   | A human gate decision                                                                                                                         |
 | `… start <StoryId> [--out-of-order "<the human's words>"]`                     | Activates a story                                                                                                                             |
 | `… record marker --verdict V [--to S] [--note "…"] [--patch '<json>']`         | Rare epic-level events, exactly as `epic-flow.md` prescribes                                                                                  |
 
 The script may turn a `PASS` into `REWORK` (an output is over its size limit, a quote in
-`context.md` is not in its source, or `inputs` lists a later stage's artifact: the same stage runs again with that list as its re-entry) or
+`context.md` is not in its source, `inputs` lists a later stage's artifact, or `TEST_FIRST` or
+`IMPLEMENTATION` left a comment line past the print width: the same stage runs again with that list as its re-entry) or
 into `BLOCKED` (an output is missing or malformed, or the stage changed a file outside its write
 paths). Report what it recorded, not what the Skill claimed. `--allow-path <path>` accepts a
 stray file, and only when the human, shown the path, says so.
@@ -62,7 +63,8 @@ Performs at most one stage. `/so:next` is one step; `/so:run` repeats it (`run-f
    `/so:start`); `problems` is non-empty (name each and what fixes it; write nothing);
    `status` is `BLOCKED` and nothing changed (repeat `blocking_issues`; an attempt limit or a
    write-path block clears only when the human says to continue → `record continue`); the stage
-   is a gate (`human-gates.md`).
+   asked the human (`WAITING_FOR_HUMAN` with no gate: `run-flow.md` → Loop 4); the stage is a
+   gate (`human-gates.md`).
 3. `stale_route` is set → `record stale`, report the reasons, stop (the next step runs that
    stage).
 4. `reuse` is true → `record stage --verdict PASS --reuse`. Done.

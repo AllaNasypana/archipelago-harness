@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, type BaseSyntheticEvent } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { showErrorToast } from '@/components/ui/error-toast';
 import { useErrorToast } from '@/hooks/use-error-toast';
@@ -19,7 +20,6 @@ import { UPDATE_GOAL_FIELDS } from '../constants';
 import { patchUpdateGoal } from '../requests/patch-update-goal';
 import { updateGoalSchema } from '../schemas/update-goal-schema';
 import type { UpdateGoalFormInput, UpdateGoalOutcome, UpdateGoalValues } from '../types';
-import { goalResolver } from '../utils/goal-resolver';
 
 type UseEditGoalFormArgs = {
   goal: Goal;
@@ -45,12 +45,6 @@ export function useEditGoalForm({
   const hasLeft = useRef(false);
   const isSentinelDown = useRef(false);
   const isVisible = useRef(true);
-  const deadlineInput = useRef<HTMLInputElement | null>(null);
-  /** Read at each submit, not during render: only the input knows a partly typed date. */
-  function readDeadline() {
-    const input = deadlineInput.current;
-    return { value: input?.value ?? '', badInput: input?.validity.badInput ?? false };
-  }
   const mutation = useMutation({
     mutationFn: (values: UpdateGoalValues) =>
       patchUpdateGoal(goal.id, { ...values, version: goal.version }, redirectIfEnded),
@@ -60,8 +54,7 @@ export function useEditGoalForm({
     },
   });
   const form = useForm<UpdateGoalFormInput, unknown, UpdateGoalValues>({
-    resolver: (values, context, options) =>
-      goalResolver(updateGoalSchema, readDeadline)(values, context, options),
+    resolver: zodResolver(updateGoalSchema),
     defaultValues: {
       name: goal.name,
       priority: goal.priority,
@@ -118,23 +111,24 @@ export function useEditGoalForm({
   });
 
   /**
-   * Editing a field removes its error; it is checked again on the next submit only (AC-2). The
-   * Deadline input is kept: only it knows a partly typed date (`validity.badInput`, D-03-19).
+   * Editing a field removes its error; it is checked again on the next submit only (AC-2).
    */
   const register: UseFormRegister<UpdateGoalFormInput> = (name, options) => {
     const field = form.register(name, options);
     return {
       ...field,
-      ref: (element) => {
-        if (name === 'deadline') deadlineInput.current = element as HTMLInputElement | null;
-        field.ref(element);
-      },
       onChange: (event) => {
         form.clearErrors(name);
         return field.onChange(event);
       },
     };
   };
+
+  /** Choosing or clearing the Deadline removes its error (AC-6, pattern 10a). */
+  function handleDeadlineChange(value: string, onChange: (value: string) => void) {
+    form.clearErrors('deadline');
+    onChange(value);
+  }
 
   async function leaveFor(href: string) {
     hasLeft.current = true;
@@ -211,6 +205,8 @@ export function useEditGoalForm({
 
   return {
     register,
+    control: form.control,
+    handleDeadlineChange,
     fieldErrors: {
       name: textOf(errors.name),
       priority: textOf(errors.priority),

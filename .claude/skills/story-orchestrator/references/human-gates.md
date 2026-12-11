@@ -14,13 +14,18 @@ Read      docs/stories/epic-03/US-03-02-api/spec.md (v2)
           docs/stories/epic-03/US-03-02-api/spec-review.md (v1) — verdict PASS
 Summary   <the envelope summary of the stage that fed the gate>
 Findings  0 blocking · 3 non-blocking (in spec-review.md)
+          F2 UI states — the empty state has no text for a filtered list
+          F5 goal-table.tsx:41 — comment runs past the line width
 Changed   <HUMAN_ACCEPTANCE only: `git diff --stat <base_commit> -- apps packages infra .github | tail -1`>
 Promote   <HUMAN_ACCEPTANCE only: the P-items of review.md, one line each, or "none">
 Decide    /so:approve [comment]   ·   /so:reject [CONTEXT|CLARIFICATION|SPECIFICATION] <comment>
 ```
 
 Paths, versions, verdicts and reject targets come from `resolve` → `gate`. For Promote, read only
-the **Promote** section of `review.md`.
+the **Promote** section of `review.md`. At `HUMAN_SPEC_APPROVAL` and `HUMAN_ACCEPTANCE`, read only
+the **Findings** section of the review and list every non-blocking finding under the counts: its
+ID, where, and the finding in at most 100 characters — never a judgement of yours on whether to
+fix it. The human decides all of them at once: one `/so:reject` names every finding to fix.
 
 ## `/so:approve [comment]`
 

@@ -5,7 +5,11 @@ import { createE2eApp } from './support/e2e-app.js';
 import { FakeClock } from './support/fake-clock.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
 import { goalRowsOf, insertGoal } from './support/goal-fixtures.js';
-import { cleanIdentity, closeIdentityDb } from './support/identity-fixtures.js';
+import {
+  cleanIdentity,
+  closeIdentityDb,
+  db,
+} from './support/identity-fixtures.js';
 import { captureLogs, type LogCapture } from './support/log-capture.js';
 import {
   createUserWithWorkspace,
@@ -20,10 +24,12 @@ const V4 = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
 describe('PATCH /api/v1/goals/:id (e2e, US-03-06-api)', () => {
   let app: INestApplication;
   let logs: LogCapture | undefined;
+  let clock: FakeClock;
 
   beforeAll(async () => {
+    clock = new FakeClock(START);
     app = await createE2eApp({
-      clock: new FakeClock(START),
+      clock,
       hasher: new FakePasswordHasher(),
     });
   });
@@ -34,14 +40,31 @@ describe('PATCH /api/v1/goals/:id (e2e, US-03-06-api)', () => {
     await app?.close();
   });
 
+  beforeEach(() => clock.set(START));
+
   afterEach(async () => {
     logs?.restore();
     logs = undefined;
     await cleanIdentity();
   });
 
-  async function caller(options: { projectArchived?: boolean } = {}) {
-    const user = await createUserWithWorkspace();
+  async function caller(
+    options: {
+      projectArchived?: boolean;
+      /** `[]` is a Workspace without a timezone entry (default: `UTC`). */
+      entries?: { timeZone: string; effectiveFromWeek: string }[];
+    } = {},
+  ) {
+    const user = await createUserWithWorkspace({
+      withTimeZone: options.entries === undefined,
+    });
+    for (const entry of options.entries ?? []) {
+      await db().query(
+        `INSERT INTO app.workspace_time_zones (workspace_id, time_zone, effective_from_week)
+         VALUES ($1, $2, $3::date)`,
+        [user.workspaceId, entry.timeZone, entry.effectiveFromWeek],
+      );
+    }
     const response = await request(app.getHttpServer())
       .post('/api/v1/auth/sign-in')
       .set('X-Client-Ip', uniqueClientIp())
@@ -194,6 +217,199 @@ describe('PATCH /api/v1/goals/:id (e2e, US-03-06-api)', () => {
         (row) => row.id !== id,
       );
       expect(after).toEqual(before);
+    });
+  });
+
+  // Clock 2026-01-01T00:00Z and a UTC Workspace: today is 2026-01-01 (US-04-21-api, D-04-18).
+  describe('Deadline before today (US-04-21-api AC-3, AC-4, AC-5, AC-6, AC-7)', () => {
+    const refusal = {
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    };
+
+    it.each([
+      ['a changed past Deadline', '2026-06-15', '2025-12-31'],
+      ['a past Deadline when none is stored', null, '2025-12-31'],
+      ['past A to a different past B', '2025-06-01', '2025-07-01'],
+    ])(
+      'answers 422 goal_deadline_before_today for %s and saves nothing, version included',
+      async (_n, stored, deadline) => {
+        const user = await caller();
+        const id = await seed(user, { deadline: stored });
+        const before = await goalRowsOf(user.projectId);
+
+        const response = await patch(user.token, id, {
+          ...edit,
+          deadline,
+        });
+
+        expect(response.status).toBe(422);
+        expect(response.body).toEqual(refusal);
+        expect(await goalRowsOf(user.projectId)).toEqual(before);
+      },
+    );
+
+    it.each(['2026-01-01', '2026-01-02'])(
+      'saves a changed Deadline %s, today or later, with the other fields',
+      async (deadline) => {
+        const user = await caller();
+        const id = await seed(user, { deadline: '2026-06-15' });
+
+        const response = await patch(user.token, id, { ...edit, deadline });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({
+          deadline,
+          name: 'Jog',
+          priority: 'P3',
+          version: 2,
+        });
+      },
+    );
+
+    it('saves a stored past Deadline unchanged with the other changes', async () => {
+      const user = await caller();
+      const id = await seed(user, { deadline: '2025-06-01' });
+
+      const response = await patch(user.token, id, {
+        ...edit,
+        deadline: '2025-06-01',
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        deadline: '2025-06-01',
+        name: 'Jog',
+        version: 2,
+      });
+    });
+
+    it.each([
+      ['null', { deadline: null }],
+      ['absent', {}],
+    ])(
+      'clears a stored past Deadline with %s and answers 200',
+      async (_n, extra) => {
+        const user = await caller();
+        const id = await seed(user, { deadline: '2025-06-01' });
+
+        const response = await patch(user.token, id, { ...edit, ...extra });
+
+        expect(response.status).toBe(200);
+        expect(response.body.deadline).toBeNull();
+        expect((await goalRowsOf(user.projectId))[0]!.deadline).toBeNull();
+      },
+    );
+
+    it('answers 409 stale_write, not the Deadline refusal, for an older version with a past Deadline', async () => {
+      const user = await caller();
+      const id = await seed(user, { deadline: '2026-06-15' });
+      const before = await goalRowsOf(user.projectId);
+
+      const response = await patch(user.token, id, {
+        ...edit,
+        version: 4,
+        deadline: '2025-12-31',
+      });
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({ code: 'stale_write' });
+      expect(await goalRowsOf(user.projectId)).toEqual(before);
+    });
+
+    it.each([
+      ['project and Goal archived', true, true, 'project_archived'],
+      ['only the Project archived', true, false, 'project_archived'],
+      ['only the Goal archived', false, true, 'goal_archived'],
+    ])(
+      '%s: answers 409 %s, not the Deadline refusal, for a past Deadline',
+      async (_n, projectArchived, goalArchived, code) => {
+        const user = await caller({ projectArchived });
+        const id = await seed(user, {
+          archived: goalArchived,
+          deadline: '2026-06-15',
+        });
+
+        const response = await patch(user.token, id, {
+          ...edit,
+          deadline: '2025-12-31',
+        });
+
+        expect(response.status).toBe(409);
+        expect(response.body).toEqual({ code });
+      },
+    );
+
+    it('answers 403 forbidden for a foreign Goal with a past Deadline', async () => {
+      const user = await caller();
+      const owner = await caller();
+      const id = await seed(owner, { deadline: '2026-06-15' });
+
+      const response = await patch(user.token, id, {
+        ...edit,
+        deadline: '2025-12-31',
+      });
+
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual({ code: 'forbidden' });
+    });
+
+    it('answers the Deadline refusal, not goal_name_taken, for a past Deadline and a taken name', async () => {
+      const user = await caller();
+      const id = await seed(user, { deadline: '2026-06-15' });
+      await seed(user, { name: 'Jog', nameKey: 'jog' });
+
+      const response = await patch(user.token, id, {
+        ...edit,
+        deadline: '2025-12-31',
+      });
+
+      expect(response.status).toBe(422);
+      expect(response.body).toEqual(refusal);
+    });
+
+    it("uses the Workspace's day, not UTC's: Tokyo 2026-03-16 01:00 JST refuses 2026-03-15 and accepts 2026-03-16", async () => {
+      clock.set(new Date('2026-03-15T16:00:00.000Z'));
+      const user = await caller({
+        entries: [{ timeZone: 'Asia/Tokyo', effectiveFromWeek: '2026-03-09' }],
+      });
+      const id = await seed(user, { deadline: '2027-01-01' });
+
+      const refused = await patch(user.token, id, {
+        ...edit,
+        deadline: '2026-03-15',
+      });
+      const accepted = await patch(user.token, id, {
+        ...edit,
+        deadline: '2026-03-16',
+      });
+      expect(refused.status).toBe(422);
+      expect(refused.body).toEqual(refusal);
+      expect(accepted.status).toBe(200);
+    });
+
+    it('answers 500 internal_error without a timezone entry when the Deadline changes, and 200 when it is null or unchanged', async () => {
+      const user = await caller({ entries: [] });
+      const id = await seed(user, { deadline: '2026-06-15' });
+
+      const changed = await patch(user.token, id, {
+        ...edit,
+        deadline: '2026-07-01',
+      });
+      const unchanged = await patch(user.token, id, {
+        ...edit,
+        deadline: '2026-06-15',
+      });
+      const cleared = await patch(user.token, id, {
+        ...edit,
+        version: 2,
+        deadline: null,
+      });
+
+      expect(changed.status).toBe(500);
+      expect(changed.body).toEqual({ code: 'internal_error' });
+      expect(unchanged.status).toBe(200);
+      expect(cleared.status).toBe(200);
     });
   });
 

@@ -1,8 +1,13 @@
 import { useLayoutEffect, useRef } from 'react';
+import type { GuardScope } from '@/providers/leave-guard-context';
 import { useLeaveGuard } from './use-leave-guard';
 
 /** Arms the leave guard while `isDirty`; `onDiscard` runs when the user chooses Discard Changes. */
-export function useUnsavedChangesGuard(isDirty: boolean, onDiscard: () => void): void {
+export function useUnsavedChangesGuard(
+  isDirty: boolean,
+  onDiscard: () => void,
+  scope: GuardScope = 'page',
+): void {
   const { arm, disarm, leave } = useLeaveGuard();
   const latestOnDiscard = useRef(onDiscard);
 
@@ -15,7 +20,7 @@ export function useUnsavedChangesGuard(isDirty: boolean, onDiscard: () => void):
       void leave();
       return;
     }
-    arm(() => latestOnDiscard.current());
+    arm(() => latestOnDiscard.current(), scope);
     return disarm;
-  }, [isDirty, arm, disarm, leave]);
+  }, [isDirty, scope, arm, disarm, leave]);
 }

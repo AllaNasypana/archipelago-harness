@@ -134,3 +134,23 @@ describe('patchUpdateGoal', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('patchUpdateGoal goal_deadline_before_today (US-04-21-web AC-4)', () => {
+  it('maps a 422 goal_deadline_before_today to field_errors on deadline (AC-4)', async () => {
+    reply(422, {
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+
+    expect(await patchUpdateGoal('g-1', values, redirectIfEnded)).toEqual({
+      kind: 'field_errors',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+  });
+
+  it('still maps a 409 stale_write to stale (AC-4)', async () => {
+    reply(409, { code: 'stale_write' });
+
+    expect(await patchUpdateGoal('g-1', values, redirectIfEnded)).toEqual({ kind: 'stale' });
+  });
+});

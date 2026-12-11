@@ -218,6 +218,26 @@ describe('PATCH /api/goals/[id] answers (AC-2, AC-3, AC-4)', () => {
     });
   });
 
+  it('maps 422 goal_deadline_before_today to 422 with fieldErrors.deadline, session kept, nothing logged (US-04-21-web AC-4)', async () => {
+    nest(422, {
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+
+    const response = await patch({ body: json(valid) });
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      code: 'goal_deadline_before_today',
+      fieldErrors: { deadline: ['goal_deadline_before_today'] },
+    });
+    expect(state.jar.setCalls).toEqual([]);
+    expect(deleteSessionByHash).not.toHaveBeenCalled();
+    for (const method of ['log', 'info', 'warn', 'error'] as const) {
+      expect(console[method]).not.toHaveBeenCalled();
+    }
+  });
+
   it.each(['stale_write', 'project_archived', 'goal_archived'])(
     'maps 409 %s to 409 with that code and no session change (AC-3, AC-4)',
     async (code) => {

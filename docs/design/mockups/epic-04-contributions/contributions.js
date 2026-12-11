@@ -227,6 +227,7 @@
     restoring = '',
     openDate = '',
     rangeError = false,
+    saved = '',
     chosenFrom = from,
   }) {
     const hasFilter = inUrl || projectId || goalId;
@@ -252,8 +253,8 @@
     const goals = GOALS.filter((g) => !projectId || g.projectId === projectId);
     const filters = `
       <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
-        ${labelled('from', t('From', 'Від'), date('from', chosenFrom), 'sm:w-40')}
-        ${labelled('to', t('To', 'До'), date('to', to), 'sm:w-40')}
+        ${labelled('from', t('From', 'Від'), date('from', chosenFrom), 'col-span-2 sm:w-44')}
+        ${labelled('to', t('To', 'До'), date('to', to), 'col-span-2 sm:w-44')}
         ${labelled('project', t('Project', 'Проєкт'), select({ id: 'project', value: projectId, options: [['', t('All projects', 'Усі проєкти')], ...PROJECTS.map((p) => [p.id, p.name + (p.status === 'archived' ? ` (${t('archived', 'архівний')})` : '')])] }), 'col-span-2 sm:w-52')}
         ${labelled('goal', t('Goal', 'Ціль'), select({ id: 'goal', value: goalId, options: [['', t('All goals', 'Усі цілі')], ...goals.map((g) => [g.id, g.name + (g.archived ? ` (${t('archived', 'архівна')})` : '')])] }), 'col-span-2 sm:w-56')}
         ${hasFilter ? `<a href="${query({ state: 'default' })}" class="${ui.button('ghost', 'default', 'col-span-2 px-3 text-muted-foreground')}">${ui.icon('x')}${t('Clear filters', 'Скинути фільтри')}</a>` : ''}
@@ -274,7 +275,7 @@
             actions: showAdd ? addButton('w-full sm:w-auto') : '',
           })
           .replace('<h1 class=', '<h1 id="page-title" class=')}
-        ${showFilters ? filters + summary : ''}
+        ${showFilters ? filters + saved + summary : ''}
         ${body ?? `<div class="card data-table-card">${table({ t, lang, query, rows, restoring })}</div>`}
         ${after}
       </div>`;

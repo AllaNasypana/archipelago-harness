@@ -23,6 +23,20 @@ const GOAL_ID = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c22';
 const PROJECT_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
 
 class FakeGoalRepository extends GoalRepository {
+  idsOfProject() {
+    return Promise.reject(new Error('unused'));
+  }
+  summariesOf() {
+    return Promise.reject(new Error('unused'));
+  }
+  findForShare() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  transitionsOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   archive(): Promise<GoalView | null> {
     return Promise.reject(new Error('unused'));
   }

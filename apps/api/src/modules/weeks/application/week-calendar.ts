@@ -1,7 +1,24 @@
 import type { Clock } from '../../../common/clock.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
-import { todayOf, weekContaining } from '../domain/week.js';
+import {
+  dayBoundsOf,
+  mondayOf,
+  timeZoneOfWeek,
+  todayOf,
+  weekContaining,
+  weekEndOf,
+} from '../domain/week.js';
 import type { TimeZoneHistoryRepository } from './time-zone-history-repository.js';
+
+export interface DayBounds {
+  start: Date;
+  end: Date;
+}
+
+export interface WeekRef {
+  weekStart: string;
+  timeZone: string;
+}
 
 /** What other modules ask of `weeks` (ADR-014): both calls run inside the caller's transaction. */
 export class WeekCalendar {
@@ -31,5 +48,35 @@ export class WeekCalendar {
   async today(workspaceId: string, tx: TransactionContext): Promise<string> {
     const entries = await this.history.listOf(workspaceId, tx);
     return todayOf(entries, this.clock.now());
+  }
+
+  /** The week containing today: its Monday and Sunday (US-04-05-api); throws when no entry owns now. */
+  async currentWeek(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ weekStart: string; weekEnd: string }> {
+    const weekStart = mondayOf(await this.today(workspaceId, tx));
+    return { weekStart, weekEnd: weekEndOf(weekStart) };
+  }
+
+  /** The week (Monday and its fixed timezone) of a local date `YYYY-MM-DD` (BR-018, D-04-17). */
+  async weekOf(
+    workspaceId: string,
+    date: string,
+    tx: TransactionContext,
+  ): Promise<WeekRef> {
+    const weekStart = mondayOf(date);
+    const entries = await this.history.listOf(workspaceId, tx);
+    return { weekStart, timeZone: timeZoneOfWeek(entries, weekStart) };
+  }
+
+  /** The first instants of a local date and of the next day, in the timezone of the date's week (D-04-17). */
+  async dayBounds(
+    workspaceId: string,
+    date: string,
+    tx: TransactionContext,
+  ): Promise<DayBounds> {
+    const { timeZone } = await this.weekOf(workspaceId, date, tx);
+    return dayBoundsOf(date, timeZone);
   }
 }

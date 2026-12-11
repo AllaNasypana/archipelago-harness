@@ -43,23 +43,32 @@ path the plan gives it ("File roles"); utils and hooks are tested without render
    (stage-contract → What to read, 5), not memory. Testing Library queries by role and label; user events, not
    `fireEvent`, where available; mock only the network boundary (BFF / api client), never the
    component under test.
-6. ESM: relative imports end in `.js` in `apps/api`; mocks are `vi.fn()`.
-7. Run the new tests: `pnpm --filter <package> test` (and `test:e2e` when written). Every new test
+6. Run the new tests: `pnpm --filter <package> test` (and `test:e2e` when written). Every new test
    must **fail**, and fail because the behavior is missing — not from a syntax, import or setup
-   error. Fix those until the failure is the right one.
-8. Run each new test file on its own once before the red run and fix what is yours to fix: a
+   error. Fix those until the failure is the right one: the test reaches the `expect` that
+   states the AC and fails there (or at the call of a stub that throws `not implemented`). A
+   test that stops in its arrange step — a seed row the schema's CHECK, unique or foreign-key
+   constraint refuses, a fixture the DTO rejects, a render that throws — is not red, it is
+   broken: read the constraint (`schema.prisma`, the migration, the DTO) and fix the data.
+   Before the red run, read each expected value against **every** AC that speaks about the same
+   state, element or value, not only the AC in the test name, and against what the runtime
+   really returns (e.g. `Intl` output per locale): two ACs that disagree are
+   `specification_gap`.
+7. Run each new test file on its own once before the red run and fix what is yours to fix: a
    wrong import path, a missing setup call, a selector that cannot match the planned markup, a
    typo. A test that fails for such a reason costs a whole loop later.
-9. **Existing tests**, before the red run: change every test the matrix marks `update` to the
+8. **Existing tests**, before the red run: change every test the matrix marks `update` to the
    expectation the plan names; an updated case must fail like a new one. Then search once more for existing tests the changed behavior breaks (the same response
    shape, text, id or fixture): one the plan missed whose new expectation follows from an AC is
    changed too and listed; one whose new expectation is unclear is `plan_gap`. Each changed
    existing file is a row of `tests.md` → Tests with `update` in its Level cell, and its hash is
    recorded like a new file's.
-10. Record the SHA-256 of every test file in `tests.md` (`shasum -a 256 <files>`) after the red
-    run. IMPLEMENTATION may repair a technical defect in a test and must record it; REVIEW checks
-    every file whose hash changed.
-11. **ops stories** have checks instead of unit tests, one per matrix row, written before the
+9. Run `node scripts/pattern-check.mjs --width` from the repository root and rewrap every
+   comment line it prints (a test file is hashed below: a comment fixed later is a repair).
+   Then record the SHA-256 of every test file in `tests.md` (`shasum -a 256 <files>`) after the
+   red run. IMPLEMENTATION may repair a technical defect in a test and must record it; REVIEW checks
+   every file whose hash changed.
+10. **ops stories** have checks instead of unit tests, one per matrix row, written before the
     change and listed in `tests.md` like tests. An automated check is a command or a small script
     under the path the plan names (e.g. a workflow lint, `docker compose config`, a `curl` against
     a local endpoint); run it and record that it fails now for the right reason. A manual check
@@ -67,7 +76,7 @@ path the plan gives it ("File roles"); utils and hooks are tested without render
     recorded as `not met`; it has no hash. `infra/AGENTS.md` binds both kinds. A manual check
     the plan names for an **api or web** story gets the same row (`stage-contract.md` → Manual
     checks), next to the automated tests of its AC.
-12. **Re-entry after IMPLEMENTATION** (`test_gap`, or a rejection to `TEST_FIRST`):
+11. **Re-entry after IMPLEMENTATION** (`test_gap`, or a rejection to `TEST_FIRST`):
     production code exists. Add or fix only the tests the key or comment names. A test for
     behavior that is still missing must fail; one that passes on entry because the code already
     does it goes under **Green on entry** with the reason. Leave other tests unchanged and
@@ -86,7 +95,8 @@ Files created only so tests compile (removed or filled by IMPLEMENTATION).
 
 ## Red run
 
-Command, exit code, and one line per failing test: its name and the reason. No raw output.
+Command, exit code, and one line per failing test: its name and where it fails — the assertion
+(expected → received) or the stub call. No raw output.
 
 ## Green on entry
 

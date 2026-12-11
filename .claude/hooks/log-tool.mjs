@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Telemetry for analysing the delivery harness: one line per tool call and per subagent stop in
 // .harness/tool-log.jsonl (not committed). Metadata only — tool, path, sizes — never file
-// contents, prompts or full commands. Never blocks: any error exits 0.
+// contents, prompts or full commands (a command keeps its first 60 characters and the names of the
+// files a `cat`, `sed -n`, `head` or `tail` in it reads). Never blocks: any error exits 0.
 // Report: node scripts/harness-report.mjs
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -21,6 +22,18 @@ try {
   } catch {}
 
   const input = payload.tool_input ?? {};
+  // Stages read most files through the shell; without these names the log cannot tell whether a
+  // stage opened its inputs. Paths are as typed, so relative to wherever the command had `cd`-ed.
+  const shellReads = /\b(cat|sed -n|head|tail)\b/.test(input.command ?? '')
+    ? [
+        ...new Set(
+          input.command
+            .replace(/<<-?\s*['"]?(\w+)['"]?[\s\S]*?\n\1\b/g, '')
+            .replace(/>>?\s*\S+/g, '')
+            .match(/[\w@.()[\]/-]+\.(?:md|tsx?|mjs|js|json|ya?ml|css|prisma|sql|html)\b/g) ?? [],
+        ),
+      ].slice(0, 20)
+    : [];
   const record = {
     ts: new Date().toISOString(),
     event: payload.hook_event_name,
@@ -38,6 +51,7 @@ try {
       ?.split('\n')[0]
       .replace(/^(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)\s*(?:&&|;)\s*)+/, '')
       .slice(0, 60),
+    files: shellReads.length ? shellReads : undefined,
     skill: input.skill,
     subagent: input.subagent_type,
     model: input.model,

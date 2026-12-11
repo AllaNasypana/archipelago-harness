@@ -20,6 +20,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { ApiErrorBody, ApiErrorException } from '../../../common/api-error.js';
 import {
@@ -43,6 +44,7 @@ import { UpdateGoal } from '../application/update-goal.js';
 import { ListGoals } from '../application/list-goals.js';
 import {
   GoalArchivedError,
+  GoalDeadlineBeforeTodayError,
   GoalNameTakenError,
   GoalProgressBelowFullError,
   GoalProjectArchivedError,
@@ -189,6 +191,11 @@ export class GoalsController {
     description:
       '`project_archived` (BR-009), or `goal_name_taken` (BR-008) with `fieldErrors.name`.',
   })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`goal_deadline_before_today` (BR-008) with `fieldErrors.deadline`: the Deadline is set or changed to a date before today of the Workspace.',
+  })
   async create(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
     @Body() body: CreateGoalRequestDto,
@@ -216,6 +223,11 @@ export class GoalsController {
       if (error instanceof GoalNameTakenError) {
         throw new ApiErrorException(409, 'goal_name_taken', {
           name: ['goal_name_taken'],
+        });
+      }
+      if (error instanceof GoalDeadlineBeforeTodayError) {
+        throw new ApiErrorException(422, 'goal_deadline_before_today', {
+          deadline: ['goal_deadline_before_today'],
         });
       }
       throw error;
@@ -246,6 +258,11 @@ export class GoalsController {
     type: ApiErrorBody,
     description:
       '`project_archived` (BR-011), `goal_archived`, `stale_write` (ADR-012), or `goal_name_taken` (BR-008) with `fieldErrors.name`.',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`goal_deadline_before_today` (BR-008) with `fieldErrors.deadline`: the Deadline is set or changed to a date before today of the Workspace.',
   })
   async update(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
@@ -282,6 +299,11 @@ export class GoalsController {
       if (error instanceof GoalNameTakenError) {
         throw new ApiErrorException(409, 'goal_name_taken', {
           name: ['goal_name_taken'],
+        });
+      }
+      if (error instanceof GoalDeadlineBeforeTodayError) {
+        throw new ApiErrorException(422, 'goal_deadline_before_today', {
+          deadline: ['goal_deadline_before_today'],
         });
       }
       throw error;

@@ -6,12 +6,12 @@
 //   node scripts/harness.mjs resolve            what runs next, with what (read-only, JSON)
 //   node scripts/harness.mjs begin              snapshot the working tree before a stage
 //   node scripts/harness.mjs verify             check the current stage's outputs (read-only)
-//   node scripts/harness.mjs record stage --verdict PASS|CHANGES_REQUIRED|BLOCKED
+//   node scripts/harness.mjs record stage --verdict PASS|CHANGES_REQUIRED|BLOCKED|NEEDS_HUMAN
 //        [--key K] [--issue "..."]... [--findings N] [--model M] [--note "..."]
 //        [--reuse] [--allow-path P]...
 //   node scripts/harness.mjs record approve [--comment "..."] [--by "..."]
 //   node scripts/harness.mjs record reject [TARGET] --comment "..." [--by "..."]
-//   node scripts/harness.mjs record stale | continue
+//   node scripts/harness.mjs record stale | continue [--answer "<the human's words>"]
 //   node scripts/harness.mjs record marker --verdict V [--from S] [--to S] [--note "..."] [--patch JSON]
 //   node scripts/harness.mjs start <StoryId> [--out-of-order "<human confirmation>"]
 
@@ -79,10 +79,14 @@ const loadHistory = () =>
         .map((line) => JSON.parse(line))
     : [];
 
+// A bare commit pin made of digits and one `e` (700953901e46) is a number to YAML: quote it first.
+const quoteCommits = (yaml) =>
+  yaml.replace(/(\b(?:reviewed_)?commit:[ \t]*)([0-9a-f]{7,40})(?=[ \t]*(?:[,}#]|$))/gm, "$1'$2'");
+
 function frontMatter(path) {
   if (!exists(path)) return null;
   const match = /^---\n([\s\S]*?)\n---\n/.exec(read(path));
-  return match ? (parse(match[1]) ?? {}) : {};
+  return match ? (parse(quoteCommits(match[1])) ?? {}) : {};
 }
 
 function setFrontMatter(path, key, value) {
@@ -331,6 +335,24 @@ function staleReasons(path) {
   return reasons;
 }
 
+// A review whose commit is behind HEAD only by files no check runs on (documents, the harness):
+// the next review re-reads those files and keeps the recorded check results.
+const NO_CHECK_PATHS = /^(docs\/|\.claude\/|scripts\/)|\.md$/;
+function reviewDelta(path) {
+  const data = frontMatter(path);
+  const since = data?.reviewed_commit && String(data.reviewed_commit);
+  if (!since || data.verdict !== 'PASS') return null;
+  let files;
+  try {
+    git('merge-base', '--is-ancestor', since, 'HEAD');
+    files = git('diff', '--name-only', `${since}..HEAD`).split('\n').filter(Boolean);
+  } catch {
+    return null;
+  }
+  if (!files.length || !files.every((file) => NO_CHECK_PATHS.test(file))) return null;
+  return { since, files };
+}
+
 // The earliest stage before the current one whose own output is stale.
 function staleRoute(state) {
   const stage = state.current_stage;
@@ -376,9 +398,24 @@ function attemptFor(stage, history, state, extra = 0) {
 
 // The loop-back or rejection the current stage still has to answer, if any.
 function reentry(state, history, def) {
-  const last = scopeEvents(history, state).findLast(
+  const events = scopeEvents(history, state);
+  const answered = events.at(-1);
+  if (answered?.verdict === 'CONTINUED' && answered.answer) {
+    const asked = events.findLast((event) => event.verdict === 'NEEDS_HUMAN');
+    return {
+      at: answered.timestamp,
+      from: state.current_stage,
+      verdict: 'HUMAN_INPUT',
+      key: null,
+      artifacts: asked?.artifacts ?? [],
+      blocking_issues: asked?.issues ?? [],
+      comment: answered.answer,
+    };
+  }
+  const last = events.findLast(
     (event) =>
-      event.to_stage === state.current_stage && !['BLOCKED', 'CONTINUED'].includes(event.verdict),
+      event.to_stage === state.current_stage &&
+      !['BLOCKED', 'CONTINUED', 'NEEDS_HUMAN'].includes(event.verdict),
   );
   if (!last || !['CHANGES_REQUIRED', 'HUMAN_REJECTED', 'REWORK'].includes(last.verdict))
     return null;
@@ -515,9 +552,11 @@ function resolve() {
   const model =
     def.type === 'interactive_skill'
       ? map.models.interactive
-      : again || state.attempt >= 2
+      : !['REWORK', 'HUMAN_INPUT'].includes(again?.verdict) && (again || state.attempt >= 2)
         ? map.models.escalate_to
-        : (state.story?.risk === 'high' && def.model_high_risk) || def.model;
+        : (state.story?.risk === 'high' && def.model_high_risk) ||
+          def.model_by_layer?.[state.story?.layer] ||
+          def.model;
   return {
     ...base,
     type: def.type,
@@ -528,6 +567,7 @@ function resolve() {
     outputs,
     checks: def.checks ? [...def.checks.all, ...(def.checks[state.story?.layer] ?? [])] : undefined,
     reentry: again,
+    delta: stage === 'EPIC_REVIEW' ? reviewDelta(primary) : undefined,
     reuse: current && (own.verdict ?? 'PASS') === 'PASS',
     stale_route: stale,
     problems: problems(state, def, inputs),
@@ -592,6 +632,29 @@ function laterInputs(state, def, data) {
   return (data.inputs ?? []).filter((input) => later.has(input.path)).map((input) => input.path);
 }
 
+// Comment lines the story added past the print width (Prettier never rewraps a comment). REVIEW
+// blocks on one, so the stage that wrote it shortens it here, for one cheap run instead of a
+// review loop.
+function wideComments() {
+  let output = '';
+  try {
+    execFileSync(process.execPath, [at('scripts/pattern-check.mjs'), '--width'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch (error) {
+    output = String(error.stdout ?? '');
+  }
+  const lines = output.split('\n').filter((line) => /\s{2}width\s{2}/.test(line));
+  return lines.length > 8
+    ? [
+        ...lines.slice(0, 8),
+        `…and ${lines.length - 8} more: node scripts/pattern-check.mjs --width`,
+      ]
+    : lines;
+}
+
 // Checks the outputs of the current stage. `hard` problems block; `rework` problems (too
 // long, a quote that is not in its source, an input from a later stage) send the artifact back
 // to its owner.
@@ -642,6 +705,7 @@ function verify(state, def, verdict, allowed = [], checkPaths = true) {
         `${output.path} is ${size} bytes, the limit is ${output.limit}: shorten it (stage-contract.md → Size)`,
       );
   });
+  if (verdict === 'PASS' && def.writes === 'layer') rework.push(...wideComments());
   let paths = {};
   if (checkPaths) {
     paths = strayPaths(state, def, allowed);
@@ -649,6 +713,28 @@ function verify(state, def, verdict, allowed = [], checkPaths = true) {
       hard.push(`changed outside the stage's write paths: ${paths.stray.join(', ')}`);
   }
   return { hard, rework, path_check: paths.skipped ?? 'done' };
+}
+
+// A stage that ran was given its inputs at their current versions, so a lower version left
+// under `inputs` is a slip of the pen, not staleness: without this the next step would route
+// back and run the whole stage again. Entries the stage did not list are not added.
+function pinInputs(path) {
+  const text = read(path);
+  const end = text.indexOf('\n---\n', 4);
+  let head = text.slice(0, end);
+  const pinned = [];
+  for (const input of frontMatter(path)?.inputs ?? []) {
+    const current = frontMatter(input.path)?.version;
+    if (!Number.isInteger(input.version) || !(current > input.version)) continue;
+    const entry = new RegExp(
+      `(path:\\s*${input.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[,\\n]\\s*version:\\s*)\\d+`,
+    );
+    if (!entry.test(head)) continue;
+    head = head.replace(entry, `$1${current}`);
+    pinned.push(`${input.path} v${input.version}→v${current}`);
+  }
+  if (pinned.length) writeFileSync(at(path), head + text.slice(end));
+  return pinned;
 }
 
 // --- transitions ---------------------------------------------------------------------
@@ -717,8 +803,8 @@ function recordStage(options) {
   if (!def || !['automated_skill', 'interactive_skill'].includes(def.type))
     refuse(`${stage ?? 'no stage'} is not a stage a Skill runs`);
   let verdict = options.verdict;
-  if (!['PASS', 'CHANGES_REQUIRED', 'BLOCKED'].includes(verdict))
-    refuse('--verdict PASS|CHANGES_REQUIRED|BLOCKED');
+  if (!['PASS', 'CHANGES_REQUIRED', 'BLOCKED', 'NEEDS_HUMAN'].includes(verdict))
+    refuse('--verdict PASS|CHANGES_REQUIRED|BLOCKED|NEEDS_HUMAN');
   let issues = (options.issue ?? []).map((issue) => clean(issue, 300)).slice(0, 10);
   let key = options.key ?? null;
   const checked = verify(state, def, verdict, options['allow-path'] ?? [], !options.reuse);
@@ -726,8 +812,8 @@ function recordStage(options) {
     issues = [`unknown loop_back key "${key}" from ${skillOf(def, state)}`, ...issues];
     verdict = 'BLOCKED';
   }
-  if (verdict === 'BLOCKED' && !issues.length && !checked.hard.length)
-    refuse('BLOCKED needs at least one --issue');
+  if (['BLOCKED', 'NEEDS_HUMAN'].includes(verdict) && !issues.length && !checked.hard.length)
+    refuse(`${verdict} needs at least one --issue`);
   if (checked.hard.length) {
     issues = verdict === 'BLOCKED' ? [...issues, ...checked.hard] : checked.hard;
     verdict = 'BLOCKED';
@@ -737,6 +823,11 @@ function recordStage(options) {
     key = null;
   }
 
+  const primary = outputsOf(def, state)[0].path;
+  const pinned =
+    verdict === 'PASS' && def.type === 'automated_skill' && state.story && !options.reuse
+      ? pinInputs(primary)
+      : [];
   const artifacts = outputsOf(def, state)
     .filter((output) => !output.path.includes('*') && exists(output.path))
     .map((output) => ({
@@ -749,10 +840,11 @@ function recordStage(options) {
     CHANGES_REQUIRED: def.loop_back?.[key],
     REWORK: stage,
     BLOCKED: stage,
+    NEEDS_HUMAN: stage,
   }[verdict];
   const looping = ['CHANGES_REQUIRED', 'REWORK'].includes(verdict);
-  const attempt =
-    verdict === 'BLOCKED' ? state.attempt : attemptFor(to, history, state, looping ? 1 : 0);
+  const held = ['BLOCKED', 'NEEDS_HUMAN'].includes(verdict);
+  const attempt = held ? state.attempt : attemptFor(to, history, state, looping ? 1 : 0);
   const event = appendEvent(state, {
     from_stage: stage,
     to_stage: to,
@@ -761,8 +853,10 @@ function recordStage(options) {
     verdict,
     artifacts: artifacts.map((artifact) => artifact.path),
     attempt: state.attempt,
-    note: options.reuse ? 'reused the current output' : (options.note ?? null),
-    ...(looping || verdict === 'BLOCKED' ? { loop_back_key: key, issues } : {}),
+    note: options.reuse
+      ? 'reused the current output'
+      : (options.note ?? (pinned.length ? `inputs pinned: ${pinned.join('; ')}` : null)),
+    ...(looping || held ? { loop_back_key: key, issues } : {}),
   });
   history.push(event);
 
@@ -778,8 +872,9 @@ function recordStage(options) {
   };
   state.non_blocking_findings = (state.non_blocking_findings ?? 0) + Number(options.findings ?? 0);
   state.blocking_issues = [];
-  if (verdict === 'BLOCKED') {
-    state.status = 'BLOCKED';
+  if (held) {
+    // NEEDS_HUMAN is a wait, not a failure: the stage asked for something only a person has.
+    state.status = verdict === 'BLOCKED' ? 'BLOCKED' : 'WAITING_FOR_HUMAN';
     state.blocking_issues = issues;
   } else {
     if (
@@ -809,6 +904,7 @@ function recordStage(options) {
     attempt: state.attempt,
     blocking_issues: state.blocking_issues,
     path_check: checked.path_check,
+    ...(pinned.length ? { inputs_pinned: pinned } : {}),
   };
 }
 
@@ -959,14 +1055,19 @@ function recordStale() {
   return { recorded: 'STALE_INPUT', from, to: route.stage, reasons: route.reasons };
 }
 
-function recordContinue() {
+function recordContinue(options) {
   const state = loadState();
-  if (state.status !== 'BLOCKED') refuse('nothing is blocked');
+  const asked =
+    state.status === 'WAITING_FOR_HUMAN' && state.last_result?.verdict === 'NEEDS_HUMAN';
+  if (state.status !== 'BLOCKED' && !asked) refuse('nothing is blocked');
+  const answer = clean(options.answer, 6000);
+  if (asked && !answer) refuse('the stage asked the human: --answer "<their words>"');
   appendEvent(state, {
     from_stage: state.current_stage,
     to_stage: state.current_stage,
     verdict: 'CONTINUED',
     attempt: 1,
+    ...(answer ? { answer } : {}),
   });
   Object.assign(state, { status: 'IN_PROGRESS', attempt: 1, blocking_issues: [] });
   saveState(state);
@@ -1088,7 +1189,7 @@ function main() {
     if (sub === 'approve') return recordApprove(options);
     if (sub === 'reject') return recordReject(options, target);
     if (sub === 'stale') return recordStale();
-    if (sub === 'continue') return recordContinue();
+    if (sub === 'continue') return recordContinue(options);
     if (sub === 'marker') return recordMarker(options);
   }
   return refuse(

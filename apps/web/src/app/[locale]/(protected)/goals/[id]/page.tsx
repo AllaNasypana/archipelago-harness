@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { GoalContributions } from '@/features/contributions';
 import { getMessages, resolveLocale } from '@/features/i18n';
 import { GoalDetailsFallback, GoalDetailsGate } from '@/features/goals';
 
@@ -10,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<'/[locale]/goals/[i
 export default function GoalDetailsPage({ params }: PageProps<'/[locale]/goals/[id]'>) {
   return (
     <Suspense fallback={<GoalDetailsFallback />}>
-      <GoalDetailsGate params={params} />
+      <GoalDetailsGate params={params} contributions={<GoalContributions params={params} />} />
     </Suspense>
   );
 }

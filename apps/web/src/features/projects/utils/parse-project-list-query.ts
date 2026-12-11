@@ -1,11 +1,7 @@
 import type { BffError } from '@/types/bff-error';
+import { parseListCursor } from '@/lib/utils/parse-list-cursor';
 import { projectListFilterSchema } from '../schemas/project-list-filter-schema';
 import type { ProjectStatusFilter } from '../types';
-
-const INVALID_CURSOR: BffError = {
-  code: 'validation_failed',
-  fieldErrors: { cursor: ['invalid_cursor'] },
-};
 
 /**
  * The query of `GET /api/projects`: a known `status` and one non-empty `cursor`. An empty or
@@ -14,9 +10,7 @@ const INVALID_CURSOR: BffError = {
 export function parseProjectListQuery(
   record: Record<string, string | string[] | undefined>,
 ): { ok: true; status: ProjectStatusFilter; cursor?: string } | { ok: false; error: BffError } {
-  const { cursor } = record;
-  if (cursor !== undefined && (typeof cursor !== 'string' || cursor === '')) {
-    return { ok: false, error: INVALID_CURSOR };
-  }
-  return { ok: true, status: projectListFilterSchema.parse(record).status, cursor };
+  const parsed = parseListCursor(record);
+  if (!parsed.ok) return parsed;
+  return { ok: true, status: projectListFilterSchema.parse(record).status, cursor: parsed.cursor };
 }

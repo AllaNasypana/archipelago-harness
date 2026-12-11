@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 
-export type WorkspaceResourceType = 'project' | 'goal';
+export type WorkspaceResourceType = 'project' | 'goal' | 'contribution';
 
 export class WorkspaceResourceNotFoundError extends Error {
   constructor(readonly resourceType: WorkspaceResourceType) {

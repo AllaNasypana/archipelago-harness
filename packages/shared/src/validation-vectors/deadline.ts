@@ -1,13 +1,14 @@
 // D-03-16 (GOAL-AC-05, GOAL-AC-06): a Goal Deadline is a real calendar date written as ASCII
 // `YYYY-MM-DD`, year 0001-9999, month 01-12, a day within the month under the Gregorian leap rule;
-// past, today and future are all valid. `null` and an absent value mean no Deadline and are tested
-// beside the DTO, not here. Mirrored by class-validator (api) and Zod (web) (ADR-004).
+// the set is format only: position relative to today is a use-case rule (BR-008, D-04-18). `null`
+// and an absent value mean no Deadline and are tested beside the DTO, not here. Mirrored by
+// class-validator (api) and Zod (web) (ADR-004).
 import type { VectorSet } from './sign-in.js';
 
 export const deadlineVectors: VectorSet = {
   accept: [
     { value: '2026-06-15', note: 'an ordinary date' },
-    { value: '1999-12-31', note: 'a past date is allowed' },
+    { value: '1999-12-31', note: 'a well-formed date; past or future is not a format matter' },
     { value: '0001-01-01', note: 'lower bound, year 0001' },
     { value: '9999-12-31', note: 'upper bound, year 9999' },
     { value: '2028-02-29', note: 'leap day, divisible by 4' },

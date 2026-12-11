@@ -104,7 +104,7 @@ describe.each(schemas)('%s vectors (AC-2, ADR-004)', (_label, schema) => {
   });
 });
 
-describe('form schema deadline (AC-2, D-03-19)', () => {
+describe('form schema deadline (AC-2, D-03-50)', () => {
   it('reads an empty Deadline as no Deadline (null)', () => {
     expect(
       updateGoalSchema.safeParse(withField(updateGoalSchema, 'deadline', '')).data,

@@ -55,7 +55,7 @@ state.
   **assumption**, or mark the question `deferred` with who can answer.
 - A **project-wide convention** (AGENTS.md §5) is not decided in a story. If one is blocking and no
   ADR covers it, record it under **Needs an ADR**; the result is `BLOCKED` until it is accepted.
-- **Web story with `depends_on`:** the api story's contract is settled. A gap in it, or an answer
+- **Web story whose `depends_on` is an api story:** that story's contract is settled. A gap in it, or an answer
   that would contradict it, is not recorded as a decision: it is an api contract gap → `BLOCKED`
   (a backlog amend adds the api story).
 

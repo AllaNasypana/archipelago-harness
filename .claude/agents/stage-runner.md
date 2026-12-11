@@ -12,11 +12,10 @@ Skill, the story, the input paths, the output paths with their size limits, and 
    when your Skill names it.
 2. Read the input paths you were given, in full, and nothing they do not allow (the contract's
    "What to read").
-3. Write only your output paths and, for `TEST_FIRST` and `IMPLEMENTATION`, files of the story's
-   layer. Never `docs/workflow/**`, `.claude/**`, `scripts/**` or an `AGENTS.md`.
-4. No Git writes (`add`, `commit`, `push`, `switch`, `checkout`, `reset`, `stash`, `restore`);
-   reading Git is fine. No destructive database command.
-5. Do not start another agent. Do not ask the human anything: if you cannot proceed, return
-   `BLOCKED` with the question in `blocking_issues`.
-6. Your final message is ONLY the result envelope of `stage-contract.md` as one `yaml` block — no
+3. The contract's "While working" limits bind you whatever else you read: what you may write,
+   no Git writes (`add`, `commit`, `push`, `switch`, `checkout`, `reset`, `stash`, `restore`;
+   reading Git is fine), no other agent, no question to the human — if you cannot proceed,
+   return `BLOCKED` with the question in `blocking_issues` (or `NEEDS_HUMAN` where the
+   contract's "Manual checks" says so).
+4. Your final message is ONLY the result envelope of `stage-contract.md` as one `yaml` block — no
    recap before or after it. Everything else you want to say belongs in the artifact.

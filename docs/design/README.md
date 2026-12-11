@@ -124,10 +124,9 @@ the app shell from EPIC-02 on.
   on (as a closed Select, D-03-37); arrows move by day and week, Page Up / Page Down by month;
   Enter or Space chooses and closes, Esc closes with no change; the focus returns to the field.
   Options of the one component: the first and last day that can be chosen ("today" is the
-  profile-timezone date from the server, never the browser clock); Clear for an optional date; a
+  date the server gives, in the timezone of the current week — BRD BR-013 — never the browser clock); Clear for an optional date; a
   month and a year Select in the caption for a date that may be far away (Deadline). Drawn in
-  [Foundations](mockups/foundations/index.html) → Date picker. Not built yet: a `US-00` web
-  story at the start of EPIC-04 builds it and moves the Deadline of the Goal forms to it.
+  [Foundations](mockups/foundations/index.html) → Date picker.
 - **Mobile.** The design is supported from 320 px (BRD NFR-006, D33): one column below `sm`, no
   horizontal page scroll at 320 px on any screen. Every mockup is checked at 320, 360, 640, 1024
   and 1440 px. A table that does not fit hides columns and shows their values as a muted line
@@ -406,19 +405,28 @@ Spec: [EPIC-04](../epics/EPIC-04_Contributions_Management.md) (§9 screen invent
 **Reference: the HTML mockups**, index [epic-04-contributions/index.html](mockups/epic-04-contributions/index.html).
 Approved by the owner on 2026-12-07; the earlier PNG boards were removed.
 
-| #            | File                                                                                     | Route                     | States                                                                                                                                                                                                                                       |
-| ------------ | ---------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 01–05, 14–16 | [01-contributions-list.html](mockups/epic-04-contributions/01-contributions-list.html)   | `/contributions`          | Default, Filtered, Only To, Range error, Date calendar, Load More (+ loading, error), Empty · this week, Empty · filtered, Empty · no active goal, Loading, Error, Finalized rows, Archived Goal / Project (+ restoring), Error notification |
-| 06, 08, 09   | [06-add-contribution.html](mockups/epic-04-contributions/06-add-contribution.html)       | `/contributions` (dialog) | Default, Date calendar, Filled, Validation, Duration 24 h 01 min, Future date refused, Daily total over 24 h, Earlier week, Week finalized, Goal not active on the date, Goal not available, Saving, Server error, Unsaved changes           |
-| 07           | [07-goal-details.html](mockups/epic-04-contributions/07-goal-details.html)               | `/goals/[id]`             | Active with contributions, No contributions, Add Contribution (goal preselected), Completed goal, Archived goal, Project archived                                                                                                            |
-| 10–12        | [10-edit-contribution.html](mockups/epic-04-contributions/10-edit-contribution.html)     | `/contributions` (dialog) | Default, Completed goal, Cross-week change, Finalized target week, Goal not active on the date, Changed elsewhere, No longer editable, Saving, Server error, Unsaved changes                                                                 |
-| 13           | [13-delete-contribution.html](mockups/epic-04-contributions/13-delete-contribution.html) | `/contributions` (dialog) | Confirmation, Deleting, Delete error, Deleted                                                                                                                                                                                                |
+| #            | File                                                                                     | Route                     | States                                                                                                                                                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01–05, 14–16 | [01-contributions-list.html](mockups/epic-04-contributions/01-contributions-list.html)   | `/contributions`          | Default, Saved outside the list, Filtered, Only To, Range error, Date calendar, Load More (+ loading, error), Empty · this week, Empty · filtered, Empty · no active goal, Loading, Error, Finalized rows, Archived Goal / Project (+ restoring), Error notification |
+| 06, 08, 09   | [06-add-contribution.html](mockups/epic-04-contributions/06-add-contribution.html)       | `/contributions` (dialog) | Default, Date calendar, Filled, Validation, Duration 24 h 01 min, Future date refused, Daily total over 24 h, Earlier week, Week finalized, Goal not active on the date, Goal not available, Saving, Server error, Unsaved changes                                   |
+| 07           | [07-goal-details.html](mockups/epic-04-contributions/07-goal-details.html)               | `/goals/[id]`             | Active with contributions, No contributions, Add Contribution (goal preselected), Completed goal, Archived goal, Project archived                                                                                                                                    |
+| 10–12        | [10-edit-contribution.html](mockups/epic-04-contributions/10-edit-contribution.html)     | `/contributions` (dialog) | Default, Completed goal, Cross-week change, Finalized target week, Goal not active on the date, Changed elsewhere, No longer editable, Saving, Server error, Unsaved changes                                                                                         |
+| 13           | [13-delete-contribution.html](mockups/epic-04-contributions/13-delete-contribution.html) | `/contributions` (dialog) | Confirmation, Deleting, Delete error, Deleted                                                                                                                                                                                                                        |
 
 Numbers 01–16 follow EPIC-04 §9. Dates, ranges and durations follow
 [ADR-020](../adr/ADR-020-locale-aware-formatting.md): "Nov 23 – 29, 2026", "2 h 30 min" /
 "2 год 30 хв".
 
 Decisions these mockups make where the epic is silent (owner, 2026-12-07):
+
+> **Not drawn yet (owner, 2026-12-11).** Mockups 06, 07 and 10, the Form dialog and From Goal
+> Details items below and EPIC-04 §6 predate the Project field. Until they are redrawn, these
+> entries of `docs/stories/epic-04/decisions.md` stand in for them and win over the mockups:
+> D-04-32 and D-04-33 (a Project select above Goal in Add Contribution; read-only in Edit and
+> from Goal Details), D-04-41 (its order, first focus and unsaved change), D-04-43 (a Goal option
+> shows its name, and "{goal} — {project}" only when another offered Goal has the same name),
+> D-04-34 and D-04-42 (the Goal Details link is
+> `/contributions?to=<today>&projectId=…&goalId=…`, so the list opens with the Project chosen).
 
 - **List.** Columns Date, Goal, Project, Duration, Note, Actions (CON-AC-33), newest first, no
   sort control. Below `sm` the table has Goal and Actions: the Goal cell is the row header, with
@@ -430,7 +438,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
   The line under the filters names the range ("This week · Nov 23 – 29, 2026") and the total
   time of every row that matches the filters, not only of the rows loaded.
 - **Filters.** From and To are shared DatePickers with no day after today and no Clear (Clear
-  filters removes the dates); one of them alone is allowed. Project and Goal are Selects; the
+  filters removes the dates); one of them alone is allowed. Below `sm` every filter takes the
+  full width, so a date is never cut. Project and Goal are Selects; the
   Goal filter lists the Goals of the selected Project, or every Goal; archived ones are marked
   "(archived)". Clear filters appears when the URL has a filter parameter. A From later than
   To is an error and is not applied (owner, 2026-12-07): both fields are marked, one message
@@ -457,6 +466,11 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
   not allowed" are answers of the api, shown under Date with the values kept. The calendar does
   not mark finalized weeks or the days before the Goal existed. A Contribution in an earlier
   open week gets no explanation box.
+- **Saved outside the list** (owner, 2026-12-08; CON-AC-11). A success shows no notification (BRD
+  FR-049). When the Contribution just added is not in the list as shown (its date outside the
+  dates, its Goal or Project outside the filters), one inline status line under the filters says
+  it was saved and links to its week ("Show that week"); it has Close and disappears on the next
+  change of a filter. An entry that is in the list gets no line.
 - **From Goal Details.** The Contributions section shows the total time and the number of
   entries, the five newest entries (Date, Duration, Note) with no row actions, and a link to
   the Contributions List with the Goal and To = today, no From (`?goalId=…&to=<today>`): only

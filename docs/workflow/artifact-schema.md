@@ -27,14 +27,14 @@ feedback: # only after a re-entry; not an input, never checked for staleness
 ---
 ```
 
-| Field         | Rule                                                                                                                                                                                                                                                                                                                 |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `story`       | Equals `workflow-state.yaml` `story.id`.                                                                                                                                                                                                                                                                             |
-| `version`     | `1` on creation; a run that changes content increments it.                                                                                                                                                                                                                                                           |
-| `status`      | Owners write `DRAFT`; `APPROVED` per `artifact-lifecycle.md` §1.                                                                                                                                                                                                                                                     |
-| `produced_by` | The Skill that owns the artifact; the harness refuses another value.                                                                                                                                                                                                                                                 |
-| `inputs[]`    | Workflow artifacts only (`docs/stories/**`), each with the `version` read. Never a product document or a rule file — those are pinned once, in `context.md`. Never a review or a later stage's artifact that sent the work back: that goes to `feedback`.                                                            |
-| `feedback[]`  | One entry per loop-back, `REWORK` or rejection this artifact has answered, appended, never removed: `at` = `timestamp` of the re-entry event in `history.jsonl`, `from` = the sending stage, then `key` (loop-back) or `comment` (rejection). The harness treats a re-entry as answered only when this entry exists. |
+| Field         | Rule                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `story`       | Equals `workflow-state.yaml` `story.id`.                                                                                                                                                                                                                                                                                                         |
+| `version`     | `1` on creation; a run that changes content increments it.                                                                                                                                                                                                                                                                                       |
+| `status`      | Owners write `DRAFT`; `APPROVED` per `artifact-lifecycle.md` §1.                                                                                                                                                                                                                                                                                 |
+| `produced_by` | The Skill that owns the artifact; the harness refuses another value.                                                                                                                                                                                                                                                                             |
+| `inputs[]`    | Workflow artifacts only (`docs/stories/**`), each with the `version` read. Never a product document or a rule file — those are pinned once, in `context.md`. Never a review or a later stage's artifact that sent the work back: that goes to `feedback`. The script raises a version left below the current one when an automated stage passes. |
+| `feedback[]`  | One entry per loop-back, `REWORK` or rejection this artifact has answered, appended, never removed: `at` = `timestamp` of the re-entry event in `history.jsonl`, `from` = the sending stage, then `key` (loop-back) or `comment` (rejection). The harness treats a re-entry as answered only when this entry exists.                             |
 
 Extra fields: reviews (`specification_review`, `review`) carry `verdict:` — the same value as the
 result envelope. `specification` carries `risk: normal | high`; the harness raises `story.risk`
@@ -80,7 +80,7 @@ epic: EPIC-03
 layer: api # api | web | ops
 title: Create a Goal
 risk: normal # normal | high (stage-map.yaml story_rules.risk)
-depends_on: null # web only: the api story whose endpoints it calls; null otherwise
+depends_on: null # the earlier story this one builds on (stage-map.yaml story_rules.depends_on); null otherwise
 brd_refs: [FR-016, BR-009]
 epic_refs: [GOAL-AC-01, GOAL-AC-02]
 version: 1 # +1 when CLARIFICATION applies changes

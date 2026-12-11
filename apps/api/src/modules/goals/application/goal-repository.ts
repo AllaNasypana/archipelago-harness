@@ -1,6 +1,7 @@
 import type { Priority } from '../../../common/priority.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type { GoalArchiveView, GoalStatus } from '../domain/goal-filters.js';
+import type { Transition } from '../domain/goal-activity.js';
 import type { GoalCursor } from './goal-cursor.js';
 
 export interface NewGoal {
@@ -42,6 +43,12 @@ export type GoalDetailsView = GoalView & {
 };
 
 export type GoalReadView = GoalDetailsView & { overdue: boolean };
+
+export interface GoalLockView {
+  status: GoalStatus;
+  archived: boolean;
+  createdAt: Date;
+}
 
 export interface ProjectGoalCount {
   projectId: string;
@@ -118,4 +125,32 @@ export abstract class GoalRepository {
     workspaceId: string,
     tx: TransactionContext,
   ): Promise<ProjectGoalCount[]>;
+
+  /** Re-reads the Goal and holds its row `FOR SHARE` until `tx` ends; `null` when it does not exist. */
+  abstract findForShare(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<GoalLockView | null>;
+
+  /** Goal IDs of one Project in the Workspace: any archive state or status, no lock. */
+  abstract idsOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<string[]>;
+
+  /** Goal columns for the given IDs of the Workspace, no lock; foreign or unknown IDs are absent. */
+  abstract summariesOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<
+    { id: string; name: string; archived: boolean; projectId: string }[]
+  >;
+
+  /** The lifecycle history of one Goal, oldest first, ties in write order. */
+  abstract transitionsOf(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<Transition[]>;
 }

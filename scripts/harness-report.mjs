@@ -59,8 +59,9 @@ for (const [key, items] of groups) {
     perFile[read.path].times += 1;
     perFile[read.path].bytes += read.out_bytes;
   }
+  const viaShell = [...new Set(calls.flatMap((call) => call.files ?? []))];
   const stage = items[0].stage;
-  const stray = Object.keys(perFile).filter(
+  const stray = [...Object.keys(perFile), ...viaShell].filter(
     (path) => PRODUCT.test(path) && !MAY_READ_PRODUCT.includes(stage) && stage !== 'CLARIFICATION',
   );
   console.log(`\n== ${key}`);
@@ -77,6 +78,10 @@ for (const [key, items] of groups) {
     .sort((a, b) => b[1].bytes - a[1].bytes)
     .slice(0, 8))
     console.log(`     ${kb(stat.bytes).padStart(7)}  ×${stat.times}  ${path}`);
+  if (viaShell.length)
+    console.log(
+      `   read through the shell (cat, sed, head, tail; names as typed): ${viaShell.length} files — ${viaShell.join(', ')}`,
+    );
   const repeated = Object.entries(perFile).filter(([, stat]) => stat.times > 1).length;
   if (repeated) console.log(`   read more than once: ${repeated} files`);
   if (stray.length)

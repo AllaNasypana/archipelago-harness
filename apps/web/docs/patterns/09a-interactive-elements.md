@@ -3,17 +3,16 @@
 Every interactive element follows the shared design system and reaches WCAG 2.2 AA. Its states
 come from one place; a component never invents its own.
 
-| Element                        | Home of its states                                                                                                                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Button, icon button, toggle    | `buttonVariants` (`components/ui/button-variants.ts`): `Button`, `ButtonLink`, or `cn(buttonVariants({ … }), …)` on a raw `<button>` that cannot be `Button`                                                                                |
-| Text link, link-styled button  | the `link` utility                                                                                                                                                                                                                          |
-| Text field                     | `Input` / `PasswordInput` / `Textarea` / `Select` (`fieldSurface`, `field-focus`)                                                                                                                                                           |
-| Navigation item                | `components/layout/sidebar-nav.tsx`                                                                                                                                                                                                         |
-| Header brand (logo + app name) | `BrandLink` (`components/layout/brand-link.tsx`): one `Link` to `/<locale>/dashboard` with the `ghost` variant; its name starts with the visible app name (WCAG 2.5.3). Only the signed-in shell uses it; auth pages show the plain `Logo`. |
-| Menu button, menu item         | DropdownMenu parts (components/ui/dropdown-menu.tsx, Radix, modal): items take their states from the primitive; a choice is onChoose                                                                                                        |
+| Element                        | Home of its states                                                                                                                                                                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button, icon button, toggle    | `buttonVariants` (`src/styles/button-variants.ts`): `Button`, `ButtonLink`, or `cn(buttonVariants({ … }), …)` on a raw `<button>` that cannot be `Button`                                                                                         |
+| Text link, link-styled button  | the `link` utility                                                                                                                                                                                                                                |
+| Text field                     | `Input` / `PasswordInput` / `Textarea` / `Select` (`fieldSurface`, `field-focus`)                                                                                                                                                                 |
+| Navigation item                | `components/layout/sidebar-nav/index.tsx`                                                                                                                                                                                                         |
+| Header brand (logo + app name) | `BrandLink` (`components/layout/brand-link/index.tsx`): one `Link` to `/<locale>/dashboard` with the `ghost` variant; its name starts with the visible app name (WCAG 2.5.3). Only the signed-in shell uses it; auth pages show the plain `Logo`. |
+| Menu button, menu item         | DropdownMenu parts (components/ui/dropdown-menu/, Radix, modal): items take their states from the primitive; a choice is onChoose                                                                                                                 |
 
-`buttonVariants`: `variant` is `default` (primary fill), `outline`, `ghost` or `danger`
-(destructive text action); `size` is `default` (40px), `sm` (32px), `icon` (36px) or `iconSm`
+`buttonVariants`: `variant` is `default` (primary fill), `outline`, `ghost`, `danger` (destructive text action) or `destructive` (filled, white on `--destructive`, `--destructive-active` on hover and press, with the trash icon: the confirm of an action that removes data; Archive keeps `default`; D-04-05, US-04-08-web); `size` is `default` (40px), `sm` (32px), `icon` (36px) or `iconSm`
 (24px, only inside a compact surface such as a toast). A new look is a new variant there, never
 classes on one button.
 
@@ -48,7 +47,7 @@ States, the same for every element of a kind:
   pointing at the heading of the page or section that shows it: no `caption`, no new string
   (D-03-08). The item's name cell is `<th scope="row">` with `text-left font-normal`, so it looks
   like a body cell; loading skeleton cells stay `td`. Example:
-  `features/projects/components/project-table.tsx`. (US-00-15-web)
+  `features/projects/components/project-list/project-table.tsx`. (US-00-15-web)
 - Keyboard (WCAG 2.1.1, 2.4.3, 2.4.11): everything works with Tab, Enter and Space, in visual
   order; a menu, dialog or tooltip closes on Escape and returns focus to its trigger; when the action removes its trigger (a state change such as Archive
   or Restore), focus moves to the page title (`PAGE_TITLE_ID`, `h1` with `tabIndex={-1}`) instead (US-02-05-web) through `focusPageTitle()` (`src/lib/utils/focus-page-title.ts`); a
@@ -56,7 +55,7 @@ States, the same for every element of a kind:
   never hidden behind a sticky header or panel. After a locale switch the focus stays on the language control (D-03-10). Default
   Safari skips links and buttons on Tab (Option+Tab reaches them): never add `tabindex` to make
   up for it.
-- Load More (D-03-44): `outline` `Button` with `keepFocus`, `isLoading` while the page loads (label kept), `aria-disabled` while loaded pages refetch, `w-full sm:w-auto`, centered under the table; a failure shows one `role="alert"` line above it and the label becomes Try again (`RefreshCw`), repeating the same request; after the last page the focus moves to the first new row's name link only if it was on the control when activated and did not leave it during the load (the control's own removal is not leaving). (US-03-16-web) It is one component, `LoadMore` (`components/ui/load-more.tsx`: `state`, `onActivate`, the list's own `failed` line; label and Try again from `common.loadMore`). The focus after the last page comes from `useLoadMoreFocus` (`src/hooks`) and is never copied per list. (US-03-17-web)
+- Load More (D-03-44): `outline` `Button` with `keepFocus`, `isLoading` while the page loads (label kept), `aria-disabled` while loaded pages refetch, `w-full sm:w-auto`, centered under the table; a failure shows one `role="alert"` line above it and the label becomes Try again (`RefreshCw`), repeating the same request; after the last page the focus moves to the first new row's name link only if it was on the control when activated and did not leave it during the load (the control's own removal is not leaving). (US-03-16-web) It is one component, `LoadMore` (`components/ui/load-more/`: `state`, `onActivate`, the list's own `failed` line; label and Try again from `common.loadMore`). The focus after the last page comes from `useLoadMoreFocus` (`src/hooks`) and is never copied per list. (US-03-17-web)
 - A header menu is a menu button (D38): opening focuses the first option; arrows stop at the ends; Home/End and typeahead work; Escape or an outside click returns the focus to the button; Tab closes the menu and moves on from the button. A choice runs after the menu closes, with the focus on the button, so the leave guard records the button. A list of links (the sidebar) is navigation, not a menu. (US-00-13-web)
 - Motion: state changes use `transition-colors` only; nothing animates size or position.
 - Exception: the Show/Hide control inside `PasswordInput` has no hover or ring of its own; the
