@@ -578,6 +578,8 @@
       "goal": "Goal",
       "goalPlaceholder": "Select a goal",
       "goalOption": "{goal} — {project}",
+      "project": "Project",
+      "projectPlaceholder": "Select a project",
       "date": "Date",
       "duration": "Duration",
       "hours": "Hours",

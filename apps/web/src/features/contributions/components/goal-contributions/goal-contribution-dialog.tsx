@@ -10,6 +10,9 @@ export function GoalContributionDialog({ form }: { form: GoalContributionFormDat
 
   if (!isOpen) return null;
   return (
-    <ContributionForm form={form && { today: form.today, goals: [] }} fixedGoal={form?.goal} />
+    <ContributionForm
+      form={form && { today: form.today, goals: [], projects: [] }}
+      fixedGoal={form?.goal}
+    />
   );
 }

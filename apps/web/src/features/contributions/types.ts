@@ -18,10 +18,22 @@ export type UseContributionList = Omit<PagedList<ContributionListItem>, 'items'>
   isRangeInvalid: boolean;
 };
 
-/** A Goal that can receive a Contribution, as the Select offers it ("Goal — Project"). */
-export type GoalOption = { id: string; label: string };
-/** What the Add Contribution dialog needs from the server: the api's today and the Goal choices. */
-export type ContributionFormData = { today: string; goals: GoalOption[] };
+/**
+ * A Goal that can receive a Contribution, as the Select offers it (labelled by the Goal name, with
+ * its Project when another Goal has that name).
+ */
+export type GoalOption = { id: string; label: string; projectId: string };
+/** A Project the Add Contribution dialog offers to narrow the Goals. */
+export type ProjectOption = { id: string; name: string };
+/**
+ * What the Add Contribution dialog needs from the server: the api's today, the Goal and Project
+ * choices.
+ */
+export type ContributionFormData = {
+  today: string;
+  goals: GoalOption[];
+  projects: ProjectOption[];
+};
 
 /** The Goal a dialog opened from Goal Details is fixed to; display data only. */
 export type FixedGoal = { id: string; name: string; projectName: string };
@@ -75,6 +87,10 @@ export type ContributionFormState = {
   control: Control<ContributionFormInput, unknown, CreateContributionValues>;
   goals?: GoalOption[];
   goalId?: string;
+  /** Add only, not from Goal Details: the Projects that narrow the Goals. */
+  projects?: ProjectOption[];
+  projectId?: string;
+  handleProjectChange?: (value: string) => void;
   today: string;
   fixedGoal?: FixedGoal;
   fixedGoalRef: RefObject<HTMLDivElement | null>;

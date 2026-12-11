@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddContribution } from '@/features/contributions/components/add-contribution';
 import { AddContributionDialog } from '@/features/contributions/components/contribution-form-gate/add-contribution-dialog';
@@ -10,13 +10,40 @@ import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 export const GOAL_RUN = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e5f';
 export const GOAL_READ = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e60';
+export const GOAL_SWIM = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e61';
+export const PROJECT_HEALTH = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e70';
+export const PROJECT_CAREER = '0190f5b8-5c2e-7a3b-9d4f-0a1b2c3d4e71';
 export const TODAY = '2026-12-10';
+/** The Projects read lists Career before Health Plan; the Goals list Run (Health Plan) first. */
 export const FORM: ContributionFormData = {
   today: TODAY,
   goals: [
-    { id: GOAL_RUN, label: 'Run — Health Plan' },
-    { id: GOAL_READ, label: 'Read — Career' },
+    { id: GOAL_RUN, label: 'Run', projectId: PROJECT_HEALTH },
+    { id: GOAL_READ, label: 'Read', projectId: PROJECT_CAREER },
   ],
+  projects: [
+    { id: PROJECT_CAREER, name: 'Career' },
+    { id: PROJECT_HEALTH, name: 'Health Plan' },
+  ],
+};
+/** Health Plan has two Goals (Run, Swim), so narrowing by Project shows a list of more than one. */
+export const FORM_SHARED: ContributionFormData = {
+  today: TODAY,
+  goals: [
+    { id: GOAL_RUN, label: 'Run', projectId: PROJECT_HEALTH },
+    { id: GOAL_READ, label: 'Read', projectId: PROJECT_CAREER },
+    { id: GOAL_SWIM, label: 'Swim', projectId: PROJECT_HEALTH },
+  ],
+  projects: FORM.projects,
+};
+/** Two Goals of one name in two Projects: the server labels each "{goal} — {project}" (O2) and the label stays when a Project is chosen. */
+export const FORM_SAME_NAME: ContributionFormData = {
+  today: TODAY,
+  goals: [
+    { id: GOAL_RUN, label: 'Run — Health Plan', projectId: PROJECT_HEALTH },
+    { id: GOAL_READ, label: 'Run — Career', projectId: PROJECT_CAREER },
+  ],
+  projects: FORM.projects,
 };
 
 export const bff = (status: number, body?: unknown) =>
@@ -112,14 +139,30 @@ export const inDialog = (locale: Locale = 'en') => within(dialog(locale));
 export const opener = (locale: Locale = 'en', index = 0) =>
   screen.getAllByRole('button', { name: ADD[locale] })[index] as HTMLElement;
 export const L = {
-  en: { goal: /^Goal/, date: /^Date/, hours: /^Hours/, minutes: /^Minutes/, note: /^Note/ },
-  uk: { goal: /^Ціль/, date: /^Дата/, hours: /^Години/, minutes: /^Хвилини/, note: /^Нотатка/ },
+  en: {
+    project: /^Project/,
+    goal: /^Goal/,
+    date: /^Date/,
+    hours: /^Hours/,
+    minutes: /^Minutes/,
+    note: /^Note/,
+  },
+  uk: {
+    project: /^Проєкт/,
+    goal: /^Ціль/,
+    date: /^Дата/,
+    hours: /^Години/,
+    minutes: /^Хвилини/,
+    note: /^Нотатка/,
+  },
 } as const;
 
 export async function openDialog({ user }: Harness, locale: Locale = 'en', index = 0) {
   await user.click(opener(locale, index));
   return dialog(locale);
 }
+export const projectField = (locale: Locale = 'en') =>
+  inDialog(locale).getByRole('combobox', { name: L[locale].project });
 export const goalField = (locale: Locale = 'en') =>
   inDialog(locale).getByRole('combobox', { name: L[locale].goal });
 export const dateField = (locale: Locale = 'en') =>
@@ -140,10 +183,27 @@ export async function chooseGoal({ user }: Harness, label: string, locale: Local
   await user.click(within(listbox).getByRole('option', { name: label }));
 }
 
+export async function chooseProject({ user }: Harness, name: string, locale: Locale = 'en') {
+  await user.click(projectField(locale));
+  const listbox = await screen.findByRole('listbox');
+  await user.click(within(listbox).getByRole('option', { name }));
+}
+/** The labels the open list offers, in order; the list is closed again with Escape. */
+export async function listedOptions({ user }: Harness, field: HTMLElement) {
+  await user.click(field);
+  const listbox = await screen.findByRole('listbox');
+  const labels = within(listbox)
+    .queryAllByRole('option')
+    .map((option) => option.textContent);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  return labels;
+}
+
 /** A valid entry: Goal Run, 1 h 30 min, Date left at today. */
 export async function fillValid(harness: Harness, { note = '' }: { note?: string } = {}) {
   const { user } = harness;
-  await chooseGoal(harness, 'Run — Health Plan');
+  await chooseGoal(harness, 'Run');
   await user.type(hoursField(), '1');
   await user.type(minutesField(), '30');
   if (note) await user.type(noteField(), note);

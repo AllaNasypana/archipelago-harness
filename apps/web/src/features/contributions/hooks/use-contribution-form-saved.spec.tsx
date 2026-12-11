@@ -67,7 +67,7 @@ async function saveWith(response: Response) {
   );
   const harness = { user } as Harness;
   await user.click(opener());
-  await chooseGoal(harness, 'Run — Health Plan');
+  await chooseGoal(harness, 'Run');
   await user.type(hoursField(), '1');
   await user.type(minutesField(), '30');
   await user.click(submitButton());

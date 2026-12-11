@@ -41,6 +41,9 @@ export function ContributionFormView({
     control,
     goals = [],
     goalId = '',
+    projects,
+    projectId = '',
+    handleProjectChange,
     today,
     fixedGoal,
     fixedGoalRef,
@@ -86,6 +89,19 @@ export function ContributionFormView({
         onKeyDown={handleFormEnterKeyDown}
         className="flex flex-col gap-5"
       >
+        {projects ? (
+          <Field label={texts.project}>
+            {(fieldControl) => (
+              <Select
+                {...fieldControl}
+                placeholder={texts.projectPlaceholder}
+                options={projects.map(({ id, name }) => ({ value: id, label: name }))}
+                value={projectId}
+                onValueChange={(value) => handleProjectChange?.(value)}
+              />
+            )}
+          </Field>
+        ) : null}
         {fixedGoal ? (
           <div className="flex flex-col gap-2">
             <p id={goalLabelId} className="text-sm font-medium">

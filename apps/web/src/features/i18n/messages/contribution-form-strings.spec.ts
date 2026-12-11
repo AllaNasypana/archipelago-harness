@@ -6,6 +6,8 @@ const EXPECTED = {
   'contributions.add.action': ['Add Contribution', 'Додати внесок'],
   'contributions.form.close': ['Close', 'Закрити'],
   'contributions.form.cancel': ['Cancel', 'Скасувати'],
+  'contributions.form.project': ['Project', 'Проєкт'],
+  'contributions.form.projectPlaceholder': ['Select a project', 'Оберіть проєкт'],
   'contributions.form.goal': ['Goal', 'Ціль'],
   'contributions.form.goalPlaceholder': ['Select a goal', 'Оберіть ціль'],
   'contributions.form.goalOption': ['{goal} — {project}', '{goal} — {project}'],

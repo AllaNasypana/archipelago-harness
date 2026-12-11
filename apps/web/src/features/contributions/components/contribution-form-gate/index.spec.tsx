@@ -6,7 +6,11 @@ vi.mock('../../utils/require-contribution-form', () => ({ requireContributionFor
 vi.mock('./add-contribution-dialog', () => ({ AddContributionDialog: () => null }));
 
 const read = vi.mocked(requireContributionForm);
-const data = { today: '2026-12-10', goals: [{ id: 'g-1', label: 'Run — Health Plan' }] };
+const data = {
+  today: '2026-12-10',
+  goals: [{ id: 'g-1', label: 'Run', projectId: 'p-1' }],
+  projects: [{ id: 'p-1', name: 'Health Plan' }],
+};
 
 beforeEach(() => {
   read.mockReset().mockResolvedValue(data);

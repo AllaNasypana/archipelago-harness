@@ -2,17 +2,22 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { formatCalendarDate, formatDuration, type Locale } from '@/features/i18n';
 import {
   chooseGoal,
+  chooseProject,
   dateField,
   dialog,
   fails,
   fillValid,
+  FORM_SAME_NAME,
+  FORM_SHARED,
   goalField,
   hoursField,
   inDialog,
+  listedOptions,
   minutesField,
   noteField,
   openDialog,
   postCalls,
+  projectField,
   renderAddContribution,
   reply,
   routeBff,
@@ -88,7 +93,7 @@ describe('ContributionForm fields (US-04-04-web AC-1)', () => {
     },
   );
 
-  it('lists the Goals as "Goal — Project" in the order it was given, none chosen (AC-1)', async () => {
+  it('lists the Goals of unique names by the name, in the order it was given, none chosen (AC-1, O2)', async () => {
     const harness = renderAddContribution();
     await openDialog(harness);
 
@@ -99,7 +104,7 @@ describe('ContributionForm fields (US-04-04-web AC-1)', () => {
       within(listbox)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Run — Health Plan', 'Read — Career']);
+    ).toEqual(['Run', 'Read']);
     expect(within(listbox).queryByRole('option', { selected: true })).toBeNull();
   });
 
@@ -146,11 +151,12 @@ describe('ContributionForm fields (US-04-04-web AC-1)', () => {
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   });
 
-  it('puts the initial focus on Goal (AC-7)', async () => {
+  it('puts the initial focus on Project, not on Goal (AC-7, D-04-41, US-04-23-web AC-1)', async () => {
     const harness = renderAddContribution();
     await openDialog(harness);
 
-    await waitFor(() => expect(goalField()).toHaveFocus());
+    await waitFor(() => expect(projectField()).toHaveFocus());
+    expect(goalField()).not.toHaveFocus();
   });
 });
 
@@ -177,7 +183,7 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
     await submit(harness);
     expect(goalField()).toHaveFocus();
 
-    await chooseGoal(harness, 'Run — Health Plan');
+    await chooseGoal(harness, 'Run');
     await submit(harness);
     expect(hoursField()).toHaveFocus();
   });
@@ -204,7 +210,7 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
   ])('refuses %s under Duration and sends nothing (AC-2)', async (_name, hours, minutes, text) => {
     const harness = renderAddContribution();
     await openDialog(harness);
-    await chooseGoal(harness, 'Run — Health Plan');
+    await chooseGoal(harness, 'Run');
     if (hours) await harness.user.type(hoursField(), hours);
     if (minutes) await harness.user.type(minutesField(), minutes);
 
@@ -232,7 +238,7 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
   it('accepts 24 h 00 min and an empty Hours or Minutes as 0 (AC-2)', async () => {
     const harness = renderAddContribution();
     await openDialog(harness);
-    await chooseGoal(harness, 'Run — Health Plan');
+    await chooseGoal(harness, 'Run');
     await harness.user.type(hoursField(), '24');
 
     await submit(harness);
@@ -248,7 +254,7 @@ describe('ContributionForm validation (US-04-04-web AC-2)', () => {
 
     await harness.user.type(hoursField(), '1');
     expect(inDialog().queryByText(TEXTS.en.duration)).toBeNull();
-    await chooseGoal(harness, 'Run — Health Plan');
+    await chooseGoal(harness, 'Run');
     expect(inDialog().queryByText(TEXTS.en.goalRequired)).toBeNull();
     expect(postCalls(fetchMock)).toHaveLength(0);
   });
@@ -279,15 +285,18 @@ describe('ContributionForm keyboard (US-04-04-web AC-7)', () => {
     expect(postCalls(fetchMock)).toHaveLength(0);
   });
 
-  it('opens the Goal list on Enter in Goal and the calendar on Enter in Date (AC-7)', async () => {
+  it('opens the Project and Goal lists on Enter and the calendar on Enter in Date, never saving (AC-7, US-04-23-web AC-6)', async () => {
     const harness = renderAddContribution();
     await openDialog(harness);
 
-    goalField().focus();
-    await harness.user.keyboard('{Enter}');
-    expect(await screen.findByRole('listbox')).toBeVisible();
-    await harness.user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    for (const field of [projectField(), goalField()]) {
+      field.focus();
+      await harness.user.keyboard('{Enter}');
+      expect(await screen.findByRole('listbox')).toBeVisible();
+      await harness.user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    }
+    expect(postCalls(fetchMock)).toHaveLength(0);
 
     dateField().focus();
     await harness.user.keyboard('{Enter}');
@@ -297,28 +306,38 @@ describe('ContributionForm keyboard (US-04-04-web AC-7)', () => {
   it.each([
     ['Ctrl', 'Control'],
     ['Cmd', 'Meta'],
-  ])('submits on %s+Enter from Hours, Note, Goal and Date (AC-7)', async (_name, modifier) => {
-    routeBff(fetchMock, { post: reply(500, { code: 'unexpected' }) });
+  ])(
+    'submits on %s+Enter from Hours, Note, Project, Goal and Date (AC-7, US-04-23-web AC-6)',
+    async (_name, modifier) => {
+      routeBff(fetchMock, { post: reply(500, { code: 'unexpected' }) });
+      const harness = renderAddContribution();
+      await openDialog(harness);
+      await fillValid(harness, { note: 'x' });
+      const fields = [hoursField(), noteField(), projectField(), goalField(), dateField()];
+
+      for (const [index, field] of fields.entries()) {
+        field.focus();
+        await harness.user.keyboard(`{${modifier}>}{Enter}{/${modifier}}`);
+        await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(index + 1));
+      }
+    },
+  );
+
+  it('tabs Close, Project, Goal, Date, Hours, Minutes, Note, Cancel, Add Contribution (AC-7, NFR-005, US-04-23-web AC-6)', async () => {
     const harness = renderAddContribution();
     await openDialog(harness);
-    await fillValid(harness, { note: 'x' });
-    const fields = [hoursField(), noteField(), goalField(), dateField()];
-
-    for (const [index, field] of fields.entries()) {
-      field.focus();
-      await harness.user.keyboard(`{${modifier}>}{Enter}{/${modifier}}`);
-      await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(index + 1));
-    }
-  });
-
-  it('tabs Close, Goal, Date, Hours, Minutes, Note, Cancel, Add Contribution (AC-7, NFR-005)', async () => {
-    const harness = renderAddContribution();
-    await openDialog(harness);
-    await waitFor(() => expect(goalField()).toHaveFocus());
+    await waitFor(() => expect(projectField()).toHaveFocus());
 
     await harness.user.tab({ shift: true });
     expect(inDialog().getByRole('button', { name: 'Close' })).toHaveFocus();
-    const order = [goalField(), dateField(), hoursField(), minutesField(), noteField()];
+    const order = [
+      projectField(),
+      goalField(),
+      dateField(),
+      hoursField(),
+      minutesField(),
+      noteField(),
+    ];
     for (const field of order) {
       await harness.user.tab();
       expect(field).toHaveFocus();
@@ -471,7 +490,7 @@ describe('ContributionForm daily total (US-04-10-web AC-1 to AC-7)', () => {
     routeBff(fetchMock, { total: total(1380) });
     const harness = renderAddContribution();
     await openDialog(harness);
-    await chooseGoal(harness, 'Run — Health Plan');
+    await chooseGoal(harness, 'Run');
     await type(harness, '1', '1');
     await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
 
@@ -519,7 +538,7 @@ describe('ContributionForm daily total (US-04-10-web AC-1 to AC-7)', () => {
       arrange();
       const harness = renderAddContribution();
       await openDialog(harness);
-      await chooseGoal(harness, 'Run — Health Plan');
+      await chooseGoal(harness, 'Run');
 
       await type(harness, '24', '');
       await settle();
@@ -562,7 +581,7 @@ describe('ContributionForm daily total (US-04-10-web AC-1 to AC-7)', () => {
     routeBff(fetchMock, { total: total(1380), post: reply(500, { code: 'unexpected' }) });
     const harness = renderAddContribution();
     await openDialog(harness);
-    await chooseGoal(harness, 'Run — Health Plan');
+    await chooseGoal(harness, 'Run');
     await type(harness, '1', '1');
     await waitFor(() => expect(status()).not.toBeEmptyDOMElement());
 
@@ -575,5 +594,268 @@ describe('ContributionForm daily total (US-04-10-web AC-1 to AC-7)', () => {
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(status(), banner)).toBe(true);
     expect(follows(banner, submitButton())).toBe(true);
+  });
+});
+
+describe('ContributionForm Project (US-04-23-web)', () => {
+  const placeholder = { en: 'Select a project', uk: 'Оберіть проєкт' } as const;
+  const labelOf = (field: HTMLElement) => document.querySelector(`label[for="${field.id}"]`);
+  const nineProjects = {
+    today: TODAY,
+    goals: Array.from({ length: 9 }, (_, n) => ({
+      id: `g-${n}`,
+      label: `Goal ${n}`,
+      projectId: `p-${n}`,
+    })),
+    projects: Array.from({ length: 9 }, (_, n) => ({ id: `p-${n}`, name: `Plan ${n}` })),
+  };
+
+  it.each(['en', 'uk'] as const)(
+    'shows the %s Project select above Goal with its placeholder, none chosen (AC-1, AC-6)',
+    async (locale) => {
+      const harness = renderAddContribution({ locale });
+      await openDialog(harness, locale);
+
+      expect(projectField(locale)).toHaveTextContent(placeholder[locale]);
+      expect(
+        projectField(locale).compareDocumentPosition(goalField(locale)) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
+
+  it.each([
+    ['en', 'Project'],
+    ['uk', 'Проєкт'],
+  ] as const)(
+    'labels the %s select exactly "%s": no asterisk, no "(optional)", not required (AC-6)',
+    async (locale, name) => {
+      const harness = renderAddContribution({ locale });
+      await openDialog(harness, locale);
+
+      expect(inDialog(locale).getByRole('combobox', { name })).toBe(projectField(locale));
+      expect(labelOf(projectField(locale))?.textContent).toBe(name);
+      expect(projectField(locale)).not.toBeRequired();
+      expect(projectField(locale)).not.toHaveAttribute('aria-required', 'true');
+    },
+  );
+
+  it('offers exactly the Projects of the offered Goals in the order they were read, with no "All projects" and no empty option (AC-1, AC-4, ADR-018, C1)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+
+    expect(await listedOptions(harness, projectField())).toEqual(['Career', 'Health Plan']);
+    expect(inDialog().queryByRole('button', { name: /all projects|clear/i })).toBeNull();
+  });
+
+  it('keeps every offered Goal, a unique name as the name, while no Project is chosen (AC-1, O2)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+
+    expect(await listedOptions(harness, goalField())).toEqual(['Run', 'Read']);
+  });
+
+  it('labels two Goals of one name in two Projects "Run — <Project>", also after a Project is chosen (AC-1, AC-2, O2)', async () => {
+    const harness = renderAddContribution({ form: FORM_SAME_NAME });
+    await openDialog(harness);
+
+    expect(await listedOptions(harness, goalField())).toEqual([
+      'Run — Health Plan',
+      'Run — Career',
+    ]);
+
+    await chooseProject(harness, 'Career');
+
+    expect(await listedOptions(harness, goalField())).toEqual(['Run — Career']);
+  });
+
+  it('shows the suffixed label in the trigger when a same-named Goal is chosen first, and fills its Project (AC-3, O2)', async () => {
+    const harness = renderAddContribution({ form: FORM_SAME_NAME });
+    await openDialog(harness);
+
+    await chooseGoal(harness, 'Run — Career');
+
+    expect(projectField()).toHaveTextContent('Career');
+    expect(goalField()).toHaveTextContent('Run — Career');
+    expect(await listedOptions(harness, goalField())).toEqual(['Run — Career']);
+  });
+
+  it('offers no Project and no Goal when the re-read leaves none, the dialog staying open (AC-1)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+
+    act(() => harness.reread({ today: TODAY, goals: [], projects: [] }, 0));
+
+    expect(dialog()).toBeVisible();
+    expect(await listedOptions(harness, projectField())).toEqual([]);
+    expect(await listedOptions(harness, goalField())).toEqual([]);
+  });
+
+  it('narrows the Goals to the chosen Project, in their order, and shows its name (AC-2)', async () => {
+    const harness = renderAddContribution({ form: FORM_SHARED });
+    await openDialog(harness);
+
+    await chooseProject(harness, 'Health Plan');
+
+    expect(projectField()).toHaveTextContent('Health Plan');
+    expect(goalField()).toHaveTextContent('Select a goal');
+    expect(await listedOptions(harness, goalField())).toEqual(['Run', 'Swim']);
+  });
+
+  it('narrows to the one Goal of a Project that has one (AC-2)', async () => {
+    const harness = renderAddContribution({ form: FORM_SHARED });
+    await openDialog(harness);
+
+    await chooseProject(harness, 'Career');
+
+    expect(await listedOptions(harness, goalField())).toEqual(['Read']);
+  });
+
+  it('fills the Project from a Goal chosen first and narrows the Goals to it, the Goal among them (AC-3)', async () => {
+    const harness = renderAddContribution({ form: FORM_SHARED });
+    await openDialog(harness);
+
+    await chooseGoal(harness, 'Swim');
+
+    expect(projectField()).toHaveTextContent('Health Plan');
+    expect(goalField()).toHaveTextContent('Swim');
+    await harness.user.click(goalField());
+    const listbox = await screen.findByRole('listbox');
+    expect(
+      within(listbox)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Run', 'Swim']);
+    expect(within(listbox).getByRole('option', { selected: true })).toHaveTextContent('Swim');
+  });
+
+  it("clears the Goal and its error when another Project is chosen, and offers that Project's Goals (AC-4)", async () => {
+    routeBff(fetchMock, {
+      post: reply(409, { code: 'goal_archived', fieldErrors: { goalId: ['goal_archived'] } }),
+    });
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await fillValid(harness);
+    await submit(harness);
+    expect(
+      await inDialog().findByText(
+        'This goal can no longer receive contributions. Choose another goal.',
+      ),
+    ).toBeVisible();
+    expect(goalField()).toHaveTextContent('Run');
+
+    await chooseProject(harness, 'Career');
+
+    expect(goalField()).toHaveTextContent('Select a goal');
+    expect(
+      inDialog().queryByText('This goal can no longer receive contributions. Choose another goal.'),
+    ).toBeNull();
+    expect(goalField()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(projectField()).toHaveTextContent('Career');
+    expect(await listedOptions(harness, goalField())).toEqual(['Read']);
+  });
+
+  it('gives a missing Goal the goal_required error under Goal, none under Project, and the focus (AC-7, FR-022)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await chooseProject(harness, 'Health Plan');
+    await harness.user.type(hoursField(), '1');
+
+    await submit(harness);
+
+    expect(inDialog().getByText('Select a goal.')).toBeVisible();
+    expect(projectField()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(projectField()).not.toHaveAccessibleDescription(/\S/);
+    expect(goalField()).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(goalField()).toHaveFocus());
+    expect(postCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it('saves a body of exactly goalId, date, durationMinutes, note and requestId, with no Project key, whichever field was chosen first (AC-7, R4)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await chooseProject(harness, 'Health Plan');
+    await chooseGoal(harness, 'Run');
+    await harness.user.type(hoursField(), '1');
+
+    await submit(harness);
+
+    await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(1));
+    expect(Object.keys(sentBody(fetchMock)).sort()).toEqual(
+      ['date', 'durationMinutes', 'goalId', 'note', 'requestId'].sort(),
+    );
+    expect(JSON.stringify(sentBody(fetchMock))).not.toContain('Health Plan');
+  });
+
+  it('shows the default search field above 8 Projects and none at 8 or fewer (AC-6)', async () => {
+    const many = renderAddContribution({ form: nineProjects });
+    await openDialog(many);
+
+    await many.user.click(projectField());
+    expect(await screen.findByRole('textbox', { name: 'Search' })).toBeVisible();
+  });
+
+  it('shows no search field for a Project list of 8 or fewer (AC-6)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+
+    await harness.user.click(projectField());
+
+    await screen.findByRole('listbox');
+    expect(screen.queryByRole('textbox', { name: 'Search' })).toBeNull();
+  });
+
+  it('keeps Enter in the Project list from saving: it opens the list only (AC-6, FR-051)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await fillValid(harness);
+
+    projectField().focus();
+    await harness.user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('listbox')).toBeVisible();
+    expect(postCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it.each([
+    ['Esc', (h: Harness) => h.user.keyboard('{Escape}')],
+    ['an outside click', (h: Harness) => h.user.click(document.body)],
+    [
+      'the close control',
+      (h: Harness) => h.user.click(inDialog().getByRole('button', { name: 'Close' })),
+    ],
+  ])(
+    'asks Stay on Page / Discard Changes when only a Project is chosen and %s closes (AC-7, D-04-41)',
+    async (_name, close) => {
+      const harness = renderAddContribution();
+      await openDialog(harness);
+      await chooseProject(harness, 'Career');
+
+      await close(harness);
+
+      expect(await screen.findByRole('dialog', { name: 'Unsaved changes' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Stay on Page' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Discard Changes' })).toBeVisible();
+    },
+  );
+
+  it('closes on Cancel without a question when only a Project is chosen (AC-7)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+    await chooseProject(harness, 'Career');
+
+    await harness.user.click(inDialog().getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('closes by Esc without a question when nothing is chosen, a Project being none (AC-7)', async () => {
+    const harness = renderAddContribution();
+    await openDialog(harness);
+
+    await harness.user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('dialog', { name: 'Unsaved changes' })).toBeNull();
   });
 });

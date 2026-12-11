@@ -86,7 +86,7 @@ describe('AddContribution owner (US-04-04-web AC-1)', () => {
   it('keeps the open dialog, its values and its requestId when the re-read no longer offers a trigger or Goal (AC-4, N2)', async () => {
     const harness = renderAddContribution();
     await openDialog(harness);
-    await chooseGoal(harness, 'Run — Health Plan');
+    await chooseGoal(harness, 'Run');
     await harness.user.type(hoursField(), '2');
     routeBff(fetchMock, { post: reply(500, { code: 'unexpected' }) });
     await submit(harness);
@@ -166,10 +166,7 @@ describe('AddContribution leave guard (US-04-04-web AC-6)', () => {
   );
 
   it.each([
-    [
-      'a Goal',
-      async (h: ReturnType<typeof renderAddContribution>) => chooseGoal(h, 'Run — Health Plan'),
-    ],
+    ['a Goal', async (h: ReturnType<typeof renderAddContribution>) => chooseGoal(h, 'Run')],
     [
       'Minutes',
       async (h: ReturnType<typeof renderAddContribution>) => h.user.type(minutesField(), '5'),
@@ -288,7 +285,7 @@ describe('AddContribution while saving (US-04-04-web AC-6)', () => {
     routeBff(fetchMock, { post: () => new Promise<Response>((resolve) => (finish = resolve)) });
     const harness = renderAddContribution();
     await openDialog(harness);
-    await chooseGoal(harness, 'Run — Health Plan');
+    await chooseGoal(harness, 'Run');
     await harness.user.type(hoursField(), '1');
     await submit(harness);
     await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(1));

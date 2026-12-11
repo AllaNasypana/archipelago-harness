@@ -583,6 +583,8 @@
       "goal": "Ціль",
       "goalPlaceholder": "Оберіть ціль",
       "goalOption": "{goal} — {project}",
+      "project": "Проєкт",
+      "projectPlaceholder": "Оберіть проєкт",
       "date": "Дата",
       "duration": "Тривалість",
       "hours": "Години",

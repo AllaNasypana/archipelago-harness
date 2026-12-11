@@ -12,10 +12,11 @@ vi.mock('../add-contribution-trigger', () => ({
 }));
 
 const read = vi.mocked(requireContributionForm);
-const goals = [{ id: 'g-1', label: 'Run — Health Plan' }];
+const goals = [{ id: 'g-1', label: 'Run', projectId: 'p-1' }];
+const projects = [{ id: 'p-1', name: 'Health Plan' }];
 
 beforeEach(() => {
-  read.mockReset().mockResolvedValue({ today: '2026-12-10', goals });
+  read.mockReset().mockResolvedValue({ today: '2026-12-10', goals, projects });
 });
 
 describe('ContributionAddAction (US-04-04-web AC-1)', () => {
@@ -33,7 +34,7 @@ describe('ContributionAddAction (US-04-04-web AC-1)', () => {
   );
 
   it('renders nothing when no Goal can receive a Contribution (AC-1)', async () => {
-    read.mockResolvedValue({ today: '2026-12-10', goals: [] });
+    read.mockResolvedValue({ today: '2026-12-10', goals: [], projects: [] });
 
     expect(await ContributionAddAction({ locale: 'en' })).toBeNull();
   });

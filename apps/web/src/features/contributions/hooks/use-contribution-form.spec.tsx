@@ -11,15 +11,18 @@ import {
   fillValid,
   fails,
   FORM,
+  FORM_SHARED,
   GOAL_READ,
   GOAL_RUN,
   goalField,
   hoursField,
   inDialog,
+  listedOptions,
   noteField,
   openDialog,
   opener,
   postCalls,
+  projectField,
   renderAddContribution,
   routeBff,
   sentBody as sentBodyOf,
@@ -204,7 +207,7 @@ describe('a refused Date (US-04-04-web AC-4)', () => {
       expect(dateField()).toHaveAttribute('aria-invalid', 'true');
       await waitFor(() => expect(dateField()).toHaveFocus());
       expect(hoursField()).toHaveValue('1');
-      expect(goalField()).toHaveTextContent('Run — Health Plan');
+      expect(goalField()).toHaveTextContent('Run');
       expect(screen.queryByRole('alert')).toBeNull();
       noToast();
       expect(invalidated(harness)).toBe(true);
@@ -257,15 +260,18 @@ describe('a refused Goal (US-04-04-web AC-4)', () => {
     await submit(harness);
     await inDialog().findByText(TEXTS.goalUnavailable);
 
-    act(() => harness.reread({ today: TODAY, goals: [FORM.goals[1]!] }));
+    act(() =>
+      harness.reread({ today: TODAY, goals: [FORM.goals[1]!], projects: [FORM.projects[0]!] }),
+    );
 
     await waitFor(() => expect(goalField()).toHaveTextContent('Select a goal'));
+    expect(projectField()).toHaveTextContent('Select a project');
     expect(inDialog().getByText(TEXTS.goalUnavailable)).toBeVisible();
     fetchMock.mockClear();
     await submit(harness);
     expect(postCalls(fetchMock)).toHaveLength(0);
     expect(inDialog().getByText(TEXTS.goalRequired)).toBeVisible();
-    await chooseGoal(harness, 'Read — Career');
+    await chooseGoal(harness, 'Read');
     expect(inDialog().queryByText(TEXTS.goalUnavailable)).toBeNull();
     await submit(harness);
     await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(1));
@@ -278,13 +284,65 @@ describe('a refused Goal (US-04-04-web AC-4)', () => {
     await submit(harness);
     await inDialog().findByText(TEXTS.goalUnavailable);
 
-    act(() => harness.reread({ today: TODAY, goals: [] }, 0));
+    act(() => harness.reread({ today: TODAY, goals: [], projects: [] }, 0));
 
     expect(dialog()).toBeVisible();
     expect(inDialog().getByText(TEXTS.goalUnavailable)).toBeVisible();
     expect(hoursField()).toHaveValue('1');
     await harness.user.click(goalField());
     expect(screen.queryByRole('option')).toBeNull();
+  });
+});
+
+describe('a refused Goal and the Project (US-04-23-web AC-5)', () => {
+  const refuse = () =>
+    postWith(bff(409, { code: 'goal_archived', fieldErrors: { goalId: ['goal_archived'] } }));
+
+  it('shows no Project and every offered Goal when the re-read no longer offers the chosen Project, the Goal error staying (AC-5)', async () => {
+    refuse();
+    const harness = await ready();
+    await submit(harness);
+    await inDialog().findByText(TEXTS.goalUnavailable);
+    expect(projectField()).toHaveTextContent('Health Plan');
+
+    act(() =>
+      harness.reread({
+        today: TODAY,
+        goals: [
+          { id: 'g-read', label: 'Read', projectId: 'p-career' },
+          { id: 'g-walk', label: 'Walk', projectId: 'p-garden' },
+        ],
+        projects: [
+          { id: 'p-career', name: 'Career' },
+          { id: 'p-garden', name: 'Garden' },
+        ],
+      }),
+    );
+
+    await waitFor(() => expect(projectField()).toHaveTextContent('Select a project'));
+    expect(goalField()).toHaveTextContent('Select a goal');
+    expect(inDialog().getByText(TEXTS.goalUnavailable)).toBeVisible();
+    expect(await listedOptions(harness, goalField())).toEqual(['Read', 'Walk']);
+  });
+
+  it('keeps the chosen Project and offers only its Goals when the re-read still offers it (AC-5)', async () => {
+    refuse();
+    const harness = await ready();
+    await submit(harness);
+    await inDialog().findByText(TEXTS.goalUnavailable);
+
+    act(() =>
+      harness.reread({
+        today: TODAY,
+        goals: [FORM_SHARED.goals[1]!, FORM_SHARED.goals[2]!],
+        projects: FORM_SHARED.projects,
+      }),
+    );
+
+    await waitFor(() => expect(goalField()).toHaveTextContent('Select a goal'));
+    expect(projectField()).toHaveTextContent('Health Plan');
+    expect(inDialog().getByText(TEXTS.goalUnavailable)).toBeVisible();
+    expect(await listedOptions(harness, goalField())).toEqual(['Swim']);
   });
 });
 
@@ -336,7 +394,7 @@ describe('other outcomes (US-04-04-web AC-4)', () => {
         banner.compareDocumentPosition(submitButton()) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(hoursField()).toHaveValue('1');
-      expect(goalField()).toHaveTextContent('Run — Health Plan');
+      expect(goalField()).toHaveTextContent('Run');
       await waitFor(() => expect(submitButton()).toHaveFocus());
       expect(submitButton()).toBeEnabled();
       noToast();

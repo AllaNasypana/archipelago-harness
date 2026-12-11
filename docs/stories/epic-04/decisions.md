@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 31
-updated_at: 2026-12-11T13:14:29Z
+version: 32
+updated_at: 2026-12-11T13:46:20Z
 produced_by: backlog-sync
 ---
 
@@ -614,3 +614,15 @@ extension of the folder rule to `src/providers` and the backlog amend (v12) that
 - **Source:** owner, 2026-12-11, CLARIFICATION of US-04-22-web (Q4): "Flat in top owner
   (Recommended)"
 - **Affects:** US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web, US-00-31-web
+
+### D-04-41 — Order, first focus and unsaved change of the Project select
+
+- **Status:** DECIDED
+- **Decision:** The Project select of a Contribution dialog lists its Projects in the API Project
+  order (P1→P3, then name; ADR-018), restricted to the Projects it offers (D-04-33); the web does
+  not sort them. Add Contribution opened from the Contributions List starts with the focus on
+  Project, its first field (D-04-05). A chosen Project alone is a changed value: closing by Esc,
+  an outside click or the close control asks Stay on Page / Discard Changes (FR-050, D35).
+- **Source:** owner, 2026-12-11, CLARIFICATION of US-04-23-web (Q1–Q3): "API Project order
+  (Recommended)", "Project (Recommended)", "Yes, ask (Recommended)"
+- **Affects:** US-04-23-web, US-04-24-web, US-04-26-ops

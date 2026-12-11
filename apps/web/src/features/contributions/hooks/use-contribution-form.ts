@@ -45,7 +45,8 @@ export function useContributionForm(
   const redirectIfEnded = useSessionEndedRedirect();
   const { leave, request } = useLeaveGuard();
   const { close } = useFormDialog();
-  const goals = data?.goals ?? [];
+  const allGoals = data?.goals ?? [];
+  const projects = data?.projects ?? [];
   /** The date of the opening: the default Date, the Date `max`, and the baseline of "changed". */
   const [today] = useState(() => data?.today ?? '');
   /** The fixed Goal of the opening: a re-read never swaps it (fixed mode only). */
@@ -56,6 +57,8 @@ export function useContributionForm(
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
   /** The Goal NestJS refused: once a re-read no longer offers it, it counts as none chosen. */
   const [refusedGoalId, setRefusedGoalId] = useState('');
+  /** The Project the user chose or a chosen Goal filled; a UI aid, never sent. */
+  const [chosenProjectId, setChosenProjectId] = useState('');
   const isLocked = useRef(false);
   const hasSucceeded = useRef(false);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -79,11 +82,16 @@ export function useContributionForm(
     name: ['goalId', 'date', 'hours', 'minutes', 'note'],
   });
   const isRefusedGoalGone =
-    !fixedGoal && goalValue === refusedGoalId && !goals.some(({ id }) => id === goalValue);
+    !fixedGoal && goalValue === refusedGoalId && !allGoals.some(({ id }) => id === goalValue);
   const goalId = isRefusedGoalGone ? '' : goalValue;
+  const projectId = projects.some(({ id }) => id === chosenProjectId) ? chosenProjectId : '';
+  const goals = projectId ? allGoals.filter((goal) => goal.projectId === projectId) : allGoals;
   const dayTotalWarning = useDayTotalWarning(date, hours, minutes);
   const hasChanges =
-    goalId !== openingGoalId || date !== today || Boolean(hours || minutes || note);
+    projectId !== '' ||
+    goalId !== openingGoalId ||
+    date !== today ||
+    Boolean(hours || minutes || note);
   useUnsavedChangesGuard(hasChanges, close, 'dialog');
   const { errors } = form.formState;
   const noteLength = descriptionLength(note);
@@ -93,6 +101,17 @@ export function useContributionForm(
   function handleGoalChange(value: string, onChange: (value: string) => void) {
     form.clearErrors('goalId');
     onChange(value);
+    if (projectId === '') {
+      setChosenProjectId(allGoals.find(({ id }) => id === value)?.projectId ?? '');
+    }
+  }
+
+  function handleProjectChange(value: string) {
+    setChosenProjectId(value);
+    if (goalId && allGoals.find(({ id }) => id === goalId)?.projectId !== value) {
+      form.setValue('goalId', '');
+      form.clearErrors('goalId');
+    }
   }
 
   function handleDateChange(value: string, onChange: (value: string) => void) {
@@ -174,6 +193,7 @@ export function useContributionForm(
     control: form.control,
     goals,
     goalId,
+    ...(fixedGoal ? {} : { projects, projectId, handleProjectChange }),
     today,
     fixedGoal,
     fixedGoalRef,
