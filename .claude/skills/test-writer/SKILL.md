@@ -63,8 +63,10 @@ path the plan gives it ("File roles"); utils and hooks are tested without render
    changed too and listed; one whose new expectation is unclear is `plan_gap`. Each changed
    existing file is a row of `tests.md` → Tests with `update` in its Level cell, and its hash is
    recorded like a new file's.
-9. Record the SHA-256 of every test file in `tests.md` (`shasum -a 256 <files>`) after the red
-   run. IMPLEMENTATION may repair a technical defect in a test and must record it; REVIEW checks
+9. Run `node scripts/pattern-check.mjs --width` from the repository root and rewrap every
+   comment line it prints (a test file is hashed below: a comment fixed later is a repair).
+   Then record the SHA-256 of every test file in `tests.md` (`shasum -a 256 <files>`) after the
+   red run. IMPLEMENTATION may repair a technical defect in a test and must record it; REVIEW checks
    every file whose hash changed.
 10. **ops stories** have checks instead of unit tests, one per matrix row, written before the
     change and listed in `tests.md` like tests. An automated check is a command or a small script

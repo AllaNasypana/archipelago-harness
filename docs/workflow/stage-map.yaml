@@ -75,8 +75,9 @@ models:
     or runs again (attempt >= 2); else `model_high_risk` when story.risk is
     high and the stage has one; else `model_by_layer` for the story's layer
     when the stage has one; else the stage's `model`. A REWORK re-entry (an
-    artifact to shorten, a quote to re-copy, an `inputs` line to remove) is
-    not escalated: it runs on the model the stage would start on.
+    artifact to shorten, a quote to re-copy, an `inputs` line to remove, a
+    comment line to rewrap) is not escalated: it runs on the model the stage
+    would start on.
   escalate_to: opus
   interactive: session # CLARIFICATION and the orchestrator use the session model
   record: every stage event in history.jsonl carries the `model` it ran on
@@ -101,7 +102,9 @@ limits:
 # Write paths. After every automated stage the harness compares the working
 # tree with the snapshot taken before it: a stage may change only its own
 # `outputs`, plus the `layer` paths where its stage says `writes: layer`.
-# Anything else is BLOCKED and shown to the human.
+# Anything else is BLOCKED and shown to the human. After a `writes: layer`
+# stage the harness also runs `scripts/pattern-check.mjs --width`: a comment
+# line the story added past the Prettier print width is REWORK for that stage.
 # -----------------------------------------------------------------------------
 write_paths:
   never: [docs/workflow/**, .claude/**, scripts/**, AGENTS.md, apps/*/AGENTS.md, infra/AGENTS.md]

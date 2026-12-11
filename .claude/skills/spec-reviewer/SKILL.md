@@ -67,5 +67,12 @@ One line per checklist area: OK, or the finding IDs.
   or a quote misstates its source: name the ID and the source path.
 - `BLOCKED` — an input is missing, or a needed ADR does not exist.
 
+A finding whose fix stays inside the spec and needs no decision of the human — two sections
+that disagree, a state without its text or precedence, a file in the wrong role, a stated case
+without a test, a claim about the code that the code does not bear out — is blocking: the owner
+sends these back at `HUMAN_SPEC_APPROVAL` anyway ("fix F1 and F2"), and a loop from here costs no
+human wait. Non-blocking is what needs a judgement or a decision (an alternative design, a
+naming preference, a follow-up for a later story); it goes to the human with the options.
+
 Be strict on blocking issues and brief on style. Do not rewrite the spec in your findings; say
 what is wrong and what a fix must achieve.

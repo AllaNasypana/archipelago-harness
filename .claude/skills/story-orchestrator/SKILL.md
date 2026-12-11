@@ -48,7 +48,8 @@ nothing was written: report the reason to the human, do not work around it.
 | `… record marker --verdict V [--to S] [--note "…"] [--patch '<json>']`         | Rare epic-level events, exactly as `epic-flow.md` prescribes                                                                                  |
 
 The script may turn a `PASS` into `REWORK` (an output is over its size limit, a quote in
-`context.md` is not in its source, or `inputs` lists a later stage's artifact: the same stage runs again with that list as its re-entry) or
+`context.md` is not in its source, `inputs` lists a later stage's artifact, or `TEST_FIRST` or
+`IMPLEMENTATION` left a comment line past the print width: the same stage runs again with that list as its re-entry) or
 into `BLOCKED` (an output is missing or malformed, or the stage changed a file outside its write
 paths). Report what it recorded, not what the Skill claimed. `--allow-path <path>` accepts a
 stray file, and only when the human, shown the path, says so.

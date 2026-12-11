@@ -48,11 +48,12 @@ spec win over the image. Next.js APIs: as `stage-contract.md` → What to read (
     this story must meet). `grep` each class set you wrote for a second copy elsewhere (§9), and
     look for a type outside `types.ts`, logic in a UI file or page and an import past a feature's
     `index.ts` (§8). Then run `node scripts/pattern-check.mjs` from the repository root: it
-    checks the lines you added against the mechanical part of §8 and §9. Fix every line it
-    prints; one that a topic's own exception covers stays, named with that exception under
-    **Notes for review**. Fix what you find; what the plan or spec makes unavoidable is
+    checks the lines you added against the mechanical part of §8 and §9, and your comment lines
+    against the print width. Fix every line it prints; a §8 or §9 line that a topic's own
+    exception covers stays, named with that exception under **Notes for review**. Fix what you find; what the plan or spec makes unavoidable is
     `plan_gap`.
-11. Finish with `pnpm --filter @archipelago/web lint typecheck test`.
+11. Finish with `pnpm turbo run lint typecheck test --filter=@archipelago/web` (through
+    Turborepo, so REVIEW replays an unchanged result from the cache), after your last edit.
 
 A web story never changes NestJS code or the api contract; a contract gap → `BLOCKED`.
 

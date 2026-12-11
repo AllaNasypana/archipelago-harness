@@ -50,9 +50,12 @@ concurrency, names, idempotency — follow them where the plan is silent), `spec
 9. **Pattern self-check** before you finish: read your own diff (`git diff` plus the new files)
    against every pattern topic in `rules`, the way REVIEW will (`plan.md` → Patterns names what
    this story must meet): the layer of each file, imports across modules, Prisma types in DTOs,
-   Unit of Work and outbox use, a helper or fixture that already exists. Fix what you find; what
-   the plan or spec makes unavoidable is `plan_gap`.
-10. Finish with `pnpm --filter @archipelago/api lint typecheck test` and `test:e2e` when relevant.
+   Unit of Work and outbox use, a helper or fixture that already exists. Then run
+   `node scripts/pattern-check.mjs --width` from the repository root and rewrap every comment
+   line it prints. Fix what you find; what the plan or spec makes unavoidable is `plan_gap`.
+10. Finish with `pnpm turbo run lint typecheck test --filter=@archipelago/api` (through
+    Turborepo, so REVIEW replays an unchanged result from the cache) and `test:e2e` when
+    relevant, after your last edit.
 
 ## Code bar
 

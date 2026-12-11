@@ -9,7 +9,8 @@ its stage. This file and that `SKILL.md` are all a stage needs from the harness:
 `story-orchestrator` passes: epic, story ID, layer, risk, stage, the resolved **input paths**, the
 **output paths** with their size limits, and — when the stage was re-entered — the **re-entry**:
 `at`, `from`, and either a loop-back `key` with `blocking_issues`, a `REWORK` list (too long, a
-quote that is not in its source, or an input from a later stage), or the human's `comment`. Never hard-code a path.
+quote that is not in its source, an input from a later stage, or a comment line past the print
+width), or the human's `comment`. Never hard-code a path.
 
 ## What to read
 
@@ -64,6 +65,12 @@ running again first marks every blocking finding of its previous version `resolv
   formatter over the repository or over `docs/`.
 - A line you add or change, in a test as in code, leaves no lint warning: run the package's
   `lint` and read its warnings for your files, not only its exit code. `REVIEW` blocks on one.
+- Prettier rewraps code, never a comment: a comment line you add or change stays within the
+  print width (100). Before they finish, `TEST_FIRST` and `IMPLEMENTATION` run
+  `node scripts/pattern-check.mjs --width` and rewrap what it prints; the harness runs it again
+  and sends a remaining line back (`REWORK`).
+- `IMPLEMENTATION` runs its final checks through Turborepo, so `REVIEW` replays them from the
+  cache when nothing changed since: `pnpm turbo run lint typecheck test --filter=<package>`.
 
 ## Manual checks
 
@@ -94,7 +101,8 @@ diff of every repaired file: an unrecorded or non-technical change is blocking.
 ## Size
 
 Each artifact has a byte limit, passed with its output path. An artifact over it is sent back
-(`REWORK`). Write for the next stage, which reads the whole file:
+(`REWORK`), which costs a whole run: check `wc -c <artifact>` against the limit before the
+envelope and shorten it then. Write for the next stage, which reads the whole file:
 
 - English, tables and lists before prose, one fact once. Refer to another artifact by section
   instead of repeating it.

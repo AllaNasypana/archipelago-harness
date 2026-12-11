@@ -79,10 +79,14 @@ const loadHistory = () =>
         .map((line) => JSON.parse(line))
     : [];
 
+// A bare commit pin made of digits and one `e` (700953901e46) is a number to YAML: quote it first.
+const quoteCommits = (yaml) =>
+  yaml.replace(/(\b(?:reviewed_)?commit:[ \t]*)([0-9a-f]{7,40})(?=[ \t]*(?:[,}#]|$))/gm, "$1'$2'");
+
 function frontMatter(path) {
   if (!exists(path)) return null;
   const match = /^---\n([\s\S]*?)\n---\n/.exec(read(path));
-  return match ? (parse(match[1]) ?? {}) : {};
+  return match ? (parse(quoteCommits(match[1])) ?? {}) : {};
 }
 
 function setFrontMatter(path, key, value) {
@@ -594,6 +598,29 @@ function laterInputs(state, def, data) {
   return (data.inputs ?? []).filter((input) => later.has(input.path)).map((input) => input.path);
 }
 
+// Comment lines the story added past the print width (Prettier never rewraps a comment). REVIEW
+// blocks on one, so the stage that wrote it shortens it here, for one cheap run instead of a
+// review loop.
+function wideComments() {
+  let output = '';
+  try {
+    execFileSync(process.execPath, [at('scripts/pattern-check.mjs'), '--width'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch (error) {
+    output = String(error.stdout ?? '');
+  }
+  const lines = output.split('\n').filter((line) => /\s{2}width\s{2}/.test(line));
+  return lines.length > 8
+    ? [
+        ...lines.slice(0, 8),
+        `…and ${lines.length - 8} more: node scripts/pattern-check.mjs --width`,
+      ]
+    : lines;
+}
+
 // Checks the outputs of the current stage. `hard` problems block; `rework` problems (too
 // long, a quote that is not in its source, an input from a later stage) send the artifact back
 // to its owner.
@@ -644,6 +671,7 @@ function verify(state, def, verdict, allowed = [], checkPaths = true) {
         `${output.path} is ${size} bytes, the limit is ${output.limit}: shorten it (stage-contract.md → Size)`,
       );
   });
+  if (verdict === 'PASS' && def.writes === 'layer') rework.push(...wideComments());
   let paths = {};
   if (checkPaths) {
     paths = strayPaths(state, def, allowed);

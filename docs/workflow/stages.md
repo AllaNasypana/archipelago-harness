@@ -135,6 +135,9 @@ then `--no-ff` into `dev` and push at epic acceptance. Only the orchestrator tou
 | Input versions | The script raises outdated `inputs` versions when a stage passes, so a forgotten pin costs no re-run (2026-12-09)                                            |
 | Cheap findings | A lint warning or a mechanical fix in a story's line is blocking; the gate lists every non-blocking finding (2026-12-10)                                     |
 | Pattern check  | `scripts/pattern-check.mjs` checks a web story's added lines against the mechanical part of §8 and §9; run by the implementor and `REVIEW` (2026-12-10)      |
+| Comment width  | `pattern-check.mjs --width`: a comment line a story adds past the print width is `REWORK` for `TEST_FIRST` / `IMPLEMENTATION`, every layer (2026-12-11)      |
+| Shared cache   | `IMPLEMENTATION` ends with `pnpm turbo run lint typecheck test --filter=<package>`, so `REVIEW` replays unchanged results from the cache (2026-12-11)        |
+| Spec findings  | `SPEC_REVIEW`: a finding fixed inside the spec without a human decision is blocking, as in `REVIEW` (2026-12-11)                                             |
 | Loop keys      | `IMPLEMENTATION` may return `specification_gap`; a rejection's re-entry names the review its finding IDs refer to (2026-12-10)                               |
 | Context        | `CONTEXT` checks a table of cross-cutting BRD rules (forms, dialogs, 320 px) against every story (2026-12-10)                                                |
 | Red tests      | A test must fail at its assertion, with the arrange step passing (2026-12-09)                                                                                |

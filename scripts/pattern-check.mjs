@@ -1,14 +1,20 @@
 #!/usr/bin/env node
-// Mechanical part of apps/web/docs/patterns/08-file-roles.md and 09-styles.md, checked on the
-// lines a story added or changed. REVIEW sent half of its web stories back for exactly these
-// (EPIC-03, EPIC-04); here they cost one command instead of a review loop.
+// Mechanical checks on the lines a story added or changed. REVIEW sent half of its web stories
+// back for exactly these (EPIC-03, EPIC-04); here they cost one command instead of a review loop.
+//
+//   - web: the mechanical part of apps/web/docs/patterns/08-file-roles.md and 09-styles.md;
+//   - every layer, tests included: a comment line past the Prettier print width (Prettier
+//     rewraps code, never comments).
 //
 //   node scripts/pattern-check.mjs            lines changed since the active story's base_commit
 //   node scripts/pattern-check.mjs <commit>   lines changed since <commit>
 //   node scripts/pattern-check.mjs --all      every line of apps/web/src (existing code included)
+//   node scripts/pattern-check.mjs --width    the comment width only (scripts/harness.mjs runs
+//                                             this after TEST_FIRST and IMPLEMENTATION)
 //
-// It reads text, not types: a line it prints is a breach unless the topic states the exception
-// (e.g. the imperative API of a components/ui primitive, §8). Exit 1 when it prints any.
+// It reads text, not types: a §8 or §9 line it prints is a breach unless the topic states the
+// exception (e.g. the imperative API of a components/ui primitive, §8); a width line has no
+// exception. Exit 1 when it prints any.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -21,17 +27,23 @@ const list = (...args) =>
     .split('\n')
     .filter(Boolean);
 
-const all = process.argv[2] === '--all';
+const flags = process.argv.slice(2).filter((arg) => arg.startsWith('--'));
+const all = flags.includes('--all');
+const widthOnly = flags.includes('--width');
+const commit = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
 const state = existsSync('docs/workflow/workflow-state.yaml')
   ? readFileSync('docs/workflow/workflow-state.yaml', 'utf8')
   : '';
-const base = (!all && process.argv[2]) || /^\s+base_commit:\s*(\S+)/m.exec(state)?.[1] || 'HEAD';
+const base = (!all && commit) || /^\s+base_commit:\s*['"]?([0-9a-f]+)/m.exec(state)?.[1] || 'HEAD';
 
 const isCode = (path) =>
   /\.tsx?$/.test(path) &&
   !/\.spec\.|\.d\.ts$|\/generated\/|\/test\//.test(path) &&
   existsSync(path);
-const untracked = list('ls-files', '--others', '--exclude-standard', '--', SRC);
+// Where a story writes TypeScript: the comment width is checked in all of it.
+const ROOTS = ['apps/api/src', 'apps/api/test', SRC, 'packages'];
+const everyUntracked = list('ls-files', '--others', '--exclude-standard', '--', ...ROOTS);
+const untracked = everyUntracked.filter((path) => path.startsWith(`${SRC}/`));
 const everyFile = [...list('ls-files', '--', SRC), ...untracked].filter(isCode);
 const changed = all
   ? everyFile
@@ -41,7 +53,7 @@ const changed = all
 
 // Line numbers a story added or changed; null means every line.
 function addedLines(path) {
-  if (all || untracked.includes(path)) return null;
+  if (all || everyUntracked.includes(path)) return null;
   const lines = new Set();
   for (const [, start, count] of git('diff', '-U0', base, '--', path).matchAll(
     /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm,
@@ -84,7 +96,35 @@ for (const path of everyFile.filter(styled))
     });
 
 const findings = [];
-for (const path of changed) {
+
+// A comment line longer than the print width, unless nothing in it can move to the next line (a
+// URL, a directive).
+const WIDTH = JSON.parse(readFileSync('.prettierrc.json', 'utf8')).printWidth ?? 80;
+const COMMENT = /^\s*(?:\/\/|\/\*|\*|\{\/\*)/;
+const DIRECTIVE = /(?:eslint|oxlint|prettier|biome)-|@ts-|istanbul|c8 ignore|https?:\/\/\S+\s*$/;
+const isSource = (path) =>
+  /\.tsx?$/.test(path) && !/\.d\.ts$|\/generated\//.test(path) && existsSync(path);
+const widthFiles = all
+  ? []
+  : [
+      ...list('diff', '--name-only', '--diff-filter=AMR', base, '--', ...ROOTS),
+      ...everyUntracked,
+    ].filter(isSource);
+for (const path of widthFiles) {
+  const added = addedLines(path);
+  readFileSync(path, 'utf8')
+    .split('\n')
+    .forEach((text, index) => {
+      const length = [...text].length;
+      if (length <= WIDTH || !COMMENT.test(text) || DIRECTIVE.test(text)) return;
+      if (added === null || added.has(index + 1))
+        findings.push(
+          `${path}:${index + 1}  width  comment line of ${length} columns, the print width is ${WIDTH}: rewrap it, same words`,
+        );
+    });
+}
+
+for (const path of widthOnly ? [] : changed) {
   const added = addedLines(path);
   const local = path.slice(SRC.length + 1);
   const name = basename(path).replace(/\.tsx?$/, '');
@@ -155,6 +195,8 @@ for (const path of changed) {
 
 console.log(findings.join('\n') || 'pattern-check: nothing found');
 console.log(
-  `\n${changed.length} file(s) of ${SRC} ${all ? 'in full' : `changed since ${base}`}; ${findings.length} line(s) to fix or to justify by an exception of the topic (apps/web/docs/patterns/08-file-roles.md, 09-styles.md)`,
+  widthOnly
+    ? `\n${widthFiles.length} file(s) changed since ${base}; ${findings.length} comment line(s) to rewrap`
+    : `\n${changed.length} file(s) of ${SRC} ${all ? 'in full' : `changed since ${base}`}, ${widthFiles.length} file(s) checked for comment width; ${findings.length} line(s) to fix or, for §8 and §9, to justify by an exception of the topic (apps/web/docs/patterns/08-file-roles.md, 09-styles.md)`,
 );
 process.exit(findings.length ? 1 : 0);
