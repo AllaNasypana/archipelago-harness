@@ -160,7 +160,7 @@ is `OPEN`.
 | [US-00-29-web](../epic-00/US-00-29-web/story.md) | web   | Give each Auth component its own folder                         | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE    |
 | [US-00-30-web](../epic-00/US-00-30-web/story.md) | web   | Give each Projects component its own folder                     | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE    |
 | [US-00-31-web](../epic-00/US-00-31-web/story.md) | web   | Give each Goals component its own folder                        | US-00-27-web | normal | NFR-005                                  | D-04-35, D-04-36                            | 4   | DONE    |
-| [US-04-26-ops](US-04-26-ops/story.md)            | ops   | Re-run the keyboard rows of the new Project fields              | US-04-25-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-04-32, D-04-34, D-04-36          | 4   | READY   |
+| [US-04-26-ops](US-04-26-ops/story.md)            | ops   | Re-run the keyboard rows of the new Project fields              | US-04-25-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-04-32, D-04-34, D-04-36          | 4   | DONE    |
 
 - **Dropped.** US-00-28-web (2026-12-11, v12 amendment): the owner widened its scope to
   `src/providers` (D-04-38); a `READY` story is never rewritten, so US-00-32-web replaces it.
