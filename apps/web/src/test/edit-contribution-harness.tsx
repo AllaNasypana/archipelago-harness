@@ -115,9 +115,12 @@ export const saveButton = (locale: Locale = 'en') =>
 /** The day-total warning's status: the first of the two the view always mounts, before the cross-week line. */
 export const editDayTotal = (locale: Locale = 'en') =>
   inEdit(locale).getAllByRole('status')[0] as HTMLElement;
-/** The fixed Goal: a labelled group with the Goal name and its Project, not a form control. */
+/** The fixed Goal: a labelled group with the Goal name, not a form control. */
 export const fixedGoal = (locale: Locale = 'en') =>
   inEdit(locale).getByRole('group', { name: L[locale].goal });
+/** The Contribution's Project: its own read-only group above the Goal group (US-04-24-web). */
+export const fixedProject = (locale: Locale = 'en') =>
+  inEdit(locale).getByRole('group', { name: L[locale].project });
 
 export async function save({ user }: Pick<EditHarness, 'user'>, locale: Locale = 'en') {
   await user.click(saveButton(locale));

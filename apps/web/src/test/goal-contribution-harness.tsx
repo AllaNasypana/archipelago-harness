@@ -55,9 +55,12 @@ export function renderGoalContribution({
 }
 export type GoalHarness = ReturnType<typeof renderGoalContribution>;
 
-/** The fixed Goal: a labelled group with the Goal name and its Project, not a form control. */
+/** The fixed Goal: a labelled group with the Goal name, not a form control. */
 export const fixedGoalBox = (locale: Locale = 'en') =>
   screen.getByRole('group', { name: locale === 'en' ? 'Goal' : 'Ціль' });
+/** The Goal's Project: its own labelled read-only group above the Goal group (US-04-24-web). */
+export const fixedProjectBox = (locale: Locale = 'en') =>
+  screen.getByRole('group', { name: locale === 'en' ? 'Project' : 'Проєкт' });
 
 export async function openDialog({ user }: Pick<GoalHarness, 'user'>, locale: Locale = 'en') {
   await user.click(opener(locale));

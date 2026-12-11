@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Target } from 'lucide-react';
+import { Layers, Target } from 'lucide-react';
 import { Controller } from 'react-hook-form';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -64,6 +64,7 @@ export function ContributionFormView({
     handleCancel,
     handleDismiss,
   } = state;
+  const projectLabelId = useId();
   const goalLabelId = useId();
   const goalErrorId = useId();
   const goalHintId = useId();
@@ -103,39 +104,49 @@ export function ContributionFormView({
           </Field>
         ) : null}
         {fixedGoal ? (
-          <div className="flex flex-col gap-2">
-            <p id={goalLabelId} className="text-sm font-medium">
-              {texts.goal}
-            </p>
-            <div
-              ref={fixedGoalRef}
-              role="group"
-              aria-labelledby={goalLabelId}
-              aria-describedby={
-                fieldErrors.goalId ? goalErrorId : goalHint ? goalHintId : undefined
-              }
-              tabIndex={-1}
-              className="focus-ring readonly-field min-h-10 items-start"
-            >
-              <Target aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              <div className="flex min-w-0 flex-col">
-                <span className="wrap-anywhere">{fixedGoal.name}</span>
-                <span className="wrap-anywhere text-xs text-muted-foreground">
-                  {fixedGoal.projectName}
-                </span>
+          <>
+            <div className="flex flex-col gap-2">
+              <p id={projectLabelId} className="text-sm font-medium">
+                {texts.project}
+              </p>
+              <div
+                role="group"
+                aria-labelledby={projectLabelId}
+                className="readonly-field min-h-10 items-start"
+              >
+                <Layers aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span className="wrap-anywhere">{fixedGoal.projectName}</span>
               </div>
             </div>
-            {goalHint ? (
-              <p id={goalHintId} className="text-xs text-muted-foreground">
-                {goalHint}
+            <div className="flex flex-col gap-2">
+              <p id={goalLabelId} className="text-sm font-medium">
+                {texts.goal}
               </p>
-            ) : null}
-            {fieldErrors.goalId ? (
-              <p id={goalErrorId} className="text-sm text-destructive">
-                {fieldErrors.goalId}
-              </p>
-            ) : null}
-          </div>
+              <div
+                ref={fixedGoalRef}
+                role="group"
+                aria-labelledby={goalLabelId}
+                aria-describedby={
+                  fieldErrors.goalId ? goalErrorId : goalHint ? goalHintId : undefined
+                }
+                tabIndex={-1}
+                className="focus-ring readonly-field min-h-10 items-start"
+              >
+                <Target aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span className="wrap-anywhere">{fixedGoal.name}</span>
+              </div>
+              {goalHint ? (
+                <p id={goalHintId} className="text-xs text-muted-foreground">
+                  {goalHint}
+                </p>
+              ) : null}
+              {fieldErrors.goalId ? (
+                <p id={goalErrorId} className="text-sm text-destructive">
+                  {fieldErrors.goalId}
+                </p>
+              ) : null}
+            </div>
+          </>
         ) : (
           <Field required label={texts.goal} error={fieldErrors.goalId}>
             {(fieldControl) => (

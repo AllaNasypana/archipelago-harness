@@ -10,8 +10,10 @@ import {
   editNote,
   editRow,
   fixedGoal,
+  fixedProject,
   inEdit,
   openEdit,
+  patchBody,
   patchCalls,
   renderEdit,
   routeUpdate,
@@ -63,7 +65,7 @@ describe('Edit dialog content (US-04-07-web AC-2)', () => {
     },
   );
 
-  it('shows the Goal and its Project as text in a labelled box that is not a Tab stop (AC-2)', async () => {
+  it('shows the Goal name in its box and the Project in its own group, neither a Tab stop (AC-2, US-04-24-web AC-1)', async () => {
     const harness = renderEdit({
       rows: [editRow(1, { goal: { id: editRow().goal.id, name: 'Run 5k', archived: false } })],
     });
@@ -71,9 +73,56 @@ describe('Edit dialog content (US-04-07-web AC-2)', () => {
     await openEdit(harness);
 
     expect(fixedGoal()).toHaveTextContent('Run 5k');
-    expect(fixedGoal()).toHaveTextContent('Health Plan');
+    expect(fixedGoal()).not.toHaveTextContent('Health Plan');
     expect(fixedGoal()).toHaveAttribute('tabindex', '-1');
+    expect(fixedProject()).toHaveTextContent('Health Plan');
+    expect(fixedProject()).not.toHaveAttribute('tabindex');
     expect(inEdit().queryByText(/completed/i)).toBeNull();
+  });
+
+  it('puts the Project group directly above the Goal group (US-04-24-web AC-1)', async () => {
+    const harness = renderEdit();
+
+    await openEdit(harness);
+
+    const order = fixedProject().compareDocumentPosition(fixedGoal());
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([
+    ['en', 'Project'],
+    ['uk', 'Проєкт'],
+  ] as const)(
+    'labels the %s Project group "%s" with a decorative icon, no hint and nothing focusable (US-04-24-web AC-3)',
+    async (locale, label) => {
+      const harness = renderEdit({ locale });
+
+      await openEdit(harness, 0, locale);
+
+      const box = fixedProject(locale);
+      expect(box).toHaveAccessibleName(label);
+      expect(box.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(box).not.toHaveAttribute('aria-describedby');
+      expect(within(box).queryByRole('combobox')).toBeNull();
+      expect(within(box).queryByRole('textbox')).toBeNull();
+      expect(within(box).queryByRole('button')).toBeNull();
+      expect(box).toHaveTextContent(/^Health Plan$/);
+    },
+  );
+
+  it('sends exactly the Edit save keys and no Project name (US-04-24-web AC-1)', async () => {
+    const harness = renderEdit();
+    await openEdit(harness);
+    await harness.user.clear(editNote());
+    await harness.user.type(editNote(), 'Changed');
+
+    await harness.user.click(saveButton());
+
+    await waitFor(() => expect(patchCalls(fetchMock)).toHaveLength(1));
+    expect(Object.keys(patchBody(fetchMock)).sort()).toEqual(
+      ['date', 'durationMinutes', 'note', 'version'].sort(),
+    );
+    expect(JSON.stringify(patchBody(fetchMock))).not.toContain('Health Plan');
   });
 
   it('starts the focus on the Date field (AC-2, R6)', async () => {

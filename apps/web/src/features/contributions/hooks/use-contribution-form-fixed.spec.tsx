@@ -10,6 +10,7 @@ import {
 } from '@/test/contribution-form-harness';
 import {
   fixedGoalBox,
+  fixedProjectBox,
   GOAL_FORM,
   renderGoalContribution,
   type GoalHarness,
@@ -97,7 +98,8 @@ describe('useContributionForm in fixed mode (US-04-12-web AC-2)', () => {
     act(() => harness.reread(null));
 
     expect(fixedGoalBox()).toHaveTextContent('Run');
-    expect(fixedGoalBox()).toHaveTextContent('Health Plan');
+    expect(fixedGoalBox()).not.toHaveTextContent('Health Plan');
+    expect(fixedProjectBox()).toHaveTextContent('Health Plan');
     expect(inDialog().queryByRole('combobox')).toBeNull();
     expect(hoursField()).toHaveValue('2');
     await harness.user.keyboard('{Escape}');

@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import {
   dateField,
   dialog,
@@ -14,6 +14,7 @@ import {
 } from '@/test/contribution-form-harness';
 import {
   fixedGoalBox,
+  fixedProjectBox,
   GOAL,
   renderGoalContribution,
   openDialog,
@@ -50,7 +51,7 @@ describe('ContributionForm with a fixed Goal (US-04-12-web AC-1)', () => {
   );
 
   it.each(['en', 'uk'] as const)(
-    'shows the Goal and its Project as %s text under a Goal label, with no Goal combobox (AC-1)',
+    'shows the Goal name in its box and the Project in its own %s group, with no combobox (AC-1, AC-2, US-04-24-web AC-2)',
     async (locale) => {
       const harness = renderGoalContribution({ locale });
       await openDialog(harness, locale);
@@ -58,12 +59,58 @@ describe('ContributionForm with a fixed Goal (US-04-12-web AC-1)', () => {
       const box = fixedGoalBox(locale);
 
       expect(box).toHaveTextContent('Run');
-      expect(box).toHaveTextContent('Health Plan');
+      expect(box).not.toHaveTextContent('Health Plan');
+      expect(fixedProjectBox(locale)).toHaveTextContent('Health Plan');
       expect(inDialog(locale).queryByRole('combobox')).toBeNull();
       expect(box.tagName).not.toBe('BUTTON');
       expect(box.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     },
   );
+
+  it('puts the Project group directly above the Goal group (US-04-24-web AC-2)', async () => {
+    const harness = renderGoalContribution();
+    await openDialog(harness);
+
+    const order = fixedProjectBox().compareDocumentPosition(fixedGoalBox());
+
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([
+    ['en', 'Project'],
+    ['uk', 'Проєкт'],
+  ] as const)(
+    'labels the %s Project group "%s" with a decorative icon, no hint and nothing focusable (US-04-24-web AC-3)',
+    async (locale, label) => {
+      const harness = renderGoalContribution({ locale });
+      await openDialog(harness, locale);
+
+      const box = fixedProjectBox(locale);
+
+      expect(box).toHaveAccessibleName(label);
+      expect(box.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(box).not.toHaveAttribute('tabindex');
+      expect(box).not.toHaveAttribute('aria-describedby');
+      expect(within(box).queryByRole('combobox')).toBeNull();
+      expect(within(box).queryByRole('textbox')).toBeNull();
+      expect(within(box).queryByRole('button')).toBeNull();
+      expect(box).toHaveTextContent(/^Health Plan$/);
+    },
+  );
+
+  it('sends exactly the Goal save keys and no Project name (US-04-24-web AC-2)', async () => {
+    const harness = renderGoalContribution();
+    await openDialog(harness);
+    await harness.user.type(hoursField(), '1');
+
+    await submit(harness);
+
+    await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(1));
+    expect(Object.keys(sentBody(fetchMock)).sort()).toEqual(
+      ['date', 'durationMinutes', 'goalId', 'note', 'requestId'].sort(),
+    );
+    expect(JSON.stringify(sentBody(fetchMock))).not.toContain('Health Plan');
+  });
 
   it('keeps the Goal box out of the Tab order but able to take the focus (AC-1)', async () => {
     const harness = renderGoalContribution();

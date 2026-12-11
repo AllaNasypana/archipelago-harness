@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-04-23-web
 brd_refs: [FR-022, FR-024, BR-032, NFR-005, NFR-006]
 epic_refs: [CON-AC-23, CON-AC-24, CF-02, CF-04, D-04-32]
-version: 1
+version: 2
 ---
 
 # US-04-24-web — Show the Project read-only in Edit and in Add from Goal Details
@@ -17,9 +17,11 @@ dialog reads the same way wherever it is opened.
 
 - **AC-1** Given Edit Contribution, then the dialog shows a Project field with the Contribution's
   Project, read-only like the Goal and in the same place as the Project select of Add; it cannot
-  be changed and is not sent. _(D-04-32 item 4, CON-AC-23, CON-AC-24)_
+  be changed and is not sent, and the Goal field shows the Goal name only. _(D-04-32 item 4,
+  CON-AC-23, CON-AC-24)_
 - **AC-2** Given Add Contribution opened from Goal Details, then the dialog shows a Project field
-  with that Goal's Project, fixed like the Goal there. _(D-04-32 item 5, CF-02)_
+  with that Goal's Project, fixed like the Goal there, and the Goal field shows the Goal name
+  only. _(D-04-32 item 5, CF-02)_
 - **AC-3** Given a read-only Project field, then it has a visible label in `en` and `uk` that names
   it to assistive technology as the Goal field is named, and both dialogs fit at 320 px without
   horizontal page scroll. _(BR-032, NFR-005, NFR-006)_
@@ -31,6 +33,6 @@ reused from US-04-23-web).
 
 Notes: feature `features/contributions` (the form view's fixed Goal, the Edit form, the Goal
 Details dialog). The fixed Goal today shows its Project as a muted line under the Goal name; the
-Edit row and the Goal Details form already carry the Project. Candidate question for
-CLARIFICATION: whether the Goal field keeps that muted Project line once the Project has its own
-field.
+Edit row and the Goal Details form already carry the Project. Clarified: the fixed Goal
+shows the Goal name only (the muted Project line is removed); the Project field is the read-only
+box with a `Layers` icon and no hint.
