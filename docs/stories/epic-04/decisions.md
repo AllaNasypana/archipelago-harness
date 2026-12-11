@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 33
-updated_at: 2026-12-11T16:28:01Z
+version: 34
+updated_at: 2026-12-12T00:00:00Z
 produced_by: backlog-sync
 ---
 
@@ -23,6 +23,8 @@ HUMAN_EPIC_ACCEPTANCE (2026-12-11) and the backlog amend (v11) that slices it; D
 are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKLOG_APPROVAL;
 D-04-37 records an answer at the clarification of US-00-27-web; D-04-38 records the owner's
 extension of the folder rule to `src/providers` and the backlog amend (v12) that slices it.
+D-04-43 and D-04-44 were added after the epic review v5 (2026-12-12): the Goal option label the
+owner set at the acceptance of US-04-23-web, and the review findings that wait for later work.
 
 ### D-04-01 — Foundation stories at the start of EPIC-04
 
@@ -637,3 +639,33 @@ extension of the folder rule to `src/providers` and the backlog amend (v12) that
 - **Source:** owner, 2026-12-11, CLARIFICATION of US-04-25-web (Q1): "A: link carries projectId
   (Recommended)"; D-04-34
 - **Affects:** US-04-25-web, US-04-26-ops
+
+### D-04-43 — A Goal option is suffixed with its Project only when names collide
+
+- **Status:** DECIDED
+- **Decision:** In Add Contribution a Goal option is labelled by the Goal name; when another
+  offered Goal has the same name (in another Project, BR-008), each Goal of that name is labelled
+  "{goal} — {project}". Names are compared exactly, as stored (ADR-015: a case-only difference is
+  not suffixed); only offered Goals are compared (a same-named Goal in an archived Project adds
+  no suffix); the separator is an em dash. The label is fixed per dialog data, so it does not
+  change when a Project is chosen. Edit and Add from Goal Details are not changed. Replaces
+  "each with its Project" of the design README → EPIC-04 → Form dialog and of mockup 06; the
+  README names D-04-32, D-04-33, D-04-34, D-04-41, D-04-42 and this entry as standing in for
+  mockups 06, 07 and 10 and epic §6 until they are redrawn (EPIC_REVIEW F15).
+- **Source:** owner, 2026-12-11, HUMAN_ACCEPTANCE of US-04-23-web (spec v3, O2; accepted with the
+  review's three choices); recorded here on 2026-12-12 after EPIC_REVIEW v5 F15
+- **Affects:** US-04-23-web
+
+### D-04-44 — Epic review findings left for later work
+
+- **Status:** DECIDED
+- **Decision:** Two non-blocking findings of the epic review v5 are not fixed in this epic.
+  F7: the header, Amendment (v12) and Open questions of `backlog.md` still describe the state
+  before the last stories were delivered (actual: 41 `DONE`, 1 `DROPPED`). F12:
+  `type ProjectOption = { id: string; name: string }` is declared in both
+  `features/goals/types.ts` and `features/contributions/types.ts`, although a type of two
+  features belongs in `src/types/` (web pattern 08).
+- **Source:** owner, 2026-12-12, after EPIC_REVIEW v5 (F7, F12)
+- **Affects:** `docs/stories/epic-04/backlog.md`; `apps/web/src/types/project.ts`
+- **Hands off to:** `backlog-sync`, the next time it touches this backlog (F7); the next web
+  story that touches either `types.ts` file moves `ProjectOption` to `src/types/project.ts` (F12)

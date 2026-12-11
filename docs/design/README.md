@@ -419,6 +419,15 @@ Numbers 01–16 follow EPIC-04 §9. Dates, ranges and durations follow
 
 Decisions these mockups make where the epic is silent (owner, 2026-12-07):
 
+> **Not drawn yet (owner, 2026-12-11).** Mockups 06, 07 and 10, the Form dialog and From Goal
+> Details items below and EPIC-04 §6 predate the Project field. Until they are redrawn, these
+> entries of `docs/stories/epic-04/decisions.md` stand in for them and win over the mockups:
+> D-04-32 and D-04-33 (a Project select above Goal in Add Contribution; read-only in Edit and
+> from Goal Details), D-04-41 (its order, first focus and unsaved change), D-04-43 (a Goal option
+> shows its name, and "{goal} — {project}" only when another offered Goal has the same name),
+> D-04-34 and D-04-42 (the Goal Details link is
+> `/contributions?to=<today>&projectId=…&goalId=…`, so the list opens with the Project chosen).
+
 - **List.** Columns Date, Goal, Project, Duration, Note, Actions (CON-AC-33), newest first, no
   sort control. Below `sm` the table has Goal and Actions: the Goal cell is the row header, with
   "date · duration" above the name and the Project and the Note as muted lines under it; Date
