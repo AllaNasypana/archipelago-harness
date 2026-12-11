@@ -6,8 +6,8 @@ title: Give each Goals component its own folder
 risk: normal
 depends_on: US-00-27-web
 brd_refs: [NFR-005]
-epic_refs: [D-04-35, D-04-36]
-version: 1
+epic_refs: [D-04-35, D-04-36, D-04-37, D-04-39, D-04-40, D-04-29]
+version: 2
 ---
 
 # US-00-31-web — Give each Goals component its own folder
@@ -29,4 +29,4 @@ component **so that** I find all of a component in one place.
 UI: no visible change. Strings: none.
 
 Notes: feature `features/goals` (38 files, 38 tests in `components/`); the Contributions slot of Goal Details (D-04-29) stays a slot prop. Justified size exception: a move of every component file of the area with its
-import rewrites and no behaviour change; Git shows renames. Placement D-04-36 (to be confirmed).
+import rewrites and no behaviour change; Git shows renames. Placement D-04-36.

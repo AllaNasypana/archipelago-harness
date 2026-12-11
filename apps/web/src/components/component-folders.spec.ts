@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 // Roots, relative to `src/`, where every component lives in its own folder (D-04-35):
 // `components/ui`, `features/contributions/components`, `components/layout`,
 // `features/i18n/components`, `providers`, `features/auth/components` and
-// `features/projects/components`. Later stories append their roots.
+// `features/projects/components` and `features/goals/components`. Later stories append their
+// roots.
 const GUARDED_ROOTS = [
   'components/ui',
   'features/contributions/components',
@@ -16,6 +17,7 @@ const GUARDED_ROOTS = [
   'providers',
   'features/auth/components',
   'features/projects/components',
+  'features/goals/components',
 ];
 
 const srcRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -27,7 +29,7 @@ function flatComponentFiles(root: string): string[] {
     .sort();
 }
 
-describe('component folders (US-00-27-web, US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web AC-1, AC-2)', () => {
+describe('component folders (US-00-27-web, US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web, US-00-31-web AC-1, AC-2)', () => {
   const temps: string[] = [];
 
   function tempRoot(files: string[]): string {

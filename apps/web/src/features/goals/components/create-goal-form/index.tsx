@@ -1,0 +1,91 @@
+'use client';
+
+import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ButtonLink } from '@/components/ui/button-link';
+import { useI18n } from '@/features/i18n';
+import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
+import { isModifiedClick } from '@/lib/utils/is-modified-click';
+import type { CreatedGoal } from '@/types/goal';
+import { useCreateGoalForm } from '../../hooks/use-create-goal-form';
+import type { ProjectOption } from '../../types';
+import { GoalFields } from '../goal-fields';
+
+type CreateGoalFormProps = {
+  projects: ProjectOption[];
+  initialProjectId?: string;
+  /** The api's today, for the Deadline calendar. */
+  today: string;
+  returnHref?: string;
+  onCreated?: (goal: CreatedGoal) => void;
+};
+
+export function CreateGoalForm({
+  projects,
+  initialProjectId,
+  today,
+  returnHref,
+  onCreated,
+}: CreateGoalFormProps) {
+  const { messages } = useI18n();
+  const { form: texts } = messages.goals;
+  const {
+    register,
+    control,
+    handleProjectChange,
+    handleDeadlineChange,
+    fieldErrors,
+    descriptionLength,
+    isDescriptionOverLimit,
+    isLoading,
+    onSubmit,
+    handleCancel,
+    lockedProject,
+    offeredProjects,
+    cancelHref,
+  } = useCreateGoalForm({ projects, initialProjectId, returnHref, onCreated });
+
+  return (
+    <form
+      noValidate
+      onSubmit={onSubmit}
+      onKeyDown={handleFormEnterKeyDown}
+      className="flex flex-col gap-6"
+    >
+      <GoalFields
+        register={register}
+        today={today}
+        control={control}
+        onDeadlineChange={handleDeadlineChange}
+        fieldErrors={fieldErrors}
+        project={
+          lockedProject
+            ? { kind: 'text', name: lockedProject.name }
+            : {
+                kind: 'select',
+                projects: offeredProjects,
+                error: fieldErrors.projectId,
+                control,
+                onChange: handleProjectChange,
+              }
+        }
+        showProgress
+        descriptionLength={descriptionLength}
+        isDescriptionOverLimit={isDescriptionOverLimit}
+      />
+      <div className="form-actions">
+        <ButtonLink
+          href={cancelHref}
+          variant="outline"
+          onClick={(event) => !isModifiedClick(event) && handleCancel(event)}
+        >
+          {texts.cancel}
+        </ButtonLink>
+        <Button type="submit" isLoading={isLoading}>
+          {isLoading ? texts.submitting : texts.submit}
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Button>
+      </div>
+    </form>
+  );
+}
