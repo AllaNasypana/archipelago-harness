@@ -3,19 +3,15 @@ import type { GetWeekOfDateData } from '@archipelago/api-client';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
 import { getLiveAccessToken } from './live-access-token';
+import { isDateShape } from '@/lib/utils/is-date-shape';
 import type { Result } from './types';
 
 const WEEK_OF_PATH = '/api/v1/weeks/of' satisfies GetWeekOfDateData['url'];
-const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isDate(value: unknown): value is string {
-  return typeof value === 'string' && DATE_SHAPE.test(value);
-}
 
 function toWeek(body: unknown): { weekStart: string; weekEnd: string } | null {
   if (typeof body !== 'object' || body === null) return null;
   const { weekStart, weekEnd } = body as Record<string, unknown>;
-  return isDate(weekStart) && isDate(weekEnd) ? { weekStart, weekEnd } : null;
+  return isDateShape(weekStart) && isDateShape(weekEnd) ? { weekStart, weekEnd } : null;
 }
 
 /**

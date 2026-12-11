@@ -1,5 +1,5 @@
 import type { WeekOfOutcome } from '../types';
-import { isDateShape } from '../utils/is-date-shape';
+import { isDateShape } from '@/lib/utils/is-date-shape';
 
 function toWeek(body: unknown): { weekStart: string; weekEnd: string } | null {
   if (typeof body !== 'object' || body === null) return null;

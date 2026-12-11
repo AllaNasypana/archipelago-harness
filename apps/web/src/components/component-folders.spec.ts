@@ -4,10 +4,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Roots under `components/` where every component lives in its own folder (D-04-35).
-const GUARDED_ROOTS = ['ui'];
+// Roots, relative to `src/`, where every component lives in its own folder (D-04-35):
+// `components/ui` and `features/contributions/components`. Later stories append their roots.
+const GUARDED_ROOTS = ['components/ui', 'features/contributions/components'];
 
-const componentsRoot = fileURLToPath(new URL('.', import.meta.url));
+const srcRoot = fileURLToPath(new URL('..', import.meta.url));
 
 function flatComponentFiles(root: string): string[] {
   return readdirSync(root, { withFileTypes: true })
@@ -16,7 +17,7 @@ function flatComponentFiles(root: string): string[] {
     .sort();
 }
 
-describe('component folders (US-00-27-web AC-1, AC-2)', () => {
+describe('component folders (US-00-27-web AC-1, AC-2; US-04-22-web AC-1, AC-2)', () => {
   const temps: string[] = [];
 
   function tempRoot(files: string[]): string {
@@ -34,10 +35,19 @@ describe('component folders (US-00-27-web AC-1, AC-2)', () => {
     for (const root of temps.splice(0)) rmSync(root, { recursive: true, force: true });
   });
 
-  it.each(GUARDED_ROOTS)('components/%s has no flat .tsx file (AC-1, AC-2)', (guarded) => {
-    const flat = flatComponentFiles(join(componentsRoot, guarded));
+  it.each(GUARDED_ROOTS)('src/%s has no flat .tsx file (AC-1, AC-2)', (guarded) => {
+    const flat = flatComponentFiles(join(srcRoot, guarded));
 
     expect(flat.map((name) => `${guarded}/${name}`)).toEqual([]);
+  });
+
+  it('names a flat file by its path relative to src (AC-2)', () => {
+    const root = tempRoot(['features/contributions/components/x.tsx']);
+    const guarded = 'features/contributions/components';
+
+    expect(flatComponentFiles(join(root, guarded)).map((name) => `${guarded}/${name}`)).toEqual([
+      'features/contributions/components/x.tsx',
+    ]);
   });
 
   it('reports a flat component and a flat spec by name, not a flat .ts (AC-2)', () => {

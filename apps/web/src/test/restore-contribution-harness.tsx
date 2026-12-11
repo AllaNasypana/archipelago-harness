@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/re
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
-import { ContributionTable } from '@/features/contributions/components/contribution-table';
+import { ContributionTable } from '@/features/contributions/components/contribution-list/contribution-table';
 import { DeleteContributionContext } from '@/features/contributions/components/delete-contribution-context';
 import { EditContributionContext } from '@/features/contributions/components/edit-contribution-context';
 import { RestoreContribution } from '@/features/contributions/components/restore-contribution';

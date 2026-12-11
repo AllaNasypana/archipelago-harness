@@ -2,10 +2,10 @@ import { QueryClient, QueryClientProvider, useInfiniteQuery } from '@tanstack/re
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddContribution } from '@/features/contributions/components/add-contribution';
-import { AddContributionDialog } from '@/features/contributions/components/add-contribution-dialog';
+import { AddContributionDialog } from '@/features/contributions/components/contribution-form-gate/add-contribution-dialog';
 import { AddContributionTrigger } from '@/features/contributions/components/add-contribution-trigger';
-import { ContributionEditAction } from '@/features/contributions/components/contribution-edit-action';
-import { EditContribution } from '@/features/contributions/components/edit-contribution';
+import { ContributionEditAction } from '@/features/contributions/components/contribution-list/contribution-edit-action';
+import { EditContribution } from '@/features/contributions/components/contribution-edit-gate/edit-contribution';
 import { contributionListQueryOptions } from '@/features/contributions/utils/contribution-list-query';
 import type { EditableContribution } from '@/features/contributions/types';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddContribution } from '@/features/contributions/components/add-contribution';
-import { AddContributionDialog } from '@/features/contributions/components/add-contribution-dialog';
+import { AddContributionDialog } from '@/features/contributions/components/contribution-form-gate/add-contribution-dialog';
 import { AddContributionTrigger } from '@/features/contributions/components/add-contribution-trigger';
 import type { ContributionFormData } from '@/features/contributions/types';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';

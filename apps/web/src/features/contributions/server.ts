@@ -7,4 +7,3 @@ export {
 export { isDateRangeOrdered } from './utils/is-date-range-ordered';
 export { dateRangeOrderResponse } from './utils/date-range-order-response';
 export { toLatestContributions } from './utils/to-latest-contributions';
-export { isDateShape } from './utils/is-date-shape';

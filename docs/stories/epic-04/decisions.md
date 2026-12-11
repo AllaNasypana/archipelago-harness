@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 28
-updated_at: 2026-12-11T12:31:00Z
+version: 31
+updated_at: 2026-12-11T13:14:29Z
 produced_by: backlog-sync
 ---
 
@@ -20,7 +20,9 @@ BR-008 and the backlog amend that adds its stories (2026-12-08); D-04-19…31 re
 story clarifications (2026-12-08…10). D-04-11 and D-04-17 gained their EPIC-11 and EPIC-09
 hand-off lines after the epic review (2026-12-11). D-04-32…36 record the owner's feedback at
 HUMAN_EPIC_ACCEPTANCE (2026-12-11) and the backlog amend (v11) that slices it; D-04-33 and D-04-36
-are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKLOG_APPROVAL.
+are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKLOG_APPROVAL;
+D-04-37 records an answer at the clarification of US-00-27-web; D-04-38 records the owner's
+extension of the folder rule to `src/providers` and the backlog amend (v12) that slices it.
 
 ### D-04-01 — Foundation stories at the start of EPIC-04
 
@@ -531,8 +533,8 @@ are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKL
 - **Source:** owner, 2026-12-11, HUMAN_EPIC_ACCEPTANCE (rejection with feedback, item 3: the
   `components/ui` example); owner, 2026-12-11, in chat (relayed by the orchestrator): the rule
   applies to feature components too
-- **Affects:** US-00-27-web, US-04-22-web, US-00-28-web, US-00-29-web, US-00-30-web,
-  US-00-31-web; promoted to web pattern 08 at the acceptance of US-00-27-web
+- **Affects:** US-00-27-web, US-04-22-web, US-00-28-web (dropped, replaced by US-00-32-web),
+  US-00-32-web, US-00-29-web, US-00-30-web, US-00-31-web; promoted to web pattern 08 at the acceptance of US-00-27-web
 
 ### D-04-36 — Placement of the folder moves, F4 and the keyboard re-run
 
@@ -542,7 +544,8 @@ are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKL
      rewrites and no visible change: `components/ui` first (US-00-27-web, it sets and promotes
      the rule), then `features/contributions` (US-04-22-web) before the Project stories so they
      are written in the new layout, then `components/layout` with `features/i18n`
-     (US-00-28-web; i18n has three components), `features/auth` (US-00-29-web),
+     (US-00-28-web; i18n has three components; replaced by US-00-32-web, which adds
+     `src/providers`, D-04-38), `features/auth` (US-00-29-web),
      `features/projects` (US-00-30-web), `features/goals` (US-00-31-web). Foundation IDs except
      `contributions`, which is this epic's feature.
   2. Epic review F4 (`DATE_SHAPE` written three times) is fixed in US-04-22-web: one
@@ -552,7 +555,7 @@ are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKL
      Edit, Add from Goal Details, the filters from Goal Details) by one ops story,
      US-04-26-ops, after the last web story.
 - **Source:** backlog-sync, 2026-12-11 (D-04-35, D-04-11 precedent, EPIC_REVIEW F4)
-- **Affects:** US-00-27-web, US-04-22-web, US-00-28-web, US-00-29-web, US-00-30-web,
+- **Affects:** US-00-27-web, US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web,
   US-00-31-web, US-04-26-ops
 
 ### D-04-37 — Where a component's hooks, helpers and shared files live
@@ -569,5 +572,45 @@ are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKL
   `components/ui`, `components/layout` or `src/hooks` lives in `src/lib/utils/`" of web pattern 08;
   promoted with the rule of D-04-35 at US-00-27-web's HUMAN_ACCEPTANCE.
 - **Source:** owner, 2026-12-11, CLARIFICATION of US-00-27-web (Q1); D-04-35
-- **Affects:** US-00-27-web, US-04-22-web, US-00-28-web, US-00-29-web, US-00-30-web,
+- **Affects:** US-00-27-web, US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web,
   US-00-31-web
+
+### D-04-38 — The folder rule covers `src/providers`
+
+- **Status:** DECIDED
+- **Decision:** D-04-35 applies to `apps/web/src/providers` too: `query-provider.tsx` and
+  `leave-guard-provider.tsx` each get their own kebab-case folder with the provider in the index
+  file and its test beside it; `@/providers/<name>` stays the import path. The non-component files
+  there (`form-dialog-context.ts`, `leave-guard-context.ts`) follow D-04-37. Delivered with
+  `components/layout` and `features/i18n` by US-00-32-web, which replaces US-00-28-web (`READY`,
+  so not rewritten; dropped on approval). Promoted to web pattern 08 and the `providers/` line of
+  the `apps/web/AGENTS.md` tree at the acceptance of US-00-32-web.
+- **Source:** owner, 2026-12-11, backlog amend: "Розширити US-00-28-web: правило «папка на
+  компонент» (D-04-35) поширюється також на src/providers (query-provider.tsx,
+  leave-guard-provider.tsx)"
+- **Affects:** US-00-28-web (dropped), US-00-32-web
+
+### D-04-39 — A feature's single-owner hooks and utils stay in its role folders
+
+- **Status:** DECIDED
+- **Decision:** In `features/<feature>`, a hook or util used by one component only stays in the
+  feature's `hooks/` or `utils/` (pattern 08's feature tree), with its spec beside it; it does not
+  move into the component's folder. D-04-37's move of single-owner files concerns `src/hooks` and
+  `src/lib/utils` (code of `components/ui`, `components/layout`, `src/providers`), not a feature's
+  own role folders. The component folders of a feature hold components and their tests only.
+- **Source:** owner, 2026-12-11, CLARIFICATION of US-04-22-web (Q1): "Stay (Recommended)"
+- **Affects:** US-04-22-web, US-00-32-web (`features/i18n`), US-00-29-web, US-00-30-web,
+  US-00-31-web
+
+### D-04-40 — Parts of a component folder are flat; a shared component gets its own folder
+
+- **Status:** DECIDED
+- **Decision:** Under `features/<feature>/components`, a component whose only importers are in one
+  component folder is a part of that folder and sits flat in it, also when it is a part of a
+  part (`goal-contributions/` holds its gate, view and table side by side): no nested
+  sub-folders. A component imported from two or more component folders gets its own top-level
+  folder (the `dialog-overlay` precedent of US-00-27-web). Test harnesses in `src/test/` do not
+  count as importers.
+- **Source:** owner, 2026-12-11, CLARIFICATION of US-04-22-web (Q4): "Flat in top owner
+  (Recommended)"
+- **Affects:** US-04-22-web, US-00-32-web, US-00-29-web, US-00-30-web, US-00-31-web

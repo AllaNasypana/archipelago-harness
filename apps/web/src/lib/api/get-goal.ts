@@ -8,6 +8,7 @@ import type {
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
 import { getLiveAccessToken } from './live-access-token';
+import { isDateShape } from '@/lib/utils/is-date-shape';
 import type { Result } from './types';
 
 const GOAL_PATH = '/api/v1/goals/{id}' satisfies GetGoalData['url'];
@@ -31,7 +32,6 @@ export type GoalRead = Goal & Pick<GoalReadResponseDto, 'overdue'>;
 
 const PRIORITIES: readonly unknown[] = ['P1', 'P2', 'P3'] satisfies Goal['priority'][];
 const STATUSES: readonly unknown[] = ['active', 'completed'] satisfies Goal['status'][];
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const isNullableString = (value: unknown): value is string | null =>
   typeof value === 'string' || value === null;
@@ -66,7 +66,7 @@ export function isGoalBody(body: unknown): body is Goal {
     Number.isInteger(progress) &&
     (progress as number) >= 0 &&
     (progress as number) <= 100 &&
-    (deadline === null || (typeof deadline === 'string' && ISO_DATE.test(deadline))) &&
+    (deadline === null || isDateShape(deadline)) &&
     Number.isInteger(version) &&
     (version as number) >= 1 &&
     isGoalProject(project)

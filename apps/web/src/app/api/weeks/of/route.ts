@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { isDateShape } from '@/features/contributions/server';
+import { isDateShape } from '@/lib/utils/is-date-shape';
 import { bffErrorResponse, unexpectedFailure } from '@/lib/api/errors';
 import { getWeekOf } from '@/lib/api/get-week-of';
 

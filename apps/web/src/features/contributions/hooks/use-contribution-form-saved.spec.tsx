@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddContribution } from '../components/add-contribution';
-import { AddContributionDialog } from '../components/add-contribution-dialog';
+import { AddContributionDialog } from '../components/contribution-form-gate/add-contribution-dialog';
 import { AddContributionTrigger } from '../components/add-contribution-trigger';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
