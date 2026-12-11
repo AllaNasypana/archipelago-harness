@@ -136,7 +136,7 @@ is `OPEN` (D-04-06).
 | [US-04-17-api](US-04-17-api/story.md)            | api   | Keep Goal and Project lifecycle apart from Contributions | —            | normal | BR-009, BR-011, BR-016                   | CON-AC-31, D-02-04, D-03-05, GOAL-AC-36     | 3   | DONE     |
 | [US-04-08-web](US-04-08-web/story.md)            | web   | Delete a Contribution from the list                      | US-04-08-api | normal | FR-025, FR-049, NFR-005, NFR-006         | CON-AC-18, 26, 29, 30, 32, CF-05            | 5   | DONE     |
 | [US-04-14-web](US-04-14-web/story.md)            | web   | Restore a Goal or Project from a Contribution row        | US-04-05-api | normal | FR-015, FR-020, FR-049, BR-011           | CON-AC-26…28                                | 4   | DONE     |
-| [US-04-15-ops](US-04-15-ops/story.md)            | ops   | Verify the Contributions screens by keyboard             | US-04-14-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-03-02, D-03-48, D-03-50          | 4   | READY    |
+| [US-04-15-ops](US-04-15-ops/story.md)            | ops   | Verify the Contributions screens by keyboard             | US-04-14-web | normal | NFR-005, NFR-006, FR-050, FR-051         | D-04-11, D-03-02, D-03-48, D-03-50          | 4   | DONE     |
 
 - **Order.** Foundation first (D-04-01): the `deleteExpired` fix stands alone; Clear-filters focus
   (US-00-24-web) and the DatePicker (US-00-25-web) before the Contributions filters and forms that
