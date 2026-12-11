@@ -128,7 +128,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
 
   it('draws the logo mark in accent-bright, not primary (AC-1)', () => {
     const logo = readFileSync(
-      resolve(process.cwd(), 'src/components/layout/logo-mark.tsx'),
+      resolve(process.cwd(), 'src/components/layout/logo-mark/index.tsx'),
       'utf8',
     );
 
@@ -143,7 +143,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
       .sort();
 
     expect(users).toEqual([
-      'components/layout/logo-mark.tsx',
+      'components/layout/logo-mark/index.tsx',
       'styles/theme.css',
       'styles/utilities.css',
     ]);

@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-00-27-web
 brd_refs: [NFR-005]
 epic_refs: [D-04-35, D-04-36, D-04-38]
-version: 1
+version: 2
 ---
 
 # US-00-32-web — Give each layout, i18n and provider component its own folder
@@ -26,7 +26,8 @@ of a component in one place.
 - **AC-3** Given the app shell, header, sidebar, navigation drawer, auth layout, the error and
   not-found pages, the language toggle and menu, the TanStack Query provider and the leave guard
   provider, then nothing visible changes: every existing test passes with the expectations it had
-  (only import paths changed), and the web `lint typecheck test build` pass with no new warning.
+  (only import paths changed, and the literal paths of `theme.spec.ts`; the assertions are
+  unchanged), and the web `lint typecheck test build` pass with no new warning.
   _(D-04-35, D-04-38, NFR-005)_
 - **AC-4** Given a caller outside the area, then it imports the same names by the same public path
   as before (`@/components/layout/<name>`; `features/i18n` through its `index.ts`;

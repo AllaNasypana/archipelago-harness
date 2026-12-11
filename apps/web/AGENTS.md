@@ -35,7 +35,7 @@ apps/web/
 │   │   └── utils/
 │   ├── hooks/                  # Hooks used by ≥2 features
 │   ├── styles/                 # theme.css (tokens), utilities.css (@utility), components.css (shared classes)
-│   ├── providers/              # TanStack Query and other client providers
+│   ├── providers/              # client providers, one folder each (`<name>/index.tsx`); contexts flat
 │   └── types/                  # Types used by ≥2 features; not duplicates of API DTOs
 ├── prisma/                    # BFF session schema/migrations only, when needed
 └── ...                        # Next.js, testing, and toolchain configurations
