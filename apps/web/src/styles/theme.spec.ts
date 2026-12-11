@@ -233,7 +233,7 @@ describe('state-block and page-column classes (US-00-09-web AC-1, AC-5, AC-6)', 
     expect(source).not.toContain('max-w-6xl');
   });
 
-  it.each(['components/ui/state-block.tsx', 'components/ui/page-state-block.tsx'])(
+  it.each(['components/ui/state-block/index.tsx', 'components/ui/page-state-block/index.tsx'])(
     '%s uses .state-block and no size-7 on the icon (AC-6)',
     (path) => {
       const source = read(path);

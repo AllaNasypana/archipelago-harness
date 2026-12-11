@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 26
-updated_at: 2026-12-10T20:10:00Z
+version: 28
+updated_at: 2026-12-11T12:31:00Z
 produced_by: backlog-sync
 ---
 
@@ -16,7 +16,11 @@ rounds); D-04-09 was rewritten at the fifth; D-04-14 records the sixth; D-04-15 
 answers at the clarification of US-00-24-web (2026-12-08); D-04-16 records the answer at the
 clarification of US-00-25-web and the backlog amend that follows it (2026-12-08); D-04-17
 records an answer at the clarification of US-04-01-api; D-04-18 records the owner's change of
-BR-008 and the backlog amend that adds its stories (2026-12-08).
+BR-008 and the backlog amend that adds its stories (2026-12-08); D-04-19…31 record answers at
+story clarifications (2026-12-08…10). D-04-11 and D-04-17 gained their EPIC-11 and EPIC-09
+hand-off lines after the epic review (2026-12-11). D-04-32…36 record the owner's feedback at
+HUMAN_EPIC_ACCEPTANCE (2026-12-11) and the backlog amend (v11) that slices it; D-04-33 and D-04-36
+are placements by backlog-sync that the owner confirms or changes at HUMAN_BACKLOG_APPROVAL.
 
 ### D-04-01 — Foundation stories at the start of EPIC-04
 
@@ -466,3 +470,104 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** owner, 2026-12-10, CLARIFICATION of US-04-08-api (Q1); ADR-011, ADR-014, ADR-016 §5,
   D-04-03, D-04-20, D-04-30
 - **Affects:** US-04-08-api, US-04-08-web
+
+### D-04-32 — A Project select narrows the Goals of Add Contribution
+
+- **Status:** DECIDED
+- **Decision:** The Add Contribution form gets a Project select:
+  1. Choosing a Project narrows the Goal select to that Project's Goals.
+  2. Choosing a Goal while no Project is chosen fills the Project with that Goal's Project.
+  3. Changing the Project while a Goal is chosen keeps the Goal when it belongs to the new
+     Project; otherwise the Goal is cleared and the list shows the new Project's Goals.
+  4. Edit Contribution shows the Project read-only, like the Goal.
+  5. Add Contribution opened from Goal Details shows the Project fixed, like the Goal there.
+     A Contribution still stores only its Goal; the Project stays derived from it (epic §2), so the
+     api contract does not change. Epic §6 Create dialog, CF-01, CF-02 and the design README →
+     EPIC-04 → Form dialog / mockups 06, 07, 10 do not draw the field yet (backlog → Open
+     questions).
+- **Source:** owner, 2026-12-11, HUMAN_EPIC_ACCEPTANCE (rejection with feedback, item 1)
+- **Affects:** US-04-23-web, US-04-24-web, US-04-26-ops
+
+### D-04-33 — What the Project select of Add Contribution offers
+
+- **Status:** DECIDED
+- **Decision:** Placement by backlog-sync, to be confirmed at HUMAN_BACKLOG_APPROVAL. The Project
+  select offers the Projects of the Goals the dialog already offers (Goals that can receive a
+  Contribution, from the delivered full Goals read), so every Project in it has at least one Goal
+  to choose; it is the shared `Select` (D-03-46) placed above Goal, and nothing is chosen when the
+  dialog opens from the list. Its order and whether the dialog's first focus moves to it
+  (D-04-05: "the first field that needs input") are left to the story's clarification.
+- **Source:** backlog-sync, 2026-12-11 (D-04-32; design README → EPIC-04 → Form dialog "the Goals
+  that can receive a Contribution, each with its Project")
+- **Affects:** US-04-23-web
+
+### D-04-34 — From Goal Details, the list opens with that Goal's Project chosen
+
+- **Status:** DECIDED
+- **Decision:** When the user goes from Goal Details to the Contributions List
+  (`/contributions?goalId=…`, D-04-04), the Project filter is already set to that Goal's Project,
+  with the Goal filter on the Goal and the Goal choices narrowed to that Project. The rows and the
+  total do not change (a Goal is in its Project, D-04-06). Amends the link of D-04-04
+  (`?goalId=…&to=<today>`, no `from`, stays); how the Project gets into the filter (a `projectId`
+  in the link, or the list deriving it from `goalId`) is settled at the clarification of
+  US-04-25-web, as the two differ under CON-AC-36 (the URL is the source of filter state).
+- **Source:** owner, 2026-12-11, HUMAN_EPIC_ACCEPTANCE (rejection with feedback, item 2); D-04-04
+- **Affects:** US-04-25-web, US-04-26-ops
+
+### D-04-35 — One folder per component in `apps/web`
+
+- **Status:** DECIDED
+- **Decision:** Every component under `apps/web/src/components/ui`, `components/layout` and every
+  `features/<feature>/components` has its own kebab-case folder named after it (e.g.
+  `components/ui/date-picker/`): the main component in the folder's index file, the components
+  that belong only to it and their tests in the same folder. Import paths of the main component
+  stay as they are (`@/components/ui/date-picker` resolves to the folder). This supersedes, for
+  component folders only, the line "No `index.ts` inside subfolders" of web pattern 08: a
+  component folder's index file is the component, not a public API; the feature's `index.ts` /
+  `server.ts` stay its only public entries and files inside a feature still import each other
+  directly. No behaviour changes. Where a non-component file used by one component (a hook, a
+  variants or surface file, a context) goes is settled at the clarification of US-00-27-web and
+  promoted with the rule. Delivered area by area (D-04-36).
+- **Source:** owner, 2026-12-11, HUMAN_EPIC_ACCEPTANCE (rejection with feedback, item 3: the
+  `components/ui` example); owner, 2026-12-11, in chat (relayed by the orchestrator): the rule
+  applies to feature components too
+- **Affects:** US-00-27-web, US-04-22-web, US-00-28-web, US-00-29-web, US-00-30-web,
+  US-00-31-web; promoted to web pattern 08 at the acceptance of US-00-27-web
+
+### D-04-36 — Placement of the folder moves, F4 and the keyboard re-run
+
+- **Status:** DECIDED
+- **Decision:** Placement by backlog-sync, to be confirmed at HUMAN_BACKLOG_APPROVAL.
+  1. One web story per area (`story_rules.small`: one feature folder), each a move with import
+     rewrites and no visible change: `components/ui` first (US-00-27-web, it sets and promotes
+     the rule), then `features/contributions` (US-04-22-web) before the Project stories so they
+     are written in the new layout, then `components/layout` with `features/i18n`
+     (US-00-28-web; i18n has three components), `features/auth` (US-00-29-web),
+     `features/projects` (US-00-30-web), `features/goals` (US-00-31-web). Foundation IDs except
+     `contributions`, which is this epic's feature.
+  2. Epic review F4 (`DATE_SHAPE` written three times) is fixed in US-04-22-web: one
+     `isDateShape` in `src/lib/utils/`, used by `lib/api/get-today.ts`, `lib/api/get-week-of.ts`,
+     the Contributions feature and `app/api/weeks/of/route.ts`.
+  3. As D-04-11, the keyboard pass is re-run for the rows the new Project fields change (Add,
+     Edit, Add from Goal Details, the filters from Goal Details) by one ops story,
+     US-04-26-ops, after the last web story.
+- **Source:** backlog-sync, 2026-12-11 (D-04-35, D-04-11 precedent, EPIC_REVIEW F4)
+- **Affects:** US-00-27-web, US-04-22-web, US-00-28-web, US-00-29-web, US-00-30-web,
+  US-00-31-web, US-04-26-ops
+
+### D-04-37 — Where a component's hooks, helpers and shared files live
+
+- **Status:** DECIDED
+- **Decision:** A non-component file (a hook, a helper, a variants or surface file, a context)
+  used by one component only lives in that component's folder with its test (e.g.
+  `components/ui/date-picker/use-date-picker.ts`, `calendar-date.ts`), also when it lives in
+  `src/hooks` or `src/lib/utils` today. A non-component file shared by two or more components, or
+  imported from outside the area, stays where it is with its path unchanged (in `components/ui`:
+  `button-variants.ts`, `field-surface.ts`, `popover-surface.ts`, `field-label-id.ts`,
+  `toast-pause-context.ts`, flat). This replaces, for single-owner files, the lines "Hooks used
+  only by `components/layout` or `components/ui` live in `src/hooks`" and "A helper for
+  `components/ui`, `components/layout` or `src/hooks` lives in `src/lib/utils/`" of web pattern 08;
+  promoted with the rule of D-04-35 at US-00-27-web's HUMAN_ACCEPTANCE.
+- **Source:** owner, 2026-12-11, CLARIFICATION of US-00-27-web (Q1); D-04-35
+- **Affects:** US-00-27-web, US-04-22-web, US-00-28-web, US-00-29-web, US-00-30-web,
+  US-00-31-web
