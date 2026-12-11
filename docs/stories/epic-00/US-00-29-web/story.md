@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-00-27-web
 brd_refs: [NFR-005]
 epic_refs: [D-04-35, D-04-36]
-version: 1
+version: 2
 ---
 
 # US-00-29-web — Give each Auth component its own folder
@@ -32,4 +32,4 @@ Notes: feature `features/auth` (32 files, 22 tests in `components/`). Justified 
 import rewrites and no behaviour change; Git shows renames. Placement D-04-36 (to be confirmed). Risk `normal`: only
 `features/auth/components` (UI) moves; the session, cookie and BFF token code (`lib/auth`,
 `app/api`, the feature's requests and actions) is not touched, so `story_rules.risk` does not
-apply; the owner confirms at the gate.
+apply; confirmed by the owner at CLARIFICATION (C1). AC-3 needs no manual browser pass (C2).
