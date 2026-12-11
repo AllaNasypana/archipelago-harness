@@ -26,6 +26,26 @@ export async function contributionRowsOf(
   return result.rows;
 }
 
+export interface ContributionFullRow extends ContributionRow {
+  created_at: Date;
+  updated_at: Date;
+}
+
+/** Every column of the Contributions of one Workspace (timestamps included), for before/after comparisons. */
+export async function contributionFullRowsOf(
+  workspaceId: string,
+): Promise<ContributionFullRow[]> {
+  if (!(await tableExists('contributions'))) return [];
+  const result = await db().query<ContributionFullRow>(
+    `SELECT id, workspace_id, goal_id, to_char(date, 'YYYY-MM-DD') AS date,
+            duration_minutes, note, version, request_id::text AS request_id,
+            created_at, updated_at
+       FROM app.contributions WHERE workspace_id = $1 ORDER BY created_at, id`,
+    [workspaceId],
+  );
+  return result.rows;
+}
+
 /** Raw insert of one Contribution (a fresh `request_id`); answers the id. `date` is `YYYY-MM-DD`. */
 export async function insertContribution(options: {
   workspaceId: string;
