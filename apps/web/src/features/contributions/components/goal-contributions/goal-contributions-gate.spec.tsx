@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { requireGoal, requireToday } from '@/features/goals';
 import type { GoalRead } from '@/lib/api/get-goal';
@@ -8,16 +8,23 @@ vi.mock('@/features/goals', () => ({ requireGoal: vi.fn(), requireToday: vi.fn()
 vi.mock('./goal-contributions-view', () => ({
   GoalContributionsView: ({
     goalId,
+    projectId,
     today,
     action,
     notice,
   }: {
     goalId: string;
+    projectId: string | null;
     today: string | null;
     action?: ReactNode;
     notice?: ReactNode;
   }) => (
-    <div data-testid="view" data-goal-id={goalId} data-today={today ?? 'null'}>
+    <div
+      data-testid="view"
+      data-goal-id={goalId}
+      data-project-id={String(projectId)}
+      data-today={today ?? 'null'}
+    >
       <div data-testid="action">{action}</div>
       <div data-testid="notice">{notice}</div>
     </div>
@@ -79,6 +86,27 @@ describe('GoalContributionsGate (US-04-12-web AC-1, AC-4, AC-6)', () => {
       expect(screen.getByTestId('view')).toHaveAttribute('data-today', TODAY);
     },
   );
+
+  it('gives the view the Project id of the Goal, archived Project or not (AC-1, AC-4)', async () => {
+    await show();
+    expect(screen.getByTestId('view')).toHaveAttribute('data-project-id', 'p-1');
+    cleanup();
+
+    readGoal.mockResolvedValue({
+      ...GOAL,
+      project: { id: 'p-1', name: 'Health Plan', archived: true },
+    });
+    await show();
+    expect(screen.getByTestId('view')).toHaveAttribute('data-project-id', 'p-1');
+  });
+
+  it('gives the view a null Project id when the Goal could not be read (AC-5)', async () => {
+    readGoal.mockResolvedValue(null);
+
+    await show();
+
+    expect(screen.getByTestId('view')).toHaveAttribute('data-project-id', 'null');
+  });
 
   it('gives an Active Goal the outline trigger, full width below xs, and no line (AC-1)', async () => {
     await show();

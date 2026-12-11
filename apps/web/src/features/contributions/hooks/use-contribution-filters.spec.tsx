@@ -114,6 +114,45 @@ describe('useContributionFilters state (AC-2, AC-4)', () => {
   });
 });
 
+describe('useContributionFilters from Goal Details (US-04-25-web AC-1, AC-3, AC-4, AC-5)', () => {
+  const FROM_GOAL = `to=2026-12-10&projectId=${P1}&goalId=${G1}`;
+
+  it('reads the Project, the Goal and To, shows From empty and narrows the Goals (AC-1)', () => {
+    const { result } = setup(FROM_GOAL);
+
+    expect(result.current.filters).toEqual({ to: '2026-12-10', projectId: P1, goalId: G1 });
+    expect(result.current.shown).toEqual({ from: '', to: '2026-12-10' });
+    expect(result.current.goalOptions.map((option) => option.value)).toEqual(['', G1, G3]);
+  });
+
+  it('keeps its state from the URL alone and clears to the bare path (AC-3)', () => {
+    const first = setup(FROM_GOAL).result.current;
+    const second = setup(FROM_GOAL).result.current;
+
+    expect(first.clearHref).toBe('/en/contributions');
+    expect(second.filters).toEqual(first.filters);
+    expect(second.shown).toEqual(first.shown);
+    expect(second.clearHref).toBe(first.clearHref);
+  });
+
+  it.each([
+    ['en', 'Old Plan (archived)'],
+    ['uk', 'Old Plan (архівний)'],
+  ] as const)('labels an archived Project of the link in %s (AC-4)', (locale, label) => {
+    const { result } = setup(`to=2026-12-10&projectId=${P2}&goalId=${G2}`, locale);
+
+    expect(result.current.filters.projectId).toBe(P2);
+    expect(result.current.projectOptions.find((option) => option.value === P2)?.label).toBe(label);
+  });
+
+  it('has no Project filter, so the bar shows "All", when the link has none (AC-5)', () => {
+    const { result } = setup(`to=2026-12-10&goalId=${G1}`);
+
+    expect(result.current.filters.projectId).toBeUndefined();
+    expect(result.current.filters.goalId).toBe(G1);
+  });
+});
+
 describe('useContributionFilters date picks (AC-1, AC-2, AC-3)', () => {
   it('pushes once with scroll disabled, writing both shown dates (AC-1, C1)', () => {
     const { result } = setup();

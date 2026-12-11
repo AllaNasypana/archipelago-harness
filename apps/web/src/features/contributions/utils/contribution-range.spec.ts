@@ -28,6 +28,15 @@ describe('contributionRange (US-04-06-web AC-1, AC-2, AC-3)', () => {
     });
   });
 
+  it('is "up to" for `to` with a Project and a Goal, as for `to` and the Goal (US-04-25-web AC-2)', () => {
+    const upTo = { kind: 'upTo', to: '2026-11-28' };
+
+    expect(contributionRange({ to: '2026-11-28', projectId: ID, goalId: GOAL }, WEEK)).toEqual(
+      upTo,
+    );
+    expect(contributionRange({ to: '2026-11-28', goalId: GOAL }, WEEK)).toEqual(upTo);
+  });
+
   it('is "from" for `from` alone, ignoring the week (AC-2)', () => {
     expect(contributionRange({ from: '2026-11-09' }, WEEK)).toEqual({
       kind: 'from',

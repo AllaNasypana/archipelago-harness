@@ -16,6 +16,7 @@ let client: QueryClient;
 let locale: Locale;
 
 const GOAL = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+const PROJECT = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const TODAY = '2026-11-28';
 const entry = (n: number) => ({
   id: `c-${n}`,
@@ -53,11 +54,11 @@ function Wrapper({ children }: { children: ReactNode }) {
     </QueryClientProvider>
   );
 }
-function setup(today: string | null = TODAY) {
+function setup(today: string | null = TODAY, projectId: string | null = PROJECT) {
   const seen = new Set<string>();
   const hook = renderHook(
     () => {
-      const state = useGoalContributions(GOAL, today);
+      const state = useGoalContributions(GOAL, projectId, today);
       seen.add(state.view);
       return state;
     },
@@ -95,7 +96,7 @@ describe('useGoalContributions populated (US-04-11-web AC-1, AC-2)', () => {
       totalText: '2 h 10 min',
       countText: '3 contributions',
       entries: [entry(1), entry(2)],
-      href: `/en/contributions?goalId=${GOAL}&to=${TODAY}`,
+      href: `/en/contributions?to=${TODAY}&projectId=${PROJECT}&goalId=${GOAL}`,
     });
   });
 
@@ -133,7 +134,7 @@ describe('useGoalContributions populated (US-04-11-web AC-1, AC-2)', () => {
     await waitFor(() => expect(result.current.view).toBe('populated'));
     expect(result.current).toMatchObject({
       totalText: '2 год 10 хв',
-      href: `/uk/contributions?goalId=${GOAL}&to=${TODAY}`,
+      href: `/uk/contributions?to=${TODAY}&projectId=${PROJECT}&goalId=${GOAL}`,
     });
   });
 
@@ -143,6 +144,30 @@ describe('useGoalContributions populated (US-04-11-web AC-1, AC-2)', () => {
     await waitFor(() => expect(result.current.view).toBe('populated'));
     const href = (result.current as { href: string }).href;
     expect(new URL(href, 'http://x').searchParams.has('from')).toBe(false);
+  });
+
+  it('links without projectId, and not hidden, when the Project is unknown (AC-5)', async () => {
+    const { result } = setup(TODAY, null);
+
+    await waitFor(() => expect(result.current.view).toBe('populated'));
+    expect(result.current).toMatchObject({
+      href: `/en/contributions?to=${TODAY}&goalId=${GOAL}`,
+    });
+  });
+
+  it('sends no projectId in the total and latest reads or their keys, with a Project given (AC-6)', async () => {
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.view).toBe('populated'));
+    for (const path of ['/api/contributions/total', '/api/contributions/latest']) {
+      expect(calls(path)[0]!.searchParams.has('projectId')).toBe(false);
+    }
+    for (const key of client
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.queryKey)) {
+      expect(JSON.stringify(key)).not.toContain(PROJECT);
+    }
   });
 
   it('stays populated, with no entries, for a count above 0 and no items (F2)', async () => {

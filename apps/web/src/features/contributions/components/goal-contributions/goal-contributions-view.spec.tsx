@@ -10,6 +10,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 
 const onRetry = vi.fn();
 const GOAL = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+const PROJECT = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const TODAY = '2026-11-28';
 const show = (state: GoalContributionsState) =>
   vi.mocked(useGoalContributions).mockReturnValue(state);
@@ -22,7 +23,7 @@ const populated = (extra: object = {}): GoalContributionsState => ({
   totalText: '2 h 10 min',
   countText: '3 contributions',
   entries,
-  href: `/en/contributions?goalId=${GOAL}&to=${TODAY}`,
+  href: `/en/contributions?to=${TODAY}&projectId=${PROJECT}&goalId=${GOAL}`,
   ...extra,
 });
 const TEXTS = {
@@ -50,7 +51,7 @@ const TEXTS = {
   },
 } as const;
 const view = (locale: 'en' | 'uk' = 'en') =>
-  renderWithI18n(<GoalContributionsView goalId={GOAL} today={TODAY} />, locale);
+  renderWithI18n(<GoalContributionsView goalId={GOAL} projectId={PROJECT} today={TODAY} />, locale);
 
 beforeEach(() => {
   onRetry.mockReset();
@@ -63,7 +64,7 @@ describe('GoalContributionsView populated (US-04-11-web AC-1, AC-2)', () => {
 
     view();
 
-    expect(useGoalContributions).toHaveBeenCalledExactlyOnceWith(GOAL, TODAY);
+    expect(useGoalContributions).toHaveBeenCalledExactlyOnceWith(GOAL, PROJECT, TODAY);
   });
 
   it.each(['en', 'uk'] as const)(
@@ -73,7 +74,7 @@ describe('GoalContributionsView populated (US-04-11-web AC-1, AC-2)', () => {
         populated({
           totalText: locale === 'en' ? '2 h 10 min' : '2 год 10 хв',
           countText: locale === 'en' ? '3 contributions' : '3 внески',
-          href: `/${locale}/contributions?goalId=${GOAL}&to=${TODAY}`,
+          href: `/${locale}/contributions?to=${TODAY}&projectId=${PROJECT}&goalId=${GOAL}`,
         }),
       );
 
@@ -112,12 +113,19 @@ describe('GoalContributionsView populated (US-04-11-web AC-1, AC-2)', () => {
   it.each(['en', 'uk'] as const)(
     'ends with the %s link to the list of the Goal up to today (AC-2)',
     (locale) => {
-      show(populated({ href: `/${locale}/contributions?goalId=${GOAL}&to=${TODAY}` }));
+      show(
+        populated({
+          href: `/${locale}/contributions?to=${TODAY}&projectId=${PROJECT}&goalId=${GOAL}`,
+        }),
+      );
 
       view(locale);
 
       const link = screen.getByRole('link', { name: TEXTS[locale].viewAll });
-      expect(link).toHaveAttribute('href', `/${locale}/contributions?goalId=${GOAL}&to=${TODAY}`);
+      expect(link).toHaveAttribute(
+        'href',
+        `/${locale}/contributions?to=${TODAY}&projectId=${PROJECT}&goalId=${GOAL}`,
+      );
       expect(link).toHaveClass('link');
       expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     },
@@ -219,6 +227,7 @@ describe('GoalContributionsView action and notice (US-04-12-web AC-1, AC-4)', ()
     <TestProviders locale={locale}>
       <GoalContributionsView
         goalId={GOAL}
+        projectId={PROJECT}
         today={TODAY}
         action={<button type="button">Add Contribution</button>}
         notice={<p>Locked line</p>}

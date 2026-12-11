@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 32
-updated_at: 2026-12-11T13:46:20Z
+version: 33
+updated_at: 2026-12-11T16:28:01Z
 produced_by: backlog-sync
 ---
 
@@ -626,3 +626,14 @@ extension of the folder rule to `src/providers` and the backlog amend (v12) that
 - **Source:** owner, 2026-12-11, CLARIFICATION of US-04-23-web (Q1–Q3): "API Project order
   (Recommended)", "Project (Recommended)", "Yes, ask (Recommended)"
 - **Affects:** US-04-23-web, US-04-24-web, US-04-26-ops
+
+### D-04-42 — The Goal Details link carries the Project
+
+- **Status:** DECIDED
+- **Decision:** The Project gets into the filter of D-04-34 through the link: Goal Details links to
+  `/contributions?to=<today>&projectId=<the Goal's Project>&goalId=<the Goal>` (the filter bar's
+  parameter order, no `from`). The list never derives a Project from `goalId` and never rewrites
+  the URL: a URL with `goalId` alone keeps the Project filter on "All" (CON-AC-36).
+- **Source:** owner, 2026-12-11, CLARIFICATION of US-04-25-web (Q1): "A: link carries projectId
+  (Recommended)"; D-04-34
+- **Affects:** US-04-25-web, US-04-26-ops

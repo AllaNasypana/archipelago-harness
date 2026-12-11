@@ -12,9 +12,14 @@ import { latestContributionsQueryOptions } from '../utils/latest-contributions-q
 /**
  * The Contributions section of Goal Details: the Goal's total up to the api's today and its
  * newest entries. A failed read, or no today, is an Error whatever the other read holds; the end
- * of a session stays Loading while the page is replaced (AC-6).
+ * of a session stays Loading while the page is replaced (AC-6). The Project only feeds the link;
+ * the reads stay `{ goalId, to }`.
  */
-export function useGoalContributions(goalId: string, today: string | null): GoalContributionsState {
+export function useGoalContributions(
+  goalId: string,
+  projectId: string | null,
+  today: string | null,
+): GoalContributionsState {
   const { locale, messages } = useI18n();
   const redirectIfEnded = useSessionClearRedirect();
   const reload = useRetryLoad();
@@ -54,6 +59,6 @@ export function useGoalContributions(goalId: string, today: string | null): Goal
     totalText: formatDuration(locale, totalMinutes),
     countText: formatPlural(locale, messages.contributions.goalSection.count, count),
     entries: latest.data.items,
-    href: goalContributionsHref(locale, goalId, today),
+    href: goalContributionsHref(locale, goalId, projectId, today),
   };
 }

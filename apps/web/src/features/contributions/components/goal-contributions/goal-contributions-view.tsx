@@ -14,11 +14,13 @@ import { GoalContributionsSkeletonBody } from './goal-contributions-skeleton-bod
 /** The Contributions section of Goal Details in the state its reads are in. */
 export function GoalContributionsView({
   goalId,
+  projectId,
   today,
   action,
   notice,
 }: {
   goalId: string;
+  projectId: string | null;
   today: string | null;
   action?: ReactNode;
   notice?: ReactNode;
@@ -26,7 +28,7 @@ export function GoalContributionsView({
   const { locale, messages } = useI18n();
   const { totalTime, viewAll } = messages.contributions.goalSection;
   const details = messages.goals.details;
-  const state = useGoalContributions(goalId, today);
+  const state = useGoalContributions(goalId, projectId, today);
 
   return (
     <GoalContributionsFrame title={details.contributionsTitle} action={action} notice={notice}>

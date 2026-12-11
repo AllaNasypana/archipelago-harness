@@ -23,6 +23,7 @@ export async function GoalContributionsGate({
     <>
       <GoalContributionsView
         goalId={id}
+        projectId={goal?.project.id ?? null}
         today={today}
         action={
           state === 'add' ? (
