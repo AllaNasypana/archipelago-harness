@@ -172,6 +172,9 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** backlog-sync, 2026-12-07 (D-03-02 precedent, BRD NFR-005 D39, infra/AGENTS.md →
   Manual verification); to be confirmed at HUMAN_BACKLOG_APPROVAL
 - **Affects:** US-04-15-ops
+- **Hands off to:** EPIC-11 — row CA-6 (Firefox, Add Contribution, Ctrl+Enter), not met in the
+  US-04-15-ops pass, is the known F-6 miss on a new form and goes with F-6 under D-03-47, not to
+  a web story of this epic (EPIC_REVIEW F5, owner, 2026-12-11)
 
 ### D-04-12 — Risk of the Contribution mutations, redistributed
 
@@ -276,6 +279,8 @@ BR-008 and the backlog amend that adds its stories (2026-12-08).
 - **Source:** owner, 2026-12-08, CLARIFICATION of US-04-01-api (Q1); BR-018 (D22); ADR-014 →
   Timezone per week; CON-AC-13
 - **Affects:** US-04-01-api, US-04-02-api, US-04-04-api, US-04-05-api, EPIC-09
+- **Hands off to:** EPIC-09 (its timezone change keeps this rule: a week before the first
+  timezone entry takes the earliest entry's timezone)
 
 ### D-04-18 — A new or changed Goal Deadline is not before today
 

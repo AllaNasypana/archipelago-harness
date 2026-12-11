@@ -33,16 +33,16 @@ Decided: ID strategy ([ADR-005](../../../docs/adr/ADR-005-id-strategy.md)), date
 ([ADR-018](../../../docs/adr/ADR-018-name-ordering.md), §10), optimistic concurrency
 ([ADR-012](../../../docs/adr/ADR-012-optimistic-concurrency.md), §1), date library
 ([ADR-017](../../../docs/adr/ADR-017-date-library.md), §6: `temporal-polyfill`, imported only by
-the domain of `weeks`; no `Temporal` type crosses a contract).
+the domain of `weeks`; no `Temporal` type crosses a contract), repeated mutations
+([ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md), §1).
 
 Accepted and implemented in part: the table says what is delivered and what is still to come.
 When a story delivers the rest of an ADR, its rule gets a topic file (or a section of one), a row
 above, and the ADR moves to the list of decided conventions.
 
-| Convention         | ADR                                                          | Decision in one line                                                                                           | Delivered / still to come                                                                                                                                    |
-| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Week               | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md)         | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation           | timezone history and "today": done (US-03-11-api); week rows, finalized state, `weekOf`, `assertOpen` lock: done (US-04-01-api, §1); mark finalized: EPIC-08 |
-| Repeated mutations | [ADR-016](../../../docs/adr/ADR-016-idempotent-mutations.md) | No generic store: `version`, unique index, `requestId` for creates without a natural key, target-state success | target-state success: done (§1, US-02-05-api); requestId column and unique index: done (US-04-04-api); repeat of a create: US-04-16-api                      |
+| Convention | ADR                                                  | Decision in one line                                                                                 | Delivered / still to come                                                                                                                                    |
+| ---------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Week       | [ADR-014](../../../docs/adr/ADR-014-weeks-module.md) | `weeks` module: per-week timezone fixed at week start, finalized state, lock taken by every mutation | timezone history and "today": done (US-03-11-api); week rows, finalized state, `weekOf`, `assertOpen` lock: done (US-04-01-api, §1); mark finalized: EPIC-08 |
 
 No project-wide convention is open at the moment (root `AGENTS.md` §5). A new one (AGENTS.md §5) is decided once — by an
 ADR, or by a decision promoted to this file — never per story; the first story that needs it is
