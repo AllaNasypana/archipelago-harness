@@ -16,6 +16,8 @@
 #   PASS             -> advance to `next`
 #   CHANGES_REQUIRED -> route to loop_back[<key>]; the key MUST exist here
 #   BLOCKED          -> hold at the current stage, surface blocking_issues
+#   NEEDS_HUMAN      -> hold at the current stage as WAITING_FOR_HUMAN; the human's
+#                       answer (`record continue --answer`) is the stage's re-entry
 #
 # Only story-orchestrator records transitions, and only through
 # `scripts/harness.mjs` (workflow-state.yaml + history.jsonl). Stage Skills

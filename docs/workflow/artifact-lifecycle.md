@@ -75,6 +75,7 @@ Every automated or interactive stage ends with one result envelope — the block
 | `PASS`             | Stage goal met; non-blocking findings may exist.                                                                                  | Advance to `next`.                      |
 | `CHANGES_REQUIRED` | Correctable problem upstream; `loop_back_key` names a key under this stage's `loop_back`.                                         | Route to the loop-back target.          |
 | `BLOCKED`          | Cannot proceed: missing or stale input, open blocking decision, environment failure, or no human confirmation at `CLARIFICATION`. | Hold the stage; show `blocking_issues`. |
+| `NEEDS_HUMAN`      | The stage needs a result only the human can produce (a manual verification pass); nothing is wrong.                               | Show what is asked; record the answer.  |
 
 The harness may record something else than the Skill returned:
 
@@ -98,7 +99,7 @@ Human gates and `DONE` are **stages**, not verdicts. The history markers (`HUMAN
 | ------------------- | --------------------------------------------------------------------- |
 | `IDLE`              | Nothing runs: no epic, or an epic `IN_DELIVERY` with no active story. |
 | `IN_PROGRESS`       | The current stage is runnable (or resumable) by `/so:next`.           |
-| `WAITING_FOR_HUMAN` | The current stage is a human gate; `pending_human_gate` is `PENDING`. |
+| `WAITING_FOR_HUMAN` | A human gate is `PENDING`, or the last stage returned `NEEDS_HUMAN`.  |
 | `BLOCKED`           | The last stage returned `BLOCKED`, or a workflow invariant failed.    |
 
 `pending_human_gate.status`: `PENDING`, `APPROVED`, `REJECTED`.

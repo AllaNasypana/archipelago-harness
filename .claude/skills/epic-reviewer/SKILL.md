@@ -36,6 +36,23 @@ migration, a route file, a shared helper or style, and anything a story `review.
 "For the human" are where cross-story defects live. Read a story's `spec.md` or `review.md` only
 to check a finding; they are frozen.
 
+## Delta review
+
+When the prompt has a `Delta:` line, the last review passed and `HEAD` has since moved only by
+files no check runs on (documents, `.claude/`, `scripts/`). Do not run the suite again and do
+not redo the whole review:
+
+1. Run `git status --porcelain`, `pnpm format:check`, `git fetch origin` and the merge preview.
+   Carry the other rows of **Checks** over from the previous `epic-review.md` unchanged, each
+   marked "carried over from `<since>`".
+2. Read `git diff <since>..HEAD` in full. For each finding of the previous review, say whether
+   the diff resolves it. Check the changed files against the parts they touch (Carry-over,
+   Decisions, Promotion, Commits); carry the other parts over.
+3. Report a new finding only for a defect the diff itself introduced or a rule it breaks. A
+   wording preference about a fix is not a finding.
+
+Without a `Delta:` line, do the full review below.
+
 ## 1. Run the checks
 
 On the epic branch, from the repo root; record command, exit code and trimmed output:

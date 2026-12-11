@@ -74,5 +74,10 @@ sends these back at `HUMAN_SPEC_APPROVAL` anyway ("fix F1 and F2"), and a loop f
 human wait. Non-blocking is what needs a judgement or a decision (an alternative design, a
 naming preference, a follow-up for a later story); it goes to the human with the options.
 
+Report every blocking finding in the first review: go through the whole checklist even after
+the first finding. On a re-entry, check that each earlier finding is fixed and that the fix
+broke nothing next to it; raise a new blocking finding on unchanged text only when it would
+make the story fail, and say that the first review missed it.
+
 Be strict on blocking issues and brief on style. Do not rewrite the spec in your findings; say
 what is wrong and what a fix must achieve.

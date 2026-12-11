@@ -21,7 +21,9 @@ inputs:
 
 # EPIC-03 Goals Management — Backlog
 
-<One paragraph: number of stories by layer and risk, what is deferred and why.>
+<One paragraph: number of stories by layer and risk, what is deferred and why. No counts by
+status and no "proposed", "pending" or "to be confirmed" wording that a later stage makes
+untrue: the Status column is the only place a status lives.>
 
 ## Stories
 

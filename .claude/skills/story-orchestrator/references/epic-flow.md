@@ -121,6 +121,28 @@ enters `HUMAN_EPIC_ACCEPTANCE`. `CHANGES_REQUIRED` + `backlog_gap` goes to `BACK
 same branch, and the epic comes back here when they are `DONE`. An `epic-review.md` written
 before `HEAD` moved is stale and the review runs again.
 
+### Fixes after an epic review
+
+A `PASS` review may list non-blocking findings in documents (a pattern topic, the design README,
+`decisions.md`, the backlog). They are not stories. At `HUMAN_EPIC_ACCEPTANCE` the human says,
+for all findings at once, which to fix now, which to hand off and which to leave. Then, in this
+session:
+
+1. Make every fix in **one** commit on the epic branch, `docs(epic-<nn>): …` naming the finding
+   IDs. Never one commit per finding: each commit makes the review stale.
+2. Every artifact whose content changes gets `version + 1` and a new `updated_at`
+   (`decisions.md`, `backlog.md`); a status the human approved stays.
+3. A finding that waits is a `decisions.md` entry with `Hands off to: EPIC-<nn>`, naming the
+   epic whose `backlog-sync` carries it over. "A later story" is not a receiver.
+4. The human's confirmations (manual checks seen, a reading confirmed) go into one
+   `decisions.md` entry, in their words.
+5. `/so:run`: the stale review is routed back and runs as a delta review (`resolve` → `delta`),
+   which keeps the recorded checks. A new finding it raises about the fix is decided at the
+   gate; it does not need another commit unless the human asks for one.
+
+The same holds for a harness fix (`.claude/`, `scripts/`, `docs/workflow/`) made while the
+epic waits at this gate: `chore(harness): …`, one commit, then the delta review.
+
 ## Accepting the epic — `/so:approve` at `HUMAN_EPIC_ACCEPTANCE`
 
 Refuse unless nothing outside `docs/stories` and `docs/workflow` is uncommitted, the current

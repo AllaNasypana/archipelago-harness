@@ -16,7 +16,7 @@ script validates it and writes both files.
 | `verify`                                                                                               | Read-only: the output checks `record stage` would apply                                                                                             |
 | `record stage --verdict … [--key …] [--issue …] [--findings n] [--model m] [--reuse] [--allow-path p]` | Checks outputs, limits and write paths; raises outdated `inputs` versions of a passed output; records the transition; enters or skips the next gate |
 | `record approve` / `record reject [TARGET]`                                                            | A gate decision (`--comment`)                                                                                                                       |
-| `record stale` / `record continue`                                                                     | Stale routing / clearing a block on the human's word                                                                                                |
+| `record stale` / `record continue [--answer …]`                                                        | Stale routing / clearing a block on the human's word; `--answer` is their reply to a `NEEDS_HUMAN` stage, kept on the event (at most 6000 chars)    |
 | `record marker --verdict … [--patch json]`                                                             | Rare epic-level events (`epic-flow.md`)                                                                                                             |
 | `start <StoryId>`                                                                                      | Activates a story at the first story stage                                                                                                          |
 
@@ -100,7 +100,9 @@ pending_human_gate:
    last human decision, so two stages sending work back and forth are bounded too; past
    `max_attempts` the stage is `BLOCKED` until `/so:next continue`. The event keeps the key and
    the `issues`, which the target's owner receives as its re-entry. `BLOCKED` → stay,
-   `status: BLOCKED`.
+   `status: BLOCKED`. `NEEDS_HUMAN` → stay, `status: WAITING_FOR_HUMAN` with no pending gate and
+   `attempt` unchanged; `record continue --answer` makes the stage run again with the answer as
+   its re-entry (`HUMAN_INPUT`), on the stage's usual model.
 4. A gate with `required_when` that does not hold is skipped: one history event with verdict
    `SKIPPED`, then the gate's `on_approve`.
 5. Entering a human gate sets `WAITING_FOR_HUMAN` and fills `pending_human_gate`. `/so:approve`
@@ -136,11 +138,11 @@ One JSON object per line, append-only, never rewritten — except an epic restar
 }
 ```
 
-`verdict` is a stage verdict (`PASS`, `CHANGES_REQUIRED`, `BLOCKED`, `REWORK`) or a lifecycle
+`verdict` is a stage verdict (`PASS`, `CHANGES_REQUIRED`, `BLOCKED`, `NEEDS_HUMAN`, `REWORK`) or a lifecycle
 marker: `EPIC_ACTIVATED`, `BACKLOG_APPROVED`, `ACTIVATED`, `HUMAN_APPROVED`, `HUMAN_REJECTED`,
 `SKIPPED`, `DONE`, `EPIC_REVIEW_STARTED`, `EPIC_ACCEPTED`, `EPIC_DONE`, `BACKLOG_AMEND`,
 `PARKED`, `DROPPED`, `EPIC_RESTARTED`, `CONTINUED`, `STALE_INPUT`. A `CHANGES_REQUIRED`,
-`REWORK` or `BLOCKED` event also carries `loop_back_key` and `issues` (at most 10 one-line
-strings). Notes are cut at 600 characters and refused when they look like a secret. Epic-stage
+`REWORK`, `BLOCKED` or `NEEDS_HUMAN` event also carries `loop_back_key` and `issues` (at most 10
+one-line strings); a `CONTINUED` event that answers `NEEDS_HUMAN` carries `answer`. Notes are cut at 600 characters and refused when they look like a secret. Epic-stage
 events have `story: null`. For human decisions `skill` and `model` are `null` and `note` holds the comment. `model` is the
 model an automated stage ran on (`stage-map.yaml` → `models`), `"session"` for `CLARIFICATION`.

@@ -89,5 +89,7 @@ Anything the reviewer should look at closely.
 `CHANGES_REQUIRED` + `partial` when work remains and another run can finish it; + `test_gap` when
 a check is wrong; + `plan_gap` when the plan cannot be followed or app code must change; +
 `specification_gap` when the spec itself is wrong and the check and plan only repeat it.
-`BLOCKED` when a check needs access or a decision only the human has: name the check and what is
-needed.
+`NEEDS_HUMAN` when a manual check of `tests.md` can only be made by the human (a real browser,
+a provider console): `stage-contract.md` → Manual checks. On the re-entry `HUMAN_INPUT`, record
+their answer and finish. `BLOCKED` when a decision or an access is missing that no answer in
+chat can supply: name the check and what is needed.

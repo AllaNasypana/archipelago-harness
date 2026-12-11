@@ -115,7 +115,11 @@ raw hex value, `style={{}}`). So is a finding whose fix is mechanical and stays
 inside the diff — a comment to rewrap or delete, a constant, type or helper to move to the file
 its role names, repeated markup or a repeated block to fold into one, a dependency version to
 align: the owner sends these back at `HUMAN_ACCEPTANCE` anyway, and a loop from here is cheaper
-than one from the gate. Other readability findings are blocking only when they would make the
+than one from the gate. Such a mechanical fix is `implementation_issues` in a test file too
+(a regex literal, a rewrapped comment, a renamed variable): it changes no expectation, so the
+implementor makes it as a test repair. `test_gap` is only for an AC without a test or a test
+that expects the wrong behavior; when both kinds are found, the key is still the earliest one.
+Other readability findings are blocking only when they would make the
 code hard to change. Non-blocking is what needs a judgement or a decision (a naming preference,
 a design alternative, a follow-up for a later story) — it goes to the human with the options.
 

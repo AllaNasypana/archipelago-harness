@@ -83,6 +83,14 @@ is a non-blocking finding when automated tests cover the same AC, and the review
 first under "For the human" as **Before accepting** and names it in the envelope `summary`: the
 human makes it at `HUMAN_ACCEPTANCE`.
 
+A manual check that is the story's deliverable (an ops verification pass) and that only the
+human can make is asked for with `NEEDS_HUMAN`, not `BLOCKED`: write the artifact with those
+rows `not met`, and list in `blocking_issues` what to run and what to report — one observation
+per group of rows, since a bare "met" is not evidence. The human's answer comes back as the
+re-entry `HUMAN_INPUT`; record only what they stated, under an "Owner attestation" note, and
+mark a line that restates the expected text as owner-confirmed. `BLOCKED` stays for what stops
+the work: a missing input, an environment failure, a missing decision.
+
 ## Test repairs
 
 Tests are the contract of `IMPLEMENTATION`, with one allowance. The implementor may repair a
@@ -147,10 +155,10 @@ End your reply with exactly this block and nothing after it:
 
 ```yaml
 stage: SPEC_REVIEW
-verdict: PASS # PASS | CHANGES_REQUIRED | BLOCKED
+verdict: PASS # PASS | CHANGES_REQUIRED | BLOCKED | NEEDS_HUMAN
 loop_back_key: null # only with CHANGES_REQUIRED: a key your Skill lists
 artifacts: [docs/stories/epic-03/US-03-02-api/spec-review.md]
-blocking_issues: [] # with CHANGES_REQUIRED or BLOCKED: at most 10 one-line items, each naming its finding ID
+blocking_issues: [] # with CHANGES_REQUIRED, BLOCKED or NEEDS_HUMAN: at most 10 one-line items, each naming its finding ID
 non_blocking_findings: 0 # count; the findings stay in the artifact
 summary: One sentence for the human — what was produced, what needs their attention.
 ```

@@ -14,7 +14,11 @@ With `/so:next continue`, first `record continue`.
    so; `/so:run` again continues).
 3. `CLARIFICATION` (not Auto Mode): run the interview in this session. When `story-clarifier`
    returns its envelope, record it and go on; do not ask the human to run `/so:next`.
-4. Between steps keep only the one-line reports.
+4. `NEEDS_HUMAN` (`status: WAITING_FOR_HUMAN` with no gate): show the `blocking_issues` as the
+   list of what the stage asks, and stop. When the human answers in this session, record their
+   words unchanged — `record continue --answer "<answer>"` — and go on: the stage runs again
+   with the answer as its re-entry. Never answer for the human, and never shorten what they said.
+5. Between steps keep only the one-line reports.
 
 At the end print the Report of `SKILL.md`.
 
@@ -31,10 +35,12 @@ Inputs:
 Outputs:
   - <key>: <path> (limit <n> bytes)
 Checks (REVIEW): <commands from resolve.checks>
+Delta (EPIC_REVIEW, when resolve has `delta`): since <delta.since>, changed: <delta.files>
 Re-entry: none
   | at <timestamp> from <STAGE>: key <key>; blocking issues: <list>; read <sending artifact>
   | at <timestamp>: REWORK — <list>
   | at <timestamp> from <GATE>: comment "<comment>"; read <reentry.artifacts> (the review the comment's finding IDs refer to)
+  | at <timestamp>: HUMAN_INPUT — asked: <reentry.blocking_issues>; the human answered: "<reentry.comment>"
 ```
 
 `BACKLOG_SYNC` also gets its mode (`new`, `revise`, `amend`) and the feedback (`epic-flow.md`).
