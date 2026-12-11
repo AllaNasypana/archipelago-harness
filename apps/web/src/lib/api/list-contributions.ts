@@ -8,13 +8,13 @@ import type { Result } from './types';
 const CONTRIBUTIONS_PATH = '/api/v1/contributions' satisfies ListContributionsData['url'];
 const PAGE_SIZE = 25;
 
-/** The fields the Contributions List shows and Edit needs: `version` and the `archived` flags, no Project id. */
+/** The fields the Contributions List shows and Edit needs: `version` and the `archived` flags. */
 export type ContributionRow = Pick<
   ContributionListItemDto,
   'id' | 'date' | 'durationMinutes' | 'note' | 'weekFinalized' | 'version'
 > & {
   goal: { id: string; name: string; archived: boolean };
-  project: { name: string; archived: boolean };
+  project: { id: string; name: string; archived: boolean };
 };
 export type ContributionPage = { items: ContributionRow[]; nextCursor: string | null };
 
@@ -36,6 +36,7 @@ function toRow(item: unknown): ContributionRow | null {
     typeof goal.id !== 'string' ||
     typeof goal.name !== 'string' ||
     typeof goal.archived !== 'boolean' ||
+    typeof project.id !== 'string' ||
     typeof project.name !== 'string' ||
     typeof project.archived !== 'boolean'
   ) {
@@ -49,7 +50,7 @@ function toRow(item: unknown): ContributionRow | null {
     weekFinalized,
     version,
     goal: { id: goal.id, name: goal.name, archived: goal.archived },
-    project: { name: project.name, archived: project.archived },
+    project: { id: project.id, name: project.name, archived: project.archived },
   };
 }
 

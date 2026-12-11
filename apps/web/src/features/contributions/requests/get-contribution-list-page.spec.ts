@@ -8,7 +8,7 @@ const item = {
   durationMinutes: 150,
   note: null,
   goal: { id: 'g-1', name: 'Run', archived: false },
-  project: { name: 'Health Plan', archived: false },
+  project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 1,
   weekFinalized: false,
 };
@@ -87,6 +87,20 @@ describe('getContributionListPage', () => {
     ],
     ['a non-boolean weekFinalized', { items: [{ ...item, weekFinalized: 1 }], nextCursor: null }],
     ['a note that is a number', { items: [{ ...item, note: 3 }], nextCursor: null }],
+    [
+      'a Project with no id (US-04-14-web AC-2)',
+      {
+        items: [{ ...item, project: { name: 'Health Plan', archived: false } }],
+        nextCursor: null,
+      },
+    ],
+    [
+      'a Project id that is not text (US-04-14-web AC-2)',
+      {
+        items: [{ ...item, project: { id: 7, name: 'Health Plan', archived: false } }],
+        nextCursor: null,
+      },
+    ],
   ])('is failed for a 200 body with %s (AC-3)', async (_name, body) => {
     reply(200, body);
 

@@ -11,6 +11,7 @@ import {
   ContributionSavedRegion,
   ContributionTableFallback,
   DeleteContribution,
+  RestoreContribution,
 } from '@/features/contributions';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
@@ -20,7 +21,8 @@ import { getMessages, resolveLocale } from '@/features/i18n';
  * `AddContribution` owns the open dialog above all of them, so a re-read swaps triggers and
  * blocks, never the form. `ContributionEditGate` is the second owner, of Edit's dialog, around the
  * list only: it renders that dialog beside the list, so the Add triggers in the list keep Add's.
- * `DeleteContribution`, inside it, is the third owner, of Delete's confirmation.
+ * `DeleteContribution`, inside it, is the third owner, of Delete's confirmation; `RestoreContribution`,
+ * inside that, owns the pending Restore of an archived Goal or Project and its page re-read.
  * The saved-entry status region sits under the filters, outside any Suspense, so it stays mounted.
  */
 export default async function ContributionsListLayout({
@@ -55,14 +57,16 @@ export default async function ContributionsListLayout({
       <Suspense fallback={<ContributionTableFallback />}>
         <ContributionEditGate locale={locale}>
           <DeleteContribution>
-            <ContributionList
-              locale={locale}
-              empty={
-                <Suspense fallback={<ContributionTableFallback />}>
-                  <ContributionListEmptyGate locale={locale} />
-                </Suspense>
-              }
-            />
+            <RestoreContribution>
+              <ContributionList
+                locale={locale}
+                empty={
+                  <Suspense fallback={<ContributionTableFallback />}>
+                    <ContributionListEmptyGate locale={locale} />
+                  </Suspense>
+                }
+              />
+            </RestoreContribution>
           </DeleteContribution>
         </ContributionEditGate>
       </Suspense>

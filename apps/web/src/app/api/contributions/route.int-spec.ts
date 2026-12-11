@@ -78,7 +78,7 @@ describe('GET /api/contributions (integration, AC-4, AC-7)', () => {
           durationMinutes: 90,
           note: 'Run',
           goal: { id: 'g-1', name: 'Goal 1', archived: false },
-          project: { name: 'Health Plan', archived: false },
+          project: { id: 'p-1', name: 'Health Plan', archived: false },
           version: 2,
           weekFinalized: false,
         },

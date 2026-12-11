@@ -12,7 +12,7 @@ const row = (extra: Partial<ContributionListItem> = {}): ContributionListItem =>
   durationMinutes: 150,
   note: 'Morning run',
   goal: { id: 'g-1', name: 'Run', archived: false },
-  project: { name: 'Health Plan', archived: false },
+  project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 4,
   weekFinalized: false,
   ...extra,
@@ -63,7 +63,7 @@ describe('ContributionDeleteAction (US-04-08-web AC-1)', () => {
   it.each([
     ['a finalized week', { weekFinalized: true }],
     ['an archived Goal', { goal: { id: 'g-1', name: 'Run', archived: true } }],
-    ['an archived Project', { project: { name: 'Health Plan', archived: true } }],
+    ['an archived Project', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ])('renders nothing for the row of %s (AC-1, CON-AC-18, CON-AC-26)', (_name, extra) => {
     const { container } = render(row(extra));
 

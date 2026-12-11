@@ -6,10 +6,12 @@ import type {
   ContributionListItem,
   DeleteContributionValue,
   EditContributionValue,
+  RestoreContributionValue,
 } from '../types';
 import { ContributionTable } from './contribution-table';
 import { DeleteContributionContext } from './delete-contribution-context';
 import { EditContributionContext } from './edit-contribution-context';
+import { RestoreContributionContext } from './restore-contribution-context';
 
 const row = (n: number, extra: Partial<ContributionListItem> = {}): ContributionListItem => ({
   id: `c-${n}`,
@@ -17,7 +19,7 @@ const row = (n: number, extra: Partial<ContributionListItem> = {}): Contribution
   durationMinutes: 150,
   note: 'Morning run',
   goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
-  project: { name: 'Health Plan', archived: false },
+  project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 4,
   weekFinalized: false,
   ...extra,
@@ -31,6 +33,7 @@ const HEADERS = {
 
 const open = vi.fn<NonNullable<EditContributionValue['open']>>();
 const deleteOpen = vi.fn<DeleteContributionValue['open']>();
+const restore = vi.fn<RestoreContributionValue['restore']>();
 
 /** Edit is offered by the owner above the table: `value.open` is a function, or `null` while today is unreadable. */
 function render(
@@ -41,8 +44,10 @@ function render(
   return renderWithI18n(
     <EditContributionContext value={value}>
       <DeleteContributionContext value={{ open: deleteOpen }}>
-        <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
-        <ContributionTable locale={locale} contributions={rows} />
+        <RestoreContributionContext value={{ restore, pending: null }}>
+          <h1 id={PAGE_TITLE_ID}>{TITLES[locale]}</h1>
+          <ContributionTable locale={locale} contributions={rows} />
+        </RestoreContributionContext>
       </DeleteContributionContext>
     </EditContributionContext>,
     locale,
@@ -51,6 +56,7 @@ function render(
 beforeEach(() => {
   open.mockReset();
   deleteOpen.mockReset();
+  restore.mockReset();
 });
 const bodyRows = () => screen.getAllByRole('row').slice(1);
 const cells = (tr: HTMLElement) => within(tr).getAllByRole('cell');
@@ -238,12 +244,18 @@ describe('ContributionTable Edit action (US-04-07-web AC-1)', () => {
   it.each([
     ['a finalized week', { weekFinalized: true }],
     ['an archived Goal', { goal: { id: 'g-1', name: 'Goal 1', archived: true } }],
-    ['an archived Project', { project: { name: 'Health Plan', archived: true } }],
+    ['an archived Project', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ])('gives the row of %s no Edit action (AC-1, CON-AC-18, CON-AC-26)', (_name, extra) => {
     render([row(1, extra), row(2)], 'en', { open });
 
     const [first, second] = bodyRows() as [HTMLElement, HTMLElement];
-    expect(within(first).queryByRole('button')).toBeNull();
+    expect(within(first).queryByRole('button', { name: /^Edit:/ })).toBeNull();
+    if (!('weekFinalized' in extra)) {
+      expect(within(first).getByText(/archived$/)).toBeVisible();
+      expect(
+        within(first).getByRole('button', { name: /^Restore (Goal|Project) “/ }),
+      ).toBeVisible();
+    }
     expect(within(second).getByRole('button', { name: NAMES.en[1] })).toBeVisible();
   });
 
@@ -322,14 +334,18 @@ describe('ContributionTable Delete action (US-04-08-web AC-1)', () => {
   it.each([
     ['a finalized week', { weekFinalized: true }],
     ['an archived Goal', { goal: { id: 'g-1', name: 'Goal 1', archived: true } }],
-    ['an archived Project', { project: { name: 'Health Plan', archived: true } }],
+    ['an archived Project', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ])(
     'gives the row of %s no Delete action, its badge unchanged (AC-1, CON-AC-26)',
     (_name, extra) => {
       render([row(1, extra), row(2)], 'en', { open });
 
       const [first, second] = bodyRows() as [HTMLElement, HTMLElement];
-      expect(within(first).queryByRole('button')).toBeNull();
+      expect(within(first).queryByRole('button', { name: /^Delete:/ })).toBeNull();
+      if (!('weekFinalized' in extra)) {
+        expect(within(first).getByText(/archived$/)).toBeVisible();
+        expect(within(first).getAllByRole('button')).toHaveLength(1);
+      }
       expect(within(second).getByRole('button', { name: DELETE_NAMES.en[1] })).toBeVisible();
       expect(screen.queryAllByText('Finalized')).toHaveLength('weekFinalized' in extra ? 1 : 0);
     },
@@ -349,5 +365,71 @@ describe('ContributionTable Delete action (US-04-08-web AC-1)', () => {
     expect(deleteOpen).toHaveBeenCalledTimes(1);
     expect(deleteOpen.mock.calls[0]?.[0]).toMatchObject({ id: 'c-2', version: 4 });
     expect(clicked).toBe(screen.getByRole('button', { name: DELETE_NAMES.en[1] }));
+  });
+});
+
+describe('ContributionTable Restore (US-04-14-web AC-1, AC-2, AC-6)', () => {
+  const archivedGoal = { goal: { id: 'g-1', name: 'Goal 1', archived: true } };
+  const archivedProject = { project: { id: 'p-1', name: 'Health Plan', archived: true } };
+
+  it.each([
+    ['an archived Goal', archivedGoal, 'Goal archived', 'Restore Goal “Goal 1”'],
+    ['an archived Project', archivedProject, 'Project archived', 'Restore Project “Health Plan”'],
+    [
+      'both archived',
+      { ...archivedGoal, ...archivedProject },
+      'Goal and project archived',
+      'Restore Project “Health Plan”',
+    ],
+  ])(
+    'shows the badge and only the Restore button of %s under the Goal name, no Edit or Delete (AC-1, AC-2)',
+    (_name, extra, badge, name) => {
+      render([row(1, extra), row(2)], 'en', { open });
+
+      const [first, second] = bodyRows() as [HTMLElement, HTMLElement];
+      const header = within(first).getByRole('rowheader');
+      expect(header).toContainElement(within(first).getByText(badge));
+      expect(header).toContainElement(within(first).getByRole('button', { name }));
+      expect(within(first).getAllByRole('button')).toHaveLength(1);
+      expect(within(first).queryByRole('button', { name: /^(Edit|Delete):/ })).toBeNull();
+      expect(within(second).queryByText(/archived/)).toBeNull();
+      expect(within(second).getAllByRole('button')).toHaveLength(2);
+    },
+  );
+
+  it('keeps only the Finalized badge, no Restore, no action, on a finalized row whatever is archived (AC-6, CON-AC-28)', () => {
+    render([
+      row(1, { weekFinalized: true, ...archivedGoal, ...archivedProject }),
+      row(2, { weekFinalized: true, ...archivedGoal }),
+    ]);
+
+    for (const tr of bodyRows()) {
+      expect(within(tr).getByText('Finalized')).toBeVisible();
+      expect(within(tr).queryByText(/archived/)).toBeNull();
+      expect(within(tr).queryAllByRole('button')).toHaveLength(0);
+    }
+  });
+
+  it('hands the row, the target and the clicked button to the Restore owner (AC-1)', async () => {
+    const user = userEvent.setup();
+    let clicked: HTMLElement | null = null;
+    restore.mockImplementation((_row, _target, event) => {
+      clicked = event.currentTarget;
+    });
+    render([row(1, archivedGoal)]);
+
+    await user.click(screen.getByRole('button', { name: 'Restore Goal “Goal 1”' }));
+
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(restore.mock.calls[0]?.[0]).toMatchObject({ id: 'c-1', goal: { id: 'g-1' } });
+    expect(restore.mock.calls[0]?.[1]).toBe('goal');
+    expect(clicked).toBe(screen.getByRole('button', { name: 'Restore Goal “Goal 1”' }));
+  });
+
+  it('words the archived row in uk (AC-1, AC-2)', () => {
+    render([row(1, archivedGoal)], 'uk');
+
+    expect(screen.getByText('Ціль в архіві')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Відновити ціль «Goal 1»' })).toBeVisible();
   });
 });

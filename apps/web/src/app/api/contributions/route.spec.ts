@@ -193,7 +193,7 @@ describe('GET /api/contributions answers (AC-7)', () => {
           durationMinutes: 90,
           note: null,
           goal: { id: 'g-1', name: 'Goal 1', archived: false },
-          project: { name: 'Health Plan', archived: false },
+          project: { id: 'p-1', name: 'Health Plan', archived: false },
           version: 2,
           weekFinalized: true,
         },

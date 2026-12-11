@@ -602,6 +602,16 @@
         "actions": "Actions"
       },
       "finalized": "Finalized",
+      "restriction": {
+        "goalArchived": "Goal archived",
+        "projectArchived": "Project archived",
+        "bothArchived": "Goal and project archived",
+        "restoreGoal": "Restore Goal",
+        "restoreProject": "Restore Project",
+        "restoreGoalLabel": "Restore Goal “{goal}”",
+        "restoreProjectLabel": "Restore Project “{project}”",
+        "projectArchivedToast": "This goal's project was archived, so the goal wasn't restored."
+      },
       "empty": {
         "title": "No contributions this week",
         "text": "Add the time you spent on a goal, or change the dates to see earlier weeks."

@@ -28,7 +28,7 @@ const item = (extra: Partial<ContributionListItem> = {}): ContributionListItem =
   note: 'Morning run',
   weekFinalized: false,
   goal: { id: GOAL, name: 'Run', archived: false },
-  project: { name: 'Health Plan', archived: false },
+  project: { id: 'p-1', name: 'Health Plan', archived: false },
   ...extra,
 });
 const OPENED: EditableContribution = item();
@@ -108,7 +108,7 @@ describe('useEditContributionReload (US-04-13-web AC-2 to AC-5)', () => {
   it.each([
     ['its week finalized', { weekFinalized: true }],
     ['its goal archived', { goal: { id: GOAL, name: 'Run', archived: true } }],
-    ['its project archived', { project: { name: 'Health Plan', archived: true } }],
+    ['its project archived', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ] as const)('stale + a row with %s: replaces the row and locks (AC-3)', async (_name, extra) => {
     putList(data(item({ version: 5, ...extra })));
     const hook = setup();

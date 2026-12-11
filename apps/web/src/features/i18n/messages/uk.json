@@ -607,6 +607,16 @@
         "actions": "Дії"
       },
       "finalized": "Фіналізовано",
+      "restriction": {
+        "goalArchived": "Ціль в архіві",
+        "projectArchived": "Проєкт в архіві",
+        "bothArchived": "Ціль і проєкт в архіві",
+        "restoreGoal": "Відновити ціль",
+        "restoreProject": "Відновити проєкт",
+        "restoreGoalLabel": "Відновити ціль «{goal}»",
+        "restoreProjectLabel": "Відновити проєкт «{project}»",
+        "projectArchivedToast": "Проєкт цієї цілі заархівували, тому ціль не відновлено."
+      },
       "empty": {
         "title": "Цього тижня внесків немає",
         "text": "Додайте час, витрачений на ціль, або змініть дати, щоб побачити попередні тижні."

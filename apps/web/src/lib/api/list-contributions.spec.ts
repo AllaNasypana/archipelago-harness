@@ -24,7 +24,7 @@ const trimmed = (n: number, extra: object = {}) => ({
   durationMinutes: 150,
   note: 'Morning run',
   goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
-  project: { name: 'Health Plan', archived: false },
+  project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 4,
   weekFinalized: false,
   ...extra,
@@ -123,7 +123,7 @@ describe('listContributionPage request (AC-7)', () => {
 });
 
 describe('listContributionPage answers (AC-7)', () => {
-  it('trims every row to the fields the page uses: version and both archived flags kept, no Project id, no extras (US-04-07-web AC-1, AC-3, AC-7, R9)', async () => {
+  it('trims every row to the fields the page uses: version and both archived flags and the Project id kept, no extras (US-04-07-web AC-1, AC-3, AC-7, US-04-14-web AC-2, AC-3, AC-4)', async () => {
     fetchMock.mockResolvedValue(json({ items: [apiItem(1), apiItem(2)], nextCursor: 'C1' }));
 
     const result = await listContributionPage({});
@@ -180,6 +180,20 @@ describe('listContributionPage answers (AC-7)', () => {
     [
       'a non-boolean weekFinalized',
       { items: [apiItem(1, { weekFinalized: 'no' })], nextCursor: null },
+    ],
+    [
+      'an item with no Project id (US-04-14-web AC-2)',
+      {
+        items: [apiItem(1, { project: { name: 'Health Plan', archived: false } })],
+        nextCursor: null,
+      },
+    ],
+    [
+      'a non-string Project id (US-04-14-web AC-2)',
+      {
+        items: [apiItem(1, { project: { id: 7, name: 'Health Plan', archived: false } })],
+        nextCursor: null,
+      },
     ],
   ])('returns unexpected for %s (AC-7)', async (_name, body) => {
     fetchMock.mockResolvedValue(json(body));

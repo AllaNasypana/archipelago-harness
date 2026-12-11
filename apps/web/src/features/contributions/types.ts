@@ -247,3 +247,19 @@ export type DeleteNotice = 'failed' | 'locked' | 'stale' | null;
 export type DeleteContributionValue = {
   open: (row: EditableContribution, event: MouseEvent<HTMLElement>) => void;
 };
+
+/** Which archived Goal or Project a Restore button restores. */
+export type RestoreTarget = 'goal' | 'project';
+export type RestoreOutcome = {
+  kind: 'restored' | 'project_archived' | 'session_ended' | 'unexpected';
+};
+/** Why a row is read-only; finalized wins over the archived kinds. */
+export type ContributionRestriction =
+  'finalized' | 'goal-archived' | 'project-archived' | 'both-archived' | null;
+/** What Restore needs of a list row. */
+export type RestoreRow = Pick<ContributionListItem, 'id' | 'goal' | 'project'>;
+/** The Restore action the list rows call; `pending` is the Restore in flight. */
+export type RestoreContributionValue = {
+  restore: (row: RestoreRow, target: RestoreTarget, event: MouseEvent<HTMLElement>) => void;
+  pending: { rowId: string; target: RestoreTarget } | null;
+};

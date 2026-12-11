@@ -1,9 +1,10 @@
-import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { formatCalendarDate, formatDuration, getMessages, type Locale } from '@/features/i18n';
 import type { ContributionListItem } from '../types';
+import { contributionRestriction } from '../utils/contribution-restriction';
 import { ContributionDeleteAction } from './contribution-delete-action';
 import { ContributionEditAction } from './contribution-edit-action';
+import { ContributionRowRestriction } from './contribution-row-restriction';
 import { ContributionTableFrame } from './contribution-table-frame';
 
 export function ContributionTable({
@@ -20,7 +21,8 @@ export function ContributionTable({
   return (
     <ContributionTableFrame columns={list.columns} busy={busy}>
       {contributions.map((contribution) => {
-        const { id, date, durationMinutes, note, goal, project, weekFinalized } = contribution;
+        const { id, date, durationMinutes, note, goal, project } = contribution;
+        const restriction = contributionRestriction(contribution);
         const dateText = formatCalendarDate(locale, date);
         const durationText = formatDuration(locale, durationMinutes);
         return (
@@ -35,13 +37,12 @@ export function ContributionTable({
               </Link>
               <p className="data-table-meta lg:hidden">{project.name}</p>
               {note ? <p className="data-table-meta line-clamp-2 xl:hidden">{note}</p> : null}
-              {weekFinalized ? (
-                <span className="data-table-tags mt-1.5">
-                  <span className="badge badge-neutral whitespace-nowrap">
-                    <Lock aria-hidden="true" className="size-3" />
-                    {list.finalized}
-                  </span>
-                </span>
+              {restriction ? (
+                <ContributionRowRestriction
+                  row={contribution}
+                  restriction={restriction}
+                  locale={locale}
+                />
               ) : null}
             </th>
             <td className="hidden px-4 py-3 lg:table-cell">

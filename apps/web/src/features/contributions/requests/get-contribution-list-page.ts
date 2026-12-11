@@ -15,7 +15,7 @@ function isContributionListItem(item: unknown): item is ContributionListItem {
   if (typeof goal !== 'object' || goal === null) return false;
   if (typeof project !== 'object' || project === null) return false;
   const { id: goalId, name: goalName } = goal as Record<string, unknown>;
-  const { name: projectName } = project as Record<string, unknown>;
+  const { id: projectId, name: projectName } = project as Record<string, unknown>;
   return (
     typeof id === 'string' &&
     typeof date === 'string' &&
@@ -24,6 +24,7 @@ function isContributionListItem(item: unknown): item is ContributionListItem {
     typeof weekFinalized === 'boolean' &&
     typeof goalId === 'string' &&
     typeof goalName === 'string' &&
+    typeof projectId === 'string' &&
     typeof projectName === 'string'
   );
 }
