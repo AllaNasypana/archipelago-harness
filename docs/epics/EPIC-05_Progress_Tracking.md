@@ -75,7 +75,7 @@ Each successful change produces exactly one immutable Progress Event containing:
 - Active Goal at 100%: keep **Update Progress** available and separately offer **Mark as Completed**.
 - Completed Goal: show read-only progress and **Reopen Goal**.
 - Archived Goal: show read-only progress and **Restore Goal** (subject to parent Project state).
-- Archived parent Project: show read-only progress and **Restore Project**.
+- Archived parent Project: show read-only progress; the banner of EPIC-03 names the Project and links to it, where **Restore Project** is. Goal Details has no Restore Project button of its own (design README → EPIC-05 → Goal Details).
 - Show **Progress History** as a section of Goal Details; it is not a dedicated navigation tab.
 - Empty history: explanatory empty state and Update Progress action when Goal is eligible.
 
@@ -210,7 +210,7 @@ Each successful change produces exactly one immutable Progress Event containing:
 ### E. Data Integrity & Errors
 - **PRG-AC-35:** Goal Progress update and Event creation are atomic.
 - **PRG-AC-36:** A stale concurrent Save is rejected without overwriting newer Progress.
-- **PRG-AC-37:** Conflict response exposes current Progress; Save remains blocked until latest state is reloaded.
+- **PRG-AC-37:** After a conflict the dialog shows the current Progress, read again from the server (ADR-012: `409 stale_write` carries no copy of the state); Save remains blocked until latest state is reloaded.
 - **PRG-AC-38:** Server errors keep dialog open and preserve Progress and Note inputs.
 - **PRG-AC-39:** Backend enforces Workspace authorization and Goal lifecycle restrictions.
 - **PRG-AC-40:** Failed transactions do not leave orphan Events or inconsistent Goal Progress.
@@ -231,7 +231,7 @@ All screens use `/goals/[id]` (mockup example `/goals/456`), a **light white/gra
 | 08 | Update Progress | Concurrent Update Conflict | Stale Save blocked; Reload Current Progress |
 | 09 | Goal Details | Completed — Read-only | Reopen Goal action |
 | 10 | Goal Details | Archived Goal — Read-only | Restore Goal action |
-| 11 | Goal Details | Archived Project — Restricted | Restore Project action |
+| 11 | Goal Details | Archived Project — Restricted | Banner with the link to the Project, where Restore Project is |
 | 12 | Goal Details | Finalized History | Per-Event Finalized markers; mixed weeks supported |
 | 13 | Goal Details | Empty Progress History | Empty-state explanation and eligible Update action |
 | 14 | Update Progress | Server Error | Preserve dialog and input; show error |
@@ -245,6 +245,7 @@ All screens use `/goals/[id]` (mockup example `/goals/456`), a **light white/gra
 - After concurrency conflict, the user must reload current progress before attempting a new Save.
 - Finalized labels apply only to Events from finalized weeks.
 - If Goal and Project are both archived, restore Project before Goal.
+- Restore Project is reached through the banner's link to the Project (as built by EPIC-03), not by a button on Goal Details (owner, 2026-12-12).
 
 ## 7. Cross-Epic Integration
 
@@ -266,12 +267,11 @@ All screens use `/goals/[id]` (mockup example `/goals/456`), a **light white/gra
 - The browser accesses API capabilities through the established Next.js thin BFF architecture; authorization is enforced by NestJS.
 
 ### Implementation recommendations (not additional approved product decisions)
-- Use an optimistic concurrency version (or equivalent compare-and-swap condition) on Goal progress writes.
-- Return a conflict response containing current progress and current version; reload to obtain a fresh version before resubmission.
-- Paginate Event history by a stable cursor (timestamp plus unique Event ID as tie-breaker), newest first, page size 10.
-- Use server-side time and transactionally consistent checks to prevent writes into finalized weeks.
+- Concurrency, pagination and the finalized-week check follow the project-wide conventions named in §10 (ADR-012, ADR-013, ADR-014); this epic adds no mechanism of its own.
+- Order Event history newest first by timestamp, then by Event ID as the tie-breaker; page size 10.
+- Take the Event timestamp from the server inside the transaction that also checks that its week is open.
 - Define database-level constraints for progress bounds and appropriate indexes for `(goalId, timestamp, id)`.
-- Use explicit timezone conversion for week attribution and presentation; avoid client-clock authority.
+- Week attribution comes from the `weeks` contract; the web shows an Event's date and time in the timezone of the Event's week, which the API returns with the data (ADR-020). No client-clock authority.
 
 ## 9. QA Checklist
 
@@ -304,13 +304,13 @@ All screens use `/goals/[id]` (mockup example `/goals/456`), a **light white/gra
 These are engineering details to resolve during implementation; they do not override the approved business rules:
 
 1. Exact REST endpoint naming and OpenAPI request/response contracts.
-2. Optimistic concurrency representation (`version`, ETag, or equivalent).
-3. Cursor encoding, total-count availability, and loading-state handling for History.
-4. Server error codes and user-facing wording for lifecycle/finalization/conflict cases.
-5. Event timestamp precision and timezone formatting conventions.
+2. ~~Optimistic concurrency representation (`version`, ETag, or equivalent)~~ — resolved: the Goal's `version` and `409 stale_write`, after which the dialog re-reads the current value (ADR-012).
+3. ~~Cursor encoding, total-count availability, and loading-state handling for History~~ — resolved: a cursor list with Load More and `totalCount` (ADR-013), read with TanStack Query apart from the Goal (ADR-019); loading and error states as drawn in the approved mockups (design README → EPIC-05).
+4. Server error codes and user-facing wording for lifecycle/finalization/conflict cases (format: ADR-008).
+5. ~~Event timestamp precision and timezone formatting conventions~~ — resolved: a UTC instant with milliseconds (ADR-006), shown as "a date with time" in the timezone of the Event's week (ADR-020, ADR-014).
 6. Indexing and transaction/isolation strategy for high-concurrency writes and weekly finalization.
 
-Items 2 and 3 are project-wide conventions, not choices of this epic: a stale save is the Goal's `version` and `409 stale_write`, after which the dialog re-reads the current value (ADR-012); Progress History is a cursor list with Load More and a total count (ADR-013); the week of an Event and its Finalized marker come from the `weeks` contract (ADR-014). Update Progress is a local-state dialog, not an intercepted route (§3.2; `apps/web/docs/web-patterns.md` §3).
+The week of an Event and its Finalized marker come from the `weeks` contract (ADR-014). Update Progress is a local-state dialog, not an intercepted route (§3.2; `apps/web/docs/patterns/03-url-dialogs.md`).
 
 ## 11. Definition of Done
 
@@ -338,3 +338,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-10: account-deletion exception to immutability | D6, BR-029 |
 | 2026-11-25: concurrency, pagination and finalized-week check tied to the project-wide conventions; mobile gate listed. No business rule changed | `api-patterns.md` §4, NFR-006 |
 | 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Update Progress dialog | BRD D33, D35, D36 (NFR-006) |
+| 2026-12-12: HTML mockups approved. Restore Project on Goal Details is the banner's link to the Project, not a button (§3.1, §6 row 11); PRG-AC-37 and §8 worded by ADR-012 (the conflict answer carries no state, the web re-reads); §8 recommendations no longer repeat or contradict ADR-012/013/014; §10 questions 2, 3, 5 closed. No business rule changed | owner (design session), design README → EPIC-05, ADR-006, ADR-012, ADR-013, ADR-019, ADR-020 |

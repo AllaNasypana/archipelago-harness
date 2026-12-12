@@ -508,7 +508,8 @@ Approved by the owner on 2026-12-12; the earlier PNG boards were removed.
 
 Numbers 01–16 follow EPIC-05 §6. Dates with time, percentages and the signed change follow
 [ADR-020](../adr/ADR-020-locale-aware-formatting.md): "Nov 27, 2026, 6:42 PM" / "27 лист. 2026 р.,
-18:42".
+18:42". The time of an Event is the server's save time in the timezone of the Event's week
+(ADR-014).
 
 Decisions these mockups make where the epic is silent (owner, 2026-12-12):
 
