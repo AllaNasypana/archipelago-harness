@@ -7,6 +7,7 @@ import {
   todayOf,
   weekContaining,
   weekEndOf,
+  weekOfInstant,
   type TimeZoneEntry,
 } from './week.js';
 
@@ -369,4 +370,161 @@ describe('dayBoundsOf (US-04-03-api AC-6, BR-018, ADR-017 DST)', () => {
       expect(() => dayBoundsOf(value, 'UTC')).toThrow(RangeError);
     },
   );
+});
+
+describe('weekOfInstant (US-05-01-api AC-1, AC-2, AC-4, D-05-07)', () => {
+  const east = [
+    entry('America/New_York', '2026-10-26'),
+    entry('Europe/Kyiv', '2026-11-02'),
+  ];
+  const west = [
+    entry('Europe/Kyiv', '2026-10-26'),
+    entry('America/New_York', '2026-11-02'),
+  ];
+
+  it.each(WEEK_VECTORS)(
+    'gives $monday and $timeZone at $instant (AC-1)',
+    ({ timeZone, instant, monday }) => {
+      expect(weekOfInstant([entry(timeZone, monday)], instant)).toEqual({
+        weekStart: monday,
+        timeZone,
+      });
+    },
+  );
+
+  it.each(WEEK_VECTORS.filter(({ today, monday }) => today === monday))(
+    'puts one millisecond before Monday 00:00 in $timeZone in the previous week (AC-1)',
+    ({ timeZone, instant, monday }) => {
+      const before = new Date(instant.getTime() - 1);
+      const history = [entry(timeZone, '2000-01-03')];
+
+      expect(weekOfInstant(history, before).weekStart).toBe(
+        mondayOf(todayOf(history, before)),
+      );
+      expect(weekOfInstant(history, before).weekStart < monday).toBe(true);
+      expect(weekOfInstant(history, instant).weekStart).toBe(monday);
+    },
+  );
+
+  it('throws the constant Error before the first entry starts, with no fallback (AC-2)', () => {
+    // Kyiv Monday 2026-03-16 00:00 is 2026-03-15T22:00:00Z.
+    const history = [entry('Europe/Kyiv', '2026-03-16')];
+    let caught: unknown;
+    try {
+      weekOfInstant(history, at('2026-03-15T21:59:59.999Z'));
+    } catch (error) {
+      caught = error;
+    }
+
+    expect((caught as Error).constructor).toBe(Error);
+    expect((caught as Error).message).toBe(NO_ENTRY);
+    expect(weekOfInstant(history, at('2026-03-15T22:00:00Z'))).toEqual({
+      weekStart: '2026-03-16',
+      timeZone: 'Europe/Kyiv',
+    });
+  });
+
+  it('throws the constant Error for an empty history, naming no zone (AC-2)', () => {
+    expect(() => weekOfInstant([], at('2026-03-16T00:00:00Z'))).toThrow(
+      NO_ENTRY,
+    );
+  });
+
+  it.each([
+    [
+      'east, New York still owns it',
+      east,
+      '2026-11-01T21:59:59.999Z',
+      { weekStart: '2026-10-26', timeZone: 'America/New_York' },
+    ],
+    [
+      'east, Kyiv owns it from its Monday 00:00',
+      east,
+      '2026-11-01T22:00:00Z',
+      { weekStart: '2026-11-02', timeZone: 'Europe/Kyiv' },
+    ],
+    [
+      'west gap, the earlier zone still owns it',
+      west,
+      '2026-11-02T02:00:00Z',
+      { weekStart: '2026-11-02', timeZone: 'Europe/Kyiv' },
+    ],
+    [
+      'west, one millisecond before the new start',
+      west,
+      '2026-11-02T04:59:59.999Z',
+      { weekStart: '2026-11-02', timeZone: 'Europe/Kyiv' },
+    ],
+    [
+      'west, the new zone owns it from its Monday 00:00',
+      west,
+      '2026-11-02T05:00:00Z',
+      { weekStart: '2026-11-02', timeZone: 'America/New_York' },
+    ],
+  ])('%s (AC-4)', (_name, history, instant, expected) => {
+    expect(weekOfInstant(history, at(instant))).toEqual(expected);
+  });
+
+  it('keeps the first entry answer for every instant before the new entry starts (AC-4)', () => {
+    const instants = [
+      '2026-10-26T04:00:00Z',
+      '2026-10-30T23:30:00Z',
+      '2026-11-01T21:59:59.999Z',
+    ];
+    for (const instant of instants) {
+      expect(weekOfInstant(east, at(instant))).toEqual(
+        weekOfInstant([east[0]!], at(instant)),
+      );
+    }
+    for (const instant of [
+      '2026-10-26T00:00:00Z',
+      '2026-11-02T01:59:59.999Z',
+    ]) {
+      expect(weekOfInstant(west, at(instant))).toEqual(
+        weekOfInstant([west[0]!], at(instant)),
+      );
+    }
+  });
+
+  it('does not depend on the order of the entries (AC-4)', () => {
+    for (const history of [east, west]) {
+      for (const instant of [
+        '2026-10-30T23:30:00Z',
+        '2026-11-01T22:00:00Z',
+        '2026-11-02T02:00:00Z',
+        '2026-11-02T22:30:00Z',
+      ]) {
+        expect(weekOfInstant([...history].reverse(), at(instant))).toEqual(
+          weekOfInstant(history, at(instant)),
+        );
+      }
+    }
+  });
+
+  it('agrees with the Monday of todayOf for every instant (AC-1, AC-4, D-05-07)', () => {
+    const cases: [readonly TimeZoneEntry[], Date][] = [
+      ...WEEK_VECTORS.map(
+        ({ timeZone, monday, instant }): [readonly TimeZoneEntry[], Date] => [
+          [entry(timeZone, monday)],
+          instant,
+        ],
+      ),
+      ...[
+        '2026-10-30T23:30:00Z',
+        '2026-11-01T21:59:59.999Z',
+        '2026-11-01T22:00:00Z',
+        '2026-11-02T02:00:00Z',
+        '2026-11-02T04:59:59.999Z',
+        '2026-11-02T05:00:00Z',
+      ].flatMap((instant): [readonly TimeZoneEntry[], Date][] => [
+        [east, at(instant)],
+        [west, at(instant)],
+      ]),
+    ];
+    for (const [history, instant] of cases) {
+      expect(weekOfInstant(history, instant).weekStart).toBe(
+        mondayOf(todayOf(history, instant)),
+      );
+    }
+  });
 });

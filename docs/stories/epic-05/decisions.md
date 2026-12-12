@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 1
-updated_at: 2026-12-12T10:43:41Z
+version: 3
+updated_at: 2026-12-12T11:40:00Z
 produced_by: backlog-sync
 ---
 
@@ -105,3 +105,36 @@ leaves open, asked at the clarification of the story it names.
 - **Source:** backlog-sync, 2026-12-12; D-04-11 precedent; `infra/AGENTS.md` → Manual
   verification; to be confirmed at HUMAN_BACKLOG_APPROVAL
 - **Affects:** US-05-07-ops
+
+### D-05-07 — The week and timezone of an instant in the gap after a westward timezone change
+
+- **Status:** DECIDED
+- **Decision:** "The week containing an instant" returns the local Monday of the instant in the
+  timezone of the entry that owns it (D-03-33), and that owning timezone. For a history of Kyiv
+  from 2026-10-26 and New York from 2026-11-02, `2026-11-02T02:00Z` is week 2026-11-02 with
+  `Europe/Kyiv`: the same week as `currentWeek` at that instant. The returned timezone differs
+  from the week's fixed timezone (ADR-014 "greatest ≤ W") only inside that gap; everywhere else
+  they are equal. US-05-02-api locks the returned week; US-05-04-api shows the Event in the
+  returned timezone.
+- **Source:** owner, US-05-01-api CLARIFICATION Q1, 2026-12-12: "B: week 11-02, Kyiv
+  (Recommended)"
+- **Affects:** US-05-01-api, US-05-02-api, US-05-04-api; EPIC-08 (week boundaries as instants,
+  BR-030), EPIC-09 (writes the second entry)
+
+### D-05-08 — A timezone change saved after the new timezone's Monday has started must not move recorded Events
+
+- **Status:** DECIDED
+- **Decision:** Under D-03-33 an entry owns every instant from its `effective_from_week` Monday
+  00:00 in its **own** timezone. After a move east that start comes earlier than the old
+  timezone's Monday, so an entry saved after its own start has passed would take over instants
+  that already belonged to the previous week and move Progress Events recorded there to another
+  week, which BR-018 and §2.3 rule 6 forbid. It is not fixed in this epic (SPEC_REVIEW F4 of
+  US-05-01-api): nothing writes a second entry before EPIC-09, and `weeks` only reads the history.
+  The story that writes the entry must never write one whose start has already passed.
+- **Source:** owner, 2026-12-12, at HUMAN_SPEC_APPROVAL of US-05-01-api (SPEC_REVIEW v1 F4; spec
+  v2 → Open points)
+- **Affects:** `weeks` (the write of a timezone-history entry), Progress Events and their week
+  (US-05-02-api, US-05-04-api)
+- **Hands off to:** EPIC-09 — its timezone-change story chooses the entry's `effective_from_week`
+  so that its start in the new timezone is still ahead, and proves that no recorded Event changes
+  its week (with D-04-14 and D-05-07)

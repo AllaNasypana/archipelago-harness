@@ -7,6 +7,7 @@ import {
   todayOf,
   weekContaining,
   weekEndOf,
+  weekOfInstant,
 } from '../domain/week.js';
 import type { TimeZoneHistoryRepository } from './time-zone-history-repository.js';
 
@@ -68,6 +69,20 @@ export class WeekCalendar {
     const weekStart = mondayOf(date);
     const entries = await this.history.listOf(workspaceId, tx);
     return { weekStart, timeZone: timeZoneOfWeek(entries, weekStart) };
+  }
+
+  /**
+   * The week and zone of each instant, in input order, from one history read. Differs from `weekOf`
+   * only in the gap after a westward change (D-05-07); throws as `today` before the first entry.
+   */
+  async weeksOfInstants(
+    workspaceId: string,
+    instants: readonly Date[],
+    tx: TransactionContext,
+  ): Promise<WeekRef[]> {
+    if (instants.length === 0) return [];
+    const entries = await this.history.listOf(workspaceId, tx);
+    return instants.map((instant) => weekOfInstant(entries, instant));
   }
 
   /** The first instants of a local date and of the next day, in the timezone of the date's week (D-04-17). */

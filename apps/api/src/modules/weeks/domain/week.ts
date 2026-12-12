@@ -27,18 +27,35 @@ function startOf(entry: TimeZoneEntry): bigint {
   ).epochNanoseconds;
 }
 
-/** "Today" as `YYYY-MM-DD` in the zone of the entry that owns `now` (D-03-33). */
-export function todayOf(history: readonly TimeZoneEntry[], now: Date): string {
-  const nowNs = BigInt(now.getTime()) * 1_000_000n;
+function ownerOf(
+  history: readonly TimeZoneEntry[],
+  instant: Date,
+): { entry: TimeZoneEntry; start: bigint } {
+  const instantNs = BigInt(instant.getTime()) * 1_000_000n;
   let owner: { entry: TimeZoneEntry; start: bigint } | undefined;
   for (const entry of history) {
     const start = startOf(entry);
-    if (start <= nowNs && (owner === undefined || start > owner.start)) {
+    if (start <= instantNs && (owner === undefined || start > owner.start)) {
       owner = { entry, start };
     }
   }
   if (owner === undefined) throw new Error(NO_ENTRY);
-  return zonedNow(now, owner.entry.timeZone).toPlainDate().toString();
+  return owner;
+}
+
+/** "Today" as `YYYY-MM-DD` in the zone of the entry that owns `now` (D-03-33). */
+export function todayOf(history: readonly TimeZoneEntry[], now: Date): string {
+  const { entry } = ownerOf(history, now);
+  return zonedNow(now, entry.timeZone).toPlainDate().toString();
+}
+
+/** The Monday of `instant` in the zone of the entry that owns it, and that zone (D-05-07). */
+export function weekOfInstant(
+  history: readonly TimeZoneEntry[],
+  instant: Date,
+): { weekStart: string; timeZone: string } {
+  const { timeZone } = ownerOf(history, instant).entry;
+  return { weekStart: weekContaining(instant, timeZone), timeZone };
 }
 
 const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
