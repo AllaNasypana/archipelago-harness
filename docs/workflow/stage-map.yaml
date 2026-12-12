@@ -91,6 +91,7 @@ models:
 # What each artifact leaves out to fit: stage-contract.md -> Size.
 # -----------------------------------------------------------------------------
 limits:
+  epic_context: 80000
   context: 36000
   clarification: 16000
   specification: 18000
@@ -105,8 +106,9 @@ limits:
 # tree with the snapshot taken before it: a stage may change only its own
 # `outputs`, plus the `layer` paths where its stage says `writes: layer`.
 # Anything else is BLOCKED and shown to the human. After a `writes: layer`
-# stage the harness also runs `scripts/pattern-check.mjs --width`: a comment
-# line the story added past the Prettier print width is REWORK for that stage.
+# stage the harness also runs `scripts/pattern-check.mjs --gate`: a comment
+# line the story added past the Prettier print width, or a lint warning on a
+# line it added or changed, is REWORK for that stage.
 # -----------------------------------------------------------------------------
 write_paths:
   never: [docs/workflow/**, .claude/**, scripts/**, AGENTS.md, apps/*/AGENTS.md, infra/AGENTS.md]
@@ -157,6 +159,18 @@ story_rules:
     contract gap found later makes the web story BLOCKED; a backlog amend
     (`/so:epic <Epic> <feedback>`) adds a new api story and a replacement web
     story that depends on it, and drops the blocked one.
+  tracks:
+    # `track` in story.md front matter; absent = every stage. A stage that names
+    # the track under `skip_when_track` is skipped (recorded SKIPPED), and its
+    # artifact is no stage's input.
+    manual: >
+      An ops story whose deliverable is a recorded manual verification pass
+      (real browsers, a provider console) plus the runbook rows it runs. No
+      PLANNING and no TEST_FIRST: the spec's Verification section is the
+      checklist, IMPLEMENTATION writes the runbook rows and asks the human for
+      the results (NEEDS_HUMAN), REVIEW checks the evidence. BACKLOG_SYNC sets
+      it; an epic with web stories ends with one such story, which also runs
+      the manual checks its api and web stories deferred (`deferred_checks`).
   risk:
     # `risk: high` makes HUMAN_PLAN_APPROVAL mandatory and selects the stronger
     # model. BACKLOG_SYNC proposes it, the human confirms it at
@@ -181,7 +195,7 @@ epic_stages:
     skill: backlog-sync
     model: opus
     inputs: [epic, brd, prd, design_index, adr, agents_rules, layer_rules]
-    outputs: [backlog, story, epic_decisions]
+    outputs: [backlog, story, epic_decisions, epic_context]
     next: HUMAN_BACKLOG_APPROVAL
     does: >
       Cuts the epic into small single-layer stories, writes backlog.md (order,
@@ -192,7 +206,9 @@ epic_stages:
       epics' decisions hand off to this epic (`Hands off to`). Questions about
       project-wide conventions (error format, pagination, IDs, dates, logging)
       are proposed as ADRs, never decided here. The one stage that reads the
-      product documents whole, once per epic.
+      product documents whole, once per epic: it also writes epic_context, the
+      verbatim quotes of every BRD rule, PRD statement, ADR decision and design
+      correction that binds the epic, from which each story's CONTEXT works.
 
   HUMAN_BACKLOG_APPROVAL:
     type: human_gate
@@ -254,19 +270,22 @@ story_stages:
       [
         story,
         epic,
-        brd,
-        prd,
-        design_index,
-        adr,
+        epic_context,
         epic_decisions,
         dependency_spec,
+        deferred_checks,
         agents_rules,
         layer_rules,
       ]
+    # Without a usable epic_context (an epic sliced before it existed, or a
+    # quoted passage that changed) the stage reads the documents whole.
+    fallback: { epic_context: [brd, prd, design_index, adr] }
+    reference: [brd, prd, design_index, adr] # one section by its ID, for a rule the epic packet lacks
     outputs: [context]
     next: CLARIFICATION
     does: >
-      The only story stage that opens the product documents. Writes context.md,
+      The only story stage that opens the product documents: the epic whole,
+      the others through epic_context. Writes context.md,
       the story's context packet: verbatim quotes of every BRD rule, epic
       section, ADR decision, epic decision, design correction and dependency
       contract that binds this story (each under its source path and ID), the
@@ -333,6 +352,7 @@ story_stages:
     skill: implementation-planner
     model: sonnet
     model_high_risk: opus
+    skip_when_track: [manual]
     inputs: [story, context, specification, specification_review, dependency_spec, rules]
     outputs: [implementation_plan]
     next: HUMAN_PLAN_APPROVAL
@@ -349,6 +369,7 @@ story_stages:
   HUMAN_PLAN_APPROVAL:
     type: human_gate
     required_when: 'story risk is high' # otherwise the orchestrator skips it and records the skip
+    skip_when_track: [manual]
     required_artifacts: [implementation_plan]
     on_approve: TEST_FIRST
     on_reject: PLANNING
@@ -358,7 +379,9 @@ story_stages:
     type: automated_skill
     skill: test-writer
     model: sonnet
+    skip_when_track: [manual]
     inputs: [story, specification, implementation_plan, dependency_spec, rules]
+    reference: [module_map] # the plan names every file; the map is opened for a boundary question
     outputs: [test_report]
     writes: layer # test files and compile stubs
     next: IMPLEMENTATION
@@ -381,8 +404,8 @@ story_stages:
       web: next-implementor
       ops: ops-implementor
     model: sonnet
-    inputs:
-      [story, context, specification, implementation_plan, test_report, dependency_spec, rules]
+    inputs: [story, specification, implementation_plan, test_report, dependency_spec, rules]
+    reference: [context, module_map] # the spec and the plan carry what binds the code
     outputs: [implementation_report]
     writes: layer
     next: REVIEW
@@ -470,7 +493,7 @@ story_stages:
 # Inputs. `inputs` is what the stage's Skill reads in full; the orchestrator
 # passes the resolved paths (`scripts/harness.mjs resolve`).
 #   - Product documents (brd, prd, epic, adr, design_index, epic_decisions) are
-#     inputs of BACKLOG_SYNC and CONTEXT only. Every other story stage reads
+#     inputs of BACKLOG_SYNC and CONTEXT only (CONTEXT: see `epic_context`). Every other story stage reads
 #     `context`, which quotes what binds the story. A stage may open one section
 #     of a source by its ID to verify a quote or a reference; a rule that binds
 #     the story but is not in the packet is `context_gap`, never a silent read.
@@ -479,6 +502,16 @@ story_stages:
 #     and the module map (api, web). `layer_rules` (BACKLOG_SYNC, CONTEXT,
 #     EPIC_REVIEW) is the layer's AGENTS.md and pattern index; topics are
 #     opened from the index as needed.
+#   - `reference` paths are not read in full: the stage opens the section it
+#     needs (a rule's quote in `context`, a module's row in the module map). A
+#     file under `reference` is left out of that stage's `rules`.
+#   - `epic_context` (CONTEXT) is the epic's packet of verbatim quotes from the
+#     BRD, PRD, ADRs and design README, written by BACKLOG_SYNC. A rule a story
+#     needs that the packet lacks is read from its source, one section by ID,
+#     and quoted from there; the harness checks every quote against the source.
+#   - `deferred_checks` (CONTEXT of a `track: manual` story) is the tests.md of
+#     every DONE api or web story of the epic that left a manual check for the
+#     verification pass; empty for every other story.
 #   - `dependency_spec` is the `specification` of the story in `depends_on`
 #     (story_rules.depends_on: any earlier story, the api story for a web
 #     story that consumes an endpoint);

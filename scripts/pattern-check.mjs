@@ -4,17 +4,21 @@
 //
 //   - web: the mechanical part of apps/web/docs/patterns/08-file-roles.md and 09-styles.md;
 //   - every layer, tests included: a comment line past the Prettier print width (Prettier
-//     rewraps code, never comments).
+//     rewraps code, never comments);
+//   - api and web, tests included: a lint warning or error on a line the story added or changed
+//     (lint exits 0 with warnings, so nothing else stops them before REVIEW).
 //
 //   node scripts/pattern-check.mjs            lines changed since the active story's base_commit
 //   node scripts/pattern-check.mjs <commit>   lines changed since <commit>
 //   node scripts/pattern-check.mjs --all      every line of apps/web/src (existing code included)
-//   node scripts/pattern-check.mjs --width    the comment width only (scripts/harness.mjs runs
-//                                             this after TEST_FIRST and IMPLEMENTATION)
+//   node scripts/pattern-check.mjs --width    the comment width only
+//   node scripts/pattern-check.mjs --gate     the comment width and the lint lines: what has no
+//                                             exception (scripts/harness.mjs runs this after
+//                                             TEST_FIRST and IMPLEMENTATION)
 //
 // It reads text, not types: a §8 or §9 line it prints is a breach unless the topic states the
-// exception (e.g. the imperative API of a components/ui primitive, §8); a width line has no
-// exception. Exit 1 when it prints any.
+// exception (e.g. the imperative API of a components/ui primitive, §8); a width or lint line has
+// no exception. Exit 1 when it prints any.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -29,7 +33,8 @@ const list = (...args) =>
 
 const flags = process.argv.slice(2).filter((arg) => arg.startsWith('--'));
 const all = flags.includes('--all');
-const widthOnly = flags.includes('--width');
+const gate = flags.includes('--gate');
+const widthOnly = flags.includes('--width') || gate;
 const commit = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
 const state = existsSync('docs/workflow/workflow-state.yaml')
   ? readFileSync('docs/workflow/workflow-state.yaml', 'utf8')
@@ -124,6 +129,67 @@ for (const path of widthFiles) {
     });
 }
 
+// Lint findings on the lines a story added or changed. Each package runs its own linter on the
+// changed files only; a linter that cannot run prints nothing here (the package's `lint` says why).
+const LINTERS = [
+  { dir: 'apps/web', filter: '@archipelago/web', args: ['eslint', '--format', 'json'] },
+  { dir: 'apps/api', filter: '@archipelago/api', args: ['oxlint', '--type-aware', '-f', 'json'] },
+];
+function lintMessages({ dir, filter, args }, files) {
+  let output = '';
+  try {
+    output = execFileSync('pnpm', ['--filter', filter, 'exec', ...args, ...files], {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch (error) {
+    output = String(error.stdout ?? '');
+  }
+  let report;
+  try {
+    report = JSON.parse(output.slice(output.search(/[[{]/)));
+  } catch {
+    return [];
+  }
+  const eslint = (Array.isArray(report) ? report : []).flatMap((file) =>
+    file.messages.map((message) => ({
+      path: file.filePath.slice(file.filePath.lastIndexOf(`/${dir}/`) + 1),
+      from: message.line,
+      to: message.endLine ?? message.line,
+      rule: message.ruleId ?? 'error',
+      text: message.message,
+    })),
+  );
+  const oxlint = (report.diagnostics ?? []).map((item) => ({
+    path: `${dir}/${item.filename}`,
+    from: item.labels?.[0]?.span?.line ?? 1,
+    to: item.labels?.[0]?.span?.line ?? 1,
+    rule: item.code ?? 'error',
+    text: item.message,
+  }));
+  return [...eslint, ...oxlint];
+}
+const lintFiles = flags.includes('--width') && !gate ? [] : widthFiles;
+for (const linter of LINTERS) {
+  const files = lintFiles
+    .filter((path) => path.startsWith(`${linter.dir}/`))
+    .map((path) => path.slice(linter.dir.length + 1));
+  if (!files.length) continue;
+  const added = new Map();
+  for (const message of lintMessages(linter, files)) {
+    if (!added.has(message.path)) added.set(message.path, addedLines(message.path));
+    const lines = added.get(message.path);
+    let touched = lines === null;
+    for (let line = message.from; !touched && line <= message.to; line += 1)
+      touched = lines.has(line);
+    if (touched)
+      findings.push(
+        `${message.path}:${message.from}  lint  ${message.rule}: ${message.text.replace(/\s+/g, ' ')}`,
+      );
+  }
+}
+
 for (const path of widthOnly ? [] : changed) {
   const added = addedLines(path);
   const local = path.slice(SRC.length + 1);
@@ -196,7 +262,7 @@ for (const path of widthOnly ? [] : changed) {
 console.log(findings.join('\n') || 'pattern-check: nothing found');
 console.log(
   widthOnly
-    ? `\n${widthFiles.length} file(s) changed since ${base}; ${findings.length} comment line(s) to rewrap`
+    ? `\n${widthFiles.length} file(s) changed since ${base}; ${findings.length} line(s) to fix (a comment to rewrap, a lint finding)`
     : `\n${changed.length} file(s) of ${SRC} ${all ? 'in full' : `changed since ${base}`}, ${widthFiles.length} file(s) checked for comment width; ${findings.length} line(s) to fix or, for §8 and §9, to justify by an exception of the topic (apps/web/docs/patterns/08-file-roles.md, 09-styles.md)`,
 );
 process.exit(findings.length ? 1 : 0);

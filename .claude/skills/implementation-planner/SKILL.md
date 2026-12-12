@@ -103,7 +103,10 @@ decision that is architectural or project-wide needs an Accepted ADR — otherwi
 | AC-1 | unit | apps/api/src/modules/goals/domain/goal.spec.ts | … |
 | AC-2 | e2e | apps/api/test/goals.e2e-spec.ts | … |
 One row per AC and test file; cases as a short list of names ("empty", "101 chars", "other
-Workspace → 403"), never the arrange/act/assert of a case. An existing test whose expectation
+Workspace → 403"), never the arrange/act/assert of a case. A check only a real browser or
+provider can make (api, web) is a row with level `manual, deferred` and its steps in one line:
+it goes to the epic's verification pass, never to this story's acceptance, and only next to an
+automated row of the same AC (`stage-contract.md` → Manual checks). An existing test whose expectation
 changes is a row too, with `update` before its file (Existing tests, above).
 
 ## Checks

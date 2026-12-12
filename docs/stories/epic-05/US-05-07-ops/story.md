@@ -2,6 +2,7 @@
 id: US-05-07-ops
 epic: EPIC-05
 layer: ops
+track: manual
 title: Verify the Progress screens by keyboard
 risk: normal
 depends_on: US-05-03-web

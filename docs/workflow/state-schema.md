@@ -40,6 +40,7 @@ epic: # null when no epic is active
 story: # null between stories
   id: US-03-02-web
   layer: web
+  track: manual # only when story.md has it (stage-map.yaml story_rules.tracks); stages with `skip_when_track` are recorded SKIPPED
   risk: normal # normal | high
   depends_on: US-03-02-api # or null
   path: docs/stories/epic-03/US-03-02-web/story.md

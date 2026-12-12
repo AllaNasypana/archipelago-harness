@@ -29,9 +29,12 @@ Agent tool, `subagent_type: stage-runner`, `model` from `resolve`. Build the pro
 
 ```text
 Stage: <STAGE>   Skill: <skill>   Epic: <EPIC-nn>   Story: <StoryId|none>
-Layer: <api|web|ops>   Risk: <normal|high>   Base commit: <story.base_commit>
+Layer: <api|web|ops>   Risk: <normal|high>   Track: <story.track|full>   Base commit: <story.base_commit>
 Inputs:
   - <key>: <path>[, <path>…]
+Reference (open a section when needed, never in full; only when resolve has `reference`):
+  - <key>: <path>[, <path>…]
+Notes: <each line of resolve.notes; omit when empty>
 Outputs:
   - <key>: <path> (limit <n> bytes)
 Checks (REVIEW): <commands from resolve.checks>
@@ -44,7 +47,9 @@ Re-entry: none
 ```
 
 `BACKLOG_SYNC` also gets its mode (`new`, `revise`, `amend`) and the feedback (`epic-flow.md`).
-Skipped inputs (no `dependency_spec`, no `design_index` for api and ops) are simply absent.
+Skipped inputs (no `dependency_spec`, no `design_index` for api and ops, no `deferred_checks`
+outside a `track: manual` story, no plan or tests on that track) are simply absent. For
+`reference.adr` pass the folder `docs/adr/` instead of the file list.
 
 ## Context
 

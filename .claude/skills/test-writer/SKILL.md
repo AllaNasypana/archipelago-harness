@@ -63,8 +63,9 @@ path the plan gives it ("File roles"); utils and hooks are tested without render
    changed too and listed; one whose new expectation is unclear is `plan_gap`. Each changed
    existing file is a row of `tests.md` → Tests with `update` in its Level cell, and its hash is
    recorded like a new file's.
-9. Run `node scripts/pattern-check.mjs --width` from the repository root and rewrap every
-   comment line it prints (a test file is hashed below: a comment fixed later is a repair).
+9. Run `node scripts/pattern-check.mjs --gate` from the repository root; rewrap every comment
+   line it prints and fix every lint line (a test file is hashed below: a comment or a warning
+   fixed later is a repair).
    Then record the SHA-256 of every test file in `tests.md` (`shasum -a 256 <files>`) after the
    red run. IMPLEMENTATION may repair a technical defect in a test and must record it; REVIEW checks
    every file whose hash changed.
@@ -73,9 +74,10 @@ path the plan gives it ("File roles"); utils and hooks are tested without render
     under the path the plan names (e.g. a workflow lint, `docker compose config`, a `curl` against
     a local endpoint); run it and record that it fails now for the right reason. A manual check
     (a real browser, a real provider) is a row with its exact steps and the evidence to capture,
-    recorded as `not met`; it has no hash. `infra/AGENTS.md` binds both kinds. A manual check
-    the plan names for an **api or web** story gets the same row (`stage-contract.md` → Manual
-    checks), next to the automated tests of its AC.
+    recorded as `not met`; it has no hash. `infra/AGENTS.md` binds both kinds. A check the plan
+    marks `manual, deferred` for an **api or web** story is a row of **Deferred manual checks**
+    (`stage-contract.md` → Manual checks): the epic's verification pass reads that section, so
+    write each row to stand alone — where to start, the keys or steps, the expected result.
 11. **Re-entry after IMPLEMENTATION** (`test_gap`, or a rejection to `TEST_FIRST`):
     production code exists. Add or fix only the tests the key or comment names. A test for
     behavior that is still missing must fail; one that passes on entry because the code already
@@ -101,6 +103,12 @@ Command, exit code, and one line per failing test: its name and where it fails �
 ## Green on entry
 
 Re-entry only: tests that pass on entry, each with the reason.
+
+## Deferred manual checks
+
+| AC | Steps | Expected | Evidence to capture |
+Api and web only, and only when the plan has a `manual, deferred` row; otherwise leave the
+section out. Run by the epic's verification pass, not in this story.
 
 ## Test file hashes
 

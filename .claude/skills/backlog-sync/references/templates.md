@@ -70,6 +70,44 @@ produced_by: backlog-sync
 - **Affects:** US-03-01-api, US-03-01-web
 ```
 
+## `docs/stories/epic-03/epic-context.md`
+
+```markdown
+---
+artifact_type: epic_context
+epic: EPIC-03
+version: 1
+updated_at: <runtime ISO-8601>
+produced_by: backlog-sync
+---
+
+# EPIC-03 — Epic context
+
+## Sources
+
+### docs/product/archipelago-business-requirements.md
+
+#### BR-008
+
+> | BR-008 | A Goal name is unique within its Project … |
+
+### docs/adr/ADR-015-unique-name-comparison.md
+
+#### Decision — comparison key
+
+> 1. `toLowerCase()` — locale-independent …
+
+### docs/design/README.md
+
+#### EPIC-03 — corrections
+
+> - The Create Goal form has no Description counter …
+```
+
+One `### <repository path>` heading per source file, one `#### <ID or short label>` per passage,
+the passage as a block quote and nothing else in block quotes (the format of `context.md` →
+Sources, checked by the harness the same way).
+
 ## `docs/stories/epic-03/US-03-01-api/story.md`
 
 ```markdown
@@ -96,6 +134,9 @@ plan focus around it.
 
 Notes: module `goals`.
 ```
+
+A recorded manual verification pass adds `track: manual` after `layer: ops`
+(`stage-map.yaml` → `story_rules.tracks`).
 
 A web story adds, after its ACs:
 

@@ -16,8 +16,10 @@ and `infra/AGENTS.md` — all binding.
 
 ## Inputs
 
-`story`, `context`, `specification`, `implementation_plan`, `test_report`, `dependency_spec` when
-the story has `depends_on`, `rules`. Read the files you will touch, and the pinned
+`story`, `specification`, `implementation_plan`, `test_report`, `dependency_spec` when the story
+has `depends_on`, `rules`; `context` is a **reference** path (open the quote of a rule ID when
+the spec leaves a question). On the `manual` track there is no `plan.md` and no `tests.md`: see
+**Manual track**. Read the files you will touch, and the pinned
 versions they must match (`.nvmrc`, `package.json`, `infra/docker/docker-compose.yml`), before
 changing anything.
 
@@ -43,6 +45,24 @@ changing anything.
    human (AGENTS.md §7, §9).
 6. Finish with `pnpm format:check` and, when a workflow or tooling file changed, the repository
    checks it runs (`pnpm lint`, `pnpm typecheck`, `pnpm test`).
+
+## Manual track
+
+`Track: manual` in the prompt: the story is a recorded verification pass. The spec is the whole
+contract — `spec.md` → Scope names the runbook edits, → Verification the checklist per AC.
+
+1. Make the runbook edits the spec names (`docs/runbooks/`), nothing else; run
+   `pnpm exec prettier --check` on the files you changed and any check command the spec's
+   Verification names (a `grep` that the rows exist), recording command and exit code.
+2. Write `implementation.md` with the results template `infra/AGENTS.md` → Recorded pass asks
+   for, every row `not met`, and return `NEEDS_HUMAN`: `blocking_issues` lists the setup to
+   make, the rows to run per browser, and one observation to report per group — the rows the
+   spec took from other stories' deferred checks included.
+3. On the re-entry `HUMAN_INPUT`, record the owner's words (`stage-contract.md` → Manual
+   checks) and return `PASS` when every row is `met`, `n/a` or `not met` with its defect and the
+   layer that owns it; a group the owner did not report is asked for again with `NEEDS_HUMAN`.
+4. A check the spec states wrongly is `CHANGES_REQUIRED` + `specification_gap`; `test_gap` and
+   `plan_gap` do not exist on this track.
 
 ## Bar
 
