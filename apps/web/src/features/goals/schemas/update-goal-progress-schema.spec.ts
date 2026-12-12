@@ -49,12 +49,32 @@ describe('updateGoalProgressRequestSchema note and version (US-05-02-web AC-6, C
     expect(result.data).toEqual({ progress: 5, note: null, version: 1 });
   });
 
-  it.each([null, 'Long run', '  spaced \n', '', 'x'.repeat(501)])(
-    'keeps the note %j exactly as sent',
-    (note) => {
-      expect(schema.safeParse(body({ note })).data).toMatchObject({ note });
+  it.each(progressVectors.note.accept.map((vector) => [vector.note, vector] as const))(
+    'accepts the shared note vector "%s" with its stored value (AC-5, C1)',
+    (_note, vector) => {
+      const result = schema.safeParse(body({ note: vector.value }));
+
+      expect(result.success).toBe(true);
+      expect(result.data).toMatchObject({ note: vector.stored });
     },
   );
+
+  it.each(progressVectors.note.reject.map((vector) => [vector.note, vector] as const))(
+    'rejects the shared note vector "%s" (AC-5, C1)',
+    (_note, vector) => {
+      expect(schema.safeParse(body({ note: vector.value })).success).toBe(false);
+    },
+  );
+
+  it.each([
+    [null, null],
+    ['Long run', 'Long run'],
+    ['  spaced \n', 'spaced'],
+    ['', null],
+    ['   ', null],
+  ])('stores the note %j as %j (AC-5, C1)', (note, stored) => {
+    expect(schema.safeParse(body({ note })).data).toMatchObject({ note: stored });
+  });
 
   it.each([5, true, ['a'], {}])('rejects the note %j', (note) => {
     expect(schema.safeParse(body({ note })).success).toBe(false);

@@ -132,13 +132,17 @@ describe('PATCH /api/goals/[id]/progress forwarding (AC-6)', () => {
     expect(calledWith()).toEqual({ progress: 70, note: 'Long run', version: 3 });
   });
 
-  it('sends an absent note as null and a note as typed, without trimming', async () => {
+  it('sends an absent note as null and a note trimmed, a blank one as null (US-05-06-web AC-5, C1)', async () => {
     await patch({ body: json({ progress: 5, version: 1 }) });
     expect(calledWith()).toEqual({ progress: 5, note: null, version: 1 });
 
     fetchMock.mockClear();
     await patch({ body: json({ progress: 5, note: '  spaced \n', version: 1 }) });
-    expect(calledWith()).toEqual({ progress: 5, note: '  spaced \n', version: 1 });
+    expect(calledWith()).toEqual({ progress: 5, note: 'spaced', version: 1 });
+
+    fetchMock.mockClear();
+    await patch({ body: json({ progress: 5, note: '   ', version: 1 }) });
+    expect(calledWith()).toEqual({ progress: 5, note: null, version: 1 });
   });
 
   it('sends a null note as null and a boundary progress of 0 and 100', async () => {
@@ -164,6 +168,8 @@ describe('PATCH /api/goals/[id]/progress invalid body (AC-6)', () => {
     ['a string progress', json({ ...valid, progress: '5' })],
     ['no progress', json({ note: null, version: 1 })],
     ['a numeric note', json({ ...valid, note: 5 })],
+    ['a note over 500 units', json({ ...valid, note: 'x'.repeat(501) })],
+    ['a note with a control character', json({ ...valid, note: 'a\u0000b' })],
     ['no version', json({ progress: 5, note: null })],
     ['version 0', json({ ...valid, version: 0 })],
     ['version 2147483648', json({ ...valid, version: 2147483648 })],
@@ -190,7 +196,12 @@ describe('PATCH /api/goals/[id]/progress answers (AC-6, C1)', () => {
 
   it.each([
     ['a 500', () => nest(500, { code: 'internal', detail: 'secret stack' })],
-    ['a 400', () => nest(400, { code: 'validation_failed', fieldErrors: { progress: ['max'] } })],
+    [
+      'a 400 with another field',
+      () => nest(400, { code: 'validation_failed', fieldErrors: { version: ['min'] } }),
+    ],
+    ['a 400 without field errors', () => nest(400, { code: 'validation_failed' })],
+    ['a 422 goal_progress_unchanged', () => nest(422, { code: 'goal_progress_unchanged' })],
     ['a 403', () => nest(403, { code: 'forbidden' })],
     ['a 404', () => nest(404, { code: 'goal_not_found' })],
     ['a 409 stale_write', () => nest(409, { code: 'stale_write' })],
@@ -217,6 +228,40 @@ describe('PATCH /api/goals/[id]/progress answers (AC-6, C1)', () => {
       quiet();
     },
   );
+});
+
+describe('PATCH /api/goals/[id]/progress field errors (US-05-06-web AC-6, ADR-008)', () => {
+  it.each([['is_int'], ['min'], ['max']])(
+    'answers 400 with progress_range for the api progress code %s',
+    async (code) => {
+      nest(400, { code: 'validation_failed', fieldErrors: { progress: [code] } });
+
+      const response = await patch({ body: json(valid) });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        code: 'validation_failed',
+        fieldErrors: { progress: ['progress_range'] },
+      });
+      expect(deleteSessionByHash).not.toHaveBeenCalled();
+      quiet();
+    },
+  );
+
+  it('keeps the note codes and answers both fields together', async () => {
+    nest(400, {
+      code: 'validation_failed',
+      fieldErrors: { progress: ['min'], note: ['max_length', 'control_characters'] },
+    });
+
+    const response = await patch({ body: json(valid) });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: 'validation_failed',
+      fieldErrors: { progress: ['progress_range'], note: ['max_length', 'control_characters'] },
+    });
+  });
 });
 
 describe('PATCH /api/goals/[id]/progress session ended (AC-6)', () => {

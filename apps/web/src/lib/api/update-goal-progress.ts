@@ -4,9 +4,19 @@ import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
 import { isGoalBody } from './get-goal';
 import { getLiveAccessToken } from './live-access-token';
-import type { Result } from './types';
+import type { ApiFailure, Result } from './types';
 
 const PATH = '/api/v1/goals/{id}/progress' satisfies UpdateGoalProgressData['url'];
+
+/** The api's range codes on `progress` become the one code the form shows (as `duration_range`). */
+function withProgressCode(failure: ApiFailure): ApiFailure {
+  const { fieldErrors } = failure.error;
+  if (!fieldErrors?.progress) return failure;
+  return {
+    ...failure,
+    error: { ...failure.error, fieldErrors: { ...fieldErrors, progress: ['progress_range'] } },
+  };
+}
 
 /** One authenticated call to NestJS; never throws, never retries, never logs (AGENTS.md §7). */
 export async function updateGoalProgress(
@@ -36,13 +46,14 @@ export async function updateGoalProgress(
       return isGoalBody(body) ? { ok: true, data: { id: body.id } } : unexpectedFailure;
     }
 
-    return await apiFailure(response, {
+    const failure = await apiFailure(response, {
       expected: [
         [401, 'session_invalid'],
         [401, 'session_expired'],
       ],
-      fields: [],
+      fields: ['progress', 'note'],
     });
+    return withProgressCode(failure);
   } catch {
     return unexpectedFailure;
   }

@@ -10,18 +10,22 @@ import {
   type ChangeEvent,
 } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { errorText, useI18n } from '@/features/i18n';
 import { useFormDialogValue } from '@/hooks/use-form-dialog-value';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { descriptionLength, NOTE_MAX } from '@/lib/utils/description-length';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
+import { UPDATE_PROGRESS_FIELDS } from '../constants';
 import { patchUpdateGoalProgress } from '../requests/patch-update-goal-progress';
+import { updateProgressFormSchema } from '../schemas/update-progress-form-schema';
 import { goalProgressEventsQueryKey } from '../utils/goal-progress-events-query';
 import { parseProgressText } from '../utils/parse-progress-text';
 import type {
   UpdateGoalProgressBody,
   UpdateGoalProgressOutcome,
+  UpdateProgressField,
   UpdateProgressFormInput,
   UpdateProgressGoal,
 } from '../types';
@@ -31,6 +35,7 @@ import type {
  * of the opening are fixed: a page re-read never swaps them (R9, ADR-012).
  */
 export function useUpdateProgressForm(goal: UpdateProgressGoal) {
+  const { messages } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const redirectIfEnded = useSessionEndedRedirect();
@@ -63,36 +68,62 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
   useUnsavedChangesGuard(hasChanges, close, 'dialog');
   const noteLength = descriptionLength(note);
 
+  /** Checked while typing (design README → Update Progress dialog); the first code per field. */
+  const checked = updateProgressFormSchema.safeParse({ progress: progressText, note });
+  const liveCode = (field: UpdateProgressField) =>
+    checked.success ? undefined : checked.error.issues.find((i) => i.path[0] === field)?.message;
+  const shownCode = (field: UpdateProgressField) =>
+    liveCode(field) ?? form.formState.errors[field]?.message;
+  const progressCode = shownCode('progress');
+  const noteCode = shownCode('note');
+  const progressError = progressCode && errorText(messages, progressCode);
+  const noteError = noteCode && errorText(messages, noteCode);
+  const isSameValue = parseProgressText(progressText) === openingProgress;
+  const isBlocked =
+    liveCode('progress') !== undefined || liveCode('note') !== undefined || isSameValue;
+
   /** Valid text moves the slider; invalid text leaves it at the last valid value. */
-  function register(name: keyof UpdateProgressFormInput) {
-    if (name === 'note') return form.register('note');
-    return form.register('progress', {
-      onChange: (event: { target: { value: string } }) => {
-        const value = parseProgressText(event.target.value);
-        if (value !== null) setSliderValue(value);
+  function register(name: UpdateProgressField) {
+    const field =
+      name === 'note'
+        ? form.register('note')
+        : form.register('progress', {
+            onChange: (event: { target: { value: string } }) => {
+              const value = parseProgressText(event.target.value);
+              if (value !== null) setSliderValue(value);
+            },
+          });
+    return {
+      ...field,
+      onChange: (event: Parameters<typeof field.onChange>[0]) => {
+        form.clearErrors(name);
+        return field.onChange(event);
       },
-    });
+    };
   }
 
   function handleSliderChange(event: ChangeEvent<HTMLInputElement>) {
     const value = Number(event.target.value);
     setSliderValue(value);
     form.setValue('progress', String(value));
+    form.clearErrors('progress');
   }
 
   async function save() {
-    const text = form.getValues('progress');
-    const noteText = form.getValues('note');
-    const outcome = await mutation.mutateAsync({
-      progress: parseProgressText(text) ?? text,
-      note: noteText === '' ? null : noteText,
-      version: openingVersion,
-    });
+    const values = updateProgressFormSchema.parse(form.getValues());
+    const outcome = await mutation.mutateAsync({ ...values, version: openingVersion });
     if (outcome.kind === 'updated') {
       hasSucceeded.current = true;
       await leave();
       if (openerRef.current?.hasAttribute('data-empty-history')) forgetOpener();
       close();
+    } else if (outcome.kind === 'field_errors') {
+      for (const field of UPDATE_PROGRESS_FIELDS) {
+        const code = outcome.fieldErrors[field]?.[0];
+        if (code) form.setError(field, { type: 'server', message: code });
+      }
+      const first = UPDATE_PROGRESS_FIELDS.find((field) => outcome.fieldErrors[field]);
+      if (first) form.setFocus(first);
     } else if (outcome.kind === 'unexpected') {
       setHasSaveFailed(true);
       submitRef.current?.focus();
@@ -102,7 +133,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
   /** The lock is set synchronously: a disabled button alone cannot stop two submits in one tick. */
   async function onSubmit(event?: BaseSyntheticEvent) {
     event?.preventDefault();
-    if (isSubmitting.current || hasSucceeded.current) return;
+    if (isSubmitting.current || hasSucceeded.current || isBlocked) return;
     isSubmitting.current = true;
     setHasSaveFailed(false);
     try {
@@ -128,6 +159,10 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     handleSliderChange,
     noteLength,
     isNoteOverLimit: noteLength > NOTE_MAX,
+    progressError,
+    noteError,
+    isSameValue,
+    isBlocked,
     hasSaveFailed,
     isBusy,
     submitRef,

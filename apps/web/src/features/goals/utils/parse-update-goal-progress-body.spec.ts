@@ -17,8 +17,20 @@ describe('parseUpdateGoalProgressBody (US-05-02-web AC-6)', () => {
     });
   });
 
+  it('sends the Note trimmed and a blank Note as null (US-05-06-web AC-5, C1)', () => {
+    expect(parseUpdateGoalProgressBody({ progress: 5, note: '  Long run \n', version: 1 })).toEqual(
+      { ok: true, data: { progress: 5, note: 'Long run', version: 1 } },
+    );
+    expect(parseUpdateGoalProgressBody({ progress: 5, note: '   ', version: 1 })).toEqual({
+      ok: true,
+      data: { progress: 5, note: null, version: 1 },
+    });
+  });
+
   it.each([
     ['a non-object', 'x'],
+    ['a Note over 500 units', { progress: 5, note: 'x'.repeat(501), version: 1 }],
+    ['a Note with a control character', { progress: 5, note: 'a\u0000b', version: 1 }],
     ['null', null],
     ['undefined', undefined],
     ['an array', [{ progress: 5, version: 1 }]],

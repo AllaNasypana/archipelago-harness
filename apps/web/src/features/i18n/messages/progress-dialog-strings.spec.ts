@@ -17,6 +17,14 @@ const EXPECTED = {
     "Couldn't save the progress. Try again.",
     'Не вдалося зберегти прогрес. Спробуйте ще раз.',
   ],
+  'goals.details.progressDialog.sameValue': [
+    'This is the current progress. Choose another value to save.',
+    'Це поточний прогрес. Оберіть інше значення, щоб зберегти.',
+  ],
+  'errors.progress_range': [
+    'Enter a whole number from 0 to 100.',
+    'Введіть ціле число від 0 до 100.',
+  ],
 } as const;
 
 function read(messages: unknown, path: string): unknown {
@@ -31,7 +39,7 @@ function read(messages: unknown, path: string): unknown {
     );
 }
 
-describe('Update Progress strings (US-05-02-web AC-1 to AC-4)', () => {
+describe('Update Progress strings (US-05-02-web AC-1 to AC-4, US-05-06-web AC-1, AC-2)', () => {
   it.each(Object.entries(EXPECTED))('has %s in en and uk', (path, [english, ukrainian]) => {
     expect(read(en, path)).toBe(english);
     expect(read(uk, path)).toBe(ukrainian);

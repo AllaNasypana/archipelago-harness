@@ -495,6 +495,7 @@
         "cancel": "Cancel",
         "close": "Close",
         "save": "Save Progress",
+        "sameValue": "This is the current progress. Choose another value to save.",
         "saveFailed": "Couldn't save the progress. Try again."
       },
       "history": {
@@ -747,6 +748,7 @@
     "min_length": "This value is too short.",
     "minutes_range": "Minutes must be from 0 to 59.",
     "password_policy": "The password does not meet every requirement in the list.",
+    "progress_range": "Enter a whole number from 0 to 100.",
     "project_archived": "This project was archived. Choose another project.",
     "project_name_taken": "A project with this name already exists. Archived projects count too.",
     "unexpected": "Something went wrong. Please try again.",

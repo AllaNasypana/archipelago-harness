@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode, RefObject } from 'react';
+import type { ChangeEvent, ReactNode, RefObject } from 'react';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { FormDialogContext, type FormDialogValue } from '@/providers/form-dialog-context';
@@ -177,22 +177,24 @@ describe('useUpdateProgressForm save (US-05-02-web AC-3)', () => {
     expect(bodyOf()).toEqual({ progress: 70, note: null, version: 3 });
   });
 
-  it('sends the Note as typed and the unchanged value as well (C1, C4)', async () => {
+  it('sends the Note trimmed with a changed value (US-05-06-web AC-5, C1)', async () => {
     const hook = renderForm();
+    await enter(hook, 'progress', '070');
     await enter(hook, 'note', '  Long run \n');
 
     await submit(hook);
 
-    expect(bodyOf()).toEqual({ progress: 40, note: '  Long run \n', version: 3 });
+    expect(bodyOf()).toEqual({ progress: 70, note: 'Long run', version: 3 });
   });
 
-  it('sends invalid text as typed, for the BFF to refuse (C1)', async () => {
+  it('sends a blank Note as null (US-05-06-web AC-5, C1)', async () => {
     const hook = renderForm();
-    await enter(hook, 'progress', 'abc');
+    await enter(hook, 'progress', '70');
+    await enter(hook, 'note', '  \n ');
 
     await submit(hook);
 
-    expect(bodyOf()).toEqual({ progress: 'abc', note: null, version: 3 });
+    expect(bodyOf()).toEqual({ progress: 70, note: null, version: 3 });
   });
 
   it('keeps the opening id, progress and version when the Goal prop is re-read (R9)', async () => {
@@ -210,6 +212,7 @@ describe('useUpdateProgressForm save (US-05-02-web AC-3)', () => {
     const pending = deferred<Response>();
     fetchMock.mockImplementation(() => pending.promise);
     const hook = renderForm();
+    await enter(hook, 'progress', '70');
 
     await act(async () => {
       void hook.result.current.onSubmit();
@@ -223,6 +226,7 @@ describe('useUpdateProgressForm save (US-05-02-web AC-3)', () => {
 
   it('invalidates the history and the Goals List and re-reads the page (ADR-019)', async () => {
     const hook = renderForm();
+    await enter(hook, 'progress', '70');
 
     await submit(hook);
 
@@ -233,6 +237,7 @@ describe('useUpdateProgressForm save (US-05-02-web AC-3)', () => {
 
   it('closes only after the invalidation settled, staying busy meanwhile (C2)', async () => {
     const hook = renderForm();
+    await enter(hook, 'progress', '70');
     const settled = deferred();
     hook.invalidate.mockImplementation(() => settled.promise);
 
@@ -250,6 +255,7 @@ describe('useUpdateProgressForm save (US-05-02-web AC-3)', () => {
 
   it('leaves the guard before closing', async () => {
     const hook = renderForm();
+    await enter(hook, 'progress', '70');
 
     await submit(hook);
 
@@ -262,6 +268,7 @@ describe('useUpdateProgressForm save (US-05-02-web AC-3)', () => {
     const opener = document.createElement('button');
     opener.setAttribute('data-empty-history', '');
     const hook = renderForm({ opener });
+    await enter(hook, 'progress', '70');
 
     await submit(hook);
 
@@ -273,6 +280,7 @@ describe('useUpdateProgressForm save (US-05-02-web AC-3)', () => {
 
   it('keeps the opener when it is the section button', async () => {
     const hook = renderForm({ opener: document.createElement('button') });
+    await enter(hook, 'progress', '70');
 
     await submit(hook);
 
@@ -320,6 +328,7 @@ describe('useUpdateProgressForm failures (US-05-02-web AC-4)', () => {
   it('replaces the page for a session end and does nothing else', async () => {
     fetchMock.mockImplementation(async () => bff(401, { code: 'session_expired' }));
     const hook = renderForm();
+    await enter(hook, 'progress', '70');
 
     await submit(hook);
 
@@ -328,6 +337,267 @@ describe('useUpdateProgressForm failures (US-05-02-web AC-4)', () => {
     expect(hook.dialog.close).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
     expect(hook.invalidate).not.toHaveBeenCalled();
+  });
+});
+
+const PROGRESS_TEXT = 'Enter a whole number from 0 to 100.';
+const TOO_LONG = 'This value is too long.';
+const CONTROL = 'Remove line breaks, tabs and other control characters.';
+const sliderEvent = (value: string) => ({ target: { value } }) as ChangeEvent<HTMLInputElement>;
+
+describe('useUpdateProgressForm live check of the percent (US-05-06-web AC-1, AC-2)', () => {
+  it('opens with no error, as the same value and blocked', () => {
+    const { result } = renderForm();
+
+    expect(result.current.progressError).toBeUndefined();
+    expect(result.current.noteError).toBeUndefined();
+    expect(result.current.isSameValue).toBe(true);
+    expect(result.current.isBlocked).toBe(true);
+  });
+
+  it.each(['105', '-1', '7.5', 'abc', '1e2', ' 5', ''])(
+    'shows the percent error for %j from that change on and blocks',
+    async (text) => {
+      const hook = renderForm();
+
+      await enter(hook, 'progress', text);
+
+      expect(hook.result.current.progressError).toBe(PROGRESS_TEXT);
+      expect(hook.result.current.isSameValue).toBe(false);
+      expect(hook.result.current.isBlocked).toBe(true);
+    },
+  );
+
+  it('keeps the slider at the last valid value while the text is invalid', async () => {
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+
+    await enter(hook, 'progress', 'abc');
+
+    expect(hook.result.current.sliderValue).toBe(70);
+    expect(hook.result.current.progressError).toBe(PROGRESS_TEXT);
+  });
+
+  it('clears the error for a valid text, 040 included, and for a slider move', async () => {
+    const hook = renderForm();
+    await enter(hook, 'progress', 'abc');
+
+    await enter(hook, 'progress', '040');
+    expect(hook.result.current.progressError).toBeUndefined();
+
+    await enter(hook, 'progress', '105');
+    expect(hook.result.current.progressError).toBe(PROGRESS_TEXT);
+    act(() => hook.result.current.handleSliderChange(sliderEvent('55')));
+    expect(hook.result.current.progressError).toBeUndefined();
+    expect(hook.result.current.sliderValue).toBe(55);
+    expect(hook.result.current.isBlocked).toBe(false);
+  });
+
+  it.each([
+    ['the opening number typed again', '40', true],
+    ['040 against an opening 40', '040', true],
+    ['another number', '41', false],
+  ])('treats %s as same value: %s', async (_name, text, isSame) => {
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+
+    await enter(hook, 'progress', text);
+
+    expect(hook.result.current.isSameValue).toBe(isSame);
+    expect(hook.result.current.isBlocked).toBe(isSame);
+  });
+
+  it('keeps the same value with a typed Note: the Note does not change the percent', async () => {
+    const hook = renderForm();
+
+    await enter(hook, 'note', 'Long run');
+
+    expect(hook.result.current.isSameValue).toBe(true);
+    expect(hook.result.current.isBlocked).toBe(true);
+  });
+
+  it('is not blocked for a different valid value', async () => {
+    const hook = renderForm();
+
+    await enter(hook, 'progress', '70');
+
+    expect(hook.result.current.isBlocked).toBe(false);
+    expect(hook.result.current.progressError).toBeUndefined();
+  });
+});
+
+describe('useUpdateProgressForm live check of the Note (US-05-06-web AC-3, C2)', () => {
+  it.each([
+    ['500 units', 'x'.repeat(500), undefined],
+    ['500 units and trailing spaces', `${'x'.repeat(500)}   `, undefined],
+    ['a tab, a line break and a CR', 'a\tb\nc\r', undefined],
+    ['501 units', 'x'.repeat(501), TOO_LONG],
+    ['a NUL', 'a\u0000b', CONTROL],
+    ['a DEL', 'a\u007f', CONTROL],
+  ])('with %s the Note error is %s', async (_name, text, error) => {
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+
+    await enter(hook, 'note', text);
+
+    expect(hook.result.current.noteError).toBe(error);
+    expect(hook.result.current.isBlocked).toBe(error !== undefined);
+  });
+
+  it('clears the Note error once the Note is corrected', async () => {
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await enter(hook, 'note', 'x'.repeat(501));
+    expect(hook.result.current.noteError).toBe(TOO_LONG);
+
+    await enter(hook, 'note', 'short');
+
+    expect(hook.result.current.noteError).toBeUndefined();
+    expect(hook.result.current.isBlocked).toBe(false);
+  });
+
+  it('counts the trimmed Note', async () => {
+    const hook = renderForm();
+
+    await enter(hook, 'note', `  ${'x'.repeat(500)}  `);
+
+    expect(hook.result.current.noteLength).toBe(500);
+    expect(hook.result.current.isNoteOverLimit).toBe(false);
+  });
+});
+
+describe('useUpdateProgressForm blocked submit (US-05-06-web AC-4)', () => {
+  it.each([
+    ['the unchanged value', async () => undefined],
+    ['the unchanged value with a Note', (hook: Hook) => enter(hook, 'note', 'Long run')],
+    ['an invalid percent', (hook: Hook) => enter(hook, 'progress', 'abc')],
+    [
+      'a Note over 500',
+      async (hook: Hook) => {
+        await enter(hook, 'progress', '70');
+        await enter(hook, 'note', 'x'.repeat(501));
+      },
+    ],
+    [
+      'a Note with a control character',
+      async (hook: Hook) => {
+        await enter(hook, 'progress', '70');
+        await enter(hook, 'note', 'a\u0000b');
+      },
+    ],
+  ])('sends nothing and changes nothing for %s', async (_name, arrange) => {
+    const hook = renderForm();
+    await arrange(hook);
+
+    await submit(hook);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(hook.result.current.hasSaveFailed).toBe(false);
+    expect(hook.result.current.isBusy).toBe(false);
+    expect(hook.dialog.close).not.toHaveBeenCalled();
+    expect(hook.invalidate).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('keeps the failure banner as it was when a blocked press follows a failed save', async () => {
+    fetchMock.mockImplementation(async () => bff(500, { code: 'unexpected' }));
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await submit(hook);
+    expect(hook.result.current.hasSaveFailed).toBe(true);
+
+    await enter(hook, 'progress', '40');
+    await submit(hook);
+
+    expect(hook.result.current.hasSaveFailed).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useUpdateProgressForm api field errors (US-05-06-web AC-6, C4)', () => {
+  const fieldErrors = (errors: Record<string, string[]>) => async () =>
+    bff(400, { code: 'validation_failed', fieldErrors: errors });
+
+  it('shows the percent error from the api, with values kept, no banner and no resend', async () => {
+    fetchMock.mockImplementation(fieldErrors({ progress: ['progress_range'] }));
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await enter(hook, 'note', 'Long run');
+
+    await submit(hook);
+
+    expect(hook.result.current.progressError).toBe(PROGRESS_TEXT);
+    expect(hook.result.current.noteError).toBeUndefined();
+    expect(hook.result.current.hasSaveFailed).toBe(false);
+    expect(hook.result.current.isBusy).toBe(false);
+    expect(hook.result.current.isBlocked).toBe(false);
+    expect(hook.result.current.sliderValue).toBe(70);
+    expect(hook.dialog.close).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['max_length', TOO_LONG],
+    ['control_characters', CONTROL],
+    ['a code the web does not know', 'Something went wrong. Please try again.'],
+  ])('shows the Note error for the api code %s', async (code, text) => {
+    fetchMock.mockImplementation(fieldErrors({ note: [code, 'is_string'] }));
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+
+    await submit(hook);
+
+    expect(hook.result.current.noteError).toBe(text);
+    expect(hook.result.current.progressError).toBeUndefined();
+    expect(hook.result.current.hasSaveFailed).toBe(false);
+  });
+
+  it('shows both errors and clears each one on a change of its own field only', async () => {
+    fetchMock.mockImplementation(
+      fieldErrors({ progress: ['progress_range'], note: ['max_length'] }),
+    );
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await submit(hook);
+    expect(hook.result.current.progressError).toBe(PROGRESS_TEXT);
+    expect(hook.result.current.noteError).toBe(TOO_LONG);
+
+    await enter(hook, 'note', 'shorter');
+    expect(hook.result.current.noteError).toBeUndefined();
+    expect(hook.result.current.progressError).toBe(PROGRESS_TEXT);
+
+    act(() => hook.result.current.handleSliderChange(sliderEvent('55')));
+    expect(hook.result.current.progressError).toBeUndefined();
+  });
+
+  it('clears the percent error when the percent text is edited', async () => {
+    fetchMock.mockImplementation(fieldErrors({ progress: ['progress_range'] }));
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await submit(hook);
+    expect(hook.result.current.progressError).toBe(PROGRESS_TEXT);
+
+    await enter(hook, 'progress', '71');
+
+    expect(hook.result.current.progressError).toBeUndefined();
+  });
+
+  it.each([
+    [
+      'a 400 naming another field',
+      () => bff(400, { code: 'validation_failed', fieldErrors: { version: ['min'] } }),
+    ],
+    ['a 422 goal_progress_unchanged', () => bff(422, { code: 'goal_progress_unchanged' })],
+  ])('keeps the banner for %s', async (_name, make) => {
+    fetchMock.mockImplementation(async () => make());
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+
+    await submit(hook);
+
+    expect(hook.result.current.hasSaveFailed).toBe(true);
+    expect(hook.result.current.progressError).toBeUndefined();
+    expect(hook.result.current.noteError).toBeUndefined();
   });
 });
 

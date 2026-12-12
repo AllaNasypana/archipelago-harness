@@ -19,6 +19,9 @@ export const GOAL_PRIORITY_FILTERS = ['1', '2', '3'] as const;
 /** The Edit form fields in tab order; the BFF and the form report errors for these only. */
 export const UPDATE_GOAL_FIELDS = ['name', 'priority', 'description', 'deadline'] as const;
 
+/** The Update Progress fields in tab order; the BFF and the dialog report errors for these only. */
+export const UPDATE_PROGRESS_FIELDS = ['progress', 'note'] as const;
+
 /** The largest `version` the api accepts (a PostgreSQL integer). */
 export const GOAL_VERSION_MAX = 2147483647;
 

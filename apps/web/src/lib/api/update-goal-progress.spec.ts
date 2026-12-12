@@ -90,6 +90,43 @@ describe('updateGoalProgress request (US-05-02-web AC-6)', () => {
   });
 });
 
+describe('updateGoalProgress field errors (US-05-06-web AC-6, C4)', () => {
+  const failed = (fieldErrors: Record<string, string[]>) => ({
+    ok: false,
+    status: 400,
+    error: { code: 'validation_failed', fieldErrors },
+  });
+
+  it.each(['is_int', 'min', 'max'])(
+    'maps the api progress code %s to progress_range',
+    async (code) => {
+      reply({ code: 'validation_failed', fieldErrors: { progress: [code] } }, 400);
+
+      expect(await updateGoalProgress(ID, body)).toEqual(failed({ progress: ['progress_range'] }));
+    },
+  );
+
+  it('keeps the note codes as they are', async () => {
+    reply({ code: 'validation_failed', fieldErrors: { note: ['max_length'] } }, 400);
+
+    expect(await updateGoalProgress(ID, body)).toEqual(failed({ note: ['max_length'] }));
+  });
+
+  it('answers progress and note together', async () => {
+    reply(
+      {
+        code: 'validation_failed',
+        fieldErrors: { progress: ['min', 'is_int'], note: ['control_characters'] },
+      },
+      400,
+    );
+
+    expect(await updateGoalProgress(ID, body)).toEqual(
+      failed({ progress: ['progress_range'], note: ['control_characters'] }),
+    );
+  });
+});
+
 describe('updateGoalProgress answers (US-05-02-web AC-4, AC-6, C1)', () => {
   it('returns only the id of a 200', async () => {
     reply(goalDto, 200);
@@ -127,11 +164,18 @@ describe('updateGoalProgress answers (US-05-02-web AC-4, AC-6, C1)', () => {
 
   it.each([
     [
-      '400 validation_failed',
+      '400 validation_failed on another field',
       400,
-      { code: 'validation_failed', fieldErrors: { progress: ['max'] } },
+      { code: 'validation_failed', fieldErrors: { version: ['min'] } },
     ],
+    [
+      '400 validation_failed on progress and another field',
+      400,
+      { code: 'validation_failed', fieldErrors: { progress: ['max'], version: ['min'] } },
+    ],
+    ['400 validation_failed without fieldErrors', 400, { code: 'validation_failed' }],
     ['400 with another code', 400, { code: 'bad_request' }],
+    ['422 goal_progress_unchanged', 422, { code: 'goal_progress_unchanged' }],
     ['403', 403, { code: 'forbidden' }],
     ['404', 404, { code: 'goal_not_found' }],
     ['409 stale_write', 409, { code: 'stale_write' }],

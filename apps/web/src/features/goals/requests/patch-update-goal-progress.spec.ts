@@ -104,3 +104,33 @@ describe('patchUpdateGoalProgress (US-05-02-web AC-3, AC-4)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('patchUpdateGoalProgress field errors (US-05-06-web AC-6, C4)', () => {
+  it.each([
+    ['progress', { progress: ['progress_range'] }],
+    ['note', { note: ['max_length'] }],
+    ['both fields', { progress: ['progress_range'], note: ['control_characters'] }],
+  ])('maps a 400 validation_failed with the errors of %s to field_errors', async (_n, errors) => {
+    reply(400, { code: 'validation_failed', fieldErrors: errors });
+
+    expect(await patchUpdateGoalProgress('g-1', body, redirectIfEnded)).toEqual({
+      kind: 'field_errors',
+      fieldErrors: errors,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a 400 with another field', 400, { code: 'validation_failed', fieldErrors: { x: ['y'] } }],
+    ['a 400 without fieldErrors', 400, { code: 'validation_failed' }],
+    ['a 422 goal_progress_unchanged', 422, { code: 'goal_progress_unchanged' }],
+    ['a 500 unexpected', 500, { code: 'unexpected' }],
+    ['a 500 with field errors', 500, { code: 'unexpected', fieldErrors: { note: ['x'] } }],
+  ])('maps %s to unexpected', async (_name, status, json) => {
+    reply(status, json);
+
+    expect(await patchUpdateGoalProgress('g-1', body, redirectIfEnded)).toEqual({
+      kind: 'unexpected',
+    });
+  });
+});

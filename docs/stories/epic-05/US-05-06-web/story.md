@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-05-02-web
 brd_refs: [FR-026, BR-016, BR-017, NFR-005]
 epic_refs: [PRG-AC-02, PRG-AC-05, PRG-AC-08, PRG-AC-09, D-05-05]
-version: 1
+version: 2
 ---
 
 # US-05-06-web — Check the new progress and Note in Update Progress
@@ -19,13 +19,15 @@ version: 1
   `-1`, `7.5`, `abc`, empty), then one message, "Enter a whole number from 0 to 100.", appears
   under it while typing, and the slider keeps the last valid value, never beyond 0–100.
   _(PRG-AC-02, 09; §3.2; §6 row 03; §6 correction "slider stays within 0–100")_
-- **AC-2** Given an invalid value, the current percentage, or a Note over 500 characters, then Save
-  Progress is disabled (`aria-disabled`); for the current percentage a muted line says why; for
-  the Note the counter shows it. _(PRG-AC-05, 08; §6 row 06; design README → Update Progress
-  dialog)_
+- **AC-2** Given an invalid value, the current percentage, or a Note that is over 500 characters
+  after trimming or holds a control character other than tab, LF and CR, then Save Progress is
+  disabled (`aria-disabled`); for the current percentage a muted line says why; for the Note an
+  error under it says why, and over 500 the counter shows it too. _(PRG-AC-05, 08; §6 row 06;
+  D-05-05; design README → Update Progress dialog)_
 - **AC-3** Given the shared vectors of the percentage and the Note (US-05-02-api), then the
-  dialog's Zod schema accepts and refuses exactly those values, boundaries and Unicode included.
-  _(PRG-AC-02, 05; ADR-004; D-05-05)_
+  dialog's Zod schema and the BFF request schema accept and refuse exactly those values,
+  boundaries and Unicode included, and an accepted Note is sent as its `stored` value (trimmed;
+  blank = no Note). _(PRG-AC-02, 05; ADR-004; D-05-05)_
 - **AC-4** Given the api still answers `400 validation_failed`, then its field errors appear under
   their fields and the values stay. _(PRG-AC-38; web pattern 07)_
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Target } from 'lucide-react';
+import { Info, Target } from 'lucide-react';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { DescriptionField } from '@/components/ui/description-field';
@@ -24,6 +24,10 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
     handleSliderChange,
     noteLength,
     isNoteOverLimit,
+    progressError,
+    noteError,
+    isSameValue,
+    isBlocked,
     hasSaveFailed,
     isBusy,
     submitRef,
@@ -33,6 +37,8 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
   } = useUpdateProgressForm(goal);
   const goalLabelId = useId();
   const legendId = useId();
+  const percentErrorId = useId();
+  const hintId = useId();
 
   return (
     <FormDialogContent
@@ -100,17 +106,31 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
               inputMode="numeric"
               autoComplete="off"
               aria-label={text.percentLabel}
+              aria-invalid={progressError ? 'true' : undefined}
+              aria-describedby={progressError ? percentErrorId : isSameValue ? hintId : undefined}
               className="numeric xs:max-w-28"
             />
             <span aria-hidden="true" className="text-sm text-muted-foreground">
               %
             </span>
           </div>
+          {progressError ? (
+            <p id={percentErrorId} className="text-sm text-destructive">
+              {progressError}
+            </p>
+          ) : null}
+          {isSameValue ? (
+            <p id={hintId} className="hint-line">
+              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>{text.sameValue}</span>
+            </p>
+          ) : null}
         </fieldset>
         <DescriptionField
           label={text.note}
           placeholder={text.notePlaceholder}
           registration={register('note')}
+          error={noteError}
           max={NOTE_MAX}
           length={noteLength}
           isOverLimit={isNoteOverLimit}
@@ -126,7 +146,14 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
           >
             {text.cancel}
           </Button>
-          <Button ref={submitRef} type="submit" isLoading={isBusy} keepFocus>
+          <Button
+            ref={submitRef}
+            type="submit"
+            isLoading={isBusy}
+            disabled={isBlocked}
+            aria-describedby={isSameValue ? hintId : undefined}
+            keepFocus
+          >
             {text.save}
           </Button>
         </div>

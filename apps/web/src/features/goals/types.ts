@@ -5,7 +5,7 @@ import type { LoadMoreState } from '@/types/load-more';
 import type { PagedListPage } from '@/types/paged-list';
 import type { CreatedGoal } from '@/types/goal';
 import type { ProjectOption } from '@/types/project';
-import type { CREATE_GOAL_FIELDS, UPDATE_GOAL_FIELDS } from './constants';
+import type { CREATE_GOAL_FIELDS, UPDATE_GOAL_FIELDS, UPDATE_PROGRESS_FIELDS } from './constants';
 import type { createGoalSchema } from './schemas/create-goal-schema';
 import type { updateGoalSchema } from './schemas/update-goal-schema';
 
@@ -125,12 +125,17 @@ export type UseGoalProgressHistory = {
 };
 
 export type UpdateGoalProgressBody = {
-  progress: number | string;
+  progress: number;
   note: string | null;
   version: number;
 };
+export type UpdateProgressField = (typeof UPDATE_PROGRESS_FIELDS)[number];
+export type UpdateProgressFieldErrors = Partial<Record<UpdateProgressField, string[]>>;
 export type UpdateGoalProgressOutcome =
-  { kind: 'updated' } | { kind: 'session_ended' } | { kind: 'unexpected' };
+  | { kind: 'updated' }
+  | { kind: 'field_errors'; fieldErrors: UpdateProgressFieldErrors }
+  | { kind: 'session_ended' }
+  | { kind: 'unexpected' };
 /** What the Update Progress dialog reads from the Goal when it opens. */
 export type UpdateProgressGoal = Pick<Goal, 'id' | 'name' | 'progress' | 'version'> & {
   projectName: string;

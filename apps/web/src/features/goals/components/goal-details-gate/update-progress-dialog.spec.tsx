@@ -327,31 +327,32 @@ describe('UpdateProgressDialog save (US-05-02-web AC-3)', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('saves a slider move with a Note exactly as typed, spaces and line breaks kept', async () => {
+  it('saves a slider move with the Note trimmed, inner spaces and line breaks kept (C1)', async () => {
     const harness = renderDialog();
     await open(harness);
     setSlider('55');
-    await harness.user.type(noteField(), '  Long run {Enter}two');
+    await harness.user.type(noteField(), '  Long run {Enter}two  ');
 
     await harness.user.click(save());
 
     await gone();
-    expect(bodyOf()).toEqual({ progress: 55, note: '  Long run \ntwo', version: 3 });
+    expect(bodyOf()).toEqual({ progress: 55, note: 'Long run \ntwo', version: 3 });
   });
 
-  it('sends an unchanged value and invalid text as the form holds them', async () => {
+  it('sends nothing for an unchanged value or an invalid text and keeps the dialog open', async () => {
     const harness = renderDialog();
     await open(harness);
 
     await harness.user.click(save());
-    await gone();
-    expect(bodyOf()).toEqual({ progress: 40, note: null, version: 3 });
-
-    await open(harness);
+    await act(() => new Promise((done) => setTimeout(done, 30)));
+    expect(fetchMock).not.toHaveBeenCalled();
     await replaceText(harness, 'abc');
     await harness.user.click(save());
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(bodyOf(1)).toEqual({ progress: 'abc', note: null, version: 3 });
+    await act(() => new Promise((done) => setTimeout(done, 30)));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(dialog()).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('invalidates the history and the Goals List and re-reads the page', async () => {
@@ -417,6 +418,7 @@ describe('UpdateProgressDialog save (US-05-02-web AC-3)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await open(harness);
+    setSlider('55');
     await harness.user.click(noteField());
     await harness.user.keyboard('{Control>}{Enter}{/Control}');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -534,6 +536,7 @@ describe('UpdateProgressDialog failed save (US-05-02-web AC-4)', () => {
       fetchMock.mockImplementation(async () => bff(401, { code }));
       const harness = renderDialog();
       await open(harness);
+      await replaceText(harness, '70');
       await harness.user.click(save());
 
       await waitFor(() => expect(locationReplace).toHaveBeenCalledTimes(1));
@@ -708,6 +711,7 @@ describe('UpdateProgressDialog words (US-05-02-web AC-2 to AC-4, uk)', () => {
     fetchMock.mockImplementation(async () => bff(500, { code: 'unexpected' }));
     const harness = renderDialog({ locale: 'uk' });
     await open(harness, 'uk');
+    setSlider('70', 'uk');
 
     await harness.user.click(save('uk'));
 
@@ -715,5 +719,372 @@ describe('UpdateProgressDialog words (US-05-02-web AC-2 to AC-4, uk)', () => {
       'Не вдалося зберегти прогрес. Спробуйте ще раз.',
     );
     expect(cancel('uk')).toBeVisible();
+  });
+});
+
+const HINT = 'This is the current progress. Choose another value to save.';
+const PROGRESS_TEXT = 'Enter a whole number from 0 to 100.';
+const TOO_LONG = 'This value is too long.';
+const CONTROL = 'Remove line breaks, tabs and other control characters.';
+const isSaveBlocked = (locale: Locale = 'en') =>
+  save(locale).getAttribute('aria-disabled') === 'true';
+const hintElement = () => inDialog().queryByText(HINT);
+const typeNote = (value: string) => fireEvent.change(noteField(), { target: { value } });
+const describedBy = (element: HTMLElement) =>
+  (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id))
+    .filter((node): node is HTMLElement => node !== null);
+
+describe('UpdateProgressDialog percent error (US-05-06-web AC-1)', () => {
+  it.each(['105', '-1', '7.5', 'abc', '1e2', ' 5', ''])(
+    'shows the error under the field for %j, with aria-invalid and aria-describedby',
+    async (text) => {
+      const harness = renderDialog();
+      await open(harness);
+
+      await replaceText(harness, text);
+
+      const error = inDialog().getByText(PROGRESS_TEXT);
+      expect(error).toBeVisible();
+      expect(field()).toHaveAttribute('aria-invalid', 'true');
+      expect(field().getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
+      expect(error.id).not.toBe('');
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  it('keeps the slider at the last valid value while the text is invalid', async () => {
+    const harness = renderDialog();
+    await open(harness);
+    await replaceText(harness, '70');
+
+    await replaceText(harness, 'abc');
+    expect(slider().value).toBe('70');
+    await replaceText(harness, '');
+    expect(slider().value).toBe('70');
+    await harness.user.type(field(), '5x');
+
+    expect(inDialog().getByText(PROGRESS_TEXT)).toBeVisible();
+    expect(slider().value).toBe('5');
+  });
+
+  it('clears the error for a valid text, 040 included, and for a slider move', async () => {
+    const harness = renderDialog();
+    await open(harness);
+    await replaceText(harness, 'abc');
+    expect(inDialog().getByText(PROGRESS_TEXT)).toBeVisible();
+
+    await replaceText(harness, '040');
+    expect(inDialog().queryByText(PROGRESS_TEXT)).toBeNull();
+    expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+
+    await replaceText(harness, 'abc');
+    setSlider('25');
+    expect(inDialog().queryByText(PROGRESS_TEXT)).toBeNull();
+    expect(field()).toHaveValue('25');
+  });
+});
+
+describe('UpdateProgressDialog same value (US-05-06-web AC-2)', () => {
+  it('opens with the hint under the field and Save Progress aria-disabled and described by it', async () => {
+    const harness = renderDialog();
+
+    await open(harness);
+
+    expect(hintElement()).toBeVisible();
+    expect(isSaveBlocked()).toBe(true);
+    expect(describedBy(save()).map((node) => node.textContent)).toContain(HINT);
+    expect(inDialog().queryByText(PROGRESS_TEXT)).toBeNull();
+    expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it.each([
+    ['040', async (h: Harness) => replaceText(h, '040')],
+    ['a typed Note', async (h: Harness) => h.user.type(noteField(), 'Long run')],
+    [
+      'a value moved away and back',
+      async (h: Harness) => {
+        await replaceText(h, '70');
+        await replaceText(h, '40');
+      },
+    ],
+  ])('shows the hint and blocks Save for %s', async (_name, change) => {
+    const harness = renderDialog();
+    await open(harness);
+
+    await change(harness);
+
+    expect(hintElement()).toBeVisible();
+    expect(isSaveBlocked()).toBe(true);
+    expect(describedBy(save()).map((node) => node.textContent)).toContain(HINT);
+  });
+
+  it('removes the hint and the block for a different valid value', async () => {
+    const harness = renderDialog();
+    await open(harness);
+    expect(hintElement()).toBeVisible();
+
+    await replaceText(harness, '70');
+
+    expect(hintElement()).toBeNull();
+    expect(isSaveBlocked()).toBe(false);
+    expect(save()).not.toHaveAttribute('aria-describedby');
+    expect(field().getAttribute('aria-invalid')).not.toBe('true');
+  });
+
+  it('blocks Save for an invalid percent without describing it by the hint', async () => {
+    const harness = renderDialog();
+    await open(harness);
+
+    await replaceText(harness, 'abc');
+
+    expect(hintElement()).toBeNull();
+    expect(isSaveBlocked()).toBe(true);
+    expect(save()).not.toHaveAttribute('aria-describedby');
+  });
+});
+
+describe('UpdateProgressDialog Note errors (US-05-06-web AC-3, C2)', () => {
+  it('shows the too long error, a red counter and aria-invalid for 501 units after trim', async () => {
+    const harness = renderDialog();
+    await open(harness);
+    setSlider('70');
+
+    typeNote('x'.repeat(501));
+
+    expect(inDialog().getByText(TOO_LONG)).toBeVisible();
+    expect(inDialog().getByText('501 / 500')).toHaveClass('text-destructive');
+    expect(noteField()).toHaveAttribute('aria-invalid', 'true');
+    expect(describedBy(noteField()).map((node) => node.textContent)).toContain(TOO_LONG);
+    expect(isSaveBlocked()).toBe(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('accepts 500 units and surrounding spaces, counting after trim', async () => {
+    const harness = renderDialog();
+    await open(harness);
+    setSlider('70');
+
+    typeNote('x'.repeat(501));
+    expect(inDialog().getByText(TOO_LONG)).toBeVisible();
+    typeNote(`  ${'x'.repeat(500)}  `);
+
+    expect(inDialog().queryByText(TOO_LONG)).toBeNull();
+    expect(inDialog().getByText('500 / 500')).not.toHaveClass('text-destructive');
+    expect(isSaveBlocked()).toBe(false);
+  });
+
+  it('shows the control character error and blocks Save, but accepts a tab and a line break', async () => {
+    const harness = renderDialog();
+    await open(harness);
+    setSlider('70');
+
+    typeNote('a\u007fb');
+    expect(inDialog().getByText(CONTROL)).toBeVisible();
+    expect(noteField()).toHaveAttribute('aria-invalid', 'true');
+    expect(isSaveBlocked()).toBe(true);
+
+    typeNote('a\tb\nc');
+    expect(inDialog().queryByText(CONTROL)).toBeNull();
+    expect(isSaveBlocked()).toBe(false);
+  });
+
+  it('clears the too long error once the Note is corrected', async () => {
+    const harness = renderDialog();
+    await open(harness);
+    setSlider('70');
+    typeNote('x'.repeat(501));
+    expect(inDialog().getByText(TOO_LONG)).toBeVisible();
+
+    typeNote('x'.repeat(500));
+
+    expect(inDialog().queryByText(TOO_LONG)).toBeNull();
+    expect(noteField()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(isSaveBlocked()).toBe(false);
+  });
+});
+
+describe('UpdateProgressDialog blocked Save Progress (US-05-06-web AC-4)', () => {
+  const causes: [string, (h: Harness) => Promise<void> | void][] = [
+    ['the unchanged value', () => undefined],
+    ['an invalid percent', (h) => replaceText(h, 'abc')],
+    [
+      'a Note over 500',
+      () => {
+        setSlider('70');
+        typeNote('x'.repeat(501));
+      },
+    ],
+    [
+      'a control character',
+      () => {
+        setSlider('70');
+        typeNote('a\u007fb');
+      },
+    ],
+  ];
+
+  it.each(causes)('sends nothing on a click of Save for %s, the focus stays', async (_n, cause) => {
+    const harness = renderDialog();
+    await open(harness);
+    await cause(harness);
+    act(() => noteField().focus());
+
+    await harness.user.click(save());
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(dialog()).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(dialog().contains(document.activeElement)).toBe(true);
+  });
+
+  it.each(causes)('sends nothing on Enter on Save for %s, the focus stays', async (_n, cause) => {
+    const harness = renderDialog();
+    await open(harness);
+    await cause(harness);
+    act(() => save().focus());
+
+    await harness.user.keyboard('{Enter}');
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(save()).toHaveFocus();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each(causes)('sends nothing on Ctrl+Enter in a field for %s', async (_n, cause) => {
+    const harness = renderDialog();
+    await open(harness);
+    await cause(harness);
+    act(() => field().focus());
+
+    await harness.user.keyboard('{Control>}{Enter}{/Control}');
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(fetchMock).not.toHaveBeenCalled();
+    act(() => noteField().focus());
+    await harness.user.keyboard('{Meta>}{Enter}{/Meta}');
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(dialog()).toBeVisible();
+    expect(noteField()).toHaveFocus();
+  });
+});
+
+describe('UpdateProgressDialog api field errors (US-05-06-web AC-6, C4)', () => {
+  const fieldErrors = (errors: Record<string, string[]>) => async () =>
+    bff(400, { code: 'validation_failed', fieldErrors: errors });
+
+  it('shows the percent error under the field, keeps the values and shows no banner', async () => {
+    fetchMock.mockImplementation(fieldErrors({ progress: ['progress_range'] }));
+    const harness = renderDialog();
+    await open(harness);
+    await replaceText(harness, '70');
+    typeNote('Long run');
+
+    await harness.user.click(save());
+
+    const error = await inDialog().findByText(PROGRESS_TEXT);
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(field().getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(field()).toHaveValue('70');
+    expect(slider().value).toBe('70');
+    expect(noteField()).toHaveValue('Long run');
+    expect(isSaveBlocked()).toBe(false);
+    await waitFor(() => expect(field()).toHaveFocus());
+    await act(() => new Promise((done) => setTimeout(done, 30)));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the Note error under the Note and focuses it', async () => {
+    fetchMock.mockImplementation(fieldErrors({ note: ['max_length'] }));
+    const harness = renderDialog();
+    await open(harness);
+    setSlider('70');
+
+    await harness.user.click(save());
+
+    expect(await inDialog().findByText(TOO_LONG)).toBeVisible();
+    expect(noteField()).toHaveAttribute('aria-invalid', 'true');
+    expect(inDialog().queryByText(PROGRESS_TEXT)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(noteField()).toHaveFocus());
+  });
+
+  it('focuses the numeric field first when both fields fail, and clears each on its own change', async () => {
+    fetchMock.mockImplementation(
+      fieldErrors({ progress: ['progress_range'], note: ['control_characters'] }),
+    );
+    const harness = renderDialog();
+    await open(harness);
+    setSlider('70');
+    await harness.user.click(save());
+    await inDialog().findByText(PROGRESS_TEXT);
+    expect(inDialog().getByText(CONTROL)).toBeVisible();
+    await waitFor(() => expect(field()).toHaveFocus());
+
+    await harness.user.type(noteField(), 'x');
+    expect(inDialog().queryByText(CONTROL)).toBeNull();
+    expect(inDialog().getByText(PROGRESS_TEXT)).toBeVisible();
+
+    await harness.user.type(field(), '{Backspace}');
+    expect(inDialog().queryByText(PROGRESS_TEXT)).toBeNull();
+  });
+
+  it.each([
+    [
+      'a 400 naming another field',
+      () => bff(400, { code: 'validation_failed', fieldErrors: { version: ['min'] } }),
+    ],
+    ['the BFF own 400', () => bff(400, { code: 'validation_failed' })],
+    ['a 422 goal_progress_unchanged', () => bff(422, { code: 'goal_progress_unchanged' })],
+  ])('keeps the banner and no field error for %s', async (_name, make) => {
+    fetchMock.mockImplementation(async () => make());
+    const harness = renderDialog();
+    await open(harness);
+    await replaceText(harness, '70');
+
+    await harness.user.click(save());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't save the progress. Try again.",
+    );
+    expect(inDialog().queryByText(PROGRESS_TEXT)).toBeNull();
+    expect(inDialog().queryByText(TOO_LONG)).toBeNull();
+    await waitFor(() => expect(save()).toHaveFocus());
+  });
+});
+
+describe('UpdateProgressDialog words (US-05-06-web AC-1 to AC-3, uk)', () => {
+  const ukField = () => field('uk');
+  const ukNote = () => noteField('uk');
+
+  it('shows the hint at opening and the percent error in Ukrainian', async () => {
+    const harness = renderDialog({ locale: 'uk' });
+    await open(harness, 'uk');
+
+    expect(
+      inDialog('uk').getByText('Це поточний прогрес. Оберіть інше значення, щоб зберегти.'),
+    ).toBeVisible();
+    expect(isSaveBlocked('uk')).toBe(true);
+
+    fireEvent.change(ukField(), { target: { value: 'abc' } });
+
+    expect(inDialog('uk').getByText('Введіть ціле число від 0 до 100.')).toBeVisible();
+    expect(ukField()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('shows the too long Note error in Ukrainian', async () => {
+    const harness = renderDialog({ locale: 'uk' });
+    await open(harness, 'uk');
+    setSlider('70', 'uk');
+
+    fireEvent.change(ukNote(), { target: { value: 'x'.repeat(501) } });
+
+    expect(inDialog('uk').getByText('Значення задовге.')).toBeVisible();
+    expect(isSaveBlocked('uk')).toBe(true);
   });
 });
