@@ -76,7 +76,7 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
 | [US-05-02-web](US-05-02-web/story.md)            | web   | Update a Goal's progress from Goal Details                  | US-05-02-api | normal | FR-026, FR-049…051, BR-010, BR-011       | PRG-AC-03…07, 10, 11, 22…24, 26…28, 38                   | 5   | DONE     |
 | [US-05-06-web](US-05-06-web/story.md)            | web   | Check the new progress and Note in Update Progress          | US-05-02-web | normal | FR-026, BR-016, BR-017                   | PRG-AC-02, 05, 08, 09                                    | 4   | DONE     |
 | [US-05-03-web](US-05-03-web/story.md)            | web   | Show a stale or refused save in Update Progress             | US-05-03-api | normal | FR-026, BR-010, BR-011, NFR-003          | PRG-AC-24, 26, 27, 36, 37, 39                            | 4   | DONE     |
-| [US-05-07-ops](US-05-07-ops/story.md)            | ops   | Verify the Progress screens by keyboard                     | US-05-03-web | normal | NFR-005, NFR-006, FR-050, FR-051         | PRG-AC-03, 04, 20, D-05-06                               | 3   | READY    |
+| [US-05-07-ops](US-05-07-ops/story.md)            | ops   | Verify the Progress screens by keyboard                     | US-05-03-web | normal | NFR-005, NFR-006, FR-050, FR-051         | PRG-AC-03, 04, 20, D-05-06                               | 3   | DONE     |
 
 - **Order.** The foundation move (D-04-44) first; it calls nothing and no story depends on it.
   Then `weeks` (US-05-01-api), which both the write (the week of the Event's timestamp) and the
