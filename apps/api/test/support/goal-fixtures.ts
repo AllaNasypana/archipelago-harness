@@ -148,3 +148,25 @@ export async function insertProgressEvent(options: {
   );
   return result.rows[0]!.id;
 }
+
+export interface ProgressEventFullRow {
+  id: string;
+  workspace_id: string;
+  goal_id: string;
+  previous_progress: number;
+  new_progress: number;
+  note: string | null;
+  occurred_at: Date;
+}
+
+/** Every column of the Progress Events of one Workspace, for before/after comparisons. */
+export async function progressEventFullRowsOf(
+  workspaceId: string,
+): Promise<ProgressEventFullRow[]> {
+  const result = await db().query<ProgressEventFullRow>(
+    `SELECT id, workspace_id, goal_id, previous_progress, new_progress, note, occurred_at
+       FROM app.goal_progress_events WHERE workspace_id = $1 ORDER BY occurred_at, id`,
+    [workspaceId],
+  );
+  return result.rows;
+}

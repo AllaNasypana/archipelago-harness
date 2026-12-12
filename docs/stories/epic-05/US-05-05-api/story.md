@@ -25,7 +25,7 @@ epic_refs:
     D-05-03,
     D-05-04,
   ]
-version: 1
+version: 2
 ---
 
 # US-05-05-api — Keep Contributions and lifecycle apart from Progress Events
@@ -43,8 +43,9 @@ change each other **so that** no history is rewritten by another action.
   of its Project, then the Goal's Progress Events — in open and in finalized (seeded) weeks — are
   unchanged. _(EPIC-03 GOAL-AC-36; EPIC-02 PRJ-AC-028, PRJ-AC-034, PRJ-AC-041; D-02-04, D-03-05)_
 - **AC-4** Given a week set finalized by the test, then its Events are unchanged and still listed
-  with the Finalized flag; no endpoint edits or deletes a Progress Event. _(PRG-AC-16, 30, 33 in
-  part; D-05-03)_
+  with the Finalized flag; no endpoint edits or deletes a Progress Event: the OpenAPI document
+  offers only `get` on the `progress-events` paths, and `PATCH` and `DELETE` of one Event answer
+  `404 route_not_found` and change no Event. _(PRG-AC-16, 30, 33 in part; D-05-03)_
 
 Notes: module `goals`; modeled on US-04-17-api: one e2e file drives every operation over HTTP,
 "unchanged" is whole-row equality, a bystander Workspace is checked too. The behavior likely
