@@ -409,3 +409,49 @@ describe('GoalProgressHistory in uk (US-05-04-web AC-6)', () => {
     );
   });
 });
+
+describe('GoalProgressHistory empty action (US-05-02-web AC-1)', () => {
+  const action = <button type="button">Add the first</button>;
+  const renderWithAction = () =>
+    render(
+      <QueryClientProvider client={client}>
+        <TestProviders>
+          <GoalProgressHistory goalId="g-1" emptyAction={action} />
+        </TestProviders>
+      </QueryClientProvider>,
+    );
+
+  it('shows the empty action inside the empty state block when the Goal has no Event', async () => {
+    handler = () => pageOf([], null, 0);
+    renderWithAction();
+
+    const card = within(await region());
+    expect(await card.findByText('No progress updates yet')).toBeInTheDocument();
+    expect(card.getByRole('button', { name: 'Add the first' })).toBeVisible();
+  });
+
+  it('shows no empty action while loading, on a load error or beside rows', async () => {
+    handler = () => pageOf([], null, 0);
+    const empty = renderWithAction();
+    expect(
+      await within(await region()).findByRole('button', { name: 'Add the first' }),
+    ).toBeVisible();
+    empty.unmount();
+    client.clear();
+
+    const first = deferred();
+    handler = () => first.promise;
+    const loading = renderWithAction();
+    expect(within(await region()).queryByRole('button', { name: 'Add the first' })).toBeNull();
+    await act(async () => first.resolve(status(500, { code: 'unexpected' })));
+    expect(await screen.findByText("Couldn't load the progress history")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add the first' })).toBeNull();
+    loading.unmount();
+    client.clear();
+
+    handler = () => pageOf(range(1, 2), null, 2);
+    renderWithAction();
+    await screen.findByText('Showing 2 of 2');
+    expect(screen.queryByRole('button', { name: 'Add the first' })).toBeNull();
+  });
+});

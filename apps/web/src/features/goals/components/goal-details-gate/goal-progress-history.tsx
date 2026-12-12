@@ -1,6 +1,7 @@
 'use client';
 
 import { CircleAlert, History, RefreshCw } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { LoadMore } from '@/components/ui/load-more';
 import { StateBlock } from '@/components/ui/state-block';
@@ -11,7 +12,13 @@ import { GoalProgressHistorySkeleton } from './goal-progress-history-skeleton';
 import { GoalProgressHistoryTable } from './goal-progress-history-table';
 
 /** The Progress History card of Goal Details: its own read, so a failure leaves the page usable. */
-export function GoalProgressHistory({ goalId }: { goalId: string }) {
+export function GoalProgressHistory({
+  goalId,
+  emptyAction,
+}: {
+  goalId: string;
+  emptyAction?: ReactNode;
+}) {
   const { locale, messages } = useI18n();
   const { history } = messages.goals.details;
   const { view, events, loadMore, retry, rootRef, countText } = useGoalProgressHistory(goalId);
@@ -56,6 +63,7 @@ export function GoalProgressHistory({ goalId }: { goalId: string }) {
           tone="bg-muted text-muted-foreground"
           title={history.empty.title}
           text={history.empty.text}
+          action={emptyAction}
         />
       ) : null}
       {view === 'rows' ? (

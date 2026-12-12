@@ -117,3 +117,27 @@ describe('GoalProgress', () => {
     expect(screen.getByText('33%')).toBeVisible();
   });
 });
+
+describe('GoalProgress action slot (US-05-02-web AC-1)', () => {
+  it('puts the action in the heading row beside the h2 and keeps the section named "Progress"', () => {
+    renderWithI18n(
+      <GoalProgress locale="en" goal={goal} action={<button type="button">Do it</button>} />,
+    );
+
+    const heading = screen.getByRole('heading', { level: 2, name: 'Progress' });
+    const button = within(screen.getByRole('region', { name: 'Progress' })).getByRole('button', {
+      name: 'Do it',
+    });
+    expect(heading.parentElement).toHaveClass('section-heading-row');
+    expect(heading.parentElement).toContainElement(button);
+  });
+
+  it('shows no button and no empty action wrapper without an action', () => {
+    renderWithI18n(<GoalProgress locale="en" goal={goal} />);
+
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Progress' }).parentElement).toHaveClass(
+      'section-heading-row',
+    );
+  });
+});

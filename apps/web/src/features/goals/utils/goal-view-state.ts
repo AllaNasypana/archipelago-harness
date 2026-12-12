@@ -29,3 +29,8 @@ export function canCompleteGoal(goal: Goal): boolean {
 export function canReopenGoal(goal: Goal): boolean {
   return goal.status === 'completed' && isGoalEditable(goal);
 }
+
+/** Update Progress is offered for an Active Goal that can be edited (BR-010, PRG-AC-22). */
+export function canUpdateGoalProgress(goal: Goal): boolean {
+  return goal.status === 'active' && isGoalEditable(goal);
+}

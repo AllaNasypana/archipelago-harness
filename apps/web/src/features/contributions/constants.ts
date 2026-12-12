@@ -19,9 +19,6 @@ export const CREATE_CONTRIBUTION_FIELDS = ['goalId', 'date', 'durationMinutes', 
 /** The fields of the Edit body; the BFF reports field errors for these only. */
 export const UPDATE_CONTRIBUTION_FIELDS = ['date', 'durationMinutes', 'note'] as const;
 
-/** The longest Note, in UTF-16 units (D-04-22). */
-export const NOTE_MAX = 500;
-
 /** The `date` error codes that say the chosen Date can no longer receive a Contribution (C2). */
 export const DATE_REFUSAL_CODES = [
   'date_in_future',

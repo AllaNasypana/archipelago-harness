@@ -10,13 +10,12 @@ import { errorText, useI18n } from '@/features/i18n';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
-import { descriptionLength } from '@/lib/utils/description-length';
+import { descriptionLength, NOTE_MAX } from '@/lib/utils/description-length';
 import {
   CONTRIBUTIONS_QUERY_KEY,
   CREATE_CONTRIBUTION_FIELDS,
   DURATION_ERROR_KEY,
   FIELD_FOCUS_TARGET,
-  NOTE_MAX,
 } from '../constants';
 import { postCreateContribution } from '../requests/post-create-contribution';
 import { contributionFormSchema } from '../schemas/contribution-form-schema';

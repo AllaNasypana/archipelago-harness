@@ -484,6 +484,19 @@
       "progressTitle": "Progress",
       "progressLocked": "Progress is locked while the goal is completed. Reopen the goal to change it.",
       "progressAtMax": "The goal is at {percent}. It stays active until you mark it as completed.",
+      "updateProgress": "Update Progress",
+      "progressDialog": {
+        "goal": "Goal",
+        "current": "Current progress:",
+        "newProgress": "New progress",
+        "percentLabel": "New progress, percent",
+        "note": "Note (optional)",
+        "notePlaceholder": "What changed?",
+        "cancel": "Cancel",
+        "close": "Close",
+        "save": "Save Progress",
+        "saveFailed": "Couldn't save the progress. Try again."
+      },
       "history": {
         "title": "Progress History",
         "columns": {

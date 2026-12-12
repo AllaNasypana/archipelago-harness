@@ -6,13 +6,20 @@ import { PriorityBadge } from '@/components/ui/priority-badge';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { formatCalendarDate, getMessages, type Locale } from '@/features/i18n';
 import type { GoalRead } from '@/lib/api/get-goal';
-import { canCompleteGoal, canReopenGoal, isGoalEditable } from '../../utils/goal-view-state';
+import {
+  canCompleteGoal,
+  canReopenGoal,
+  canUpdateGoalProgress,
+  isGoalEditable,
+} from '../../utils/goal-view-state';
 import { GoalBanner } from './goal-banner';
 import { GoalEditLink } from './goal-edit-link';
 import { GoalOverdueBadge } from './goal-overdue-badge';
 import { GoalProgress } from './goal-progress';
 import { GoalProgressHistory } from './goal-progress-history';
 import { GoalStateActions } from './goal-state-actions';
+import { UpdateProgressDialog } from './update-progress-dialog';
+import { UpdateProgressTrigger } from './update-progress-trigger';
 import { GoalStatusBadge } from '../goal-status-badge';
 
 type GoalDetailsProps = { locale: Locale; goal: GoalRead; contributions: ReactNode };
@@ -90,8 +97,28 @@ export function GoalDetails({ locale, goal, contributions }: GoalDetailsProps) {
           </DetailRow>
         </dl>
       </section>
-      <GoalProgress locale={locale} goal={goal} />
-      <GoalProgressHistory key={goal.id} goalId={goal.id} />
+      <UpdateProgressDialog
+        goal={{
+          id: goal.id,
+          name: goal.name,
+          projectName: goal.project.name,
+          progress: goal.progress,
+          version: goal.version,
+        }}
+      >
+        <GoalProgress
+          locale={locale}
+          goal={goal}
+          action={canUpdateGoalProgress(goal) ? <UpdateProgressTrigger /> : undefined}
+        />
+        <GoalProgressHistory
+          key={goal.id}
+          goalId={goal.id}
+          emptyAction={
+            canUpdateGoalProgress(goal) ? <UpdateProgressTrigger isEmptyHistory /> : undefined
+          }
+        />
+      </UpdateProgressDialog>
       {contributions}
     </>
   );

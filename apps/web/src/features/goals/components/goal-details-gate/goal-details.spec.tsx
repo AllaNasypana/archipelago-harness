@@ -108,6 +108,7 @@ const deadlineValue = (locale: 'en' | 'uk') =>
 const title = () => screen.getByRole('heading', { level: 1 });
 const section = (name: string) => within(screen.getByRole('region', { name }));
 const HISTORY = { en: 'Progress History', uk: 'Історія прогресу' } as const;
+const UPDATE = { en: 'Update Progress', uk: 'Оновити прогрес' } as const;
 /** Statuses outside the Progress History card, whose loading and count are statuses of its own. */
 const pageStatuses = (locale: 'en' | 'uk' = 'en') => {
   const history = screen.getByRole('region', { name: HISTORY[locale] });
@@ -231,7 +232,10 @@ describe('GoalDetails (Active)', () => {
 
     expect(pageStatuses()).toHaveLength(0);
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Archive']);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Archive',
+      'Update Progress',
+    ]);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.getAllByRole('link')).toHaveLength(3);
     for (const word of [/activity/i, /delete/i, /restore/i, /overdue/i]) {
@@ -490,7 +494,7 @@ describe('GoalDetails Complete and Reopen actions (US-03-08-web AC-1, AC-4)', ()
         complete.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(edit.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(buttons()).toEqual([LABELS[locale].complete, LABELS[locale].archive]);
+      expect(buttons()).toEqual([LABELS[locale].complete, LABELS[locale].archive, UPDATE[locale]]);
     },
   );
 
@@ -547,7 +551,7 @@ describe('GoalDetails Complete and Reopen actions (US-03-08-web AC-1, AC-4)', ()
 
   it('shows Edit inside the actions of a Goal with no lifecycle button, and nothing for an archived Project (AC-1, AC-4)', () => {
     renderWithI18n(<GoalDetails locale="en" goal={active} />);
-    expect(buttons()).toEqual(['Archive']);
+    expect(buttons()).toEqual(['Archive', 'Update Progress']);
     expect(screen.getByRole('link', { name: 'Edit' })).toBeVisible();
   });
 });
@@ -672,5 +676,119 @@ describe('GoalDetails Progress History card (US-05-04-web AC-1, AC-6)', () => {
 
     expect(await screen.findByRole('region', { name: 'Історія прогресу' })).toBeInTheDocument();
     expect(await screen.findByText('Оновлень прогресу ще немає')).toBeInTheDocument();
+  });
+});
+
+describe('GoalDetails Update Progress button (US-05-02-web AC-1)', () => {
+  const atMax: GoalRead = { ...active, progress: 100 };
+  const completed: GoalRead = { ...active, status: 'completed', progress: 100 };
+  const variantClasses = (variant: 'default' | 'outline') => buttonVariants({ variant }).split(' ');
+  const updateButtons = (locale: 'en' | 'uk' = 'en') =>
+    screen.queryAllByRole('button', { name: UPDATE[locale] });
+  const eventsHistory = () =>
+    historyFetch.mockImplementation(async () =>
+      historyPage([
+        {
+          id: 'e-1',
+          previousProgress: 65,
+          newProgress: 72,
+          note: null,
+          occurredAt: '2026-11-27T16:42:00.000Z',
+          timeZone: 'Europe/Kyiv',
+          finalized: false,
+        },
+      ]),
+    );
+
+  it.each(['en', 'uk'] as const)(
+    'shows one outline Update Progress in the Progress section of an Active Goal in %s',
+    async (locale) => {
+      eventsHistory();
+      renderWithI18n(<GoalDetails locale={locale} goal={active} />, locale);
+
+      await screen.findByRole('table');
+      const button = section(TEXTS[locale].progress).getByRole('button', { name: UPDATE[locale] });
+      expect(button).toHaveClass(...variantClasses('outline'), 'w-full', 'xs:w-auto');
+      expect(updateButtons(locale)).toHaveLength(1);
+      expect(
+        screen.getByRole('heading', { level: 2, name: TEXTS[locale].progress }).parentElement,
+      ).toContainElement(button);
+    },
+  );
+
+  it('keeps Update Progress at 100 and leaves Mark as Completed the one primary action', async () => {
+    eventsHistory();
+    renderWithI18n(<GoalDetails locale="en" goal={atMax} />);
+
+    await screen.findByRole('table');
+    const update = screen.getByRole('button', { name: 'Update Progress' });
+    const complete = screen.getByRole('button', { name: 'Mark as Completed' });
+    expect(update).toHaveClass(...variantClasses('outline'));
+    expect(complete).toHaveClass(...variantClasses('default'));
+    expect(screen.getAllByRole('button').filter((button) => button.matches('.bg-primary'))).toEqual(
+      [complete],
+    );
+  });
+
+  it.each([
+    ['a Completed Goal', completed],
+    ['an archived Goal', { ...active, archived: true }],
+    ['a Goal of an archived Project', withProjectArchived(active)],
+    ['an archived Goal of an archived Project', withProjectArchived({ ...active, archived: true })],
+    ['a Completed archived Goal', { ...completed, archived: true }],
+  ])(
+    'shows no Update Progress for %s, while an Active one does, even in its empty history',
+    async (_name, goal) => {
+      const editable = renderWithI18n(<GoalDetails locale="en" goal={active} />);
+      expect(await screen.findByText('No progress updates yet')).toBeInTheDocument();
+      expect(updateButtons()).toHaveLength(2);
+      editable.unmount();
+
+      renderWithI18n(<GoalDetails locale="en" goal={goal} />);
+
+      expect(await screen.findByText('No progress updates yet')).toBeInTheDocument();
+      expect(updateButtons()).toHaveLength(0);
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'offers a primary Update Progress in the empty history as well, in %s',
+    async (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={active} />, locale);
+
+      const history = within(await screen.findByRole('region', { name: HISTORY[locale] }));
+      const empty = await history.findByRole('button', { name: UPDATE[locale] });
+      expect(empty).toHaveClass(...variantClasses('default'));
+      expect(empty).toHaveAttribute('data-empty-history');
+      expect(updateButtons(locale)).toHaveLength(2);
+      expect(
+        section(TEXTS[locale].progress).getByRole('button', { name: UPDATE[locale] }),
+      ).not.toHaveAttribute('data-empty-history');
+    },
+  );
+
+  it('shows the empty-history button only when there is no Event', async () => {
+    const empty = renderWithI18n(<GoalDetails locale="en" goal={active} />);
+    const emptyCard = within(await screen.findByRole('region', { name: 'Progress History' }));
+    expect(await emptyCard.findByRole('button', { name: 'Update Progress' })).toBeVisible();
+    empty.unmount();
+
+    eventsHistory();
+    renderWithI18n(<GoalDetails locale="en" goal={active} />);
+
+    await screen.findByRole('table');
+    expect(
+      within(screen.getByRole('region', { name: 'Progress History' })).queryByRole('button'),
+    ).toBeNull();
+  });
+
+  it('shows the button again for a Goal that is Active and open after a re-read', () => {
+    const view = renderWithI18n(<GoalDetails locale="en" goal={completed} />);
+    expect(updateButtons()).toHaveLength(0);
+    view.unmount();
+
+    renderWithI18n(<GoalDetails locale="en" goal={{ ...completed, status: 'active' }} />);
+
+    expect(updateButtons()).toHaveLength(1);
   });
 });

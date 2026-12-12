@@ -24,7 +24,7 @@ epic_refs:
     PRG-AC-38,
     D-02-22,
   ]
-version: 1
+version: 2
 ---
 
 # US-05-02-web — Update a Goal's progress from Goal Details
@@ -44,14 +44,18 @@ record the outcome without leaving it.
   focus follows Foundations → Dialogs (the form dialog's first field that needs input). _(PRG-AC-04, 05; §3.2; §6 rows 02, 05)_
 - **AC-3** Given a different valid value, higher or lower, when Save Progress is pressed, then it
   saves with no confirmation, the dialog closes, the Progress value and bar and the history update
-  without a page reload, no success notification appears, and the focus returns to the button.
+  without a page reload, no success notification appears, and the focus returns to the button
+  that opened the dialog, or to the page title when the save removed that button (the empty
+  history's).
   _(PRG-AC-06, 07, 10, 11, 22; FR-049; D-02-22; §6 row 15)_
-- **AC-4** Given the save fails (a server error, a timeout, a network error), then the dialog stays
-  open with the percentage and Note kept, the error shows inside the dialog, and Save Progress can
-  be pressed again; nothing repeats on its own. _(PRG-AC-38; PF-10; §6 row 14; ADR-016 §6;
+- **AC-4** Given the save fails (a server error, a timeout, a network error, or any refusal of the
+  api — `400`, `422`, `409` — until US-05-06-web and US-05-03-web give those their own states),
+  then the dialog stays open with the percentage and Note kept, the error shows inside the dialog,
+  and Save Progress can be pressed again; nothing repeats on its own. _(PRG-AC-38; PF-10; §6 row 14; ADR-016 §6;
   D-04-27)_
-- **AC-5** Given changed values, when the dialog is closed by Esc, a click outside or the close
-  control, or the page is left, then Unsaved Changes asks Stay on Page / Discard Changes; Cancel
+- **AC-5** Given values that differ from the ones the dialog opened with (the percentage, or a
+  Note that is not empty), when the dialog is closed by Esc, a click outside or the close control,
+  or the page is left, then Unsaved Changes asks Stay on Page / Discard Changes; Cancel
   closes it with no question; Enter moves between the fields and does not save, Ctrl/Cmd+Enter
   saves. _(FR-050 D35, FR-051; §3.2; NFR-005)_
 
@@ -66,5 +70,6 @@ Reuses the form dialog and the dialog leave guard of US-04-04-web and the inline
 D-04-27. After a save the Goal (read in the server gate) refreshes as `use-goal-state` does after
 Reopen, and the history query of US-05-04-web is invalidated (ADR-019); built after US-05-03-api,
 so the button's states match the api's refusals. Validation messages and Save disabled:
-US-05-06-web; stale and refused saves: US-05-03-web. Justified size exception: one dialog with its
+US-05-06-web; stale and refused saves: US-05-03-web. Save sends what the form holds; an empty
+Note is sent as `null`, other text as typed. Justified size exception: one dialog with its
 trigger.

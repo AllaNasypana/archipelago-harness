@@ -123,3 +123,16 @@ export type UseGoalProgressHistory = {
   rootRef: RefObject<HTMLDivElement | null>;
   countText: string | null;
 };
+
+export type UpdateGoalProgressBody = {
+  progress: number | string;
+  note: string | null;
+  version: number;
+};
+export type UpdateGoalProgressOutcome =
+  { kind: 'updated' } | { kind: 'session_ended' } | { kind: 'unexpected' };
+/** What the Update Progress dialog reads from the Goal when it opens. */
+export type UpdateProgressGoal = Pick<Goal, 'id' | 'name' | 'progress' | 'version'> & {
+  projectName: string;
+};
+export type UpdateProgressFormInput = { progress: string; note: string };

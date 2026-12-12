@@ -9,12 +9,11 @@ import { useFormDialog } from '@/hooks/use-form-dialog';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
-import { descriptionLength } from '@/lib/utils/description-length';
+import { descriptionLength, NOTE_MAX } from '@/lib/utils/description-length';
 import {
   CONTRIBUTIONS_QUERY_KEY,
   DURATION_ERROR_KEY,
   FIELD_FOCUS_TARGET,
-  NOTE_MAX,
   UPDATE_CONTRIBUTION_FIELDS,
 } from '../constants';
 import { patchUpdateContribution } from '../requests/patch-update-contribution';

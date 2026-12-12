@@ -3,6 +3,7 @@ import {
   bannerKind,
   canCompleteGoal,
   canReopenGoal,
+  canUpdateGoalProgress,
   isGoalEditable,
   progressHint,
 } from './goal-view-state';
@@ -100,5 +101,20 @@ describe('canReopenGoal (US-03-08-web AC-4)', () => {
     ['completed, both archived', make({ status: 'completed', archived: true }, true), false],
   ])('%s gives %s', (_name, goal, expected) => {
     expect(canReopenGoal(goal)).toBe(expected);
+  });
+});
+
+describe('canUpdateGoalProgress (US-05-02-web AC-1)', () => {
+  it.each([
+    ['an Active Goal', make({}), true],
+    ['an Active Goal at 100', make({ progress: 100 }), true],
+    ['an Active Goal at 0', make({ progress: 0 }), true],
+    ['a Completed Goal', make({ status: 'completed', progress: 100 }), false],
+    ['an archived Goal', make({ archived: true }), false],
+    ['an Active Goal of an archived Project', make({}, true), false],
+    ['an archived Goal of an archived Project', make({ archived: true }, true), false],
+    ['a Completed Goal of an archived Project', make({ status: 'completed' }, true), false],
+  ])('is %s: %s -> %s (PRG-AC-22, 23, 24)', (_name, goal, expected) => {
+    expect(canUpdateGoalProgress(goal)).toBe(expected);
   });
 });

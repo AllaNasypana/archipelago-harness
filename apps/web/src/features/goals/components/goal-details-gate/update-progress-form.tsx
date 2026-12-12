@@ -1,0 +1,136 @@
+'use client';
+
+import { Target } from 'lucide-react';
+import { Banner } from '@/components/ui/banner';
+import { Button } from '@/components/ui/button';
+import { DescriptionField } from '@/components/ui/description-field';
+import { FormDialogContent } from '@/components/ui/form-dialog';
+import { Input } from '@/components/ui/input';
+import { formatPercent, useI18n } from '@/features/i18n';
+import { NOTE_MAX } from '@/lib/utils/description-length';
+import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
+import { useId } from 'react';
+import { useUpdateProgressForm } from '../../hooks/use-update-progress-form';
+import type { UpdateProgressGoal } from '../../types';
+
+/** The dialog content; mount it per opening, its state lives with it. */
+export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
+  const { locale, messages } = useI18n();
+  const { updateProgress, progressDialog: text } = messages.goals.details;
+  const {
+    opening,
+    register,
+    sliderValue,
+    handleSliderChange,
+    noteLength,
+    isNoteOverLimit,
+    hasSaveFailed,
+    isBusy,
+    submitRef,
+    onSubmit,
+    handleCancel,
+    handleDismiss,
+  } = useUpdateProgressForm(goal);
+  const goalLabelId = useId();
+  const legendId = useId();
+
+  return (
+    <FormDialogContent
+      title={updateProgress}
+      closeLabel={text.close}
+      isBusy={isBusy}
+      onDismiss={handleDismiss}
+      initialFocus="input[type=range]"
+    >
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        onKeyDown={handleFormEnterKeyDown}
+        className="flex flex-col gap-5"
+      >
+        <div className="flex flex-col gap-2">
+          <p id={goalLabelId} className="text-sm font-medium">
+            {text.goal}
+          </p>
+          <div
+            role="group"
+            aria-labelledby={goalLabelId}
+            className="readonly-field min-h-10 items-start"
+          >
+            <Target aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <div className="flex min-w-0 flex-col">
+              <span className="wrap-anywhere">{opening.name}</span>
+              <span className="text-xs text-muted-foreground wrap-anywhere">
+                {opening.projectName}
+              </span>
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {text.current}{' '}
+            <span className="numeric">{formatPercent(locale, opening.progress)}</span>
+          </p>
+        </div>
+        <fieldset className="field-group">
+          <legend id={legendId} className="field-group-legend">
+            {text.newProgress}
+            <span aria-hidden="true" className="text-primary">
+              {' *'}
+            </span>
+          </legend>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={sliderValue}
+            onChange={handleSliderChange}
+            aria-labelledby={legendId}
+            className="focus-ring block h-5 w-full cursor-pointer rounded-full accent-primary"
+          />
+          <div
+            aria-hidden="true"
+            className="numeric flex justify-between text-xs text-muted-foreground"
+          >
+            <span>{formatPercent(locale, 0)}</span>
+            <span>{formatPercent(locale, 100)}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Input
+              {...register('progress')}
+              inputMode="numeric"
+              autoComplete="off"
+              aria-label={text.percentLabel}
+              className="numeric xs:max-w-28"
+            />
+            <span aria-hidden="true" className="text-sm text-muted-foreground">
+              %
+            </span>
+          </div>
+        </fieldset>
+        <DescriptionField
+          label={text.note}
+          placeholder={text.notePlaceholder}
+          registration={register('note')}
+          max={NOTE_MAX}
+          length={noteLength}
+          isOverLimit={isNoteOverLimit}
+        />
+        {hasSaveFailed ? <Banner tone="destructive" title={text.saveFailed} /> : null}
+        <div className="form-actions">
+          <Button
+            type="button"
+            variant="outline"
+            keepFocus
+            disabled={isBusy}
+            onClick={() => void handleCancel()}
+          >
+            {text.cancel}
+          </Button>
+          <Button ref={submitRef} type="submit" isLoading={isBusy} keepFocus>
+            {text.save}
+          </Button>
+        </div>
+      </form>
+    </FormDialogContent>
+  );
+}
