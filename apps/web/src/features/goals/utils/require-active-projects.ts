@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { redirectIfSessionEnded } from '@/features/auth';
 import type { Locale } from '@/features/i18n';
 import { listProjects } from '@/lib/api/list-projects';
-import type { ProjectOption } from '../types';
+import type { ProjectOption } from '@/types/project';
 
 // One NestJS read per request render; only the never-throwing read is cached.
 const readActiveProjects = cache(listProjects);

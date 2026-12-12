@@ -7,8 +7,8 @@ import { useI18n } from '@/features/i18n';
 import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
 import { isModifiedClick } from '@/lib/utils/is-modified-click';
 import type { CreatedGoal } from '@/types/goal';
+import type { ProjectOption } from '@/types/project';
 import { useCreateGoalForm } from '../../hooks/use-create-goal-form';
-import type { ProjectOption } from '../../types';
 import { GoalFields } from '../goal-fields';
 
 type CreateGoalFormProps = {

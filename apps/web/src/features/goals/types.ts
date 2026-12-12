@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type { Goal } from '@/lib/api/get-goal';
 import type { LoadMoreState } from '@/types/load-more';
 import type { CreatedGoal } from '@/types/goal';
+import type { ProjectOption } from '@/types/project';
 import type { CREATE_GOAL_FIELDS, UPDATE_GOAL_FIELDS } from './constants';
 import type { createGoalSchema } from './schemas/create-goal-schema';
 import type { updateGoalSchema } from './schemas/update-goal-schema';
@@ -24,9 +25,6 @@ export type CreateGoalOutcome =
   | { kind: 'project_archived' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
-
-/** An Active Project the Goal can be created in. */
-export type ProjectOption = { id: string; name: string };
 
 /** Where Create Goal was opened from and where its back link and Cancel return to. */
 export type CreateGoalOrigin =

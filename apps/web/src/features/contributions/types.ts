@@ -5,6 +5,7 @@ import type { Goal } from '@/lib/api/get-goal';
 import type { ContributionTotal } from '@/lib/api/get-contribution-total';
 import type { ContributionPage, ContributionRow } from '@/lib/api/list-contributions';
 import type { PagedList } from '@/types/paged-list';
+import type { ProjectOption } from '@/types/project';
 import type { contributionFiltersSchema } from './schemas/contribution-filters-schema';
 
 export type ContributionListItem = ContributionRow;
@@ -23,8 +24,6 @@ export type UseContributionList = Omit<PagedList<ContributionListItem>, 'items'>
  * its Project when another Goal has that name).
  */
 export type GoalOption = { id: string; label: string; projectId: string };
-/** A Project the Add Contribution dialog offers to narrow the Goals. */
-export type ProjectOption = { id: string; name: string };
 /**
  * What the Add Contribution dialog needs from the server: the api's today, the Goal and Project
  * choices.
