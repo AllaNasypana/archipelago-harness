@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import {
   startTransition,
+  useEffect,
   useRef,
   useState,
   type BaseSyntheticEvent,
@@ -22,7 +23,10 @@ import { patchUpdateGoalProgress } from '../requests/patch-update-goal-progress'
 import { updateProgressFormSchema } from '../schemas/update-progress-form-schema';
 import { goalProgressEventsQueryKey } from '../utils/goal-progress-events-query';
 import { parseProgressText } from '../utils/parse-progress-text';
+import { useProgressReread } from './use-progress-reread';
 import type {
+  ProgressDialogStatus,
+  ReReadKind,
   UpdateGoalProgressBody,
   UpdateGoalProgressOutcome,
   UpdateProgressField,
@@ -31,8 +35,8 @@ import type {
 } from '../types';
 
 /**
- * The state of the Update Progress dialog; mount it per opening. The id, percentage and version
- * of the opening are fixed: a page re-read never swaps them (R9, ADR-012).
+ * The state of the Update Progress dialog; mount it per opening. The id is the opening's; the
+ * percentage and `version` it stands on change only through Reload (R4, R9, ADR-012).
  */
 export function useUpdateProgressForm(goal: UpdateProgressGoal) {
   const { messages } = useI18n();
@@ -42,21 +46,35 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
   const { leave, request } = useLeaveGuard();
   const { close, openerRef, forgetOpener } = useFormDialogValue();
   const [opening] = useState(goal);
-  const { id: openingId, progress: openingProgress, version: openingVersion } = opening;
-  const [sliderValue, setSliderValue] = useState(openingProgress);
+  const { id: openingId } = opening;
+  const [current, setCurrent] = useState({ progress: opening.progress, version: opening.version });
+  const [status, setStatus] = useState<ProgressDialogStatus>('open');
+  const [latestProgress, setLatestProgress] = useState(opening.progress);
+  const [reloaded, setReloaded] = useState<{ percent: number } | null>(null);
+  const [isUnchanged, setIsUnchanged] = useState(false);
+  const [sliderValue, setSliderValue] = useState(opening.progress);
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
   const isSubmitting = useRef(false);
   const hasSucceeded = useRef(false);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const reloadRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const sliderRef = useRef<HTMLInputElement>(null);
   const form = useForm<UpdateProgressFormInput>({
-    defaultValues: { progress: String(openingProgress), note: '' },
+    defaultValues: { progress: String(opening.progress), note: '' },
   });
+  const isLocked = status === 'locked';
+  const { kind, reread } = useProgressReread(goal, judge);
+  const isRereading = kind === 'answer';
   const mutation = useMutation({
     mutationFn: (body: UpdateGoalProgressBody) =>
       patchUpdateGoalProgress(openingId, body, redirectIfEnded),
     onSettled: (outcome: UpdateGoalProgressOutcome | undefined) => {
       if (outcome?.kind === 'session_ended') return;
-      startTransition(() => router.refresh());
+      if (outcome?.kind === 'updated') startTransition(() => router.refresh());
+      else if (outcome?.kind === 'unexpected' || outcome?.kind === 'field_errors') {
+        reread('settle');
+      }
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: goalProgressEventsQueryKey(openingId) }),
         queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY }),
@@ -64,8 +82,8 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     },
   });
   const [progressText, note] = useWatch({ control: form.control, name: ['progress', 'note'] });
-  const hasChanges = parseProgressText(progressText) !== openingProgress || note !== '';
-  useUnsavedChangesGuard(hasChanges, close, 'dialog');
+  const hasChanges = parseProgressText(progressText) !== current.progress || note !== '';
+  useUnsavedChangesGuard(hasChanges && !isLocked, close, 'dialog');
   const noteLength = descriptionLength(note);
 
   /** Checked while typing (design README → Update Progress dialog); the first code per field. */
@@ -78,9 +96,42 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
   const noteCode = shownCode('note');
   const progressError = progressCode && errorText(messages, progressCode);
   const noteError = noteCode && errorText(messages, noteCode);
-  const isSameValue = parseProgressText(progressText) === openingProgress;
+  const isSameValue = parseProgressText(progressText) === current.progress;
   const isBlocked =
-    liveCode('progress') !== undefined || liveCode('note') !== undefined || isSameValue;
+    liveCode('progress') !== undefined ||
+    liveCode('note') !== undefined ||
+    isSameValue ||
+    status !== 'open';
+
+  /** Judges the fresh Goal at the end of a re-read: not updatable first, then the `version`. */
+  function judge(rereadKind: Exclude<ReReadKind, 'settle'>, fresh: UpdateProgressGoal) {
+    if (!fresh.canUpdate) {
+      forgetOpener();
+      setStatus('locked');
+    } else if (rereadKind === 'reload') {
+      setCurrent({ progress: fresh.progress, version: fresh.version });
+      setSliderValue(fresh.progress);
+      form.setValue('progress', String(fresh.progress));
+      form.clearErrors('progress');
+      setStatus('open');
+      setReloaded({ percent: fresh.progress });
+    } else if (fresh.version !== current.version) {
+      setLatestProgress(fresh.progress);
+      setReloaded(null);
+      setStatus('stale');
+    } else {
+      setIsUnchanged(true);
+    }
+  }
+
+  /** Stale → Reload Current Progress, locked → Close, after a Reload → the slider. */
+  useEffect(() => {
+    if (status === 'stale') reloadRef.current?.focus();
+    else if (status === 'locked') closeRef.current?.focus();
+  }, [status]);
+  useEffect(() => {
+    if (reloaded) sliderRef.current?.focus();
+  }, [reloaded]);
 
   /** Valid text moves the slider; invalid text leaves it at the last valid value. */
   function register(name: UpdateProgressField) {
@@ -111,7 +162,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
 
   async function save() {
     const values = updateProgressFormSchema.parse(form.getValues());
-    const outcome = await mutation.mutateAsync({ ...values, version: openingVersion });
+    const outcome = await mutation.mutateAsync({ ...values, version: current.version });
     if (outcome.kind === 'updated') {
       hasSucceeded.current = true;
       await leave();
@@ -127,15 +178,23 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     } else if (outcome.kind === 'unexpected') {
       setHasSaveFailed(true);
       submitRef.current?.focus();
+    } else if (outcome.kind === 'stale') {
+      reread('answer');
+    } else if (outcome.kind === 'locked') {
+      forgetOpener();
+      setStatus('locked');
+      await leave();
+      startTransition(() => router.refresh());
     }
   }
 
   /** The lock is set synchronously: a disabled button alone cannot stop two submits in one tick. */
   async function onSubmit(event?: BaseSyntheticEvent) {
     event?.preventDefault();
-    if (isSubmitting.current || hasSucceeded.current || isBlocked) return;
+    if (isSubmitting.current || hasSucceeded.current || isBlocked || isRereading) return;
     isSubmitting.current = true;
     setHasSaveFailed(false);
+    setIsUnchanged(false);
     try {
       await save();
     } finally {
@@ -143,7 +202,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     }
   }
 
-  const isBusy = mutation.isPending || mutation.data?.kind === 'updated';
+  const isBusy = mutation.isPending || mutation.data?.kind === 'updated' || isRereading;
 
   /** Cancel is exempt from the guard: it takes the sentinel off, then closes. */
   async function handleCancel() {
@@ -168,6 +227,17 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     submitRef,
     onSubmit,
     handleCancel,
+    current,
+    isStale: status === 'stale',
+    isLocked,
+    isReloading: kind === 'reload',
+    isUnchanged,
+    latestProgress,
+    reloaded,
+    handleReload: () => reread('reload'),
+    reloadRef,
+    closeRef,
+    sliderRef,
     handleDismiss: () => request(close),
   };
 }

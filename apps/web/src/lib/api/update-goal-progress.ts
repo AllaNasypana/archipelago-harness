@@ -50,6 +50,10 @@ export async function updateGoalProgress(
       expected: [
         [401, 'session_invalid'],
         [401, 'session_expired'],
+        [409, 'stale_write'],
+        [409, 'goal_completed'],
+        [409, 'goal_archived'],
+        [409, 'project_archived'],
       ],
       fields: ['progress', 'note'],
     });

@@ -70,8 +70,7 @@ describe('patchUpdateGoalProgress (US-05-02-web AC-3, AC-4)', () => {
     ['400', 400, { code: 'validation_failed' }],
     ['403', 403, { code: 'forbidden' }],
     ['404', 404, { code: 'goal_not_found' }],
-    ['409 stale_write', 409, { code: 'stale_write' }],
-    ['409 goal_archived', 409, { code: 'goal_archived' }],
+    ['409 with an unknown code', 409, { code: 'week_finalized' }],
     ['422', 422, { code: 'progress_locked' }],
     ['500', 500, { code: 'unexpected' }],
     ['a 500 without a body', 500, undefined],
@@ -82,6 +81,19 @@ describe('patchUpdateGoalProgress (US-05-02-web AC-3, AC-4)', () => {
       kind: 'unexpected',
     });
     expect(redirectIfEnded).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['stale_write', 'stale'],
+    ['goal_completed', 'locked'],
+    ['goal_archived', 'locked'],
+    ['project_archived', 'locked'],
+  ])('maps a 409 %s to %s (US-05-03-web AC-1, AC-3)', async (code, kind) => {
+    reply(409, { code });
+
+    expect(await patchUpdateGoalProgress('g-1', body, redirectIfEnded)).toEqual({ kind });
+    expect(redirectIfEnded).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('maps a network error and an unreadable error body to unexpected, never rejecting (AC-4)', async () => {

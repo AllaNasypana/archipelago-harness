@@ -134,10 +134,18 @@ export type UpdateProgressFieldErrors = Partial<Record<UpdateProgressField, stri
 export type UpdateGoalProgressOutcome =
   | { kind: 'updated' }
   | { kind: 'field_errors'; fieldErrors: UpdateProgressFieldErrors }
+  | { kind: 'stale' }
+  | { kind: 'locked' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
 /** What the Update Progress dialog reads from the Goal when it opens. */
 export type UpdateProgressGoal = Pick<Goal, 'id' | 'name' | 'progress' | 'version'> & {
   projectName: string;
+  /** Server-computed: false once the Goal is completed or archived, or its Project is. */
+  canUpdate: boolean;
 };
+/** Whether the Update Progress dialog takes a save, shows a stale value, or is closed to saving. */
+export type ProgressDialogStatus = 'open' | 'stale' | 'locked';
+/** Why the page is read again: after a stale answer, on Reload, or only to settle a failure. */
+export type ReReadKind = 'answer' | 'reload' | 'settle';
 export type UpdateProgressFormInput = { progress: string; note: string };

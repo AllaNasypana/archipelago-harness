@@ -497,3 +497,88 @@ describe('scope of the question (US-04-04-web AC-6)', () => {
     expect(result.current.dialog.scope).toBe('dialog');
   });
 });
+
+/** A page re-read replaces the current entry with Next's own state and no marker. */
+const stripMarker = () => window.history.replaceState({ __NA: true }, '');
+
+describe('remarkSentinel (US-05-03-web AC-5, owner 2)', () => {
+  it('marks a sentinel the page re-read stripped, keeping the keys, with no push or back', () => {
+    const { result } = armed();
+    stripMarker();
+    expect(isSentinelEntry()).toBe(false);
+    push.mockClear();
+    back.mockClear();
+
+    act(() => result.current.guard.remarkSentinel());
+
+    expect(isSentinelEntry()).toBe(true);
+    expect(window.history.state).toMatchObject({ __NA: true });
+    expect(push).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('does nothing after a Back popped the sentinel', () => {
+    const { result } = armed();
+    browserBack();
+    push.mockClear();
+
+    act(() => result.current.guard.remarkSentinel());
+
+    expect(isSentinelEntry()).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('marks the sentinel pushed again by Stay after a Back', () => {
+    const { result } = armed();
+    browserBack();
+    act(() => result.current.dialog.onStay());
+    stripMarker();
+
+    act(() => result.current.guard.remarkSentinel());
+
+    expect(isSentinelEntry()).toBe(true);
+  });
+
+  it('does nothing when the guard is not armed', () => {
+    const { result } = renderGuard();
+    stripMarker();
+
+    act(() => result.current.guard.remarkSentinel());
+
+    expect(isSentinelEntry()).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('does nothing after disarm', () => {
+    const { result } = armed();
+    act(() => result.current.guard.disarm());
+    stripMarker();
+
+    act(() => result.current.guard.remarkSentinel());
+
+    expect(isSentinelEntry()).toBe(false);
+  });
+
+  it('does not write when the entry is already marked', () => {
+    const { result } = armed();
+    const replace = vi.spyOn(window.history, 'replaceState');
+
+    act(() => result.current.guard.remarkSentinel());
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(isSentinelEntry()).toBe(true);
+  });
+
+  it('never pushes a sentinel the guard did not push', () => {
+    const { result } = armed();
+    act(() => result.current.guard.leave());
+    window.history.replaceState({}, '');
+    push.mockClear();
+
+    act(() => result.current.guard.remarkSentinel());
+
+    expect(isSentinelEntry()).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+});

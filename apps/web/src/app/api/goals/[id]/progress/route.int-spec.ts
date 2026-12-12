@@ -136,8 +136,7 @@ describe('PATCH /api/goals/[id]/progress on a mocked NestJS (integration, US-05-
   );
 
   it.each([
-    ['409 stale_write', 409, { code: 'stale_write' }],
-    ['409 goal_archived', 409, { code: 'goal_archived' }],
+    ['409 week_finalized', 409, { code: 'week_finalized' }],
     ['422', 422, { code: 'progress_locked' }],
     ['403', 403, { code: 'forbidden' }],
     ['500', 500, { code: 'internal', detail: 'boom' }],
@@ -150,6 +149,20 @@ describe('PATCH /api/goals/[id]/progress on a mocked NestJS (integration, US-05-
 
       expect(response.status).toBe(500);
       expect(await response.json()).toEqual({ code: 'unexpected' });
+      expect(await sessionRows()).toBe(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(['stale_write', 'goal_completed', 'goal_archived', 'project_archived'])(
+    'answers a NestJS 409 %s as 409 { code } and keeps the session (US-05-03-web AC-1, AC-3)',
+    async (code) => {
+      nest(409, { code });
+
+      const response = await patch(validBody());
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code });
       expect(await sessionRows()).toBe(1);
       expect(fetchMock).toHaveBeenCalledTimes(1);
     },

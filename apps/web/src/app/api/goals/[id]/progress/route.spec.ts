@@ -204,8 +204,7 @@ describe('PATCH /api/goals/[id]/progress answers (AC-6, C1)', () => {
     ['a 422 goal_progress_unchanged', () => nest(422, { code: 'goal_progress_unchanged' })],
     ['a 403', () => nest(403, { code: 'forbidden' })],
     ['a 404', () => nest(404, { code: 'goal_not_found' })],
-    ['a 409 stale_write', () => nest(409, { code: 'stale_write' })],
-    ['a 409 goal_archived', () => nest(409, { code: 'goal_archived' })],
+    ['a 409 week_finalized', () => nest(409, { code: 'week_finalized' })],
     ['a 422', () => nest(422, { code: 'progress_locked' })],
     ['a malformed 200', () => nest(200, { name: 'no id' })],
     [
@@ -223,6 +222,23 @@ describe('PATCH /api/goals/[id]/progress answers (AC-6, C1)', () => {
 
       expect(response.status).toBe(500);
       expect(await response.json()).toEqual({ code: 'unexpected' });
+      expect(deleteSessionByHash).not.toHaveBeenCalled();
+      expect(state.jar.setCalls).toEqual([]);
+      quiet();
+    },
+  );
+});
+
+describe('PATCH /api/goals/[id]/progress 409 answers (US-05-03-web AC-1, AC-3)', () => {
+  it.each(['stale_write', 'goal_completed', 'goal_archived', 'project_archived'])(
+    'answers 409 { code: %s } and keeps the session',
+    async (code) => {
+      nest(409, { code, detail: 'secret stack' });
+
+      const response = await patch({ body: json(valid) });
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code });
       expect(deleteSessionByHash).not.toHaveBeenCalled();
       expect(state.jar.setCalls).toEqual([]);
       quiet();

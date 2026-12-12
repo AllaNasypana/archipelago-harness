@@ -25,6 +25,7 @@ const goal: UpdateProgressGoal = {
   projectName: 'Health Plan',
   progress: 40,
   version: 3,
+  canUpdate: true,
 };
 
 function deferred<T = void>() {
@@ -293,7 +294,6 @@ describe('useUpdateProgressForm failures (US-05-02-web AC-4)', () => {
   it.each([
     ['a 500', () => bff(500, { code: 'unexpected' })],
     ['a 400', () => bff(400, { code: 'validation_failed' })],
-    ['a 409', () => bff(409, { code: 'stale_write' })],
     ['a 422', () => bff(422, { code: 'progress_locked' })],
   ])('after %s flags the failure, stays open and settles the queries', async (_name, make) => {
     fetchMock.mockImplementation(async () => make());
@@ -624,5 +624,444 @@ describe('useUpdateProgressForm Cancel and dismiss (US-05-02-web AC-5)', () => {
     expect(hook.dialog.close).not.toHaveBeenCalled();
     vi.mocked(hook.guard.request).mock.calls[0]?.[0]();
     expect(hook.dialog.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * A page re-read is driven the way `useStaleEdit` specs drive it: `router.refresh()` returns a
+ * promise the test holds, so the transition stays pending; the fresh Goal prop is set just before
+ * it settles, as Next does (the hook starts it with `startTransition(() => router.refresh())`).
+ */
+const hold = () => {
+  const reread = deferred();
+  refresh.mockImplementationOnce(() => reread.promise);
+  return reread;
+};
+const settle = (hook: Hook, reread: { resolve: () => void }, next?: UpdateProgressGoal) =>
+  act(async () => {
+    if (next) hook.rerender({ goal: next });
+    reread.resolve();
+  });
+const fresh = (over: Partial<UpdateProgressGoal> = {}): UpdateProgressGoal => ({
+  ...goal,
+  progress: 55,
+  version: 4,
+  ...over,
+});
+const answer = (status: number, code: string) =>
+  fetchMock.mockImplementation(async () => bff(status, { code }));
+/** Presses Save without awaiting the whole outcome: the re-read after it is held by the test. */
+async function press(hook: Hook) {
+  await act(async () => {
+    void hook.result.current.onSubmit();
+  });
+}
+const pressed = (hook: Hook) =>
+  press(hook).then(() => waitFor(() => expect(refresh).toHaveBeenCalledTimes(1)));
+/** The dialog stale on version 4 at 55%, a typed 70 and a Note kept. */
+async function reachStale(hook: Hook, next = fresh()) {
+  answer(409, 'stale_write');
+  const reread = hold();
+  await enter(hook, 'progress', '70');
+  await enter(hook, 'note', 'Long run');
+  await pressed(hook);
+  await settle(hook, reread, next);
+}
+const popstate = () => act(async () => void window.dispatchEvent(new PopStateEvent('popstate')));
+
+describe('useUpdateProgressForm stale answer (US-05-03-web AC-1, R3, R6)', () => {
+  it('stays busy while the page is re-read, then is stale with the re-read percentage', async () => {
+    answer(409, 'stale_write');
+    const reread = hold();
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+
+    await pressed(hook);
+
+    expect(hook.result.current.isBusy).toBe(true);
+    expect(hook.result.current.isStale).toBe(false);
+    expect(hook.result.current.hasSaveFailed).toBe(false);
+    expect(hook.guard.remarkSentinel).not.toHaveBeenCalled();
+    await settle(hook, reread, fresh());
+    expect(hook.result.current.isStale).toBe(true);
+    expect(hook.result.current.isLocked).toBe(false);
+    expect(hook.result.current.latestProgress).toBe(55);
+    expect(hook.result.current.isBusy).toBe(false);
+    expect(hook.result.current.hasSaveFailed).toBe(false);
+    expect(hook.guard.remarkSentinel).toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the typed value and the guard armed, and invalidates the history and the Goals List', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+
+    expect(hook.result.current.sliderValue).toBe(70);
+    expect(hook.guard.disarm).not.toHaveBeenCalled();
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: goalProgressEventsQueryKey('g-1') });
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
+    expect(hook.dialog.close).not.toHaveBeenCalled();
+  });
+
+  it('blocks Save while stale: nothing is sent, nothing is retried', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+
+    expect(hook.result.current.isBlocked).toBe(true);
+    await submit(hook);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the stale state when the page was already re-read before the stale answer', async () => {
+    fetchMock.mockImplementationOnce(async () => bff(500, { code: 'unexpected' }));
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await submit(hook);
+    hook.rerender({ goal: fresh() });
+    answer(409, 'stale_write');
+    const reread = hold();
+    await act(async () => {});
+
+    await press(hook);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+    await settle(hook, reread);
+
+    expect(hook.result.current.isStale).toBe(true);
+    expect(hook.result.current.latestProgress).toBe(55);
+    expect(bodyOf(0).version).toBe(3);
+    expect(bodyOf(1).version).toBe(3);
+  });
+});
+
+describe('useUpdateProgressForm unchanged re-read (US-05-03-web AC-6, R9)', () => {
+  it('shows neither state when the re-read brings the version the dialog sent', async () => {
+    const hook = renderForm();
+
+    await reachStale(hook, { ...goal });
+
+    expect(hook.result.current.isStale).toBe(false);
+    expect(hook.result.current.isLocked).toBe(false);
+    expect(hook.result.current.isBusy).toBe(false);
+    expect(hook.result.current.isBlocked).toBe(false);
+    expect(hook.result.current.sliderValue).toBe(70);
+    expect(hook.guard.remarkSentinel).toHaveBeenCalled();
+    expect(hook.guard.disarm).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the next press send the same version again', async () => {
+    const hook = renderForm();
+    await reachStale(hook, { ...goal });
+    fetchMock.mockImplementation(async () => bff(200, { id: 'g-1' }));
+
+    await submit(hook);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(bodyOf(1)).toEqual(bodyOf(0));
+  });
+});
+
+describe('useUpdateProgressForm locked (US-05-03-web AC-3, R7, R8, C3)', () => {
+  it.each(['goal_completed', 'goal_archived', 'project_archived'])(
+    'locks at once for a 409 %s, forgets the opener, leaves the guard and still re-reads the page',
+    async (code) => {
+      answer(409, code);
+      const hook = renderForm();
+      await enter(hook, 'progress', '70');
+      vi.mocked(hook.guard.leave).mockClear();
+      let leftBeforeRefresh = 0;
+      refresh.mockImplementationOnce(() => {
+        leftBeforeRefresh = vi.mocked(hook.guard.leave).mock.calls.length;
+      });
+
+      await submit(hook);
+
+      expect(hook.result.current.isLocked).toBe(true);
+      expect(hook.result.current.isStale).toBe(false);
+      expect(hook.result.current.hasSaveFailed).toBe(false);
+      expect(hook.dialog.forgetOpener).toHaveBeenCalledTimes(1);
+      expect(hook.guard.disarm).toHaveBeenCalled();
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+      expect(leftBeforeRefresh).toBeGreaterThan(0);
+      expect(hook.dialog.close).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ['the version the dialog sent', goal.version],
+    ['a newer version', 4],
+  ])(
+    'locks when the re-read after a stale answer finds the Goal not updatable (%s)',
+    async (_n, version) => {
+      const hook = renderForm();
+
+      await reachStale(hook, fresh({ version, canUpdate: false }));
+
+      expect(hook.result.current.isLocked).toBe(true);
+      expect(hook.result.current.isStale).toBe(false);
+      expect(hook.dialog.forgetOpener).toHaveBeenCalledTimes(1);
+      expect(hook.guard.remarkSentinel).toHaveBeenCalled();
+    },
+  );
+
+  it('sends nothing more once locked', async () => {
+    answer(409, 'goal_archived');
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await submit(hook);
+
+    await submit(hook);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.isBlocked).toBe(true);
+  });
+
+  it('does not arm the guard for a locked dialog with typed values', async () => {
+    answer(409, 'project_archived');
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    vi.mocked(hook.guard.arm).mockClear();
+
+    await submit(hook);
+    await enter(hook, 'note', 'kept');
+
+    expect(hook.guard.arm).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUpdateProgressForm Reload (US-05-03-web AC-2, R4, C2)', () => {
+  it('reads the page again, with only Reload pending: Cancel still closes', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+    const reread = hold();
+
+    act(() => hook.result.current.handleReload());
+
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.isReloading).toBe(true);
+    expect(hook.result.current.isStale).toBe(true);
+    expect(hook.result.current.isBusy).toBe(false);
+    await submit(hook);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await hook.result.current.handleCancel();
+    });
+    expect(hook.dialog.close).toHaveBeenCalledTimes(1);
+    await settle(hook, reread);
+  });
+
+  it('adopts the re-read value and version, keeps the Note and blocks the same value', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+    const reread = hold();
+    act(() => hook.result.current.handleReload());
+
+    await settle(hook, reread, fresh({ progress: 60, version: 5 }));
+
+    expect(hook.result.current.isReloading).toBe(false);
+    expect(hook.result.current.isStale).toBe(false);
+    expect(hook.result.current.isLocked).toBe(false);
+    expect(hook.result.current.sliderValue).toBe(60);
+    expect(hook.result.current.isSameValue).toBe(true);
+    expect(hook.result.current.isBlocked).toBe(true);
+    expect(hook.result.current.noteLength).toBe('Long run'.length);
+    expect(hook.guard.remarkSentinel).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the reloaded version with the new value and the kept Note', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+    const reread = hold();
+    act(() => hook.result.current.handleReload());
+    await settle(hook, reread, fresh({ progress: 60, version: 5 }));
+    fetchMock.mockImplementation(async () => bff(200, { id: 'g-1' }));
+    await enter(hook, 'progress', '61');
+    expect(hook.result.current.isBlocked).toBe(false);
+
+    await submit(hook);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(bodyOf(1)).toEqual({ progress: 61, note: 'Long run', version: 5 });
+  });
+
+  it('locks when the Reload finds the Goal not updatable', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+    const reread = hold();
+    act(() => hook.result.current.handleReload());
+
+    await settle(hook, reread, fresh({ progress: 60, version: 5, canUpdate: false }));
+
+    expect(hook.result.current.isLocked).toBe(true);
+    expect(hook.result.current.isStale).toBe(false);
+    expect(hook.result.current.isReloading).toBe(false);
+    expect(hook.dialog.forgetOpener).toHaveBeenCalledTimes(1);
+  });
+
+  it('a second stale answer after a Reload is judged against the reloaded version', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+    const reload = hold();
+    act(() => hook.result.current.handleReload());
+    await settle(hook, reload, fresh({ progress: 60, version: 5 }));
+    await enter(hook, 'progress', '61');
+    answer(409, 'stale_write');
+    const reread = hold();
+
+    await press(hook);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(3));
+    await settle(hook, reread, fresh({ progress: 80, version: 6 }));
+
+    expect(bodyOf(1).version).toBe(5);
+    expect(hook.result.current.isStale).toBe(true);
+    expect(hook.result.current.latestProgress).toBe(80);
+  });
+});
+
+describe('useUpdateProgressForm unsaved changes after a conflict (US-05-03-web AC-5, FR-050)', () => {
+  it('after a Reload the reloaded value is the baseline: the guard is left when only that value is typed', async () => {
+    answer(409, 'stale_write');
+    const reread = hold();
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await pressed(hook);
+    await settle(hook, reread, fresh({ progress: 60, version: 5 }));
+    const reload = hold();
+    vi.mocked(hook.guard.leave).mockClear();
+
+    act(() => hook.result.current.handleReload());
+    await settle(hook, reload, fresh({ progress: 60, version: 5 }));
+
+    expect(hook.guard.leave).toHaveBeenCalled();
+    expect(hook.result.current.isSameValue).toBe(true);
+  });
+
+  it('after a Reload a kept Note still counts as a change: the guard stays armed', async () => {
+    const hook = renderForm();
+    await reachStale(hook, fresh({ progress: 60, version: 5 }));
+    const reload = hold();
+    vi.mocked(hook.guard.leave).mockClear();
+    vi.mocked(hook.guard.disarm).mockClear();
+
+    act(() => hook.result.current.handleReload());
+    await settle(hook, reload, fresh({ progress: 60, version: 5 }));
+
+    expect(hook.guard.disarm).not.toHaveBeenCalled();
+    expect(hook.guard.leave).not.toHaveBeenCalled();
+  });
+
+  it('a value typed away from the reloaded one counts as a change', async () => {
+    answer(409, 'stale_write');
+    const reread = hold();
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await pressed(hook);
+    await settle(hook, reread, fresh({ progress: 60, version: 5 }));
+    const reload = hold();
+    act(() => hook.result.current.handleReload());
+    await settle(hook, reload, fresh({ progress: 60, version: 5 }));
+    vi.mocked(hook.guard.arm).mockClear();
+
+    await enter(hook, 'progress', '61');
+
+    expect(hook.guard.arm).toHaveBeenCalledWith(expect.any(Function), 'dialog');
+  });
+});
+
+describe('useUpdateProgressForm settling re-read (US-05-03-web AC-7, F8, owner 2)', () => {
+  it.each([
+    ['a 500', () => bff(500, { code: 'unexpected' })],
+    [
+      'a 400 with field errors',
+      () => bff(400, { code: 'validation_failed', fieldErrors: { note: ['max_length'] } }),
+    ],
+  ])(
+    'after %s the page re-read marks the sentinel again and blocks nothing',
+    async (_name, make) => {
+      fetchMock.mockImplementation(async () => make());
+      const reread = hold();
+      const hook = renderForm();
+      await enter(hook, 'progress', '70');
+
+      await press(hook);
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+
+      expect(hook.result.current.isBusy).toBe(false);
+      expect(hook.guard.remarkSentinel).not.toHaveBeenCalled();
+      await settle(hook, reread, fresh());
+      expect(hook.guard.remarkSentinel).toHaveBeenCalledTimes(1);
+      expect(hook.result.current.isStale).toBe(false);
+      expect(hook.result.current.isLocked).toBe(false);
+      expect(hook.result.current.isBusy).toBe(false);
+      expect(hook.guard.disarm).not.toHaveBeenCalled();
+    },
+  );
+
+  it('judges nothing at the end of a settling re-read, even for a Goal not updatable', async () => {
+    fetchMock.mockImplementation(async () => bff(500, { code: 'unexpected' }));
+    const reread = hold();
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await press(hook);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+
+    await settle(hook, reread, fresh({ canUpdate: false }));
+
+    expect(hook.guard.remarkSentinel).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.isLocked).toBe(false);
+    expect(hook.result.current.isStale).toBe(false);
+    expect(hook.result.current.hasSaveFailed).toBe(true);
+  });
+});
+
+describe('useUpdateProgressForm Back during a re-read (US-05-03-web AC-5, owner 2)', () => {
+  it('starts the same re-read again after a popstate instead of judging it', async () => {
+    answer(409, 'stale_write');
+    const first = hold();
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    await pressed(hook);
+    await popstate();
+    const second = hold();
+
+    await settle(hook, first, fresh());
+
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.isStale).toBe(false);
+    expect(hook.result.current.isBusy).toBe(true);
+    await settle(hook, second, fresh());
+    expect(hook.result.current.isStale).toBe(true);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('does the same for a Reload', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+    const first = hold();
+    act(() => hook.result.current.handleReload());
+    await popstate();
+    const second = hold();
+
+    await settle(hook, first, fresh({ progress: 60, version: 5 }));
+
+    expect(refresh).toHaveBeenCalledTimes(3);
+    expect(hook.result.current.isReloading).toBe(true);
+    await settle(hook, second, fresh({ progress: 60, version: 5 }));
+    expect(hook.result.current.isReloading).toBe(false);
+    expect(hook.result.current.sliderValue).toBe(60);
+  });
+
+  it('does not read again when a popstate comes with no re-read running', async () => {
+    const hook = renderForm();
+    await reachStale(hook);
+    refresh.mockClear();
+
+    await popstate();
+
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

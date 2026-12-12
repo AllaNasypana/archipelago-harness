@@ -1,12 +1,13 @@
 'use client';
 
-import { Info, Target } from 'lucide-react';
+import { Info, RefreshCw, Target } from 'lucide-react';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { DescriptionField } from '@/components/ui/description-field';
 import { FormDialogContent } from '@/components/ui/form-dialog';
 import { Input } from '@/components/ui/input';
-import { formatPercent, useI18n } from '@/features/i18n';
+import { formatMessage, formatPercent, useI18n } from '@/features/i18n';
+import { cn } from '@/lib/utils/cn';
 import { NOTE_MAX } from '@/lib/utils/description-length';
 import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
 import { useId } from 'react';
@@ -19,6 +20,17 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
   const { updateProgress, progressDialog: text } = messages.goals.details;
   const {
     opening,
+    current,
+    isStale,
+    isLocked,
+    isReloading,
+    isUnchanged,
+    latestProgress,
+    reloaded,
+    handleReload,
+    reloadRef,
+    closeRef,
+    sliderRef,
     register,
     sliderValue,
     handleSliderChange,
@@ -39,6 +51,7 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
   const legendId = useId();
   const percentErrorId = useId();
   const hintId = useId();
+  const percentOf = (value: number) => formatPercent(locale, value);
 
   return (
     <FormDialogContent
@@ -71,12 +84,22 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
               </span>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {text.current}{' '}
-            <span className="numeric">{formatPercent(locale, opening.progress)}</span>
+          <p className="inline-row text-sm text-muted-foreground">
+            <span>
+              {text.current}{' '}
+              <span className={cn('numeric', isStale && 'line-through')}>
+                {percentOf(current.progress)}
+              </span>
+            </span>
+            {isStale ? <span className="badge badge-warning">{text.outdated}</span> : null}
           </p>
+          {reloaded ? (
+            <p role="status" className="sr-only">
+              {formatMessage(text.reloaded, { percent: percentOf(reloaded.percent) })}
+            </p>
+          ) : null}
         </div>
-        <fieldset className="field-group">
+        <fieldset disabled={isStale || isLocked} className="field-group">
           <legend id={legendId} className="field-group-legend">
             {text.newProgress}
             <span aria-hidden="true" className="text-primary">
@@ -84,6 +107,7 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
             </span>
           </legend>
           <input
+            ref={sliderRef}
             type="range"
             min={0}
             max={100}
@@ -119,7 +143,7 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
               {progressError}
             </p>
           ) : null}
-          {isSameValue ? (
+          {isSameValue && !isStale && !isLocked ? (
             <p id={hintId} className="hint-line">
               <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <span>{text.sameValue}</span>
@@ -134,28 +158,70 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
           max={NOTE_MAX}
           length={noteLength}
           isOverLimit={isNoteOverLimit}
+          readOnly={isLocked}
         />
-        {hasSaveFailed ? <Banner tone="destructive" title={text.saveFailed} /> : null}
+        {isLocked ? (
+          <Banner tone="warning" title={text.locked.title} description={text.locked.text} />
+        ) : isStale ? (
+          <Banner
+            tone="warning"
+            title={text.stale.title}
+            description={formatMessage(text.stale.text, { percent: percentOf(latestProgress) })}
+            action={
+              <Button
+                ref={reloadRef}
+                type="button"
+                variant="outline"
+                keepFocus
+                isLoading={isReloading}
+                onClick={handleReload}
+                className="w-full xs:w-auto"
+              >
+                <RefreshCw aria-hidden="true" className="size-4" />
+                {text.reload}
+              </Button>
+            }
+          />
+        ) : hasSaveFailed || isUnchanged ? (
+          <Banner
+            tone="destructive"
+            title={hasSaveFailed ? text.saveFailed : messages.errors.unexpected}
+          />
+        ) : null}
         <div className="form-actions">
-          <Button
-            type="button"
-            variant="outline"
-            keepFocus
-            disabled={isBusy}
-            onClick={() => void handleCancel()}
-          >
-            {text.cancel}
-          </Button>
-          <Button
-            ref={submitRef}
-            type="submit"
-            isLoading={isBusy}
-            disabled={isBlocked}
-            aria-describedby={isSameValue ? hintId : undefined}
-            keepFocus
-          >
-            {text.save}
-          </Button>
+          {isLocked ? (
+            <Button
+              ref={closeRef}
+              type="button"
+              variant="outline"
+              keepFocus
+              onClick={handleDismiss}
+            >
+              {text.close}
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                keepFocus
+                disabled={isBusy}
+                onClick={() => void handleCancel()}
+              >
+                {text.cancel}
+              </Button>
+              <Button
+                ref={submitRef}
+                type="submit"
+                isLoading={isBusy}
+                disabled={isBlocked}
+                aria-describedby={isSameValue ? hintId : undefined}
+                keepFocus
+              >
+                {text.save}
+              </Button>
+            </>
+          )}
         </div>
       </form>
     </FormDialogContent>

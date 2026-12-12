@@ -178,19 +178,32 @@ describe('updateGoalProgress answers (US-05-02-web AC-4, AC-6, C1)', () => {
     ['422 goal_progress_unchanged', 422, { code: 'goal_progress_unchanged' }],
     ['403', 403, { code: 'forbidden' }],
     ['404', 404, { code: 'goal_not_found' }],
-    ['409 stale_write', 409, { code: 'stale_write' }],
-    ['409 goal_archived', 409, { code: 'goal_archived' }],
-    ['409 project_archived', 409, { code: 'project_archived' }],
+    ['409 week_finalized', 409, { code: 'week_finalized' }],
+    ['409 with an unknown code', 409, { code: 'something_else' }],
     ['422', 422, { code: 'progress_locked' }],
     ['401 with another code', 401, { code: 'invalid_credentials' }],
     ['429', 429, { code: 'rate_limited' }],
     ['500', 500, { code: 'internal' }],
     ['a body without a code', 500, {}],
-  ])('returns unexpected for %s until US-05-03-web adds it', async (_name, status, value) => {
+  ])('returns unexpected for %s (US-05-03-web AC-7)', async (_name, status, value) => {
     reply(value, status);
 
     expect(await updateGoalProgress(ID, body)).toMatchObject(unexpected);
   });
+
+  it.each(['stale_write', 'goal_completed', 'goal_archived', 'project_archived'])(
+    'returns the 409 %s as is (US-05-03-web AC-1, AC-3)',
+    async (code) => {
+      reply({ code }, 409);
+
+      expect(await updateGoalProgress(ID, body)).toMatchObject({
+        ok: false,
+        status: 409,
+        error: { code },
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it.each([
     ['a network error', new Error('network')],

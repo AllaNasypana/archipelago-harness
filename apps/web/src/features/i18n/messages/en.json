@@ -496,7 +496,18 @@
         "close": "Close",
         "save": "Save Progress",
         "sameValue": "This is the current progress. Choose another value to save.",
-        "saveFailed": "Couldn't save the progress. Try again."
+        "saveFailed": "Couldn't save the progress. Try again.",
+        "stale": {
+          "title": "Progress was changed somewhere else",
+          "text": "The current progress is now {percent}. Reload it to choose a new value."
+        },
+        "outdated": "Outdated",
+        "reload": "Reload Current Progress",
+        "reloaded": "Current progress reloaded: {percent}.",
+        "locked": {
+          "title": "This goal's progress can no longer be updated",
+          "text": "The goal was completed or archived, or its project was archived. Your change was not saved."
+        }
       },
       "history": {
         "title": "Progress History",

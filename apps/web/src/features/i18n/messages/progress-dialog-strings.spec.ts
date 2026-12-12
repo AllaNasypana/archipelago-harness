@@ -21,6 +21,31 @@ const EXPECTED = {
     'This is the current progress. Choose another value to save.',
     'Це поточний прогрес. Оберіть інше значення, щоб зберегти.',
   ],
+  'goals.details.progressDialog.stale.title': [
+    'Progress was changed somewhere else',
+    'Прогрес змінили в іншому місці',
+  ],
+  'goals.details.progressDialog.stale.text': [
+    'The current progress is now {percent}. Reload it to choose a new value.',
+    'Поточний прогрес тепер {percent}. Завантажте його, щоб обрати нове значення.',
+  ],
+  'goals.details.progressDialog.outdated': ['Outdated', 'Застаріле'],
+  'goals.details.progressDialog.reload': [
+    'Reload Current Progress',
+    'Завантажити поточний прогрес',
+  ],
+  'goals.details.progressDialog.reloaded': [
+    'Current progress reloaded: {percent}.',
+    'Поточний прогрес завантажено: {percent}.',
+  ],
+  'goals.details.progressDialog.locked.title': [
+    "This goal's progress can no longer be updated",
+    'Прогрес цієї цілі більше не можна оновити',
+  ],
+  'goals.details.progressDialog.locked.text': [
+    'The goal was completed or archived, or its project was archived. Your change was not saved.',
+    'Ціль виконано чи архівовано або її проєкт архівовано. Вашу зміну не збережено.',
+  ],
   'errors.progress_range': [
     'Enter a whole number from 0 to 100.',
     'Введіть ціле число від 0 до 100.',
@@ -39,7 +64,7 @@ function read(messages: unknown, path: string): unknown {
     );
 }
 
-describe('Update Progress strings (US-05-02-web AC-1 to AC-4, US-05-06-web AC-1, AC-2)', () => {
+describe('Update Progress strings (US-05-02-web AC-1 to AC-4, US-05-06-web AC-1, AC-2, US-05-03-web AC-4)', () => {
   it.each(Object.entries(EXPECTED))('has %s in en and uk', (path, [english, ukrainian]) => {
     expect(read(en, path)).toBe(english);
     expect(read(uk, path)).toBe(ukrainian);

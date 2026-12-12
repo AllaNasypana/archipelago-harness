@@ -24,6 +24,7 @@ const goal: UpdateProgressGoal = {
   projectName: 'Health Plan',
   progress: 40,
   version: 3,
+  canUpdate: true,
 };
 const bff = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
@@ -467,7 +468,6 @@ describe('UpdateProgressDialog failed save (US-05-02-web AC-4)', () => {
     ['a 400', () => bff(400, { code: 'validation_failed' })],
     ['a 403', () => bff(403, { code: 'forbidden' })],
     ['a 404', () => bff(404, { code: 'goal_not_found' })],
-    ['a 409', () => bff(409, { code: 'stale_write' })],
     ['a 422', () => bff(422, { code: 'progress_locked' })],
   ];
 

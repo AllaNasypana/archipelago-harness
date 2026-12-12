@@ -22,6 +22,15 @@ describe('toUpdateGoalProgressOutcome (US-05-06-web AC-6, C4)', () => {
   });
 
   it.each([
+    ['stale_write', 'stale'],
+    ['goal_completed', 'locked'],
+    ['goal_archived', 'locked'],
+    ['project_archived', 'locked'],
+  ])('maps %s to %s (US-05-03-web AC-1, AC-3)', (code, kind) => {
+    expect(toUpdateGoalProgressOutcome({ code })).toEqual({ kind });
+  });
+
+  it.each([
     ['only another field', { code: 'validation_failed', fieldErrors: { version: ['min'] } }],
     ['no fieldErrors', { code: 'validation_failed' }],
     ['empty fieldErrors', { code: 'validation_failed', fieldErrors: {} }],
@@ -30,7 +39,8 @@ describe('toUpdateGoalProgressOutcome (US-05-06-web AC-6, C4)', () => {
     ['fieldErrors as an array', { code: 'validation_failed', fieldErrors: [['x']] }],
     ['an unknown code with field errors', { code: 'whatever', fieldErrors: { note: ['x'] } }],
     ['goal_progress_unchanged', { code: 'goal_progress_unchanged' }],
-    ['stale_write', { code: 'stale_write' }],
+    ['week_finalized', { code: 'week_finalized' }],
+    ['a bare string stale_write', 'stale_write'],
     ['unexpected', { code: 'unexpected' }],
     ['an object without a code', {}],
     ['null', null],

@@ -104,6 +104,7 @@ export function GoalDetails({ locale, goal, contributions }: GoalDetailsProps) {
           projectName: goal.project.name,
           progress: goal.progress,
           version: goal.version,
+          canUpdate: canUpdateGoalProgress(goal),
         }}
       >
         <GoalProgress
