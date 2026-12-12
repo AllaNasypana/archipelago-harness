@@ -7,7 +7,8 @@ import type { LoadMoreFocusPlan } from '@/types/load-more';
 
 /**
  * The focus after the last page of a Load More list: when the focus was on the control that loaded
- * it, it moves to the name link of the first new row (D-03-44). `planFocus` is called on activation.
+ * it, it moves to the name link of the first new row, or to its row header when the rows have no
+ * link (D-03-44). `planFocus` is called on activation.
  */
 export function useLoadMoreFocus({
   key,

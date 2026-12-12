@@ -57,6 +57,7 @@ function state(overrides: Partial<UseContributionList> = {}) {
     view: 'rows',
     contributions: [contribution(1), contribution(2)],
     isDimmed: false,
+    totalCount: null,
     loadMore: null,
     retry: { onRetry, isPending: false },
     rootRef: createRef<HTMLDivElement>(),

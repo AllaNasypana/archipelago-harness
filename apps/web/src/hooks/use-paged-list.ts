@@ -71,6 +71,7 @@ export function usePagedList<T, TQueryKey extends readonly unknown[]>({
     isDimmed: query.isPlaceholderData,
     loadMore: currentView === 'rows' && hasMore ? { state: loadMoreState(), onActivate } : null,
     retry: { onRetry: () => void onRetry(), isPending: isRetrying },
+    totalCount: currentView === 'rows' ? (data?.pages.at(-1)?.totalCount ?? null) : null,
     rootRef,
   };
 }

@@ -190,3 +190,46 @@ describe('usePagedList result shape (AC-5)', () => {
     expect(result.current.view).toBe('rows');
   });
 });
+
+describe('usePagedList totalCount (US-05-04-web AC-2, C2)', () => {
+  it('is the total of the last loaded page, and follows the next page after Load More (AC-2)', async () => {
+    read.mockImplementation(async (cursor) =>
+      cursor === 'C1'
+        ? { items: rows(3, 4), nextCursor: null, totalCount: 5 }
+        : { items: rows(1, 2), nextCursor: 'C1', totalCount: 4 },
+    );
+    const { result } = setup();
+    await waitFor(() => expect(result.current.loadMore?.state).toBe('idle'));
+    expect(result.current.totalCount).toBe(4);
+
+    await act(async () => result.current.loadMore?.onActivate());
+
+    await waitFor(() => expect(result.current.loadMore).toBeNull());
+    expect(result.current.items).toEqual(rows(1, 4));
+    expect(result.current.totalCount).toBe(5);
+  });
+
+  it('is null for a list whose pages carry no total (AC-2)', async () => {
+    read.mockResolvedValue({ items: rows(1, 2), nextCursor: null });
+    const { result } = setup();
+
+    await waitFor(() => expect(result.current.view).toBe('rows'));
+    expect(result.current.totalCount).toBeNull();
+  });
+
+  it('is null while loading, on none and on error, even when a total was read (AC-2)', async () => {
+    read.mockReturnValue(new Promise(() => {}));
+    const loading = setup();
+    expect(loading.result.current.totalCount).toBeNull();
+
+    read.mockReset().mockResolvedValue({ items: [], nextCursor: null, totalCount: 0 });
+    const none = setup({ key: 'none' });
+    await waitFor(() => expect(none.result.current.view).toBe('none'));
+    expect(none.result.current.totalCount).toBeNull();
+
+    read.mockReset().mockRejectedValue(new Error('boom'));
+    const failed = setup({ key: 'error' });
+    await waitFor(() => expect(failed.result.current.view).toBe('error'));
+    expect(failed.result.current.totalCount).toBeNull();
+  });
+});

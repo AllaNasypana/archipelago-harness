@@ -60,6 +60,11 @@
     @apply flex flex-col gap-4 p-6;
   }
 
+  /* A heading row: title and a figure on one baseline, wrapping when narrow. The caller adds extras. */
+  .split-row {
+    @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1;
+  }
+
   /* Size of a create-form card; used as `card form-card` so the padding beats the card's. */
   .form-card {
     @apply w-full max-w-3xl p-6 sm:p-8;

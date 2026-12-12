@@ -61,3 +61,14 @@ export function formatCalendarRange(locale: Locale, from: string, to: string): s
     }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`)),
   );
 }
+
+/** An instant with its time in the given IANA time zone: "Nov 27, 2026, 6:42 PM". */
+export function formatDateTime(locale: Locale, instant: string, timeZone: string): string {
+  return plainSpaces(
+    new Intl.DateTimeFormat(LOCALE_TAGS[locale], {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone,
+    }).format(new Date(instant)),
+  );
+}

@@ -11,6 +11,7 @@ import { GoalBanner } from './goal-banner';
 import { GoalEditLink } from './goal-edit-link';
 import { GoalOverdueBadge } from './goal-overdue-badge';
 import { GoalProgress } from './goal-progress';
+import { GoalProgressHistory } from './goal-progress-history';
 import { GoalStateActions } from './goal-state-actions';
 import { GoalStatusBadge } from '../goal-status-badge';
 
@@ -90,6 +91,7 @@ export function GoalDetails({ locale, goal, contributions }: GoalDetailsProps) {
         </dl>
       </section>
       <GoalProgress locale={locale} goal={goal} />
+      <GoalProgressHistory key={goal.id} goalId={goal.id} />
       {contributions}
     </>
   );

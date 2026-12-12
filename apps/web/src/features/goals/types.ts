@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import type { z } from 'zod';
 import type { Goal } from '@/lib/api/get-goal';
 import type { LoadMoreState } from '@/types/load-more';
+import type { PagedListPage } from '@/types/paged-list';
 import type { CreatedGoal } from '@/types/goal';
 import type { ProjectOption } from '@/types/project';
 import type { CREATE_GOAL_FIELDS, UPDATE_GOAL_FIELDS } from './constants';
@@ -97,4 +98,28 @@ export type UseGoalList = {
   loadMore: { state: LoadMoreState; onActivate: () => void } | null;
   retry: { onRetry: () => void; isPending: boolean };
   rootRef: RefObject<HTMLDivElement | null>;
+};
+
+export type ProgressEvent = {
+  id: string;
+  previousProgress: number;
+  newProgress: number;
+  note: string | null;
+  occurredAt: string;
+  timeZone: string;
+  finalized: boolean;
+};
+
+export type ProgressEventPage = PagedListPage<ProgressEvent> & { totalCount: number };
+
+export type ProgressEventPageOutcome =
+  { kind: 'page'; page: ProgressEventPage } | { kind: 'session_ended' } | { kind: 'failed' };
+
+export type UseGoalProgressHistory = {
+  view: 'loading' | 'error' | 'rows' | 'none';
+  events: ProgressEvent[];
+  loadMore: { state: LoadMoreState; onActivate: () => void } | null;
+  retry: { onRetry: () => void; isPending: boolean };
+  rootRef: RefObject<HTMLDivElement | null>;
+  countText: string | null;
 };

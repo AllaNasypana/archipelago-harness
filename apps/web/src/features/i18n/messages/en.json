@@ -4,6 +4,7 @@
     "appDescription": "Align invested time with your chosen priorities.",
     "loading": "Loading…",
     "loadMore": { "label": "Load more", "retry": "Try again" },
+    "finalized": "Finalized",
     "duration": {
       "hoursMinutes": "{hours} h {minutes} min",
       "hours": "{hours} h",
@@ -483,6 +484,29 @@
       "progressTitle": "Progress",
       "progressLocked": "Progress is locked while the goal is completed. Reopen the goal to change it.",
       "progressAtMax": "The goal is at {percent}. It stays active until you mark it as completed.",
+      "history": {
+        "title": "Progress History",
+        "columns": {
+          "dateTime": "Date and time",
+          "progress": "Progress",
+          "change": "Change",
+          "note": "Note"
+        },
+        "from": "from",
+        "to": "to",
+        "changeLabel": "Change:",
+        "count": "Showing {shown} of {total}",
+        "empty": {
+          "title": "No progress updates yet",
+          "text": "Each time you update the progress of this goal, the change is recorded here."
+        },
+        "loadError": {
+          "title": "Couldn't load the progress history",
+          "text": "Check your connection and try again.",
+          "retry": "Try again"
+        },
+        "loadMore": { "failed": "Couldn't load more progress updates." }
+      },
       "contributionsTitle": "Contributions",
       "contributionsEmptyTitle": "No contributions yet",
       "contributionsEmptyText": "Time you invest in this goal will appear here.",
@@ -603,7 +627,6 @@
         "note": "Note",
         "actions": "Actions"
       },
-      "finalized": "Finalized",
       "restriction": {
         "goalArchived": "Goal archived",
         "projectArchived": "Project archived",

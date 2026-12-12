@@ -37,3 +37,41 @@ describe('focusRowLink', () => {
     expect(document.activeElement).toBe(before);
   });
 });
+
+describe('focusRowLink with a row that has no link (US-05-04-web AC-2, C1)', () => {
+  function plainTable() {
+    const root = document.createElement('div');
+    root.innerHTML = `<table><thead><tr><th scope="col">Date</th></tr></thead><tbody>
+      <tr><th scope="row" tabindex="-1">Zero</th><td>x</td></tr>
+      <tr><th scope="row" tabindex="-1">One</th><td>x</td></tr>
+      <tr><th scope="row" tabindex="-1">Two</th><td>x</td></tr></tbody></table>`;
+    document.body.append(root);
+    return root;
+  }
+
+  it('focuses the row header of body row 2, never the column header (AC-2)', () => {
+    const root = plainTable();
+
+    focusRowLink(root, 2);
+
+    expect(document.activeElement).toBe(root.querySelectorAll('tbody th[scope="row"]')[2]);
+  });
+
+  it('prefers the first link of the row over its row header (AC-2)', () => {
+    const root = table();
+
+    focusRowLink(root, 1);
+
+    expect(document.activeElement?.textContent).toBe('One');
+    expect(document.activeElement?.tagName).toBe('A');
+  });
+
+  it('does nothing for a missing row of a table with no link (AC-2)', () => {
+    const root = plainTable();
+    const before = document.activeElement;
+
+    focusRowLink(root, 3);
+
+    expect(document.activeElement).toBe(before);
+  });
+});

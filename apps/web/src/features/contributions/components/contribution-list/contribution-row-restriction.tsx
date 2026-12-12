@@ -1,4 +1,5 @@
-import { Lock } from 'lucide-react';
+import { FinalizedBadge } from '@/components/ui/finalized-badge';
+import { LockBadge } from '@/components/ui/lock-badge';
 import { getMessages, type Locale } from '@/features/i18n';
 import type { ContributionListItem, ContributionRestriction } from '../../types';
 import { ContributionRestoreAction } from './contribution-restore-action';
@@ -14,8 +15,7 @@ export function ContributionRowRestriction({
   locale: Locale;
 }) {
   const { list } = getMessages(locale).contributions;
-  const badges = {
-    finalized: list.finalized,
+  const archivedBadges = {
     'goal-archived': list.restriction.goalArchived,
     'project-archived': list.restriction.projectArchived,
     'both-archived': list.restriction.bothArchived,
@@ -24,10 +24,11 @@ export function ContributionRowRestriction({
 
   return (
     <span className="data-table-tags mt-1.5">
-      <span className="badge badge-neutral whitespace-nowrap">
-        <Lock aria-hidden="true" className="size-3" />
-        {badges[restriction]}
-      </span>
+      {restriction === 'finalized' ? (
+        <FinalizedBadge />
+      ) : (
+        <LockBadge>{archivedBadges[restriction]}</LockBadge>
+      )}
       {restriction === 'finalized' ? null : (
         <ContributionRestoreAction key={target} row={row} target={target} />
       )}

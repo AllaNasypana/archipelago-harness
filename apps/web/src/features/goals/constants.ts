@@ -27,3 +27,9 @@ export const GOAL_BANNER_ID = 'goal-both-archived-banner';
 
 /** The `id` of the Goals section title on Project Details; the Goals table is named by it. */
 export const PROJECT_GOALS_TITLE_ID = 'goals-title';
+
+/** Prefix of the Progress History reads; apart from the Goals List key (no refetch on edits). */
+export const GOAL_PROGRESS_EVENTS_QUERY_KEY = ['goals', 'progress-events'] as const;
+
+/** The `id` of the Progress History title; its table is named by it. */
+export const PROGRESS_HISTORY_TITLE_ID = 'progress-history-title';
