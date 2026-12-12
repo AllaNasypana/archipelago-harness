@@ -111,6 +111,10 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.resolve(this.options.transitions ?? []);
   }
 
+  progressEventPageOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   idsOfProject(projectId: string, workspaceId: string, tx: TransactionContext) {
     this.log.push('repo.idsOfProject');
     this.calls.push({

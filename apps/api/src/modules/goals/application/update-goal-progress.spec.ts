@@ -140,6 +140,10 @@ class FakeGoalRepository extends GoalRepository {
   transitionsOf() {
     return Promise.reject(new Error('unused'));
   }
+
+  progressEventPageOf() {
+    return Promise.reject(new Error('unused'));
+  }
 }
 
 class LoggingClock extends FakeClock {

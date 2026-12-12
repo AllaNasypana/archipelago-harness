@@ -3,6 +3,7 @@ import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type { GoalArchiveView, GoalStatus } from '../domain/goal-filters.js';
 import type { Transition } from '../domain/goal-activity.js';
 import type { GoalCursor } from './goal-cursor.js';
+import type { ProgressEventCursor } from './progress-event-cursor.js';
 
 export interface NewGoal {
   workspaceId: string;
@@ -27,6 +28,14 @@ export interface UpdateGoalFields {
 export interface NewProgressEvent {
   workspaceId: string;
   goalId: string;
+  previousProgress: number;
+  newProgress: number;
+  note: string | null;
+  occurredAt: Date;
+}
+
+export interface ProgressEventRow {
+  id: string;
   previousProgress: number;
   newProgress: number;
   note: string | null;
@@ -183,4 +192,15 @@ export abstract class GoalRepository {
     id: string,
     tx: TransactionContext,
   ): Promise<Transition[]>;
+
+  /** One statement, one snapshot: a page of Events (newest first) and the count of all of them. */
+  abstract progressEventPageOf(
+    query: {
+      goalId: string;
+      workspaceId: string;
+      after: ProgressEventCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<{ rows: ProgressEventRow[]; totalCount: number }>;
 }

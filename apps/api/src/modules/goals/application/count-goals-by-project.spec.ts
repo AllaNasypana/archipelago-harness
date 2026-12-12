@@ -38,6 +38,10 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  progressEventPageOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly calls: { workspaceId: string; tx: TransactionContext }[] = [];
   rows: ProjectGoalCount[] = [];
 

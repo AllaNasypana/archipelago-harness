@@ -123,6 +123,38 @@ export type GoalPageResponseDto = {
     nextCursor: string | null;
 };
 
+export type GoalProgressEventPageResponseDto = {
+    items: Array<GoalProgressEventResponseDto>;
+    nextCursor: string | null;
+    /**
+     * All Events of the Goal, whatever the cursor.
+     */
+    totalCount: number;
+};
+
+export type GoalProgressEventResponseDto = {
+    /**
+     * The Event week is finalized.
+     */
+    finalized: boolean;
+    id: string;
+    newProgress: number;
+    note: string | null;
+    /**
+     * UTC, ms precision.
+     */
+    occurredAt: string;
+    previousProgress: number;
+    /**
+     * IANA zone that owns `occurredAt`.
+     */
+    timeZone: string;
+    /**
+     * Monday of the Event week, `YYYY-MM-DD`.
+     */
+    weekStart: string;
+};
+
 export type GoalProjectDto = {
     archived: boolean;
     id: string;
@@ -1092,6 +1124,45 @@ export type UpdateGoalProgressResponses = {
 };
 
 export type UpdateGoalProgressResponse = UpdateGoalProgressResponses[keyof UpdateGoalProgressResponses];
+
+export type ListGoalProgressEventsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/goals/{id}/progress-events';
+};
+
+export type ListGoalProgressEventsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type ListGoalProgressEventsError = ListGoalProgressEventsErrors[keyof ListGoalProgressEventsErrors];
+
+export type ListGoalProgressEventsResponses = {
+    200: GoalProgressEventPageResponseDto;
+};
+
+export type ListGoalProgressEventsResponse = ListGoalProgressEventsResponses[keyof ListGoalProgressEventsResponses];
 
 export type ReopenGoalData = {
     body?: never;

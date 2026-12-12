@@ -7,7 +7,11 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { ProjectReferences } from '../projects/contracts/index.js';
 import { ProjectsModule } from '../projects/projects.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
-import { WeekCalendar, WeekLock } from '../weeks/contracts/index.js';
+import {
+  WeekCalendar,
+  WeekLock,
+  WeekStatus,
+} from '../weeks/contracts/index.js';
 import { WeeksModule } from '../weeks/weeks.module.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ArchiveGoal } from './application/archive-goal.js';
@@ -17,6 +21,7 @@ import { CreateGoal } from './application/create-goal.js';
 import { GetGoal } from './application/get-goal.js';
 import { GoalReferences } from './application/goal-references.js';
 import { GoalRepository } from './application/goal-repository.js';
+import { ListGoalProgressEvents } from './application/list-goal-progress-events.js';
 import { ListGoals } from './application/list-goals.js';
 import { ReopenGoal } from './application/reopen-goal.js';
 import { RestoreGoal } from './application/restore-goal.js';
@@ -97,6 +102,13 @@ import { GoalsController } from './presentation/goals.controller.js';
     ]),
     provide(GoalReferences, [GoalRepository, ProjectReferences, WeekCalendar]),
     provide(CountGoalsByProject, [UnitOfWork, CallerWorkspace, GoalRepository]),
+    provide(ListGoalProgressEvents, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalRepository,
+      WeekCalendar,
+      WeekStatus,
+    ]),
     provide(ListGoals, [
       UnitOfWork,
       CallerWorkspace,

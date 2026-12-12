@@ -44,6 +44,8 @@ import { RestoreGoal } from '../application/restore-goal.js';
 import { UpdateGoal } from '../application/update-goal.js';
 import { UpdateGoalProgress } from '../application/update-goal-progress.js';
 import { ListGoals } from '../application/list-goals.js';
+import { ListGoalProgressEvents } from '../application/list-goal-progress-events.js';
+import { parseProgressEventCursor } from '../application/progress-event-cursor.js';
 import {
   GoalArchivedError,
   GoalCompletedError,
@@ -58,11 +60,13 @@ import { CreateGoalRequestDto } from './create-goal.request.dto.js';
 import { GoalCountsResponseDto } from './goal-counts.response.dto.js';
 import { GoalIdParamDto } from './goal-id.param.dto.js';
 import { GoalPageResponseDto } from './goal-page.response.dto.js';
+import { GoalProgressEventPageResponseDto } from './goal-progress-event.response.dto.js';
 import {
   GoalDetailsResponseDto,
   GoalReadResponseDto,
   GoalResponseDto,
 } from './goal.response.dto.js';
+import { ListGoalProgressEventsQueryDto } from './list-goal-progress-events.query.dto.js';
 import { ListGoalsQueryDto } from './list-goals.query.dto.js';
 import { UpdateGoalProgressRequestDto } from './update-goal-progress.request.dto.js';
 import { UpdateGoalRequestDto } from './update-goal.request.dto.js';
@@ -81,6 +85,7 @@ export class GoalsController {
     private readonly reopenGoalUseCase: ReopenGoal,
     private readonly countGoalsUseCase: CountGoalsByProject,
     private readonly updateGoalProgressUseCase: UpdateGoalProgress,
+    private readonly listGoalProgressEventsUseCase: ListGoalProgressEvents,
   ) {}
 
   @Get()
@@ -160,6 +165,50 @@ export class GoalsController {
         goalId: params.id,
       });
       return GoalReadResponseDto.from(goal);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'goal_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      throw error;
+    }
+  }
+
+  @Get(':id/progress-events')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'listGoalProgressEvents' })
+  @ApiOkResponse({ type: GoalProgressEventPageResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  async listProgressEvents(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: GoalIdParamDto,
+    @Query() query: ListGoalProgressEventsQueryDto,
+  ): Promise<GoalProgressEventPageResponseDto> {
+    try {
+      const page = await this.listGoalProgressEventsUseCase.execute({
+        userId: principal.userId,
+        goalId: params.id,
+        limit: query.limit ?? 10,
+        after: query.cursor ? parseProgressEventCursor(query.cursor) : null,
+      });
+      return GoalProgressEventPageResponseDto.from(page);
     } catch (error) {
       if (error instanceof WorkspaceResourceNotFoundError) {
         throw new ApiErrorException(404, 'goal_not_found');

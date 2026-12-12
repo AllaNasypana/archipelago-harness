@@ -9,6 +9,7 @@ import { GoalReferences } from '../../src/modules/goals/application/goal-referen
 import { GetGoal } from '../../src/modules/goals/application/get-goal.js';
 import { UpdateGoalProgress } from '../../src/modules/goals/application/update-goal-progress.js';
 import { UpdateGoal } from '../../src/modules/goals/application/update-goal.js';
+import { ListGoalProgressEvents } from '../../src/modules/goals/application/list-goal-progress-events.js';
 import { ListGoals } from '../../src/modules/goals/application/list-goals.js';
 import { PrismaGoalRepository } from '../../src/modules/goals/infrastructure/prisma-goal-repository.js';
 import { ProjectReferences } from '../../src/modules/projects/contracts/index.js';
@@ -16,6 +17,7 @@ import { PrismaTimeZoneHistoryRepository } from '../../src/modules/weeks/infrast
 import {
   WeekCalendar,
   WeekLock,
+  WeekStatus,
 } from '../../src/modules/weeks/contracts/index.js';
 import { PrismaWeekRepository } from '../../src/modules/weeks/infrastructure/prisma-week-repository.js';
 import { CallerWorkspace } from '../../src/modules/workspaces/application/caller-workspace.js';
@@ -28,6 +30,8 @@ export interface GoalsTestApp extends ProjectsTestApp {
   goals: PrismaGoalRepository;
   projectReferences: ProjectReferences;
   weekCalendar: WeekCalendar;
+  weekStatus: WeekStatus;
+  listGoalProgressEvents: ListGoalProgressEvents;
   goalReferences: GoalReferences;
   createGoal: CreateGoal;
   getGoal: GetGoal;
@@ -52,11 +56,20 @@ export async function compileGoalsTestModule(
     clock,
     new PrismaTimeZoneHistoryRepository(),
   );
+  const weekStatus = new WeekStatus(new PrismaWeekRepository());
   return {
     ...app,
     goals,
     projectReferences,
     weekCalendar,
+    weekStatus,
+    listGoalProgressEvents: new ListGoalProgressEvents(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      goals,
+      weekCalendar,
+      weekStatus,
+    ),
     goalReferences: new GoalReferences(goals, projectReferences, weekCalendar),
     createGoal: new CreateGoal(
       app.unitOfWork,

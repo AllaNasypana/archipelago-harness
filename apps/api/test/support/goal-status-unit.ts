@@ -84,6 +84,10 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  progressEventPageOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly finds: { id: string; tx: TransactionContext }[] = [];
   readonly writes: Write[] = [];
   /** Answers of consecutive `findById` calls; the last one repeats. */

@@ -45,6 +45,10 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  progressEventPageOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   archive(): Promise<GoalView | null> {
     return Promise.reject(new Error('unused'));
   }

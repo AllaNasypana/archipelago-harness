@@ -120,3 +120,31 @@ export async function progressEventsOf(
   );
   return result.rows;
 }
+
+/** Raw Progress Event insert; an explicit `id` lets a tie test fix the order. Answers the ID. */
+export async function insertProgressEvent(options: {
+  workspaceId: string;
+  goalId: string;
+  previousProgress: number;
+  newProgress: number;
+  note?: string | null;
+  occurredAt: Date;
+  id?: string;
+}): Promise<string> {
+  const result = await db().query<{ id: string }>(
+    `INSERT INTO app.goal_progress_events
+       (id, workspace_id, goal_id, previous_progress, new_progress, note, occurred_at)
+     VALUES (COALESCE($1::uuid, uuidv7()), $2, $3, $4, $5, $6, $7)
+     RETURNING id`,
+    [
+      options.id ?? null,
+      options.workspaceId,
+      options.goalId,
+      options.previousProgress,
+      options.newProgress,
+      options.note ?? null,
+      options.occurredAt,
+    ],
+  );
+  return result.rows[0]!.id;
+}
