@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>02 Update Progress — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="progress.js"></script>
+  </head>
+  <body>
+    <script>
+      const { EVENTS, page, form, text } = Progress;
+      const { formatPercent } = Goals;
+      const { unsaved } = Contributions;
+      const { NOTES } = Mockup;
+      const URL = '/goals/[id]';
+      const NOTE = ['The contact form works.', 'Контактна форма працює.'];
+      const CORRECTION = [
+        'Correction: the gallery still needs work.',
+        'Виправлення: галерея ще потребує роботи.',
+      ];
+      // The Event another tab saved while the dialog was open (states 08 and 16).
+      const ELSEWHERE = { at: '2026-11-28T10:20', from: 72, to: 70 };
+
+      // What each state draws in the dialog: `current` is the progress the dialog read.
+      const VIEW = {
+        default: {},
+        filled: { value: '80', note: NOTE },
+        validation: { value: '105', slider: 80 },
+        fraction: { value: '72.5', slider: 72 },
+        empty: { value: '', slider: 72 },
+        'note-long': { value: '80', longNote: true },
+        decrease: { value: '60', note: CORRECTION },
+        same: { value: '72', note: NOTE },
+        saving: { value: '80', note: NOTE, loading: true },
+        error: { value: '80', note: NOTE, failed: true },
+        conflict: { value: '80', note: NOTE, conflict: true },
+        reloading: { value: '80', note: NOTE, conflict: true, reloading: true },
+        reloaded: { current: 70, note: NOTE, reloaded: true },
+        'goal-locked': { value: '80', note: NOTE, locked: true },
+        unsaved: { value: '80', note: NOTE, unsaved: true },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-05 Progress Tracking',
+        screen: '02 · Update Progress — dialog (incl. 03, 05, 06, 08, 14, 16)',
+        nav: 'goals',
+        states: [
+          {
+            id: 'default',
+            label: '02 Default',
+            url: URL,
+            note:
+              'PF-01: local dialog state on /goals/[id], no URL change (§3.2; web pattern 03). The form dialog of EPIC-04 (Foundations → Dialogs): `max-w-lg`, a close control in the title row, 16 px padding below 360 px. It shows the Goal with its Project and the current percentage, then New progress — a slider and a numeric field that follow each other (PRG-AC-04) — and the optional Note with its "/ 500" counter. The dialog opens with the current value, so Save Progress is disabled until the value differs (PRG-AC-08); the muted line under the field says why. Approved 2026-12-12: the slider is the native range input with the accent color and no inline style (pattern 09) — no new dependency; arrows change it by 1, Page Up / Page Down by 10, Home / End go to 0 and 100. Approved 2026-12-12: the field is a text input with the numeric keyboard, as Hours and Minutes of a Contribution, so a wrong value can be typed and explained. The focus starts on the slider, the first field. In this mockup the slider, the field, the counter and the button are live. ' +
+              NOTES.enterDialog,
+          },
+          {
+            id: 'filled',
+            label: '02 Changed',
+            url: URL,
+            note: 'A valid value other than the current one enables Save Progress. On success the dialog closes and Goal Details shows the new value and Event (state 15 of screen 01); no notification (BRD FR-049).',
+          },
+          {
+            id: 'validation',
+            label: '03 Validation · out of range',
+            url: URL,
+            note: 'A typed 105 stays in the field with the error under New progress; the slider never leaves 0–100 (PRG-AC-09, §6 correction 3). Approved 2026-12-12: the slider keeps the last valid value (here 80) instead of jumping to 100, so it never shows a value the user did not choose; moving the slider replaces the wrong text. Unlike the page forms, the error appears while typing and Save Progress is disabled for an invalid value (§3.2). One message for every wrong value: "Enter a whole number from 0 to 100."',
+          },
+          {
+            id: 'fraction',
+            label: '03 Validation · not a whole number',
+            url: URL,
+            note: 'A fraction, a minus sign or letters give the same message (PRG-AC-02, PRG-AC-09). Nothing is rounded.',
+          },
+          {
+            id: 'empty',
+            label: '03 Validation · empty',
+            url: URL,
+            note: 'Approved 2026-12-12: an emptied field is invalid at once with the same message; an empty value is not 0%.',
+          },
+          {
+            id: 'note-long',
+            label: '03 Validation · note over 500',
+            url: URL,
+            note: 'Approved 2026-12-12: as the Note of a Contribution, the field takes more than 500 characters, the counter and the error turn red, and Save Progress is disabled until the text fits (PRG-AC-05; §3.2 "disabled for invalid values"). The api refuses 501 as well.',
+          },
+          {
+            id: 'decrease',
+            label: '05 Decrease',
+            url: URL,
+            note: 'PF-02, PF-05: a lower value is saved like any other — no confirmation and no warning (PRG-AC-07). A correction is a new Event; earlier Events stay as they are (PRG-AC-17).',
+          },
+          {
+            id: 'same',
+            label: '06 Same value',
+            url: URL,
+            note: 'The value is back at the current 72%: Save Progress is disabled and no Event is created, even with a Note typed (PRG-AC-08). The line under the field explains it and describes the button for assistive technology; the button stays focusable (`aria-disabled`, pattern 9a).',
+          },
+          {
+            id: 'saving',
+            label: 'Saving',
+            url: URL,
+            note: 'Save Progress is pending with its label kept and the focus kept; Cancel, the close control, Esc and a click outside do nothing until the answer comes.',
+          },
+          {
+            id: 'error',
+            label: '14 Server error',
+            url: URL,
+            note: 'PF-10: the dialog stays open with the percentage and the Note kept; the failure is shown inside the dialog, because a toast behind a modal dialog is not reachable (EPIC-02). Save Progress stays enabled to try again; nothing is retried automatically and nothing was saved (PRG-AC-38, PRG-AC-40).',
+          },
+          {
+            id: 'conflict',
+            label: '08 Concurrent update conflict',
+            url: URL,
+            note: "PF-06: the Goal changed in another tab after the dialog opened, so the save is refused with 409 stale_write and nothing is overwritten (PRG-AC-36). The web reads the Goal again (ADR-012) and shows the current server percentage with Reload Current Progress; until then Save Progress is disabled (PRG-AC-37). The value the dialog opened with is marked Outdated. Approved 2026-12-12: while stale the slider and the field are disabled — the new value is chosen after the reload — and the Note stays editable. Approved 2026-12-12: the focus moves to Reload Current Progress. The page behind already shows the current value and its Event. One `version` per Goal (ADR-012): an edit of the Goal's name in another tab gives the same state with an unchanged percentage.",
+          },
+          {
+            id: 'reloading',
+            label: '16 Reloading',
+            url: URL,
+            note: 'Reload Current Progress is pending with its label kept.',
+          },
+          {
+            id: 'reloaded',
+            label: '16 Conflict · reloaded',
+            url: URL,
+            note: 'The dialog is in step with the latest version: the current progress and New progress are 70%, the warning is gone, and Save Progress waits for a value other than the current one (§3.3, PF-06 step 5). Approved 2026-12-12: the Note the user typed is kept, since it is their text; the value is not, because it was chosen against an old percentage. The focus moves to the slider.',
+          },
+          {
+            id: 'goal-locked',
+            label: 'Goal no longer updatable',
+            url: URL,
+            note: 'Approved 2026-12-12, as "No longer editable" of Edit Contribution: the Goal was completed or archived, or its Project was archived, while the dialog was open, so NestJS refuses the save (PRG-AC-39). One warning, the fields disabled, Close as the only action; Goal Details behind it is read again and shows the new state.',
+          },
+          {
+            id: 'unsaved',
+            label: 'Unsaved changes',
+            url: URL,
+            note:
+              NOTES.unsavedDialog +
+              ' Changed means the percentage or the Note differs from what the dialog opened with (§3.2, BRD FR-050).',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const view = VIEW[state];
+          const copy = text(t);
+          const current = view.current ?? 72;
+          const stale = view.conflict || view.reloaded;
+          const close = `01-goal-details.html${query({ state: 'default' })}`;
+          const changed = Boolean(view.value || view.note || view.longNote);
+          const note = view.longNote
+            ? t(
+                'Finished the contact form, tested it on three phones and two browsers, and wrote down what still fails. ',
+                'Завершила контактну форму, перевірила її на трьох телефонах і у двох браузерах та записала, що досі не працює. ',
+              )
+                .repeat(6)
+                .slice(0, 512)
+            : view.note
+              ? t(...view.note)
+              : '';
+
+          let notice = '';
+          if (view.conflict) {
+            notice = ui.banner({
+              tone: 'warning',
+              title: t('Progress was changed somewhere else', 'Прогрес змінили в іншому місці'),
+              description: t(
+                `The current progress is now ${formatPercent(lang, 70)}. Reload it to choose a new value.`,
+                `Поточний прогрес тепер ${formatPercent(lang, 70)}. Завантажте його, щоб обрати нове значення.`,
+              ),
+              action: `<a href="${query({ state: 'reloaded' })}" role="button" ${view.reloading ? 'aria-disabled="true" aria-busy="true"' : ''} class="${ui.button('outline', 'default', 'h-auto min-h-10 w-full py-2 xs:w-auto')}">${view.reloading ? ui.spinner() : ui.icon('refresh-cw')}${copy.reload}</a>`,
+            });
+          } else if (view.locked) {
+            notice = ui.banner({
+              tone: 'warning',
+              title: t(
+                "This goal's progress can no longer be updated",
+                'Прогрес цієї цілі більше не можна оновити',
+              ),
+              description: t(
+                'The goal was completed or archived, or its project was archived. Your change was not saved.',
+                'Ціль виконано чи архівовано або її проєкт архівовано. Вашу зміну не збережено.',
+              ),
+            });
+          } else if (view.reloaded) {
+            notice = `<p role="status" class="sr-only">${t(`Current progress reloaded: ${formatPercent(lang, 70)}.`, `Поточний прогрес завантажено: ${formatPercent(lang, 70)}.`)}</p>`;
+          }
+
+          return (
+            page({
+              t,
+              lang,
+              query,
+              view: stale
+                ? { status: 'active', progress: 70, events: [ELSEWHERE, ...EVENTS] }
+                : view.locked
+                  ? { status: 'completed', progress: 72 }
+                  : { status: 'active', progress: 72 },
+              updateHref: query({ state: 'default' }),
+            }) +
+            ui.formDialog({
+              title: copy.update,
+              closeHref: view.loading ? '#' : changed ? query({ state: 'unsaved' }) : close,
+              closeLabel: t('Close', 'Закрити'),
+              body: form({
+                t,
+                lang,
+                current,
+                value: view.value,
+                slider: view.slider ?? (view.value ? Number(view.value) : current),
+                note,
+                outdated: view.conflict,
+                frozen: view.conflict,
+                locked: view.locked,
+                failed: view.failed,
+                loading: view.loading,
+                notice,
+                cancelHref: close,
+              }),
+            }) +
+            (view.unsaved
+              ? unsaved({ t, stayHref: query({ state: 'filled' }), discardHref: close })
+              : '')
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

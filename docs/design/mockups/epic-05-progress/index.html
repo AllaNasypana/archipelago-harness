@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EPIC-05 Progress Tracking — mockups</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <script>
+      const G = '01-goal-details.html';
+      const U = '02-update-progress.html';
+      const SCREENS = [
+        [G, '01 · Goal Details — active goal', ['default', 'history-loading', 'history-error']],
+        [U, '02 · Update Progress — dialog', ['default', 'filled', 'saving', 'unsaved']],
+        [
+          U,
+          '03 · Update Progress — validation error',
+          ['validation', 'fraction', 'empty', 'note-long'],
+        ],
+        [
+          G,
+          '04 · Goal Details — Progress History',
+          ['history', 'loading-more', 'more-error', 'all-loaded'],
+        ],
+        [U, '05 · Update Progress — decrease', ['decrease']],
+        [U, '06 · Update Progress — same value, Save disabled', ['same']],
+        [G, '07 · Goal Details — 100% progress, active', ['active-100']],
+        [U, '08 · Update Progress — concurrent update conflict', ['conflict']],
+        [G, '09 · Goal Details — completed, read-only', ['completed']],
+        [G, '10 · Goal Details — archived goal, read-only', ['archived']],
+        [
+          G,
+          '11 · Goal Details — archived project, restricted',
+          ['project-archived', 'both-archived'],
+        ],
+        [G, '12 · Goal Details — finalized history', ['finalized']],
+        [G, '13 · Goal Details — empty Progress History', ['empty', 'empty-readonly']],
+        [U, '14 · Update Progress — server error', ['error', 'goal-locked']],
+        [G, '15 · Goal Details — after a save', ['saved']],
+        [U, '16 · Update Progress — conflict, reload', ['reloading', 'reloaded']],
+      ];
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: '../foundations/index.html',
+        screen: 'EPIC-05 Progress Tracking · screen index',
+        shell: false,
+        states: [
+          {
+            id: 'index',
+            label: 'Index',
+            url: '',
+            note: 'Screen numbers 01–16 follow EPIC-05 §6; every screen is /goals/[id]. The first state of a row is the inventory state; the others are states the screen also needs. Every link opens one state; use the language control in the page header for Ukrainian. The decisions the notes mark "Approved 2026-12-12" were approved by the owner on that day.',
+          },
+        ],
+        render({ ui, lang }) {
+          const row = ([file, screen, states]) => `
+            <tr class="border-b border-border align-top last:border-0">
+              <td class="px-4 py-3 font-medium">${screen}</td>
+              <td class="hidden px-4 py-3 font-mono text-xs text-muted-foreground sm:table-cell">/goals/[id]${file === U ? ' (dialog)' : ''}</td>
+              <td class="px-4 py-3"><span class="flex flex-wrap gap-x-4 gap-y-1">${states
+                .map((s) => `<a class="link" href="${file}?state=${s}&lang=${lang}">${s}</a>`)
+                .join('')}</span></td>
+            </tr>`;
+          return `
+          <div class="page-column">
+            ${ui.pageHeader({ title: 'EPIC-05 — Progress Tracking', subtitle: 'HTML mockups of every screen and state of the EPIC-05 §6 inventory. Layout reference for the web stories; rules come from the epic and the BRD.' })}
+            <div class="card overflow-hidden p-0">
+              <table class="w-full text-sm">
+                <thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Screen</th><th class="hidden px-4 py-2.5 font-medium sm:table-cell">URL</th><th class="px-4 py-2.5 font-medium">States</th>
+                </tr></thead>
+                <tbody>${SCREENS.map(row).join('')}</tbody>
+              </table>
+            </div>
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>

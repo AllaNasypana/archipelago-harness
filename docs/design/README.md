@@ -496,16 +496,52 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
 
 ## EPIC-05 — Progress Tracking
 
-Spec: [EPIC-05](../epics/EPIC-05_Progress_Tracking.md) §9 (screen inventory 01–16).
+Spec: [EPIC-05](../epics/EPIC-05_Progress_Tracking.md) §6 (screen inventory 01–16).
 
-| File                                                                                | Source                                            | Screens                                                                                                              |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [progress-tracking-set-1.png](mockups/epic-05-progress/progress-tracking-set-1.png) | `Archipelago Progress Tracking Mockups-start.png` | 1–4                                                                                                                  |
-| [progress-tracking-set-2.png](mockups/epic-05-progress/progress-tracking-set-2.png) | `Archipelago Progress Update UI Showcase.png`     | 5–8 — correct app shell. Update Progress is a dialog (02), not a page; Progress History is a section, not a tab (04) |
-| [progress-tracking-set-3.png](mockups/epic-05-progress/progress-tracking-set-3.png) | `Archipelago Goal Tracking Mockups.png`           | 9–12                                                                                                                 |
-| [progress-tracking-set-4.png](mockups/epic-05-progress/progress-tracking-set-4.png) | `Archipelago Progress Tracking Mockups.png`       | 13–16                                                                                                                |
+**Reference: the HTML mockups**, index [epic-05-progress/index.html](mockups/epic-05-progress/index.html).
+Approved by the owner on 2026-12-12; the earlier PNG boards were removed.
 
-**Not used:** `Archipelago Goal Progress UI Set.png` (an alternative 5–8) — its "Complete Goal (can be < 100%)" contradicts PRG rules (completion requires 100% + explicit confirmation), and it shows Progress History as a tab.
+| #                          | File                                                                        | Route                  | States                                                                                                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01, 04, 07, 09–13, 15      | [01-goal-details.html](mockups/epic-05-progress/01-goal-details.html)       | `/goals/[id]`          | Active, Progress History, Load More (loading, error, all loaded), Active at 100%, Completed, Archived goal, Project archived, Goal and Project archived, Finalized history, Empty history (+ read-only), After a save, History loading, History error |
+| 02, 03, 05, 06, 08, 14, 16 | [02-update-progress.html](mockups/epic-05-progress/02-update-progress.html) | `/goals/[id]` (dialog) | Default, Changed, Validation (out of range, not a whole number, empty, note over 500), Decrease, Same value, Saving, Server error, Concurrent update conflict, Reloading, Conflict · reloaded, Goal no longer updatable, Unsaved changes              |
+
+Numbers 01–16 follow EPIC-05 §6. Dates with time, percentages and the signed change follow
+[ADR-020](../adr/ADR-020-locale-aware-formatting.md): "Nov 27, 2026, 6:42 PM" / "27 лист. 2026 р.,
+18:42".
+
+Decisions these mockups make where the epic is silent (owner, 2026-12-12):
+
+- **Goal Details.** The cards are Details, Progress, Progress History, Contributions. Update
+  Progress is an `outline` button in the heading row of the Progress section (full width below
+  360 px), as Add Contribution is in its section; Mark as Completed stays the one primary action.
+  A Completed or archived Goal and a Goal of an archived Project have no Update Progress; the
+  banners and the lock line of EPIC-03 explain why, and Restore Project is reached through the
+  banner's link to the Project.
+- **Progress History.** A card with a table: Date and time, Progress ("65% → 72%"), Change
+  ("+7%"), Note, newest first, no row actions. Below `sm` the table has Date and time (the Note
+  under it) and Progress (the Change under it); Change is a column from `sm`, Note from `lg`.
+  "Showing 10 of 14" stands in the heading row and counts the rows shown; **Load more** is the
+  control of EPIC-03 (D-03-39) and is absent after the last page. A decrease has no warning
+  color. An Event of a finalized week has the "Finalized" badge of a Contribution row under its
+  date; there is no label for the whole history. The history is read apart from the Goal:
+  skeleton rows while it loads, an inline Error block with Try again when it fails.
+- **Empty history.** "No progress updates yet" with a primary Update Progress when the Goal can
+  be updated, and without it otherwise.
+- **Update Progress dialog.** The form dialog of EPIC-04: the Goal with its Project and the
+  current percentage, New progress as a native range slider (accent color, no new dependency)
+  beside a text field with the numeric keyboard, the Note with a "/ 500" counter, Cancel and
+  Save Progress. The error appears while typing — one message, "Enter a whole number from 0 to
+  100." — and the slider keeps the last valid value. Save Progress is disabled (`aria-disabled`)
+  for an invalid value, the current value and a Note over 500 characters; a muted line says so
+  for the current value. A failed save is shown inside the dialog. No success notification (BRD
+  FR-049); Enter and Unsaved Changes follow Foundations → Forms.
+- **Conflict.** After `409 stale_write` the web reads the Goal again (ADR-012) and the dialog
+  shows a warning with the current percentage and **Reload Current Progress**; the value it
+  opened with is marked Outdated, the slider and the field are disabled and the Note stays
+  editable. After the reload the current and the new value are the server's, the Note is kept
+  and Save Progress waits for another value. A Goal that was completed or archived meanwhile
+  shows one warning, the fields disabled and Close as the only action.
 
 ## EPIC-06 — Weekly Focus Planning
 

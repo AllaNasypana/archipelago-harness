@@ -77,10 +77,16 @@
   .data-table-meta { @apply mt-0.5 text-xs wrap-anywhere text-muted-foreground group-hover:text-foreground; }
   .data-table-tags { @apply flex flex-wrap items-center gap-x-2 gap-y-1; }
   .data-table-actions { @apply flex justify-end gap-1; }
+  .section-card { @apply flex flex-col gap-4 p-6; }
   .form-card { @apply w-full max-w-3xl p-6 sm:p-8; }
   .form-column { @apply flex w-full max-w-3xl flex-col gap-6; }
+  .field-group { @apply flex flex-col gap-1.5; }
+  .field-group-legend { @apply mb-1.5 text-sm font-medium; }
+  .notice-line { @apply flex items-start gap-3 rounded-lg border p-3 text-sm; }
   .form-actions { @apply flex flex-col gap-3 sm:flex-row sm:justify-end; }
   .consequence-list { @apply list-disc space-y-1 pl-5 text-sm text-foreground; }
+  .hint-line { @apply flex items-start gap-2 text-sm text-muted-foreground; }
+  .readonly-field { @apply flex gap-2 rounded-md bg-muted px-3 py-2 text-sm; }
   .inline-row { @apply flex flex-wrap items-center gap-2; }
   .status-icon { @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full; }
   .state-block { @apply flex flex-col items-center text-center; }
@@ -94,6 +100,11 @@
   .badge-warning { @apply bg-warning-soft text-warning-text; }
   .badge-info { @apply bg-info-soft text-info; }
   .skeleton { @apply block animate-pulse rounded-sm bg-pressed; }
+  .progress-bar { @apply h-2 w-full max-w-md appearance-none overflow-hidden rounded-full bg-pressed; }
+  .progress-bar-sm { @apply h-1.5 w-16 shrink-0; }
+  .progress-bar::-webkit-progress-bar { @apply bg-pressed; }
+  .progress-bar::-webkit-progress-value { @apply bg-primary; }
+  .progress-bar::-moz-progress-bar { @apply bg-primary; }
   .numeric { @apply tabular-nums; }
 }
 
@@ -115,6 +126,8 @@
       'bg-transparent hover:bg-muted hover:text-foreground active:bg-pressed active:text-foreground',
     danger:
       'bg-transparent text-destructive underline-offset-4 hover:underline active:text-destructive-active',
+    destructive:
+      'bg-destructive text-primary-foreground hover:bg-destructive-active active:bg-destructive-active',
   };
   const SIZE = {
     default: 'h-10 px-4',
@@ -179,7 +192,7 @@
         BUTTON,
         VARIANT[variant],
         SIZE[size],
-        variant === 'default' && size === 'default' ? 'shadow-sm' : '',
+        ['default', 'destructive'].includes(variant) && size === 'default' ? 'shadow-sm' : '',
       ]
         .join(' ')
         .split(' ')
@@ -227,7 +240,7 @@
 
     /**
      * components/ui/banner.tsx: a lasting state of the page; the role follows the tone.
-     * `action` (a link under the text) and `id` are not in apps/web yet: EPIC-03 screen 16 adds them (approved 2026-11-28).
+     * `action` is what stands under the text, e.g. a link to the cause.
      */
     banner: ({ tone = 'info', title, description = '', action = '', id = '' }) => {
       const { role, box, icon, tint } = BANNER_TONES[tone];
@@ -235,9 +248,9 @@
       <div ${id ? `id="${id}"` : ''} role="${role}" class="flex items-start gap-3 rounded-lg border p-4 ${box}">
         ${ui.icon(icon, `size-5 ${tint}`)}
         <div class="min-w-0 flex-1">
-          <h2 class="section-title">${title}</h2>
-          ${description ? `<p class="mt-1 text-sm text-foreground">${description}</p>` : ''}
-          ${action ? `<p class="mt-2 text-sm">${action}</p>` : ''}
+          <h2 class="section-title wrap-anywhere">${title}</h2>
+          ${description ? `<p class="mt-1 text-sm text-foreground wrap-anywhere">${description}</p>` : ''}
+          ${action ? `<div class="mt-2 text-sm">${action}</div>` : ''}
         </div>
       </div>`;
     },
@@ -287,9 +300,8 @@
       </div>`,
 
     /**
-     * The shared DatePicker (owner, 2026-12-07): every date field of the product. Not in apps/web
-     * yet: a US-00 web story of EPIC-04 builds it on `react-day-picker` in a
-     * `@radix-ui/react-popover` panel and moves the Deadline of the Goal forms to it.
+     * components/ui/date-picker (owner, 2026-12-07): every date field of the product, built on
+     * `react-day-picker` in a `@radix-ui/react-popover` panel.
      * The field is a button with the field surface that shows the date in the page locale
      * (ADR-020, style `medium`); the date is chosen in the calendar and is not typed.
      * `value`, `min`, `max`, `today`: `YYYY-MM-DD` (ADR-006); `open` draws the calendar under the
@@ -374,14 +386,14 @@
     },
 
     /**
-     * A dialog that holds a form (Add / Edit Contribution; EPIC-05 Update Progress). Not in
-     * apps/web yet: EPIC-04 adds it beside confirm-dialog.tsx. Wider than a confirmation
-     * (`max-w-lg`), with a close control in the title row; `body` is the form with its actions.
+     * components/ui/form-dialog: a dialog that holds a form (Add / Edit Contribution; EPIC-05
+     * Update Progress). Wider than a confirmation (`max-w-lg`), with a close control in the title
+     * row; `body` is the form with its actions.
      */
     formDialog: ({ title, description = '', body, closeHref, closeLabel = 'Close' }) => `
       <div class="fixed inset-0 z-40 bg-foreground/40"></div>
       <div role="dialog" aria-modal="true" aria-labelledby="dialog-title" ${description ? 'aria-describedby="dialog-description"' : ''} class="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border bg-card p-4 xs:p-6">
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start justify-between gap-4">
           <h2 id="dialog-title" class="section-title wrap-anywhere">${title}</h2>
           <a href="${closeHref}" role="button" aria-label="${closeLabel}" class="${ui.button('ghost', 'iconSm', '-m-1 shrink-0 text-muted-foreground')}">${ui.icon('x')}</a>
         </div>

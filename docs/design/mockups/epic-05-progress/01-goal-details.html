@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 Goal Details — Progress — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="progress.js"></script>
+  </head>
+  <body>
+    <script>
+      const { EVENTS, SAVED_EVENT, page } = Progress;
+      const { LOAD_MORE_NOTES } = Goals;
+      const URL = '/goals/[id]';
+      const AT_100 = { at: '2026-11-28T10:24', from: 72, to: 100 };
+
+      // What each state draws: the Goal's status and flags, its progress and its Events.
+      const VIEW = {
+        default: { status: 'active', progress: 72 },
+        history: { status: 'active', progress: 72 },
+        'loading-more': { status: 'active', progress: 72, more: 'loading-more' },
+        'more-error': { status: 'active', progress: 72, more: 'more-error' },
+        'all-loaded': { status: 'active', progress: 72, shown: EVENTS.length },
+        'active-100': { status: 'active', progress: 100, events: [AT_100, ...EVENTS] },
+        completed: { status: 'completed', progress: 100, events: [AT_100, ...EVENTS] },
+        archived: { status: 'active', progress: 72, archived: true },
+        'project-archived': { status: 'active', progress: 72, parentArchived: true },
+        'both-archived': { status: 'active', progress: 72, archived: true, parentArchived: true },
+        finalized: { status: 'active', progress: 72, finalized: true },
+        empty: { status: 'active', progress: 0, events: [] },
+        'empty-readonly': { status: 'active', progress: 0, events: [], archived: true },
+        saved: { status: 'active', progress: 80, events: [SAVED_EVENT, ...EVENTS] },
+        'history-loading': { status: 'active', progress: 72, history: 'loading' },
+        'history-error': { status: 'active', progress: 72, history: 'error' },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-05 Progress Tracking',
+        screen: '01 · Goal Details — Progress and Progress History (incl. 04, 07, 09–13, 15)',
+        nav: 'goals',
+        states: [
+          {
+            id: 'default',
+            label: '01 Active',
+            url: URL,
+            note: 'EPIC-05 adds two things to Goal Details as built by EPIC-03 and EPIC-04, drawn here in short: Update Progress and the Progress History section (§3.1). Approved 2026-12-12: Update Progress is an `outline` button in the heading row of the Progress section, as Add Contribution is in its section — the one primary action of the page stays Mark as Completed (Foundations → Actions); it is full-width below 360 px. Approved 2026-12-12: the order of the cards is Details, Progress, Progress History, Contributions, so the value and its history are read together. Progress itself is as built: the percentage, then the decorative bar (D-03-18).',
+          },
+          {
+            id: 'history',
+            label: '04 Progress History',
+            url: URL,
+            note: 'A section of Goal Details, never a tab or a page (§2.2, §6 correction 1). Newest first, the latest 10 Events, then Load more (PRG-AC-18, PRG-AC-20; ADR-013, the control of D-03-39). "Showing 10 of 14" counts the rows actually shown and the total the api returns (`totalCount`, ADR-013; §6 correction 2); it is a polite status, so Load more announces the new count. Each row shows the date and time, the previous and the new value, the signed change and the Note (PRG-AC-19). Approved 2026-12-12: the previous and the new value share one Progress column ("65% → 72%", read as "from 65% to 72%"); the Change is the difference written with the percent sign ("+7%"), and a decrease has no warning color — it is not an error (PF-02). Approved 2026-12-12: the time is the server\'s save time shown in the timezone of the Event\'s week (ADR-014, ADR-020 "a date with time"). The Note is shown whole. Rows have no actions: an Event cannot be edited or deleted (PRG-AC-16). Columns: below sm Date and time (the Note under it) and Progress (the Change under it); Change from sm; Note from lg.',
+          },
+          {
+            id: 'loading-more',
+            label: '04 Load More · loading',
+            url: URL,
+            note: LOAD_MORE_NOTES['loading-more'],
+          },
+          {
+            id: 'more-error',
+            label: '04 Load More · error',
+            url: URL,
+            note: 'The rows already shown and the count stay. The failure is one line under the table (role="alert") and the control becomes Try again (D-03-44, with the noun of this list).',
+          },
+          {
+            id: 'all-loaded',
+            label: '04 All loaded',
+            url: URL,
+            note: 'After the last page the count is "Showing 14 of 14" and Load more is absent; the focus moves to the first new row only if it was on the control (D-03-44). Approved 2026-12-12: the count is shown whenever the history has an Event, also when all of them fit the first page ("Showing 3 of 3").',
+          },
+          {
+            id: 'active-100',
+            label: '07 Active at 100%',
+            url: URL,
+            note: 'Saving 100% does not complete the Goal (PRG-AC-21). Mark as Completed is the primary action in the header (EPIC-03, GOAL-AC-23) and Update Progress stays available, so the progress can go down again (PRG-AC-22). The line under the bar is the one EPIC-03 built.',
+          },
+          {
+            id: 'completed',
+            label: '09 Completed',
+            url: URL,
+            note: 'Read-only progress: no Update Progress, and the lock line of EPIC-03 says Reopen unlocks it (PRG-AC-24). Reopen Goal keeps the value and adds no Event (PRG-AC-25). The history stays readable.',
+          },
+          {
+            id: 'archived',
+            label: '10 Archived goal',
+            url: URL,
+            note: 'No Update Progress (PRG-AC-26). The banner of EPIC-03 already names progress, so the Progress section adds no text of its own; Restore Goal is the one action. The history stays readable.',
+          },
+          {
+            id: 'project-archived',
+            label: '11 Project archived',
+            url: URL,
+            note: 'No Update Progress while the Project is archived (PRG-AC-27). The Restore Project of §3.1 is reached as EPIC-03 built it: the banner names the Project and leads to it, where Restore is (EPIC-03 mockup 16). Approved 2026-12-12: keep that link and add no Restore Project button to Goal Details.',
+          },
+          {
+            id: 'both-archived',
+            label: '11 Goal and Project archived',
+            url: URL,
+            note: 'Restore the Project first, then the Goal (§6 correction 6): Restore Goal is visible and disabled, described by the banner (EPIC-03, approved 2026-11-28).',
+          },
+          {
+            id: 'finalized',
+            label: '12 Finalized history',
+            url: URL,
+            note: 'Only the Events of a finalized week carry the Finalized badge — here the three of Nov 9 – 15 — and the newer and the older ones of open weeks do not (§2.3 rule 7, §6 correction 5). There is no "Week finalized" label for the whole history. The badge is the one of a finalized Contribution row (EPIC-04 mockup 14), under the date and time. Update Progress stays available: a finalized earlier week does not block an update in the current week (PRG-AC-31). The marker comes from the `weeks` contract (ADR-014); until EPIC-08 delivers Finalize no Event has it.',
+          },
+          {
+            id: 'empty',
+            label: '13 Empty history',
+            url: URL,
+            note: 'A new Goal is at 0% and has no Event (PRG-AC-01). The block explains what the history will hold; its Update Progress is the primary button, as Create Goal in the empty Goals block of Project Details, and the `outline` one of the Progress section stays. No count.',
+          },
+          {
+            id: 'empty-readonly',
+            label: '13 Empty history · read-only',
+            url: URL,
+            note: 'The same block without the action when the Goal cannot be updated — here an archived Goal at 0%.',
+          },
+          {
+            id: 'saved',
+            label: '15 After a save',
+            url: URL,
+            note: 'The dialog closed; the percentage, the bar and the first page of the history were read again without a page reload (PRG-AC-10): the new Event is the first row and the count is "Showing 10 of 15". No success notification — the board\'s green toast is not drawn (PRG-AC-11, BRD FR-049). The focus returns to Update Progress (Foundations → Dialogs). The new row has no highlight.',
+          },
+          {
+            id: 'history-loading',
+            label: 'History loading',
+            url: URL,
+            note: 'Approved 2026-12-12: the history is read apart from the Goal, as the Contributions section is (D-04-29), so the page shows the Goal while its history loads: skeleton rows and no count.',
+          },
+          {
+            id: 'history-error',
+            label: 'History error',
+            url: URL,
+            note: 'Approved 2026-12-12: a failed read of the history is the inline Error block of the section with Try again, as in the Contributions section; the rest of the page stays usable, Update Progress included.',
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          return page({
+            t,
+            lang,
+            query,
+            view: VIEW[state],
+            updateHref: `02-update-progress.html${query({ state: 'default' })}`,
+          });
+        },
+      });
+    </script>
+  </body>
+</html>
