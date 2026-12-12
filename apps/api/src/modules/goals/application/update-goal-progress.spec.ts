@@ -5,7 +5,11 @@ import {
 } from '../../../../test/support/identity-fakes.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type { ProjectReferences } from '../../projects/contracts/index.js';
-import type { WeekCalendar, WeekLock } from '../../weeks/contracts/index.js';
+import {
+  WeekFinalizedError,
+  type WeekCalendar,
+  type WeekLock,
+} from '../../weeks/contracts/index.js';
 import type { WorkspaceRepository } from '../../workspaces/application/workspace-repository.js';
 import {
   CallerWorkspace,
@@ -14,7 +18,10 @@ import {
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
 import {
+  GoalArchivedError,
+  GoalCompletedError,
   GoalProgressUnchangedError,
+  GoalProjectArchivedError,
   GoalStaleWriteError,
 } from '../domain/errors.js';
 import {
@@ -59,6 +66,8 @@ class FakeGoalRepository extends GoalRepository {
   readonly sets: { fields: ProgressFields; tx: Tx }[] = [];
   readonly appended: { event: NewProgressEvent; tx: Tx }[] = [];
   found: Found = null;
+  /** What `findById` answers from the second call on: the committed state after a lost write. */
+  reread: Found | undefined;
   /** `setProgress` answers `null`, as when the version moved after the load. */
   setMatchesNothing = false;
 
@@ -69,7 +78,8 @@ class FakeGoalRepository extends GoalRepository {
   findById(id: string, tx: Tx) {
     this.log.push('findById');
     this.finds.push({ id, tx });
-    return Promise.resolve(this.found);
+    const second = this.finds.length > 1 && this.reread !== undefined;
+    return Promise.resolve(second ? this.reread! : this.found);
   }
 
   setProgress(fields: ProgressFields, tx: Tx): Promise<GoalView | null> {
@@ -77,6 +87,10 @@ class FakeGoalRepository extends GoalRepository {
     this.sets.push({ fields, tx });
     const stored = this.found?.goal;
     if (this.setMatchesNothing || !stored) return Promise.resolve(null);
+    // The lifecycle guard of the real SQL: only an Active, non-archived Goal matches.
+    if (stored.archived || stored.status !== 'active') {
+      return Promise.resolve(null);
+    }
     return Promise.resolve({
       ...stored,
       progress: fields.progress,
@@ -144,6 +158,8 @@ function setup(
     workspaceId?: string | null;
     goal?: Partial<GoalView> | null;
     owner?: string;
+    projectArchived?: boolean;
+    weekFinalized?: boolean;
   } = {},
 ) {
   const log: CallLog = [];
@@ -168,7 +184,7 @@ function setup(
     lockOfChild: (ref: (typeof locks)[number]['ref'], tx: Tx) => {
       log.push('lockOfChild');
       locks.push({ ref, tx });
-      return Promise.resolve({ archived: false });
+      return Promise.resolve({ archived: options.projectArchived ?? false });
     },
     summaryOf: (ref: { projectId: string }, tx: Tx) => {
       log.push('summaryOf');
@@ -191,7 +207,9 @@ function setup(
     assertOpen: (wsId: string, weekStarts: string[], tx: Tx) => {
       log.push('assertOpen');
       opened.push({ workspaceId: wsId, weekStarts, tx });
-      return Promise.resolve();
+      return options.weekFinalized
+        ? Promise.reject(new WeekFinalizedError(weekStarts[0]!))
+        : Promise.resolve();
     },
   } as unknown as WeekLock;
   const goals = new FakeGoalRepository(log);
@@ -236,6 +254,22 @@ const outcome = (promise: Promise<unknown>) =>
     () => 'ok' as const,
     (error: unknown) => error,
   );
+
+const THE_CHECKS = [
+  'clock.now',
+  'weeksOfInstants',
+  'assertOpen',
+  'lockOfChild',
+];
+const NOTHING_AFTER_THE_LOCKS = [
+  'setProgress',
+  'appendProgressEvent',
+  'summaryOf',
+];
+/** The four checks ran, each once and in this order, whatever else the log holds. */
+const ranInOrder = (log: CallLog, steps: string[]) =>
+  JSON.stringify(log.filter((entry) => steps.includes(entry))) ===
+  JSON.stringify(steps);
 
 const NOTHING_AFTER_THE_CHECKS = [
   'clock.now',
@@ -386,26 +420,28 @@ describe('UpdateGoalProgress refusals (AC-3, AC-4)', () => {
     ['a lower stored version', { version: 5 }, { version: 4 }],
     ['a higher stored version', { version: 4 }, { version: 7 }],
   ])(
-    'answers GoalStaleWriteError for %s and does nothing after the checks (AC-4)',
+    'answers GoalStaleWriteError for %s after the week and Project locks and writes nothing (AC-4, AC-6)',
     async (_label, stored, sent) => {
       const { log, useCase } = setup({ goal: stored });
 
       const error = await outcome(useCase.execute({ ...command, ...sent }));
 
       expect(error).toBeInstanceOf(GoalStaleWriteError);
-      for (const step of NOTHING_AFTER_THE_CHECKS) {
+      expect(ranInOrder(log, THE_CHECKS)).toBe(true);
+      for (const step of NOTHING_AFTER_THE_LOCKS) {
         expect(log).not.toContain(step);
       }
     },
   );
 
-  it('answers GoalProgressUnchangedError for the stored value with the current version and does nothing after the checks (AC-3)', async () => {
+  it('answers GoalProgressUnchangedError for the stored value with the current version after the week and Project locks and writes nothing (AC-3, AC-6)', async () => {
     const { log, useCase } = setup({ goal: { progress: 60 } });
 
     const error = await outcome(useCase.execute(command));
 
     expect(error).toBeInstanceOf(GoalProgressUnchangedError);
-    for (const step of NOTHING_AFTER_THE_CHECKS) {
+    expect(ranInOrder(log, THE_CHECKS)).toBe(true);
+    for (const step of NOTHING_AFTER_THE_LOCKS) {
       expect(log).not.toContain(step);
     }
   });
@@ -481,4 +517,135 @@ describe('UpdateGoalProgress authorization (AC-5)', () => {
     );
     expect(goals.finds).toEqual([]);
   });
+});
+
+describe('UpdateGoalProgress locked states (AC-1, AC-2, AC-3, AC-4)', () => {
+  const refusals: [string, Parameters<typeof setup>[0], new () => unknown][] = [
+    ['a Completed Goal', { goal: { status: 'completed' } }, GoalCompletedError],
+    ['an Archived Goal', { goal: { archived: true } }, GoalArchivedError],
+    [
+      'a Goal of an archived Project',
+      { projectArchived: true },
+      GoalProjectArchivedError,
+    ],
+  ];
+
+  it.each(refusals)(
+    'refuses %s with its own error after the week and Project locks, any version, any value (AC-1, AC-2)',
+    async (_label, options, expected) => {
+      for (const sent of [
+        { version: 4, progress: 60 },
+        { version: 9, progress: 60 },
+        { version: 4, progress: 40 },
+      ]) {
+        const { log, useCase } = setup(options);
+
+        const error = await outcome(useCase.execute({ ...command, ...sent }));
+
+        expect(error).toBeInstanceOf(expected);
+        expect(ranInOrder(log, THE_CHECKS)).toBe(true);
+        for (const step of NOTHING_AFTER_THE_LOCKS) {
+          expect(log).not.toContain(step);
+        }
+        expect(log).not.toContain('uow.commit');
+      }
+    },
+  );
+
+  it('refuses a finalized week with WeekFinalizedError before the Project lock, whatever the Goal state (AC-3, AC-4)', async () => {
+    const { log, useCase } = setup({
+      weekFinalized: true,
+      projectArchived: true,
+      goal: { archived: true, status: 'completed', version: 9 },
+    });
+
+    const error = await outcome(useCase.execute(command));
+
+    expect(error).toBeInstanceOf(WeekFinalizedError);
+    expect(log).toContain('assertOpen');
+    for (const step of ['lockOfChild', ...NOTHING_AFTER_THE_LOCKS]) {
+      expect(log).not.toContain(step);
+    }
+  });
+
+  it.each([
+    [
+      'a finalized week, an archived Project and a stale version',
+      { weekFinalized: true, projectArchived: true, goal: { version: 7 } },
+      WeekFinalizedError,
+    ],
+    [
+      'an archived Project and an archived Goal',
+      { projectArchived: true, goal: { archived: true } },
+      GoalProjectArchivedError,
+    ],
+    [
+      'an Archived and Completed Goal',
+      { goal: { archived: true, status: 'completed' as const } },
+      GoalArchivedError,
+    ],
+    [
+      'a Completed Goal and a stale version',
+      { goal: { status: 'completed' as const, version: 7 } },
+      GoalCompletedError,
+    ],
+    [
+      'a Completed Goal and the stored value',
+      { goal: { status: 'completed' as const, progress: 60 } },
+      GoalCompletedError,
+    ],
+  ])(
+    'answers one code in the order of C1 for %s (AC-4)',
+    async (_label, options, expected) => {
+      const { goals, useCase } = setup(options);
+
+      const error = await outcome(useCase.execute(command));
+
+      expect(error).toBeInstanceOf(expected);
+      expect(goals.sets).toEqual([]);
+      expect(goals.appended).toEqual([]);
+    },
+  );
+
+  it('answers a Completed Goal at the stored value with GoalCompletedError, not unchanged (AC-1, AC-4)', async () => {
+    const { useCase } = setup({
+      goal: { status: 'completed', progress: 100 },
+    });
+
+    const error = await outcome(useCase.execute({ ...command, progress: 100 }));
+
+    expect(error).toBeInstanceOf(GoalCompletedError);
+  });
+});
+
+describe('UpdateGoalProgress after a lost guarded write (AC-2, AC-5)', () => {
+  it.each([
+    ['archived', { archived: true }, GoalArchivedError],
+    ['completed', { status: 'completed' as const }, GoalCompletedError],
+    [
+      'archived and completed',
+      { archived: true, status: 'completed' as const },
+      GoalArchivedError,
+    ],
+    ['neither', {}, GoalStaleWriteError],
+  ])(
+    're-reads the Goal in the same transaction and answers its state when setProgress matches nothing: %s (AC-5)',
+    async (_label, committed, expected) => {
+      const { goals, summaries, log, useCase } = setup();
+      goals.setMatchesNothing = true;
+      goals.reread = { workspaceId: 'ws-1', goal: view(committed) };
+
+      const error = await outcome(useCase.execute(command));
+
+      expect(error).toBeInstanceOf(expected);
+      expect(goals.finds).toHaveLength(2);
+      expect(goals.finds[1]!.tx).toBe(goals.finds[0]!.tx);
+      expect(log.indexOf('setProgress')).toBeLessThan(
+        log.lastIndexOf('findById'),
+      );
+      expect(goals.appended).toEqual([]);
+      expect(summaries).toEqual([]);
+      expect(log).not.toContain('uow.commit');
+    },
+  );
 });

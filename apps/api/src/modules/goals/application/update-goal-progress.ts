@@ -1,5 +1,8 @@
 import type { Clock } from '../../../common/clock.js';
-import type { UnitOfWork } from '../../../common/unit-of-work.js';
+import type {
+  TransactionContext,
+  UnitOfWork,
+} from '../../../common/unit-of-work.js';
 import type { ProjectReferences } from '../../projects/contracts/index.js';
 import type { WeekCalendar, WeekLock } from '../../weeks/contracts/index.js';
 import {
@@ -7,7 +10,10 @@ import {
   type CallerWorkspace,
 } from '../../workspaces/contracts/index.js';
 import {
+  GoalArchivedError,
+  GoalCompletedError,
   GoalProgressUnchangedError,
+  GoalProjectArchivedError,
   GoalStaleWriteError,
 } from '../domain/errors.js';
 import type { GoalDetailsView, GoalRepository } from './goal-repository.js';
@@ -15,7 +21,9 @@ import type { GoalDetailsView, GoalRepository } from './goal-repository.js';
 /**
  * FR-026, BR-016, BR-017: sets the progress of a Goal of the caller's Workspace and appends one
  * Progress Event, conditional on `version` (ADR-012). Lock order of ADR-014: the week of the
- * `Clock` instant, then the Project, then the Goal row; the refusals run before any lock.
+ * `Clock` instant, then the Project, then the Goal row. Under those locks the refusals run in one
+ * order: finalized week, archived Project, archived Goal, Completed Goal, stale `version`, same
+ * value (BR-009, BR-010, BR-011); the guarded write refuses a Goal that changed since the load.
  */
 export class UpdateGoalProgress {
   constructor(
@@ -48,12 +56,6 @@ export class UpdateGoalProgress {
         caller,
       });
       const { projectId, progress: previousProgress } = found!.goal;
-      if (found!.goal.version !== command.version) {
-        throw new GoalStaleWriteError();
-      }
-      if (previousProgress === command.progress) {
-        throw new GoalProgressUnchangedError();
-      }
       const occurredAt = this.clock.now();
       const weeks = await this.weekCalendar.weeksOfInstants(
         workspaceId,
@@ -65,7 +67,19 @@ export class UpdateGoalProgress {
         weeks.map(({ weekStart }) => weekStart),
         tx,
       );
-      await this.projectReferences.lockOfChild({ projectId, caller }, tx);
+      const lock = await this.projectReferences.lockOfChild(
+        { projectId, caller },
+        tx,
+      );
+      if (lock.archived) throw new GoalProjectArchivedError();
+      if (found!.goal.archived) throw new GoalArchivedError();
+      if (found!.goal.status === 'completed') throw new GoalCompletedError();
+      if (found!.goal.version !== command.version) {
+        throw new GoalStaleWriteError();
+      }
+      if (previousProgress === command.progress) {
+        throw new GoalProgressUnchangedError();
+      }
       const updated = await this.goals.setProgress(
         {
           id: command.goalId,
@@ -75,7 +89,7 @@ export class UpdateGoalProgress {
         },
         tx,
       );
-      if (!updated) throw new GoalStaleWriteError();
+      if (!updated) throw await this.refusalAfterLostWrite(command.goalId, tx);
       await this.goals.appendProgressEvent(
         {
           workspaceId,
@@ -93,5 +107,15 @@ export class UpdateGoalProgress {
       );
       return { ...updated, project };
     });
+  }
+
+  private async refusalAfterLostWrite(
+    goalId: string,
+    tx: TransactionContext,
+  ): Promise<Error> {
+    const current = await this.goals.findById(goalId, tx);
+    if (current?.goal.archived) return new GoalArchivedError();
+    if (current?.goal.status === 'completed') return new GoalCompletedError();
+    return new GoalStaleWriteError();
   }
 }

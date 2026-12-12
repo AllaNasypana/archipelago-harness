@@ -28,6 +28,7 @@ import {
   SessionGuard,
   type AuthenticatedPrincipal,
 } from '../../identity/contracts/index.js';
+import { WeekFinalizedError } from '../../weeks/contracts/index.js';
 import {
   WorkspaceAccessDeniedError,
   WorkspaceResourceNotFoundError,
@@ -45,6 +46,7 @@ import { UpdateGoalProgress } from '../application/update-goal-progress.js';
 import { ListGoals } from '../application/list-goals.js';
 import {
   GoalArchivedError,
+  GoalCompletedError,
   GoalDeadlineBeforeTodayError,
   GoalNameTakenError,
   GoalProgressBelowFullError,
@@ -336,7 +338,8 @@ export class GoalsController {
   })
   @ApiConflictResponse({
     type: ApiErrorBody,
-    description: '`stale_write` (ADR-012).',
+    description:
+      '`week_finalized`, `project_archived`, `goal_archived`, `goal_completed` (checked in this order), then `stale_write` (ADR-012).',
   })
   @ApiUnprocessableEntityResponse({
     type: ApiErrorBody,
@@ -363,6 +366,18 @@ export class GoalsController {
       }
       if (error instanceof WorkspaceAccessDeniedError) {
         throw new ApiErrorException(403, 'forbidden');
+      }
+      if (error instanceof WeekFinalizedError) {
+        throw new ApiErrorException(409, 'week_finalized');
+      }
+      if (error instanceof GoalProjectArchivedError) {
+        throw new ApiErrorException(409, 'project_archived');
+      }
+      if (error instanceof GoalArchivedError) {
+        throw new ApiErrorException(409, 'goal_archived');
+      }
+      if (error instanceof GoalCompletedError) {
+        throw new ApiErrorException(409, 'goal_completed');
       }
       if (error instanceof GoalStaleWriteError) {
         throw new ApiErrorException(409, 'stale_write');

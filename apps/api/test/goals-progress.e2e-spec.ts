@@ -9,16 +9,23 @@ import {
   insertGoal,
   progressEventsOf,
 } from './support/goal-fixtures.js';
-import { cleanIdentity, closeIdentityDb } from './support/identity-fixtures.js';
+import {
+  cleanIdentity,
+  closeIdentityDb,
+  db,
+} from './support/identity-fixtures.js';
 import {
   createUserWithWorkspace,
   insertProject,
 } from './support/project-fixtures.js';
 import { uniqueClientIp } from './support/throttle-fixtures.js';
-import { weekRowsOf } from './support/week-fixtures.js';
+import { insertWeek, weekRowsOf } from './support/week-fixtures.js';
 
 const GOALS = '/api/v1/goals';
 const START = new Date('2026-01-07T09:30:00.123Z');
+// The Monday of START in a UTC Workspace, and the one before it.
+const MONDAY = '2026-01-05';
+const EARLIER_MONDAY = '2025-12-29';
 
 describe('PATCH /api/v1/goals/:id/progress (e2e, US-05-02-api)', () => {
   let app: INestApplication;
@@ -374,6 +381,223 @@ describe('PATCH /api/v1/goals/:id/progress (e2e, US-05-02-api)', () => {
 
       expect(response.status).toBe(401);
       expect(response.body.code).toBe('session_invalid');
+    });
+  });
+
+  describe('locked Goals and weeks (US-05-03-api)', () => {
+    type User = Awaited<ReturnType<typeof caller>>;
+
+    const archiveProjectRow = (user: User) =>
+      db().query('UPDATE app.projects SET archived_at = now() WHERE id = $1', [
+        user.projectId,
+      ]);
+
+    const act = (user: User, path: string) =>
+      request(app.getHttpServer())
+        .post(`${path}`)
+        .set('Authorization', `Bearer ${user.token}`);
+
+    const snapshotOf = async (user: User, id: string) => ({
+      goal: await goalRowsOf(user.projectId),
+      events: await progressEventsOf(id),
+      weeks: await weekRowsOf(user.workspaceId),
+    });
+
+    async function expectRefused(
+      user: User,
+      id: string,
+      status: number,
+      code: string,
+      body: object = { progress: 60, version: 1 },
+    ) {
+      const before = await snapshotOf(user, id);
+
+      const response = await patch(user.token, id, body);
+
+      expect(response.status).toBe(status);
+      expect(response.body).toEqual({ code });
+      expect(await snapshotOf(user, id)).toEqual(before);
+    }
+
+    it('answers 409 goal_completed for a Completed Goal, any version or value (AC-1)', async () => {
+      const user = await caller();
+      const id = await seed(user, { status: 'completed', progress: 100 });
+
+      await expectRefused(user, id, 409, 'goal_completed');
+      await expectRefused(user, id, 409, 'goal_completed', {
+        progress: 100,
+        version: 1,
+      });
+      await expectRefused(user, id, 409, 'goal_completed', {
+        progress: 60,
+        version: 9,
+      });
+    });
+
+    it('answers 200 after Reopen with the re-read version, and 409 stale_write with the old one (AC-1)', async () => {
+      const user = await caller();
+      const id = await seed(user, { status: 'completed', progress: 100 });
+      expect((await act(user, `${GOALS}/${id}/reopen`)).status).toBe(200);
+
+      await expectRefused(user, id, 409, 'stale_write', {
+        progress: 60,
+        version: 1,
+      });
+      const response = await patch(user.token, id, {
+        progress: 60,
+        version: 2,
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ progress: 60, version: 3 });
+    });
+
+    it('answers 409 goal_archived for an Archived Goal (AC-2)', async () => {
+      const user = await caller();
+      const id = await seed(user, { archived: true });
+
+      await expectRefused(user, id, 409, 'goal_archived');
+    });
+
+    it('answers 409 project_archived for a Goal of an archived Project and leaves the Goal untouched (AC-2)', async () => {
+      const user = await caller();
+      const id = await seed(user);
+      const [before] = await goalRowsOf(user.projectId);
+      await archiveProjectRow(user);
+
+      await expectRefused(user, id, 409, 'project_archived');
+
+      expect((await goalRowsOf(user.projectId))[0]).toEqual(before);
+    });
+
+    it('answers 409 week_finalized for a finalized week and keeps the seeded week row (AC-3)', async () => {
+      const user = await caller();
+      const id = await seed(user);
+      await insertWeek(user.workspaceId, MONDAY, true);
+
+      await expectRefused(user, id, 409, 'week_finalized');
+
+      expect(await weekRowsOf(user.workspaceId)).toEqual([
+        { week_start: MONDAY, finalized: true },
+      ]);
+    });
+
+    it('answers 200 with only earlier weeks finalized, the Event in the current open week (AC-3)', async () => {
+      const user = await caller();
+      const id = await seed(user);
+      await insertWeek(user.workspaceId, EARLIER_MONDAY, true);
+
+      const response = await patch(user.token, id, {
+        progress: 60,
+        version: 1,
+      });
+
+      expect(response.status).toBe(200);
+      expect((await progressEventsOf(id))[0]!.occurred_at).toEqual(START);
+      expect(await weekRowsOf(user.workspaceId)).toEqual([
+        { week_start: EARLIER_MONDAY, finalized: true },
+        { week_start: MONDAY, finalized: false },
+      ]);
+    });
+
+    type State = {
+      week?: boolean;
+      project?: boolean;
+      goal?: Partial<Parameters<typeof insertGoal>[0]>;
+    };
+
+    it.each<[string, string, State]>([
+      [
+        'a finalized week and an archived Project',
+        'week_finalized',
+        { week: true, project: true },
+      ],
+      [
+        'an archived Project and an archived Goal',
+        'project_archived',
+        { project: true, goal: { archived: true } },
+      ],
+      [
+        'an Archived and Completed Goal',
+        'goal_archived',
+        { goal: { archived: true, status: 'completed' as const } },
+      ],
+    ])('answers one code for %s: %s (AC-4)', async (_label, code, state) => {
+      const user = await caller();
+      const id = await seed(user, { progress: 100, ...state.goal });
+      if (state.project) await archiveProjectRow(user);
+      if (state.week) await insertWeek(user.workspaceId, MONDAY, true);
+
+      await expectRefused(user, id, 409, code, { progress: 60, version: 5 });
+    });
+
+    it.each([
+      ['a stale version', { progress: 60, version: 7 }],
+      ['the stored value', { progress: 100, version: 1 }],
+    ])(
+      'answers goal_completed, not stale_write or unchanged, for a Completed Goal with %s (AC-4)',
+      async (_label, body) => {
+        const user = await caller();
+        const id = await seed(user, { status: 'completed', progress: 100 });
+
+        await expectRefused(user, id, 409, 'goal_completed', body);
+      },
+    );
+
+    it('answers 403 and 404 and 400 before any state error (AC-4)', async () => {
+      const user = await caller();
+      const owner = await caller();
+      const id = await seed(owner, { archived: true, status: 'completed' });
+      await insertWeek(owner.workspaceId, MONDAY, true);
+      const own = await seed(user, { archived: true });
+
+      expect(
+        (await patch(user.token, id, { progress: 60, version: 1 })).status,
+      ).toBe(403);
+      expect(
+        (await patch(user.token, randomUUID(), { progress: 60, version: 1 }))
+          .status,
+      ).toBe(404);
+      expect(
+        (await patch(user.token, own, { progress: 101, version: 1 })).status,
+      ).toBe(400);
+    });
+
+    it('answers 409 stale_write after the week lock and leaves no week row (AC-6)', async () => {
+      const user = await caller();
+      const id = await seed(user);
+
+      await expectRefused(user, id, 409, 'stale_write', {
+        progress: 60,
+        version: 5,
+      });
+
+      expect(await weekRowsOf(user.workspaceId)).toEqual([]);
+    });
+
+    it('answers 200 after Restore Project then Restore Goal with the re-read version (AC-7)', async () => {
+      const user = await caller();
+      const id = await seed(user, { archived: true });
+      await archiveProjectRow(user);
+      await expectRefused(user, id, 409, 'project_archived');
+      expect(
+        (await act(user, `/api/v1/projects/${user.projectId}/restore`)).status,
+      ).toBe(200);
+      await expectRefused(user, id, 409, 'goal_archived');
+      expect((await act(user, `${GOALS}/${id}/restore`)).status).toBe(200);
+      const [row] = await goalRowsOf(user.projectId);
+
+      const response = await patch(user.token, id, {
+        progress: 60,
+        version: row!.version,
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        progress: 60,
+        archived: false,
+        version: row!.version + 1,
+      });
     });
   });
 });

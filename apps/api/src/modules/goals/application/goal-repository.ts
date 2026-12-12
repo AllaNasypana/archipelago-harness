@@ -111,8 +111,8 @@ export abstract class GoalRepository {
 
   /**
    * One conditional write of `progress`, `updated_at` and `version + 1` on id + `version` + the
-   * stored `previousProgress`; `null` (stale) when no row matches. Status and archive state are
-   * untouched.
+   * stored `previousProgress` of an active, non-archived Goal; `null` (stale, Archived or
+   * Completed) when no row matches. Status and archive state are untouched.
    */
   abstract setProgress(
     fields: {

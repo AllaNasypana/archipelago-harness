@@ -172,8 +172,9 @@ export class PrismaGoalRepository extends GoalRepository {
   }
 
   /**
-   * The guard is `id` + `version` + the previous progress, so the Event's `previous_progress`
-   * always matches the row; status and archive state are never written (BR-010).
+   * The guard is `id` + `version` + the previous progress + an active, non-archived Goal, so the
+   * Event's `previous_progress` always matches the row and a concurrent Archive or Complete
+   * leaves nothing to write (BR-010); status and archive state are never written.
    */
   async setProgress(
     fields: {
@@ -189,6 +190,7 @@ export class PrismaGoalRepository extends GoalRepository {
         version = version + 1
       WHERE id = ${fields.id}::uuid AND version = ${fields.version}
         AND progress = ${fields.previousProgress}::smallint
+        AND status = 'active' AND archived_at IS NULL
       RETURNING ${goalColumns}`;
     return rows[0] ? toGoalView(rows[0]) : null;
   }

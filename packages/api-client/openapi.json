@@ -2940,7 +2940,7 @@
                 }
               }
             },
-            "description": "`stale_write` (ADR-012)."
+            "description": "`week_finalized`, `project_archived`, `goal_archived`, `goal_completed` (checked in this order), then `stale_write` (ADR-012)."
           },
           "422": {
             "content": {

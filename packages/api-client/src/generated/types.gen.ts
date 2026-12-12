@@ -1076,7 +1076,7 @@ export type UpdateGoalProgressErrors = {
      */
     404: ApiError;
     /**
-     * `stale_write` (ADR-012).
+     * `week_finalized`, `project_archived`, `goal_archived`, `goal_completed` (checked in this order), then `stale_write` (ADR-012).
      */
     409: ApiError;
     /**

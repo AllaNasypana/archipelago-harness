@@ -7,12 +7,17 @@ import { RestoreGoal } from '../../src/modules/goals/application/restore-goal.js
 import { CreateGoal } from '../../src/modules/goals/application/create-goal.js';
 import { GoalReferences } from '../../src/modules/goals/application/goal-references.js';
 import { GetGoal } from '../../src/modules/goals/application/get-goal.js';
+import { UpdateGoalProgress } from '../../src/modules/goals/application/update-goal-progress.js';
 import { UpdateGoal } from '../../src/modules/goals/application/update-goal.js';
 import { ListGoals } from '../../src/modules/goals/application/list-goals.js';
 import { PrismaGoalRepository } from '../../src/modules/goals/infrastructure/prisma-goal-repository.js';
 import { ProjectReferences } from '../../src/modules/projects/contracts/index.js';
 import { PrismaTimeZoneHistoryRepository } from '../../src/modules/weeks/infrastructure/prisma-time-zone-history-repository.js';
-import { WeekCalendar } from '../../src/modules/weeks/contracts/index.js';
+import {
+  WeekCalendar,
+  WeekLock,
+} from '../../src/modules/weeks/contracts/index.js';
+import { PrismaWeekRepository } from '../../src/modules/weeks/infrastructure/prisma-week-repository.js';
 import { CallerWorkspace } from '../../src/modules/workspaces/application/caller-workspace.js';
 import {
   compileProjectsTestModule,
@@ -28,6 +33,7 @@ export interface GoalsTestApp extends ProjectsTestApp {
   getGoal: GetGoal;
   listGoals: ListGoals;
   updateGoal: UpdateGoal;
+  updateGoalProgress: UpdateGoalProgress;
   archiveGoal: ArchiveGoal;
   restoreGoal: RestoreGoal;
   completeGoal: CompleteGoal;
@@ -78,6 +84,15 @@ export async function compileGoalsTestModule(
       goals,
       projectReferences,
       weekCalendar,
+    ),
+    updateGoalProgress: new UpdateGoalProgress(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      goals,
+      projectReferences,
+      weekCalendar,
+      new WeekLock(new PrismaWeekRepository()),
+      clock,
     ),
     archiveGoal: new ArchiveGoal(
       app.unitOfWork,

@@ -183,6 +183,31 @@ describe('PrismaGoalRepository.setProgress / appendProgressEvent (int, US-05-02-
         version: 1,
       });
     });
+
+    it.each<[string, Partial<Parameters<typeof insertGoal>[0]>]>([
+      ['an Archived Goal', { archived: true }],
+      ['a Completed Goal', { status: 'completed' as const, progress: 100 }],
+      [
+        'an Archived and Completed Goal',
+        { archived: true, status: 'completed' as const, progress: 100 },
+      ],
+    ])(
+      'answers null for %s with the current version and progress and leaves the row unchanged (AC-1, AC-2, AC-5)',
+      async (_label, options) => {
+        const seeded = await seed(options);
+        const before = await goalRowsOf(seeded.projectId);
+
+        const view = await setProgress({
+          id: seeded.id,
+          version: 1,
+          previousProgress: options.progress ?? 40,
+          progress: 20,
+        });
+
+        expect(view).toBeNull();
+        expect(await goalRowsOf(seeded.projectId)).toEqual(before);
+      },
+    );
   });
 
   describe('appendProgressEvent (AC-1, AC-3)', () => {

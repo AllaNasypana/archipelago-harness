@@ -22,7 +22,7 @@ epic_refs:
     D-03-05,
     D-05-03,
   ]
-version: 1
+version: 2
 ---
 
 # US-05-03-api — Refuse progress for a locked Goal or week
@@ -44,12 +44,14 @@ change.
   only earlier weeks finalized, the update succeeds and its Event belongs to the current week.
   _(PRG-AC-31, §2.3.3–4, C14, D-05-03)_
 - **AC-4** Given an Archive of the Project or of the Goal, or a Complete of the Goal, running at
-  the same time as a progress update, then they are serialized by the locks: either the update
-  commits first and the other action follows, or the other action commits first and the update
-  is refused; never both half-applied. _(EPIC-02 §13.7, D-02-02; PRG-AC-40; NFR-003)_
+  the same time as a progress update, when both finish, then they are serialized by the locks:
+  either the update commits first and the other action runs against the committed state (Archive
+  succeeds; Complete is refused with `409 goal_progress_below_100`), or the other action commits
+  first and the update is refused with that state's code; never both half-applied. _(EPIC-02 §13.7, D-02-02; PRG-AC-40; NFR-003)_
 
 Notes: module `goals`; the locks are taken by US-05-02-api, this story adds the checks under them
 and the codes (ADR-008; epic §10 item 4). The archive race follows the EPIC-03
-`*.archive-race.int-spec.ts` files; the precedence between a lifecycle refusal and
-`409 stale_write` (Archive and Complete increase `version`, ADR-012) is settled at SPECIFICATION
-(D-02-02: "settled in the EPIC-05 specifications"). Finalized weeks are seeded (D-05-03).
+`*.archive-race.int-spec.ts` files; the refusal order is `409 week_finalized` →
+`409 project_archived` → `409 goal_archived` → `409 goal_completed` → `409 stale_write` →
+`422 goal_progress_unchanged` (clarification C1; Archive and Complete increase `version`,
+ADR-012; D-02-02). Finalized weeks are seeded (D-05-03).
