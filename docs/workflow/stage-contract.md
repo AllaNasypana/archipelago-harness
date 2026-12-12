@@ -117,7 +117,10 @@ cannot run or cannot reach its assertion as written, and records every repair in
 expects — a status code, an error code, a value, a text the spec states, the number of calls, or
 which cases run — and never deletes, skips or loosens a test; the same holds for an existing test
 that `tests.md` does not list. A wrong expectation, an existing test the story makes wrong, or an
-AC without a test is `CHANGES_REQUIRED` + `test_gap`, naming each test and why. When the test
+AC without a test is `CHANGES_REQUIRED` + `test_gap`, naming each test and why. A test that
+expects something other than `spec.md` states is a wrong expectation: the spec wins, the code is
+not bent to the test, and the verdict is never `PASS` with the conflict left as a note for
+`REVIEW`. When the test
 only repeats what `spec.md` states and the spec is what is wrong (two ACs that disagree, a literal
 the rules forbid), the key is `specification_gap`, naming the spec line. `REVIEW` reads the
 diff of every repaired file: an unrecorded or non-technical change is blocking.

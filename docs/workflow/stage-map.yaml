@@ -94,7 +94,7 @@ limits:
   epic_context: 80000
   context: 36000
   clarification: 16000
-  specification: 18000
+  specification: 24000
   specification_review: 8000
   implementation_plan: 18000
   test_report: 12000

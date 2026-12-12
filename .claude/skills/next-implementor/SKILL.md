@@ -74,5 +74,5 @@ technical; "None" if none), Notes for review.
 ## Result
 
 `PASS` when all story tests and the package checks pass. `CHANGES_REQUIRED` + `partial` when work
-remains; + `test_gap` when a test expects the wrong behavior or an AC has no test; + `plan_gap` when the plan cannot be followed; + `specification_gap` when the spec itself is wrong and the test and plan only repeat it (name the spec line). `BLOCKED` for an environment failure, a
+remains; + `test_gap` when a test expects the wrong behavior (a test that disagrees with `spec.md` is one: never `PASS` with the conflict as a note) or an AC has no test; + `plan_gap` when the plan cannot be followed; + `specification_gap` when the spec itself is wrong and the test and plan only repeat it (name the spec line). `BLOCKED` for an environment failure, a
 missing decision or an api contract gap.
