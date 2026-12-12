@@ -97,6 +97,14 @@ class FakeGoalRepository extends GoalRepository {
     } as GoalLockView);
   }
 
+  setProgress() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  appendProgressEvent() {
+    return Promise.reject(new Error('unused'));
+  }
+
   transitionsOf(id: string, tx: TransactionContext) {
     this.log.push('transitionsOf');
     this.calls.push({ method: 'transitionsOf', args: [id], tx });

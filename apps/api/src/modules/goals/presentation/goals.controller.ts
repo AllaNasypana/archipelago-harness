@@ -41,12 +41,14 @@ import { CompleteGoal } from '../application/complete-goal.js';
 import { ReopenGoal } from '../application/reopen-goal.js';
 import { RestoreGoal } from '../application/restore-goal.js';
 import { UpdateGoal } from '../application/update-goal.js';
+import { UpdateGoalProgress } from '../application/update-goal-progress.js';
 import { ListGoals } from '../application/list-goals.js';
 import {
   GoalArchivedError,
   GoalDeadlineBeforeTodayError,
   GoalNameTakenError,
   GoalProgressBelowFullError,
+  GoalProgressUnchangedError,
   GoalProjectArchivedError,
   GoalStaleWriteError,
 } from '../domain/errors.js';
@@ -60,6 +62,7 @@ import {
   GoalResponseDto,
 } from './goal.response.dto.js';
 import { ListGoalsQueryDto } from './list-goals.query.dto.js';
+import { UpdateGoalProgressRequestDto } from './update-goal-progress.request.dto.js';
 import { UpdateGoalRequestDto } from './update-goal.request.dto.js';
 
 @ApiTags('goals')
@@ -75,6 +78,7 @@ export class GoalsController {
     private readonly completeGoalUseCase: CompleteGoal,
     private readonly reopenGoalUseCase: ReopenGoal,
     private readonly countGoalsUseCase: CountGoalsByProject,
+    private readonly updateGoalProgressUseCase: UpdateGoalProgress,
   ) {}
 
   @Get()
@@ -304,6 +308,68 @@ export class GoalsController {
       if (error instanceof GoalDeadlineBeforeTodayError) {
         throw new ApiErrorException(422, 'goal_deadline_before_today', {
           deadline: ['goal_deadline_before_today'],
+        });
+      }
+      throw error;
+    }
+  }
+
+  @Patch(':id/progress')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ operationId: 'updateGoalProgress' })
+  @ApiOkResponse({ type: GoalDetailsResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({
+    type: ApiErrorBody,
+    description:
+      '`session_expired` past the absolute or idle limit; `session_invalid` otherwise.',
+  })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description: '`stale_write` (ADR-012).',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`goal_progress_unchanged` (BR-016) with `fieldErrors.progress`: the value equals the current progress.',
+  })
+  async updateProgress(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: GoalIdParamDto,
+    @Body() body: UpdateGoalProgressRequestDto,
+  ): Promise<GoalDetailsResponseDto> {
+    try {
+      const goal = await this.updateGoalProgressUseCase.execute({
+        userId: principal.userId,
+        goalId: params.id,
+        progress: body.progress,
+        note: body.note ?? null,
+        version: body.version,
+      });
+      return GoalDetailsResponseDto.from(goal);
+    } catch (error) {
+      if (error instanceof WorkspaceResourceNotFoundError) {
+        throw new ApiErrorException(404, 'goal_not_found');
+      }
+      if (error instanceof WorkspaceAccessDeniedError) {
+        throw new ApiErrorException(403, 'forbidden');
+      }
+      if (error instanceof GoalStaleWriteError) {
+        throw new ApiErrorException(409, 'stale_write');
+      }
+      if (error instanceof GoalProgressUnchangedError) {
+        throw new ApiErrorException(422, 'goal_progress_unchanged', {
+          progress: ['goal_progress_unchanged'],
         });
       }
       throw error;

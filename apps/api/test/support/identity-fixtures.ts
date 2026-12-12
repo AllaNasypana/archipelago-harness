@@ -413,6 +413,14 @@ export async function cleanIdentity(): Promise<void> {
           [workspaceIds],
         );
       }
+      // Guarded only because TEST_FIRST of US-05-02-api runs before the migration creates it.
+      // Progress Events reference Goals and Workspaces with RESTRICT, so they go first.
+      if (await tableExists('goal_progress_events')) {
+        await db().query(
+          'DELETE FROM app.goal_progress_events WHERE workspace_id = ANY($1::uuid[])',
+          [workspaceIds],
+        );
+      }
       // Guarded only because TEST_FIRST of US-03-07-api runs before the migration creates the table.
       if (await tableExists('goal_transitions')) {
         await db().query(

@@ -100,3 +100,23 @@ export async function insertGoalTransition(options: {
     [options.workspaceId, options.goalId, options.kind, options.occurredAt],
   );
 }
+
+export interface ProgressEventRow {
+  previous_progress: number;
+  new_progress: number;
+  note: string | null;
+  occurred_at: Date;
+  workspace_id: string;
+}
+
+/** The Progress Events of one Goal, oldest first; a plain query, so a missing table fails. */
+export async function progressEventsOf(
+  goalId: string,
+): Promise<ProgressEventRow[]> {
+  const result = await db().query<ProgressEventRow>(
+    `SELECT previous_progress, new_progress, note, occurred_at, workspace_id
+     FROM app.goal_progress_events WHERE goal_id = $1 ORDER BY occurred_at, id`,
+    [goalId],
+  );
+  return result.rows;
+}

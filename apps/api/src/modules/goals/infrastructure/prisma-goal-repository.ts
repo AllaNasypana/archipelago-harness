@@ -11,6 +11,7 @@ import {
   type GoalLockView,
   type GoalView,
   type NewGoal,
+  type NewProgressEvent,
   type UpdateGoalFields,
   type ProjectGoalCount,
 } from '../application/goal-repository.js';
@@ -168,6 +169,40 @@ export class PrismaGoalRepository extends GoalRepository {
       if (isGoalNameConflict(error)) throw new GoalNameTakenError();
       throw error;
     }
+  }
+
+  /**
+   * The guard is `id` + `version` + the previous progress, so the Event's `previous_progress`
+   * always matches the row; status and archive state are never written (BR-010).
+   */
+  async setProgress(
+    fields: {
+      id: string;
+      version: number;
+      previousProgress: number;
+      progress: number;
+    },
+    tx: TransactionContext,
+  ): Promise<GoalView | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<GoalRow[]>`
+      UPDATE app.goals SET progress = ${fields.progress}::smallint, updated_at = now(),
+        version = version + 1
+      WHERE id = ${fields.id}::uuid AND version = ${fields.version}
+        AND progress = ${fields.previousProgress}::smallint
+      RETURNING ${goalColumns}`;
+    return rows[0] ? toGoalView(rows[0]) : null;
+  }
+
+  async appendProgressEvent(
+    event: NewProgressEvent,
+    tx: TransactionContext,
+  ): Promise<void> {
+    await prismaClientOf(tx).$executeRaw`
+      INSERT INTO app.goal_progress_events
+        (workspace_id, goal_id, previous_progress, new_progress, note, occurred_at)
+      VALUES (${event.workspaceId}::uuid, ${event.goalId}::uuid,
+        ${event.previousProgress}::smallint, ${event.newProgress}::smallint, ${event.note},
+        ${event.occurredAt})`;
   }
 
   archive(

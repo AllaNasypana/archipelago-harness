@@ -24,6 +24,15 @@ export interface UpdateGoalFields {
   deadline: string | null;
 }
 
+export interface NewProgressEvent {
+  workspaceId: string;
+  goalId: string;
+  previousProgress: number;
+  newProgress: number;
+  note: string | null;
+  occurredAt: Date;
+}
+
 export interface GoalView {
   id: string;
   projectId: string;
@@ -99,6 +108,27 @@ export abstract class GoalRepository {
     at: Date,
     tx: TransactionContext,
   ): Promise<GoalView | null>;
+
+  /**
+   * One conditional write of `progress`, `updated_at` and `version + 1` on id + `version` + the
+   * stored `previousProgress`; `null` (stale) when no row matches. Status and archive state are
+   * untouched.
+   */
+  abstract setProgress(
+    fields: {
+      id: string;
+      version: number;
+      previousProgress: number;
+      progress: number;
+    },
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /** Appends one immutable Progress Event; there is no update or delete (BR-017). */
+  abstract appendProgressEvent(
+    event: NewProgressEvent,
+    tx: TransactionContext,
+  ): Promise<void>;
 
   /** By ID only: no Workspace and no archive filter; the owner stays beside the view. */
   abstract findById(

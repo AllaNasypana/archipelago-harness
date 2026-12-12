@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 3
-updated_at: 2026-12-12T11:40:00Z
+version: 4
+updated_at: 2026-12-12T11:47:00Z
 produced_by: backlog-sync
 ---
 
@@ -86,13 +86,17 @@ leaves open, asked at the clarification of the story it names.
 
 ### D-05-05 — How the Progress Note is stored
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** The epic and BRD BR-017 say only "optional, maximum 500 characters". Is the Note
   stored as typed, or normalized like the Contribution Note (D-04-22: trimmed at the ends only,
   inner text and line breaks kept, no NFC, empty after trim = no Note, 500 UTF-16 units counted
   after trim)? Recommended: the D-04-22 rules, so both 500-character notes behave alike.
-- **Decision:**
-- **Source:**
+- **Decision:** The Progress Note follows the Contribution Note rules as coded (D-04-22): trimmed
+  at the ends only, inner text and line breaks kept, no NFC, empty after trim = no Note, at most
+  500 UTF-16 units counted after trim, any `\p{Cc}` except tab, LF and CR refused
+  (`control_characters`). Its vectors are a new progress set (percentage + `note`, naming
+  BR-016/BR-017) whose `note` entries equal `contributionVectors.note`.
+- **Source:** owner, US-05-02-api CLARIFICATION Q1, 2026-12-12: "As Contribution (Recommended)"
 - **Affects:** US-05-02-api (its CLARIFICATION; it writes the vectors), US-05-06-web
 
 ### D-05-06 — One keyboard pass of the Progress screens at the end of the epic

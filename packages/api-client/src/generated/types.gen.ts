@@ -310,6 +310,12 @@ export type UpdateContributionRequestDto = {
     version: number;
 };
 
+export type UpdateGoalProgressRequestDto = {
+    note?: string | null;
+    progress: number;
+    version: number;
+};
+
 export type UpdateGoalRequestDto = {
     deadline?: string | null;
     description?: string | null;
@@ -1045,6 +1051,47 @@ export type CompleteGoalResponses = {
 };
 
 export type CompleteGoalResponse = CompleteGoalResponses[keyof CompleteGoalResponses];
+
+export type UpdateGoalProgressData = {
+    body: UpdateGoalProgressRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/goals/{id}/progress';
+};
+
+export type UpdateGoalProgressErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `stale_write` (ADR-012).
+     */
+    409: ApiError;
+    /**
+     * `goal_progress_unchanged` (BR-016) with `fieldErrors.progress`: the value equals the current progress.
+     */
+    422: ApiError;
+};
+
+export type UpdateGoalProgressError = UpdateGoalProgressErrors[keyof UpdateGoalProgressErrors];
+
+export type UpdateGoalProgressResponses = {
+    200: GoalDetailsResponseDto;
+};
+
+export type UpdateGoalProgressResponse = UpdateGoalProgressResponses[keyof UpdateGoalProgressResponses];
 
 export type ReopenGoalData = {
     body?: never;
