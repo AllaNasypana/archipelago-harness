@@ -416,10 +416,7 @@ export async function cleanIdentity(): Promise<void> {
       // Guarded only because TEST_FIRST of US-05-02-api runs before the migration creates it.
       // Progress Events reference Goals and Workspaces with RESTRICT, so they go first.
       if (await tableExists('goal_progress_events')) {
-        await db().query(
-          'DELETE FROM app.goal_progress_events WHERE workspace_id = ANY($1::uuid[])',
-          [workspaceIds],
-        );
+        await deleteProgressEventsOf(workspaceIds);
       }
       // Guarded only because TEST_FIRST of US-03-07-api runs before the migration creates the table.
       if (await tableExists('goal_transitions')) {
@@ -448,6 +445,65 @@ export async function cleanIdentity(): Promise<void> {
     }
   }
   await db().query('DELETE FROM app.users WHERE id = ANY($1::uuid[])', [ids]);
+}
+
+const ROW_TRIGGER = 'goal_progress_events_refuse_row_change';
+
+/**
+ * The only way past the row trigger of `app.goal_progress_events` (US-05-08-api, D-05-09): it is
+ * off inside one transaction on one client, so no other session sees it off. Touches no trigger
+ * when there is nothing to delete; `lock_timeout` makes a stuck lock fail instead of hang.
+ */
+export async function deleteProgressEventsOf(
+  workspaceIds: string[],
+): Promise<void> {
+  if (workspaceIds.length === 0) return;
+  const client = await db().connect();
+  let rollbackError: Error | undefined;
+  try {
+    await client.query('BEGIN');
+    await client.query("SET LOCAL lock_timeout = '1s'");
+    const found = await client.query<{ found: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM app.goal_progress_events
+                      WHERE workspace_id = ANY($1::uuid[])) AS found`,
+      [workspaceIds],
+    );
+    if (!found.rows[0]!.found) {
+      await client.query('COMMIT');
+      return;
+    }
+    // Guarded only because TEST_FIRST of US-05-08-api runs before the migration creates it.
+    const trigger = await client.query(
+      `SELECT 1 FROM pg_trigger
+       WHERE tgrelid = 'app.goal_progress_events'::regclass AND tgname = $1`,
+      [ROW_TRIGGER],
+    );
+    const guarded = trigger.rowCount === 1;
+    if (guarded) {
+      await client.query(
+        `ALTER TABLE app.goal_progress_events DISABLE TRIGGER ${ROW_TRIGGER}`,
+      );
+    }
+    await client.query(
+      'DELETE FROM app.goal_progress_events WHERE workspace_id = ANY($1::uuid[])',
+      [workspaceIds],
+    );
+    if (guarded) {
+      await client.query(
+        `ALTER TABLE app.goal_progress_events ENABLE TRIGGER ${ROW_TRIGGER}`,
+      );
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (failure) {
+      rollbackError = failure as Error;
+    }
+    throw error;
+  } finally {
+    client.release(rollbackError);
+  }
 }
 
 export async function tableExists(table: string): Promise<boolean> {

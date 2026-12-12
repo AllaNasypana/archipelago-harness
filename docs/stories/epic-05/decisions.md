@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 4
-updated_at: 2026-12-12T11:47:00Z
+version: 7
+updated_at: 2026-12-12T13:16:06Z
 produced_by: backlog-sync
 ---
 
@@ -142,3 +142,40 @@ leaves open, asked at the clarification of the story it names.
 - **Hands off to:** EPIC-09 — its timezone-change story chooses the entry's `effective_from_week`
   so that its start in the new timezone is still ahead, and proves that no recorded Event changes
   its week (with D-04-14 and D-05-07)
+
+### D-05-09 — Progress Events are unchangeable in the database too
+
+- **Status:** DECIDED
+- **Decision:** Besides the port without an update or delete method (US-05-02-api), the database
+  refuses every `UPDATE` and `DELETE` of a row of `app.goal_progress_events` with an error: a
+  `BEFORE UPDATE OR DELETE` trigger added by US-05-08-api. Test cleanup gets past it only in test
+  support, never in `apps/api/src`; the mechanism is chosen at that story's SPECIFICATION. This
+  supersedes the US-05-02-api `spec.md` Out of scope line "A database rule against UPDATE/DELETE
+  of Events"; that DONE story is not edited.
+- **Source:** owner, 2026-12-12, backlog amend: "Додати api-сторі: тригер BEFORE UPDATE OR DELETE
+  на app.goal_progress_events, що кидає помилку (BR-017, незмінність подій на рівні БД); описати,
+  як тести очищають цю таблицю"
+- **Affects:** US-05-08-api; every later api story whose tests write Progress Events
+  (US-05-03-api, US-05-04-api, US-05-05-api)
+
+### D-05-10 — Account deletion (EPIC-09) chooses its own way past the Event trigger
+
+- **Status:** DECIDED
+- **Decision:** The trigger of US-05-08-api is absolute: it refuses every `UPDATE` and `DELETE` of
+  a Progress Event and has no bypass for `apps/api/src`. Self-service account deletion (FR-046,
+  BR-029, epic §2.3 rule 2) is the one product exception to immutability; the EPIC-09
+  account-deletion story chooses how it removes Events and amends D-05-09 ("never in
+  `apps/api/src`") then. EPIC-05 builds no bypass for it.
+- **Source:** owner, 2026-12-12, US-05-08-api CLARIFICATION Q1: "Absolute now, hand off
+  (Recommended)"
+- **Affects:** US-05-08-api; EPIC-09 account deletion (hand-off at `/so:epic EPIC-09`)
+
+### D-05-11 — `TRUNCATE` of the Progress Events table is refused too
+
+- **Status:** DECIDED
+- **Decision:** The database also refuses `TRUNCATE app.goal_progress_events` with an error: a
+  statement-level `BEFORE TRUNCATE` trigger added by US-05-08-api next to the row trigger of
+  D-05-09. No test cleanup truncates the table; it removes only its own Workspaces' Events.
+- **Source:** owner, 2026-12-12, US-05-08-api CLARIFICATION Q2: "Так, відмовляти (Recommended)"
+- **Affects:** US-05-08-api; every later api story whose tests write Progress Events
+  (US-05-03-api, US-05-04-api, US-05-05-api)

@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-05
-version: 1
+version: 3
 status: APPROVED
-updated_at: 2026-12-12T10:43:41Z
+updated_at: 2026-12-12T13:00:26Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-05_Progress_Tracking.md, commit: 4cc6d28537dd }
@@ -35,8 +35,8 @@ inputs:
   - { path: docs/adr/ADR-021-browser-checks-for-web-stories.md, commit: a2e100d5f2e5 }
   - { path: AGENTS.md, commit: d9920eda5a3f }
   - { path: apps/api/AGENTS.md, commit: 6713c3d23d6b }
-  - { path: apps/api/docs/api-patterns.md, commit: 5cbca0676551 }
-  - { path: docs/architecture/module-map.md, commit: 50121c065dd6 }
+  - { path: apps/api/docs/api-patterns.md, commit: af8c74a8eb06 }
+  - { path: docs/architecture/module-map.md, commit: af8c74a8eb06 }
   - { path: apps/web/AGENTS.md, commit: f8554d983c04 }
   - { path: apps/web/docs/web-patterns.md, commit: 3bd01bc80b2e }
   - { path: infra/AGENTS.md, commit: ab7923dc1e19 }
@@ -44,15 +44,18 @@ inputs:
   - { path: docs/stories/epic-02/decisions.md, version: 24 }
   - { path: docs/stories/epic-03/decisions.md, version: 45 }
   - { path: docs/stories/epic-04/decisions.md, version: 36 }
+  - { path: docs/stories/epic-05/decisions.md, version: 5 }
 ---
 
 # EPIC-05 Progress Tracking — Backlog
 
-11 stories: 1 foundation (`US-00-34-web`, folder `epic-00/`) and 10 epic stories; 5 `api`, 5
-`web`, 1 `ops`. 1 `risk: high` — Update a Goal's progress (US-05-02-api): the new Progress Event
+12 stories: 1 foundation (`US-00-34-web`, folder `epic-00/`) and 11 epic stories; 6 `api`, 5
+`web`, 1 `ops`. 2 `risk: high` — Update a Goal's progress (US-05-02-api): the new Progress Event
 table and the one transaction that holds the `weeks` lock and the `projects` lock with the Goal's
-conditional write (PRG-AC-35, ADR-014 lock order); the refusals, the history read and the
-independence checks are `normal` (D-05-01, as D-04-12). Deferred: weekly starting progress
+conditional write (PRG-AC-35, ADR-014 lock order); and the database trigger that refuses any
+change of an Event (US-05-08-api, D-05-09): a migration on an existing table and the shared test
+cleanup. The refusals, the history read and the independence checks are `normal` (D-05-01, as
+D-04-12). Deferred: weekly starting progress
 (PRG-AC-32 → EPIC-08, D-05-02), finalization through the Finalize action (PRG-AC-33 part →
 EPIC-08) and a real timezone change (PRG-AC-29 part → EPIC-09, D-05-03), Weekly Focus plans
 untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progress Note rules
@@ -65,6 +68,7 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
 | [US-00-34-web](../epic-00/US-00-34-web/story.md) | web   | Declare the shared ProjectOption type once in src/types     | —            | normal | NFR-005                                  | D-04-44                                                  | 3   | DONE     |
 | [US-05-01-api](US-05-01-api/story.md)            | api   | Tell the week of an instant                                 | —            | normal | BR-017, BR-018, NFR-002                  | PRG-AC-29, 30, D-05-03                                   | 4   | DONE     |
 | [US-05-02-api](US-05-02-api/story.md)            | api   | Update a Goal's progress                                    | US-05-01-api | high   | FR-026, BR-016, BR-017, NFR-002, NFR-003 | PRG-AC-02, 05, 06, 08, 12…15, 17, 21, 22, 35, 36, 39, 40 | 5   | DONE     |
+| [US-05-08-api](US-05-08-api/story.md)            | api   | Refuse any change of a Progress Event in the database       | US-05-02-api | high   | BR-017                                   | PRG-AC-12, 16, 17, D-05-09                               | 4   | DONE     |
 | [US-05-03-api](US-05-03-api/story.md)            | api   | Refuse progress for a locked Goal or week                   | US-05-02-api | normal | FR-026, BR-009…011, NFR-003              | PRG-AC-24, 26…28, 31, 39, 40, D-02-02, D-03-05           | 4   | READY    |
 | [US-05-04-api](US-05-04-api/story.md)            | api   | List a Goal's Progress History                              | US-05-02-api | normal | FR-027, BR-017, BR-018, NFR-002          | PRG-AC-01, 13, 18…20, 29, 30, 39                         | 4   | READY    |
 | [US-05-05-api](US-05-05-api/story.md)            | api   | Keep Contributions and lifecycle apart from Progress Events | US-05-04-api | normal | BR-009…011, BR-016, BR-017               | PRG-AC-16, 25, 30, 33, 34, EPIC-04 CON-AC-31, D-04-10    | 4   | READY    |
@@ -76,8 +80,10 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
 
 - **Order.** The foundation move (D-04-44) first; it calls nothing and no story depends on it.
   Then `weeks` (US-05-01-api), which both the write (the week of the Event's timestamp) and the
-  history (each Event's week, timezone and Finalized flag) use. Then the write (US-05-02-api), its
-  refusals (US-05-03-api), the history read (US-05-04-api) and the independence checks
+  history (each Event's week, timezone and Finalized flag) use. Then the write (US-05-02-api), the
+  database trigger that keeps its Events unchangeable (US-05-08-api, added by amendment v2: next,
+  so every later test that writes Events runs against it and its cleanup), its refusals
+  (US-05-03-api), the history read (US-05-04-api) and the independence checks
   (US-05-05-api, which need Events, Contributions and every lifecycle action). Api before web: the
   history section first (US-05-04-web), so the dialog has a history to refresh; then the dialog
   (US-05-02-web, after US-05-03-api so its button states match the refusals), its validation
@@ -89,11 +95,12 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
   for US-05-06-web; the `409 stale_write` of US-05-02-api for US-05-03-web.
 - **First implementations** (later stories reuse them):
 
-  | Rule                                               | First story  | Promotes at its HUMAN_ACCEPTANCE                   |
-  | -------------------------------------------------- | ------------ | -------------------------------------------------- |
-  | The week of an instant (`weeks` contract, ADR-014) | US-05-01-api | module map (`weeks` row); api-patterns §4 Week row |
-  | Progress Events, the progress write (`goals`)      | US-05-02-api | module map (`goals` row)                           |
-  | A date with time in the week's timezone (ADR-020)  | US-05-04-web | web pattern 10, if another feature must follow it  |
+  | Rule                                                | First story  | Promotes at its HUMAN_ACCEPTANCE                       |
+  | --------------------------------------------------- | ------------ | ------------------------------------------------------ |
+  | The week of an instant (`weeks` contract, ADR-014)  | US-05-01-api | done: module map `weeks` row, api-patterns §4 Week row |
+  | Progress Events, the progress write (`goals`)       | US-05-02-api | module map (`goals` row)                               |
+  | An immutable table: DB trigger and its test cleanup | US-05-08-api | api pattern §3 (cleanup), §6 (trigger in a migration)  |
+  | A date with time in the week's timezone (ADR-020)   | US-05-04-web | web pattern 10, if another feature must follow it      |
 
 - **Reused, not reinvented:** ADR-011 helper and codes; ADR-012 `version`, `stale_write` and the
   re-read hooks (`use-stale-edit`, `use-edit-contribution-reload`); ADR-013 envelope, cursor codec
@@ -120,12 +127,12 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
 | PRG-AC-09 | US-05-06-web                                                |                                                                              |
 | PRG-AC-10 | US-05-02-web                                                |                                                                              |
 | PRG-AC-11 | US-05-02-web                                                | FR-049, D-02-22                                                              |
-| PRG-AC-12 | US-05-02-api                                                |                                                                              |
+| PRG-AC-12 | US-05-02-api, US-05-08-api                                  |                                                                              |
 | PRG-AC-13 | US-05-02-api, US-05-04-api                                  |                                                                              |
 | PRG-AC-14 | US-05-02-api                                                | `Clock` inside the transaction (epic §8)                                     |
 | PRG-AC-15 | US-05-02-api                                                | no timestamp in the request                                                  |
-| PRG-AC-16 | US-05-05-api                                                | no edit or delete endpoint                                                   |
-| PRG-AC-17 | US-05-02-api                                                |                                                                              |
+| PRG-AC-16 | US-05-05-api, US-05-08-api                                  | no edit or delete endpoint; the database refuses both (D-05-09)              |
+| PRG-AC-17 | US-05-02-api, US-05-08-api                                  |                                                                              |
 | PRG-AC-18 | US-05-04-api, US-05-04-web                                  | timestamp, then ID (epic §8)                                                 |
 | PRG-AC-19 | US-05-04-api, US-05-04-web                                  |                                                                              |
 | PRG-AC-20 | US-05-04-api, US-05-04-web, US-05-07-ops                    | 10 rows, Load More, `totalCount`                                             |
@@ -202,3 +209,33 @@ Nothing blocks slicing.
 - **PRD drift:** none found (PRD §4, §6.2, §8, §15 match the BRD and the epic; the Effective Date
   of PRD v1.1 is already gone).
 - Design README → EPIC-05 has the `**Reference: the HTML mockups**` line (approved 2026-12-12).
+- **US-05-08-api, settled at SPECIFICATION:** how the test cleanup gets past the trigger (its
+  Notes list the candidates and their facts) and whether `TRUNCATE` is refused too. No ADR: one
+  table of one module.
+
+## Amendment (v2)
+
+- **Added:** [US-05-08-api](US-05-08-api/story.md) — Refuse any change of a Progress Event in the
+  database (`PROPOSED`, proposed `risk: high`, `depends_on: US-05-02-api`), placed right after
+  US-05-02-api and before US-05-03-api and US-05-05-api. ID checked unused in Git history.
+- **Decisions:** `decisions.md` v5 adds D-05-09 (DECIDED, owner): Event immutability is also
+  enforced in the database. It supersedes the line of US-05-02-api `spec.md` → Out of scope ("A
+  database rule against UPDATE/DELETE of Events"); that DONE story and its files are unchanged.
+- **READY stories unchanged:** US-05-05-api AC-4 (no endpoint edits or deletes an Event) stays;
+  its tests write Events after US-05-08-api, so they run against the trigger.
+- **Drop on approval:** none.
+- **v3:** inputs re-pinned after the US-05-01-api commit (`af8c74a8eb06`) changed
+  `api-patterns.md` §4 and the module map `weeks` row; both only record its promotion, so no
+  story, AC or coverage row changes.
+
+## Feedback addressed (v3)
+
+Owner, 2026-12-12 (amend): "Додати api-сторі: тригер BEFORE UPDATE OR DELETE на
+app.goal_progress_events, що кидає помилку (BR-017, незмінність подій на рівні БД); описати, як
+тести очищають цю таблицю".
+
+| Request                                      | What changed                                                                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| api story: `BEFORE UPDATE OR DELETE` trigger | US-05-08-api AC-1 (`UPDATE` refused), AC-2 (`DELETE` refused), AC-3 (the write still appends); D-05-09; coverage of PRG-AC-12, 16, 17                                                 |
+| describe how tests clean the table           | US-05-08-api AC-4 and Notes → "How tests clean the table": the one affected path (`cleanIdentity()`), four candidates with the facts that bound them; the choice is SPECIFICATION's   |
+| STALE_INPUT: `api-patterns.md`, module map   | re-read at `af8c74a8eb06` and re-pinned; the change is US-05-01-api's planned promotion, marked done under First implementations; US-05-08-api's refs (§3 `cleanIdentity()`, §6) hold |
