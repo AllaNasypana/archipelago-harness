@@ -8,7 +8,7 @@ risk: normal
 depends_on: US-05-11-web
 brd_refs: [NFR-005, NFR-006, NFR-007]
 epic_refs: [PRG-AC-04, D-05-06, D-05-13, D-05-14, D-05-15]
-version: 1
+version: 2
 ---
 
 # US-05-12-ops — Re-run the disabled-slider rows of the Progress pass
@@ -22,10 +22,10 @@ US-05-11-web **so that** both are closed where `jsdom` cannot see.
   thumb, and every deferred check of US-05-11-web is one of these rows. _(NFR-005, NFR-007;
   D-05-13, D-05-14)_
 - **AC-2** Given those rows, then the owner runs them in Chrome, Firefox and Safari with the Tab
-  switch on, plus PR-23 at 320 px in `en` and `uk` if the disabled look changes the slider's size;
-  `implementation.md` records the results by exception, in words, under a "Re-run (US-05-12-ops)"
-  heading, and names the rows that keep their earlier results. _(NFR-005, NFR-006;
-  `infra/AGENTS.md` → Recorded pass)_
+  switch on, and repeats PR-9 in default Safari (plain Tab, then Option+Tab) against the §4 text
+  of AC-3; PR-23 is not re-run; `implementation.md` records the results by exception, in words,
+  under a "Re-run (US-05-12-ops)" heading, and names the rows that keep their earlier results,
+  PR-23 among them. _(NFR-005, NFR-006; `infra/AGENTS.md` → Recorded pass)_
 - **AC-3** Given the answer to D-05-15, then runbook §4 states what default Safari's plain Tab is
   expected to reach in the Update Progress dialog and which rows prove the slider's focus ring
   there. _(NFR-005 Browsers; D-05-15, epic review F3)_

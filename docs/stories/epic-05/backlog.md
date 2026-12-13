@@ -89,7 +89,7 @@ Safari's plain Tab (D-05-15) are asked at US-05-11-web's clarification.
 | [US-05-09-web](US-05-09-web/story.md)            | web   | Give the Progress slider one look and a visible focus ring  | US-05-03-web | normal | FR-026, NFR-005, NFR-007                 | PRG-AC-04, 09, D-05-12, D-05-13                          | 4   | DONE     |
 | [US-05-10-ops](US-05-10-ops/story.md)            | ops   | Re-run the keyboard rows of the Progress slider             | US-05-09-web | normal | NFR-005, NFR-006, NFR-007                | PRG-AC-04, D-05-06, D-05-12, D-05-13                     | 4   | DONE     |
 | [US-05-11-web](US-05-11-web/story.md)            | web   | Keep the disabled Progress slider still and its thumb solid | US-05-09-web | normal | FR-026, NFR-005, NFR-007                 | PRG-AC-04, D-05-13, D-05-14, D-05-15                     | 3   | DONE     |
-| [US-05-12-ops](US-05-12-ops/story.md)            | ops   | Re-run the disabled-slider rows of the Progress pass        | US-05-11-web | normal | NFR-005, NFR-006, NFR-007                | PRG-AC-04, D-05-06, D-05-13, D-05-14, D-05-15            | 4   | READY    |
+| [US-05-12-ops](US-05-12-ops/story.md)            | ops   | Re-run the disabled-slider rows of the Progress pass        | US-05-11-web | normal | NFR-005, NFR-006, NFR-007                | PRG-AC-04, D-05-06, D-05-13, D-05-14, D-05-15            | 4   | DONE     |
 
 - **Order.** The foundation move (D-04-44) first; it calls nothing and no story depends on it.
   Then `weeks` (US-05-01-api), which both the write (the week of the Event's timestamp) and the
