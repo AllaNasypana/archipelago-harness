@@ -1,9 +1,9 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 7
-updated_at: 2026-12-12T13:16:06Z
-produced_by: backlog-sync
+version: 10
+updated_at: 2026-12-13T00:16:43Z
+produced_by: story-clarifier
 ---
 
 # EPIC-05 — Decisions
@@ -179,3 +179,49 @@ leaves open, asked at the clarification of the story it names.
 - **Source:** owner, 2026-12-12, US-05-08-api CLARIFICATION Q2: "Так, відмовляти (Recommended)"
 - **Affects:** US-05-08-api; every later api story whose tests write Progress Events
   (US-05-03-api, US-05-04-api, US-05-05-api)
+
+### D-05-12 — The slider's focus ring in Safari and one slider look are fixed in this epic
+
+- **Status:** DECIDED
+- **Decision:** Defect D-2 of the US-05-07-ops pass (PR-8, PR-9: no focus ring on the Update
+  Progress slider in Safari with the Tab switch on and in default Safari; Cancel, Save Progress
+  and X show theirs) and the owner's request for one slider look in Chrome, Firefox and Safari
+  are delivered by one web story, US-05-09-web, then re-run in real browsers by US-05-10-ops
+  (`track: manual`). Defect D-3 of the same pass (Firefox Ctrl+Enter) is not part of it: it is
+  the known F-6 miss, handed to the EPIC-11 accessibility gate by D-03-47.
+- **Source:** owner, 2026-12-12, backlog amend: "D-2 рамка фокуса слайдера в Safari + єдиний
+  вигляд слайдера"; US-05-07-ops `implementation.md` → Not met list (D-2), Left for the human;
+  `review.md` → For the human
+- **Affects:** US-05-09-web, US-05-10-ops
+
+### D-05-13 — Which one look the slider gets, and by which means
+
+- **Status:** DECIDED
+- **Question:** The approved mockup draws "a native range slider (accent color, no new
+  dependency)" (design README → EPIC-05), which each browser draws in its own way. What does the
+  one look show — the track, the filled part up to the value, the thumb, their sizes and colors,
+  and the disabled look of the stale and locked dialog — and how is it built? (A, recommended)
+  the same native range input with its track and thumb styled by the theme tokens: no new
+  dependency, the approved line holds, keyboard behavior unchanged. (B) a slider component such
+  as `@radix-ui/react-slider`: a new dependency and a change of the approved design line, so the
+  mockup is changed first (design README → "A design change after approval is made in the mockup
+  first").
+- **Decision:** A. The slider stays the native `<input type="range">`, with its track and thumb
+  drawn from the theme tokens in Chrome, Firefox and Safari; no new dependency. Track: a
+  `--primary` (orange) filled part from 0 to the value, then a light grey `--pressed` rest; the
+  fill is the existing `ProgressBar` (`.progress-bar`) as a decorative layer under a transparent
+  slider track, with no `style={{}}` and no exception to web pattern 9. The filled part and the
+  thumb are 3:1 on the white dialog; the rest is 1.24:1, accepted by the owner. Thumb:
+  a `--primary` circle, the control at least 24 px tall. Focus: the `focus-ring` of web pattern
+  9a on the input, whatever key moved the keyboard focus there (in default Safari on plain Tab
+  as well as Option+Tab). Disabled (stale, locked): 60% opacity and the not-allowed cursor.
+  This decision wins over the mockup's `accent-primary` slider: the spec is written from it.
+  The owner updates `docs/design/` (README → EPIC-05 → Update Progress dialog, `progress.js`)
+  to this look later, outside the workflow ("close without them, I'll update docs/design
+  later").
+  Amended 2026-12-13 at the owner's rejection of HUMAN_ACCEPTANCE ("слайдера (який показує
+  прогрес) повинен бути помаранчевим"; "помаранчеве заповнення від 0 до поточного значення,
+  далі — світло сіра смуга"): the Track sentences above replace "one uniform `--input` track
+  (3:1 on the white dialog), with no filled part up to the value".
+- **Source:** owner, 2026-12-13, US-05-09-web `clarification.md` Q1, Q2; amended by Q3, Q4, Q5
+- **Affects:** US-05-09-web, US-05-10-ops

@@ -1088,3 +1088,63 @@ describe('UpdateProgressDialog words (US-05-06-web AC-1 to AC-3, uk)', () => {
     expect(isSaveBlocked('uk')).toBe(true);
   });
 });
+
+describe('UpdateProgressDialog slider look (US-05-09-web AC-1, AC-2)', () => {
+  it('draws the slider with range-slider, not the browser accent color (AC-1, AC-2)', async () => {
+    const harness = renderDialog();
+
+    await open(harness);
+
+    expect(slider()).toHaveClass('range-slider');
+    expect(slider()).not.toHaveClass('accent-primary');
+  });
+
+  describe('fill under the slider (US-05-09-web AC-2, AC-3, AC-4)', () => {
+    const bar = () => inDialog().getByRole('progressbar', { hidden: true });
+
+    it('draws a decorative progress bar in the slider fieldset, dimmed with it (AC-2, AC-3)', async () => {
+      const harness = renderDialog();
+
+      await open(harness);
+
+      expect(bar()).toHaveClass('progress-bar');
+      expect(bar()).toHaveAttribute('aria-hidden', 'true');
+      expect(bar().parentElement).toHaveClass('in-disabled:opacity-60');
+      expect(bar().closest('fieldset')).not.toBeNull();
+      expect(bar().closest('fieldset')).toBe(slider().closest('fieldset'));
+    });
+
+    it('shows 40 at open and follows a slider change (AC-2, AC-4)', async () => {
+      const harness = renderDialog();
+
+      await open(harness);
+      expect(bar()).toHaveAttribute('value', '40');
+
+      setSlider('25');
+      expect(bar()).toHaveAttribute('value', '25');
+    });
+
+    it('follows a valid typed value and keeps the last valid one for invalid text (AC-2, AC-4)', async () => {
+      const harness = renderDialog();
+
+      await open(harness);
+      fireEvent.change(field(), { target: { value: '70' } });
+      expect(bar()).toHaveAttribute('value', '70');
+
+      fireEvent.change(field(), { target: { value: 'abc' } });
+      expect(bar()).toHaveAttribute('value', '70');
+
+      fireEvent.change(field(), { target: { value: '101' } });
+      expect(bar()).toHaveAttribute('value', '70');
+    });
+
+    it('adds no Tab stop and no name (AC-4)', async () => {
+      const harness = renderDialog();
+
+      await open(harness);
+
+      expect(bar()).not.toHaveAttribute('tabindex');
+      expect(bar()).not.toHaveAccessibleName();
+    });
+  });
+});

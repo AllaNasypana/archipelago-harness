@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DescriptionField } from '@/components/ui/description-field';
 import { FormDialogContent } from '@/components/ui/form-dialog';
 import { Input } from '@/components/ui/input';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { formatMessage, formatPercent, useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
 import { NOTE_MAX } from '@/lib/utils/description-length';
@@ -106,17 +107,22 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
               {' *'}
             </span>
           </legend>
-          <input
-            ref={sliderRef}
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={sliderValue}
-            onChange={handleSliderChange}
-            aria-labelledby={legendId}
-            className="focus-ring block h-5 w-full cursor-pointer rounded-full accent-primary"
-          />
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-x-0 top-2 in-disabled:opacity-60">
+              <ProgressBar value={sliderValue} className="block max-w-none" />
+            </div>
+            <input
+              ref={sliderRef}
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={sliderValue}
+              onChange={handleSliderChange}
+              aria-labelledby={legendId}
+              className="range-slider relative block w-full"
+            />
+          </div>
           <div
             aria-hidden="true"
             className="numeric flex justify-between text-xs text-muted-foreground"

@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-05
-version: 3
+version: 4
 status: APPROVED
-updated_at: 2026-12-12T13:00:26Z
+updated_at: 2026-12-12T23:31:29Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-05_Progress_Tracking.md, commit: 4cc6d28537dd }
@@ -36,21 +36,21 @@ inputs:
   - { path: AGENTS.md, commit: d9920eda5a3f }
   - { path: apps/api/AGENTS.md, commit: 6713c3d23d6b }
   - { path: apps/api/docs/api-patterns.md, commit: af8c74a8eb06 }
-  - { path: docs/architecture/module-map.md, commit: af8c74a8eb06 }
+  - { path: docs/architecture/module-map.md, commit: 0f88fa5c3b23 }
   - { path: apps/web/AGENTS.md, commit: f8554d983c04 }
   - { path: apps/web/docs/web-patterns.md, commit: 3bd01bc80b2e }
-  - { path: infra/AGENTS.md, commit: ab7923dc1e19 }
+  - { path: infra/AGENTS.md, commit: 3a2a8e20eb52 }
   - { path: docs/stories/epic-01/decisions.md, version: 30 }
   - { path: docs/stories/epic-02/decisions.md, version: 24 }
   - { path: docs/stories/epic-03/decisions.md, version: 45 }
   - { path: docs/stories/epic-04/decisions.md, version: 36 }
-  - { path: docs/stories/epic-05/decisions.md, version: 5 }
+  - { path: docs/stories/epic-05/decisions.md, version: 8 }
 ---
 
 # EPIC-05 Progress Tracking — Backlog
 
-12 stories: 1 foundation (`US-00-34-web`, folder `epic-00/`) and 11 epic stories; 6 `api`, 5
-`web`, 1 `ops`. 2 `risk: high` — Update a Goal's progress (US-05-02-api): the new Progress Event
+14 stories: 1 foundation (`US-00-34-web`, folder `epic-00/`) and 13 epic stories; 6 `api`, 6
+`web`, 2 `ops`. 2 `risk: high` — Update a Goal's progress (US-05-02-api): the new Progress Event
 table and the one transaction that holds the `weeks` lock and the `projects` lock with the Goal's
 conditional write (PRG-AC-35, ADR-014 lock order); and the database trigger that refuses any
 change of an Event (US-05-08-api, D-05-09): a migration on an existing table and the shared test
@@ -59,7 +59,9 @@ D-04-12). Deferred: weekly starting progress
 (PRG-AC-32 → EPIC-08, D-05-02), finalization through the Finalize action (PRG-AC-33 part →
 EPIC-08) and a real timezone change (PRG-AC-29 part → EPIC-09, D-05-03), Weekly Focus plans
 untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progress Note rules
-(D-05-05), is asked at US-05-02-api's clarification.
+(D-05-05), is asked at US-05-02-api's clarification. Amendment v4 adds the slider's focus ring in
+Safari and one slider look (US-05-09-web, D-05-12) and their re-run in real browsers
+(US-05-10-ops); which look is D-05-13, asked at US-05-09-web's clarification.
 
 ## Stories
 
@@ -77,6 +79,8 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
 | [US-05-06-web](US-05-06-web/story.md)            | web   | Check the new progress and Note in Update Progress          | US-05-02-web | normal | FR-026, BR-016, BR-017                   | PRG-AC-02, 05, 08, 09                                    | 4   | DONE     |
 | [US-05-03-web](US-05-03-web/story.md)            | web   | Show a stale or refused save in Update Progress             | US-05-03-api | normal | FR-026, BR-010, BR-011, NFR-003          | PRG-AC-24, 26, 27, 36, 37, 39                            | 4   | DONE     |
 | [US-05-07-ops](US-05-07-ops/story.md)            | ops   | Verify the Progress screens by keyboard                     | US-05-03-web | normal | NFR-005, NFR-006, FR-050, FR-051         | PRG-AC-03, 04, 20, D-05-06                               | 3   | DONE     |
+| [US-05-09-web](US-05-09-web/story.md)            | web   | Give the Progress slider one look and a visible focus ring  | US-05-03-web | normal | FR-026, NFR-005, NFR-007                 | PRG-AC-04, 09, D-05-12, D-05-13                          | 4   | DONE     |
+| [US-05-10-ops](US-05-10-ops/story.md)            | ops   | Re-run the keyboard rows of the Progress slider             | US-05-09-web | normal | NFR-005, NFR-006, NFR-007                | PRG-AC-04, D-05-06, D-05-12, D-05-13                     | 4   | READY    |
 
 - **Order.** The foundation move (D-04-44) first; it calls nothing and no story depends on it.
   Then `weeks` (US-05-01-api), which both the write (the week of the Event's timestamp) and the
@@ -88,7 +92,9 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
   history section first (US-05-04-web), so the dialog has a history to refresh; then the dialog
   (US-05-02-web, after US-05-03-api so its button states match the refusals), its validation
   (US-05-06-web) and its conflict and refused states (US-05-03-web); the keyboard pass last,
-  before `EPIC_REVIEW` (D-05-06).
+  before `EPIC_REVIEW` (D-05-06). Amendment v4 adds the slider fix of that pass's defect D-2
+  (US-05-09-web, after the dialog's last state story US-05-03-web) and its re-run
+  (US-05-10-ops), which is now the last story.
 - **`depends_on`** names the api story whose endpoint the web story calls, or the story it builds
   on. Others it uses, earlier in the order: US-05-01-api for US-05-04-api; US-05-04-web for
   US-05-02-web (its history query is invalidated after a save); the shared vectors of US-05-02-api
@@ -101,6 +107,7 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
   | Progress Events, the progress write (`goals`)       | US-05-02-api | module map (`goals` row)                               |
   | An immutable table: DB trigger and its test cleanup | US-05-08-api | api pattern §3 (cleanup), §6 (trigger in a migration)  |
   | A date with time in the week's timezone (ADR-020)   | US-05-04-web | web pattern 10, if another feature must follow it      |
+  | A range input with one look in every browser        | US-05-09-web | web pattern 9a, if another feature uses a slider       |
 
 - **Reused, not reinvented:** ADR-011 helper and codes; ADR-012 `version`, `stale_write` and the
   re-read hooks (`use-stale-edit`, `use-edit-contribution-reload`); ADR-013 envelope, cursor codec
@@ -119,12 +126,12 @@ untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progr
 | PRG-AC-01 | US-05-04-api                                                | 0% at creation delivered by EPIC-03 (US-03-01-api); here: no Event           |
 | PRG-AC-02 | US-05-02-api, US-05-06-web                                  | shared vectors (ADR-004)                                                     |
 | PRG-AC-03 | US-05-02-web, US-05-07-ops                                  |                                                                              |
-| PRG-AC-04 | US-05-02-web, US-05-07-ops                                  |                                                                              |
+| PRG-AC-04 | US-05-02-web, US-05-07-ops, US-05-09-web, US-05-10-ops      |                                                                              |
 | PRG-AC-05 | US-05-02-api, US-05-02-web, US-05-06-web                    | Note rules: D-05-05 (OPEN)                                                   |
 | PRG-AC-06 | US-05-02-api, US-05-02-web                                  |                                                                              |
 | PRG-AC-07 | US-05-02-web                                                |                                                                              |
 | PRG-AC-08 | US-05-02-api, US-05-06-web                                  | api refuses, web disables                                                    |
-| PRG-AC-09 | US-05-06-web                                                |                                                                              |
+| PRG-AC-09 | US-05-06-web, US-05-09-web                                  |                                                                              |
 | PRG-AC-10 | US-05-02-web                                                |                                                                              |
 | PRG-AC-11 | US-05-02-web                                                | FR-049, D-02-22                                                              |
 | PRG-AC-12 | US-05-02-api, US-05-08-api                                  |                                                                              |
@@ -171,6 +178,9 @@ Requirements outside §5 that need a home:
 | NFR-006 / 320 px                                     | US-05-04-web, US-05-07-ops                             | manual check at acceptance                |
 | Localization gate (BR-032, FR-044)                   | every web story                                        | `en` + `uk` in the same change            |
 | D-04-44 duplicate `ProjectOption`                    | US-00-34-web                                           | carried over                              |
+| D-2: no focus ring on the slider in Safari (NFR-005) | US-05-09-web, US-05-10-ops                             | US-05-07-ops pass, D-05-12                |
+| One slider look in Chrome, Firefox, Safari           | US-05-09-web, US-05-10-ops                             | owner request, D-05-12; look: D-05-13     |
+| D-3: Firefox Ctrl+Enter (FR-051)                     | **not here**                                           | known F-6, EPIC-11 gate (D-03-47)         |
 
 ### Carried over
 
@@ -209,6 +219,11 @@ Nothing blocks slicing.
 - **PRD drift:** none found (PRD §4, §6.2, §8, §15 match the BRD and the epic; the Effective Date
   of PRD v1.1 is already gone).
 - Design README → EPIC-05 has the `**Reference: the HTML mockups**` line (approved 2026-12-12).
+- **OPEN product question:** D-05-13, which one look the slider gets and by which means
+  (recommended: the native range input styled with the theme tokens, no new dependency); asked
+  at US-05-09-web's CLARIFICATION. If the answer differs from the approved mockup, the owner
+  changes `docs/design/` first (design README: a design change after approval is made in the
+  mockup first); the workflow cannot write it. It does not block slicing.
 - **US-05-08-api, settled at SPECIFICATION:** how the test cleanup gets past the trigger (its
   Notes list the candidates and their facts) and whether `TRUNCATE` is refused too. No ADR: one
   table of one module.
@@ -228,14 +243,30 @@ Nothing blocks slicing.
   `api-patterns.md` §4 and the module map `weeks` row; both only record its promotion, so no
   story, AC or coverage row changes.
 
-## Feedback addressed (v3)
+## Amendment (v4)
 
-Owner, 2026-12-12 (amend): "Додати api-сторі: тригер BEFORE UPDATE OR DELETE на
-app.goal_progress_events, що кидає помилку (BR-017, незмінність подій на рівні БД); описати, як
-тести очищають цю таблицю".
+- **Added (`PROPOSED`, `risk: normal`):** [US-05-09-web](US-05-09-web/story.md) — the slider's
+  focus ring and one look (`depends_on: US-05-03-web`, the last story that changed the dialog's
+  slider states); [US-05-10-ops](US-05-10-ops/story.md) — `track: manual`, the re-run of the
+  slider rows (`depends_on: US-05-09-web`). The only verification pass (US-05-07-ops) is `DONE`,
+  so the deferred checks of the new web story need a pass of their own (US-04-26-ops precedent).
+  IDs `US-05-09`, `US-05-10` checked unused in every backlog and in Git history.
+- **Decisions:** `decisions.md` v8 adds D-05-12 (DECIDED, owner) and D-05-13 (OPEN).
+- **Not sliced:** D-3 (Firefox Ctrl+Enter) is the known F-6 miss, handed to the EPIC-11
+  accessibility gate by D-03-47 (review F9 of US-05-07-ops).
+- **Drop on approval:** none. No `DONE` story or its files changed.
+- **Epic context:** `epic-context.md` v1 written (the epic had none): the BRD rules, ADR decisions
+  and design passages the two new stories need, plus the cross-cutting BRD rules.
+- **Inputs re-pinned:** module map at `0f88fa5c3b23` (the `goals` row records US-05-02/03/04-web)
+  and `infra/AGENTS.md` at `3a2a8e20eb52` (deferred manual checks run by the epic's pass); neither
+  changes a story or a coverage row.
 
-| Request                                      | What changed                                                                                                                                                                          |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| api story: `BEFORE UPDATE OR DELETE` trigger | US-05-08-api AC-1 (`UPDATE` refused), AC-2 (`DELETE` refused), AC-3 (the write still appends); D-05-09; coverage of PRG-AC-12, 16, 17                                                 |
-| describe how tests clean the table           | US-05-08-api AC-4 and Notes → "How tests clean the table": the one affected path (`cleanIdentity()`), four candidates with the facts that bound them; the choice is SPECIFICATION's   |
-| STALE_INPUT: `api-patterns.md`, module map   | re-read at `af8c74a8eb06` and re-pinned; the change is US-05-01-api's planned promotion, marked done under First implementations; US-05-08-api's refs (§3 `cleanIdentity()`, §6) hold |
+## Feedback addressed (v4)
+
+Owner, 2026-12-12 (amend): "D-2 рамка фокуса слайдера в Safari + єдиний вигляд слайдера".
+
+| Request                         | What changed                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| D-2: slider focus ring (Safari) | US-05-09-web AC-1; re-run US-05-10-ops AC-1, AC-2 (PR-8, PR-9, default Safari too) |
+| One slider look in all browsers | US-05-09-web AC-2, AC-3; D-05-13 asks which look; US-05-10-ops comparison row      |
+| Behavior kept                   | US-05-09-web AC-4 (PRG-AC-04, 09); 320 px: US-05-10-ops AC-3                       |

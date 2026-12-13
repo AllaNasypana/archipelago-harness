@@ -286,3 +286,57 @@ describe('data table meta line (NFR-006)', () => {
     expect(body).not.toContain('break-words');
   });
 });
+
+describe('range-slider utility (US-05-09-web AC-1, AC-2, AC-3)', () => {
+  /** The nested `&<selector> { ... }` block of the utility body. */
+  function block(selector: string): string {
+    const match = utilityBody('range-slider').match(
+      new RegExp(`&${selector}\\s*\\{([\\s\\S]*?)\\}`),
+    );
+    if (!match) throw new Error(`${selector} block not found`);
+    return match[1];
+  }
+
+  it('replaces the native drawing, shows the focus ring and is 24 px tall (AC-1, AC-2)', () => {
+    const body = utilityBody('range-slider');
+
+    expect(body).toContain('focus-ring');
+    expect(body).toContain('appearance-none');
+    expect(body).toContain('h-6');
+    expect(body).toContain('bg-transparent');
+  });
+
+  it('dims to 60% with the not-allowed cursor and keeps pointer events (AC-3)', () => {
+    const body = utilityBody('range-slider');
+
+    expect(body).toContain('disabled:opacity-60');
+    expect(body).toContain('disabled:cursor-not-allowed');
+    expect(body).not.toContain('pointer-events-none');
+  });
+
+  it.each(['::-webkit-slider-runnable-track', '::-moz-range-track'])(
+    'draws the %s as a transparent track over the ProgressBar fill (AC-2)',
+    (selector) => {
+      expect(block(selector)).toContain('bg-transparent');
+      expect(block(selector)).not.toContain('bg-input');
+    },
+  );
+
+  it.each(['::-webkit-slider-thumb', '::-moz-range-thumb'])(
+    'draws the %s as a --primary circle (AC-2)',
+    (selector) => {
+      const thumb = block(selector);
+
+      expect(thumb).toContain('bg-primary');
+      expect(thumb).toContain('rounded-full');
+    },
+  );
+
+  it('has no ::-moz-range-progress fill, no hex colour and no !important (AC-2)', () => {
+    const body = utilityBody('range-slider');
+
+    expect(body).not.toContain('::-moz-range-progress');
+    expect(body).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(body).not.toContain('!important');
+  });
+});
