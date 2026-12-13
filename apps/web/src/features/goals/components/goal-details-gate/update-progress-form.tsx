@@ -130,7 +130,9 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
             <span>{formatPercent(locale, 0)}</span>
             <span>{formatPercent(locale, 100)}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div
+            className={cn('relative flex items-center gap-2', !progressError && 'pb-12 sm:pb-7')}
+          >
             <Input
               {...register('progress')}
               inputMode="numeric"
@@ -143,16 +145,16 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
             <span aria-hidden="true" className="text-sm text-muted-foreground">
               %
             </span>
+            {isSameValue && !isStale && !isLocked ? (
+              <p id={hintId} className="hint-line absolute inset-x-0 bottom-0">
+                <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>{text.sameValue}</span>
+              </p>
+            ) : null}
           </div>
           {progressError ? (
             <p id={percentErrorId} className="text-sm text-destructive">
               {progressError}
-            </p>
-          ) : null}
-          {isSameValue && !isStale && !isLocked ? (
-            <p id={hintId} className="hint-line">
-              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              <span>{text.sameValue}</span>
             </p>
           ) : null}
         </fieldset>
