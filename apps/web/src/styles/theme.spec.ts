@@ -287,7 +287,7 @@ describe('data table meta line (NFR-006)', () => {
   });
 });
 
-describe('range-slider utility (US-05-09-web AC-1, AC-2, AC-3)', () => {
+describe('range-slider utility (US-05-09-web AC-1, AC-2; US-05-11-web AC-1, AC-2)', () => {
   /** The nested `&<selector> { ... }` block of the utility body. */
   function block(selector: string): string {
     const match = utilityBody('range-slider').match(
@@ -306,13 +306,19 @@ describe('range-slider utility (US-05-09-web AC-1, AC-2, AC-3)', () => {
     expect(body).toContain('bg-transparent');
   });
 
-  it('dims to 60% with the not-allowed cursor and keeps pointer events (AC-3)', () => {
+  it('takes no pointer events and no 60% on the input itself (US-05-11-web AC-1, AC-2)', () => {
     const body = utilityBody('range-slider');
 
-    expect(body).toContain('disabled:opacity-60');
-    expect(body).toContain('disabled:cursor-not-allowed');
-    expect(body).not.toContain('pointer-events-none');
+    expect(body).toContain('disabled:pointer-events-none');
+    expect(body).not.toContain('disabled:opacity-60');
   });
+
+  it.each(['::-webkit-slider-thumb', '::-moz-range-thumb'])(
+    'draws the disabled %s as a solid --input circle (US-05-11-web AC-2)',
+    (selector) => {
+      expect(block(`:disabled${selector}`)).toContain('bg-input');
+    },
+  );
 
   it.each(['::-webkit-slider-runnable-track', '::-moz-range-track'])(
     'draws the %s as a transparent track over the ProgressBar fill (AC-2)',

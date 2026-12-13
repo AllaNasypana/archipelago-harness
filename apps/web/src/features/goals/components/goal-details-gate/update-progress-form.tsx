@@ -35,6 +35,7 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
     register,
     sliderValue,
     handleSliderChange,
+    handleDisabledMouseDown,
     noteLength,
     isNoteOverLimit,
     progressError,
@@ -107,7 +108,10 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
               {' *'}
             </span>
           </legend>
-          <div className="relative">
+          <div
+            className="relative in-disabled:cursor-not-allowed"
+            onMouseDown={handleDisabledMouseDown}
+          >
             <div className="pointer-events-none absolute inset-x-0 top-2 in-disabled:opacity-60">
               <ProgressBar value={sliderValue} className="block max-w-none" />
             </div>
@@ -133,15 +137,20 @@ export function UpdateProgressForm({ goal }: { goal: UpdateProgressGoal }) {
           <div
             className={cn('relative flex items-center gap-2', !progressError && 'pb-12 sm:pb-7')}
           >
-            <Input
-              {...register('progress')}
-              inputMode="numeric"
-              autoComplete="off"
-              aria-label={text.percentLabel}
-              aria-invalid={progressError ? 'true' : undefined}
-              aria-describedby={progressError ? percentErrorId : isSameValue ? hintId : undefined}
-              className="numeric xs:max-w-28"
-            />
+            <div
+              className="w-full min-w-0 xs:max-w-28 in-disabled:cursor-not-allowed"
+              onMouseDown={handleDisabledMouseDown}
+            >
+              <Input
+                {...register('progress')}
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label={text.percentLabel}
+                aria-invalid={progressError ? 'true' : undefined}
+                aria-describedby={progressError ? percentErrorId : isSameValue ? hintId : undefined}
+                className="numeric disabled:pointer-events-none"
+              />
+            </div>
             <span aria-hidden="true" className="text-sm text-muted-foreground">
               %
             </span>

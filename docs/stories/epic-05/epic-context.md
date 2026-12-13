@@ -1,16 +1,18 @@
 ---
 artifact_type: epic_context
 epic: EPIC-05
-version: 1
-updated_at: 2026-12-12T23:31:29Z
+version: 2
+updated_at: 2026-12-13T20:40:23Z
 produced_by: backlog-sync
 ---
 
 # EPIC-05 — Epic context
 
 First written by the amend of backlog v4, when every earlier story of this epic was `DONE`. It
-quotes what binds the stories still to deliver (US-05-09-web, US-05-10-ops) and the
-cross-cutting BRD rules; a later amend adds what its stories need.
+quotes what binds the stories still to deliver and the cross-cutting BRD rules. Backlog v5 adds
+US-05-11-web (the disabled slider: focus under the pointer, the thumb over the fill) and
+US-05-12-ops (their re-run); they are bound by FR-026, NFR-005, NFR-006, NFR-007, ADR-001 and the
+design README passages below (Update Progress dialog, Conflict, Dialogs, Mobile), already quoted.
 
 ## Sources
 

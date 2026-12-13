@@ -9,6 +9,7 @@ import {
   useState,
   type BaseSyntheticEvent,
   type ChangeEvent,
+  type MouseEvent,
 } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { errorText, useI18n } from '@/features/i18n';
@@ -63,6 +64,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
   const form = useForm<UpdateProgressFormInput>({
     defaultValues: { progress: String(opening.progress), note: '' },
   });
+  const isStale = status === 'stale';
   const isLocked = status === 'locked';
   const { kind, reread } = useProgressReread(goal, judge);
   const isRereading = kind === 'answer';
@@ -160,6 +162,11 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     form.clearErrors('progress');
   }
 
+  /** A press is cancelled only while the controls are disabled: it is what moves the focus. */
+  function handleDisabledMouseDown(event: MouseEvent<HTMLDivElement>) {
+    if (isStale || isLocked) event.preventDefault();
+  }
+
   async function save() {
     const values = updateProgressFormSchema.parse(form.getValues());
     const outcome = await mutation.mutateAsync({ ...values, version: current.version });
@@ -216,6 +223,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     register,
     sliderValue,
     handleSliderChange,
+    handleDisabledMouseDown,
     noteLength,
     isNoteOverLimit: noteLength > NOTE_MAX,
     progressError,
@@ -228,7 +236,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     onSubmit,
     handleCancel,
     current,
-    isStale: status === 'stale',
+    isStale,
     isLocked,
     isReloading: kind === 'reload',
     isUnchanged,

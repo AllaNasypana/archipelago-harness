@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatPercent, getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
@@ -145,6 +145,11 @@ const reloadButton = (locale: Locale = 'en') =>
   inDialog(locale).getByRole('button', { name: t(locale).reload });
 const closeButtons = (locale: Locale = 'en') =>
   inDialog(locale).getAllByRole('button', { name: t(locale).close });
+const wrapper = (el: HTMLElement) => {
+  const parent = el.parentElement;
+  if (!parent) throw new Error('The control has no wrapper');
+  return parent;
+};
 const unsaved = () => screen.queryByRole('dialog', { name: 'Unsaved changes' });
 const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 const pageTitle = () => screen.getByRole('heading', { name: 'Goal Details' });
@@ -255,6 +260,25 @@ describe('Update Progress stale answer (US-05-03-web AC-1, AC-4)', () => {
     expect(inDialog().queryByText(/This is the current progress/)).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the focus on Reload when the pointer presses the disabled slider or field (US-05-11-web AC-1, AC-2)', async () => {
+    const harness = renderDialog();
+    await reachStale(harness);
+    await waitFor(() => expect(reloadButton()).toHaveFocus());
+
+    // user-event skips mousedown inside a disabled fieldset; fireEvent reaches the handler.
+    expect(fireEvent.mouseDown(wrapper(slider()))).toBe(false);
+    expect(reloadButton()).toHaveFocus();
+    expect(fireEvent.mouseDown(wrapper(field()))).toBe(false);
+    expect(reloadButton()).toHaveFocus();
+    expect(slider().parentElement).toHaveClass('in-disabled:cursor-not-allowed');
+    expect(field().parentElement).toHaveClass('in-disabled:cursor-not-allowed');
+    expect(field()).toHaveClass('disabled:pointer-events-none');
+    expect(slider()).toHaveClass('range-slider');
+    expect(slider()).toBeDisabled();
+    expect(field()).toBeDisabled();
+    expect(slider().previousElementSibling).toHaveClass('in-disabled:opacity-60');
   });
 
   it('puts the focus on Reload Current Progress', async () => {
@@ -470,6 +494,22 @@ describe('Update Progress locked (US-05-03-web AC-3, AC-4)', () => {
       expect(closeButtons().some((b) => b === document.activeElement)).toBe(true),
     );
     expect(document.activeElement?.closest('form')).not.toBeNull();
+  });
+
+  it('keeps the focus on Close when the pointer presses the disabled slider or field (US-05-11-web AC-1)', async () => {
+    const harness = renderDialog();
+    await reachLocked(harness);
+    await waitFor(() =>
+      expect(closeButtons().some((b) => b === document.activeElement)).toBe(true),
+    );
+    const focused = document.activeElement;
+
+    expect(fireEvent.mouseDown(wrapper(slider()))).toBe(false);
+    expect(document.activeElement).toBe(focused);
+    expect(fireEvent.mouseDown(wrapper(field()))).toBe(false);
+    expect(document.activeElement).toBe(focused);
+    expect(slider().parentElement).toHaveClass('in-disabled:cursor-not-allowed');
+    expect(field().parentElement).toHaveClass('in-disabled:cursor-not-allowed');
   });
 
   it('keeps the locked Note read-only, focusable and unchanged by typing', async () => {

@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-05
-version: 4
+version: 6
 status: APPROVED
-updated_at: 2026-12-12T23:31:29Z
+updated_at: 2026-12-13T20:43:43Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-05_Progress_Tracking.md, commit: 4cc6d28537dd }
@@ -44,13 +44,19 @@ inputs:
   - { path: docs/stories/epic-02/decisions.md, version: 24 }
   - { path: docs/stories/epic-03/decisions.md, version: 45 }
   - { path: docs/stories/epic-04/decisions.md, version: 36 }
-  - { path: docs/stories/epic-05/decisions.md, version: 8 }
+  - { path: docs/stories/epic-05/decisions.md, version: 11 }
+  - { path: docs/stories/epic-05/US-05-09-web/story.md, version: 3 }
+  - { path: docs/stories/epic-05/US-05-10-ops/story.md, version: 2 }
+  - { path: docs/stories/epic-05/US-05-10-ops/implementation.md, version: 8 }
+  - { path: docs/stories/epic-05/US-05-10-ops/review.md, version: 3 }
+feedback:
+  - { at: 2026-12-13T20:39:10Z, from: EPIC_REVIEW, key: backlog_gap }
 ---
 
 # EPIC-05 Progress Tracking — Backlog
 
-14 stories: 1 foundation (`US-00-34-web`, folder `epic-00/`) and 13 epic stories; 6 `api`, 6
-`web`, 2 `ops`. 2 `risk: high` — Update a Goal's progress (US-05-02-api): the new Progress Event
+16 stories: 1 foundation (`US-00-34-web`, folder `epic-00/`) and 15 epic stories; 6 `api`, 7
+`web`, 3 `ops`. 2 `risk: high` — Update a Goal's progress (US-05-02-api): the new Progress Event
 table and the one transaction that holds the `weeks` lock and the `projects` lock with the Goal's
 conditional write (PRG-AC-35, ADR-014 lock order); and the database trigger that refuses any
 change of an Event (US-05-08-api, D-05-09): a migration on an existing table and the shared test
@@ -58,10 +64,11 @@ cleanup. The refusals, the history read and the independence checks are `normal`
 D-04-12). Deferred: weekly starting progress
 (PRG-AC-32 → EPIC-08, D-05-02), finalization through the Finalize action (PRG-AC-33 part →
 EPIC-08) and a real timezone change (PRG-AC-29 part → EPIC-09, D-05-03), Weekly Focus plans
-untouched (PRG-AC-34 part → EPIC-06, D-05-04). One product question, the Progress Note rules
-(D-05-05), is asked at US-05-02-api's clarification. Amendment v4 adds the slider's focus ring in
-Safari and one slider look (US-05-09-web, D-05-12) and their re-run in real browsers
-(US-05-10-ops); which look is D-05-13, asked at US-05-09-web's clarification.
+untouched (PRG-AC-34 part → EPIC-06, D-05-04). Amendment v4 adds the slider's focus ring in
+Safari and one slider look (US-05-09-web, D-05-12, D-05-13) and their re-run in real browsers
+(US-05-10-ops). Amendment v5 adds the fix of that re-run's two disabled-slider defects, D-4 and
+D-5 (US-05-11-web), and their re-run (US-05-12-ops); the disabled look (D-05-14) and default
+Safari's plain Tab (D-05-15) are asked at US-05-11-web's clarification.
 
 ## Stories
 
@@ -81,6 +88,8 @@ Safari and one slider look (US-05-09-web, D-05-12) and their re-run in real brow
 | [US-05-07-ops](US-05-07-ops/story.md)            | ops   | Verify the Progress screens by keyboard                     | US-05-03-web | normal | NFR-005, NFR-006, FR-050, FR-051         | PRG-AC-03, 04, 20, D-05-06                               | 3   | DONE     |
 | [US-05-09-web](US-05-09-web/story.md)            | web   | Give the Progress slider one look and a visible focus ring  | US-05-03-web | normal | FR-026, NFR-005, NFR-007                 | PRG-AC-04, 09, D-05-12, D-05-13                          | 4   | DONE     |
 | [US-05-10-ops](US-05-10-ops/story.md)            | ops   | Re-run the keyboard rows of the Progress slider             | US-05-09-web | normal | NFR-005, NFR-006, NFR-007                | PRG-AC-04, D-05-06, D-05-12, D-05-13                     | 4   | DONE     |
+| [US-05-11-web](US-05-11-web/story.md)            | web   | Keep the disabled Progress slider still and its thumb solid | US-05-09-web | normal | FR-026, NFR-005, NFR-007                 | PRG-AC-04, D-05-13, D-05-14, D-05-15                     | 3   | DONE     |
+| [US-05-12-ops](US-05-12-ops/story.md)            | ops   | Re-run the disabled-slider rows of the Progress pass        | US-05-11-web | normal | NFR-005, NFR-006, NFR-007                | PRG-AC-04, D-05-06, D-05-13, D-05-14, D-05-15            | 4   | READY    |
 
 - **Order.** The foundation move (D-04-44) first; it calls nothing and no story depends on it.
   Then `weeks` (US-05-01-api), which both the write (the week of the Event's timestamp) and the
@@ -94,7 +103,9 @@ Safari and one slider look (US-05-09-web, D-05-12) and their re-run in real brow
   (US-05-06-web) and its conflict and refused states (US-05-03-web); the keyboard pass last,
   before `EPIC_REVIEW` (D-05-06). Amendment v4 adds the slider fix of that pass's defect D-2
   (US-05-09-web, after the dialog's last state story US-05-03-web) and its re-run
-  (US-05-10-ops), which is now the last story.
+  (US-05-10-ops). Amendment v5 adds the fix of that re-run's defects D-4 and D-5 (US-05-11-web,
+  after US-05-09-web, the last story that changed the slider) and its re-run (US-05-12-ops),
+  which is now the last story.
 - **`depends_on`** names the api story whose endpoint the web story calls, or the story it builds
   on. Others it uses, earlier in the order: US-05-01-api for US-05-04-api; US-05-04-web for
   US-05-02-web (its history query is invalidated after a save); the shared vectors of US-05-02-api
@@ -126,8 +137,8 @@ Safari and one slider look (US-05-09-web, D-05-12) and their re-run in real brow
 | PRG-AC-01 | US-05-04-api                                                | 0% at creation delivered by EPIC-03 (US-03-01-api); here: no Event           |
 | PRG-AC-02 | US-05-02-api, US-05-06-web                                  | shared vectors (ADR-004)                                                     |
 | PRG-AC-03 | US-05-02-web, US-05-07-ops                                  |                                                                              |
-| PRG-AC-04 | US-05-02-web, US-05-07-ops, US-05-09-web, US-05-10-ops      |                                                                              |
-| PRG-AC-05 | US-05-02-api, US-05-02-web, US-05-06-web                    | Note rules: D-05-05 (OPEN)                                                   |
+| PRG-AC-04 | US-05-02-web, 07-ops, 09-web, 10-ops, 11-web, 12-ops        | disabled slider: defects D-4, D-5 → US-05-11-web, US-05-12-ops               |
+| PRG-AC-05 | US-05-02-api, US-05-02-web, US-05-06-web                    | Note rules: D-05-05                                                          |
 | PRG-AC-06 | US-05-02-api, US-05-02-web                                  |                                                                              |
 | PRG-AC-07 | US-05-02-web                                                |                                                                              |
 | PRG-AC-08 | US-05-02-api, US-05-06-web                                  | api refuses, web disables                                                    |
@@ -181,6 +192,9 @@ Requirements outside §5 that need a home:
 | D-2: no focus ring on the slider in Safari (NFR-005) | US-05-09-web, US-05-10-ops                             | US-05-07-ops pass, D-05-12                |
 | One slider look in Chrome, Firefox, Safari           | US-05-09-web, US-05-10-ops                             | owner request, D-05-12; look: D-05-13     |
 | D-3: Firefox Ctrl+Enter (FR-051)                     | **not here**                                           | known F-6, EPIC-11 gate (D-03-47)         |
+| D-4: focus leaves Reload under the pointer (NFR-005) | US-05-11-web, US-05-12-ops                             | US-05-10-ops pass, PR-17                  |
+| D-5: fill shows through the disabled thumb           | US-05-11-web, US-05-12-ops                             | US-05-10-ops pass; look: D-05-14          |
+| Default Safari plain Tab skips slider and buttons    | US-05-12-ops (runbook §4)                              | epic review F3; D-05-15                   |
 
 ### Carried over
 
@@ -197,14 +211,18 @@ Requirements outside §5 that need a home:
 
 Not received here: EPIC-01 hands nothing to EPIC-05. **Handed off by this backlog:** D-05-02 →
 EPIC-08 (PRG-AC-32); D-05-03 → EPIC-08 (PRG-AC-33 through Finalize, the Finalize race) and EPIC-09
-(a timezone change never moves an Event); D-05-04 → EPIC-06 (plans untouched by progress).
+(a timezone change never moves an Event); D-05-04 → EPIC-06 (plans untouched by progress);
+D-05-08 → EPIC-09 (a timezone entry never starts in the past); D-05-10 → EPIC-09 (account
+deletion's way past the Event triggers).
 
 ## Open questions
 
 Nothing blocks slicing.
 
-- **OPEN product question:** D-05-05, how the Progress Note is stored (as typed, or the D-04-22
-  rules); asked at US-05-02-api's CLARIFICATION, which writes the vectors.
+- **OPEN product questions:** D-05-14, the disabled slider's look (amends D-05-13 Disabled), and
+  D-05-15, what default Safari's plain Tab must reach; both asked at US-05-11-web's
+  CLARIFICATION. The owner may answer D-05-15 at this gate instead. D-05-05 and D-05-13 are
+  `DECIDED`.
 - **Placements to confirm at this gate:** D-05-01 (the cut and the one `high` story), D-05-02
   (PRG-AC-32 deferred to EPIC-08; alternative: a `goals` contract story here without a caller),
   D-05-03 (seeded finalized weeks, test-written timezone entry), D-05-04 (plans part → EPIC-06),
@@ -219,11 +237,13 @@ Nothing blocks slicing.
 - **PRD drift:** none found (PRD §4, §6.2, §8, §15 match the BRD and the epic; the Effective Date
   of PRD v1.1 is already gone).
 - Design README → EPIC-05 has the `**Reference: the HTML mockups**` line (approved 2026-12-12).
-- **OPEN product question:** D-05-13, which one look the slider gets and by which means
-  (recommended: the native range input styled with the theme tokens, no new dependency); asked
-  at US-05-09-web's CLARIFICATION. If the answer differs from the approved mockup, the owner
-  changes `docs/design/` first (design README: a design change after approval is made in the
-  mockup first); the workflow cannot write it. It does not block slicing.
+- **Design docs:** if the D-05-14 look differs from the approved mockup, the owner changes
+  `docs/design/` first (design README: a design change after approval is made in the mockup
+  first); the workflow cannot write it. The D-05-13 look is not drawn there yet either.
+- **Outside this stage (epic review):** F4 (commits `c0bbf48`, `3a2a8e2`) is the human's to
+  accept; F7 (the misplaced "(US-05-04-web)" tag in `apps/web/docs/patterns/09a-interactive-elements.md`)
+  is a docs edit for the human or the orchestrator; F8 (one `isUuid` for the cursor parsers) is a
+  follow-up, not an EPIC-05 AC.
 - **US-05-08-api, settled at SPECIFICATION:** how the test cleanup gets past the trigger (its
   Notes list the candidates and their facts) and whether `TRUNCATE` is refused too. No ADR: one
   table of one module.
@@ -261,12 +281,35 @@ Nothing blocks slicing.
   and `infra/AGENTS.md` at `3a2a8e20eb52` (deferred manual checks run by the epic's pass); neither
   changes a story or a coverage row.
 
-## Feedback addressed (v4)
+## Amendment (v5)
 
-Owner, 2026-12-12 (amend): "D-2 рамка фокуса слайдера в Safari + єдиний вигляд слайдера".
+- **Added (`PROPOSED`, `risk: normal`):** [US-05-11-web](US-05-11-web/story.md) — focus stays on
+  Reload over the disabled slider (D-4) and the disabled thumb hides the fill (D-5), with the
+  enabled slider unchanged (`depends_on: US-05-09-web`); [US-05-12-ops](US-05-12-ops/story.md) —
+  `track: manual`, the re-run of PR-17, PR-19, PR-24 (5), (6) and runbook §4 per D-05-15
+  (`depends_on: US-05-11-web`). US-05-10-ops is `DONE`, so the new web story's deferred checks
+  need a pass of their own (US-04-26-ops, US-05-10-ops precedent). IDs `US-05-11`, `US-05-12`
+  checked unused in every backlog and in Git history.
+- **Decisions:** `decisions.md` v11 adds D-05-14 and D-05-15 (OPEN) and the **Hands off to:**
+  EPIC-09 line of D-05-10.
+- **Drop on approval:** none. No `DONE` story or its files changed.
+- **Epic context:** `epic-context.md` v2 names the new stories; the quotes they need (NFR-005,
+  NFR-007, FR-026, design README → Conflict, Dialogs, Update Progress dialog) were already in v1.
+- **v6:** `decisions.md` re-pinned at v11, the version this amendment wrote; no story, AC or
+  coverage row changes.
 
-| Request                         | What changed                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------- |
-| D-2: slider focus ring (Safari) | US-05-09-web AC-1; re-run US-05-10-ops AC-1, AC-2 (PR-8, PR-9, default Safari too) |
-| One slider look in all browsers | US-05-09-web AC-2, AC-3; D-05-13 asks which look; US-05-10-ops comparison row      |
-| Behavior kept                   | US-05-09-web AC-4 (PRG-AC-04, 09); 320 px: US-05-10-ops AC-3                       |
+## Feedback addressed (v6)
+
+Epic review EPIC-05 v1 (2026-12-13, `backlog_gap`), then STALE_INPUT at HUMAN_BACKLOG_APPROVAL
+(2026-12-13): `decisions.md` is v11, read at v10.
+
+| Finding | What changed                                                                                     |
+| ------- | ------------------------------------------------------------------------------------------------ |
+| F1      | D-4 → US-05-11-web AC-1; re-run of PR-17 → US-05-12-ops AC-1, AC-2                               |
+| F2      | D-05-14 (OPEN) on the disabled look; D-5 → US-05-11-web AC-2; re-run rows → US-05-12-ops AC-1    |
+| F3      | D-05-15 (OPEN) with options (a) and (b); its runbook §4 outcome → US-05-12-ops AC-3              |
+| F4      | not this stage: the human accepts the commits (Open questions)                                   |
+| F5      | PRG-AC-05 note and Open questions no longer call D-05-05 and D-05-13 OPEN                        |
+| F6      | D-05-10 has a **Hands off to:** EPIC-09 line                                                     |
+| F7, F8  | not this stage: a pattern-file edit and a code follow-up, outside these outputs (Open questions) |
+| STALE   | `decisions.md` input re-pinned at v11; it holds D-05-14, D-05-15 and the EPIC-09 hand-off above  |

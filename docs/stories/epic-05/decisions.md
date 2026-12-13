@@ -1,9 +1,9 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 10
-updated_at: 2026-12-13T00:16:43Z
-produced_by: story-clarifier
+version: 12
+updated_at: 2026-12-13T20:54:30Z
+produced_by: backlog-sync
 ---
 
 # EPIC-05 — Decisions
@@ -169,6 +169,8 @@ leaves open, asked at the clarification of the story it names.
 - **Source:** owner, 2026-12-12, US-05-08-api CLARIFICATION Q1: "Absolute now, hand off
   (Recommended)"
 - **Affects:** US-05-08-api; EPIC-09 account deletion (hand-off at `/so:epic EPIC-09`)
+- **Hands off to:** EPIC-09 (the account-deletion story chooses how it removes Progress Events
+  past the triggers of D-05-09 and D-05-11, and amends D-05-09 then)
 
 ### D-05-11 — `TRUNCATE` of the Progress Events table is refused too
 
@@ -224,4 +226,46 @@ leaves open, asked at the clarification of the story it names.
   далі — світло сіра смуга"): the Track sentences above replace "one uniform `--input` track
   (3:1 on the white dialog), with no filled part up to the value".
 - **Source:** owner, 2026-12-13, US-05-09-web `clarification.md` Q1, Q2; amended by Q3, Q4, Q5
-- **Affects:** US-05-09-web, US-05-10-ops
+- **Affects:** US-05-09-web, US-05-10-ops; its Disabled sentence is reopened by D-05-14
+
+### D-05-14 — How the disabled slider hides its fill under the thumb
+
+- **Status:** DECIDED
+- **Question:** D-05-13 Disabled gives the stale and locked slider 60% opacity. The fill is the
+  `ProgressBar` under a transparent slider track, so at 60% the thumb lets the fill show through
+  as a strip (defect D-5 of the US-05-10-ops pass: PR-17, PR-19, PR-24 (5), (6), Chrome, Firefox,
+  Safari). Which disabled look replaces it? Candidates, for the clarification to put to the owner
+  with their trade-offs: (A) the thumb stays fully opaque and the disabled state is carried by
+  other means (muted token colors for thumb and fill, the not-allowed cursor, the dialog's
+  warning); (B) the 60% opacity stays on the track and fill only, the thumb drawn solid over
+  them; (C) another look the owner names. Every option keeps the not-allowed cursor and no
+  keyboard focus (US-05-09-web AC-3) and stays within NFR-005 (state not by color alone) and
+  NFR-007. The answer amends D-05-13's Disabled sentence; a look that departs from the approved
+  mockup is drawn in `docs/design/` by the owner first (design README).
+- **Decision:** A. The disabled (stale, locked) slider's thumb is fully opaque in the existing
+  `--input` grey (the field border), the fill under it is dimmed to 60%, and the not-allowed
+  cursor and no keyboard focus stay; no new token. This replaces D-05-13's Disabled sentence
+  ("60% opacity and the not-allowed cursor"). The owner waives README "mockup first" for
+  this look as for D-05-13 and updates `docs/design/` later, outside the workflow ("Waive, update
+  later", CLARIFICATION Q2).
+- **Source:** epic review EPIC-05 v1 F2 (2026-12-13); US-05-10-ops `implementation.md` → Re-run
+  item 9; decided by the owner at US-05-11-web CLARIFICATION Q1 (2026-12-13)
+- **Affects:** US-05-11-web, US-05-12-ops
+
+### D-05-15 — What default Safari's plain Tab must reach in Update Progress
+
+- **Status:** DECIDED
+- **Question:** In default Safari (the "Press Tab to highlight each item" switch off), plain Tab
+  goes from the field to the Note and stops; it reaches neither the slider nor the buttons.
+  Option+Tab reaches every stop with the ring, and the slider has the ring when the dialog opens
+  (US-05-10-ops Re-run item 5). D-05-13 Focus asks for the ring "whatever key moved the keyboard
+  focus there", which is met. Choose: (a) treat it as Safari's own plain-Tab setting and say so
+  in runbook §4 — PR-8 and PR-9 stay proven with Option+Tab and with the switch on; or (b) make
+  the slider and the buttons reachable by plain Tab in default Safari as web work, a new web story
+  by amend.
+- **Decision:** (a). It is Safari's own plain-Tab setting: no web work and no new story. Runbook
+  §4 says so; PR-8 and PR-9 stay proven with Option+Tab and with the "Press Tab to highlight each
+  item" switch on. Decided by the owner at US-05-11-web CLARIFICATION Q6 (2026-12-13).
+- **Source:** epic review EPIC-05 v1 F3 (2026-12-13); US-05-10-ops `review.md` F6; asked at
+  US-05-11-web CLARIFICATION (or answered by the owner at HUMAN_BACKLOG_APPROVAL)
+- **Affects:** US-05-12-ops (runbook §4); a new web story if (b)

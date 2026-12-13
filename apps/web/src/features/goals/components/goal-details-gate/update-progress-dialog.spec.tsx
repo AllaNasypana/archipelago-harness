@@ -1148,3 +1148,22 @@ describe('UpdateProgressDialog slider look (US-05-09-web AC-1, AC-2)', () => {
     });
   });
 });
+
+describe('UpdateProgressDialog enabled presses (US-05-11-web AC-3)', () => {
+  it('does not prevent a press on the enabled slider or field', async () => {
+    const harness = renderDialog();
+    await open(harness);
+
+    expect(fireEvent.mouseDown(slider())).toBe(true);
+    expect(fireEvent.mouseDown(field())).toBe(true);
+  });
+
+  it('focuses the enabled field on a click', async () => {
+    const harness = renderDialog();
+    await open(harness);
+
+    await harness.user.click(field());
+
+    expect(field()).toHaveFocus();
+  });
+});
