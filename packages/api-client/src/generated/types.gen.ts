@@ -372,6 +372,10 @@ export type WeekResponseDto = {
     weekStart: string;
 };
 
+export type WorkspaceRevisionResponseDto = {
+    revision: string;
+};
+
 export type GetAccountData = {
     body?: never;
     path?: never;
@@ -1477,3 +1481,25 @@ export type GetTodayResponses = {
 };
 
 export type GetTodayResponse = GetTodayResponses[keyof GetTodayResponses];
+
+export type GetWorkspaceRevisionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/workspace/revision';
+};
+
+export type GetWorkspaceRevisionErrors = {
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWorkspaceRevisionError = GetWorkspaceRevisionErrors[keyof GetWorkspaceRevisionErrors];
+
+export type GetWorkspaceRevisionResponses = {
+    200: WorkspaceRevisionResponseDto;
+};
+
+export type GetWorkspaceRevisionResponse = GetWorkspaceRevisionResponses[keyof GetWorkspaceRevisionResponses];

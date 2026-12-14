@@ -66,6 +66,7 @@ async function triggerStates(): Promise<Record<string, string>> {
 const BOTH_ON = {
   goal_progress_events_refuse_row_change: 'O',
   goal_progress_events_refuse_truncate: 'O',
+  goal_progress_events_bump_workspace_revision: 'O',
 };
 
 describe('goal_progress_events refuses any change (int, US-05-08-api)', () => {

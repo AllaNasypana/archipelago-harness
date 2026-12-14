@@ -172,6 +172,8 @@ model Workspace {
   id                 String                    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   kind               WorkspaceKind
   createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// D-05-20: raised at commit by the `workspaces_bump_revision` triggers; no code writes it.
+  revision           BigInt                    @default(0)
   memberships        Membership[]
   projects           Project[]
   goals              Goal[]

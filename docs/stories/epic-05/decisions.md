@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 12
-updated_at: 2026-12-13T20:54:30Z
+version: 13
+updated_at: 2026-12-14T14:20:48Z
 produced_by: backlog-sync
 ---
 
@@ -269,3 +269,144 @@ leaves open, asked at the clarification of the story it names.
 - **Source:** epic review EPIC-05 v1 F3 (2026-12-13); US-05-10-ops `review.md` F6; asked at
   US-05-11-web CLARIFICATION (or answered by the owner at HUMAN_BACKLOG_APPROVAL)
 - **Affects:** US-05-12-ops (runbook §4); a new web story if (b)
+
+### D-05-16 — A Contribution of a Completed Goal can be neither edited nor deleted
+
+- **Status:** DECIDED
+- **Decision:** A Contribution whose Goal is Completed can be neither edited nor deleted, on Goal
+  Details and on the Contributions List alike. NestJS enforces it (authoritative); the web shows
+  such rows read-only with a restriction reason, as a finalized week or an archived Goal or
+  Project (EPIC-04 CON-AC-18, CON-AC-26…28). Reopen Goal lifts it; creating a Contribution keeps
+  its own Completed refusal (CON-AC-15). It supersedes BRD BR-014 (cont., D24) "An existing
+  Contribution of a Completed, non-archived Goal in an unfinalized week can still be edited and
+  deleted" and EPIC-04 Q-04-2 "Allowed" and §13 item 6.
+- **Owned by US-05-14-api** (Promote at its HUMAN_ACCEPTANCE, unless the owner makes it first;
+  asked for before `/so:start US-05-14-api`): amend BRD BR-014
+  (cont., D24), FR-024 and FR-025, and EPIC-04 (§3 Edit and Delete, CON-AC-26 or a new AC, Q-04-2,
+  §13 item 6, revision log), where the Contribution edit and delete rules live. No stage may
+  write `docs/product/` or `docs/epics/`; until the edit, a story's CONTEXT finds the BRD in
+  conflict with this decision (BRD precedence, AGENTS.md §5.1).
+- **Source:** owner, 2026-12-14 (backlog amend, D-A)
+- **Affects:** US-05-14-api, US-05-17-web, US-05-18-web, US-05-19-web, US-05-20-ops
+
+### D-05-17 — Goal Details' Contributions section gets Edit and Delete row actions
+
+- **Status:** DECIDED
+- **Decision:** The Contributions section of Goal Details (`/goals/[id]`) gets the row actions
+  Edit and Delete for its entries, with the restrictions of the Contributions List: a row of a
+  finalized week, of an archived Goal or Project, or of a Completed Goal (D-05-16) has none. The
+  dialogs are the list's. It amends EPIC-04, which gives Actions to the list only (CON-AC-33),
+  and the design README → EPIC-04 → From Goal Details ("with no row actions").
+- **Owned by US-05-18-web** (Promote at its HUMAN_ACCEPTANCE, unless the owner makes it first):
+  the README → EPIC-04 → From Goal Details line and a line in EPIC-04 for the section's row
+  actions; the mockups are the owner's design update of D-05-21.
+- **Source:** owner, 2026-12-14 (backlog amend, D-B)
+- **Affects:** US-05-18-web, US-05-19-web, US-05-20-ops
+
+### D-05-18 — Pages re-read their data on return to the tab and on a Workspace revision change
+
+- **Status:** DECIDED
+- **Decision:** Pages re-read their data so that a change made in another tab, browser or device
+  becomes visible: (1) on return to the tab — `visibilitychange` to visible, window `focus`,
+  `online`, `pageshow`; (2) while the tab is visible, when the Workspace revision changed — a
+  cheap poll of the revision about every 5 seconds through a BFF `GET` (interval: D-05-24). A
+  re-read invalidates the TanStack queries and runs `router.refresh()` in a transition for the
+  server-read parts. The global `QueryClient` default `refetchOnWindowFocus` stays `false`.
+  **Amends D-03-42** (EPIC-03, not edited here): "except the return/revision re-read done by one
+  listener in the (protected) layout".
+- **Promote at US-05-15-web HUMAN_ACCEPTANCE:** web pattern 13 (and the D-03-42 rule where it is
+  promoted) gets the rule.
+- **Source:** owner, 2026-12-14 (backlog amend, D-C)
+- **Affects:** US-05-15-web, US-05-16-web, US-05-20-ops; every later page under `(protected)`
+
+### D-05-19 — A re-read's server refresh waits for unsaved input, open dialogs and pending work
+
+- **Status:** DECIDED
+- **Decision:** The `router.refresh()` of a re-read is held while the tab has unsaved changes
+  (the leave guard armed), any modal dialog is open (a form or a confirmation), or a mutation or
+  a hook's own re-read is pending; it runs once when all of them have ended. TanStack queries are
+  not held. A clean Edit Goal or Edit Project page is refreshed: its form is keyed by `version`
+  and remounts with the fresh values. Without the hold, Edit forms lose typed input
+  (`key={version}` in `edit-goal.tsx`, `edit-project.tsx`).
+- **Source:** owner, 2026-12-14 (backlog amend, D-D)
+- **Affects:** US-05-15-web, US-05-16-web, US-05-20-ops
+
+### D-05-20 — The Workspace revision is bumped by database triggers on every Workspace table
+
+- **Status:** DECIDED
+- **Decision:** The Workspace revision is a column on `app.workspaces`, bumped by a PostgreSQL
+  trigger on every table of schema `app` that has `workspace_id` (ADR-011), in the writer's
+  transaction. An integration test reads the catalog and fails when a table with `workspace_id`
+  has no revision trigger. The revision is read through the `workspaces` module contract. The
+  trigger writes into the `workspaces` module's table from other modules' tables; this decision
+  allows exactly that. The migration touches existing tables: risk high.
+- **Owned by US-05-13-api:** the ADR-011 Amendment (or a short ADR) that allows exactly this write,
+  promoted at its HUMAN_ACCEPTANCE (AGENTS.md §8) unless the owner writes it first; this
+  decision is the owner's approval (AGENTS.md §3.12). No stage writes `docs/adr/`.
+- **Source:** owner, 2026-12-14 (backlog amend, D-E, approved)
+- **Affects:** US-05-13-api, US-05-16-web
+- **Hands off to:** EPIC-09 (account deletion deletes by `workspace_id` past the revision
+  triggers, with D-05-10)
+
+### D-05-21 — How the amendment of 2026-12-14 is cut
+
+- **Status:** DECIDED
+- **Decision:** Proposed placement, to be confirmed at HUMAN_BACKLOG_APPROVAL:
+  1. The re-read (feedback story 3) is two web stories: the return to the tab with the hold rule
+     (US-05-15-web) and the revision poll (US-05-16-web, after the api endpoint). The hold rides
+     with the first re-read so that no story ships a refresh that loses typed input.
+  2. The Contributions list row does not say whether its Goal is Completed (`ContributionGoalDto`
+     has `id`, `name`, `archived`): the field joins the refusal in US-05-14-api (AC-5), so the
+     web stories have their contract.
+  3. US-05-14-api is proposed `risk: high`: it spans `goals` and `contributions`.
+  4. **The design update (feedback story 7) is not a story.** No layer may write `docs/design/`
+     (`stage-map.yaml` → `write_paths`; design README: "Stories never write `docs/design/`"), so an
+     ops story would be blocked at IMPLEMENTATION. It is an owner action in an ordinary session,
+     as "Preparing an epic's mockups": the mockups (`epic-04-contributions/01-contributions-list.html`,
+     `07-goal-details.html` and/or `epic-05-progress/01-goal-details.html`) and the README →
+     EPIC-04 corrections (From Goal Details, Restricted rows) for the section's Actions column and
+     the read-only rows of a Completed Goal on both pages — before `/so:start US-05-17-web`. The
+     owner may instead waive "mockup first", as for D-05-13 and D-05-14.
+- **Source:** backlog-sync, 2026-12-14; owner feedback ("split or merge by the size limits")
+- **Affects:** US-05-13-api…US-05-20-ops
+
+### D-05-22 — Does a failed re-read after the tab's own mutation keep the data shown?
+
+- **Status:** OPEN
+- **Question:** A failed background re-read keeps the data already shown instead of replacing it
+  with the error block (`hooks/use-paged-list.ts`,
+  `features/contributions/hooks/use-goal-contributions.ts`). Does that also apply to the re-read
+  after the tab's own mutation (a save or delete in this tab), or does that one show the error
+  block as today?
+- **Source:** owner, 2026-12-14 (backlog amend, story 3 question a); asked at US-05-15-web
+  CLARIFICATION
+- **Affects:** US-05-15-web
+
+### D-05-23 — Where the focus goes when a re-read remounts a clean Edit form
+
+- **Status:** OPEN
+- **Question:** A clean Edit Goal or Edit Project form remounts with fresh values after a
+  re-read (D-05-19). Where does the keyboard focus go? Proposal: the same field it was on.
+- **Source:** owner, 2026-12-14 (backlog amend, story 3 question b); asked at US-05-15-web
+  CLARIFICATION
+- **Affects:** US-05-15-web
+
+### D-05-24 — The revision poll interval
+
+- **Status:** OPEN
+- **Question:** How often is the Workspace revision polled? Proposal: 5 s, paused while the tab
+  is hidden or offline.
+- **Source:** owner, 2026-12-14 (backlog amend, story 3 question c); asked at US-05-16-web
+  CLARIFICATION
+- **Affects:** US-05-16-web, US-05-20-ops
+
+### D-05-25 — What a Contribution row of a Completed Goal shows as its reason
+
+- **Status:** OPEN
+- **Question:** D-05-16 asks for a restriction reason "the same way as a finalized week or an
+  archived Goal/Project". A finalized row has the "Finalized" badge; an archived row has its
+  badge and a Restore button. What does a Completed-Goal row show — a "Completed" badge only, or
+  also a Reopen Goal action as archived rows have Restore — and in which order next to the other
+  reasons? Answered by the design update of D-05-21, else at US-05-17-web CLARIFICATION.
+- **Source:** backlog-sync, 2026-12-14 (D-05-16 leaves it open)
+- **Affects:** US-05-17-web, US-05-18-web, US-05-19-web

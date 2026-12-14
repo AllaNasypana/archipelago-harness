@@ -462,6 +462,8 @@ export async function deleteProgressEventsOf(
   let rollbackError: Error | undefined;
   try {
     await client.query('BEGIN');
+    // The revision trigger is deferred; pending events would block the ALTER TABLE below (D-05-20).
+    await client.query('SET CONSTRAINTS ALL IMMEDIATE');
     await client.query("SET LOCAL lock_timeout = '1s'");
     const found = await client.query<{ found: boolean }>(
       `SELECT EXISTS (SELECT 1 FROM app.goal_progress_events

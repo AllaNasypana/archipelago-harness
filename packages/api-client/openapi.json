@@ -1186,6 +1186,19 @@
           "weekEnd"
         ],
         "type": "object"
+      },
+      "WorkspaceRevisionResponseDto": {
+        "properties": {
+          "revision": {
+            "example": "42",
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -3896,6 +3909,53 @@
         "summary": "",
         "tags": [
           "weeks"
+        ]
+      }
+    },
+    "/api/v1/workspace/revision": {
+      "get": {
+        "operationId": "getWorkspaceRevision",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceRevisionResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "workspace"
         ]
       }
     }
