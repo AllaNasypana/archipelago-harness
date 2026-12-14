@@ -10,9 +10,10 @@ its stage. This file and that `SKILL.md` are all a stage needs from the harness:
 paths**, the **reference paths**, the **output paths** with their size limits, and — when the
 stage was re-entered — the **re-entry**:
 `at`, `from`, and either a loop-back `key` with `blocking_issues`, a `REWORK` list (too long, a
-quote that is not in its source, an input from a later stage, a comment line past the print
-width, or a lint finding on a line the story added), or the human's `comment`. Never hard-code a
-path.
+quote that is not in its source, an input from a later stage, a stale pin, a version a re-entry
+did not raise, a comment line past the print width, or a lint finding on a line the story added),
+or the human's `comment`. A stage whose output exists and whose inputs moved gets a **rerun**
+instead: the reasons. Never hard-code a path.
 
 ## What to read
 
@@ -46,7 +47,15 @@ re-entry names: a finding ID in the comment ("fix F2") is a row of its Findings 
 re-entry to `feedback`, and write a **Feedback addressed** section for **this round only** (each
 finding or comment → what changed, or why not), replacing the previous round's. A reviewer
 running again first marks every blocking finding of its previous version `resolved` or
-`still open`.
+`still open`. The script checks the `version + 1`: a revision that keeps its version comes back
+(`REWORK`), because the stages after it would reuse their old output.
+
+**Rerun.** No re-entry, but your output exists and the prompt names what moved (`spec.md is v4,
+read at v3`): an earlier stage was revised. Read that input's **Feedback addressed** section,
+change what depends on it and keep the rest (`version + 1`, `status: DRAFT`); do not write the
+artifact again from nothing.
+
+After a `HUMAN_INPUT` re-entry the prompt gives what your stage asked and the human's words.
 
 ## While working
 

@@ -17,7 +17,9 @@ With `/so:next continue`, first `record continue`.
 4. `NEEDS_HUMAN` (`status: WAITING_FOR_HUMAN` with no gate): show the `blocking_issues` as the
    list of what the stage asks, and stop. When the human answers in this session, record their
    words unchanged — `record continue --answer "<answer>"` — and go on: the stage runs again
-   with the answer as its re-entry. Never answer for the human, and never shorten what they said.
+   with the answer as its re-entry. A `BLOCKED` stage that asks a question is answered the same
+   way; a bare `record continue` runs it again without one. Never answer for the human, and
+   never shorten what they said.
 5. Between steps keep only the one-line reports.
 
 At the end print the Report of `SKILL.md`.
@@ -39,6 +41,7 @@ Outputs:
   - <key>: <path> (limit <n> bytes)
 Checks (REVIEW): <commands from resolve.checks>
 Delta (EPIC_REVIEW, when resolve has `delta`): since <delta.since>, changed: <delta.files>
+Rerun (when resolve has `rerun`): your <rerun.artifact> exists; revise it, because <rerun.reasons>
 Re-entry: none
   | at <timestamp> from <STAGE>: key <key>; blocking issues: <list>; read <sending artifact>
   | at <timestamp>: REWORK — <list>
