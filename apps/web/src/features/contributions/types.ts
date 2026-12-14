@@ -105,6 +105,8 @@ export type ContributionFormState = {
   isStale?: boolean;
   /** Edit only: the entry can no longer change; Date, Duration and Note are disabled. */
   isLocked?: boolean;
+  /** Edit only: why it locked; the Completed text names Reopen. */
+  lockReason?: LockReason | null;
   /** Edit only: takes the focus when the dialog locks. */
   closeRef?: RefObject<HTMLButtonElement | null>;
   hasSaveFailed: boolean;
@@ -129,6 +131,7 @@ export type UpdateContributionOutcome =
   | { kind: 'week_finalized'; fieldErrors: UpdateContributionFieldErrors }
   | { kind: 'stale' }
   | { kind: 'not_editable' }
+  | { kind: 'goal_completed' }
   | { kind: 'deleted' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
@@ -139,7 +142,7 @@ export type WeekOfOutcome =
 export type ReloadedRow =
   | { kind: 'gone' }
   | { kind: 'unchanged' }
-  | { kind: 'locked'; row: EditableContribution }
+  | { kind: 'locked'; row: ContributionListItem }
   | { kind: 'fresh'; row: EditableContribution };
 /** The Edit action the list rows call; `open` is `null` while the api's today is unreadable. */
 export type EditContributionValue = {
@@ -241,10 +244,11 @@ export type EditContributionReloadOptions = {
 export type EditContributionReload = {
   current: EditableContribution;
   isLocked: boolean;
+  lockReason: LockReason | null;
   isStale: boolean;
   isRereading: boolean;
   onSubmitStart: () => void;
-  lock: () => void;
+  lock: (reason: LockReason) => void;
   handleStale: () => Promise<void>;
   handleWeekFinalized: () => 'locked' | 'under_date';
 };
@@ -253,9 +257,12 @@ export type EditContributionReload = {
 export type DeleteContributionOutcome =
   | { kind: 'deleted' }
   | { kind: 'not_deletable' }
+  | { kind: 'goal_completed' }
   | { kind: 'stale' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
+/** Why a dialog locked: its Goal was completed (the text names Reopen), or any other reason. */
+export type LockReason = 'goal_completed' | 'other';
 /** The one banner a Delete dialog shows, or none. */
 export type DeleteNotice = 'failed' | 'locked' | 'stale' | null;
 /** The Delete action the list rows call. */
@@ -268,9 +275,9 @@ export type RestoreTarget = 'goal' | 'project';
 export type RestoreOutcome = {
   kind: 'restored' | 'project_archived' | 'session_ended' | 'unexpected';
 };
-/** Why a row is read-only; finalized wins over the archived kinds. */
+/** Why a row is read-only; finalized, then the archived kinds, then Completed. */
 export type ContributionRestriction =
-  'finalized' | 'goal-archived' | 'project-archived' | 'both-archived' | null;
+  'finalized' | 'goal-archived' | 'project-archived' | 'both-archived' | 'goal-completed' | null;
 /** What Restore needs of a list row. */
 export type RestoreRow = Pick<ContributionListItem, 'id' | 'goal' | 'project'>;
 /** The Restore action the list rows call; `pending` is the Restore in flight. */

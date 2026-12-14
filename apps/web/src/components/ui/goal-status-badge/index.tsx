@@ -2,9 +2,8 @@
 
 import { Check } from 'lucide-react';
 import { useI18n } from '@/features/i18n';
-import type { Goal } from '@/lib/api/get-goal';
 
-type GoalStatusBadgeProps = { status: Goal['status'] };
+type GoalStatusBadgeProps = { status: 'active' | 'completed' };
 
 export function GoalStatusBadge({ status }: GoalStatusBadgeProps) {
   const { messages } = useI18n();

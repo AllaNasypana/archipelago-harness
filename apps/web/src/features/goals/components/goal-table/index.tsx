@@ -1,13 +1,13 @@
 import { Eye, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button-link';
+import { GoalStatusBadge } from '@/components/ui/goal-status-badge';
 import { PriorityBadge } from '@/components/ui/priority-badge';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { formatMessage, formatPercent, getMessages, type Locale } from '@/features/i18n';
 import type { GoalListFilters, GoalListItem } from '../../types';
 import { editGoalHref } from '../../utils/edit-goal-href';
 import { isGoalEditable } from '../../utils/goal-view-state';
-import { GoalStatusBadge } from '../goal-status-badge';
 import { GoalTableFrame } from '../goal-table-frame';
 
 type GoalTableProps = {

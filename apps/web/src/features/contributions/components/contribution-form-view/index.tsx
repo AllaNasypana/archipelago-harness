@@ -56,6 +56,7 @@ export function ContributionFormView({
     crossWeekLine,
     isStale = false,
     isLocked = false,
+    lockReason = null,
     closeRef,
     hasSaveFailed,
     isBusy,
@@ -240,7 +241,13 @@ export function ContributionFormView({
         {dayTotalWarning !== undefined ? <DayTotalWarning text={dayTotalWarning} /> : null}
         {crossWeekLine !== undefined ? <CrossWeekLine text={crossWeekLine} /> : null}
         {isLocked ? (
-          <Banner tone="warning" title={edit.locked.title} description={edit.locked.text} />
+          <Banner
+            tone="warning"
+            title={edit.locked.title}
+            description={
+              lockReason === 'goal_completed' ? edit.locked.completedText : edit.locked.text
+            }
+          />
         ) : isStale ? (
           <Banner tone="warning" title={edit.stale.title} description={edit.stale.text} />
         ) : hasSaveFailed ? (

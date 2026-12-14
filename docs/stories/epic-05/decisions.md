@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 17
-updated_at: 2026-12-14T19:12:00Z
+version: 18
+updated_at: 2026-12-14T19:55:00Z
 produced_by: backlog-sync
 ---
 
@@ -412,13 +412,23 @@ leaves open, asked at the clarification of the story it names.
 
 ### D-05-25 — What a Contribution row of a Completed Goal shows as its reason
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** D-05-16 asks for a restriction reason "the same way as a finalized week or an
   archived Goal/Project". A finalized row has the "Finalized" badge; an archived row has its
   badge and a Restore button. What does a Completed-Goal row show — a "Completed" badge only, or
   also a Reopen Goal action as archived rows have Restore — and in which order next to the other
   reasons? Answered by the design update of D-05-21, else at US-05-17-web CLARIFICATION.
-- **Source:** backlog-sync, 2026-12-14 (D-05-16 leaves it open)
+- **Decision:** A Contribution row of a Completed Goal has no Edit and no Delete and shows the
+  Goal status badge Completed (`badge-info` with the check icon, design README → Badges, Goal
+  statuses) as its reason, with no action in the row: Reopen Goal keeps its confirmation and its
+  flow on Goal Details, reached through the Goal name link. A row with several reasons shows one
+  badge, the reason that must be lifted first, in the api's refusal order (D-05-26): Finalized >
+  Project archived (or both archived) > Goal archived > Completed; an archived row keeps its
+  Restore button (Project first, CON-AC-27), a finalized row has none (CON-AC-28). Completed shows
+  only when no other reason applies.
+- **Source:** backlog-sync, 2026-12-14 (D-05-16 leaves it open); owner, 2026-12-14 (US-05-17-web
+  CLARIFICATION Q1, "Completed badge, no action (Recommended)"; Q2, "One badge, strongest
+  (Recommended)")
 - **Affects:** US-05-17-web, US-05-18-web, US-05-19-web
 
 ### D-05-26 — Where `goal_completed` sits in the Edit and Delete Contribution refusal orders

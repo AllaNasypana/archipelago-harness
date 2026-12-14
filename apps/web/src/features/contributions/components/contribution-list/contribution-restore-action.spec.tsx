@@ -10,7 +10,7 @@ const row: ContributionListItem = {
   date: '2026-11-23',
   durationMinutes: 150,
   note: null,
-  goal: { id: 'g-1', name: 'Run', archived: true },
+  goal: { id: 'g-1', name: 'Run', archived: true, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: true },
   version: 4,
   weekFinalized: false,

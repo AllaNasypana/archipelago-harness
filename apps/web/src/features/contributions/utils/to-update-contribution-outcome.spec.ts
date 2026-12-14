@@ -25,8 +25,9 @@ describe('toUpdateContributionOutcome (US-04-07-web AC-4, ADR-008)', () => {
     ['contribution_not_found', { kind: 'deleted' }],
     ['goal_archived', { kind: 'not_editable' }],
     ['project_archived', { kind: 'not_editable' }],
+    ['goal_completed', { kind: 'goal_completed' }],
   ])(
-    'maps %s by its code to %j, with or without fields (US-04-13-web AC-2, AC-3, AC-4)',
+    'maps %s by its code to %j, with or without fields (US-04-13-web AC-2, AC-3, AC-4; US-05-17-web AC-2)',
     (code, outcome) => {
       expect(toUpdateContributionOutcome({ code })).toEqual(outcome);
       expect(toUpdateContributionOutcome({ code, fieldErrors: { date: [code] } })).toEqual(outcome);

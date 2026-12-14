@@ -598,7 +598,8 @@
       "failed": "Couldn't delete the contribution. Try again.",
       "locked": {
         "title": "This contribution can no longer be deleted",
-        "text": "Its week was finalized, or its goal or project was archived."
+        "text": "Its week was finalized, or its goal or project was archived.",
+        "completedText": "Its goal was completed. Reopen the goal to delete this contribution."
       },
       "stale": {
         "title": "This contribution was changed somewhere else",
@@ -617,7 +618,8 @@
       },
       "locked": {
         "title": "This contribution can no longer be changed",
-        "text": "Its week was finalized, or its goal or project was archived. Your changes were not saved."
+        "text": "Its week was finalized, or its goal or project was archived. Your changes were not saved.",
+        "completedText": "Its goal was completed. Reopen the goal to change this contribution. Your changes were not saved."
       }
     },
     "add": { "action": "Add Contribution" },

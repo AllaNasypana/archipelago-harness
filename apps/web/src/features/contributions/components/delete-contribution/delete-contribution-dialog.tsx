@@ -14,7 +14,17 @@ export function DeleteContributionDialog({
   state: ReturnType<typeof useDeleteContributionState>;
 }) {
   const { locale, messages } = useI18n();
-  const { row, isOpen, notice, isBusy, cancelRef, onOpenChange, confirm, onCloseFocus } = state;
+  const {
+    row,
+    isOpen,
+    notice,
+    lockReason,
+    isBusy,
+    cancelRef,
+    onOpenChange,
+    confirm,
+    onCloseFocus,
+  } = state;
   const text = messages.contributions.delete;
   if (!row) return null;
 
@@ -60,7 +70,13 @@ export function DeleteContributionDialog({
       </ul>
       {notice === 'failed' ? <Banner tone="destructive" title={text.failed} /> : null}
       {notice === 'locked' ? (
-        <Banner tone="warning" title={text.locked.title} description={text.locked.text} />
+        <Banner
+          tone="warning"
+          title={text.locked.title}
+          description={
+            lockReason === 'goal_completed' ? text.locked.completedText : text.locked.text
+          }
+        />
       ) : null}
       {notice === 'stale' ? (
         <Banner tone="warning" title={text.stale.title} description={text.stale.text} />

@@ -33,6 +33,10 @@ const EXPECTED = {
     'Its week was finalized, or its goal or project was archived. Your changes were not saved.',
     'Його тиждень фіналізовано або його ціль чи проєкт архівовано. Ваші зміни не збережено.',
   ],
+  'contributions.edit.locked.completedText': [
+    'Its goal was completed. Reopen the goal to change this contribution. Your changes were not saved.',
+    'Його ціль виконано. Відкрийте ціль знову, щоб змінити цей внесок. Ваші зміни не збережено.',
+  ],
   'errors.contribution_not_found': [
     'This contribution was deleted somewhere else.',
     'Цей внесок видалили в іншому місці.',
@@ -51,7 +55,7 @@ function read(messages: unknown, path: string): unknown {
     );
 }
 
-describe('Edit Contribution strings (US-04-07-web AC-1, AC-2, US-04-13-web AC-1 to AC-4, BR-032)', () => {
+describe('Edit Contribution strings (US-04-07-web AC-1, AC-2, US-04-13-web AC-1 to AC-4, US-05-17-web AC-2, BR-032)', () => {
   it.each(Object.entries(EXPECTED))('has %s in en and uk', (path, [english, ukrainian]) => {
     expect(read(en, path)).toBe(english);
     expect(read(uk, path)).toBe(ukrainian);

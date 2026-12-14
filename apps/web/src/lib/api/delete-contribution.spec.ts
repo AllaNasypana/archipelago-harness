@@ -80,15 +80,19 @@ describe('deleteContribution answers (US-04-08-web AC-4 to AC-7)', () => {
     [409, 'week_finalized'],
     [409, 'project_archived'],
     [409, 'goal_archived'],
+    [409, 'goal_completed'],
     [409, 'stale_write'],
     [403, 'forbidden'],
     [401, 'session_invalid'],
     [401, 'session_expired'],
-  ])('passes a %d %s through with that code and no field (AC-4 to AC-7)', async (status, code) => {
-    reply({ code }, status);
+  ])(
+    'passes a %d %s through with that code and no field (AC-4 to AC-7; US-05-17-web AC-6)',
+    async (status, code) => {
+      reply({ code }, status);
 
-    expect(await deleteContribution(ID)).toEqual({ ok: false, status, error: { code } });
-  });
+      expect(await deleteContribution(ID)).toEqual({ ok: false, status, error: { code } });
+    },
+  );
 
   it('returns unexpected for a 400, even one with field errors: the id is the only input (AC-7)', async () => {
     reply({ code: 'validation_failed', fieldErrors: { id: ['uuid'] } }, 400);

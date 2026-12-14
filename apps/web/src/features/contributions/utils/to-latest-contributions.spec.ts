@@ -8,7 +8,7 @@ const row = (n: number, note: string | null = 'Morning run') => ({
   note,
   weekFinalized: true,
   version: 1,
-  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 });
 

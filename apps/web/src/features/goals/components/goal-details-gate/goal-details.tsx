@@ -3,6 +3,7 @@ import { DescriptionText } from '@/components/ui/description-text';
 import { DetailRow } from '@/components/ui/detail-row';
 import { PageHeader } from '@/components/ui/page-header';
 import { PriorityBadge } from '@/components/ui/priority-badge';
+import { GoalStatusBadge } from '@/components/ui/goal-status-badge';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { formatCalendarDate, getMessages, type Locale } from '@/features/i18n';
 import type { GoalRead } from '@/lib/api/get-goal';
@@ -20,7 +21,6 @@ import { GoalProgressHistory } from './goal-progress-history';
 import { GoalStateActions } from './goal-state-actions';
 import { UpdateProgressDialog } from './update-progress-dialog';
 import { UpdateProgressTrigger } from './update-progress-trigger';
-import { GoalStatusBadge } from '../goal-status-badge';
 
 type GoalDetailsProps = { locale: Locale; goal: GoalRead; contributions: ReactNode };
 

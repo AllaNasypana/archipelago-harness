@@ -26,6 +26,7 @@ export const restoreRow = (
     goalArchived = true,
     projectArchived = true,
     weekFinalized = false,
+    goalCompleted = false,
   } = {},
 ): ContributionListItem => ({
   id: `c-${n}`,
@@ -33,7 +34,7 @@ export const restoreRow = (
   date: '2026-12-03',
   durationMinutes: 150,
   note: null,
-  goal: { id: `g-${goal}`, name: `Goal ${goal}`, archived: goalArchived },
+  goal: { id: `g-${goal}`, name: `Goal ${goal}`, archived: goalArchived, completed: goalCompleted },
   project: { id: `p-${project}`, name: `Project ${project}`, archived: projectArchived },
   weekFinalized,
 });

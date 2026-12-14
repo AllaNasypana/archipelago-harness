@@ -50,13 +50,17 @@ describe('deleteRemoveContribution (US-04-08-web AC-3, AC-4, AC-5, AC-6, AC-7)',
     [409, 'project_archived', 'not_deletable'],
     [409, 'goal_archived', 'not_deletable'],
     [409, 'stale_write', 'stale'],
+    [409, 'goal_completed', 'goal_completed'],
     [403, 'forbidden', 'unexpected'],
     [500, 'unexpected', 'unexpected'],
-  ])('maps a %d %s to the %s outcome (AC-4 to AC-7)', async (status, code, kind) => {
-    reply(status, { code });
+  ])(
+    'maps a %d %s to the %s outcome (AC-4 to AC-7; US-05-17-web AC-3)',
+    async (status, code, kind) => {
+      reply(status, { code });
 
-    expect(await deleteRemoveContribution('c-1', redirectIfEnded)).toEqual({ kind });
-  });
+      expect(await deleteRemoveContribution('c-1', redirectIfEnded)).toEqual({ kind });
+    },
+  );
 
   it.each(['session_invalid', 'session_expired', 'session_missing'])(
     'maps a 401 %s to session_ended when redirectIfEnded handles it (AC-7)',

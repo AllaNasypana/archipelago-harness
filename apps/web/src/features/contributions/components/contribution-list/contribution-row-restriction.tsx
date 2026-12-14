@@ -1,10 +1,11 @@
 import { FinalizedBadge } from '@/components/ui/finalized-badge';
+import { GoalStatusBadge } from '@/components/ui/goal-status-badge';
 import { LockBadge } from '@/components/ui/lock-badge';
 import { getMessages, type Locale } from '@/features/i18n';
 import type { ContributionListItem, ContributionRestriction } from '../../types';
 import { ContributionRestoreAction } from './contribution-restore-action';
 
-/** The tags line of a read-only row: its badge and, unless its week is finalized, the Restore button. */
+/** The tags line of a read-only row: its one badge and, for an archived row only, Restore. */
 export function ContributionRowRestriction({
   row,
   restriction,
@@ -26,11 +27,13 @@ export function ContributionRowRestriction({
     <span className="data-table-tags mt-1.5">
       {restriction === 'finalized' ? (
         <FinalizedBadge />
+      ) : restriction === 'goal-completed' ? (
+        <GoalStatusBadge status="completed" />
       ) : (
-        <LockBadge>{archivedBadges[restriction]}</LockBadge>
-      )}
-      {restriction === 'finalized' ? null : (
-        <ContributionRestoreAction key={target} row={row} target={target} />
+        <>
+          <LockBadge>{archivedBadges[restriction]}</LockBadge>
+          <ContributionRestoreAction key={target} row={row} target={target} />
+        </>
       )}
     </span>
   );

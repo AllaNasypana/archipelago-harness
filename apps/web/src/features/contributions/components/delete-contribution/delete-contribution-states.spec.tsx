@@ -39,6 +39,7 @@ const TEXT = {
   en: {
     lockedTitle: 'This contribution can no longer be deleted',
     lockedText: 'Its week was finalized, or its goal or project was archived.',
+    completedText: 'Its goal was completed. Reopen the goal to delete this contribution.',
     staleTitle: 'This contribution was changed somewhere else',
     staleText: 'Check it before you delete it.',
     failed: "Couldn't delete the contribution. Try again.",
@@ -46,6 +47,7 @@ const TEXT = {
   uk: {
     lockedTitle: 'Цей внесок більше не можна видалити',
     lockedText: 'Його тиждень фіналізовано або його ціль чи проєкт архівовано.',
+    completedText: 'Його ціль виконано. Відкрийте ціль знову, щоб видалити цей внесок.',
     staleTitle: 'Цей внесок змінили в іншому місці',
     staleText: 'Перевірте його, перш ніж видаляти.',
     failed: 'Не вдалося видалити внесок. Спробуйте ще раз.',
@@ -156,6 +158,78 @@ describe('Delete refused: can no longer be deleted (US-04-08-web AC-5)', () => {
 
     await gone();
     await waitFor(() => expect(deleteButton(0)).toHaveFocus());
+  });
+});
+
+describe('Delete refused because the Goal was completed (US-05-17-web AC-3, AC-5, D-05-16, C1)', () => {
+  const completedRow = (n = 1) => editRow(n, { goal: { ...editRow(n).goal, completed: true } });
+
+  it.each(['en', 'uk'] as const)(
+    'on 409 goal_completed keeps the dialog open with one warning and the Completed text, removes Delete, focuses Cancel, re-reads, no toast in %s (AC-3)',
+    async (locale) => {
+      const harness = await ready({ del: refused('goal_completed') }, locale);
+      const reads = readCalls(fetchMock).length;
+
+      await harness.user.click(confirmButton(locale));
+
+      const alert = await banner(locale);
+      expect(alert).toHaveTextContent(TEXT[locale].lockedTitle);
+      expect(alert).toHaveTextContent(TEXT[locale].completedText);
+      expect(alert).not.toHaveTextContent(TEXT[locale].lockedText);
+      expect(inDelete(locale).getAllByRole('alert')).toHaveLength(1);
+      expect(deleteDialog(locale)).toBeVisible();
+      expect(queryConfirm(locale)).toBeNull();
+      await waitFor(() => expect(cancelButton(locale)).toHaveFocus());
+      expect(readCalls(fetchMock).length).toBeGreaterThan(reads);
+      expect(deleteCalls(fetchMock)).toHaveLength(1);
+      expect(showErrorToast).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps the row listed after the refusal when the re-read still shows it deletable (AC-3)', async () => {
+    const harness = await ready({ del: refused('goal_completed') });
+
+    await harness.user.click(confirmButton());
+
+    await banner();
+    expect(deleteButtons()).toHaveLength(2);
+  });
+
+  it.each(['week_finalized', 'project_archived', 'goal_archived'])(
+    "keeps today's text on 409 %s (AC-3)",
+    async (code) => {
+      const harness = await ready({ del: refused(code) });
+
+      await harness.user.click(confirmButton());
+
+      const alert = await banner();
+      expect(alert).toHaveTextContent(TEXT.en.lockedText);
+      expect(alert).not.toHaveTextContent(TEXT.en.completedText);
+    },
+  );
+
+  it('on stale_write whose re-read row is only Completed shows the Completed text (AC-5)', async () => {
+    const harness = await ready({ del: refused('stale_write') });
+    source.rows = [completedRow(1), editRow(2)];
+
+    await harness.user.click(confirmButton());
+
+    const alert = await banner();
+    expect(alert).toHaveTextContent(TEXT.en.lockedTitle);
+    expect(alert).toHaveTextContent(TEXT.en.completedText);
+    expect(queryConfirm()).toBeNull();
+    await waitFor(() => expect(cancelButton()).toHaveFocus());
+  });
+
+  it("on stale_write whose re-read row is finalized and also Completed shows today's text (AC-5)", async () => {
+    const harness = await ready({ del: refused('stale_write') });
+    source.rows = [{ ...completedRow(1), weekFinalized: true }, editRow(2)];
+
+    await harness.user.click(confirmButton());
+
+    const alert = await banner();
+    expect(alert).toHaveTextContent(TEXT.en.lockedText);
+    expect(alert).not.toHaveTextContent(TEXT.en.completedText);
   });
 });
 

@@ -533,3 +533,80 @@ describe('the day-total warning after a conflict or a lock (US-04-18-web AC-4)',
     expect(moved.every((url) => url.searchParams.get('excludeId') === 'c-1')).toBe(true);
   });
 });
+
+describe('a save refused because the Goal was completed (US-05-17-web AC-2, AC-5, D-05-16, C1)', () => {
+  const COMPLETED_TEXT =
+    'Its goal was completed. Reopen the goal to change this contribution. Your changes were not saved.';
+  const COMPLETED_TEXT_UK =
+    'Його ціль виконано. Відкрийте ціль знову, щоб змінити цей внесок. Ваші зміни не збережено.';
+  const completedGoal = { goal: { ...editRow().goal, completed: true } };
+
+  async function lockedWith(patch: () => Response, change?: Partial<EditRow>) {
+    const harness = await ready({ patch });
+    if (change) source.rows = [editRow(1, { version: 5, ...change })];
+    await harness.user.type(editNote(), ' x');
+    await save(harness);
+    await inEdit().findByText(TEXTS.lockedTitle);
+    return harness;
+  }
+
+  it('after a 409 goal_completed: one warning with the Completed text, disabled fields, only Close focused, no toast (AC-2)', async () => {
+    await lockedWith(refused('goal_completed'));
+
+    expect(inEdit().getAllByRole('alert')).toHaveLength(1);
+    expect(inEdit().getByRole('alert')).toHaveTextContent(COMPLETED_TEXT);
+    expect(inEdit().queryByText(TEXTS.lockedText)).toBeNull();
+    expect(editDate()).toBeDisabled();
+    expect(editHours()).toBeDisabled();
+    expect(editMinutes()).toBeDisabled();
+    expect(editNote()).toBeDisabled();
+    expect(editNote()).toHaveValue('Morning run x');
+    expect(inEdit().queryByRole('button', { name: /^Save Changes/ })).toBeNull();
+    expect(within(actions()).getAllByRole('button')).toHaveLength(1);
+    await waitFor(() => expect(lockedClose()).toHaveFocus());
+    expect(inEdit().queryByText(TEXTS.saveFailed)).toBeNull();
+    expect(showErrorToast).not.toHaveBeenCalled();
+    expect(patchCalls(fetchMock)).toHaveLength(1);
+  });
+
+  it('words the refusal in uk (AC-2)', async () => {
+    const harness = await ready({ patch: refused('goal_completed') }, 'uk');
+    await harness.user.type(editNote('uk'), ' x');
+
+    await save(harness, 'uk');
+
+    expect(await inEdit('uk').findByRole('alert')).toHaveTextContent(COMPLETED_TEXT_UK);
+  });
+
+  it.each([
+    ['a stale_write', stale],
+    ['a week_finalized date refusal', finalized],
+  ] as const)(
+    'after %s whose re-read row is only Completed: the Completed text (AC-5)',
+    async (_name, patch) => {
+      await lockedWith(patch, completedGoal);
+
+      expect(inEdit().getByRole('alert')).toHaveTextContent(COMPLETED_TEXT);
+      expect(editNote()).toBeDisabled();
+    },
+  );
+
+  it.each([
+    ['a stale_write', stale],
+    ['a week_finalized date refusal', finalized],
+  ] as const)(
+    "after %s whose re-read row is finalized and also Completed: today's text (AC-5)",
+    async (_name, patch) => {
+      await lockedWith(patch, { weekFinalized: true, ...completedGoal });
+
+      expect(inEdit().getByRole('alert')).toHaveTextContent(TEXTS.lockedText);
+      expect(inEdit().queryByText(COMPLETED_TEXT)).toBeNull();
+    },
+  );
+
+  it("keeps today's text after a goal_archived refusal (AC-2)", async () => {
+    await lockedWith(refused('goal_archived'));
+
+    expect(inEdit().getByRole('alert')).toHaveTextContent(TEXTS.lockedText);
+  });
+});

@@ -7,6 +7,7 @@ describe('toDeleteContributionOutcome (US-04-08-web AC-4, AC-5, AC-6, AC-7, ADR-
     ['project_archived', { kind: 'not_deletable' }],
     ['goal_archived', { kind: 'not_deletable' }],
     ['stale_write', { kind: 'stale' }],
+    ['goal_completed', { kind: 'goal_completed' }],
   ])('maps %s by its code to %j, with or without fields (AC-4, AC-5, AC-6)', (code, outcome) => {
     expect(toDeleteContributionOutcome({ code })).toEqual(outcome);
     expect(toDeleteContributionOutcome({ code, fieldErrors: { date: [code] } })).toEqual(outcome);

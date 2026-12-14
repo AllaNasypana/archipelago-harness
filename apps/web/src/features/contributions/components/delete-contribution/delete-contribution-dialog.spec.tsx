@@ -18,6 +18,7 @@ function stateOf(overrides: Partial<State> = {}): State {
     row: editRow(1),
     isOpen: true,
     notice: null,
+    lockReason: 'other',
     isBusy: false,
     cancelRef: createRef<HTMLButtonElement>(),
     onOpenChange,
@@ -57,7 +58,7 @@ describe('DeleteContributionDialog (US-04-08-web AC-2, AC-5, AC-6, AC-7)', () =>
     const name = 'G'.repeat(120);
     const row: EditableContribution = {
       ...editRow(1),
-      goal: { id: 'g-1', name, archived: false },
+      goal: { id: 'g-1', name, archived: false, completed: false },
     };
     render(stateOf({ row }));
 
@@ -72,7 +73,7 @@ describe('DeleteContributionDialog (US-04-08-web AC-2, AC-5, AC-6, AC-7)', () =>
   it('takes the Goal name as authored, untranslated, in uk (AC-2, BR-032)', () => {
     const row: EditableContribution = {
       ...editRow(1),
-      goal: { id: 'g-1', name: 'Delete: 1 h', archived: false },
+      goal: { id: 'g-1', name: 'Delete: 1 h', archived: false, completed: false },
     };
     render(stateOf({ row }), 'uk');
 

@@ -11,7 +11,7 @@ const row = (extra: Partial<ContributionListItem> = {}): ContributionListItem =>
   date: '2026-11-23',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: 'g-1', name: 'Run', archived: false },
+  goal: { id: 'g-1', name: 'Run', archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 4,
   weekFinalized: false,
@@ -54,15 +54,21 @@ describe('ContributionDeleteAction (US-04-08-web AC-1)', () => {
     },
   );
 
-  it('shows for a Completed Goal row: nothing in the row says Completed (AC-1, BR-014 D24)', () => {
-    render(row());
+  it('renders nothing for a Completed Goal row and shows again once it is reopened (US-05-17-web AC-1, D-05-16)', () => {
+    const completed = render(
+      row({ goal: { id: 'g-1', name: 'Run', archived: false, completed: true } }),
+    );
+    expect(completed.container).toBeEmptyDOMElement();
+    completed.unmount();
+
+    render(row({ goal: { id: 'g-1', name: 'Run', archived: false, completed: false } }));
 
     expect(screen.getByRole('button', { name: NAME.en })).toBeVisible();
   });
 
   it.each([
     ['a finalized week', { weekFinalized: true }],
-    ['an archived Goal', { goal: { id: 'g-1', name: 'Run', archived: true } }],
+    ['an archived Goal', { goal: { id: 'g-1', name: 'Run', archived: true, completed: false } }],
     ['an archived Project', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ])('renders nothing for the row of %s (AC-1, CON-AC-18, CON-AC-26)', (_name, extra) => {
     const { container } = render(row(extra));
@@ -86,7 +92,10 @@ describe('ContributionDeleteAction (US-04-08-web AC-1)', () => {
   });
 
   it('puts a user-authored Goal name into the name as it is, untranslated (AC-1, BR-032)', () => {
-    render(row({ goal: { id: 'g-1', name: 'Delete: 1 h', archived: false } }), 'uk');
+    render(
+      row({ goal: { id: 'g-1', name: 'Delete: 1 h', archived: false, completed: false } }),
+      'uk',
+    );
 
     expect(
       screen.getByRole('button', {

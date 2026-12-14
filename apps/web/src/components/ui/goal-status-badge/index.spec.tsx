@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { GoalStatusBadge } from './index';
 
-describe('GoalStatusBadge', () => {
+describe('GoalStatusBadge (US-05-17-web AC-1, moved from features/goals)', () => {
   it.each([
     ['en', 'Active'],
     ['uk', 'Активна'],

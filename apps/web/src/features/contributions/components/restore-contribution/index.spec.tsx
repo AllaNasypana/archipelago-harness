@@ -108,15 +108,24 @@ describe('Restore from a Contribution row, live (US-04-14-web AC-2, AC-3, AC-4, 
     expect(within(after).queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('keeps a Completed Goal row restorable and editable again (AC-3)', async () => {
-    live = { rows: [restoreRow(1, { projectArchived: false })] };
+  it('shows a Completed Goal row as Completed, with no action, after Restore Goal, and the focus goes to the page title (US-05-17-web AC-4, F2)', async () => {
+    live = { rows: [restoreRow(1, { projectArchived: false, goalCompleted: true })] };
     routeRestore(fetchMock, live);
     const { user } = renderLiveRestore();
-    await rowOf(1);
+    const before = await rowOf(1);
+    expect(names(before)).toEqual(['Restore Goal “Goal 1”']);
+    expect(within(before).queryByText('Completed')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Restore Goal “Goal 1”' }));
 
-    await waitFor(async () => expect(hasActions(await rowOf(1))).toBe(true));
+    await waitFor(async () => expect(within(await rowOf(1)).getByText('Completed')).toBeVisible());
+    const after = await rowOf(1);
+    expect(within(after).queryAllByRole('button')).toHaveLength(0);
+    expect(within(after).queryByText(/archived/)).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Contributions' })).toHaveFocus(),
+    );
+    expect(showErrorToast).not.toHaveBeenCalled();
   });
 
   it('shows the warning toast and offers Restore Project when Restore Goal answers project_archived (AC-4)', async () => {

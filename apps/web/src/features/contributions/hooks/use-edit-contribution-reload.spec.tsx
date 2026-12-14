@@ -27,10 +27,11 @@ const item = (extra: Partial<ContributionListItem> = {}): ContributionListItem =
   durationMinutes: 150,
   note: 'Morning run',
   weekFinalized: false,
-  goal: { id: GOAL, name: 'Run', archived: false },
+  goal: { id: GOAL, name: 'Run', archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   ...extra,
 });
+const COMPLETED_GOAL = { id: GOAL, name: 'Run', archived: false, completed: true };
 const OPENED: EditableContribution = item();
 const data = (...items: ContributionListItem[]): InfiniteData<ContributionListPage> => ({
   pages: [{ items, nextCursor: null }],
@@ -77,7 +78,12 @@ describe('useEditContributionReload (US-04-13-web AC-2 to AC-5)', () => {
     const { result } = setup();
 
     expect(result.current.current).toBe(OPENED);
-    expect(result.current).toMatchObject({ isLocked: false, isStale: false, isRereading: false });
+    expect(result.current).toMatchObject({
+      isLocked: false,
+      lockReason: null,
+      isStale: false,
+      isRereading: false,
+    });
   });
 
   it('stale + a fresh row: replaces the current row, resets the form to it and stays stale, with no router refresh (AC-2)', async () => {
@@ -107,7 +113,7 @@ describe('useEditContributionReload (US-04-13-web AC-2 to AC-5)', () => {
 
   it.each([
     ['its week finalized', { weekFinalized: true }],
-    ['its goal archived', { goal: { id: GOAL, name: 'Run', archived: true } }],
+    ['its goal archived', { goal: { id: GOAL, name: 'Run', archived: true, completed: false } }],
     ['its project archived', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ] as const)('stale + a row with %s: replaces the row and locks (AC-3)', async (_name, extra) => {
     putList(data(item({ version: 5, ...extra })));
@@ -118,6 +124,26 @@ describe('useEditContributionReload (US-04-13-web AC-2 to AC-5)', () => {
     await waitFor(() => expect(hook.result.current.isLocked).toBe(true));
     expect(hook.result.current.current.version).toBe(5);
     expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('stale + a row whose only restriction is Completed: locks with goal_completed (US-05-17-web AC-5)', async () => {
+    putList(data(item({ version: 5, goal: COMPLETED_GOAL })));
+    const hook = setup();
+
+    await stale(hook);
+
+    await waitFor(() => expect(hook.result.current.isLocked).toBe(true));
+    expect(hook.result.current.lockReason).toBe('goal_completed');
+  });
+
+  it('stale + a finalized row that is also Completed: locks with other (US-05-17-web AC-5)', async () => {
+    putList(data(item({ version: 5, weekFinalized: true, goal: COMPLETED_GOAL })));
+    const hook = setup();
+
+    await stale(hook);
+
+    await waitFor(() => expect(hook.result.current.isLocked).toBe(true));
+    expect(hook.result.current.lockReason).toBe('other');
   });
 
   it('stale + the row gone from the list: calls onDeleted once, no reset, no lock (AC-4)', async () => {
@@ -195,19 +221,23 @@ describe('useEditContributionReload (US-04-13-web AC-2 to AC-5)', () => {
     expect(hook.result.current.isStale).toBe(false);
   });
 
-  it('lock() locks without replacing the row (AC-3)', () => {
-    const hook = setup();
+  it.each(['goal_completed', 'other'] as const)(
+    'lock(%s) locks with that reason without replacing the row (AC-3; US-05-17-web AC-2)',
+    (reason) => {
+      const hook = setup();
 
-    act(() => hook.result.current.lock());
+      act(() => hook.result.current.lock(reason));
 
-    expect(hook.result.current.isLocked).toBe(true);
-    expect(hook.result.current.current).toBe(OPENED);
-  });
+      expect(hook.result.current.isLocked).toBe(true);
+      expect(hook.result.current.lockReason).toBe(reason);
+      expect(hook.result.current.current).toBe(OPENED);
+    },
+  );
 
   describe('handleWeekFinalized', () => {
     it.each([
       ['its week finalized', { weekFinalized: true }],
-      ['its goal archived', { goal: { id: GOAL, name: 'Run', archived: true } }],
+      ['its goal archived', { goal: { id: GOAL, name: 'Run', archived: true, completed: false } }],
     ] as const)(
       'answers "locked" and locks, keeping the row, for a row with %s (AC-3)',
       (_name, extra) => {
@@ -221,10 +251,24 @@ describe('useEditContributionReload (US-04-13-web AC-2 to AC-5)', () => {
 
         expect(outcome).toBe('locked');
         expect(hook.result.current.isLocked).toBe(true);
+        expect(hook.result.current.lockReason).toBe('other');
         expect(hook.result.current.current).toBe(OPENED);
         expect(reset).not.toHaveBeenCalled();
       },
     );
+
+    it('answers "locked" with goal_completed for a row whose only restriction is Completed (US-05-17-web AC-5)', () => {
+      putList(data(item({ version: 5, goal: COMPLETED_GOAL })));
+      const hook = setup();
+
+      let outcome: string | undefined;
+      act(() => {
+        outcome = hook.result.current.handleWeekFinalized();
+      });
+
+      expect(outcome).toBe('locked');
+      expect(hook.result.current.lockReason).toBe('goal_completed');
+    });
 
     it.each([
       ['an open row of a new version', () => putList(data(item({ version: 5 })))],

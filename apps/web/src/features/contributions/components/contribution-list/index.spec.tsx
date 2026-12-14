@@ -46,7 +46,7 @@ const contribution = (n: number): ContributionListItem => ({
   date: '2026-11-23',
   durationMinutes: 150,
   note: null,
-  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 1,
   weekFinalized: false,

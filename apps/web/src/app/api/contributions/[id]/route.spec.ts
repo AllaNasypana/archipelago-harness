@@ -221,17 +221,21 @@ describe('PATCH /api/contributions/[id] answers (AC-3, AC-4)', () => {
     [404, 'contribution_not_found'],
     [409, 'goal_archived'],
     [409, 'project_archived'],
+    [409, 'goal_completed'],
     [403, 'forbidden'],
-  ])('maps %d %s to that status and code with no session change (AC-4)', async (status, code) => {
-    nest(status, { code });
+  ])(
+    'maps %d %s to that status and code with no session change (AC-4; US-05-17-web AC-6)',
+    async (status, code) => {
+      nest(status, { code });
 
-    const response = await patch({ body: json(valid) });
+      const response = await patch({ body: json(valid) });
 
-    expect(response.status).toBe(status);
-    expect(await response.json()).toEqual({ code });
-    expect(deleteSessionByHash).not.toHaveBeenCalled();
-    expect(state.jar.setCalls).toEqual([]);
-  });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      expect(deleteSessionByHash).not.toHaveBeenCalled();
+      expect(state.jar.setCalls).toEqual([]);
+    },
+  );
 
   it('passes a NestJS 400 with fieldErrors through (AC-4)', async () => {
     nest(400, { code: 'validation_failed', fieldErrors: { note: ['max_length'] } });
@@ -383,10 +387,11 @@ describe('DELETE /api/contributions/[id] forwarding and answers (AC-4 to AC-7)',
     [409, 'week_finalized'],
     [409, 'project_archived'],
     [409, 'goal_archived'],
+    [409, 'goal_completed'],
     [409, 'stale_write'],
     [403, 'forbidden'],
   ])(
-    'passes %d %s through as that status and code only, with no session change (AC-4 to AC-6)',
+    'passes %d %s through as that status and code only, with no session change (AC-4 to AC-6; US-05-17-web AC-6)',
     async (status, code) => {
       nest(status, { code });
 

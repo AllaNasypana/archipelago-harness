@@ -93,7 +93,7 @@ export function useEditContributionForm(
     hours !== baseline.hours ||
     minutes !== baseline.minutes ||
     note !== baseline.note;
-  const { isLocked } = reload;
+  const { isLocked, lockReason } = reload;
   useUnsavedChangesGuard(hasChanges && !isLocked, close, 'dialog');
   const crossWeekLine = useCrossWeekLine(reload.current.date, date);
   const dayTotalWarning = useDayTotalWarning(date, hours, minutes, reload.current.id);
@@ -141,8 +141,10 @@ export function useEditContributionForm(
       if (reload.handleWeekFinalized() === 'under_date') showFieldErrors(outcome.fieldErrors);
     } else if (outcome.kind === 'stale') {
       await reload.handleStale();
+    } else if (outcome.kind === 'goal_completed') {
+      reload.lock('goal_completed');
     } else if (outcome.kind === 'not_editable') {
-      reload.lock();
+      reload.lock('other');
     } else if (outcome.kind === 'deleted') {
       onDeleted();
     } else if (outcome.kind === 'unexpected') {
@@ -196,6 +198,7 @@ export function useEditContributionForm(
     crossWeekLine: isLocked ? null : crossWeekLine,
     isStale: reload.isStale && !reload.isRereading,
     isLocked,
+    lockReason,
     closeRef,
     hasSaveFailed,
     isBusy,

@@ -67,7 +67,11 @@ describe('Edit dialog content (US-04-07-web AC-2)', () => {
 
   it('shows the Goal name in its box and the Project in its own group, neither a Tab stop (AC-2, US-04-24-web AC-1)', async () => {
     const harness = renderEdit({
-      rows: [editRow(1, { goal: { id: editRow().goal.id, name: 'Run 5k', archived: false } })],
+      rows: [
+        editRow(1, {
+          goal: { id: editRow().goal.id, name: 'Run 5k', archived: false, completed: false },
+        }),
+      ],
     });
 
     await openEdit(harness);

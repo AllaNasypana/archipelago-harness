@@ -23,7 +23,7 @@ export const editRow = (n = 1, extra: Partial<EditRow> = {}): EditRow => ({
   date: '2026-12-03',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: GOAL_RUN, name: 'Run', archived: false },
+  goal: { id: GOAL_RUN, name: 'Run', archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   weekFinalized: false,
   ...extra,
