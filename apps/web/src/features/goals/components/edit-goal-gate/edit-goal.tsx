@@ -2,8 +2,8 @@
 
 import { Banner } from '@/components/ui/banner';
 import { PageHeader } from '@/components/ui/page-header';
-import { useStaleEdit } from '@/hooks/use-stale-edit';
 import { useI18n } from '@/features/i18n';
+import { useEditPage } from '@/hooks/use-edit-page';
 import type { Goal } from '@/lib/api/get-goal';
 import type { EditGoalReturnTarget } from '../../types';
 import { EditGoalForm } from './edit-goal-form';
@@ -13,7 +13,7 @@ type EditGoalProps = { goal: Goal; today: string; returnTo: EditGoalReturnTarget
 export function EditGoal({ goal, today, returnTo }: EditGoalProps) {
   const { messages } = useI18n();
   const { edit: text } = messages.goals;
-  const { isStale, onStale, onSubmitStart } = useStaleEdit(goal.version);
+  const { isStale, onStale, onSubmitStart, focus } = useEditPage(goal.version);
 
   return (
     <>
@@ -27,7 +27,7 @@ export function EditGoal({ goal, today, returnTo }: EditGoalProps) {
         {isStale ? (
           <Banner tone="warning" title={text.stale.title} description={text.stale.text} />
         ) : null}
-        <div className="card form-card">
+        <div className="card form-card" {...focus}>
           <EditGoalForm
             key={goal.version}
             goal={goal}

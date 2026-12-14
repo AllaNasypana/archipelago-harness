@@ -1,9 +1,19 @@
-import { QueryClient, QueryClientProvider, infiniteQueryOptions } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  infiniteQueryOptions,
+  useMutation,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { PageRereadListener } from '@/components/layout/page-reread-listener';
+import { dropAllMarks } from '@/lib/utils/page-reread-store';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import type { PagedListPage } from '@/types/paged-list';
 import { usePagedList } from './use-paged-list';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const focusSpy = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/use-load-more-focus', async (importOriginal) => {
@@ -231,5 +241,164 @@ describe('usePagedList totalCount (US-05-04-web AC-2, C2)', () => {
     const failed = setup({ key: 'error' });
     await waitFor(() => expect(failed.result.current.view).toBe('error'));
     expect(failed.result.current.totalCount).toBeNull();
+  });
+});
+
+describe('usePagedList background re-read (US-05-15-web AC-4, AC-5)', () => {
+  const KEY = ['paged-list-test', 'bg'] as const;
+  const Guard = guardWrapper(fakeLeaveGuard());
+  /** While set, the tab's mutation stays pending until it settles. */
+  let mutationGate: Promise<void> | null = null;
+
+  /** The list with the layout's listener mounted beside it, and a mutation of the tab. */
+  function setupReread(isSessionEnded: (e: unknown) => boolean = () => false) {
+    return renderHook(
+      () => {
+        const list = usePagedList(optionsFor('bg', isSessionEnded));
+        const mutation = useMutation({
+          mutationFn: async () => {
+            await mutationGate;
+          },
+          onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
+        });
+        return { list, mutation };
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>
+            <Guard>
+              <PageRereadListener />
+              {children}
+            </Guard>
+          </QueryClientProvider>
+        ),
+      },
+    );
+  }
+  const returnToTab = () => act(() => void window.dispatchEvent(new Event('focus')));
+  const fetches = () => read.mock.calls.length;
+  afterEach(() => {
+    mutationGate = null;
+    dropAllMarks();
+  });
+
+  it('keeps the rows, Load More and total when the refetch of a return fails (AC-4)', async () => {
+    read.mockResolvedValue({ items: rows(1, 2), nextCursor: 'C1', totalCount: 9 });
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.list.view).toBe('rows'));
+    read.mockRejectedValue(new Error('down'));
+
+    returnToTab();
+
+    await waitFor(() => expect(fetches()).toBe(2));
+    await act(async () => {});
+    expect(result.current.list.view).toBe('rows');
+    expect(result.current.list.items).toEqual(rows(1, 2));
+    expect(result.current.list.loadMore?.state).toBe('idle');
+    expect(result.current.list.totalCount).toBe(9);
+  });
+
+  it('keeps an empty first page Empty when the refetch of a return fails (AC-4)', async () => {
+    read.mockResolvedValue({ items: [], nextCursor: null });
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.list.view).toBe('none'));
+    read.mockRejectedValue(new Error('down'));
+
+    returnToTab();
+
+    await waitFor(() => expect(fetches()).toBe(2));
+    await act(async () => {});
+    expect(result.current.list.view).toBe('none');
+  });
+
+  it('keeps the rows through two failed returns in a row (AC-4)', async () => {
+    read.mockResolvedValue({ items: rows(1, 2), nextCursor: null });
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.list.view).toBe('rows'));
+    read.mockRejectedValue(new Error('down'));
+
+    returnToTab();
+    await waitFor(() => expect(fetches()).toBe(2));
+    await act(async () => {});
+    returnToTab();
+    await waitFor(() => expect(fetches()).toBe(3));
+    await act(async () => {});
+
+    expect(result.current.list.view).toBe('rows');
+    expect(result.current.list.items).toEqual(rows(1, 2));
+  });
+
+  it("keeps today's path for a failure that ended the session (AC-4)", async () => {
+    read.mockResolvedValue({ items: [], nextCursor: null });
+    const { result } = setupReread((e) => e instanceof EndedError);
+    await waitFor(() => expect(result.current.list.view).toBe('none'));
+    read.mockRejectedValue(new EndedError());
+
+    returnToTab();
+
+    await waitFor(() => expect(result.current.list.view).toBe('loading'));
+  });
+
+  it("shows the error block when a refetch fails after the tab's own mutation, and again after a return (AC-5)", async () => {
+    read.mockResolvedValue({ items: rows(1, 2), nextCursor: null });
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.list.view).toBe('rows'));
+    read.mockRejectedValue(new Error('down'));
+
+    await act(async () => result.current.mutation.mutate());
+    await waitFor(() => expect(result.current.list.view).toBe('error'));
+    returnToTab();
+    await waitFor(() => expect(fetches()).toBe(3));
+    await act(async () => {});
+
+    expect(result.current.list.view).toBe('error');
+    expect(result.current.list.items).toEqual([]);
+  });
+
+  it('keeps kept rows when the tab then starts a mutation, until that query settles (AC-5)', async () => {
+    read.mockResolvedValue({ items: rows(1, 2), nextCursor: null });
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.list.view).toBe('rows'));
+    read.mockRejectedValue(new Error('down'));
+    returnToTab();
+    await waitFor(() => expect(fetches()).toBe(2));
+    await act(async () => {});
+    expect(result.current.list.view).toBe('rows');
+
+    const gate = deferred<PagedListPage<Row>>();
+    read.mockReturnValue(gate.promise);
+    await act(async () => result.current.mutation.mutate());
+    await waitFor(() => expect(fetches()).toBe(3));
+    expect(result.current.list.view).toBe('rows');
+
+    await act(async () => gate.reject(new Error('down')));
+    await waitFor(() => expect(result.current.list.view).toBe('error'));
+  });
+
+  it('keeps kept rows when the tab starts a mutation during the refetch of a second return, until that refetch settles (AC-5)', async () => {
+    read.mockResolvedValue({ items: rows(1, 2), nextCursor: null });
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.list.view).toBe('rows'));
+    read.mockRejectedValue(new Error('down'));
+    returnToTab();
+    await waitFor(() => expect(fetches()).toBe(2));
+    await act(async () => {});
+    expect(result.current.list.view).toBe('rows');
+
+    const refetch = deferred<PagedListPage<Row>>();
+    read.mockReturnValue(refetch.promise);
+    returnToTab();
+    await waitFor(() => expect(fetches()).toBe(3));
+    const mutation = deferred<void>();
+    mutationGate = mutation.promise;
+    await act(async () => result.current.mutation.mutate());
+    await waitFor(() => expect(result.current.mutation.isPending).toBe(true));
+
+    expect(result.current.list.view).toBe('rows');
+    expect(result.current.list.items).toEqual(rows(1, 2));
+
+    await act(async () => refetch.reject(new Error('down')));
+    await waitFor(() => expect(result.current.list.view).toBe('error'));
+    await act(async () => mutation.resolve());
   });
 });

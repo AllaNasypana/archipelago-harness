@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useBackgroundFailure } from '@/hooks/use-background-failure';
 import { useLoadMoreFocus } from '@/hooks/use-load-more-focus';
 import type { LoadMoreState } from '@/types/load-more';
 import type { PagedList, UsePagedListOptions } from '@/types/paged-list';
@@ -18,6 +19,7 @@ export function usePagedList<T, TQueryKey extends readonly unknown[]>({
 }: UsePagedListOptions<T, TQueryKey>): PagedList<T> {
   const query = useInfiniteQuery({ ...queryOptions, placeholderData: keepPreviousData });
   const [isRetrying, setIsRetrying] = useState(false);
+  const isBackgroundFailure = useBackgroundFailure(queryOptions.queryKey, query);
 
   const { data, error, isFetching } = query;
   const items = data?.pages.flatMap((page) => page.items) ?? [];
@@ -36,7 +38,10 @@ export function usePagedList<T, TQueryKey extends readonly unknown[]>({
     if (query.isPending) return isRetrying ? 'error' : 'loading';
     if (query.isError) {
       if (hasEnded) return items.length > 0 ? 'rows' : 'loading';
-      return hasFailedNext ? 'rows' : 'error';
+      if (hasFailedNext) return 'rows';
+      // The refetch of a return to the tab failed: the data shown stays (D-05-22).
+      if (isBackgroundFailure) return items.length > 0 ? 'rows' : 'none';
+      return 'error';
     }
     if (items.length > 0) return 'rows';
     return query.isPlaceholderData ? 'loading' : 'none';

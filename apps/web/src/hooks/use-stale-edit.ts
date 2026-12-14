@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useI18n } from '@/features/i18n';
+import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 
 /**
  * The "changed elsewhere" state of the Edit page. It lives above the form, which is keyed by the
@@ -22,7 +23,7 @@ export function useStaleEdit(
   const { messages } = useI18n();
   const errorToast = useErrorToast();
   const [isStale, setIsStale] = useState(false);
-  const [isRefreshing, startRefresh] = useTransition();
+  const [isRefreshing, startRefresh] = useRefreshTransition();
   const staleVersion = useRef<number | undefined>(undefined);
   const wasRefreshing = useRef(false);
   const foundNew = useRef(true);

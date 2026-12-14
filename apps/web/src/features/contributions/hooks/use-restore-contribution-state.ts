@@ -2,20 +2,14 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useTransition,
-  type MouseEvent,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import {
   dismissErrorToast,
   showErrorToast,
   type ErrorToastContent,
   type ToastId,
 } from '@/components/ui/error-toast';
+import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useI18n } from '@/features/i18n';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
@@ -37,7 +31,7 @@ export function useRestoreContributionState(): RestoreContributionValue {
   const { messages } = useI18n();
   const redirectIfEnded = useSessionEndedRedirect();
   const [pending, setPending] = useState<RestoreContributionValue['pending']>(null);
-  const [isRefreshing, startRefresh] = useTransition();
+  const [isRefreshing, startRefresh] = useRefreshTransition();
   const isLocked = useRef(false);
   /** Counts the times Activity hid the page: an outcome of an earlier visit is dropped. */
   const visit = useRef(0);

@@ -3,11 +3,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { startTransition, useRef, useState, type BaseSyntheticEvent } from 'react';
+import { useRef, useState, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError } from 'react-hook-form';
 import { useFormDialog } from '@/hooks/use-form-dialog';
 import { errorText, useI18n } from '@/features/i18n';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { descriptionLength, NOTE_MAX } from '@/lib/utils/description-length';
@@ -40,6 +41,7 @@ export function useContributionForm(
 ) {
   const { messages } = useI18n();
   const router = useRouter();
+  const [, startRefresh] = useRefreshTransition();
   const queryClient = useQueryClient();
   const redirectIfEnded = useSessionEndedRedirect();
   const { leave, request } = useLeaveGuard();
@@ -138,7 +140,7 @@ export function useContributionForm(
     focusFirstFailing(failing);
     if (failing.includes('goalId') && fieldErrors.goalId?.some(isGoalRefusal)) {
       setRefusedGoalId(sentGoalId);
-      startTransition(() => router.refresh());
+      startRefresh(() => router.refresh());
     }
   }
 

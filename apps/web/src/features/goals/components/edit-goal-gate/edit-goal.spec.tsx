@@ -526,3 +526,37 @@ describe('EditGoal leave guard (AC-5)', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 });
+
+describe('EditGoal re-read on return (US-05-15-web AC-3)', () => {
+  const description = () => screen.getByRole('textbox', { name: /^Description/ });
+
+  it('shows the fresh values and keeps the focus on Description after a clean re-read (AC-3)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(description());
+
+    await act(async () => refreshBridge.apply(reloaded));
+
+    await waitFor(() => expect(description()).toHaveValue('Changed elsewhere'));
+    expect(nameInput()).toHaveValue('Renamed Elsewhere');
+    expect(description()).toHaveFocus();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('leaves the focus on the back link, then follows the field the focus moved into (AC-3)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const back = screen.getByRole('link', { name: 'Run a marathon' });
+    act(() => back.focus());
+
+    await act(async () => refreshBridge.apply(reloaded));
+
+    await waitFor(() => expect(nameInput()).toHaveValue('Renamed Elsewhere'));
+    expect(back).toHaveFocus();
+    await user.click(description());
+    await act(async () => refreshBridge.apply({ ...reloaded, version: 5, description: 'Third' }));
+    await waitFor(() => expect(description()).toHaveValue('Third'));
+    expect(description()).toHaveFocus();
+  });
+});

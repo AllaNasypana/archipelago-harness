@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { getRereadSnapshot } from '@/lib/utils/page-reread-store';
 import { useLeaveGuardState } from './use-leave-guard-state';
 
 let back: ReturnType<typeof vi.spyOn>;
@@ -500,6 +501,62 @@ describe('scope of the question (US-04-04-web AC-6)', () => {
 
 /** A page re-read replaces the current entry with Next's own state and no marker. */
 const stripMarker = () => window.history.replaceState({ __NA: true }, '');
+
+describe('page re-read hold (US-05-15-web AC-2)', () => {
+  const isHeld = () => getRereadSnapshot().isHeld;
+
+  it('holds from arm to disarm (AC-2)', () => {
+    const { result } = armed();
+    expect(isHeld()).toBe(true);
+
+    act(() => result.current.guard.disarm());
+
+    expect(isHeld()).toBe(false);
+  });
+
+  it('does not hold before it is armed (AC-2)', () => {
+    renderGuard();
+
+    expect(isHeld()).toBe(false);
+  });
+
+  it('keeps holding while leave() still steps back in history, then releases (AC-2)', async () => {
+    const { result } = armed();
+    let leaving!: Promise<void>;
+
+    act(() => {
+      leaving = result.current.guard.leave();
+    });
+
+    expect(isHeld()).toBe(true);
+    browserBack();
+    await act(async () => {
+      await leaving;
+    });
+    expect(isHeld()).toBe(false);
+  });
+
+  it('does not leak when arm and disarm are repeated (AC-2)', () => {
+    const { result } = armed();
+    act(() => result.current.guard.arm(vi.fn()));
+    act(() => result.current.guard.arm(vi.fn()));
+    expect(isHeld()).toBe(true);
+
+    act(() => result.current.guard.disarm());
+    act(() => result.current.guard.disarm());
+
+    expect(isHeld()).toBe(false);
+  });
+
+  it('releases on unmount while armed (AC-2)', () => {
+    const { unmount } = armed();
+    expect(isHeld()).toBe(true);
+
+    unmount();
+
+    expect(isHeld()).toBe(false);
+  });
+});
 
 describe('remarkSentinel (US-05-03-web AC-5, owner 2)', () => {
   it('marks a sentinel the page re-read stripped, keeping the keys, with no push or back', () => {

@@ -1,5 +1,6 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
+import { PageRereadListener } from '@/components/layout/page-reread-listener';
 import { readSidebarCollapsed, setSidebarCookie } from '@/features/app-shell';
 import { ShellProfile, ShellProfileMenu, SignedOutListener } from '@/features/auth';
 import ProtectedLayout, { instant } from './layout';
@@ -58,12 +59,15 @@ describe('(protected) layout', () => {
     expect(shell?.props.onCollapsedChange).toBe(setSidebarCookie);
   });
 
-  it('returns AppShell with the children after SignedOutListener, no Suspense around them (AC-6)', async () => {
+  it('returns AppShell with the children after SignedOutListener and PageRereadListener, no Suspense around them (AC-6, AC-1)', async () => {
     const tree = (await render('en')) as ReactElement<Props>;
 
     expect(tree.type).toBe(AppShell);
-    const [listener, page, ...rest] = [tree.props.children].flat() as ReactElement<Props>[];
-    expect(listener.type).toBe(SignedOutListener);
+    const [signedOut, reread, page, ...rest] = [
+      tree.props.children,
+    ].flat() as ReactElement<Props>[];
+    expect(signedOut.type).toBe(SignedOutListener);
+    expect(reread.type).toBe(PageRereadListener);
     expect(page).toBe(child);
     expect(rest).toHaveLength(0);
   });

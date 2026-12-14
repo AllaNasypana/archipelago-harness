@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 14
-updated_at: 2026-12-14T16:15:00Z
+version: 15
+updated_at: 2026-12-14T17:15:00Z
 produced_by: backlog-sync
 ---
 
@@ -372,23 +372,30 @@ leaves open, asked at the clarification of the story it names.
 
 ### D-05-22 — Does a failed re-read after the tab's own mutation keep the data shown?
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** A failed background re-read keeps the data already shown instead of replacing it
   with the error block (`hooks/use-paged-list.ts`,
   `features/contributions/hooks/use-goal-contributions.ts`). Does that also apply to the re-read
   after the tab's own mutation (a save or delete in this tab), or does that one show the error
   block as today?
-- **Source:** owner, 2026-12-14 (backlog amend, story 3 question a); asked at US-05-15-web
-  CLARIFICATION
+- **Decision:** No. Only a failed **background** re-read (the return/revision re-read) keeps the
+  data shown; a failed re-read after the tab's own mutation (save, delete, restore) shows the
+  error block as today, since the rows are known to be out of date. A failed background re-read
+  shows no toast (FR-049).
+- **Source:** owner, 2026-12-14 (backlog amend, story 3 question a); answered "b" at
+  US-05-15-web CLARIFICATION (2026-12-14)
 - **Affects:** US-05-15-web
 
 ### D-05-23 — Where the focus goes when a re-read remounts a clean Edit form
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** A clean Edit Goal or Edit Project form remounts with fresh values after a
   re-read (D-05-19). Where does the keyboard focus go? Proposal: the same field it was on.
-- **Source:** owner, 2026-12-14 (backlog amend, story 3 question b); asked at US-05-15-web
-  CLARIFICATION
+- **Decision:** When the focus was inside the form before the refresh, it returns to the same
+  field, found by its field name; focus outside the form (back link, sidebar) is left alone. No
+  announcement and no new string: the form was clean, nothing typed is lost.
+- **Source:** owner, 2026-12-14 (backlog amend, story 3 question b); answered "yes" to the
+  recommendation at US-05-15-web CLARIFICATION (2026-12-14)
 - **Affects:** US-05-15-web
 
 ### D-05-24 — The revision poll interval

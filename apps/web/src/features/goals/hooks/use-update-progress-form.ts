@@ -3,7 +3,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import {
-  startTransition,
   useEffect,
   useRef,
   useState,
@@ -15,6 +14,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { errorText, useI18n } from '@/features/i18n';
 import { useFormDialogValue } from '@/hooks/use-form-dialog-value';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { descriptionLength, NOTE_MAX } from '@/lib/utils/description-length';
@@ -42,6 +42,7 @@ import type {
 export function useUpdateProgressForm(goal: UpdateProgressGoal) {
   const { messages } = useI18n();
   const router = useRouter();
+  const [, startRefresh] = useRefreshTransition();
   const queryClient = useQueryClient();
   const redirectIfEnded = useSessionEndedRedirect();
   const { leave, request } = useLeaveGuard();
@@ -73,7 +74,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
       patchUpdateGoalProgress(openingId, body, redirectIfEnded),
     onSettled: (outcome: UpdateGoalProgressOutcome | undefined) => {
       if (outcome?.kind === 'session_ended') return;
-      if (outcome?.kind === 'updated') startTransition(() => router.refresh());
+      if (outcome?.kind === 'updated') startRefresh(() => router.refresh());
       else if (outcome?.kind === 'unexpected' || outcome?.kind === 'field_errors') {
         reread('settle');
       }
@@ -191,7 +192,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
       forgetOpener();
       setStatus('locked');
       await leave();
-      startTransition(() => router.refresh());
+      startRefresh(() => router.refresh());
     }
   }
 

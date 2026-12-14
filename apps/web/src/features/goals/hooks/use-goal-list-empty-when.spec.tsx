@@ -1,9 +1,17 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook } from '@testing-library/react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useInfiniteQuery,
+  useMutation,
+} from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { PageRereadListener } from '@/components/layout/page-reread-listener';
+import { dropAllMarks } from '@/lib/utils/page-reread-store';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { TestProviders } from '@/test/render-with-i18n';
 import type { GoalListFilters, GoalListPage } from '../types';
+import { goalListKeyFilters } from '../utils/goal-list-key-filters';
 import { goalListQueryKey, goalListQueryOptions } from '../utils/goal-list-query';
 import { useGoalListEmptyWhen } from './use-goal-list-empty-when';
 
@@ -11,6 +19,7 @@ const state = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => state.params,
   usePathname: () => '/en/goals',
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -109,5 +118,77 @@ describe('useGoalListEmptyWhen', () => {
     seed({ view: 'active', projectId }, EMPTY);
 
     expect(render({ view: 'active', projectId }).result.current).toBe(true);
+  });
+});
+
+describe('useGoalListEmptyWhen background re-read (US-05-15-web AC-4, AC-5)', () => {
+  const FILTERS: GoalListFilters = { view: 'all' };
+  const fail = () => fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
+
+  /** The list's own active query, the listener of the layout and a mutation of the tab. */
+  function renderReread() {
+    return renderHook(
+      () => {
+        const keyFilters = goalListKeyFilters(state.params);
+        useInfiniteQuery(goalListQueryOptions(keyFilters, () => false));
+        const mutation = useMutation({
+          mutationFn: async () => {},
+          onSuccess: () => client.invalidateQueries({ queryKey: goalListQueryKey(FILTERS) }),
+        });
+        return { isEmpty: useGoalListEmptyWhen(FILTERS), mutation };
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>
+            <TestProviders>
+              <PageRereadListener />
+              {children}
+            </TestProviders>
+          </QueryClientProvider>
+        ),
+      },
+    );
+  }
+  const returnToTab = () => act(() => void window.dispatchEvent(new Event('focus')));
+  afterEach(() => {
+    dropAllMarks();
+  });
+
+  it('stays true over an empty first page when the refetch of a return fails (AC-4)', async () => {
+    const { result } = renderReread();
+    await waitFor(() => expect(result.current.isEmpty).toBe(true));
+    fail();
+
+    returnToTab();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(result.current.isEmpty).toBe(true);
+  });
+
+  it('stays true through two failed returns in a row (AC-4)', async () => {
+    const { result } = renderReread();
+    await waitFor(() => expect(result.current.isEmpty).toBe(true));
+    fail();
+
+    returnToTab();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    returnToTab();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await act(async () => {});
+
+    expect(result.current.isEmpty).toBe(true);
+  });
+
+  it("is false when a refetch fails after the tab's own mutation (AC-5)", async () => {
+    const { result } = renderReread();
+    await waitFor(() => expect(result.current.isEmpty).toBe(true));
+    fail();
+
+    await act(async () => result.current.mutation.mutate());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.isEmpty).toBe(false));
   });
 });

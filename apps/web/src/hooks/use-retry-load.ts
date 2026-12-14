@@ -1,11 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 
 export function useRetryLoad(): { retry: () => void; isPending: boolean } {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useRefreshTransition();
 
   const retry = () => startTransition(() => router.refresh());
 

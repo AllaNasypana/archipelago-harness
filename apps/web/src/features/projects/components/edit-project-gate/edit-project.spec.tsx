@@ -494,3 +494,45 @@ describe('EditProject leave guard (US-02-08-web)', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 });
+
+describe('EditProject re-read on return (US-05-15-web AC-3)', () => {
+  it('shows the fresh values and keeps the focus on Name after a clean re-read (AC-3)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(nameInput());
+
+    await act(async () => refreshBridge.apply(reloaded));
+
+    await waitFor(() => expect(nameInput()).toHaveValue('Renamed Elsewhere'));
+    expect(nameInput()).toHaveFocus();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('puts the focus on the checked Priority radio of the fresh form (AC-3)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('radio', { name: /^P2/ }));
+
+    await act(async () => refreshBridge.apply(reloaded));
+
+    await waitFor(() => expect(screen.getByRole('radio', { name: /^P1/ })).toBeChecked());
+    expect(screen.getByRole('radio', { name: /^P1/ })).toHaveFocus();
+  });
+
+  it('leaves the focus on the back link, then follows the field the focus moved into (AC-3)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const back = screen.getByRole('link', { name: 'Health Plan' });
+    act(() => back.focus());
+
+    await act(async () => refreshBridge.apply(reloaded));
+
+    await waitFor(() => expect(nameInput()).toHaveValue('Renamed Elsewhere'));
+    expect(back).toHaveFocus();
+    await user.click(nameInput());
+    await act(async () => refreshBridge.apply({ ...reloaded, version: 5, name: 'Third' }));
+    await waitFor(() => expect(nameInput()).toHaveValue('Third'));
+    expect(nameInput()).toHaveFocus();
+  });
+});

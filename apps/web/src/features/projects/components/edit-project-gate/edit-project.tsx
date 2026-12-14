@@ -1,8 +1,8 @@
 'use client';
 
 import { Banner } from '@/components/ui/banner';
-import { useStaleEdit } from '@/hooks/use-stale-edit';
 import { useI18n } from '@/features/i18n';
+import { useEditPage } from '@/hooks/use-edit-page';
 import type { Project } from '@/lib/api/get-project';
 import type { EditReturnTarget } from '../../types';
 import { EditProjectForm } from './edit-project-form';
@@ -13,7 +13,7 @@ type EditProjectProps = { project: Project; returnTo: EditReturnTarget };
 export function EditProject({ project, returnTo }: EditProjectProps) {
   const { messages } = useI18n();
   const { edit: text } = messages.projects;
-  const { isStale, onStale, onSubmitStart } = useStaleEdit(project.version);
+  const { isStale, onStale, onSubmitStart, focus } = useEditPage(project.version);
 
   return (
     <>
@@ -27,7 +27,7 @@ export function EditProject({ project, returnTo }: EditProjectProps) {
         {isStale ? (
           <Banner tone="warning" title={text.stale.title} description={text.stale.text} />
         ) : null}
-        <div className="card p-6 sm:p-8">
+        <div className="card p-6 sm:p-8" {...focus}>
           <EditProjectForm
             key={project.version}
             project={project}

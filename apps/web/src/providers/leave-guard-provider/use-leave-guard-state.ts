@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import type { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
 import { isOnSentinel, markSentinel, pushSentinel } from './history-sentinel';
 import { attachBackListener, attachUnloadConfirm } from './leave-listeners';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
+import { setRereadHold } from '@/lib/utils/page-reread-store';
 import { restoreFocus } from '@/lib/utils/restore-focus';
 import type { GuardScope, LeaveGuard } from '@/providers/leave-guard-context';
 
@@ -17,6 +18,7 @@ const LEAVE_FALLBACK_MS = 500;
  * The guard's state and its one dialog; the history rules are in the story spec ("Guard state").
  */
 export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDialogProps } {
+  const rereadOwner = useId();
   const [held, setHeld] = useState<HeldRequest | null>(null);
   /** The scope of the last arming; it stays while the question fades out. */
   const [scope, setScope] = useState<GuardScope>('page');
@@ -37,9 +39,15 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
   useEffect(
     () => () => {
       detachAll();
+      setRereadHold(rereadOwner, false);
     },
-    [],
+    [rereadOwner],
   );
+
+  /** A page re-read waits while the guard is armed or its leave still steps back (D-05-19). */
+  function syncHold() {
+    setRereadHold(rereadOwner, isArmed.current || pendingLeave.current !== null);
+  }
 
   function holdRequest(request: HeldRequest | null) {
     heldRef.current = request;
@@ -64,6 +72,7 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     detachBack.current ??= attachBackListener(handleBack);
     if (!isOnSentinel()) pushSentinel();
     isSentinelUp.current = true;
+    syncHold();
   }
 
   /** A page re-read replaces the entry's state; the marker goes back, nothing is pushed. */
@@ -99,6 +108,7 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
       holdRequest(null);
       isFocusKept.current = true;
     }
+    syncHold();
   }
 
   /** One history step at a time: a pop already under way is shared, not repeated. */
@@ -119,8 +129,10 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
       window.history.back();
     }).then(() => {
       if (pendingLeave.current === leaving) pendingLeave.current = null;
+      syncHold();
     });
     pendingLeave.current = leaving;
+    syncHold();
     return leaving;
   }
 

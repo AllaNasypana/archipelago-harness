@@ -1,8 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import type { ReReadKind, UpdateProgressGoal } from '../types';
 
 /**
@@ -17,7 +18,7 @@ export function useProgressReread(
   const router = useRouter();
   const { remarkSentinel } = useLeaveGuard();
   const [kind, setKind] = useState<ReReadKind | null>(null);
-  const [isPending, startReread] = useTransition();
+  const [isPending, startReread] = useRefreshTransition();
   const wasPending = useRef(false);
   const hasPopped = useRef(false);
 
@@ -50,7 +51,7 @@ export function useProgressReread(
     remarkSentinel();
     setKind(null);
     if (kind !== 'settle') judge(kind, goal);
-  }, [isPending, kind, goal, judge, router, remarkSentinel]);
+  }, [isPending, kind, goal, judge, router, remarkSentinel, startReread]);
 
   return { kind, reread };
 }
