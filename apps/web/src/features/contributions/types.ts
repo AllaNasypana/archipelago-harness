@@ -142,6 +142,7 @@ export type WeekOfOutcome =
 export type ReloadedRow =
   | { kind: 'gone' }
   | { kind: 'unchanged' }
+  | { kind: 'left' }
   | { kind: 'locked'; row: ContributionListItem }
   | { kind: 'fresh'; row: EditableContribution };
 /** The Edit action the list rows call; `open` is `null` while the api's today is unreadable. */
@@ -231,9 +232,12 @@ export type GoalContributionsState =
       href: string;
     };
 
+/** Edit stands on a Goal Details section: its row source and the exit for a row that left it. */
+export type EditSection = { latest: DeleteRowSource; onLeft: () => void };
 /** What `useEditContributionReload` takes. */
 export type EditContributionReloadOptions = {
   row: EditableContribution;
+  section?: EditSection;
   /** Shows a fresh row in the form without remounting it. */
   reset: (row: EditableContribution) => void;
   onDeleted: () => void;

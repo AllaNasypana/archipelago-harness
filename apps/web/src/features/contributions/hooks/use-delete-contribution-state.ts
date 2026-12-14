@@ -101,7 +101,7 @@ export function useDeleteContributionState(latest?: DeleteRowSource) {
           ),
         );
     if (reloaded.kind === 'gone') return closeDeleted();
-    if (reloaded.kind === 'unchanged') return setNotice('failed');
+    if (reloaded.kind === 'unchanged' || reloaded.kind === 'left') return setNotice('failed');
     setRow(reloaded.row);
     if (reloaded.kind === 'locked') setLockReason(lockReasonOf(reloaded.row));
     setNotice(reloaded.kind === 'locked' ? 'locked' : 'stale');

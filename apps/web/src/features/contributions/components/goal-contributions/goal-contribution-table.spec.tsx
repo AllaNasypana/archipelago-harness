@@ -2,8 +2,13 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatCalendarDate, formatDuration, type Locale } from '@/features/i18n';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import type { ContributionListItem, DeleteContributionValue } from '../../types';
+import type {
+  ContributionListItem,
+  DeleteContributionValue,
+  EditContributionValue,
+} from '../../types';
 import { DeleteContributionContext } from '../delete-contribution-context';
+import { EditContributionContext } from '../edit-contribution-context';
 import { GoalContributionTable } from './goal-contribution-table';
 
 const entry = (n: number, extra: Partial<ContributionListItem> = {}): ContributionListItem => ({
@@ -23,16 +28,25 @@ const HEADERS = {
 } as const;
 const open = vi.fn<DeleteContributionValue['open']>();
 const rowsOf = () => screen.getAllByRole('row').slice(1);
-const render = (entries: ContributionListItem[], locale: Locale = 'en') =>
+const openEdit = vi.fn<NonNullable<EditContributionValue['open']>>();
+/** The Edit owner offers no action (`open: null`) unless a spec hands it one. */
+const render = (
+  entries: ContributionListItem[],
+  locale: Locale = 'en',
+  edit: EditContributionValue = { open: null },
+) =>
   renderWithI18n(
-    <DeleteContributionContext value={{ open }}>
-      <GoalContributionTable locale={locale} entries={entries} />
-    </DeleteContributionContext>,
+    <EditContributionContext value={edit}>
+      <DeleteContributionContext value={{ open }}>
+        <GoalContributionTable locale={locale} entries={entries} />
+      </DeleteContributionContext>
+    </EditContributionContext>,
     locale,
   );
 
 beforeEach(() => {
   open.mockReset();
+  openEdit.mockReset();
 });
 
 describe('GoalContributionTable (US-04-11-web AC-1, US-05-18-web AC-1)', () => {
@@ -316,5 +330,95 @@ describe('GoalContributionTable read-only rows (US-05-18-web AC-2)', () => {
     expect(within(rowsOf()[0]!).getAllByRole('button')).toHaveLength(1);
     expect(within(rowsOf()[1]!).queryAllByRole('button')).toHaveLength(0);
     expect(within(rowsOf()[1]!).getByText('Finalized')).toBeVisible();
+  });
+});
+
+describe('GoalContributionTable Edit action (US-05-19-web AC-1)', () => {
+  const EDIT = {
+    en: 'Edit: 30 min, Nov 21, 2026, Run',
+    uk: 'Редагувати: 30 хв, 21 лист. 2026 р., Run',
+  } as const;
+  const DELETE = { en: /^Delete:/, uk: /^Видалити:/ } as const;
+  const withEdit = { open: openEdit } satisfies EditContributionValue;
+
+  it.each(['en', 'uk'] as const)(
+    'gives an editable row Edit, then Delete, in the Actions cell, named in %s (AC-1)',
+    (locale) => {
+      render([entry(1)], locale, withEdit);
+
+      const cells = within(rowsOf()[0]!).getAllByRole('cell');
+      const actions = cells[cells.length - 1]!;
+      const buttons = within(actions).getAllByRole('button');
+      expect(buttons).toHaveLength(2);
+      expect(buttons[0]).toHaveAccessibleName(EDIT[locale]);
+      expect(buttons[0]).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(buttons[0]!.querySelector('svg.lucide-pencil')).toHaveAttribute('aria-hidden', 'true');
+      expect(buttons[1]).toHaveAccessibleName(DELETE[locale]);
+      expect(actions.querySelector('span.data-table-actions')).toContainElement(buttons[0]!);
+      expect(actions.querySelector('span.data-table-actions')).toContainElement(buttons[1]!);
+    },
+  );
+
+  it('keeps the Actions header classes with two icons (AC-1)', () => {
+    render([entry(1)], 'en', withEdit);
+
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveClass(
+      'px-2',
+      'text-right',
+      'sm:w-24',
+      'sm:px-4',
+    );
+  });
+
+  it('hands the row to the Edit owner on a click, not to Delete (AC-1)', async () => {
+    render([entry(1)], 'en', withEdit);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: EDIT.en }));
+
+    expect(openEdit).toHaveBeenCalledTimes(1);
+    expect(openEdit.mock.calls[0]?.[0]).toMatchObject({ id: 'c-1', version: 1 });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('reaches Edit before Delete with Tab, row by row (AC-1)', async () => {
+    render([entry(2), entry(1)], 'en', withEdit);
+    const user = userEvent.setup();
+
+    const order: string[] = [];
+    for (let step = 0; step < 4; step += 1) {
+      await user.tab();
+      order.push(document.activeElement?.getAttribute('aria-label') ?? '');
+    }
+
+    expect(order.map((name) => name.split(':')[0])).toEqual(['Edit', 'Delete', 'Edit', 'Delete']);
+    expect(order[0]).toMatch(/Nov 22, 2026/);
+    expect(order[2]).toMatch(/Nov 21, 2026/);
+  });
+
+  it('shows no Edit while the owner offers none, Delete alone stays (AC-1)', () => {
+    render([entry(1)]);
+
+    expect(screen.queryByRole('button', { name: /^Edit:/ })).toBeNull();
+    expect(within(rowsOf()[0]!).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it.each([
+    ['a finalized week', { weekFinalized: true }],
+    ['an archived Goal', { goal: { id: 'g-1', name: 'Run', archived: true, completed: false } }],
+    ['an archived Project', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
+    ['a Completed Goal', { goal: { id: 'g-1', name: 'Run', archived: false, completed: true } }],
+  ] as const)('gives the row of %s neither Edit nor Delete, only its badge (AC-1)', (_n, extra) => {
+    const { container } = render([entry(1, extra)], 'en', withEdit);
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(container.querySelectorAll('.badge')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Restore|Відновити/ })).toBeNull();
+  });
+
+  it('gives each row its own actions in one table (AC-1)', () => {
+    render([entry(2), entry(1, { weekFinalized: true })], 'en', withEdit);
+
+    expect(within(rowsOf()[0]!).getAllByRole('button')).toHaveLength(2);
+    expect(within(rowsOf()[1]!).queryAllByRole('button')).toHaveLength(0);
   });
 });

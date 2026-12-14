@@ -4,6 +4,7 @@ import { renderWithI18n, TestProviders } from '@/test/render-with-i18n';
 import { useGoalContributions } from '../../hooks/use-goal-contributions';
 import type { ContributionListItem, GoalContributionsState } from '../../types';
 import { DeleteContributionContext } from '../delete-contribution-context';
+import { EditContributionContext } from '../edit-contribution-context';
 import { GoalContributionsView } from './goal-contributions-view';
 
 vi.mock('../../hooks/use-goal-contributions', () => ({ useGoalContributions: vi.fn() }));
@@ -59,9 +60,11 @@ const TEXTS = {
 } as const;
 const view = (locale: 'en' | 'uk' = 'en') =>
   renderWithI18n(
-    <DeleteContributionContext value={{ open: vi.fn() }}>
-      <GoalContributionsView goalId={GOAL} projectId={PROJECT} today={TODAY} />
-    </DeleteContributionContext>,
+    <EditContributionContext value={{ open: null }}>
+      <DeleteContributionContext value={{ open: vi.fn() }}>
+        <GoalContributionsView goalId={GOAL} projectId={PROJECT} today={TODAY} />
+      </DeleteContributionContext>
+    </EditContributionContext>,
     locale,
   );
 
@@ -246,15 +249,17 @@ describe('GoalContributionsView action and notice (US-04-12-web AC-1, AC-4)', ()
   ];
   const withSlots = (locale: 'en' | 'uk' = 'en') => (
     <TestProviders locale={locale}>
-      <DeleteContributionContext value={{ open: vi.fn() }}>
-        <GoalContributionsView
-          goalId={GOAL}
-          projectId={PROJECT}
-          today={TODAY}
-          action={<button type="button">Add Contribution</button>}
-          notice={<p>Locked line</p>}
-        />
-      </DeleteContributionContext>
+      <EditContributionContext value={{ open: null }}>
+        <DeleteContributionContext value={{ open: vi.fn() }}>
+          <GoalContributionsView
+            goalId={GOAL}
+            projectId={PROJECT}
+            today={TODAY}
+            action={<button type="button">Add Contribution</button>}
+            notice={<p>Locked line</p>}
+          />
+        </DeleteContributionContext>
+      </EditContributionContext>
     </TestProviders>
   );
 

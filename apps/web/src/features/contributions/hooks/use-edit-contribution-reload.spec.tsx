@@ -5,7 +5,14 @@ import { getMessages, I18nProvider } from '@/features/i18n';
 import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import type { LeaveGuard } from '@/providers/leave-guard-context';
 import { contributionListQueryKey } from '../utils/contribution-list-query';
-import type { ContributionListItem, ContributionListPage, EditableContribution } from '../types';
+import { latestContributionsQueryKey } from '../utils/latest-contributions-query';
+import type {
+  ContributionListItem,
+  ContributionListPage,
+  EditableContribution,
+  EditSection,
+  LatestContributionsOutcome,
+} from '../types';
 import { useEditContributionReload } from './use-edit-contribution-reload';
 
 const refresh = vi.fn();
@@ -46,7 +53,7 @@ const onUnchanged = vi.fn();
 const putList = (list: InfiniteData<ContributionListPage>, filters = {}) =>
   client.setQueryData(contributionListQueryKey(filters), list);
 
-function setup() {
+function setup(section?: EditSection) {
   const Guard = guardWrapper(guard);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale="en" messages={getMessages('en')}>
@@ -56,7 +63,7 @@ function setup() {
     </I18nProvider>
   );
   return renderHook(
-    () => useEditContributionReload({ row: OPENED, reset, onDeleted, onUnchanged }),
+    () => useEditContributionReload({ row: OPENED, reset, onDeleted, onUnchanged, section }),
     { wrapper },
   );
 }
@@ -289,6 +296,148 @@ describe('useEditContributionReload (US-04-13-web AC-2 to AC-5)', () => {
       expect(hook.result.current.current).toBe(OPENED);
       expect(reset).not.toHaveBeenCalled();
       expect(onDeleted).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('useEditContributionReload on a Goal Details section (US-05-19-web AC-4 to AC-6)', () => {
+  const latest = { goalId: GOAL, to: '2026-12-10' };
+  const onLeft = vi.fn();
+  const section = { latest, onLeft };
+  const putLatest = (outcome: LatestContributionsOutcome) =>
+    client.setQueryData(latestContributionsQueryKey(latest), outcome);
+  const items = (...rows: ContributionListItem[]): LatestContributionsOutcome => ({
+    kind: 'items',
+    items: rows,
+  });
+
+  beforeEach(() => onLeft.mockReset());
+
+  it('stale + a fresh row of the section: replaces the row, resets the form, stays stale (AC-5)', async () => {
+    putLatest(items(item({ version: 5, note: 'Changed elsewhere' })));
+    const hook = setup(section);
+
+    await stale(hook);
+
+    await waitFor(() => expect(hook.result.current.current.version).toBe(5));
+    expect(reset).toHaveBeenCalledTimes(1);
+    expect(reset.mock.calls[0]?.[0]).toMatchObject({ id: 'c-1', version: 5 });
+    expect(hook.result.current.isStale).toBe(true);
+    expect(onLeft).not.toHaveBeenCalled();
+    expect(onUnchanged).not.toHaveBeenCalled();
+  });
+
+  it('reads the section, not the list of the URL filters (AC-5)', async () => {
+    putList(data(item({ version: 2 })));
+    putLatest(items(item({ version: 9 })));
+    const hook = setup(section);
+
+    await stale(hook);
+
+    await waitFor(() => expect(hook.result.current.current.version).toBe(9));
+  });
+
+  it('stale + a locked row of the section: replaces the row and locks (AC-5)', async () => {
+    putLatest(items(item({ version: 5, weekFinalized: true })));
+    const hook = setup(section);
+
+    await stale(hook);
+
+    await waitFor(() => expect(hook.result.current.isLocked).toBe(true));
+    expect(hook.result.current.lockReason).toBe('other');
+    expect(hook.result.current.current.version).toBe(5);
+  });
+
+  it('stale + a row whose only restriction is Completed: locks with goal_completed (AC-5)', async () => {
+    putLatest(items(item({ version: 5, goal: COMPLETED_GOAL })));
+    const hook = setup(section);
+
+    await stale(hook);
+
+    await waitFor(() => expect(hook.result.current.lockReason).toBe('goal_completed'));
+  });
+
+  it.each([
+    ['the same version', () => putLatest(items(item()))],
+    ['a failed read', () => putLatest({ kind: 'failed' })],
+    ['no read', () => undefined],
+  ])(
+    'stale + %s: hands it to onUnchanged, keeps the row, no onLeft (AC-5)',
+    async (_name, arrange) => {
+      arrange();
+      const hook = setup(section);
+
+      await stale(hook);
+
+      await waitFor(() => expect(onUnchanged).toHaveBeenCalledTimes(1));
+      expect(onLeft).not.toHaveBeenCalled();
+      expect(hook.result.current.current).toBe(OPENED);
+      expect(reset).not.toHaveBeenCalled();
+    },
+  );
+
+  it('stale + a read without the entry: calls onLeft once, no onUnchanged, no onDeleted, no reset, no lock (AC-6)', async () => {
+    putLatest(items(item({ id: 'c-2' })));
+    const hook = setup(section);
+
+    await stale(hook);
+
+    await waitFor(() => expect(onLeft).toHaveBeenCalledTimes(1));
+    expect(onUnchanged).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
+    expect(hook.result.current.isLocked).toBe(false);
+  });
+
+  describe('handleWeekFinalized', () => {
+    it.each([
+      ['its week finalized', { weekFinalized: true }],
+      ['its goal archived', { goal: { id: GOAL, name: 'Run', archived: true, completed: false } }],
+    ] as const)('answers "locked" and locks for a section row with %s (AC-4)', (_name, extra) => {
+      putLatest(items(item({ version: 5, ...extra })));
+      const hook = setup(section);
+
+      let outcome: string | undefined;
+      act(() => {
+        outcome = hook.result.current.handleWeekFinalized();
+      });
+
+      expect(outcome).toBe('locked');
+      expect(hook.result.current.isLocked).toBe(true);
+      expect(hook.result.current.current).toBe(OPENED);
+    });
+
+    it('answers "locked" with goal_completed for a row that is only Completed (AC-4)', () => {
+      putLatest(items(item({ version: 5, goal: COMPLETED_GOAL })));
+      const hook = setup(section);
+
+      act(() => {
+        hook.result.current.handleWeekFinalized();
+      });
+
+      expect(hook.result.current.lockReason).toBe('goal_completed');
+    });
+
+    it.each([
+      ['an open row', () => putLatest(items(item({ version: 5 })))],
+      ['the same version', () => putLatest(items(item()))],
+      ['a row left the five (A1)', () => putLatest(items(item({ id: 'c-2' })))],
+      ['a failed read', () => putLatest({ kind: 'failed' })],
+      ['no read', () => undefined],
+    ])('answers "under_date", no lock, no exit, for %s (AC-4)', (_name, arrange) => {
+      arrange();
+      const hook = setup(section);
+
+      let outcome: string | undefined;
+      act(() => {
+        outcome = hook.result.current.handleWeekFinalized();
+      });
+
+      expect(outcome).toBe('under_date');
+      expect(hook.result.current.isLocked).toBe(false);
+      expect(onLeft).not.toHaveBeenCalled();
+      expect(onDeleted).not.toHaveBeenCalled();
+      expect(reset).not.toHaveBeenCalled();
     });
   });
 });

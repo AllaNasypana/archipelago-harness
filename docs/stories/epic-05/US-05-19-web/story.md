@@ -8,7 +8,7 @@ depends_on: US-05-14-api
 brd_refs: [FR-024, FR-049, FR-050, FR-051, BR-012, BR-013, BR-014, BR-015, NFR-003, NFR-005]
 epic_refs:
   [EPIC-04 CON-AC-19, EPIC-04 CON-AC-20, EPIC-04 CON-AC-23…26, EPIC-04 CON-AC-32, D-05-16, D-05-17]
-version: 1
+version: 2
 ---
 
 # US-05-19-web — Edit a Contribution from Goal Details
@@ -26,8 +26,10 @@ Contributions section of Goal Details **so that** I can correct an entry where I
   newest entries are read again, with no success notification. _(FR-024; FR-049)_
 - **AC-4** Given `409 stale_write`, an entry deleted elsewhere, a refused date or week, or the
   Completed or archived refusal, then the dialog shows the same state as on the Contributions
-  List, and the reload after a conflict reads the row from the section's own data.
-  _(EPIC-04 CON-AC-19, CON-AC-20, CON-AC-32; ADR-012; D-05-16)_
+  List, and the reload after a conflict reads the row from the section's own data; given that
+  re-read no longer contains the entry (it left the five newest), then the dialog closes with the
+  error toast "This contribution was changed somewhere else" and the focus on the page title.
+  _(EPIC-04 CON-AC-19, CON-AC-20, CON-AC-32; ADR-012; D-05-16; clarification C1)_
 
 UI: the Goal Details Contributions section as the owner's design update draws it (D-05-21);
 `docs/design/mockups/epic-04-contributions/10-edit-contribution.html` — Default, Cross-week change,

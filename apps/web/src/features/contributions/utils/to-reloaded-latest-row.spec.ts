@@ -17,7 +17,7 @@ const items = (...rows: ContributionListItem[]): LatestContributionsOutcome => (
   items: rows,
 });
 
-describe('toReloadedLatestRow (US-05-18-web AC-4, C2)', () => {
+describe('toReloadedLatestRow (US-05-18-web AC-4, C2; US-05-19-web AC-5, AC-6)', () => {
   it.each([
     ['no data', undefined],
     ['a session end', { kind: 'session_ended' } as const],
@@ -26,11 +26,11 @@ describe('toReloadedLatestRow (US-05-18-web AC-4, C2)', () => {
     expect(toReloadedLatestRow('c-1', 4, data)).toEqual({ kind: 'unchanged' });
   });
 
-  it('is unchanged, never gone, when the entry is missing from the five newest (AC-4, C2)', () => {
+  it('is left, never gone, when the entry is missing from the five newest (AC-4, C2; US-05-19-web AC-6)', () => {
     expect(toReloadedLatestRow('c-1', 4, items(item('c-2'), item('c-3')))).toEqual({
-      kind: 'unchanged',
+      kind: 'left',
     });
-    expect(toReloadedLatestRow('c-1', 4, items())).toEqual({ kind: 'unchanged' });
+    expect(toReloadedLatestRow('c-1', 4, items())).toEqual({ kind: 'left' });
   });
 
   it('is unchanged for the same version of an editable row (AC-4)', () => {

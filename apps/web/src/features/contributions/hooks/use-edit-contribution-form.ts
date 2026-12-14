@@ -28,6 +28,7 @@ import type {
   ContributionFormState,
   CreateContributionValues,
   EditableContribution,
+  EditSection,
   UpdateContributionFieldErrors,
   UpdateContributionOutcome,
 } from '../types';
@@ -35,12 +36,15 @@ import type {
 /**
  * Edit's form state: prefilled from the row, saved with the `version` of the row it stands on;
  * mount it per opening. `today` is the api's, the Date `max`. `onDeleted` runs when the entry is
- * gone (AC-4); a conflict or a lock changes the row in place, the form is never remounted.
+ * gone (AC-4); on a Goal Details `section`, a conflict reads the row from its newest entries and
+ * `section.onLeft` runs when the entry left them (C1); a conflict or a lock changes the row in
+ * place, the form is never remounted.
  */
 export function useEditContributionForm(
   row: EditableContribution,
   today: string,
   onDeleted: () => void,
+  section?: EditSection,
 ): ContributionFormState {
   const { messages } = useI18n();
   const queryClient = useQueryClient();
@@ -63,6 +67,7 @@ export function useEditContributionForm(
   });
   const reload = useEditContributionReload({
     row,
+    section,
     reset: (fresh) => form.reset(toEditValues(fresh)),
     onDeleted,
     onUnchanged: () => {

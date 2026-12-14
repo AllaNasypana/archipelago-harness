@@ -8,7 +8,10 @@ import { useEditContribution } from '../../hooks/use-edit-contribution';
 import type { ContributionListItem } from '../../types';
 import { isEditableContribution } from '../../utils/is-editable-contribution';
 
-/** A row's Edit icon button; nothing for a read-only row or while the owner offers none (CON-AC-18). */
+/**
+ * A row's Edit icon button; nothing for a read-only row or while the owner offers none
+ * (CON-AC-18).
+ */
 export function ContributionEditAction({
   row,
   locale,

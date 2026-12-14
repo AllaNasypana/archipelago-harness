@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { DeleteContribution } from '@/features/contributions/components/delete-contribution';
+import { EditContributionContext } from '@/features/contributions/components/edit-contribution-context';
 import { GoalContributionsView } from '@/features/contributions/components/goal-contributions/goal-contributions-view';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
@@ -34,9 +35,11 @@ function Page() {
       <h1 id={PAGE_TITLE_ID} tabIndex={-1}>
         {GOAL_PAGE_TITLE}
       </h1>
-      <DeleteContribution latest={{ goalId: GOAL_RUN, to: TODAY }}>
-        <GoalContributionsView goalId={GOAL_RUN} projectId={PROJECT_HEALTH} today={TODAY} />
-      </DeleteContribution>
+      <EditContributionContext value={{ open: null }}>
+        <DeleteContribution latest={{ goalId: GOAL_RUN, to: TODAY }}>
+          <GoalContributionsView goalId={GOAL_RUN} projectId={PROJECT_HEALTH} today={TODAY} />
+        </DeleteContribution>
+      </EditContributionContext>
       <a href="#top">Outside link</a>
     </main>
   );

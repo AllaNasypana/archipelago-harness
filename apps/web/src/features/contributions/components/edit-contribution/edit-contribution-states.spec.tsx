@@ -105,7 +105,8 @@ const titleClose = () =>
   inEdit()
     .getAllByRole('button', { name: 'Close' })
     .find((button) => !actions().contains(button)) as HTMLElement;
-// The view always mounts two polite statuses: the day-total warning, then the cross-week line (US-04-18-web).
+// The view always mounts two polite statuses: the day-total warning, then the cross-week line
+// (US-04-18-web).
 const crossWeekLine = () => inEdit().getAllByRole('status').at(-1) as HTMLElement;
 const unload = () => {
   const event = new Event('beforeunload', { cancelable: true });

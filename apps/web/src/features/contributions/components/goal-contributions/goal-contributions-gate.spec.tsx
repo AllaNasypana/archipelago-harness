@@ -57,6 +57,26 @@ vi.mock('../delete-contribution', () => ({
     </div>
   ),
 }));
+vi.mock('../edit-contribution', () => ({
+  EditContribution: ({
+    children,
+    today,
+    latest,
+  }: {
+    children: ReactNode;
+    today: string | null;
+    latest?: { goalId: string; to: string };
+  }) => (
+    <div
+      data-testid="edit-owner"
+      data-today={today ?? 'null'}
+      data-goal-id={latest?.goalId ?? 'none'}
+      data-to={latest?.to ?? 'none'}
+    >
+      {children}
+    </div>
+  ),
+}));
 vi.mock('./goal-contribution-dialog', () => ({
   GoalContributionDialog: ({ form }: { form: unknown }) => (
     <div data-testid="dialog">{JSON.stringify(form)}</div>
@@ -236,5 +256,36 @@ describe('GoalContributionsGate (US-04-12-web AC-1, AC-4, AC-6)', () => {
     readGoal.mockRejectedValue(new Error('NEXT_REDIRECT'));
 
     await expect(GoalContributionsGate({ params: params('en') })).rejects.toThrow('NEXT_REDIRECT');
+  });
+
+  it('wraps the Delete owner and the view, not the Add dialog, in the Edit owner, which wraps Delete (US-05-19-web AC-1, AC-3)', async () => {
+    await show();
+
+    const owner = screen.getByTestId('edit-owner');
+    expect(owner).toContainElement(screen.getByTestId('delete-owner'));
+    expect(owner).toContainElement(screen.getByTestId('view'));
+    expect(owner).not.toContainElement(screen.getByTestId('dialog'));
+    expect(screen.getByTestId('delete-owner')).not.toContainElement(owner);
+  });
+
+  it('gives the Edit owner the api today and the section row source keyed by the Goal and today (US-05-19-web AC-3, AC-4)', async () => {
+    await show('en', 'g-9');
+
+    const owner = screen.getByTestId('edit-owner');
+    expect(owner).toHaveAttribute('data-today', TODAY);
+    expect(owner).toHaveAttribute('data-goal-id', 'g-9');
+    expect(owner).toHaveAttribute('data-to', TODAY);
+  });
+
+  it('keys the Edit owner with an empty to and a null today when today is unreadable (US-05-19-web AC-3)', async () => {
+    readToday.mockResolvedValue(null);
+
+    await show();
+
+    const owner = screen.getByTestId('edit-owner');
+    expect(owner).toHaveAttribute('data-today', 'null');
+    expect(owner).toHaveAttribute('data-goal-id', 'g-9');
+    expect(owner).toHaveAttribute('data-to', '');
+    expect(owner).toContainElement(screen.getByTestId('view'));
   });
 });

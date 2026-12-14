@@ -1,10 +1,14 @@
 import { formatCalendarDate, formatDuration, getMessages, type Locale } from '@/features/i18n';
 import type { ContributionListItem } from '../../types';
 import { contributionRestriction } from '../../utils/contribution-restriction';
+import { ContributionEditAction } from '../contribution-edit-action';
 import { ContributionDeleteAction } from '../contribution-delete-action';
 import { ContributionRestrictionBadge } from '../contribution-restriction-badge';
 
-/** The newest entries of a Goal: Date, Duration, Note and Delete; a read-only row has its badge. */
+/**
+ * The newest entries of a Goal: Date, Duration, Note, Edit and Delete; a read-only row has its
+ * badge.
+ */
 export function GoalContributionTable({
   locale,
   entries,
@@ -67,6 +71,7 @@ export function GoalContributionTable({
               </td>
               <td className="px-2 py-1.5 sm:px-4">
                 <span className="data-table-actions">
+                  <ContributionEditAction row={entry} locale={locale} />
                   <ContributionDeleteAction row={entry} locale={locale} />
                 </span>
               </td>

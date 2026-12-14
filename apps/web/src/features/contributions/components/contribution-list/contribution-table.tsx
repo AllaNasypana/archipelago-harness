@@ -3,7 +3,7 @@ import { formatCalendarDate, formatDuration, getMessages, type Locale } from '@/
 import type { ContributionListItem } from '../../types';
 import { contributionRestriction } from '../../utils/contribution-restriction';
 import { ContributionDeleteAction } from '../contribution-delete-action';
-import { ContributionEditAction } from './contribution-edit-action';
+import { ContributionEditAction } from '../contribution-edit-action';
 import { ContributionRowRestriction } from './contribution-row-restriction';
 import { ContributionTableFrame } from '../contribution-table-frame';
 
