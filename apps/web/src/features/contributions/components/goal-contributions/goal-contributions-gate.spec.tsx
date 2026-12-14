@@ -40,6 +40,23 @@ vi.mock('../add-contribution-trigger', () => ({
 vi.mock('./goal-contribution-locked', () => ({
   GoalContributionLocked: () => <p>Locked line</p>,
 }));
+vi.mock('../delete-contribution', () => ({
+  DeleteContribution: ({
+    children,
+    latest,
+  }: {
+    children: ReactNode;
+    latest?: { goalId: string; to: string };
+  }) => (
+    <div
+      data-testid="delete-owner"
+      data-goal-id={latest?.goalId ?? 'none'}
+      data-to={latest?.to ?? 'none'}
+    >
+      {children}
+    </div>
+  ),
+}));
 vi.mock('./goal-contribution-dialog', () => ({
   GoalContributionDialog: ({ form }: { form: unknown }) => (
     <div data-testid="dialog">{JSON.stringify(form)}</div>
@@ -192,6 +209,27 @@ describe('GoalContributionsGate (US-04-12-web AC-1, AC-4, AC-6)', () => {
     await show();
 
     expect(screen.getByTestId('dialog')).toBeInTheDocument();
+  });
+
+  it('wraps the view, not the Add dialog, in the Delete owner keyed by the Goal and today (US-05-18-web AC-3, AC-4)', async () => {
+    await show();
+
+    const owner = screen.getByTestId('delete-owner');
+    expect(owner).toContainElement(screen.getByTestId('view'));
+    expect(owner).not.toContainElement(screen.getByTestId('dialog'));
+    expect(owner).toHaveAttribute('data-goal-id', 'g-9');
+    expect(owner).toHaveAttribute('data-to', TODAY);
+  });
+
+  it('keys the Delete owner with an empty to when today is unreadable (US-05-18-web AC-3, AC-4)', async () => {
+    readToday.mockResolvedValue(null);
+
+    await show();
+
+    const owner = screen.getByTestId('delete-owner');
+    expect(owner).toContainElement(screen.getByTestId('view'));
+    expect(owner).toHaveAttribute('data-goal-id', 'g-9');
+    expect(owner).toHaveAttribute('data-to', '');
   });
 
   it('lets a session redirect propagate and returns nothing (AC-1)', async () => {

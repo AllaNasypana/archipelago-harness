@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 18
-updated_at: 2026-12-14T19:55:00Z
+version: 19
+updated_at: 2026-12-14T20:45:00Z
 produced_by: backlog-sync
 ---
 
@@ -456,7 +456,7 @@ leaves open, asked at the clarification of the story it names.
 
 - **Status:** DECIDED
 - **Question:** When the background revision poll (D-05-18 (2)) answers `401 session_invalid |
-  session_expired | session_missing`, does the tab redirect through `/api/session/clear`
+session_expired | session_missing`, does the tab redirect through `/api/session/clear`
   (D-03-41) or is it a failed poll?
 - **Decision:** A failed poll: no redirect, no toast, nothing on the page changes, polling goes on.
   The BFF route still answers `401 { code }` as D-03-41 prescribes; only the client reaction
@@ -466,3 +466,16 @@ leaves open, asked at the clarification of the story it names.
 - **Source:** owner, 2026-12-14 (US-05-16-web CLARIFICATION Q2, "Failed poll, no redirect
   (Recommended)")
 - **Affects:** US-05-16-web, US-05-20-ops
+
+### D-05-29 — A read-only Contribution row on Goal Details shows its badge without Restore
+
+- **Status:** DECIDED
+- **Question:** The Contributions List gives a row of an archived Goal or Project a Restore Goal /
+  Restore Project button (README → EPIC-04 → Restricted rows, D-05-25). What does a read-only row
+  in the Contributions section of Goal Details show?
+- **Decision:** The one badge of the list, in the D-05-25 order (Finalized > Project archived (or
+  both) > Goal archived > Completed), with no Restore button and no other action in the row. The
+  page's own header and the EPIC-03 banner own Restore (EPIC-05 §3.1, §6 correction). Goal Details
+  mounts no `RestoreContribution` owner.
+- **Source:** owner, 2026-12-14 (US-05-18-web CLARIFICATION Q2, "Badge only (Recommended)")
+- **Affects:** US-05-18-web, US-05-19-web

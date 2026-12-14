@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { formatCalendarDate, formatDuration, getMessages, type Locale } from '@/features/i18n';
 import type { ContributionListItem } from '../../types';
 import { contributionRestriction } from '../../utils/contribution-restriction';
-import { ContributionDeleteAction } from './contribution-delete-action';
+import { ContributionDeleteAction } from '../contribution-delete-action';
 import { ContributionEditAction } from './contribution-edit-action';
 import { ContributionRowRestriction } from './contribution-row-restriction';
 import { ContributionTableFrame } from '../contribution-table-frame';
@@ -29,7 +29,7 @@ export function ContributionTable({
           <tr key={id} className="group data-table-row align-top">
             <td className="numeric hidden px-4 py-3 whitespace-nowrap sm:table-cell">{dateText}</td>
             <th scope="row" className="px-4 py-3 text-left font-normal">
-              <p className="numeric text-xs text-muted-foreground sm:hidden">
+              <p className="data-table-figures sm:hidden">
                 {dateText} · {durationText}
               </p>
               <Link href={`/${locale}/goals/${goal.id}`} className="link wrap-anywhere font-medium">

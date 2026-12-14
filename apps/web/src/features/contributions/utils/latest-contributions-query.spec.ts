@@ -1,5 +1,8 @@
 import { CONTRIBUTION_LATEST_QUERY_KEY, CONTRIBUTIONS_QUERY_KEY } from '../constants';
-import { latestContributionsQueryOptions } from './latest-contributions-query';
+import {
+  latestContributionsQueryKey,
+  latestContributionsQueryOptions,
+} from './latest-contributions-query';
 
 const fetchMock = vi.fn<typeof fetch>();
 const redirectIfEnded = vi.fn<(body: unknown) => boolean>();
@@ -32,8 +35,27 @@ describe('latestContributionsQueryOptions (US-04-11-web AC-4, AC-6, ADR-019)', (
     expect(queryKey[1]).not.toBe('total');
   });
 
+  it('builds the key of the options with latestContributionsQueryKey (US-05-18-web AC-4)', () => {
+    expect(latestContributionsQueryKey(FILTERS)).toEqual(options().queryKey);
+    expect(latestContributionsQueryKey(FILTERS)).toEqual([
+      ...CONTRIBUTION_LATEST_QUERY_KEY,
+      FILTERS,
+    ]);
+  });
+
   it('returns the items as data (AC-1)', async () => {
-    const items = [{ id: 'c-1', date: '2026-11-23', durationMinutes: 90, note: null }];
+    const items = [
+      {
+        id: 'c-1',
+        date: '2026-11-23',
+        durationMinutes: 90,
+        note: null,
+        version: 2,
+        weekFinalized: false,
+        goal: { id: 'g-1', name: 'Run', archived: false, completed: false },
+        project: { id: 'p-1', name: 'Health Plan', archived: false },
+      },
+    ];
     reply(200, { items });
 
     await expect(run()).resolves.toEqual({ kind: 'items', items });

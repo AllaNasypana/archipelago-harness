@@ -25,6 +25,10 @@ const entry = (n: number) => ({
   date: '2026-11-23',
   durationMinutes: 30,
   note: null,
+  version: 1,
+  weekFinalized: false,
+  goal: { id: GOAL, name: 'Run', archived: false, completed: false },
+  project: { id: PROJECT, name: 'Health Plan', archived: false },
 });
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });

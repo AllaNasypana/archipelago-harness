@@ -472,7 +472,7 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
   it was saved and links to its week ("Show that week"); it has Close and disappears on the next
   change of a filter. An entry that is in the list gets no line.
 - **From Goal Details.** The Contributions section shows the total time and the number of
-  entries, the five newest entries (Date, Duration, Note) with no row actions, and a link to
+  entries, the five newest entries (Date, Duration, Note, Actions: the list's Delete; a read-only row shows the list's one restriction badge, with no Restore, D-05-17, D-05-29), and a link to
   the Contributions List with the Goal and To = today, no From (`?goalId=…&to=<today>`): only
   To means everything up to that day, so the list shows every Contribution of the Goal and the
   line under the filters says "Up to Nov 28, 2026". Add Contribution is an `outline` button in the section heading; in its dialog the

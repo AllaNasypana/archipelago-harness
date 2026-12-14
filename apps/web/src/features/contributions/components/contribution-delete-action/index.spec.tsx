@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { buttonVariants } from '@/styles/button-variants';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import type { ContributionListItem, DeleteContributionValue } from '../../types';
-import { ContributionDeleteAction } from './contribution-delete-action';
+import { ContributionDeleteAction } from './index';
 import { DeleteContributionContext } from '../delete-contribution-context';
 
 const row = (extra: Partial<ContributionListItem> = {}): ContributionListItem => ({

@@ -16,8 +16,9 @@ epic_refs:
     EPIC-04 CON-AC-32,
     D-05-16,
     D-05-17,
+    D-05-29,
   ]
-version: 1
+version: 2
 ---
 
 # US-05-18-web — Delete a Contribution from Goal Details
@@ -30,21 +31,24 @@ to remove a wrong entry.
   Delete action, a `ghost` `icon` button with an accessible name, in an Actions column. _(D-05-17;
   NFR-005 tables; design README → Foundations → Actions)_
 - **AC-2** Given a row of a finalized week, of an archived Goal or Project, or of a Completed Goal,
-  then it has no Delete and shows the same restriction as the Contributions List (US-05-17-web).
-  _(D-05-16; D-05-17; EPIC-04 CON-AC-18, CON-AC-26)_
+  then it has no Delete and shows the one restriction badge of the Contributions List in the
+  D-05-25 order, with no Restore button (D-05-29). _(D-05-16; D-05-17; D-05-25; D-05-29; EPIC-04
+  CON-AC-18, CON-AC-26)_
 - **AC-3** When I confirm Delete in the dialog of the list (names the entry, lists the
   consequences), then the entry is removed and the section's total, count and newest entries
   are read again; no success notification; the focus moves to the page title as after a delete on the list.
   _(EPIC-04 CON-AC-29…31; FR-049; design README → EPIC-04 → Delete)_
 - **AC-4** Given the entry changed or was deleted elsewhere, or the delete is refused, then the
-  dialog shows the state the list's Delete dialog shows for it, and the section keeps its rows.
-  _(EPIC-04 CON-AC-32; D-05-16)_
+  dialog shows the state the list's Delete dialog shows for it, an entry missing from the five
+  newest counting as unchanged; no row is removed before the api answers, and a failed re-read
+  shows the section's error (D-05-22). _(EPIC-04 CON-AC-32; D-05-16; D-05-22)_
 
-UI: the Goal Details Contributions section as the owner's design update draws it (D-05-21:
-`docs/design/mockups/epic-04-contributions/07-goal-details.html` or
-`epic-05-progress/01-goal-details.html`); `13-delete-contribution.html` — Confirmation, Deleting,
-Delete error, Deleted. Corrections: design README → EPIC-04 → From Goal Details, Delete, as
-updated for D-05-17. Strings: `en` + `uk`.
+UI: the design update is waived (clarification Q1): the Goal Details Contributions section
+(`docs/design/mockups/epic-04-contributions/07-goal-details.html`) gains an Actions column that
+follows the Contributions List (`01-contributions-list.html`); `13-delete-contribution.html` —
+Confirmation, Deleting, Delete error, Deleted. Corrections: design README → EPIC-04 → Delete; this
+story promotes the README → EPIC-04 → From Goal Details line and the EPIC-04 line for D-05-17.
+Strings: `en` + `uk`.
 
 Notes: feature `contributions` (the section is its slot in Goal Details, D-04-29). From the code:
 the BFF route `contributions/latest` already reads the api list and trims each row — widen

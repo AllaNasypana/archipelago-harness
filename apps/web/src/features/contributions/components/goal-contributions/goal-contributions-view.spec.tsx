@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithI18n, TestProviders } from '@/test/render-with-i18n';
 import { useGoalContributions } from '../../hooks/use-goal-contributions';
-import type { GoalContributionsState } from '../../types';
+import type { ContributionListItem, GoalContributionsState } from '../../types';
+import { DeleteContributionContext } from '../delete-contribution-context';
 import { GoalContributionsView } from './goal-contributions-view';
 
 vi.mock('../../hooks/use-goal-contributions', () => ({ useGoalContributions: vi.fn() }));
@@ -14,9 +15,15 @@ const PROJECT = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const TODAY = '2026-11-28';
 const show = (state: GoalContributionsState) =>
   vi.mocked(useGoalContributions).mockReturnValue(state);
-const entries = [
-  { id: 'c-1', date: '2026-11-23', durationMinutes: 90, note: 'Morning run' },
-  { id: 'c-2', date: '2026-11-22', durationMinutes: 40, note: null },
+const rest = {
+  version: 1,
+  weekFinalized: false,
+  goal: { id: GOAL, name: 'Run', archived: false, completed: false },
+  project: { id: PROJECT, name: 'Health Plan', archived: false },
+};
+const entries: ContributionListItem[] = [
+  { id: 'c-1', date: '2026-11-23', durationMinutes: 90, note: 'Morning run', ...rest },
+  { id: 'c-2', date: '2026-11-22', durationMinutes: 40, note: null, ...rest },
 ];
 const populated = (extra: object = {}): GoalContributionsState => ({
   view: 'populated',
@@ -51,7 +58,12 @@ const TEXTS = {
   },
 } as const;
 const view = (locale: 'en' | 'uk' = 'en') =>
-  renderWithI18n(<GoalContributionsView goalId={GOAL} projectId={PROJECT} today={TODAY} />, locale);
+  renderWithI18n(
+    <DeleteContributionContext value={{ open: vi.fn() }}>
+      <GoalContributionsView goalId={GOAL} projectId={PROJECT} today={TODAY} />
+    </DeleteContributionContext>,
+    locale,
+  );
 
 beforeEach(() => {
   onRetry.mockReset();
@@ -101,13 +113,22 @@ describe('GoalContributionsView populated (US-04-11-web AC-1, AC-2)', () => {
     },
   );
 
-  it('shows no row actions (AC-1)', () => {
+  it('gives each editable row one Delete and the table an Actions column (US-05-18-web AC-1)', () => {
     show(populated());
 
     view();
 
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-    expect(screen.queryByRole('columnheader', { name: /Actions|Дії/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Delete:/ })).toHaveLength(entries.length);
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeVisible();
+  });
+
+  it('gives a read-only row a badge and no Delete (US-05-18-web AC-2)', () => {
+    show(populated({ entries: [{ ...entries[0]!, weekFinalized: true }, entries[1]!] }));
+
+    view();
+
+    expect(screen.getAllByRole('button', { name: /^Delete:/ })).toHaveLength(1);
+    expect(screen.getByText('Finalized')).toBeVisible();
   });
 
   it.each(['en', 'uk'] as const)(
@@ -225,13 +246,15 @@ describe('GoalContributionsView action and notice (US-04-12-web AC-1, AC-4)', ()
   ];
   const withSlots = (locale: 'en' | 'uk' = 'en') => (
     <TestProviders locale={locale}>
-      <GoalContributionsView
-        goalId={GOAL}
-        projectId={PROJECT}
-        today={TODAY}
-        action={<button type="button">Add Contribution</button>}
-        notice={<p>Locked line</p>}
-      />
+      <DeleteContributionContext value={{ open: vi.fn() }}>
+        <GoalContributionsView
+          goalId={GOAL}
+          projectId={PROJECT}
+          today={TODAY}
+          action={<button type="button">Add Contribution</button>}
+          notice={<p>Locked line</p>}
+        />
+      </DeleteContributionContext>
     </TestProviders>
   );
 

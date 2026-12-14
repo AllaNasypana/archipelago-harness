@@ -1,17 +1,31 @@
-import type { LatestContribution, LatestContributionsOutcome } from '../types';
+import type { ContributionListItem, LatestContributionsOutcome } from '../types';
 
-function isEntry(value: unknown): value is LatestContribution {
+function isProject(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false;
-  const { id, date, durationMinutes, note } = value as Record<string, unknown>;
+  const { id, name, archived } = value as Record<string, unknown>;
+  return typeof id === 'string' && typeof name === 'string' && typeof archived === 'boolean';
+}
+
+function isGoal(value: unknown): boolean {
+  return isProject(value) && typeof (value as Record<string, unknown>).completed === 'boolean';
+}
+
+function isEntry(value: unknown): value is ContributionListItem {
+  if (typeof value !== 'object' || value === null) return false;
+  const entry = value as Record<string, unknown>;
   return (
-    typeof id === 'string' &&
-    typeof date === 'string' &&
-    typeof durationMinutes === 'number' &&
-    (typeof note === 'string' || note === null)
+    typeof entry.id === 'string' &&
+    typeof entry.date === 'string' &&
+    typeof entry.durationMinutes === 'number' &&
+    (typeof entry.note === 'string' || entry.note === null) &&
+    typeof entry.version === 'number' &&
+    typeof entry.weekFinalized === 'boolean' &&
+    isGoal(entry.goal) &&
+    isProject(entry.project)
   );
 }
 
-function toItems(body: unknown): LatestContribution[] | null {
+function toItems(body: unknown): ContributionListItem[] | null {
   if (typeof body !== 'object' || body === null) return null;
   const { items } = body as Record<string, unknown>;
   return Array.isArray(items) && items.every(isEntry) ? items : null;

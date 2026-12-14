@@ -46,6 +46,10 @@
   .data-table-meta {
     @apply mt-0.5 text-xs wrap-anywhere text-muted-foreground group-hover:text-foreground;
   }
+  /* Muted figures line under a row's name; the caller adds the breakpoint that hides it. */
+  .data-table-figures {
+    @apply text-xs text-muted-foreground tabular-nums;
+  }
   /* Name cell: the link and its badges. */
   .data-table-tags {
     @apply flex flex-wrap items-center gap-x-2 gap-y-1;

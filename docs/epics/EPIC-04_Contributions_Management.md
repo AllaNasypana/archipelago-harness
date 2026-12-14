@@ -244,6 +244,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 
 ### List, filters, and security
 - **CON-AC-33:** List shows Date, Goal, Project, Duration, Note, Actions.
+- **CON-AC-33a** (D-05-17): The Contributions section of Goal Details gives each entry the list's Delete, with the list's restrictions; a read-only row shows its badge only (D-05-29).
 - **CON-AC-34:** Default sorting is Date descending.
 - **CON-AC-35:** Date Range, Project, and Goal filters are combinable.
 - **CON-AC-36:** Filters are represented by URL query parameters.

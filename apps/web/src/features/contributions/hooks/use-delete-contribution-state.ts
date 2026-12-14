@@ -7,13 +7,17 @@ import { focusPageTitle } from '@/lib/utils/focus-page-title';
 import { CONTRIBUTIONS_QUERY_KEY } from '../constants';
 import { deleteRemoveContribution } from '../requests/delete-remove-contribution';
 import { contributionListQueryKey } from '../utils/contribution-list-query';
+import { latestContributionsQueryKey } from '../utils/latest-contributions-query';
 import { lockReasonOf } from '../utils/lock-reason-of';
+import { toReloadedLatestRow } from '../utils/to-reloaded-latest-row';
 import { toReloadedRow } from '../utils/to-reloaded-row';
 import type {
   ContributionListPage,
   DeleteContributionOutcome,
   DeleteNotice,
+  DeleteRowSource,
   EditableContribution,
+  LatestContributionsOutcome,
   LockReason,
 } from '../types';
 import { useUrlContributionFilters } from './use-url-contribution-filters';
@@ -21,8 +25,10 @@ import { useUrlContributionFilters } from './use-url-contribution-filters';
 /**
  * The Delete owner's dialog, the row it stands on and the call. The list is re-read after every
  * call but a session end; the outcome is judged once that re-read is done (ADR-016 §6, D-04-31).
+ * `latest` names the newest entries of a Goal Details section, the row source of a stale answer
+ * where there is no list.
  */
-export function useDeleteContributionState() {
+export function useDeleteContributionState(latest?: DeleteRowSource) {
   const queryClient = useQueryClient();
   const filters = useUrlContributionFilters();
   const redirectIfEnded = useSessionEndedRedirect();
@@ -81,13 +87,19 @@ export function useDeleteContributionState() {
   }
 
   function handleStale(current: EditableContribution) {
-    const reloaded = toReloadedRow(
-      current.id,
-      current.version,
-      queryClient.getQueryData<InfiniteData<ContributionListPage>>(
-        contributionListQueryKey(filters),
-      ),
-    );
+    const reloaded = latest
+      ? toReloadedLatestRow(
+          current.id,
+          current.version,
+          queryClient.getQueryData<LatestContributionsOutcome>(latestContributionsQueryKey(latest)),
+        )
+      : toReloadedRow(
+          current.id,
+          current.version,
+          queryClient.getQueryData<InfiniteData<ContributionListPage>>(
+            contributionListQueryKey(filters),
+          ),
+        );
     if (reloaded.kind === 'gone') return closeDeleted();
     if (reloaded.kind === 'unchanged') return setNotice('failed');
     setRow(reloaded.row);

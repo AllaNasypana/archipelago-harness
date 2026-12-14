@@ -19,4 +19,13 @@ describe('LockBadge (US-05-04-web AC-3)', () => {
     expect(icon).toHaveAttribute('aria-hidden', 'true');
     expect(icon).toHaveClass('size-3');
   });
+
+  it('drops whitespace-nowrap and keeps the icon from shrinking with canWrap (US-05-18-web AC-2)', () => {
+    render(<LockBadge canWrap>Goal and project archived</LockBadge>);
+
+    const badge = screen.getByText('Goal and project archived');
+    expect(badge).toHaveClass('badge', 'badge-neutral');
+    expect(badge).not.toHaveClass('whitespace-nowrap');
+    expect(badge.querySelector('svg')).toHaveClass('shrink-0', 'size-3');
+  });
 });

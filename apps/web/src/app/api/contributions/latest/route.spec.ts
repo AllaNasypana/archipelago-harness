@@ -123,17 +123,12 @@ describe('GET /api/contributions/latest forwarding (US-04-11-web AC-7)', () => {
 });
 
 describe('GET /api/contributions/latest answers (US-04-11-web AC-7)', () => {
-  it('answers 200 { items } of four fields, no-store, no cursor, no cookie write (AC-7)', async () => {
+  it('answers 200 { items } of eight fields, no-store, no cursor, no cookie write (US-05-18-web AC-6)', async () => {
     const response = await get(`?goalId=${GOAL}&to=2026-11-28`);
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toEqual({
-      items: [
-        { id: 'c-1', date: '2026-11-23', durationMinutes: 90, note: 'Morning run' },
-        { id: 'c-2', date: '2026-11-23', durationMinutes: 90, note: null },
-      ],
-    });
+    expect(await response.json()).toEqual({ items: [nestItem(1), nestItem(2)] });
     expect(state.jar.setCalls).toEqual([]);
   });
 

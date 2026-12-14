@@ -213,10 +213,10 @@ export type ContributionSavedLineView = {
   handleClose: () => void;
 };
 
-/** What Goal Details shows of an entry: Date, Duration and Note. */
-export type LatestContribution = Pick<ContributionRow, 'id' | 'date' | 'durationMinutes' | 'note'>;
+/** The Goal and the date a Goal Details section reads its newest entries by. */
+export type DeleteRowSource = { goalId: string; to: string };
 export type LatestContributionsOutcome =
-  { kind: 'items'; items: LatestContribution[] } | { kind: 'session_ended' } | { kind: 'failed' };
+  { kind: 'items'; items: ContributionListItem[] } | { kind: 'session_ended' } | { kind: 'failed' };
 
 /** What the Contributions section of Goal Details shows; `view` picks its body. */
 export type GoalContributionsState =
@@ -227,7 +227,7 @@ export type GoalContributionsState =
       view: 'populated';
       totalText: string;
       countText: string;
-      entries: LatestContribution[];
+      entries: ContributionListItem[];
       href: string;
     };
 

@@ -166,7 +166,7 @@ describe('ContributionTable', () => {
 
     const header = within(bodyRows()[0] as HTMLElement).getByRole('rowheader');
     const dateLine = header.querySelector('.sm\\:hidden');
-    expect(dateLine).toHaveClass('text-xs', 'numeric');
+    expect(dateLine).toHaveClass('data-table-figures');
     expect(dateLine).toHaveTextContent('Nov 23, 2026 · 2 h 30 min');
     expect(dateLine?.compareDocumentPosition(screen.getByRole('link'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
