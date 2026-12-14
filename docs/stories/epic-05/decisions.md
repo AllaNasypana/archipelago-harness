@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 15
-updated_at: 2026-12-14T17:15:00Z
+version: 17
+updated_at: 2026-12-14T19:12:00Z
 produced_by: backlog-sync
 ---
 
@@ -400,11 +400,14 @@ leaves open, asked at the clarification of the story it names.
 
 ### D-05-24 — The revision poll interval
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** How often is the Workspace revision polled? Proposal: 5 s, paused while the tab
   is hidden or offline.
-- **Source:** owner, 2026-12-14 (backlog amend, story 3 question c); asked at US-05-16-web
-  CLARIFICATION
+- **Decision:** Every 5 seconds while the tab is visible and online; no poll while the tab is
+  hidden or offline. On return to the tab no extra immediate poll: the return re-read
+  (US-05-15-web) already runs, and the next poll follows 5 s later.
+- **Source:** owner, 2026-12-14 (backlog amend, story 3 question c); answered "5 seconds
+  (Recommended)" at US-05-16-web CLARIFICATION (2026-12-14)
 - **Affects:** US-05-16-web, US-05-20-ops
 
 ### D-05-25 — What a Contribution row of a Completed Goal shows as its reason
@@ -438,3 +441,18 @@ leaves open, asked at the clarification of the story it names.
   `goal.completed`.
 - **Source:** owner, 2026-12-14 (US-05-14-api CLARIFICATION Q2)
 - **Affects:** US-05-14-api, US-05-17-web, US-05-18-web, US-05-19-web
+
+### D-05-28 — A revision poll that meets an ended session does not redirect
+
+- **Status:** DECIDED
+- **Question:** When the background revision poll (D-05-18 (2)) answers `401 session_invalid |
+  session_expired | session_missing`, does the tab redirect through `/api/session/clear`
+  (D-03-41) or is it a failed poll?
+- **Decision:** A failed poll: no redirect, no toast, nothing on the page changes, polling goes on.
+  The BFF route still answers `401 { code }` as D-03-41 prescribes; only the client reaction
+  differs. The next user read or mutation meets the ended session and redirects as today. An
+  exception to D-03-41's client reaction for this background read only, like D-04-28 (pattern 07):
+  a background poll never drops typed input.
+- **Source:** owner, 2026-12-14 (US-05-16-web CLARIFICATION Q2, "Failed poll, no redirect
+  (Recommended)")
+- **Affects:** US-05-16-web, US-05-20-ops

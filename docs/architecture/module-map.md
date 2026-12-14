@@ -76,7 +76,7 @@ Shared by every create and edit page form, not a feature: the unsaved-changes le
 (`providers/leave-guard-provider`, `hooks/use-unsaved-changes-guard`, `hooks/use-leave-guard`,
 `components/ui/guarded-link`; BRD FR-050, D-02-23). EPIC-03 and EPIC-06 forms reuse it.
 
-Shared by every `(protected)` page, not a feature: the page re-read on return (`components/layout/page-reread-listener`, `lib/utils/page-reread-store`, `hooks/use-reread-hold`, `use-refresh-transition`, `use-background-failure`; D-05-18, D-05-19, D-05-22). US-05-16-web adds the revision poll to it.
+Shared by every `(protected)` page, not a feature: the page re-read on return (`components/layout/page-reread-listener`, `lib/utils/page-reread-store`, `hooks/use-reread-hold`, `use-refresh-transition`, `use-background-failure`; D-05-18, D-05-19, D-05-22). Its revision poll (`use-revision-poll`, `get-revision`, BFF `GET /api/workspace/revision` → `lib/api/get-workspace-revision`; D-05-24, D-05-28) is delivered (US-05-16-web).
 
 Route groups under `app/[locale]/`: `(public)`, `(auth)`, `(onboarding)`, `(protected)`. BFF
 route handlers live under `app/api/` and are not localized.

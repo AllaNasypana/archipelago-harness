@@ -14,10 +14,13 @@ import {
   subscribeRereadStore,
 } from '@/lib/utils/page-reread-store';
 import { markActiveQueries, type Phase } from './mark-active-queries';
+import { nextBaseline, type RevisionState } from './revision-baseline';
+import { useRevisionPoll, type RevisionAnswer } from './use-revision-poll';
 
 /**
- * Re-reads the page when the user comes back to it: the queries at once, the server-read parts
- * in one transition that waits for every hold (D-05-18, D-05-19).
+ * Re-reads the page when the user comes back to it or the Workspace revision polled every 5 s
+ * changes: the queries at once, the server-read parts in one transition that waits for every
+ * hold (D-05-18, D-05-19).
  */
 export function usePageReread(): void {
   const router = useRouter();
@@ -33,6 +36,11 @@ export function usePageReread(): void {
   const [isPending, startTransition] = useTransition();
   const phase = useRef<Phase>('idle');
   const wasPending = useRef(false);
+  const revision = useRef<RevisionState>({ baseline: null, generation: 0 });
+
+  function resetBaseline() {
+    revision.current = nextBaseline(revision.current, { type: 'reset' }).state;
+  }
 
   function refreshIfFree() {
     if (phase.current !== 'due') return;
@@ -41,13 +49,36 @@ export function usePageReread(): void {
     startTransition(() => router.refresh());
   }
 
+  function startReread(): boolean {
+    if (phase.current !== 'idle') return false;
+    markActiveQueries(queryClient);
+    void queryClient.invalidateQueries(undefined, { cancelRefetch: false });
+    phase.current = 'due';
+    refreshIfFree();
+    return true;
+  }
+
+  function startPoll(): RevisionAnswer | null {
+    if (queryClient.isMutating() > 0) return null;
+    const { generation } = revision.current;
+    return (polled) => {
+      const step = nextBaseline(revision.current, {
+        type: 'answer',
+        revision: polled,
+        generation,
+        canCompare: queryClient.isMutating() === 0,
+        isIdle: phase.current === 'idle',
+      });
+      revision.current = step.state;
+      if (step.outcome === 'changed') startReread();
+    };
+  }
+
+  useRevisionPoll(startPoll);
+
   useEffect(() => {
     function onTrigger() {
-      if (phase.current !== 'idle') return;
-      markActiveQueries(queryClient);
-      void queryClient.invalidateQueries(undefined, { cancelRefetch: false });
-      phase.current = 'due';
-      refreshIfFree();
+      if (startReread()) resetBaseline();
     }
     const onVisibility = () => {
       if (document.visibilityState === 'visible') onTrigger();
@@ -100,7 +131,9 @@ export function usePageReread(): void {
       else settleMark(queryHash, event.query.state);
     });
     const stopMutations = queryClient.getMutationCache().subscribe((event) => {
-      if (event.type === 'added') dropPendingMarks();
+      if (event.type !== 'added') return;
+      dropPendingMarks();
+      resetBaseline();
     });
     return () => {
       stopQueries();
