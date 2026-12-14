@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 13
-updated_at: 2026-12-14T14:20:48Z
+version: 14
+updated_at: 2026-12-14T16:15:00Z
 produced_by: backlog-sync
 ---
 
@@ -410,3 +410,24 @@ leaves open, asked at the clarification of the story it names.
   reasons? Answered by the design update of D-05-21, else at US-05-17-web CLARIFICATION.
 - **Source:** backlog-sync, 2026-12-14 (D-05-16 leaves it open)
 - **Affects:** US-05-17-web, US-05-18-web, US-05-19-web
+
+### D-05-26 — Where `goal_completed` sits in the Edit and Delete Contribution refusal orders
+
+- **Status:** DECIDED
+- **Decision:** Edit and Delete Contribution answer `409 goal_completed` in the D-04-20 slot, as
+  Create does. Edit: `400 validation_failed` → `404 contribution_not_found` / `403 forbidden` →
+  `422 date_in_future` → `409 week_finalized` → `409 project_archived` → `409 goal_archived` →
+  `409 goal_completed` → `422 goal_not_active_on_date` → `409 stale_write`. Delete: `400` →
+  `404` / `403` → `409 week_finalized` → `409 project_archived` → `409 goal_archived` →
+  `409 goal_completed` → the conditional delete. It amends D-04-30 and D-04-31 for D-05-16.
+- **Source:** owner, 2026-12-14 (US-05-14-api CLARIFICATION Q1)
+- **Affects:** US-05-14-api, US-05-17-web, US-05-18-web, US-05-19-web
+
+### D-05-27 — The Contributions list row says whether its Goal is Completed with `completed: boolean`
+
+- **Status:** DECIDED
+- **Decision:** `ContributionGoalDto` gets a required `completed: boolean` next to `archived`
+  (not a `status` enum); the regenerated client carries it. Web stories read
+  `goal.completed`.
+- **Source:** owner, 2026-12-14 (US-05-14-api CLARIFICATION Q2)
+- **Affects:** US-05-14-api, US-05-17-web, US-05-18-web, US-05-19-web

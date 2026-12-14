@@ -95,19 +95,32 @@ export class PrismaGoalRepository extends GoalRepository {
     workspaceId: string,
     tx: TransactionContext,
   ): Promise<
-    { id: string; name: string; archived: boolean; projectId: string }[]
+    {
+      id: string;
+      name: string;
+      archived: boolean;
+      completed: boolean;
+      projectId: string;
+    }[]
   > {
     const rows = await prismaClientOf(tx).$queryRaw<
-      { id: string; name: string; archived: boolean; project_id: string }[]
+      {
+        id: string;
+        name: string;
+        archived: boolean;
+        completed: boolean;
+        project_id: string;
+      }[]
     >`
       SELECT id::text AS id, name, archived_at IS NOT NULL AS archived,
-        project_id::text AS project_id
+        status = 'completed' AS completed, project_id::text AS project_id
       FROM app.goals
       WHERE id = ANY(${goalIds}::uuid[]) AND workspace_id = ${workspaceId}::uuid`;
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
       archived: row.archived,
+      completed: row.completed,
       projectId: row.project_id,
     }));
   }

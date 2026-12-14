@@ -19,6 +19,7 @@ import {
 import { insertWeek } from '../../../../test/support/week-fixtures.js';
 import {
   GoalArchivedError,
+  GoalCompletedError,
   GoalProjectArchivedError,
 } from '../../goals/contracts/index.js';
 import { WeekFinalizedError } from '../../weeks/contracts/index.js';
@@ -96,12 +97,39 @@ describe('DeleteContribution against the database (int, US-04-08-api AC-1, AC-2,
     expect(await contributionRowsOf(seeded.workspaceId)).toEqual([]);
   });
 
-  it('deletes the row of a Completed Goal (AC-1, BR-014 D24)', async () => {
+  it('refuses a Completed Goal with GoalCompletedError and the row stays (AC-2, D-05-16)', async () => {
     const seeded = await seed({ goalStatus: 'completed' });
+    const before = await contributionRowsOf(seeded.workspaceId);
 
-    await app.deleteContribution.execute(commandOf(seeded));
+    await expect(
+      app.deleteContribution.execute(commandOf(seeded)),
+    ).rejects.toBeInstanceOf(GoalCompletedError);
 
-    expect(await contributionRowsOf(seeded.workspaceId)).toEqual([]);
+    expect(await contributionRowsOf(seeded.workspaceId)).toEqual(before);
+  });
+
+  it('answers the archived reasons and the finalized week before a Completed Goal (AC-3)', async () => {
+    const archivedProject = await seed({
+      projectArchived: true,
+      goalStatus: 'completed',
+    });
+    await expect(
+      app.deleteContribution.execute(commandOf(archivedProject)),
+    ).rejects.toBeInstanceOf(GoalProjectArchivedError);
+
+    const archivedGoal = await seed({
+      goalArchived: true,
+      goalStatus: 'completed',
+    });
+    await expect(
+      app.deleteContribution.execute(commandOf(archivedGoal)),
+    ).rejects.toBeInstanceOf(GoalArchivedError);
+
+    const finalized = await seed({ goalStatus: 'completed' });
+    await insertWeek(finalized.workspaceId, MONDAY, true);
+    await expect(
+      app.deleteContribution.execute(commandOf(finalized)),
+    ).rejects.toBeInstanceOf(WeekFinalizedError);
   });
 
   it('refuses a finalized week with WeekFinalizedError and the row stays (AC-2)', async () => {

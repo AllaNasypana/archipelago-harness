@@ -222,7 +222,7 @@ export class ContributionsController {
   @ApiConflictResponse({
     type: ApiErrorBody,
     description:
-      '`week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-012).',
+      '`week_finalized` (BR-015), `project_archived`, `goal_archived`, `goal_completed` (BR-014, D-05-16) or `stale_write` (ADR-012).',
   })
   @ApiUnprocessableEntityResponse({
     type: ApiErrorBody,
@@ -277,7 +277,7 @@ export class ContributionsController {
   @ApiConflictResponse({
     type: ApiErrorBody,
     description:
-      '`week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-016).',
+      '`week_finalized` (BR-015), `project_archived`, `goal_archived`, `goal_completed` (BR-014, D-05-16) or `stale_write` (ADR-016).',
   })
   async remove(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,

@@ -25,6 +25,7 @@ export type ConfirmPasswordResetRequestDto = {
 
 export type ContributionGoalDto = {
     archived: boolean;
+    completed: boolean;
     id: string;
     name: string;
 };
@@ -792,7 +793,7 @@ export type DeleteContributionErrors = {
      */
     404: ApiError;
     /**
-     * `week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-016).
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived`, `goal_completed` (BR-014, D-05-16) or `stale_write` (ADR-016).
      */
     409: ApiError;
 };
@@ -829,7 +830,7 @@ export type UpdateContributionErrors = {
      */
     404: ApiError;
     /**
-     * `week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-012).
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived`, `goal_completed` (BR-014, D-05-16) or `stale_write` (ADR-012).
      */
     409: ApiError;
     /**

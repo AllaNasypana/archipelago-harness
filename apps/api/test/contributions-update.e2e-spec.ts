@@ -20,6 +20,7 @@ import { insertWeek } from './support/week-fixtures.js';
 import { weekCaller } from './support/week-e2e.js';
 
 const CONTRIBUTIONS = '/api/v1/contributions';
+const REVISION = '/api/v1/workspace/revision';
 // 2026-03-18 is a Wednesday; the week starts on Monday 2026-03-16.
 const START = new Date('2026-03-18T12:00:00.000Z');
 const STORED_DATE = '2026-03-10';
@@ -89,6 +90,29 @@ describe('PATCH /api/v1/contributions/:id (e2e, US-04-07-api)', () => {
   }
   type Seeded = Awaited<ReturnType<typeof seeded>>;
 
+  /** The Goal was created 2026-03-01 and Completed 2026-03-12. */
+  async function completedSeeded(options: Parameters<typeof seeded>[0] = {}) {
+    const user = await seeded({
+      goalStatus: 'completed',
+      goalCreatedAt: new Date('2026-03-01T00:00:00Z'),
+      ...options,
+    });
+    await insertGoalTransition({
+      goalId: user.goalId,
+      workspaceId: user.workspaceId,
+      kind: 'completed',
+      occurredAt: new Date('2026-03-12T00:00:00Z'),
+    });
+    return user;
+  }
+
+  const revisionOf = async (user: Seeded): Promise<string> => {
+    const response = await request(app.getHttpServer())
+      .get(REVISION)
+      .set('Authorization', `Bearer ${user.token}`);
+    return (response.body as { revision: string }).revision;
+  };
+
   const patch = (token: string | undefined, id: string, body: unknown) => {
     const call = request(app.getHttpServer()).patch(`${CONTRIBUTIONS}/${id}`);
     return (token ? call.set('Authorization', `Bearer ${token}`) : call).send(
@@ -157,22 +181,25 @@ describe('PATCH /api/v1/contributions/:id (e2e, US-04-07-api)', () => {
       });
     });
 
-    it('is not blocked by a Completed Goal', async () => {
-      const user = await seeded({
-        goalStatus: 'completed',
-        goalCreatedAt: new Date('2026-03-01T00:00:00Z'),
-      });
-      await insertGoalTransition({
-        goalId: user.goalId,
-        workspaceId: user.workspaceId,
-        kind: 'completed',
-        occurredAt: new Date('2026-03-12T00:00:00Z'),
-      });
+    it('answers 409 goal_completed for a Completed Goal, a Note-only edit included, and changes nothing (AC-1, D-05-16)', async () => {
+      const user = await completedSeeded();
+      const before = await rowsOf(user);
+      const revision = await revisionOf(user);
 
-      const response = await patch(user.token, user.contributionId, editBody());
+      const noteOnly = await patch(user.token, user.contributionId, {
+        date: STORED_DATE,
+        durationMinutes: 15,
+        note: 'Changed note',
+        version: 1,
+      });
+      const full = await patch(user.token, user.contributionId, editBody());
 
-      expect(response.status).toBe(200);
-      expect(response.body.goalId).toBe(user.goalId);
+      expect(noteOnly.status).toBe(409);
+      expect(noteOnly.body).toEqual({ code: 'goal_completed' });
+      expect(full.status).toBe(409);
+      expect(full.body).toEqual({ code: 'goal_completed' });
+      expect(await rowsOf(user)).toEqual(before);
+      expect(await revisionOf(user)).toBe(revision);
     });
 
     it.each([
@@ -632,6 +659,123 @@ describe('PATCH /api/v1/contributions/:id (e2e, US-04-07-api)', () => {
       );
 
       expect(response.body).toEqual({ code: 'goal_not_active_on_date' });
+    });
+    describe('on a Completed Goal (D-05-26, AC-3)', () => {
+      it('date_in_future wins over goal_completed', async () => {
+        const user = await completedSeeded();
+
+        const response = await patch(
+          user.token,
+          user.contributionId,
+          editBody({ date: FUTURE }),
+        );
+
+        expect(response.body).toEqual({ code: 'date_in_future' });
+      });
+
+      it('week_finalized of the stored week wins over goal_completed', async () => {
+        const user = await completedSeeded();
+        await finalize(user, STORED_MONDAY);
+
+        const response = await patch(
+          user.token,
+          user.contributionId,
+          editBody(),
+        );
+
+        expect(response.body).toEqual({ code: 'week_finalized' });
+      });
+
+      it('week_finalized of the destination week wins over goal_completed', async () => {
+        const user = await completedSeeded();
+        await finalize(user, OTHER_MONDAY);
+
+        const response = await patch(
+          user.token,
+          user.contributionId,
+          editBody(),
+        );
+
+        expect(response.body).toEqual({ code: 'week_finalized' });
+      });
+
+      it('project_archived wins over goal_completed', async () => {
+        const user = await completedSeeded({ projectArchived: true });
+
+        const response = await patch(
+          user.token,
+          user.contributionId,
+          editBody(),
+        );
+
+        expect(response.body).toEqual({ code: 'project_archived' });
+      });
+
+      it('goal_archived wins over goal_completed', async () => {
+        const user = await completedSeeded({ goalArchived: true });
+
+        const response = await patch(
+          user.token,
+          user.contributionId,
+          editBody(),
+        );
+
+        expect(response.body).toEqual({ code: 'goal_archived' });
+      });
+
+      it('goal_completed wins over goal_not_active_on_date', async () => {
+        const user = await completedSeeded();
+        await insertGoalTransition({
+          goalId: user.goalId,
+          workspaceId: user.workspaceId,
+          kind: 'archived',
+          occurredAt: new Date('2026-03-01T12:00:00Z'),
+        });
+        await insertGoalTransition({
+          goalId: user.goalId,
+          workspaceId: user.workspaceId,
+          kind: 'restored',
+          occurredAt: new Date('2026-03-11T00:00:00Z'),
+        });
+
+        const response = await patch(
+          user.token,
+          user.contributionId,
+          editBody({ date: '2026-03-05' }),
+        );
+
+        expect(response.body).toEqual({ code: 'goal_completed' });
+      });
+
+      it('goal_completed wins over stale_write', async () => {
+        const user = await completedSeeded();
+        const before = await rowsOf(user);
+
+        const response = await patch(
+          user.token,
+          user.contributionId,
+          editBody({ version: 9 }),
+        );
+
+        expect(response.body).toEqual({ code: 'goal_completed' });
+        expect(await rowsOf(user)).toEqual(before);
+      });
+
+      it('answers 403 forbidden, never goal_completed, for a foreign Contribution (NFR-002)', async () => {
+        const user = await seeded();
+        const owner = await completedSeeded();
+        const before = await rowsOf(owner);
+
+        const response = await patch(
+          user.token,
+          owner.contributionId,
+          editBody(),
+        );
+
+        expect(response.status).toBe(403);
+        expect(response.body).toEqual({ code: 'forbidden' });
+        expect(await rowsOf(owner)).toEqual(before);
+      });
     });
   });
 });

@@ -251,9 +251,8 @@ describe('Progress Events stay apart from Contributions and lifecycle (e2e, US-0
       );
     });
 
-    it('edit then delete on a Completed Goal at 100% (AC-1)', async () => {
+    it('edit then delete on an Active Goal at 100% (AC-1, BR-010)', async () => {
       const user = await seedWorkspace({
-        goalStatus: 'completed',
         progress: 100,
         open: true,
         finalized: true,

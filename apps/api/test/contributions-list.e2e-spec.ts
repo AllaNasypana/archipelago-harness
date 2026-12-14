@@ -26,7 +26,7 @@ interface Item {
   durationMinutes: number;
   note: string | null;
   version: number;
-  goal: { id: string; name: string; archived: boolean };
+  goal: { id: string; name: string; archived: boolean; completed: boolean };
   project: { id: string; name: string; archived: boolean };
   weekFinalized: boolean;
 }
@@ -251,7 +251,12 @@ describe('GET /api/v1/contributions (e2e, US-04-05-api)', () => {
           durationMinutes: 45,
           note: 'Morning run',
           version: 1,
-          goal: { id: user.goalId, name: 'Run', archived: false },
+          goal: {
+            id: user.goalId,
+            name: 'Run',
+            archived: false,
+            completed: false,
+          },
           project: { id: user.projectId, name: 'Health', archived: false },
           weekFinalized: false,
         },
@@ -287,9 +292,32 @@ describe('GET /api/v1/contributions (e2e, US-04-05-api)', () => {
       ]);
     });
 
-    it('lists the Contributions of a Completed Goal, an archived Goal and an archived Project, with the archived flags', async () => {
+    it('lists the Contributions of a Completed Goal, an archived Goal and an archived Project, with their flags (AC-5)', async () => {
+      const completed = await seeded({ goalStatus: 'completed' });
+      const archivedGoal = await seeded({ goalArchived: true });
+      const archivedProject = await seeded({ projectArchived: true });
+      for (const user of [completed, archivedGoal, archivedProject]) {
+        await add(user, MONDAY);
+      }
+
+      const [done] = (await get(completed.token)).body.items as Item[];
+      const [goal] = (await get(archivedGoal.token)).body.items as Item[];
+      const [project] = (await get(archivedProject.token)).body.items as Item[];
+
+      expect(done!.goal).toMatchObject({ archived: false, completed: true });
+      expect(goal!.goal).toMatchObject({ archived: true, completed: false });
+      expect(project!.goal).toMatchObject({
+        archived: false,
+        completed: false,
+      });
+      expect(project!.project).toMatchObject({
+        name: 'Health',
+        archived: true,
+      });
+    });
+
+    it('answers completed true whatever the archive state of the Goal (AC-5)', async () => {
       const user = await seeded({
-        projectArchived: true,
         goalArchived: true,
         goalStatus: 'completed',
       });
@@ -297,8 +325,12 @@ describe('GET /api/v1/contributions (e2e, US-04-05-api)', () => {
 
       const [item] = (await get(user.token)).body.items as Item[];
 
-      expect(item!.goal).toMatchObject({ name: 'Run', archived: true });
-      expect(item!.project).toMatchObject({ name: 'Health', archived: true });
+      expect(item!.goal).toEqual({
+        id: user.goalId,
+        name: 'Run',
+        archived: true,
+        completed: true,
+      });
     });
 
     it('leaks no workspaceId, requestId or goalId beside the nested Goal', async () => {

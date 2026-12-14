@@ -274,13 +274,12 @@ describe('GoalReferences.lockForNew (US-04-03-api AC-1, AC-2, AC-5)', () => {
 });
 
 describe('GoalReferences.lockForExisting (US-04-03-api AC-2, AC-3, AC-4)', () => {
-  it('accepts a Completed, non-archived Goal (AC-4)', async () => {
-    const { run } = lockForExisting({ goal: { status: 'completed' } });
+  it('refuses a Completed, non-archived Goal before any date check or history (AC-1, AC-3)', async () => {
+    const { run, log } = lockForExisting({ goal: { status: 'completed' } });
 
-    await expect(run()).resolves.toEqual({
-      goalId: GOAL_ID,
-      projectId: PROJECT_ID,
-    });
+    await expect(run()).rejects.toBeInstanceOf(GoalCompletedError);
+
+    expect(log).toEqual(['findById', 'lockOfChild', 'findForShare']);
   });
 
   it.each<[string, ReferencesOptions, new () => Error]>([
@@ -296,12 +295,17 @@ describe('GoalReferences.lockForExisting (US-04-03-api AC-2, AC-3, AC-4)', () =>
       GoalProjectArchivedError,
     ],
     [
+      'Project archived and Goal Completed: the Project reason wins',
+      { projectArchived: true, goal: { status: 'completed' } },
+      GoalProjectArchivedError,
+    ],
+    [
       'an archived Completed Goal',
       { goal: { archived: true, status: 'completed' } },
       GoalArchivedError,
     ],
   ])(
-    'refuses %s with its own reason (AC-4)',
+    'refuses %s with its own reason (AC-3, AC-4)',
     async (_label, options, error) => {
       const { run, log } = lockForExisting(options);
 
@@ -345,23 +349,23 @@ describe('GoalReferences.lockForExisting (US-04-03-api AC-2, AC-3, AC-4)', () =>
     ]);
   });
 
-  it('revalidates the date from the history: a Completed Goal is refused for a day it was Completed all day (AC-2, AC-4)', async () => {
+  it('revalidates the date from the history: a Reopened Goal is refused for a day it was Completed all day (AC-4)', async () => {
     const { run } = lockForExisting({
-      goal: { status: 'completed' },
       transitions: [
         { kind: 'completed', occurredAt: new Date('2026-03-05T00:00:00Z') },
+        { kind: 'reopened', occurredAt: new Date('2026-03-12T00:00:00Z') },
       ],
     });
 
     await expect(run()).rejects.toBeInstanceOf(GoalNotActiveOnDateError);
   });
 
-  it('accepts a Completed Goal for a date on which it was still Active (AC-2, AC-4)', async () => {
+  it('accepts a Reopened Goal for a date on which it was still Active (AC-4)', async () => {
     const { run } = lockForExisting(
       {
-        goal: { status: 'completed' },
         transitions: [
           { kind: 'completed', occurredAt: new Date('2026-03-05T00:00:00Z') },
+          { kind: 'reopened', occurredAt: new Date('2026-03-12T00:00:00Z') },
         ],
       },
       '2026-03-04',
@@ -373,13 +377,14 @@ describe('GoalReferences.lockForExisting (US-04-03-api AC-2, AC-3, AC-4)', () =>
     });
   });
 
-  it('skips the history for a date before creation, even for a Completed Goal (AC-3, AC-4)', async () => {
+  it('skips the history for a date before creation, even for a Reopened Goal (AC-4)', async () => {
     const { run, log } = lockForExisting(
       {
-        goal: {
-          status: 'completed',
-          createdAt: new Date('2026-03-12T00:00:00Z'),
-        },
+        goal: { createdAt: new Date('2026-03-12T00:00:00Z') },
+        transitions: [
+          { kind: 'completed', occurredAt: new Date('2026-03-13T00:00:00Z') },
+          { kind: 'reopened', occurredAt: new Date('2026-03-14T00:00:00Z') },
+        ],
       },
       '2026-03-10',
     );
@@ -461,8 +466,20 @@ describe('GoalReferences.refOf (US-04-16-api AC-5)', () => {
 const G2 = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c23';
 const P2 = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c12';
 const GOAL_ROWS = [
-  { id: GOAL_ID, name: 'Run', archived: false, projectId: PROJECT_ID },
-  { id: G2, name: 'Read', archived: true, projectId: P2 },
+  {
+    id: GOAL_ID,
+    name: 'Run',
+    archived: false,
+    completed: false,
+    projectId: PROJECT_ID,
+  },
+  {
+    id: G2,
+    name: 'Read',
+    archived: true,
+    completed: true,
+    projectId: P2,
+  },
 ];
 const PROJECT_ROWS = [
   { id: PROJECT_ID, name: 'Health', archived: false },
@@ -515,7 +532,13 @@ describe('GoalReferences.summariesOf (US-04-05-api AC-2, AC-5)', () => {
     const { references, calls, log } = setupReferences({
       goalRows: [
         ...GOAL_ROWS,
-        { id: 'g3', name: 'Walk', archived: false, projectId: PROJECT_ID },
+        {
+          id: 'g3',
+          name: 'Walk',
+          archived: false,
+          completed: false,
+          projectId: PROJECT_ID,
+        },
       ],
       projectRows: PROJECT_ROWS,
     });
@@ -538,12 +561,14 @@ describe('GoalReferences.summariesOf (US-04-05-api AC-2, AC-5)', () => {
       id: G2,
       name: 'Read',
       archived: true,
+      completed: true,
       project: { id: P2, name: 'Mind', archived: true },
     });
     expect(result.get(GOAL_ID)).toEqual({
       id: GOAL_ID,
       name: 'Run',
       archived: false,
+      completed: false,
       project: { id: PROJECT_ID, name: 'Health', archived: false },
     });
   });

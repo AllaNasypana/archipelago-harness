@@ -68,6 +68,9 @@
           "archived": {
             "type": "boolean"
           },
+          "completed": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -79,7 +82,8 @@
         "required": [
           "id",
           "name",
-          "archived"
+          "archived",
+          "completed"
         ],
         "type": "object"
       },
@@ -2222,7 +2226,7 @@
                 }
               }
             },
-            "description": "`week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-016)."
+            "description": "`week_finalized` (BR-015), `project_archived`, `goal_archived`, `goal_completed` (BR-014, D-05-16) or `stale_write` (ADR-016)."
           }
         },
         "security": [
@@ -2318,7 +2322,7 @@
                 }
               }
             },
-            "description": "`week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-012)."
+            "description": "`week_finalized` (BR-015), `project_archived`, `goal_archived`, `goal_completed` (BR-014, D-05-16) or `stale_write` (ADR-012)."
           },
           "422": {
             "content": {

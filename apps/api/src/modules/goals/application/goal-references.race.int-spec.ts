@@ -229,7 +229,7 @@ describe('GoalReferences against concurrent Archive Project, Archive Goal and Co
     20_000,
   );
 
-  it('(b) Complete Goal first: an existing Contribution is still accepted (Completed is allowed) (AC-5, AC-4)', async () => {
+  it('(b) Complete Goal first: an existing Contribution is refused once Complete commits (AC-3)', async () => {
     const seeded = await seed();
     const holder = await db().connect();
     let finished = false;
@@ -256,10 +256,7 @@ describe('GoalReferences against concurrent Archive Project, Archive Goal and Co
       await holder.query('COMMIT');
       finished = true;
 
-      await expect(check).resolves.toEqual({
-        goalId: seeded.goalId,
-        projectId: seeded.projectId,
-      });
+      await expect(check).rejects.toBeInstanceOf(GoalCompletedError);
     } finally {
       if (!finished) await holder.query('ROLLBACK');
       holder.release();

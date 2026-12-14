@@ -184,7 +184,13 @@ export abstract class GoalRepository {
     workspaceId: string,
     tx: TransactionContext,
   ): Promise<
-    { id: string; name: string; archived: boolean; projectId: string }[]
+    {
+      id: string;
+      name: string;
+      archived: boolean;
+      completed: boolean;
+      projectId: string;
+    }[]
   >;
 
   /** The lifecycle history of one Goal, oldest first, ties in write order. */

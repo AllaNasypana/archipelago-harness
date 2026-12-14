@@ -16,7 +16,7 @@ export interface ContributionListItem {
   durationMinutes: number;
   note: string | null;
   version: number;
-  goal: { id: string; name: string; archived: boolean };
+  goal: { id: string; name: string; archived: boolean; completed: boolean };
   project: { id: string; name: string; archived: boolean };
   weekFinalized: boolean;
 }

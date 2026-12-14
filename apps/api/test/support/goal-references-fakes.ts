@@ -44,6 +44,7 @@ export interface ReferencesOptions {
     id: string;
     name: string;
     archived: boolean;
+    completed: boolean;
     projectId: string;
   }[];
   /** The Projects the fake `ProjectReferences.summariesOf` knows, by ID. */
