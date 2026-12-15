@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 3
-updated_at: 2026-12-15T13:40:00Z
+version: 6
+updated_at: 2026-12-15T15:00:00Z
 produced_by: backlog-sync
 ---
 
@@ -135,3 +135,45 @@ questions the epic leaves open, asked at the clarification of the first story th
   unchanged. No ADR is needed. Settles the module named in D-06-01 item 1.
 - **Source:** owner, US-06-01-api CLARIFICATION Q2, 2026-12-15
 - **Affects:** US-06-01-api and every later story of EPIC-06 that creates or changes a plan
+
+### D-06-09 — A plan write carries `version`; the first confirm sends `0`
+
+- **Status:** DECIDED
+- **Decision:** The confirm of a week's first plan and every later save use one request shape with
+  `version` (ADR-012 One name): the plan's latest confirmed version number, `0` when none exists.
+  The first confirm accepts only `0`; if the week already has a plan the answer is
+  `409 stale_write`, and the unique `(workspace_id, week_start)` index of the plan decides a race
+  with the same `409`. A save of a later version carries the `version` it read (≥ 1).
+- **Source:** owner, US-06-02-api CLARIFICATION Q1, 2026-12-15
+- **Affects:** US-06-02-api, US-06-07-api, the web stories that confirm or save a plan
+
+### D-06-10 — Every plan-shape rule is `400 validation_failed`
+
+- **Status:** DECIDED
+- **Decision:** The BR-019 shape rules of a plan write (1–5 Goals, no Goal twice, each Planned
+  Attention an integer 1–100, total ≤ 100) are request validation: `400 validation_failed` with
+  `fieldErrors` on `goals` (a repeated Goal, a total above 100, the count) and on
+  `goals.<i>.plannedAttention` / `goals.<i>.goalId`; exact codes are set by the spec. Lifecycle
+  refusals (week, eligibility) are not covered here (US-06-04-api).
+- **Source:** owner, US-06-02-api CLARIFICATION Q3, 2026-12-15
+- **Affects:** US-06-02-api, US-06-07-api, the web stories that mirror the rules (ADR-004)
+
+### D-06-11 — The order of Focus Goals lives in plan-level rows
+
+- **Status:** DECIDED
+- **Decision:** BR-020 D41: the plan holds one row per Goal ever in it, with its `position`,
+  separate from the version rows `(version, goal, planned attention)`. A new order alone rewrites
+  positions only, with no new version. A Goal a later version drops keeps a position after the
+  current members; how History shows it is settled by US-06-10-api.
+- **Source:** owner, US-06-02-api CLARIFICATION Q7, 2026-12-15
+- **Affects:** US-06-02-api (creates the rows), US-06-07-api, US-06-03-api, US-06-10-api
+
+### D-06-12 — The confirm answers with the plan as it is read
+
+- **Status:** DECIDED
+- **Decision:** A successful first confirm is `201` with the plan in the shape US-06-03-api reads
+  it: `weekStart`, `version`, `originalVersion`, `confirmedAt` (ISO UTC), the Goals in plan order
+  (`goalId`, `plannedAttention`), `totalPlannedAttention`, `unallocated`, `needsReview`.
+  US-06-03-api reuses that response DTO and may extend it.
+- **Source:** owner, US-06-02-api CLARIFICATION Q6, 2026-12-15
+- **Affects:** US-06-02-api, US-06-03-api, US-06-07-api, the web stories that confirm or read a plan

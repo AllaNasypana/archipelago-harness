@@ -169,19 +169,23 @@ enum MembershipRole {
 
 /// Owned by the workspaces module (D-01-27). No name column: the MVP has one personal Workspace per user (C5).
 model Workspace {
-  id                 String                    @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  kind               WorkspaceKind
-  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                      String                    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  kind                    WorkspaceKind
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   /// D-05-20: raised at commit by the `workspaces_bump_revision` triggers; no code writes it.
-  revision           BigInt                    @default(0)
-  memberships        Membership[]
-  projects           Project[]
-  goals              Goal[]
-  goalTransitions    GoalTransition[]
-  goalProgressEvents GoalProgressEvent[]
-  timeZones          WorkspaceTimeZoneRecord[]
-  weeks              WeekRecord[]
-  contributions      Contribution[]
+  revision                BigInt                    @default(0)
+  memberships             Membership[]
+  projects                Project[]
+  goals                   Goal[]
+  goalTransitions         GoalTransition[]
+  goalProgressEvents      GoalProgressEvent[]
+  timeZones               WorkspaceTimeZoneRecord[]
+  weeks                   WeekRecord[]
+  contributions           Contribution[]
+  weeklyPlans             WeeklyPlan[]
+  weeklyPlanVersions      WeeklyPlanVersion[]
+  weeklyPlanVersionGoals  WeeklyPlanVersionGoal[]
+  weeklyPlanGoalPositions WeeklyPlanGoalPosition[]
 
   @@map("workspaces")
 }
@@ -231,25 +235,27 @@ enum GoalStatus {
 
 /// Owned by the goals module. `deadline` is a calendar date: written and read only through raw SQL as `YYYY-MM-DD` (ADR-006).
 model Goal {
-  id             String              @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  workspaceId    String              @map("workspace_id") @db.Uuid
-  projectId      String              @map("project_id") @db.Uuid
-  name           String
-  nameKey        String              @map("name_key")
-  description    String?
-  priority       Int                 @db.SmallInt
-  status         GoalStatus          @default(active)
-  archivedAt     DateTime?           @map("archived_at") @db.Timestamptz(3)
-  progress       Int                 @default(0) @db.SmallInt
-  deadline       DateTime?           @db.Date
-  version        Int                 @default(1)
-  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  workspace      Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
-  project        Project             @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  transitions    GoalTransition[]
-  contributions  Contribution[]
-  progressEvents GoalProgressEvent[]
+  id               String                   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId      String                   @map("workspace_id") @db.Uuid
+  projectId        String                   @map("project_id") @db.Uuid
+  name             String
+  nameKey          String                   @map("name_key")
+  description      String?
+  priority         Int                      @db.SmallInt
+  status           GoalStatus               @default(active)
+  archivedAt       DateTime?                @map("archived_at") @db.Timestamptz(3)
+  progress         Int                      @default(0) @db.SmallInt
+  deadline         DateTime?                @db.Date
+  version          Int                      @default(1)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace        Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  project          Project                  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  transitions      GoalTransition[]
+  contributions    Contribution[]
+  progressEvents   GoalProgressEvent[]
+  planVersionGoals WeeklyPlanVersionGoal[]
+  planPositions    WeeklyPlanGoalPosition[]
 
   @@unique([projectId, nameKey], map: "goals_project_id_name_key_key")
   @@unique([id, workspaceId], map: "goals_id_workspace_id_key")
@@ -338,4 +344,66 @@ model Contribution {
   @@unique([workspaceId, requestId], map: "contributions_workspace_id_request_id_key")
   @@index([workspaceId, date(sort: Desc), id(sort: Desc)], map: "contributions_workspace_id_date_id_idx")
   @@map("contributions")
+}
+
+/// Owned by the focus module (BR-019, BR-020). One plan per Workspace and week; `version` is the latest version number (ADR-012). `weekStart` is read and written by raw SQL only (pattern 06); the Monday and `version >= 1` CHECKs live in the migration.
+model WeeklyPlan {
+  id          String                   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId String                   @map("workspace_id") @db.Uuid
+  weekStart   DateTime                 @map("week_start") @db.Date
+  version     Int                      @default(1)
+  createdAt   DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  versions    WeeklyPlanVersion[]
+  positions   WeeklyPlanGoalPosition[]
+
+  @@unique([workspaceId, weekStart], map: "weekly_plans_workspace_id_week_start_key")
+  @@unique([id, workspaceId], map: "weekly_plans_id_workspace_id_key")
+  @@map("weekly_plans")
+}
+
+/// Owned by the focus module. An immutable confirmed version of a plan; `confirmedAt` comes from the `Clock`. The `number >= 1` CHECK lives in the migration.
+model WeeklyPlanVersion {
+  id          String                  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId String                  @map("workspace_id") @db.Uuid
+  planId      String                  @map("plan_id") @db.Uuid
+  number      Int
+  confirmedAt DateTime                @map("confirmed_at") @db.Timestamptz(3)
+  workspace   Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  plan        WeeklyPlan              @relation(fields: [planId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  goals       WeeklyPlanVersionGoal[]
+
+  @@unique([planId, number], map: "weekly_plan_versions_plan_id_number_key")
+  @@unique([id, workspaceId], map: "weekly_plan_versions_id_workspace_id_key")
+  @@map("weekly_plan_versions")
+}
+
+/// Owned by the focus module. One Goal of a version with its Planned Attention; the 1..100 CHECK lives in the migration. `Goal.planVersionGoals` is a schema-only back-relation owned by `goals`.
+model WeeklyPlanVersionGoal {
+  id               String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId      String            @map("workspace_id") @db.Uuid
+  versionId        String            @map("version_id") @db.Uuid
+  goalId           String            @map("goal_id") @db.Uuid
+  plannedAttention Int               @map("planned_attention") @db.SmallInt
+  workspace        Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  version          WeeklyPlanVersion @relation(fields: [versionId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  goal             Goal              @relation(fields: [goalId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+
+  @@unique([versionId, goalId], map: "weekly_plan_version_goals_version_id_goal_id_key")
+  @@map("weekly_plan_version_goals")
+}
+
+/// Owned by the focus module (D-06-11, BR-020 D41). The order of a plan's Goals, apart from its versions; the writer assigns 1..n. The `position >= 1` CHECK lives in the migration.
+model WeeklyPlanGoalPosition {
+  id          String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  planId      String     @map("plan_id") @db.Uuid
+  goalId      String     @map("goal_id") @db.Uuid
+  position    Int
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  plan        WeeklyPlan @relation(fields: [planId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  goal        Goal       @relation(fields: [goalId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+
+  @@unique([planId, goalId], map: "weekly_plan_goal_positions_plan_id_goal_id_key")
+  @@map("weekly_plan_goal_positions")
 }

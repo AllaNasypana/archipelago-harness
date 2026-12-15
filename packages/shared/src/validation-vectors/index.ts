@@ -8,3 +8,4 @@ export * from './deadline.js';
 export * from './contribution.js';
 export * from './date-range.js';
 export * from './progress.js';
+export * from './weekly-plan.js';

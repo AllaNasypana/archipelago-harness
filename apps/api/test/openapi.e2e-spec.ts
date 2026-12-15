@@ -1041,6 +1041,37 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
   });
 
+  it('describes confirming the first plan of a week: POST with a week path parameter, 201 and 400, 401, 403, 404 and 409 ApiError (US-06-02-api AC-1, AC-6)', () => {
+    const operation = document.paths['/api/v1/focus/plans/{week}']?.post as
+      (Operation & { operationId?: string }) | undefined;
+
+    expect(operation?.operationId).toBe('confirmWeeklyPlan');
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(
+      operation?.responses['201']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/WeeklyPlanResponseDto');
+    for (const status of ['400', '401', '403', '404', '409']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    const schema = document.components.schemas['WeeklyPlanResponseDto'] as
+      { required?: string[] } | undefined;
+    expect([...(schema?.required ?? [])].sort()).toEqual([
+      'confirmedAt',
+      'goals',
+      'needsReview',
+      'originalVersion',
+      'totalPlannedAttention',
+      'unallocated',
+      'version',
+      'weekStart',
+    ]);
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

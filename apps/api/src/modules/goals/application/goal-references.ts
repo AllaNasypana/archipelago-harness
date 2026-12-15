@@ -22,9 +22,10 @@ export type GoalSummary = {
 };
 
 /**
- * What `contributions` asks of `goals` (BR-014, D-04-08): inside the caller's transaction, locks the
- * Project and then the Goal `FOR SHARE` and refuses a Goal that cannot take a Contribution on `date`;
- * `refOf` only reads the Goal's Project.
+ * What `contributions` and `focus` ask of `goals` (BR-014, D-04-08): inside the caller's
+ * transaction, locks the Project and then the Goal `FOR SHARE`. `lockForNew` and `lockForExisting`
+ * also refuse a Goal that cannot take a Contribution on `date`; `lockForPlan` only locks; `refOf`
+ * only reads the Goal's Project.
  */
 export class GoalReferences {
   constructor(
@@ -52,7 +53,28 @@ export class GoalReferences {
     return this.lock(ref, tx);
   }
 
-  /** A stored Contribution's Goal: no lock, no lifecycle or week check; only the Workspace scope. */
+  /**
+   * A first plan (BR-019): locks the distinct Projects in ascending ID, then the Goals in ascending
+   * ID, `FOR SHARE`, for references `refOf` answered. No lifecycle or date check (US-06-04-api).
+   */
+  async lockForPlan(
+    ref: { goals: GoalRef[]; caller: Caller },
+    tx: TransactionContext,
+  ): Promise<void> {
+    const { goals, caller } = ref;
+    const projectIds = [...new Set(goals.map((goal) => goal.projectId))].sort();
+    for (const projectId of projectIds) {
+      await this.projects.lockOfChild({ projectId, caller }, tx);
+    }
+    const goalIds = [...new Set(goals.map((goal) => goal.goalId))].sort();
+    for (const goalId of goalIds) {
+      if (!(await this.goals.findForShare(goalId, tx))) {
+        throw new Error(`Goal ${goalId} is missing`);
+      }
+    }
+  }
+
+  /** A stored or planned Goal: no lock, no lifecycle or week check, only the Workspace scope. */
   refOf(
     ref: { goalId: string; caller: Caller },
     tx: TransactionContext,

@@ -23,6 +23,14 @@ export type ConfirmPasswordResetRequestDto = {
     token: string;
 };
 
+export type ConfirmWeeklyPlanRequestDto = {
+    /**
+     * In plan order; distinct Goals; the total of `plannedAttention` is at most 100.
+     */
+    goals: Array<PlanGoalDto>;
+    version: number;
+};
+
 export type ContributionGoalDto = {
     archived: boolean;
     completed: boolean;
@@ -235,6 +243,11 @@ export type GoogleSignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type PlanGoalDto = {
+    goalId: string;
+    plannedAttention: number;
+};
+
 export type ProjectGoalCountResponseDto = {
     goalCount: number;
     projectId: string;
@@ -381,6 +394,28 @@ export type WeekPlanningStateResponseDto = {
 
 export type WeekResponseDto = {
     weekEnd: string;
+    weekStart: string;
+};
+
+export type WeeklyPlanGoalResponseDto = {
+    goalId: string;
+    plannedAttention: number;
+};
+
+export type WeeklyPlanResponseDto = {
+    confirmedAt: string;
+    goals: Array<WeeklyPlanGoalResponseDto>;
+    /**
+     * The total is below 100 (BR-019); derived, not stored.
+     */
+    needsReview: boolean;
+    /**
+     * The Original Plan: version 1, never changed (BR-020).
+     */
+    originalVersion: number;
+    totalPlannedAttention: number;
+    unallocated: number;
+    version: number;
     weekStart: string;
 };
 
@@ -882,6 +917,43 @@ export type GetWeekPlanningStateResponses = {
 };
 
 export type GetWeekPlanningStateResponse = GetWeekPlanningStateResponses[keyof GetWeekPlanningStateResponses];
+
+export type ConfirmWeeklyPlanData = {
+    body: ConfirmWeeklyPlanRequestDto;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}';
+};
+
+export type ConfirmWeeklyPlanErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: a Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `stale_write`: the week already has a plan (ADR-012, D-06-09).
+     */
+    409: ApiError;
+};
+
+export type ConfirmWeeklyPlanError = ConfirmWeeklyPlanErrors[keyof ConfirmWeeklyPlanErrors];
+
+export type ConfirmWeeklyPlanResponses = {
+    201: WeeklyPlanResponseDto;
+};
+
+export type ConfirmWeeklyPlanResponse = ConfirmWeeklyPlanResponses[keyof ConfirmWeeklyPlanResponses];
 
 export type ListGoalsData = {
     body?: never;

@@ -1,9 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsCalendarDate } from '../../../common/calendar-date.validator.js';
-import { IsMonday } from './monday.validator.js';
-
-/** `9999-12-20` is the last Monday whose Sunday still fits `YYYY-MM-DD` (ADR-006). */
-const LAST_WEEK_START = '9999-12-20';
+import { IsMonday, LAST_WEEK_START } from './monday.validator.js';
 
 export class WeekPlanningStateQueryDto {
   @IsMonday({ max: LAST_WEEK_START })

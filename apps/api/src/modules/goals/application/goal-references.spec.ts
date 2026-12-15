@@ -606,3 +606,77 @@ describe('GoalReferences.summariesOf (US-04-05-api AC-2, AC-5)', () => {
     ]);
   });
 });
+
+describe('GoalReferences.lockForPlan (US-06-02-api AC-1, C1, C3)', () => {
+  // Goals sent unsorted; `P1 < P2` and `G1 < G2 < G3`.
+  const P1 = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c01';
+  const P2 = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c02';
+  const G1 = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c01';
+  const G2 = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c02';
+  const G3 = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c03';
+  const goals = [
+    { goalId: G3, projectId: P2 },
+    { goalId: G1, projectId: P1 },
+    { goalId: G2, projectId: P2 },
+  ];
+  const lockForPlan = (options: ReferencesOptions = {}) => {
+    const setup = setupReferences(options);
+    return {
+      ...setup,
+      run: () => setup.references.lockForPlan({ goals, caller: CALLER }, TX),
+    };
+  };
+
+  it('locks the distinct Projects in ascending ID, then the Goals in ascending ID (AC-1, C3)', async () => {
+    const { run, calls } = lockForPlan();
+
+    await run();
+
+    expect(calls.map((call) => [call.method, call.args])).toEqual([
+      ['lockOfChild', [{ projectId: P1, caller: CALLER }]],
+      ['lockOfChild', [{ projectId: P2, caller: CALLER }]],
+      ['findForShare', [G1]],
+      ['findForShare', [G2]],
+      ['findForShare', [G3]],
+    ]);
+  });
+
+  it('passes the caller transaction to every call (AC-1)', async () => {
+    const { run, calls } = lockForPlan();
+
+    await run();
+
+    expect(calls).toHaveLength(5);
+    expect(calls.map((call) => call.tx)).toEqual(calls.map(() => TX));
+  });
+
+  it('reads no Goal, day or history: it locks the references it is given (AC-1)', async () => {
+    const { run, log } = lockForPlan();
+
+    await run();
+
+    neverRead(log, ['findById', ...HISTORY_CALLS]);
+  });
+
+  it.each<[string, ReferencesOptions]>([
+    ['an archived Goal', { goal: { archived: true } }],
+    ['a Completed Goal', { goal: { status: 'completed' } }],
+    ['a Goal under an archived Project', { projectArchived: true }],
+  ])('does not refuse %s (C1)', async (_label, options) => {
+    const { run } = lockForPlan(options);
+
+    await expect(run()).resolves.toBeUndefined();
+  });
+
+  it('throws a plain Error when a Goal vanished before its share lock (AC-1)', async () => {
+    const { run } = lockForPlan({ vanishes: true });
+
+    const caught = await run().then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toMatch(/missing/);
+  });
+});

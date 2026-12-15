@@ -63,6 +63,29 @@
         ],
         "type": "object"
       },
+      "ConfirmWeeklyPlanRequestDto": {
+        "properties": {
+          "goals": {
+            "description": "In plan order; distinct Goals; the total of `plannedAttention` is at most 100.",
+            "items": {
+              "$ref": "#/components/schemas/PlanGoalDto"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          },
+          "version": {
+            "maximum": 0,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "goals"
+        ],
+        "type": "object"
+      },
       "ContributionGoalDto": {
         "properties": {
           "archived": {
@@ -760,6 +783,24 @@
         ],
         "type": "object"
       },
+      "PlanGoalDto": {
+        "properties": {
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "plannedAttention": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goalId",
+          "plannedAttention"
+        ],
+        "type": "object"
+      },
       "ProjectGoalCountResponseDto": {
         "properties": {
           "goalCount": {
@@ -1241,6 +1282,75 @@
         "required": [
           "weekStart",
           "weekEnd"
+        ],
+        "type": "object"
+      },
+      "WeeklyPlanGoalResponseDto": {
+        "properties": {
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "plannedAttention": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goalId",
+          "plannedAttention"
+        ],
+        "type": "object"
+      },
+      "WeeklyPlanResponseDto": {
+        "properties": {
+          "confirmedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyPlanGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "needsReview": {
+            "description": "The total is below 100 (BR-019); derived, not stored.",
+            "type": "boolean"
+          },
+          "originalVersion": {
+            "description": "The Original Plan: version 1, never changed (BR-020).",
+            "example": 1,
+            "type": "integer"
+          },
+          "totalPlannedAttention": {
+            "example": 90,
+            "type": "integer"
+          },
+          "unallocated": {
+            "example": 10,
+            "type": "integer"
+          },
+          "version": {
+            "example": 1,
+            "type": "integer"
+          },
+          "weekStart": {
+            "example": "2026-03-16",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weekStart",
+          "version",
+          "originalVersion",
+          "confirmedAt",
+          "goals",
+          "totalPlannedAttention",
+          "unallocated",
+          "needsReview"
         ],
         "type": "object"
       },
@@ -2454,6 +2564,105 @@
               }
             },
             "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "focus"
+        ]
+      }
+    },
+    "/api/v1/focus/plans/{week}": {
+      "post": {
+        "description": "Confirms the first plan of a week: version 1, Original and Current Plan (BR-019, BR-020, D41).",
+        "operationId": "confirmWeeklyPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmWeeklyPlanRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyPlanResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`forbidden`: a Goal belongs to another Workspace (ADR-011)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`goal_not_found`."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`stale_write`: the week already has a plan (ADR-012, D-06-09)."
           }
         },
         "security": [
