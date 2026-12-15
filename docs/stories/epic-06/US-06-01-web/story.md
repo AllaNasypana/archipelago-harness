@@ -1,0 +1,46 @@
+---
+id: US-06-01-web
+epic: EPIC-06
+layer: web
+title: Open a week on Weekly Focus
+risk: normal
+depends_on: US-06-01-api
+brd_refs: [FR-032, BR-018, BR-020, BR-032, NFR-005, NFR-006]
+epic_refs: [WF-AC-02, WF-AC-27, WF-AC-28, D-06-06]
+version: 1
+---
+
+# US-06-01-web — Open a week on Weekly Focus
+
+**As** a signed-in user **I want** to open any week on `/weekly-focus` and move between weeks
+**so that** I plan and review the week I mean.
+
+- **AC-1** Given `/weekly-focus` with no `week`, then the current week opens; with
+  `?week=<Monday>` that week opens; the URL, the week control and the title badge always name the
+  same week, and refresh and browser Back / Forward keep it. _(FR-032; epic §7 Navigation,
+  decision 32)_
+- **AC-2** Given the week control, then Previous week and Next week navigate by URL, "Go to the
+  current week" appears on any other week, and on the last plannable week Next week is
+  `aria-disabled`. _(BR-020 D40; README → EPIC-06 → Week control)_
+- **AC-3** Given the range button, then a week calendar on the shared DatePicker opens: a day
+  chooses its whole week, the caption has the month and year Selects, weeks after the last
+  plannable one are dimmed with the limit stated, and every past week can be opened. _(FR-032;
+  README → Week control)_
+- **AC-4** Given a past week, then a banner above the tabs and the title badge tell Not finalized
+  from Finalized; given a later week than the plannable range opened by its URL, then "This week
+  is not open for planning yet" is shown, not the Not Found page. _(WF-AC-27, 28; README → Past
+  weeks, Week control)_
+- **AC-5** Given the page, then Plan, Comparison and History are tabs under the header, kept in
+  the URL as `&tab=` beside `?week=` (Plan by default), so refresh and Back keep the tab; the page
+  has Loading and Load error states. _(README → Tabs; epic §7)_
+
+UI: `docs/design/mockups/epic-06-weekly-focus/01-plan-draft.html` — states Empty, Week calendar,
+Future week, Loading, Load error; `11-history-comparison.html` — Past week (not finalized,
+finalized). Corrections: README → EPIC-06 → Tabs, Week control, Past weeks; Foundations → Page
+header, Dates, Mobile. Strings: `en` + `uk`.
+
+Notes: feature `focus`, route `/weekly-focus` under `(protected)` (today the catch-all). The
+week, its kind and the plannable range come from US-06-01-api; the web computes no week (ADR-014
+→ Web). The week mode of the calendar extends the shared `DatePicker`. A `week` that is not a
+Monday: D-06-06. The tab contents are later stories. Justified size exception: one page frame
+with its week control.

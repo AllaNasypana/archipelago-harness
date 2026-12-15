@@ -1015,6 +1015,32 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(schema?.properties['version']).toMatchObject({ minimum: 1 });
   });
 
+  it('describes the planning state of a week: a required week query, 200 with the eight fields, 400 and 401 (US-06-01-api AC-1, AC-2)', () => {
+    const operation = document.paths['/api/v1/focus/planning-state']?.get as
+      (Operation & { operationId?: string }) | undefined;
+
+    expect(operation?.operationId).toBe('getWeekPlanningState');
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'query', required: true }),
+    ]);
+    expect(Object.keys(operation?.responses ?? {})).toEqual(
+      expect.arrayContaining(['200', '400', '401']),
+    );
+    const schema = document.components.schemas[
+      'WeekPlanningStateResponseDto'
+    ] as { required?: string[] } | undefined;
+    expect([...(schema?.required ?? [])].sort()).toEqual([
+      'currentWeekStart',
+      'finalized',
+      'kind',
+      'lastPlannableWeekStart',
+      'plannable',
+      'timeZone',
+      'weekEnd',
+      'weekStart',
+    ]);
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

@@ -1,0 +1,178 @@
+import { vi } from 'vitest';
+import type { TransactionContext } from '../../../common/unit-of-work.js';
+import {
+  sundayAfter,
+  weekReadSetup,
+} from '../../../../test/support/week-use-case-fakes.js';
+import type { WeekStatus } from '../../weeks/contracts/index.js';
+import { MembershipMissingError } from '../../workspaces/contracts/index.js';
+import { GetWeekPlanningState } from './get-week-planning-state.js';
+import { PlanningRange } from './planning-range.js';
+
+const NOW = new Date('2026-03-18T12:00:00Z');
+const C = '2026-03-16';
+const history = [{ timeZone: 'UTC', effectiveFromWeek: '2000-01-03' }];
+
+function setup(
+  options: { finalized?: string[]; history?: typeof history } = {},
+) {
+  const base = weekReadSetup({ now: NOW, history: options.history ?? history });
+  const [unitOfWork, callerWorkspace, weekCalendar] = base.collaborators;
+  const finalizedOf = vi.fn(
+    (ref: { workspaceId: string; dates: string[] }, _tx: TransactionContext) =>
+      Promise.resolve(
+        new Set(ref.dates.filter((d) => (options.finalized ?? []).includes(d))),
+      ),
+  );
+  const useCase = new GetWeekPlanningState(
+    unitOfWork,
+    callerWorkspace,
+    weekCalendar,
+    { finalizedOf } as unknown as WeekStatus,
+    new PlanningRange(weekCalendar),
+  );
+  return { ...base, useCase, finalizedOf };
+}
+
+describe('GetWeekPlanningState (AC-1, AC-3, AC-4, BR-020 D40)', () => {
+  it('answers exactly the eight fields of the state (AC-1)', async () => {
+    const { useCase, userId } = setup();
+
+    const state = await useCase.execute({ userId, week: C });
+
+    expect(state).toEqual({
+      weekStart: C,
+      weekEnd: '2026-03-22',
+      timeZone: 'UTC',
+      kind: 'current',
+      finalized: false,
+      plannable: true,
+      currentWeekStart: C,
+      lastPlannableWeekStart: '2026-04-13',
+    });
+    expect(Object.keys(state).sort()).toEqual([
+      'currentWeekStart',
+      'finalized',
+      'kind',
+      'lastPlannableWeekStart',
+      'plannable',
+      'timeZone',
+      'weekEnd',
+      'weekStart',
+    ]);
+    expect(sundayAfter(C)).toBe(state.weekEnd);
+  });
+
+  it.each([
+    ['C-1w', '2026-03-09', 'past', false],
+    ['C', '2026-03-16', 'current', true],
+    ['C+1w', '2026-03-23', 'future', true],
+    ['C+4w', '2026-04-13', 'future', true],
+    ['C+5w', '2026-04-20', 'future', false],
+    ['the last Monday of 9999', '9999-12-20', 'future', false],
+    ['the first Monday', '0001-01-01', 'past', false],
+  ])(
+    'classifies %s (%s) as %s, plannable %s (AC-1, AC-3)',
+    async (_name, week, kind, plannable) => {
+      const { useCase, userId } = setup();
+
+      await expect(useCase.execute({ userId, week })).resolves.toMatchObject({
+        kind,
+        plannable,
+        currentWeekStart: C,
+        lastPlannableWeekStart: '2026-04-13',
+      });
+    },
+  );
+
+  it('moves both Mondays by one week when the clock moves into the next week (AC-3)', async () => {
+    const { useCase, userId, clock } = setup();
+    clock.set(new Date('2026-03-23T00:00:00Z'));
+
+    await expect(useCase.execute({ userId, week: C })).resolves.toMatchObject({
+      kind: 'past',
+      plannable: false,
+      currentWeekStart: '2026-03-23',
+      lastPlannableWeekStart: '2026-04-20',
+    });
+  });
+
+  it('asks for the finalized state once, of a past week, for the caller Workspace in the same transaction (AC-4)', async () => {
+    const { useCase, userId, workspaceId, lookups, finalizedOf } = setup({
+      finalized: ['2026-03-09'],
+    });
+
+    const state = await useCase.execute({ userId, week: '2026-03-09' });
+
+    expect(state.finalized).toBe(true);
+    expect(finalizedOf).toHaveBeenCalledTimes(1);
+    expect(finalizedOf.mock.calls[0]![0]).toEqual({
+      workspaceId,
+      dates: ['2026-03-09'],
+    });
+    expect(finalizedOf.mock.calls[0]![1]).toBe(lookups[0]!.tx);
+  });
+
+  it('answers not finalized for a past week that is open or has no row (AC-4)', async () => {
+    const { useCase, userId } = setup({ finalized: [] });
+
+    await expect(
+      useCase.execute({ userId, week: '2026-03-09' }),
+    ).resolves.toMatchObject({ kind: 'past', finalized: false });
+  });
+
+  it.each([C, '2026-03-23', '2026-04-20'])(
+    'never asks for, and never reports, the finalized state of the non-past week %s (AC-4, A1)',
+    async (week) => {
+      const { useCase, userId, finalizedOf } = setup({ finalized: [week] });
+
+      const state = await useCase.execute({ userId, week });
+
+      expect(state.finalized).toBe(false);
+      expect(finalizedOf).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps the earlier zone of a week before a later timezone entry (AC-1)', async () => {
+    const { useCase, userId } = setup({
+      history: [
+        ...history,
+        { timeZone: 'Asia/Tokyo', effectiveFromWeek: '2026-06-01' },
+      ],
+    });
+
+    await expect(useCase.execute({ userId, week: C })).resolves.toMatchObject({
+      timeZone: 'UTC',
+      weekEnd: '2026-03-22',
+    });
+    await expect(
+      useCase.execute({ userId, week: '2026-06-01' }),
+    ).resolves.toMatchObject({ timeZone: 'Asia/Tokyo', kind: 'future' });
+  });
+
+  it('runs in one read-only transaction and writes no history (AC-1)', async () => {
+    const { useCase, userId, log, history: repo } = setup();
+
+    await useCase.execute({ userId, week: C });
+
+    expect(log).toEqual(['uow.begin', 'uow.commit']);
+    expect(repo.listed).toHaveLength(1);
+    expect(repo.inserts).toEqual([]);
+  });
+
+  it('rejects when the Workspace has no timezone entry (AC-6)', async () => {
+    const { useCase, userId } = setup({ history: [] });
+
+    await expect(useCase.execute({ userId, week: C })).rejects.toThrow(
+      /no timezone entry/,
+    );
+  });
+
+  it('rejects for a user without a Workspace (AC-4, ADR-011)', async () => {
+    const { useCase } = setup();
+
+    await expect(
+      useCase.execute({ userId: 'stranger', week: C }),
+    ).rejects.toBeInstanceOf(MembershipMissingError);
+  });
+});

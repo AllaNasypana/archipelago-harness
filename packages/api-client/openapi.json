@@ -1172,6 +1172,59 @@
         ],
         "type": "object"
       },
+      "WeekPlanningStateResponseDto": {
+        "properties": {
+          "currentWeekStart": {
+            "example": "2026-03-16",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "finalized": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "current",
+              "past",
+              "future"
+            ],
+            "type": "string"
+          },
+          "lastPlannableWeekStart": {
+            "example": "2026-04-13",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "plannable": {
+            "type": "boolean"
+          },
+          "timeZone": {
+            "example": "Europe/Kyiv",
+            "type": "string"
+          },
+          "weekEnd": {
+            "example": "2026-03-22",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "weekStart": {
+            "example": "2026-03-16",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weekStart",
+          "weekEnd",
+          "timeZone",
+          "kind",
+          "finalized",
+          "plannable",
+          "currentWeekStart",
+          "lastPlannableWeekStart"
+        ],
+        "type": "object"
+      },
       "WeekResponseDto": {
         "properties": {
           "weekEnd": {
@@ -2343,6 +2396,74 @@
         "summary": "",
         "tags": [
           "contributions"
+        ]
+      }
+    },
+    "/api/v1/focus/planning-state": {
+      "get": {
+        "operationId": "getWeekPlanningState",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekPlanningStateResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "focus"
         ]
       }
     },

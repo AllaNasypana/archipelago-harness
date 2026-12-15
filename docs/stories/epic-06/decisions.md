@@ -1,0 +1,137 @@
+---
+artifact_type: epic_decisions
+epic: EPIC-06
+version: 3
+updated_at: 2026-12-15T13:40:00Z
+produced_by: backlog-sync
+---
+
+# EPIC-06 — Decisions
+
+Seeded at BACKLOG_SYNC (2026-12-15). D-06-01…04 and D-06-07 are placements by backlog-sync that
+the owner confirms or changes at HUMAN_BACKLOG_APPROVAL; D-06-05 and D-06-06 are product
+questions the epic leaves open, asked at the clarification of the first story they name.
+
+### D-06-01 — How the Weekly Focus work is cut and where the risk sits
+
+- **Status:** DECIDED
+- **Decision:** Proposed placement, after the precedents D-04-12 and D-05-01:
+  1. The planning state of a week comes first — kind and finalized state from `weeks`, the
+     plannable range of D40 from the module its SPECIFICATION names (`focus` or `weeks`; a change
+     of what `weeks` owns needs an ADR) (US-06-01-api); the page and every write use it.
+  2. The two writes run one transaction across `weeks` (assert-open lock), `goals` (with its
+     `projects` lock) and `focus`, so they are `risk: high`: confirm the first plan
+     (US-06-02-api, the new tables, the shared vectors) and save a new version (US-06-07-api,
+     ADR-012 `version`, D41 order-only save). Their refusals for ineligible Goals and closed weeks
+     are one `normal` story (US-06-04-api), as US-05-03-api was.
+  3. Reads are `normal`: the plan (US-06-03-api), Expected (US-06-05-api), Carry Forward
+     (US-06-09-api), History (US-06-10-api). The independence checks are one `normal` story
+     (US-06-12-api), as US-05-05-api was.
+  4. The attention calculation (US-06-11-api) reads four modules' contracts and is the one
+     contract EPIC-07 and EPIC-08 reuse (epic §8): `risk: high`; the owner may lower it.
+  5. Web: the page frame first (US-06-01-web), then the read view (US-06-03-web), the form
+     (US-06-02-web) and what it gains — checks, Expected, reorder, edit, leave guard, Carry
+     Forward — then History and Comparison; the onboarding wizard after the form it reuses
+     (D-06-04); the keyboard and 320 px pass last (US-06-16-ops, `track: manual`).
+- **Source:** backlog-sync, 2026-12-15; `stage-map.yaml` story_rules (small, risk); D-04-12,
+  D-05-01 precedents; to be confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** every story of this backlog
+
+### D-06-02 — Finalized weeks are seeded until EPIC-08; a timezone change is written by the test until EPIC-09
+
+- **Status:** DECIDED
+- **Decision:** Proposed placement, as D-05-03. Nothing finalizes a week before EPIC-08, so the
+  finalized-week cases of this epic (WF-AC-28; past-week banners; refusals) are tested on weeks
+  whose `finalized_at` the test sets. Nothing changes a profile timezone before EPIC-09, so
+  WF-AC-32 is tested with a second timezone entry written by the test. WF-AC-31 (Reflection may
+  finalize a past week without a confirmed plan) is an EPIC-08 behaviour: nothing in this epic
+  blocks it, and it is delivered and tested there.
+- **Source:** backlog-sync, 2026-12-15; D-05-03, D-04-10 precedents; ADR-014; to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-06-01-api, US-06-04-api, US-06-07-api, US-06-12-api, US-06-01-web
+- **Hands off to:** EPIC-08 (WF-AC-31; plan versions of a really finalized week), EPIC-09 (a real
+  timezone change never moves a week's boundaries, WF-AC-32)
+
+### D-06-03 — Weekly Focus effects of Project, Goal and progress changes are proven here
+
+- **Status:** DECIDED
+- **Decision:** Proposed placement of the carry-overs D-02-03, D-02-04, D-03-05 and D-05-04. The
+  warnings for a Focus Goal that is Completed, archived or of an archived Project are read live
+  by the plan read (US-06-03-api) and shown on the read view (US-06-03-web) and in Edit
+  (US-06-07-api, US-06-07-web); a priority change moves Expected only (US-06-05-api). That
+  Project, Goal, progress and Contribution operations never rewrite a stored version is proven by
+  one cross-module test story (US-06-12-api). A version stores Goal IDs and allocations, no
+  priority, which answers EPIC-02 §13.5.
+- **Source:** backlog-sync, 2026-12-15; D-02-03, D-02-04, D-03-05, D-05-04; to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-06-03-api, US-06-05-api, US-06-07-api, US-06-10-api, US-06-12-api,
+  US-06-03-web, US-06-07-web
+
+### D-06-04 — How the onboarding wizard is cut
+
+- **Status:** DECIDED
+- **Decision:** Proposed placement of D-01-01, D-01-09 and BRD D42. One web story per step
+  (US-06-13-web, US-06-14-web, US-06-15-web), after the plan form and its checks. The Welcome
+  Create First Project button and the wizard frame (progress indicator, Skip Setup) come with
+  step 1. Back to a saved step (D42) belongs to the story of the step after it, which is the
+  first that can reach it: the reopened Project with step 2, the reopened Goal with step 3. Back
+  and Skip Setup with a changed form ask Unsaved Changes (README → EPIC-06 → Onboarding wizard;
+  D-02-23). ONB-AC-25…28 stay with EPIC-07 (D-01-02).
+- **Source:** backlog-sync, 2026-12-15; D-01-01, D-01-09, BRD FR-007 (Q43/D42); design README →
+  EPIC-06; to be confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-06-13-web, US-06-14-web, US-06-15-web
+
+### D-06-05 — A wizard step opened outside a fresh registration
+
+- **Status:** OPEN
+- **Question:** The approved mockup note says "A step opened outside a fresh registration
+  redirects to the Dashboard (ONB-07)". D-01-23 stores no onboarding state: Welcome is offered
+  only by the redirect after registration, and a direct visit still renders it. How does a step
+  know the registration is fresh? Options: (a) a short-lived marker kept on the server (BFF
+  session) from registration until Skip Setup or Finish — it touches the session, so the wizard
+  stories become `risk: high`; (b) as D-01-23: no state; only the Welcome button and the wizard's
+  own links lead to the steps, and a direct visit renders the step (the README note is then
+  changed by the owner); (c) a step without the ids of the earlier saved records in its URL
+  redirects to the Dashboard, step 1 renders.
+- **Decision:**
+- **Source:**
+- **Affects:** US-06-13-web, US-06-14-web, US-06-15-web
+
+### D-06-06 — A `?week=` that is not a Monday
+
+- **Status:** DECIDED
+- **Question:** The api validates that `week` is a Monday (epic §3). What does `/weekly-focus`
+  show for a date that is not a Monday, or for a value that is not a date? Options: (a) the week
+  that contains that date, with the URL corrected to its Monday; (b) the current week, with the
+  URL corrected; (c) the Not Found page.
+- **Decision:** (a). A valid date that is not a Monday opens the week that contains it, and the
+  URL is corrected to that week's Monday; the web gets the Monday from the existing
+  `GET /weeks/of` and never computes it. A value that is not a date opens the current week (URL
+  corrected). The planning-state read of US-06-01-api accepts only a Monday and refuses anything
+  else with `400`.
+- **Source:** owner, US-06-01-api CLARIFICATION Q1, 2026-12-15
+- **Affects:** US-06-01-api, US-06-01-web
+
+### D-06-07 — Expected Attention of a draft comes from the api
+
+- **Status:** DECIDED
+- **Decision:** Proposed placement. Expected (BR-023) is a business rule, so only the api
+  computes it (root AGENTS.md §3.2; apps/web AGENTS → Web code principles). The web asks the api
+  for the Goals of the current draft in their order whenever the selection or the order changes,
+  and shows the answer; it never computes, rounds or caches its own result. The exact read is
+  settled at the SPECIFICATION of US-06-05-api.
+- **Source:** backlog-sync, 2026-12-15; BRD BR-023, FR-031; to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-06-05-api, US-06-05-web, US-06-06-web
+
+### D-06-08 — The plannable range of D40 is owned by `focus`
+
+- **Status:** DECIDED
+- **Decision:** `focus` owns the BR-020 D40 rule (the current week and the 4 weeks after it) and
+  answers "open for planning" and the last plannable Monday; every plan write of this epic checks
+  the range in `focus`. The planning state of a week is a new read in `focus/presentation`.
+  `weeks` only adds calendar operations to its contract within ADR-014 Ownership (the status of a
+  week; the Monday N weeks after a Monday, ADR-017); `GET /weeks/today` and `GET /weeks/of` stay
+  unchanged. No ADR is needed. Settles the module named in D-06-01 item 1.
+- **Source:** owner, US-06-01-api CLARIFICATION Q2, 2026-12-15
+- **Affects:** US-06-01-api and every later story of EPIC-06 that creates or changes a plan

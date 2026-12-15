@@ -368,6 +368,17 @@ export type VerifyEmailRequestDto = {
     token: string;
 };
 
+export type WeekPlanningStateResponseDto = {
+    currentWeekStart: string;
+    finalized: boolean;
+    kind: 'current' | 'past' | 'future';
+    lastPlannableWeekStart: string;
+    plannable: boolean;
+    timeZone: string;
+    weekEnd: string;
+    weekStart: string;
+};
+
 export type WeekResponseDto = {
     weekEnd: string;
     weekStart: string;
@@ -846,6 +857,31 @@ export type UpdateContributionResponses = {
 };
 
 export type UpdateContributionResponse = UpdateContributionResponses[keyof UpdateContributionResponses];
+
+export type GetWeekPlanningStateData = {
+    body?: never;
+    path?: never;
+    query: {
+        week: string;
+    };
+    url: '/api/v1/focus/planning-state';
+};
+
+export type GetWeekPlanningStateErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekPlanningStateError = GetWeekPlanningStateErrors[keyof GetWeekPlanningStateErrors];
+
+export type GetWeekPlanningStateResponses = {
+    200: WeekPlanningStateResponseDto;
+};
+
+export type GetWeekPlanningStateResponse = GetWeekPlanningStateResponses[keyof GetWeekPlanningStateResponses];
 
 export type ListGoalsData = {
     body?: never;

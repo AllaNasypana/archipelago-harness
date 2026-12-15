@@ -1,8 +1,10 @@
 export {
   WeekCalendar,
   type DayBounds,
+  type WeekPosition,
   type WeekRef,
 } from '../application/week-calendar.js';
 export { WeekStatus } from '../application/week-status.js';
 export { WeekLock } from '../application/week-lock.js';
 export { WeekFinalizedError } from '../domain/errors.js';
+export { isMonday, type WeekKind } from '../domain/week.js';
