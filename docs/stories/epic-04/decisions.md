@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-04
-version: 36
-updated_at: 2026-12-11T23:08:22Z
+version: 37
+updated_at: 2026-12-15T09:40:10Z
 produced_by: backlog-sync
 ---
 
@@ -326,7 +326,7 @@ owner's feedback at HUMAN_EPIC_ACCEPTANCE (2026-12-12) and the backlog amend (v1
 
 - **Status:** DECIDED
 - **Decision:** The `goals` eligibility contract (US-04-03-api) checks, in order: Project archived
-  → Goal archived → Goal Completed (creating only, BR-014 D24) → Goal not active on the date
+  → Goal archived → Goal Completed (D-05-16: Create, Edit and Delete) → Goal not active on the date
   (historical, on/after creation). It throws domain errors with codes that every caller (Create,
   Edit, Delete) maps the same way: `409 project_archived`, `409 goal_archived`,
   `409 goal_completed`, `422 goal_not_active_on_date`. Web stories show the matching messages.
@@ -466,8 +466,7 @@ owner's feedback at HUMAN_EPIC_ACCEPTANCE (2026-12-12) and the backlog amend (v1
 - **Decision:** Delete Contribution answers its refusals in this order: `400 validation_failed`
   (non-UUID `id`) → `404 contribution_not_found` / `403 forbidden` (loaded by ID and checked
   first, ADR-011, before any lock) → `409 week_finalized` (the week of the stored date) →
-  `409 project_archived` → `409 goal_archived` (D-04-20; a Completed Goal does not block,
-  BR-014 D24) → the conditional delete. The delete is conditional on the stored date it read
+  `409 project_archived` → `409 goal_archived` (D-04-20) → `409 goal_completed` (D-05-16) → the conditional delete. The delete is conditional on the stored date it read
   (`id`, Workspace and `date`; no `version`, D-04-03), so it never removes a row from a week it did
   not lock open. When it matches no row, a re-read in the same transaction decides: gone →
   `404 contribution_not_found` (a concurrent or repeated delete, ADR-016 §5); still present (an

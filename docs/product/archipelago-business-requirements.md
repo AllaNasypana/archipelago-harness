@@ -215,7 +215,7 @@ erDiagram
 ### BR-014 — Contribution eligibility (create/edit)
 - **Rule:** Current Goal Active (not Completed, not Archived) and current Project Active; target week unfinalized; for dates on/after Goal creation the Goal must have been Active and not archived during part of that date; for dates before Goal creation the historical check is waived (approved exception).
 - **Rule (cont., D23):** The historical check reads only the Goal's own state. The Project must be Active now; periods in which the Project was archived in the past are not checked and no Project archive history is kept for this rule.
-- **Rule (cont., D24):** "Current Goal Active" applies to creating a Contribution. An existing Contribution of a Completed, non-archived Goal in an unfinalized week can still be edited and deleted; an Archived Goal or Project blocks both (BR-011).
+- **Rule (cont., D24):** "Current Goal Active" applies to creating a Contribution. An existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (D-05-16, 2026-12-14, supersedes D24); an Archived Goal or Project blocks both (BR-011).
 - **Source:** S4 §3; S10 §6.3 (C2); Q24/D23, Q25/D24
 
 ### BR-015 — Finalized-week immutability for Contributions
@@ -501,12 +501,12 @@ erDiagram
 
 #### FR-024 — Edit Contribution
 - **Priority:** Must · **Phase:** EPIC-04
-- **Acceptance criteria:** Goal locked; Date/Duration/Note editable; cross-week move only if both weeks open, else whole update rejected.
+- **Acceptance criteria:** Goal locked; Date/Duration/Note editable; cross-week move only if both weeks open, else whole update rejected; blocked for an archived Goal/Project or for a Completed Goal (D-05-16).
 - **Source:** S4 CF-04, CF-07, CON-AC-19–26
 
 #### FR-025 — Delete Contribution
 - **Priority:** Must · **Phase:** EPIC-04
-- **Acceptance criteria:** Confirmation states that Progress Events are not affected; blocked in finalized weeks or for archived Goal/Project.
+- **Acceptance criteria:** Confirmation states that Progress Events are not affected; blocked in finalized weeks, for archived Goal/Project or for a Completed Goal (D-05-16).
 - **Source:** S4 CF-05, CON-AC-29–31
 
 ### 8.6 Progress (EPIC-05)
@@ -1076,7 +1076,7 @@ All questions Q1–Q37 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Question:** Can an existing Contribution of a Completed, non-archived Goal be edited or deleted in an unfinalized week?
 - **Recommended:** yes; only creating needs Reopen.
 - **Answer:** Recommended option accepted.
-- **Decision:** D24 — Edit and delete stay allowed; Archived Goal or Project and a finalized week block them. Affects BR-014, EPIC-04.
+- **Decision:** D24 — superseded by D-05-16 (owner, 2026-12-14): an existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen; Archived Goal or Project and a finalized week block them. Affects BR-014, EPIC-04.
 
 ### Q26 [rules] — Security notification emails
 - **Status:** answered

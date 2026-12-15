@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-05
-version: 7
+version: 8
 status: APPROVED
-updated_at: 2026-12-14T14:20:48Z
+updated_at: 2026-12-15T09:40:26Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-05_Progress_Tracking.md, commit: 4cc6d28537dd }
@@ -242,7 +242,9 @@ Not received here: EPIC-01 hands nothing to EPIC-05. **Handed off by this backlo
 EPIC-08 (PRG-AC-32); D-05-03 → EPIC-08 (PRG-AC-33 through Finalize, the Finalize race) and EPIC-09
 (a timezone change never moves an Event); D-05-04 → EPIC-06 (plans untouched by progress);
 D-05-08 → EPIC-09 (a timezone entry never starts in the past); D-05-10 → EPIC-09 (account
-deletion's way past the Event triggers).
+deletion's way past the Event triggers); D-05-20 → EPIC-09 (account deletion past the revision
+triggers); D-05-31 → EPIC-09 (one `isUuid`); D-05-32 → EPIC-09 (a timeout for the revision poll);
+D-05-33 → EPIC-09 (the D-05-21 design update).
 
 ## Open questions
 
@@ -266,9 +268,9 @@ Nothing blocks slicing.
   (an ops story cannot write `docs/design/`); story 3 is two stories (US-05-15-web,
   US-05-16-web); the list row's Completed state joins US-05-14-api (contract gap:
   `ContributionGoalDto` has no status); US-05-14-api is proposed `high` (two modules).
-- **OPEN product questions:** D-05-22, D-05-23 (asked at US-05-15-web CLARIFICATION), D-05-24
-  (US-05-16-web), D-05-25 (the Completed row's reason; the design update or US-05-17-web).
-  D-05-05, D-05-13, D-05-14 and D-05-15 are `DECIDED`.
+- **OPEN product questions:** none. D-05-22, D-05-23 (US-05-15-web CLARIFICATION), D-05-24
+  (US-05-16-web) and D-05-25 (US-05-17-web) are `DECIDED`, as are D-05-05, D-05-13, D-05-14 and
+  D-05-15.
 - **Promotions:** D-05-18 amends EPIC-03's D-03-42 (that file is not edited here); web pattern 13
   gets the rule at US-05-15-web acceptance; the module map `workspaces` row and api pattern §6 at
   US-05-13-api acceptance.

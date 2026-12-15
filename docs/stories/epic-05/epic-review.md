@@ -1,16 +1,16 @@
 ---
 artifact_type: epic_review
 epic: EPIC-05
-version: 1
+version: 2
 status: DRAFT
-verdict: CHANGES_REQUIRED
-reviewed_commit: b3f6c3f3553d
+verdict: PASS
+reviewed_commit: aa1628ec0599
 base_commit: f1010277d5b8
-updated_at: 2026-12-13T20:37:47Z
+updated_at: 2026-12-15T02:24:15Z
 produced_by: epic-reviewer
 inputs:
-  - { path: docs/stories/epic-05/backlog.md, version: 4 }
-  - { path: docs/stories/epic-05/decisions.md, version: 10 }
+  - { path: docs/stories/epic-05/backlog.md, version: 7 }
+  - { path: docs/stories/epic-05/decisions.md, version: 19 }
   - { path: docs/epics/EPIC-05_Progress_Tracking.md, commit: 4cc6d28537dd }
 ---
 
@@ -18,117 +18,170 @@ inputs:
 
 ## Verdict
 
-CHANGES_REQUIRED (`backlog_gap`). Every check passes, every epic AC is delivered or handed off,
-and the merge preview is clean. The blocker is two `not met` defects from the epic's last
-verification pass, D-4 and D-5 (US-05-10-ops). Both were sent to "a web story by backlog amend",
-but no story and no hand-off decision exists for either (F1, F2).
+PASS. Every check passes, every epic AC is delivered or handed off, every deferred manual check
+has a result, and the merge preview is clean. The blockers of v1 (F1, F2) are closed by
+US-05-11-web and US-05-12-ops. What is left is non-blocking. The most important items are two
+document records the owner approved but nobody wrote: the ADR-011 amendment for D-05-20 (F9) and
+the BRD / EPIC-04 amendment for D-05-16 (F10). Make them before the merge (For the human).
 
 ## Checks
 
-Epic branch `epic/05-progress-tracking` at `b3f6c3f3553d`, repo root, 2026-12-13.
+Epic branch `epic/05-progress-tracking` at `aa1628ec0599`, repo root, 2026-12-15.
 
-| Command                                          | Exit | Result                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `git status --porcelain`                         | 0    | Only `docs/workflow/workflow-state.yaml` and `history.jsonl` are modified. These are harness state, written by the orchestrator for this stage (EPIC-04 precedent). No app, package or story file is modified                                                                          |
-| `pnpm db:up`                                     | 0    | PostgreSQL + Mailpit up                                                                                                                                                                                                                                                                |
-| `pnpm --filter @archipelago/api prisma:generate` | 0    | generated                                                                                                                                                                                                                                                                              |
-| `pnpm --filter @archipelago/web prisma:generate` | 0    | generated                                                                                                                                                                                                                                                                              |
-| `pnpm format:check`                              | 0    | All matched files use Prettier code style                                                                                                                                                                                                                                              |
-| `pnpm turbo run lint typecheck test build`       | 0    | 12/12 tasks, all replayed from the Turbo cache (no input changed since the last run). api: 131 files, 3053 tests passed, lint 0 warnings. web: 585 files, 10605 tests passed, lint 3 warnings, none in a file this epic touched (`git diff --stat dev...HEAD` on the 3 files is empty) |
-| `pnpm --filter @archipelago/api test:int`        | 0    | 79 files, 785 tests passed                                                                                                                                                                                                                                                             |
-| `pnpm --filter @archipelago/api test:e2e`        | 0    | 45 files, 1044 tests passed                                                                                                                                                                                                                                                            |
-| `pnpm --filter @archipelago/web test:int`        | 0    | 20 files, 340 tests passed                                                                                                                                                                                                                                                             |
-| `git fetch origin`                               | 0    | —                                                                                                                                                                                                                                                                                      |
-| `git merge-tree --write-tree origin/dev HEAD`    | 0    | Clean (tree `bb60ffe7fe13`). `origin/dev` (`f1010277d5b8`) is an ancestor of HEAD. Local `dev` (`4cc6d28537dd`, 2 docs commits ahead of `origin/dev`) is an ancestor too; the preview against it is also clean                                                                         |
+| Command                                          | Exit | Result                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git status --porcelain`                         | 0    | Only `docs/workflow/workflow-state.yaml` and `history.jsonl` are modified. They are harness state, written by the orchestrator for this stage. No app, package or story file is modified                                                                                                                                                              |
+| `pnpm db:up`                                     | 0    | PostgreSQL + Mailpit healthy                                                                                                                                                                                                                                                                                                                          |
+| `pnpm --filter @archipelago/api prisma:generate` | 0    | generated (Prisma 7.10.1)                                                                                                                                                                                                                                                                                                                             |
+| `pnpm --filter @archipelago/web prisma:generate` | 0    | generated                                                                                                                                                                                                                                                                                                                                             |
+| `pnpm format:check`                              | 0    | All matched files use Prettier code style                                                                                                                                                                                                                                                                                                             |
+| `pnpm turbo run lint typecheck test build`       | 0    | 12/12 tasks, all replayed from the Turbo cache. api: 132 files, 3057 tests passed, lint 0 warnings. web: 608 files, 11052 tests passed, lint 3 warnings. The epic did not add any of them: `priority-field/index.tsx` is untouched, and the warned lines of `edit-goal.spec.tsx:44` and `edit-project.spec.tsx:39` come from EPIC-02/03 (`git blame`) |
+| `pnpm --filter @archipelago/api test:int`        | 0    | 81 files, 819 tests passed                                                                                                                                                                                                                                                                                                                            |
+| `pnpm --filter @archipelago/api test:e2e`        | 0    | 46 files, 1068 tests passed                                                                                                                                                                                                                                                                                                                           |
+| `pnpm --filter @archipelago/web test:int`        | 0    | 21 files, 347 tests passed                                                                                                                                                                                                                                                                                                                            |
+| `git fetch origin`                               | 0    | —                                                                                                                                                                                                                                                                                                                                                     |
+| `git merge-tree --write-tree origin/dev HEAD`    | 0    | Clean (tree `54a16058843e`). `origin/dev` (`f1010277d5b8`) is an ancestor of HEAD. Local `dev` (`4cc6d28537dd`, 2 docs commits ahead of `origin/dev`) is an ancestor too, and the preview against it gives the same tree                                                                                                                              |
 
-Not run: no migration run on a fresh database. This stage never runs `pnpm db:reset`. The two new
-migrations (`20261212121220_add_goal_progress_events`, `20261212134755_refuse_goal_progress_event_changes`)
-were applied in order to the test database by the int and e2e runs.
+Not run: no migration was run on a fresh database, because this stage never runs `pnpm db:reset`.
+The int and e2e runs applied the four new migrations to the test database, in order. The two
+EPIC-05 v1 migrations create tables. The two US-05-13-api migrations
+(`20261214160000_add_workspaces_revision`, `20261214160100_bump_workspace_revision`) alter the
+existing `workspaces` table and add triggers to 8 existing tables. Run them on the dev database
+(`prisma migrate dev`) before a manual try. AGENTS.md §7 still asks for a separate migration
+review before any non-local database.
 
 ## Epic AC delivery
 
-All 14 backlog stories are `DONE`; none is `DROPPED`.
+All 24 backlog stories are `DONE`; none is `DROPPED`.
 
-| Epic AC                   | Story                                                                         | Status                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| PRG-AC-01                 | US-05-04-api (0% at creation: EPIC-03 US-03-01-api)                           | delivered                                                                                  |
-| PRG-AC-02                 | US-05-02-api, US-05-06-web (shared vectors `progress.ts`, ADR-004)            | delivered                                                                                  |
-| PRG-AC-03, 07, 10, 11     | US-05-02-web; 03 also US-05-07-ops                                            | delivered                                                                                  |
-| PRG-AC-04                 | US-05-02-web, US-05-07-ops, US-05-09-web, US-05-10-ops                        | delivered; the slider's disabled states still have defects D-4 and D-5 (F1, F2)            |
-| PRG-AC-05, 06, 08, 09, 38 | US-05-02-api, US-05-02-web, US-05-06-web, US-05-09-web                        | delivered                                                                                  |
-| PRG-AC-12…17              | US-05-02-api, US-05-08-api (database trigger, D-05-09, D-05-11), US-05-05-api | delivered                                                                                  |
-| PRG-AC-18…20              | US-05-04-api, US-05-04-web, US-05-07-ops                                      | delivered                                                                                  |
-| PRG-AC-21, 22             | US-05-02-api, US-05-02-web                                                    | delivered                                                                                  |
-| PRG-AC-23                 | US-05-02-web (the confirmation itself is EPIC-03)                             | delivered                                                                                  |
-| PRG-AC-24, 26, 27, 28     | US-05-03-api, US-05-02-web, US-05-03-web                                      | delivered                                                                                  |
-| PRG-AC-25                 | US-05-05-api                                                                  | delivered                                                                                  |
-| PRG-AC-29                 | US-05-01-api, US-05-04-api, US-05-04-web                                      | delivered with a test-written timezone entry; a real change is handed to EPIC-09 (D-05-03) |
-| PRG-AC-30, 31             | US-05-01/03/04/05-api, US-05-04-web                                           | delivered on seeded finalized weeks (D-05-03)                                              |
-| PRG-AC-32                 | —                                                                             | deferred to EPIC-08 (D-05-02)                                                              |
-| PRG-AC-33                 | US-05-05-api                                                                  | partly delivered; finalizing through the Finalize action is handed to EPIC-08 (D-05-03)    |
-| PRG-AC-34                 | US-05-05-api                                                                  | Contributions part delivered; Weekly Focus plans part handed to EPIC-06 (D-05-04)          |
-| PRG-AC-35, 36, 39, 40     | US-05-02-api, US-05-03-api, US-05-04-api, US-05-03-web                        | delivered                                                                                  |
-| PRG-AC-37                 | US-05-03-web                                                                  | delivered                                                                                  |
+| Epic AC                   | Story                                                                         | Status                                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| PRG-AC-01                 | US-05-04-api (0% at creation: EPIC-03 US-03-01-api)                           | delivered                                                                                                   |
+| PRG-AC-02                 | US-05-02-api, US-05-06-web (shared vectors `progress.ts`, ADR-004)            | delivered                                                                                                   |
+| PRG-AC-03, 07, 10, 11     | US-05-02-web; 03 also US-05-07-ops                                            | delivered                                                                                                   |
+| PRG-AC-04                 | US-05-02-web, 07-ops, 09-web, 10-ops, 11-web, 12-ops                          | delivered. D-4 and D-5 are closed in Chrome, Firefox and Safari-on (US-05-12-ops items 2–5)                 |
+| PRG-AC-05, 06, 08, 09, 38 | US-05-02-api, US-05-02-web, US-05-06-web, US-05-09-web                        | delivered                                                                                                   |
+| PRG-AC-12…17              | US-05-02-api, US-05-08-api (database trigger, D-05-09, D-05-11), US-05-05-api | delivered                                                                                                   |
+| PRG-AC-18…20              | US-05-04-api, US-05-04-web, US-05-07-ops                                      | delivered                                                                                                   |
+| PRG-AC-21, 22             | US-05-02-api, US-05-02-web                                                    | delivered                                                                                                   |
+| PRG-AC-23                 | US-05-02-web (the confirmation itself is EPIC-03)                             | delivered                                                                                                   |
+| PRG-AC-24, 26, 27, 28     | US-05-03-api, US-05-02-web, US-05-03-web                                      | delivered                                                                                                   |
+| PRG-AC-25                 | US-05-05-api                                                                  | delivered                                                                                                   |
+| PRG-AC-29                 | US-05-01-api, US-05-04-api, US-05-04-web                                      | delivered, with a timezone entry written by the test. A real timezone change is handed to EPIC-09 (D-05-03) |
+| PRG-AC-30, 31             | US-05-01/03/04/05-api, US-05-04-web                                           | delivered on seeded finalized weeks (D-05-03)                                                               |
+| PRG-AC-32                 | —                                                                             | deferred to EPIC-08 (D-05-02)                                                                               |
+| PRG-AC-33                 | US-05-05-api                                                                  | partly delivered. Finalizing through the Finalize action is handed to EPIC-08 (D-05-03)                     |
+| PRG-AC-34                 | US-05-05-api                                                                  | the Contributions part is delivered. The Weekly Focus plans part is handed to EPIC-06 (D-05-04)             |
+| PRG-AC-35, 36, 39, 40     | US-05-02-api, US-05-03-api, US-05-04-api, US-05-03-web                        | delivered                                                                                                   |
+| PRG-AC-37                 | US-05-03-web                                                                  | delivered                                                                                                   |
+| D-05-16, D-05-26, D-05-27 | US-05-14-api, 17-web, 18-web, 19-web, 20-ops                                  | delivered. The product documents still say the opposite (F10)                                               |
+| D-05-17, D-05-29          | US-05-18-web, US-05-19-web, US-05-20-ops (CG-5…CG-8)                          | delivered. EPIC-04 CON-AC-33a names Delete only (F11)                                                       |
+| D-05-18, 19, 22…24, 28    | US-05-15-web, US-05-16-web, US-05-20-ops (RR-1…RR-8, RH-1…RH-4)               | delivered                                                                                                   |
+| D-05-20                   | US-05-13-api                                                                  | delivered. No ADR records it (F9)                                                                           |
 
-**Deferred manual checks.** Five web stories have a deferred or manual check section in
-`tests.md`: US-05-02-web, US-05-03-web, US-05-04-web, US-05-06-web and US-05-09-web. The first
-four are run in US-05-07-ops `implementation.md` (PR rows, GD and P rows, 320 px PR-22 and PR-23).
-US-05-09-web's six rows are run in US-05-10-ops `implementation.md` (items 2 to 8). Each row has a
-result. D-2 is closed. D-3 is handed to EPIC-11 (D-03-47, D-05-12). D-4 and D-5 are `not met`
-and have no home (F1, F2).
+**Deferred manual checks.** Eleven stories have a deferred or manual check section in `tests.md`.
+Each row has a result:
+
+- **US-05-02/03/04/06-web:** run in US-05-07-ops.
+- **US-05-09-web:** run in US-05-10-ops.
+- **US-05-11-web (4 rows):** run in US-05-12-ops items 2–4, all `met`.
+- **US-05-13-api:** "None", because every AC is automated.
+- **US-05-15-web (5), US-05-16-web (4), US-05-18-web (1), US-05-19-web (1):** run in US-05-20-ops
+  and mapped there (RR, RH, CG-5, CG-7). All `met`, with three exceptions, each with its reason:
+  - RR-9 (US-05-16-web AC-1 in another browser or on another device) is `n/a`. Signing in
+    elsewhere ends the first session (BR-003).
+  - RR-5 and RR-7 are `n/a` in Safari-on.
+  - The Overdue part of GD-1 is `not run`. No past Deadline can be set (BR-008).
+
+D-2 is closed. D-3 is handed to EPIC-11 (D-03-47, D-05-12). D-4 and D-5 are closed.
 
 ## Findings
 
-| #   | Severity     | Part        | Where                                                                    | Finding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Fix (a story to add, or the human action)                                                                                                                                                                                                                            |
-| --- | ------------ | ----------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F1  | Blocking     | Deferred    | US-05-10-ops `implementation.md` item 9; its `review.md` → For the human | **D-4, `not met`, layer web.** In the stale state (PR-17, Chrome, Firefox, Safari-on), keyboard focus follows the pointer over the disabled slider and leaves Reload Current Progress. The defect was routed to "a web story by backlog amend". Backlog v4 has no such story, and `decisions.md` v10 has no hand-off. `infra/AGENTS.md` → Manual verification: a failed check becomes a story of the layer that owns the defect                                                                                                                                                                                 | `backlog-sync` amend: add a web story that keeps the focus on Reload Current Progress over the disabled slider in stale (PR-17). Then a re-run of PR-17 in a `track: manual` ops story (US-04-26-ops, US-05-10-ops precedent). Or the owner hands it off by decision |
-| F2  | Blocking     | Deferred    | same; D-05-13 (Disabled: 60% opacity)                                    | **D-5, `not met`, layer web.** In stale and locked (PR-17, PR-19, PR-24 (5), (6)), the disabled fill shows as a strip through the semi-transparent thumb. The cause is D-05-13 itself: 60% opacity applies to both the slider and the `ProgressBar` fill under it. The fix needs an owner decision on how the disabled thumb hides the fill, which amends D-05-13                                                                                                                                                                                                                                               | Same amend: a D-05 decision (asked at the story's CLARIFICATION) and a web story for the disabled look. The re-run rows go into the same verification story as F1. Or the owner hands it off by decision                                                             |
-| F3  | Non-blocking | Deferred    | US-05-10-ops `review.md` F6; runbook §4                                  | In default Safari, plain Tab goes from the field to the Note and stops. It reaches neither the slider nor the buttons. Option+Tab reaches every stop with the ring, and the slider has the ring at open. D-05-13 asks for the ring "whatever key moved the keyboard focus there"; that is met. Nobody chose between (a) treating this as Safari's plain-Tab skip in runbook §4 and (b) making it a web story                                                                                                                                                                                                    | Owner: choose (a) or (b) in the same amend, and record the choice beside D-05-13                                                                                                                                                                                     |
-| F4  | Non-blocking | Commits     | `c0bbf48 fix(web)`; `3a2a8e2 chore(harness)`                             | `c0bbf48` changes app code (`update-progress-form.tsx`, +9 −7) with no story ID, after US-05-09-web was committed. It moves the same-value hint into the percent wrapper as `absolute`, with `pb-12 sm:pb-7` reserved when there is no percent error. US-05-10-ops verified it in real browsers (build `c0bbf48`, PR-10, PR-11, PR-23), but no story `REVIEW` read it. **This review read the diff:** tokens only, no `style={{}}`, the hint keeps `id={hintId}`, and all suites pass. `3a2a8e2` also touches `infra/AGENTS.md` and the frozen `US-05-07-ops/story.md`, outside `docs/`, `.claude/`, `scripts/` | Human: accept both as they are, as with EPIC-01 F8. History is not rewritten                                                                                                                                                                                         |
-| F5  | Non-blocking | Decisions   | `backlog.md` Coverage PRG-AC-05; Open questions                          | The PRG-AC-05 note still says "D-05-05 (OPEN)", and Open questions still list D-05-05 and D-05-13 as OPEN. Both are `DECIDED` in `decisions.md` v10. No entry in `decisions.md` is `OPEN`                                                                                                                                                                                                                                                                                                                                                                                                                       | `backlog-sync`: correct the notes in the F1/F2 amend                                                                                                                                                                                                                 |
-| F6  | Non-blocking | Carry-over  | `decisions.md` D-05-10                                                   | The hand-off to EPIC-09 (account deletion's way past the Event triggers) appears only under **Affects**. There is no **Hands off to** line, which is what `/so:epic EPIC-09` reads. D-05-02, D-05-03, D-05-04 and D-05-08 each have one                                                                                                                                                                                                                                                                                                                                                                         | Add `Hands off to: EPIC-09` to D-05-10 in the amend                                                                                                                                                                                                                  |
-| F7  | Non-blocking | Promotion   | `apps/web/docs/patterns/09a-interactive-elements.md` l. 58               | The US-05-04-web insertion landed mid-sentence: "…to its row header (…) (US-05-04-web) only if it was on the control when activated…". The condition now reads as if it belonged to the tag                                                                                                                                                                                                                                                                                                                                                                                                                     | Move "(US-05-04-web)" to the end of the sentence, or move the row-header clause after the "only if" condition. A docs edit                                                                                                                                           |
-| F8  | Non-blocking | Duplication | `apps/api/src/modules/goals/application/progress-event-cursor.ts:5`      | A fifth copy of the `UUID` regex. `goal-cursor.ts` in the same module already has one, and it is also in `contribution-cursor.ts`, `project-cursor.ts` and `jose-access-token-issuer.ts`. This follows the existing per-cursor practice                                                                                                                                                                                                                                                                                                                                                                         | Follow-up only: one `isUuid` in `src/common/cursor.ts` for every cursor parser                                                                                                                                                                                       |
+Status of the v1 findings:
+
+- **F1, F2:** resolved by US-05-11-web and US-05-12-ops.
+- **F3:** resolved by D-05-15.
+- **F5:** resolved. Backlog v7 cites D-05-05 and lists D-05-05 and D-05-13…15 as `DECIDED`.
+- **F6:** resolved. D-05-10 has its **Hands off to** line.
+- **F4, F7, F8:** still open (rows below).
+
+| #   | Severity     | Part        | Where                                                                                                            | Finding                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Fix (a story to add, or the human action)                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------ | ----------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F4  | Non-blocking | Commits     | `c0bbf48 fix(web)`; `3a2a8e2 chore(harness)`                                                                     | Carried from v1, still unaccepted. `c0bbf48` changes app code (`update-progress-form.tsx`) with no story ID. US-05-10-ops verified it in real browsers, and v1 read its diff. `3a2a8e2` also touches `infra/AGENTS.md` and the frozen `US-05-07-ops/story.md`                                                                                                                                                                                                           | Human: accept both as they are (EPIC-01 F8 precedent). History is not rewritten                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| F7  | Non-blocking | Promotion   | `apps/web/docs/patterns/09a-interactive-elements.md` l. 58                                                       | Still open. "(US-05-04-web)" sits mid-sentence, before "only if it was on the control when activated…". The condition reads as if it belonged to the tag                                                                                                                                                                                                                                                                                                                | Docs fix: move "(US-05-04-web)" to the end of the sentence                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| F8  | Non-blocking | Duplication | `apps/api/src/modules/goals/application/progress-event-cursor.ts:5`                                              | Carried. The `UUID` regex has six copies in `apps/api/src`: the goal, progress-event, contribution and project cursors, `jose-access-token-issuer.ts` and `outbox-event-rules.ts`                                                                                                                                                                                                                                                                                       | Follow-up only: one `isUuid` in `src/common/`. If deferred, add a `decisions.md` entry with **Hands off to:** a named epic (owner's standing rule)                                                                                                                                                                                                                                                                                                                                                          |
+| F9  | Non-blocking | Decisions   | `docs/adr/ADR-011-workspace-scoping.md`; `decisions.md` D-05-20 "Owned by US-05-13-api"                          | **No ADR records D-05-20.** ADR-011 has no amendment: no mention of the revision, the trigger or `workspaces_bump_revision`, and no new ADR exists. D-05-20 is the owner's approval (AGENTS.md §3.12), but its written ADR was due at US-05-13-api's HUMAN_ACCEPTANCE. Without it, `workspaces_bump_revision()` writes `app.workspaces` from 8 other modules' tables, and no binding ADR says that this is allowed (Decisions check: a "needs an ADR" item with no ADR) | Owner, before the merge: an ADR-011 Amendment (or a short ADR) with what US-05-13-api review → For the human lists. It covers the trigger's write into `app.workspaces`, the rule that every new `workspace_id` table carries the trigger (catalog int test), and one Workspace per transaction. It should also say that `revision` is an opaque decimal string, compared only for equality: US-05-13-api spec Open points 5 left that choice open, and no decision records it. No stage writes `docs/adr/` |
+| F10 | Non-blocking | Promotion   | BRD l. 218 (BR-014 cont., D24), l. 1079 (D24), FR-024, FR-025; EPIC-04 l. 352 (§13 item 6), l. 357 (Q-04-2)      | **The product documents contradict the shipped code.** US-05-14-api review → Promote P3 was never applied. The BRD still says "An existing Contribution of a Completed, non-archived Goal … can still be edited and deleted", and EPIC-04 Q-04-2 says "Allowed". The api now answers `409 goal_completed` (D-05-16, D-05-26). The BRD comes first on a conflict (AGENTS.md §5.1), so the next epic's CONTEXT meets the conflict too                                     | Owner, before the merge: apply P3 as written in `US-05-14-api/review.md` → Promote. That covers BRD BR-014 (cont., D24), §8.6 D24, FR-024, FR-025, and EPIC-04 §3 Edit and Delete, CON-AC-26 (or a new AC), Q-04-2, §13 item 6 and the revision log. Update the D-04-20 and D-04-31 wording in `docs/stories/epic-04/decisions.md` in the same commit (`version + 1`)                                                                                                                                       |
+| F11 | Non-blocking | Promotion   | EPIC-04 l. 247 CON-AC-33a                                                                                        | US-05-18-web wrote CON-AC-33a as "gives each entry the list's Delete". US-05-19-web then added Edit, but only updated the design README (its P2), so the AC is now out of date (D-05-17 owns that line)                                                                                                                                                                                                                                                                 | Docs fix: "the list's Edit and Delete", with D-05-17 cited, in the same commit as F10                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| F12 | Non-blocking | Carry-over  | `backlog.md` v7 Open questions; "Handed off by this backlog"                                                     | Open questions still list D-05-22…D-05-25 as `OPEN`, but all four are `DECIDED` in `decisions.md` v19, and no entry there is `OPEN`. "Handed off by this backlog" leaves out D-05-20 → EPIC-09, which D-05-20 itself has                                                                                                                                                                                                                                                | Docs fix (`backlog.md` `version + 1`): mark them decided, and add D-05-20 → EPIC-09 to the hand-off line                                                                                                                                                                                                                                                                                                                                                                                                    |
+| F13 | Non-blocking | Promotion   | `apps/web/docs/patterns/13-browser-navigation.md` l. 18                                                          | The US-05-16-web poll sentences landed inside the US-05-15-web bullet, before "It runs one `router.refresh()`…". "It" now reads as the poll. The bullet is about 10 lines at print width, which is over the five-line limit for a rule (`web-patterns.md` → Adding)                                                                                                                                                                                                     | Docs fix: split it into two bullets. First the return re-read and its hold (D-05-18, D-05-19), then the revision poll (D-05-24)                                                                                                                                                                                                                                                                                                                                                                             |
+| F14 | Non-blocking | Carry-over  | design README → EPIC-04 → Restricted rows (l. 492); mockups `01-contributions-list.html`, `07-goal-details.html` | D-05-21 item 4 (the design update) is still not done. Restricted rows has no Completed-Goal row (D-05-25), and the mockups still draw no row actions on Goal Details. US-05-17/18/19-web waived "mockup first". US-05-17-web review also notes that the mockup's "keeps Edit and Delete" now contradicts the code                                                                                                                                                       | Owner action outside the workflow: the README line (Completed badge, no action, one badge in the D-05-25 order) and the mockups. If it waits, add a `decisions.md` entry with **Hands off to:** a named epic                                                                                                                                                                                                                                                                                                |
+| F15 | Non-blocking | Fit         | `apps/web/src/components/layout/page-reread-listener/get-revision.ts`                                            | The browser `fetch` of the revision poll has no timeout (US-05-16-web review residual risk, spec Open points 5, accepted as open). If one poll stalls, the in-flight guard stays set and polling stops until the page reloads. The return re-read still works                                                                                                                                                                                                           | Follow-up web story: `AbortSignal.timeout(REVISION_POLL_MS)`, with an abort treated as no answer. If deferred, add a `decisions.md` entry with **Hands off to:** a named epic                                                                                                                                                                                                                                                                                                                               |
+| F16 | Non-blocking | Decisions   | US-05-20-ops `spec.md` Open points (l. 270–275); its `implementation.md` and `review.md`                         | Two owner choices were proposed but never recorded. Review F7 maps the session-end half of US-05-16-web AC-7 to RR-8 instead of a "sign out in B" row. Review F10 makes Safari-default GD-1 `n/a`. The implementation and the review both say "not answered; decide at the gate", and HUMAN_ACCEPTANCE was approved with no note. So the defaults stand, but no record shows that the owner chose them                                                                  | Owner: confirm or change both in one `decisions.md` entry, in their own words, in the same docs commit (owner's standing rule)                                                                                                                                                                                                                                                                                                                                                                              |
 
 ### Parts checked without a finding
 
 - **Fit.**
-  - The web calls `PATCH /api/v1/goals/{id}/progress` and `GET /api/v1/goals/{id}/progress-events`. Both paths are typed against `@archipelago/api-client` `Data['url']` (`satisfies`) and both exist in `openapi.json`.
-  - Request fields `progress`, `note`, `version` and response fields `items`, `nextCursor`, `totalCount`, `id`, `previousProgress`, `newProgress`, `note`, `occurredAt`, `timeZone`, `weekStart`, `finalized` match the DTO schemas.
-  - Every code `update-goal-progress.ts` expects is in the 401/409 descriptions: `session_invalid`, `session_expired`, `stale_write`, `goal_completed`, `goal_archived`, `project_archived`.
-  - `week_finalized` deliberately maps to `500 unexpected`: US-05-03-web spec AC-7, and C14 makes it unreachable.
-  - No new page route. The dialog is local state on `/goals/[id]`.
+  - The web calls these paths, all typed against `@archipelago/api-client` `Data['url']` (`satisfies`), and all exist in `openapi.json`:
+    - `PATCH /api/v1/goals/{id}/progress`
+    - `GET /api/v1/goals/{id}/progress-events`
+    - `GET /api/v1/workspace/revision`
+    - `GET /api/v1/contributions`
+    - `PATCH` and `DELETE /api/v1/contributions/{id}`
+  - The fields match too: `revision` (string, `^[0-9]+$`) and `ContributionGoalDto.completed` (required, D-05-27).
+  - `goal_completed` is in the `contributions/{id}` responses, and the web maps it on Edit and Delete.
+  - No new page route. The BFF route `app/api/workspace/revision` is a `GET` that writes no cookie. `/api/contributions/latest` reads through `listContributionPage`.
   - Migrations apply in order (see Checks).
-  - The files several stories touched (`update-progress-form.tsx` ×5, `use-update-progress-form.ts`, `types.ts`, `en.json`/`uk.json`) pass every suite. `en` and `uk` keys match, apart from the `uk` plural forms `few` and `many`.
-- **Security.** Both new NestJS routes carry `@UseGuards(SessionGuard)`. The BFF `PATCH` is wrapped in `withSameOrigin`, and the `GET` changes no session or cookie state. `proxy.ts` skips `/api` by design. No change to the `bff` schema or `apps/web/prisma`. The Event trigger is in `app` only.
-- **Commits.** Each of the 14 `DONE` stories has exactly one `feat(<layer>): … (<StoryId>)` commit. Besides those: `fcaf96c` and `3a2a8e2` (`chore(harness)`), and `c0bbf48` (F4).
-- **Promotion.** Every Promote item of the story reviews is in place:
-  - US-05-01-api P1, P2: module map `weeks` row, api-patterns §4.
-  - US-05-02-web P1, P2: 09-styles `.section-heading-row`, module map `goals` web row.
-  - US-05-03-web P1 to P3: 07-bff-errors, 08-file-roles, module map.
-  - US-05-04-web P1 to P3: 09a (see F7), 09-styles `.split-row`, 04-url-filters `totalCount`.
-  - US-05-08-api P1, P2: 03-tests cleanup helper, 06-persistence trigger migration.
-
-  No index line was added. Each added rule names a shared element or practice another feature
-  follows, and none repeats another.
+  - Files touched by several stories pass every suite. These are the `contributions` hooks and tables (US-05-15…19-web), `use-page-reread.ts` (15, 16), `en.json` / `uk.json` and `types.ts`.
+- **Duplication.**
+  - None of the exported names added since v1 is declared twice, apart from route `GET`s.
+  - `isRevision` is one helper, used by both the BFF adapter and the poll.
+  - F8 is unchanged.
+- **Security.**
+  - `GET /workspace/revision` has `@UseGuards(SessionGuard)` and `Cache-Control: no-store`, and its Workspace comes from the principal (ADR-011).
+  - The BFF revision route ends no session (D-05-28; pattern 07 l. 23).
+  - `proxy.ts` skips `/api` by design.
+  - No change to the `bff` schema. The revision triggers are in `app` only.
+  - Nothing on the never-log list is added.
+- **Commits.**
+  - Each of the 24 `DONE` stories has exactly one `feat(<layer>): … (<StoryId>)` commit.
+  - Besides those: `fcaf96c`, `3a2a8e2` and `45eaabe` (`chore(harness)`; `45eaabe` touches only `.claude/`, `docs/workflow/` and `scripts/`), and `c0bbf48` (F4).
+  - `587742a` removes `workspaces/presentation/.gitkeep` when it fills the folder (owner's rule).
+- **Promotion.** Every Promote item of the story reviews since v1 is in place, except US-05-14-api P3 (F10):
+  - **US-05-11-web P1:** 09a l. 26.
+  - **US-05-13-api:** P1 is in 06 l. 17 and index §6; P2 in 03-tests l. 25; P3 in the module map `workspaces` row and its dependency line.
+  - **US-05-14-api:** P1 and P2 are in the module map.
+  - **US-05-15-web:** P1 is in 05 l. 10; P2 and P3 in 13 l. 18–19 (see F13); P4 in index row 13; P5 in module map l. 79.
+  - **US-05-16-web:** P1 is in 13 l. 18; P2 in 07 l. 23; the module map change is in l. 79.
+  - **US-05-17-web:** P1 is in 09 (`GoalStatusBadge`); P2 in the module map.
+  - **US-05-18-web:** P1 and P2 are in 09 l. 42 and 62; P3 in the module map; P4 in README l. 475; P5 is CON-AC-33a (see F11).
+  - **US-05-19-web:** P1 is in the module map; P2 in README l. 475.
+  - US-05-12-ops and US-05-20-ops promote nothing.
+- **Decisions.**
+  - No `OPEN` entry in `decisions.md` v19.
+  - Owner choices proposed in story specs but not recorded: F16, and the `revision` string under F9.
 
 ## For the human
 
-- **Before merging:** decide F1 and F2 (one amend: a web story, its re-run rows and a D-05 decision on the disabled thumb) and F3. Accept F4.
-- **Residual risks from the story reviews, still open:**
-  - US-05-03-api F4: a race window where a Complete or Archive lands between the Goal load and the guarded write, so the caller gets `stale_write` or `goal_progress_unchanged` instead of the state code. Option A is kept as built; option B (re-read `FOR UPDATE`) was never chosen.
-  - US-05-08-api: `app_user` owns the table and could disable the trigger. It guards against faulty code, not a hostile role.
-  - US-05-04-web: "Showing 12 of 13" can go stale after another tab saves between pages.
-- **Design docs, outside the workflow:**
-  - `docs/design/` (README → EPIC-05 slider "accent color", `progress.js`) still shows the old look. D-05-13 amended defines the new one (owner: "I'll update docs/design later").
-  - README → EPIC-05 Conflict still says "the fields disabled". The locked Note became read-only (US-05-03-web owner 4).
-- **Follow-ups for later stories:**
-  - US-05-02-web: two `.section-heading-row` copies remain (`goal-contributions-frame.tsx:17`, `project-goals-section.tsx:42`).
-  - US-05-06-web: the `errors.control_characters` copy, and eleven `isRecord`/`isCodes` copies.
-  - US-05-02-api and US-05-03-api: Mailpit and outbox int specs time out now and then. They passed in this run.
+- **Before merging, in one `docs(epic-05)` commit, then a delta review:**
+  - F9: the ADR-011 amendment.
+  - F10 and F11: the BRD and EPIC-04 edits for D-05-16 and D-05-17, plus the EPIC-04 `decisions.md` wording.
+  - F7, F12 and F13: docs fixes.
+  - F16: the owner's `decisions.md` entry on RR-8 and Safari-default GD-1.
+  - Accept F4.
+  - Decide whether F8, F14 and F15 are fixed now, or handed off with a named epic.
+- **Residual risks still open from the story reviews:**
+  - US-05-03-api F4: a Complete or Archive can land between the Goal load and the guarded write. The caller then gets `stale_write` or `goal_progress_unchanged` instead of the state code.
+  - US-05-08-api: `app_user` owns the Event table and could disable its trigger.
+  - US-05-04-web: "Showing 12 of 13" can go stale between pages. The US-05-16-web poll now re-reads it.
+  - US-05-15-web: `page-reread-store.ts` is global state. A future spec that never releases an owner leaks a hold.
+  - US-05-16-web: there are blind windows after load, after a return trigger and after the tab's own mutation. A change made elsewhere during them joins the baseline. The poll also costs one BFF request per visible tab every 5 s.
+  - US-05-12-ops: PR-23 (320 px) was not re-run on the % field wrapper of `0dcdc5a`. The owner accepted this.
+- **Local data:** P-18's finalized W5 row of G-Rows stays in the local dev database (US-05-20-ops).
+- **Flaky tests:** the Mailpit and outbox int specs time out now and then. They passed in this run.
 - **Hand-offs to carry:**
   - EPIC-06: D-05-04.
   - EPIC-08: D-05-02, D-05-03.
-  - EPIC-09: D-05-03, D-05-08, D-05-10 (F6).
-  - EPIC-11: D-3, via D-03-47.
-- **Local `dev`** is 2 docs commits ahead of `origin/dev` (`4ef9768`, `4cc6d28`). They ride with this epic's merge and push.
+  - EPIC-09: D-05-03, D-05-08, D-05-10, D-05-20. D-05-20 covers account deletion past the revision triggers: one Workspace per transaction, and `SET CONSTRAINTS ALL IMMEDIATE` before an `ALTER`.
+  - EPIC-11: D-3, through D-03-47.
+- **Local `dev`** is 2 docs commits ahead of `origin/dev` (`4ef9768`, `4cc6d28`). They go out with this epic's merge and push.

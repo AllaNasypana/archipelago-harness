@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 19
-updated_at: 2026-12-14T20:45:00Z
+version: 20
+updated_at: 2026-12-15T09:40:26Z
 produced_by: backlog-sync
 ---
 
@@ -479,3 +479,49 @@ session_expired | session_missing`, does the tab redirect through `/api/session/
   mounts no `RestoreContribution` owner.
 - **Source:** owner, 2026-12-14 (US-05-18-web CLARIFICATION Q2, "Badge only (Recommended)")
 - **Affects:** US-05-18-web, US-05-19-web
+
+### D-05-30 — The owner's choices on the two open points of US-05-20-ops
+
+- **Status:** DECIDED
+- **Question:** US-05-20-ops spec Open points: (F7) is the session-end half of the US-05-16-web
+  AC-7 row covered by RR-8 (a sign-in in a second browser) instead of a "sign out in B" row;
+  (F10) is Safari-default GD-1 `n/a` by the US-05-07-ops precedent instead of a run with
+  Option+Tab?
+- **Decision:** Both stand as recorded in the runbooks and in US-05-20-ops `implementation.md`:
+  RR-8 covers the session-end half; Safari-default GD-1 is `n/a`.
+- **Source:** owner, 2026-12-15. At HUMAN_ACCEPTANCE of US-05-20-ops the gate report said that an
+  approval without a comment accepts both as recorded, and the owner approved without a comment.
+  At HUMAN_EPIC_ACCEPTANCE, on epic-review F16 among the rest: "виправ усі docs-пункти зараз,
+  F8, F15, F14 передай в EPIC-09". The owner gave no other wording for these two points.
+- **Affects:** US-05-20-ops
+
+### D-05-31 — One `isUuid` helper for `apps/api/src` waits for EPIC-09
+
+- **Status:** DECIDED
+- **Decision:** The `UUID` regex has six copies in `apps/api/src` (the goal, progress-event,
+  contribution and project cursors, `jose-access-token-issuer.ts`, `outbox-event-rules.ts`;
+  epic-review F8). One `isUuid` in `src/common/` replaces them in a later story, not in EPIC-05.
+- **Source:** owner, 2026-12-15 (HUMAN_EPIC_ACCEPTANCE): "F8, F15, F14 передай в EPIC-09"
+- **Hands off to:** EPIC-09
+
+### D-05-32 — A timeout for the revision poll waits for EPIC-09
+
+- **Status:** DECIDED
+- **Decision:** The browser `fetch` of the revision poll
+  (`components/layout/page-reread-listener/get-revision.ts`) has no timeout: a stalled poll keeps
+  the in-flight guard set and polling stops until the page reloads, while the return re-read
+  still works (epic-review F15). A web story adds `AbortSignal.timeout(REVISION_POLL_MS)` with an
+  abort treated as no answer, not in EPIC-05.
+- **Source:** owner, 2026-12-15 (HUMAN_EPIC_ACCEPTANCE): "F8, F15, F14 передай в EPIC-09"
+- **Hands off to:** EPIC-09
+
+### D-05-33 — The design update of D-05-21 item 4 waits for EPIC-09
+
+- **Status:** DECIDED
+- **Decision:** The design README → EPIC-04 → Restricted rows still has no Completed-Goal row
+  (D-05-25), and the mockups `01-contributions-list.html` and `07-goal-details.html` draw no row
+  actions on Goal Details and still say a Completed Goal's row keeps Edit and Delete (epic-review
+  F14). The code and D-05-16, D-05-17, D-05-25, D-05-29 win until the README line and the
+  mockups are updated.
+- **Source:** owner, 2026-12-15 (HUMAN_EPIC_ACCEPTANCE): "F8, F15, F14 передай в EPIC-09"
+- **Hands off to:** EPIC-09
