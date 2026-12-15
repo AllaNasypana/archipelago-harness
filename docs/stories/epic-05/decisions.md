@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-05
-version: 20
-updated_at: 2026-12-15T09:40:26Z
+version: 21
+updated_at: 2026-12-15T10:05:16Z
 produced_by: backlog-sync
 ---
 
@@ -525,3 +525,18 @@ session_expired | session_missing`, does the tab redirect through `/api/session/
   mockups are updated.
 - **Source:** owner, 2026-12-15 (HUMAN_EPIC_ACCEPTANCE): "F8, F15, F14 передай в EPIC-09"
 - **Hands off to:** EPIC-09
+
+### D-05-34 — The commits made outside a story are accepted as they are
+
+- **Status:** DECIDED
+- **Decision:** `c0bbf48 fix(web)` (the Update Progress form keeps still), `3a2a8e2
+chore(harness)` (it also touches `infra/AGENTS.md` and `US-05-07-ops/story.md`) and `6c76755
+fix(web)` (Goal Details re-reads its Contributions after a Goal transition) merge into `dev` as
+  they are (epic-review F4; EPIC-01 F8 precedent). History is not rewritten. `6c76755` fixes a
+  defect the owner found at HUMAN_EPIC_ACCEPTANCE and asked to fix there without a story; the
+  owner confirmed the fix in Chrome, Firefox and Safari.
+- **Source:** owner, 2026-12-15 (HUMAN_EPIC_ACCEPTANCE): "приймаю F4, виправ F17 і F18". On the
+  defect: "Краще його рішити тут не створюючи нову сторі"; on the fix: "так зараз всі кнопки
+  едіт, деліт зі списку контрибюшен ліст зникають після того як задача відміченна як комплітед у
+  віз 3 браузерах".
+- **Affects:** EPIC-05 (epic review)

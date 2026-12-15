@@ -15,11 +15,11 @@ attempt: 1
 last_result:
   stage: EPIC_REVIEW
   verdict: PASS
-  recorded_at: 2026-12-15T09:43:01Z
+  recorded_at: 2026-12-15T10:05:16Z
   artifacts:
     - type: epic_review
       path: docs/stories/epic-05/epic-review.md
-      version: 3
+      version: 4
   loop_back_key: null
   blocking_issues: []
   comment: null
@@ -29,12 +29,12 @@ pending_human_gate:
   required_artifacts:
     - type: epic_review
       path: docs/stories/epic-05/epic-review.md
-      version: 3
+      version: 4
   automated_verdict: PASS
-  requested_at: 2026-12-15T09:43:01Z
+  requested_at: 2026-12-15T10:05:16Z
   decided_at: null
   decided_by: null
   comment: null
 blocking_issues: []
-non_blocking_findings: 14
-updated_at: 2026-12-15T09:43:01Z
+non_blocking_findings: 18
+updated_at: 2026-12-15T10:05:16Z

@@ -246,7 +246,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 
 ### List, filters, and security
 - **CON-AC-33:** List shows Date, Goal, Project, Duration, Note, Actions.
-- **CON-AC-33a** (D-05-17): The Contributions section of Goal Details gives each entry the list's Edit and Delete (D-05-17), with the list's restrictions; a read-only row shows its badge only (D-05-29).
+- **CON-AC-33a** (D-05-17): The Contributions section of Goal Details gives each entry the list's Edit and Delete, with the list's restrictions; a read-only row shows its badge only (D-05-29).
 - **CON-AC-34:** Default sorting is Date descending.
 - **CON-AC-35:** Date Range, Project, and Goal filters are combinable.
 - **CON-AC-36:** Filters are represented by URL query parameters.
@@ -384,6 +384,6 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Contribution dialog | BRD D33, D35, D36 (NFR-006) |
 | 2026-12-07: `from` later than `to` is a validation error (§13 question 2); a Contribution has a `version` and a stale edit is `409 stale_write` (§11); every date field is the shared DatePicker | owner (design session), ADR-012, design README → Foundations → Dates |
 | 2026-12-08: the daily-total warning applies to Edit Contribution as well as to Add (CON-AC-09) | owner (HUMAN_BACKLOG_APPROVAL) |
-| 2026-12-15: a Completed Goal blocks Edit and Delete of its Contributions until Reopen (§3, CON-AC-26, §13 item 6, Q-04-2); CON-AC-33a names Edit and Delete | EPIC-05 D-05-16, D-05-17 (supersedes BRD D24) |
 | 2026-12-08: CON-AC-11 and CF-05 step 4 aligned with FR-049 (no success notification); an inline status when the added Contribution is outside the list as shown | owner (HUMAN_BACKLOG_APPROVAL), BRD FR-049 D31 |
 | 2026-12-08: "Today" and the current week are worded by the timezone of the current week, not the profile timezone (§4, §5, §6, CON-AC-06, QA). No behaviour changed | BRD BR-013 (v1.7), BR-018 D22, ADR-014 |
+| 2026-12-15: a Completed Goal blocks Edit and Delete of its Contributions until Reopen (§3, CON-AC-26, §13 item 6, Q-04-2); CON-AC-33a names Edit and Delete | EPIC-05 D-05-16, D-05-17 (supersedes BRD D24) |

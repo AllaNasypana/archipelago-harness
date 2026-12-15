@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-05
-version: 8
+version: 9
 status: APPROVED
-updated_at: 2026-12-15T09:40:26Z
+updated_at: 2026-12-15T10:05:16Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-05_Progress_Tracking.md, commit: 4cc6d28537dd }
@@ -223,7 +223,7 @@ Requirements outside §5 that need a home:
 | D-05-18 re-read on return and on revision change     | US-05-13-api, US-05-15-web, 16-web, 20-ops             | amends D-03-42                            |
 | D-05-19 hold rule                                    | US-05-15-web, US-05-16-web, US-05-20-ops               |                                           |
 | D-05-20 Workspace revision by triggers               | US-05-13-api                                           | ADR-011 amended by the owner first        |
-| Feedback story 7: the design update                  | **owner action**, not a story                          | outside write paths, D-05-21              |
+| Feedback story 7: the design update                  | handed off to EPIC-09 (D-05-33), not a story           | outside write paths, D-05-21              |
 
 ### Carried over
 
@@ -253,12 +253,12 @@ Nothing blocks slicing.
 - **Document changes (v7; no stage may write these files, `stage-map.yaml` → `write_paths`).**
   Each is owned by a story and promoted at its HUMAN_ACCEPTANCE if the owner has not made it
   earlier; 2 and 3 are asked for before the start, so CONTEXT meets no conflict:
-  1. ADR-011, the revision trigger's write into `app.workspaces` from other modules' tables
+  1. **Done (2026-12-15, `5d84d25`).** ADR-011, the revision trigger's write into `app.workspaces` from other modules' tables
      (D-05-20; owner approval recorded there) — owned by US-05-13-api.
-  2. Before `/so:start US-05-14-api` (owned by it): amend BRD BR-014 (cont., D24), FR-024, FR-025 and EPIC-04
+  2. **Done (2026-12-15, `5d84d25`).** Before `/so:start US-05-14-api` (owned by it): amend BRD BR-014 (cont., D24), FR-024, FR-025 and EPIC-04
      (§3 Edit and Delete, CON-AC-26 or a new AC, Q-04-2, §13 item 6) for D-05-16. Until then the
      BRD wins over the decision at CONTEXT (AGENTS.md §5.1).
-  3. Before `/so:start US-05-17-web` (the README and EPIC-04 lines owned by US-05-18-web): the
+  3. **Handed off to EPIC-09 (D-05-33); "mockup first" was waived.** Before `/so:start US-05-17-web` (the README and EPIC-04 lines owned by US-05-18-web): the
      design update (feedback story 7, D-05-21) — mockups
      `epic-04-contributions/01-contributions-list.html`, `07-goal-details.html` and/or
      `epic-05-progress/01-goal-details.html`, and README → EPIC-04 (From Goal Details, Restricted
@@ -285,10 +285,8 @@ Nothing blocks slicing.
 - Design README → EPIC-05 has the `**Reference: the HTML mockups**` line (approved 2026-12-12).
 - **Design docs:** the D-05-13 and D-05-14 slider looks are not drawn in `docs/design/` yet; the
   owner updates them outside the workflow.
-- **Outside this stage (epic review v1):** F4 (commits `c0bbf48`, `3a2a8e2`) is the human's to
-  accept; F7 (the "(US-05-04-web)" tag in `apps/web/docs/patterns/09a-interactive-elements.md`)
-  is a docs edit for the human or the orchestrator; F8 (one `isUuid` for the cursor parsers) is a
-  follow-up, not an EPIC-05 AC.
+- **Outside this stage (epic review v1):** F4 (commits `c0bbf48`, `3a2a8e2`) is accepted by the
+  owner (D-05-34); F8 (one `isUuid` for the cursor parsers) is handed off to EPIC-09 (D-05-31).
 
 ## Amendment (v2)
 
