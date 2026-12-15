@@ -62,6 +62,10 @@ type ProgressFields = {
 };
 
 class FakeGoalRepository extends GoalRepository {
+  eligibleIn() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly finds: { id: string; tx: Tx }[] = [];
   readonly sets: { fields: ProgressFields; tx: Tx }[] = [];
   readonly appended: { event: NewProgressEvent; tx: Tx }[] = [];

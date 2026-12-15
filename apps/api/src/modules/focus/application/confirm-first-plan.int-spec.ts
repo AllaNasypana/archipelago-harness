@@ -26,6 +26,7 @@ import {
 import { StalePlanWriteError } from '../domain/errors.js';
 import { PrismaWeeklyPlanRepository } from '../infrastructure/prisma-weekly-plan-repository.js';
 import { ConfirmFirstPlan } from './confirm-first-plan.js';
+import { WeeklyPlanAssembler } from './weekly-plan-assembler.js';
 
 const NOW = new Date('2026-03-18T12:00:00.123Z');
 const WEEK = '2026-03-16';
@@ -45,6 +46,7 @@ describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5)', () => {
       new WeekLock(new PrismaWeekRepository()),
       new PrismaWeeklyPlanRepository(),
       clock,
+      new WeeklyPlanAssembler(app.weekCalendar, app.goalReferences),
     );
   });
 
@@ -57,14 +59,14 @@ describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5)', () => {
 
   async function seed(count = 3) {
     const user = await createUserWithWorkspace();
-    const { goalIds } = await seedGoals(user.workspaceId, count);
-    return { ...user, goalIds };
+    const { goalIds, projectId } = await seedGoals(user.workspaceId, count);
+    return { ...user, goalIds, projectId };
   }
 
   const NOTHING = { plans: [], versions: [], versionGoals: [], positions: [] };
 
-  it('stores the plan, takes the week lock and answers the totals (AC-1, AC-3)', async () => {
-    const { id, workspaceId, goalIds } = await seed();
+  it('stores the plan, takes the week lock and answers the assembled read (AC-1, AC-2, AC-3)', async () => {
+    const { id, workspaceId, goalIds, projectId } = await seed();
     const [a, b, c] = goalIds as [string, string, string];
     const goals = [
       { goalId: c, plannedAttention: 40 },
@@ -74,14 +76,25 @@ describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5)', () => {
 
     const confirmed = await useCase.execute({ userId: id, week: WEEK, goals });
 
+    const row = (goalId: string, plannedAttention: number) => ({
+      goalId,
+      plannedAttention,
+      name: expect.stringMatching(/^Goal \d$/) as unknown,
+      completed: false,
+      archived: false,
+      project: { id: projectId, name: 'Health', archived: false },
+    });
     expect(confirmed).toEqual({
       weekStart: WEEK,
-      version: 1,
-      confirmedAt: NOW,
-      goals,
-      totalPlannedAttention: 90,
-      unallocated: 10,
-      needsReview: true,
+      timeZone: 'UTC',
+      plan: {
+        version: 1,
+        confirmedAt: NOW,
+        goals: [row(c, 40), row(a, 30), row(b, 20)],
+        totalPlannedAttention: 90,
+        unallocated: 10,
+        needsReview: true,
+      },
     });
     expect(
       (await planRowsOf(workspaceId)).positions.map((p) => p.goal_id),
@@ -119,7 +132,14 @@ describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5)', () => {
         week: WEEK,
         goals: [{ goalId: goalIds[0]!, plannedAttention: 50 }],
       }),
-    ).resolves.toMatchObject({ version: 1 });
+    ).resolves.toMatchObject({
+      plan: {
+        version: 1,
+        goals: [
+          { plannedAttention: 50, archived: true, project: { archived: true } },
+        ],
+      },
+    });
   });
 
   it('lets exactly one of two concurrent first confirms win; the other gets StalePlanWriteError (AC-4, NFR-003)', async () => {

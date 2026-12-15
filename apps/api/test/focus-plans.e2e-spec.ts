@@ -11,7 +11,8 @@ import { weekCaller, type WeekCaller } from './support/week-e2e.js';
 const PATH = '/api/v1/focus/plans';
 const START = new Date('2026-03-18T12:00:00.000Z');
 const W = '2026-03-16';
-const KEYS = [
+const KEYS = ['plan', 'timeZone', 'weekStart'];
+const PLAN_KEYS = [
   'confirmedAt',
   'goals',
   'needsReview',
@@ -19,7 +20,14 @@ const KEYS = [
   'totalPlannedAttention',
   'unallocated',
   'version',
-  'weekStart',
+];
+const ROW_KEYS = [
+  'archived',
+  'completed',
+  'goalId',
+  'name',
+  'plannedAttention',
+  'project',
 ];
 const NOTHING = { plans: [], versions: [], versionGoals: [], positions: [] };
 
@@ -55,10 +63,10 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api)', () => {
   /** A signed-in user whose Workspace has `count` Goals, IDs sorted ascending. */
   async function seeded(
     count = 3,
-  ): Promise<WeekCaller & { goalIds: string[] }> {
+  ): Promise<WeekCaller & { goalIds: string[]; projectId: string }> {
     const user = await weekCaller(app);
-    const { goalIds } = await seedGoals(user.workspaceId, count);
-    return { ...user, goalIds };
+    const { goalIds, projectId } = await seedGoals(user.workspaceId, count);
+    return { ...user, goalIds, projectId };
   }
 
   describe('the stored plan (AC-1, AC-3)', () => {
@@ -76,15 +84,30 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api)', () => {
       expect(response.status).toBe(201);
       expect(response.body).toEqual({
         weekStart: W,
-        version: 1,
-        originalVersion: 1,
-        confirmedAt: START.toISOString(),
-        goals,
-        totalPlannedAttention: 90,
-        unallocated: 10,
-        needsReview: true,
+        timeZone: 'UTC',
+        plan: {
+          version: 1,
+          originalVersion: 1,
+          confirmedAt: START.toISOString(),
+          goals: goals.map((goal) => ({
+            ...goal,
+            name: expect.stringMatching(/^Goal \d$/) as unknown,
+            completed: false,
+            archived: false,
+            project: {
+              id: user.projectId,
+              name: 'Health',
+              archived: false,
+            },
+          })),
+          totalPlannedAttention: 90,
+          unallocated: 10,
+          needsReview: true,
+        },
       });
       expect(Object.keys(response.body).sort()).toEqual(KEYS);
+      expect(Object.keys(response.body.plan).sort()).toEqual(PLAN_KEYS);
+      expect(Object.keys(response.body.plan.goals[0]).sort()).toEqual(ROW_KEYS);
       expect(await planRowsOf(user.workspaceId)).toEqual({
         plans: [{ week_start: W, version: 1 }],
         versions: [
@@ -110,8 +133,8 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api)', () => {
       const response = await confirm(user.token, W, plan(goals));
 
       expect(response.status).toBe(201);
-      expect(response.body).toMatchObject({
-        goals,
+      expect(response.body.plan).toMatchObject({
+        goals: [expect.objectContaining(goals[0]!)],
         totalPlannedAttention: 100,
         unallocated: 0,
         needsReview: false,
@@ -129,7 +152,7 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api)', () => {
       );
 
       expect(response.status).toBe(201);
-      expect(response.body.confirmedAt).toBe('2026-03-18T12:34:56.789Z');
+      expect(response.body.plan.confirmedAt).toBe('2026-03-18T12:34:56.789Z');
     });
   });
 
@@ -416,7 +439,10 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api)', () => {
       );
 
       expect(response.status).toBe(201);
-      expect(response.body).toMatchObject({ version: 1, weekStart: W });
+      expect(response.body).toMatchObject({
+        weekStart: W,
+        plan: { version: 1 },
+      });
       expect(await planRowsOf(owner.workspaceId)).toEqual(ownerBefore);
     });
   });

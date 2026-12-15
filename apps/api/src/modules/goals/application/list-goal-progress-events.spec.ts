@@ -29,6 +29,10 @@ const eid = (n: number) =>
 const unused = () => Promise.reject(new Error('unused'));
 
 class FakeGoalRepository extends GoalRepository {
+  eligibleIn() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly finds: { id: string; tx: TransactionContext }[] = [];
   readonly pageQueries: {
     query: Parameters<GoalRepository['progressEventPageOf']>[0];

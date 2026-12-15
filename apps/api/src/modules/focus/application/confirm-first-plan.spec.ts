@@ -14,6 +14,10 @@ import {
 } from '../../workspaces/contracts/index.js';
 import { StalePlanWriteError } from '../domain/errors.js';
 import { ConfirmFirstPlan } from './confirm-first-plan.js';
+import type {
+  WeeklyPlanAssembler,
+  WeeklyPlanRead,
+} from './weekly-plan-assembler.js';
 import {
   WeeklyPlanRepository,
   type PlanGoal,
@@ -31,6 +35,18 @@ const goals: PlanGoal[] = [
   { goalId: 'g-b', plannedAttention: 20 },
 ];
 const projectOf = (goalId: string) => `p-${goalId}`;
+const READ: WeeklyPlanRead = {
+  weekStart: WEEK,
+  timeZone: 'UTC',
+  plan: {
+    version: 1,
+    confirmedAt: NOW,
+    goals: [],
+    totalPlannedAttention: 90,
+    unallocated: 10,
+    needsReview: true,
+  },
+};
 
 class FakePlans extends WeeklyPlanRepository {
   readonly created: {
@@ -42,6 +58,10 @@ class FakePlans extends WeeklyPlanRepository {
 
   constructor(private readonly log: string[]) {
     super();
+  }
+
+  findCurrent(): Promise<StoredPlan | null> {
+    return Promise.reject(new Error('unused'));
   }
 
   createFirst(
@@ -106,6 +126,12 @@ function setup(
       },
     ),
   };
+  const assembler = {
+    assemble: vi.fn((_input: unknown, tx: TransactionContext) => {
+      seen('assemble', tx);
+      return Promise.resolve(READ);
+    }),
+  };
   const plans = new FakePlans(log);
   const clock = new FakeClock(NOW);
   const useCase = new ConfirmFirstPlan(
@@ -115,6 +141,7 @@ function setup(
     weekLock as unknown as WeekLock,
     plans,
     clock,
+    assembler as unknown as WeeklyPlanAssembler,
   );
   return {
     useCase,
@@ -125,6 +152,7 @@ function setup(
     weekLock,
     plans,
     clock,
+    assembler,
     run: () => useCase.execute({ userId: USER, week: WEEK, goals }),
   };
 }
@@ -144,6 +172,7 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5)', () => {
       'assertOpen',
       'lockForPlan',
       'createFirst',
+      'assemble',
       'uow.commit',
     ]);
   });
@@ -219,43 +248,42 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5)', () => {
     );
   });
 
-  it('answers the stored plan with its derived totals (AC-1, AC-3)', async () => {
-    const { run } = setup();
+  it('answers what the assembler read for the stored plan of the week (AC-2, D-06-13)', async () => {
+    const { run, assembler, plans, txs } = setup();
 
-    await expect(run()).resolves.toEqual({
+    await expect(run()).resolves.toBe(READ);
+
+    expect(assembler.assemble).toHaveBeenCalledTimes(1);
+    expect(assembler.assemble.mock.calls[0]![0]).toEqual({
+      caller,
       weekStart: WEEK,
-      version: 1,
-      confirmedAt: NOW,
-      goals,
-      totalPlannedAttention: 90,
-      unallocated: 10,
-      needsReview: true,
+      stored: {
+        weekStart: WEEK,
+        version: 1,
+        confirmedAt: NOW,
+        goals: plans.created[0]!.plan.goals,
+      },
     });
+    expect(new Set(txs).size).toBe(1);
   });
 
-  it('answers no Needs Review for a total of 100 (AC-3)', async () => {
-    const { useCase } = setup();
+  it('assembles in the same transaction after createFirst, so the answer is the stored plan (AC-2)', async () => {
+    const { run, log } = setup();
 
-    await expect(
-      useCase.execute({
-        userId: USER,
-        week: WEEK,
-        goals: [{ goalId: 'g-a', plannedAttention: 100 }],
-      }),
-    ).resolves.toMatchObject({
-      totalPlannedAttention: 100,
-      unallocated: 0,
-      needsReview: false,
-    });
+    await run();
+
+    expect(log.indexOf('assemble')).toBe(log.indexOf('createFirst') + 1);
+    expect(log.at(-1)).toBe('uow.commit');
   });
 
   it('throws StalePlanWriteError when the week already has a plan (AC-4)', async () => {
-    const { run, plans, log } = setup();
+    const { run, plans, log, assembler } = setup();
     plans.exists = true;
 
     await expect(run()).rejects.toBeInstanceOf(StalePlanWriteError);
 
     expect(log).not.toContain('uow.commit');
+    expect(assembler.assemble).not.toHaveBeenCalled();
   });
 
   it.each([

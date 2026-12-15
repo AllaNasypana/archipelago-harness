@@ -102,3 +102,39 @@ export async function seedGoals(
   }
   return { projectId, goalIds: goalIds.sort() };
 }
+
+/**
+ * Raw insert of version `number` of an existing plan with the given Goals, and the plan's
+ * `version` raised to it (ADR-012). Position rows stay as they are: a Goal the new version drops
+ * keeps its row. For tests of the read; no write path of later versions exists yet.
+ */
+export async function insertPlanVersion(options: {
+  workspaceId: string;
+  weekStart: string;
+  number: number;
+  confirmedAt: Date;
+  goals: { goalId: string; plannedAttention: number }[];
+}): Promise<void> {
+  const { workspaceId, weekStart, number, confirmedAt, goals } = options;
+  const plan = await db().query<{ id: string }>(
+    `SELECT id FROM app.weekly_plans WHERE workspace_id = $1 AND week_start = $2::date`,
+    [workspaceId, weekStart],
+  );
+  const planId = plan.rows[0]!.id;
+  const version = await db().query<{ id: string }>(
+    `INSERT INTO app.weekly_plan_versions (workspace_id, plan_id, number, confirmed_at)
+     VALUES ($1, $2, $3, $4) RETURNING id`,
+    [workspaceId, planId, number, confirmedAt],
+  );
+  for (const goal of goals) {
+    await db().query(
+      `INSERT INTO app.weekly_plan_version_goals (workspace_id, version_id, goal_id, planned_attention)
+       VALUES ($1, $2, $3, $4)`,
+      [workspaceId, version.rows[0]!.id, goal.goalId, goal.plannedAttention],
+    );
+  }
+  await db().query(`UPDATE app.weekly_plans SET version = $2 WHERE id = $1`, [
+    planId,
+    number,
+  ]);
+}

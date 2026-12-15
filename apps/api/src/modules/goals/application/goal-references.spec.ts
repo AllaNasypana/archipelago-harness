@@ -680,3 +680,82 @@ describe('GoalReferences.lockForPlan (US-06-02-api AC-1, C1, C3)', () => {
     expect((caught as Error).message).toMatch(/missing/);
   });
 });
+
+describe('GoalReferences.eligibleForPlan (US-06-03-api AC-4)', () => {
+  const ACTIVE = [
+    { id: PROJECT_ID, name: 'Health', priority: 'P1' as const },
+    { id: 'p-2', name: 'Work', priority: 'P3' as const },
+  ];
+  const ROWS = [
+    { id: 'g-1', name: 'Run', priority: 'P1' as const, projectId: 'p-2' },
+    {
+      id: 'g-2',
+      name: 'Sleep',
+      priority: 'P2' as const,
+      projectId: PROJECT_ID,
+    },
+  ];
+  const AFTER = { priority: 'P1' as const, name: 'Aaa', id: 'g-0' };
+  const eligible = (
+    options: ReferencesOptions,
+    after = null as typeof AFTER | null,
+  ) => {
+    const setup = setupReferences(options);
+    return {
+      ...setup,
+      run: () =>
+        setup.references.eligibleForPlan(
+          { caller: CALLER, take: 6, after },
+          TX,
+        ),
+    };
+  };
+
+  it('asks the caller Active Projects first, then the repository with their IDs, `after` and `take` (AC-4)', async () => {
+    const { run, log, calls } = eligible(
+      { activeProjects: ACTIVE, eligibleRows: ROWS },
+      AFTER,
+    );
+
+    await run();
+
+    expect(log).toEqual(['projects.activeOf', 'repo.eligibleIn']);
+    expect(calls[0]!.args).toEqual([{ caller: CALLER }]);
+    expect(calls[1]!.args).toEqual([
+      {
+        workspaceId: CALLER.workspaceId,
+        projectIds: [PROJECT_ID, 'p-2'],
+        after: AFTER,
+        take: 6,
+      },
+    ]);
+    expect(calls.map((call) => call.tx)).toEqual([TX, TX]);
+  });
+
+  it('attaches each Goal its Project with the Project priority, in the repository order (AC-4)', async () => {
+    const { run } = eligible({ activeProjects: ACTIVE, eligibleRows: ROWS });
+
+    await expect(run()).resolves.toEqual([
+      {
+        goalId: 'g-1',
+        name: 'Run',
+        priority: 'P1',
+        project: { id: 'p-2', name: 'Work', priority: 'P3' },
+      },
+      {
+        goalId: 'g-2',
+        name: 'Sleep',
+        priority: 'P2',
+        project: { id: PROJECT_ID, name: 'Health', priority: 'P1' },
+      },
+    ]);
+  });
+
+  it('answers [] without a repository call when there is no Active Project (AC-4)', async () => {
+    const { run, log } = eligible({ activeProjects: [], eligibleRows: ROWS });
+
+    await expect(run()).resolves.toEqual([]);
+
+    expect(log).toEqual(['projects.activeOf']);
+  });
+});

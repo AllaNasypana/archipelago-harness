@@ -1058,9 +1058,17 @@ describe('OpenAPI document (e2e, F15)', () => {
           ?.$ref,
       ).toBe('#/components/schemas/ApiError');
     }
-    const schema = document.components.schemas['WeeklyPlanResponseDto'] as
-      { required?: string[] } | undefined;
-    expect([...(schema?.required ?? [])].sort()).toEqual([
+    const requiredOf = (name: string) =>
+      [
+        ...((document.components.schemas[name] as { required?: string[] })
+          ?.required ?? []),
+      ].sort();
+    expect(requiredOf('WeeklyPlanResponseDto')).toEqual([
+      'plan',
+      'timeZone',
+      'weekStart',
+    ]);
+    expect(requiredOf('WeeklyPlanVersionResponseDto')).toEqual([
       'confirmedAt',
       'goals',
       'needsReview',
@@ -1068,7 +1076,105 @@ describe('OpenAPI document (e2e, F15)', () => {
       'totalPlannedAttention',
       'unallocated',
       'version',
-      'weekStart',
+    ]);
+    expect(requiredOf('WeeklyPlanGoalResponseDto')).toEqual([
+      'archived',
+      'completed',
+      'goalId',
+      'name',
+      'plannedAttention',
+      'project',
+    ]);
+    expect(requiredOf('WeeklyPlanProjectResponseDto')).toEqual([
+      'archived',
+      'id',
+      'name',
+    ]);
+  });
+
+  it('describes the plan of a week as nullable and referring to the version schema (US-06-03-api AC-1, F3)', () => {
+    const plan = (
+      document.components.schemas['WeeklyPlanResponseDto'] as {
+        properties?: Record<
+          string,
+          { nullable?: boolean; $ref?: string; allOf?: { $ref?: string }[] }
+        >;
+      }
+    ).properties?.['plan'];
+    const target = '#/components/schemas/WeeklyPlanVersionResponseDto';
+
+    expect(plan?.nullable).toBe(true);
+    expect([
+      plan?.$ref,
+      ...(plan?.allOf ?? []).map((part) => part.$ref),
+    ]).toContain(target);
+  });
+
+  it('describes reading the plan of a week: GET with a week path parameter, 200 no-store, 400 and 401 ApiError (US-06-03-api AC-1, AC-6)', () => {
+    const operation = document.paths['/api/v1/focus/plans/{week}']?.get as
+      (Operation & { operationId?: string }) | undefined;
+
+    expect(operation?.operationId).toBe('getWeeklyPlan');
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/WeeklyPlanResponseDto');
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+  });
+
+  it('describes listing the eligible Goals: optional limit and cursor, 200 page no-store, 400 and 401 ApiError (US-06-03-api AC-4, AC-6)', () => {
+    const operation = document.paths['/api/v1/focus/eligible-goals']?.get as
+      (Operation & { operationId?: string }) | undefined;
+
+    expect(operation?.operationId).toBe('listEligibleGoals');
+    expect(
+      [...(operation?.parameters ?? [])].sort((a, b) =>
+        a.name < b.name ? -1 : 1,
+      ),
+    ).toEqual([
+      expect.objectContaining({ name: 'cursor', in: 'query' }),
+      expect.objectContaining({ name: 'limit', in: 'query' }),
+    ]);
+    expect(
+      (operation?.parameters ?? []).some((parameter) => parameter.required),
+    ).toBe(false);
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/EligibleGoalPageResponseDto');
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    const requiredOf = (name: string) =>
+      [
+        ...((document.components.schemas[name] as { required?: string[] })
+          ?.required ?? []),
+      ].sort();
+    expect(requiredOf('EligibleGoalResponseDto')).toEqual([
+      'goalId',
+      'name',
+      'priority',
+      'project',
+    ]);
+    expect(requiredOf('EligibleGoalProjectResponseDto')).toEqual([
+      'id',
+      'name',
+      'priority',
     ]);
   });
 

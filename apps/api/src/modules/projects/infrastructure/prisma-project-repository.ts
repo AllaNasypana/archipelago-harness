@@ -11,7 +11,11 @@ import {
 import type { ProjectCursor } from '../application/project-cursor.js';
 import type { ProjectStatusFilter } from '../domain/project-status-filter.js';
 import { ProjectNameTakenError } from '../domain/errors.js';
-import { priorityToColumn } from '../../../common/priority.js';
+import {
+  priorityFromColumn,
+  priorityToColumn,
+  type Priority,
+} from '../../../common/priority.js';
 import { toProjectView } from './prisma-project-row.js';
 
 /** Under `@prisma/adapter-pg` the violated constraint is in `meta.driverAdapterError.cause`, not `meta.target`. */
@@ -214,6 +218,23 @@ export class PrismaProjectRepository extends ProjectRepository {
       select: PROJECT_SELECT,
     });
     return toProjectView(row);
+  }
+
+  async findActive(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; priority: Priority }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; name: string; priority: number }[]
+    >`
+      SELECT id::text AS id, name, priority
+      FROM app.projects
+      WHERE workspace_id = ${workspaceId}::uuid AND archived_at IS NULL`;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      priority: priorityFromColumn(row.priority),
+    }));
   }
 
   async findSummaries(

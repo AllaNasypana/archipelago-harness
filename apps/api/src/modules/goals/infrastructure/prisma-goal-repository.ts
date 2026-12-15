@@ -16,6 +16,7 @@ import {
   type UpdateGoalFields,
   type ProjectGoalCount,
 } from '../application/goal-repository.js';
+import type { GoalCursor } from '../application/goal-cursor.js';
 import { GoalNameTakenError } from '../domain/errors.js';
 import type { GoalStatus } from '../domain/goal-filters.js';
 import type {
@@ -77,6 +78,20 @@ const goalColumns = Prisma.sql`id::text AS id, workspace_id::text AS workspace_i
   archived_at IS NOT NULL AS archived, progress, to_char(deadline, 'YYYY-MM-DD') AS deadline,
   version, created_at`;
 
+/** ADR-013 keyset after (priority, name, id), ADR-018 `uk-x-icu` on every name comparison. */
+function goalKeyset(after: GoalCursor | null): Prisma.Sql {
+  if (!after) return Prisma.empty;
+  const priority = priorityToColumn(after.priority);
+  return Prisma.sql`AND (
+    priority > ${priority}::smallint
+    OR (priority = ${priority}::smallint
+      AND name COLLATE "uk-x-icu" > ${after.name}::text COLLATE "uk-x-icu")
+    OR (priority = ${priority}::smallint
+      AND name COLLATE "uk-x-icu" = ${after.name}::text COLLATE "uk-x-icu"
+      AND id > ${after.id}::uuid)
+  )`;
+}
+
 @Injectable()
 export class PrismaGoalRepository extends GoalRepository {
   async idsOfProject(
@@ -88,6 +103,29 @@ export class PrismaGoalRepository extends GoalRepository {
       SELECT id::text AS id FROM app.goals
       WHERE project_id = ${projectId}::uuid AND workspace_id = ${workspaceId}::uuid`;
     return rows.map((row) => row.id);
+  }
+
+  /** `list`'s keyset (ADR-013, ADR-018) over Active, non-archived Goals of the given Projects. */
+  async eligibleIn(
+    query: Parameters<GoalRepository['eligibleIn']>[0],
+    tx: TransactionContext,
+  ): ReturnType<GoalRepository['eligibleIn']> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; name: string; priority: number; project_id: string }[]
+    >`
+      SELECT id::text AS id, name, priority, project_id::text AS project_id
+      FROM app.goals
+      WHERE workspace_id = ${query.workspaceId}::uuid
+        AND project_id = ANY(${query.projectIds}::uuid[])
+        AND status = 'active' AND archived_at IS NULL ${goalKeyset(query.after)}
+      ORDER BY priority ASC, name COLLATE "uk-x-icu" ASC, id ASC
+      LIMIT ${query.take}`;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      priority: priorityFromColumn(row.priority),
+      projectId: row.project_id,
+    }));
   }
 
   async summariesOf(
@@ -310,17 +348,7 @@ export class PrismaGoalRepository extends GoalRepository {
     const priority = query.priority
       ? Prisma.sql`AND priority = ${priorityToColumn(query.priority)}::smallint`
       : Prisma.empty;
-    const { after } = query;
-    const keyset = after
-      ? Prisma.sql`AND (
-          priority > ${priorityToColumn(after.priority)}::smallint
-          OR (priority = ${priorityToColumn(after.priority)}::smallint
-            AND name COLLATE "uk-x-icu" > ${after.name}::text COLLATE "uk-x-icu")
-          OR (priority = ${priorityToColumn(after.priority)}::smallint
-            AND name COLLATE "uk-x-icu" = ${after.name}::text COLLATE "uk-x-icu"
-            AND id > ${after.id}::uuid)
-        )`
-      : Prisma.empty;
+    const keyset = goalKeyset(query.after);
     const rows = await prismaClientOf(tx).$queryRaw<GoalRow[]>`
       SELECT id::text AS id, project_id::text AS project_id, name, description, priority,
         status::text AS status, archived_at IS NOT NULL AS archived, progress,

@@ -4,14 +4,14 @@ import type { GoalReferences } from '../../goals/contracts/index.js';
 import type { WeekLock } from '../../weeks/contracts/index.js';
 import type { CallerWorkspace } from '../../workspaces/contracts/index.js';
 import { StalePlanWriteError } from '../domain/errors.js';
-import { planTotalsOf } from '../domain/weekly-plan.js';
+import type {
+  WeeklyPlanAssembler,
+  WeeklyPlanRead,
+} from './weekly-plan-assembler.js';
 import type {
   PlanGoal,
-  StoredPlan,
   WeeklyPlanRepository,
 } from './weekly-plan-repository.js';
-
-export type ConfirmedPlan = StoredPlan & ReturnType<typeof planTotalsOf>;
 
 /** The first plan of a week (BR-019, BR-020, D41): ADR-014 lock order, one transaction. */
 export class ConfirmFirstPlan {
@@ -22,13 +22,14 @@ export class ConfirmFirstPlan {
     private readonly weekLock: WeekLock,
     private readonly plans: WeeklyPlanRepository,
     private readonly clock: Clock,
+    private readonly assembler: WeeklyPlanAssembler,
   ) {}
 
   execute(command: {
     userId: string;
     week: string;
     goals: PlanGoal[];
-  }): Promise<ConfirmedPlan> {
+  }): Promise<WeeklyPlanRead> {
     const { userId, week, goals } = command;
     return this.unitOfWork.run(async (tx) => {
       const { workspaceId } = await this.callerWorkspace.of(userId, tx);
@@ -44,10 +45,7 @@ export class ConfirmFirstPlan {
         tx,
       );
       if (!stored) throw new StalePlanWriteError();
-      return {
-        ...stored,
-        ...planTotalsOf(stored.goals.map((goal) => goal.plannedAttention)),
-      };
+      return this.assembler.assemble({ caller, weekStart: week, stored }, tx);
     });
   }
 }

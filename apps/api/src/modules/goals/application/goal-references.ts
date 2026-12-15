@@ -1,3 +1,4 @@
+import type { Priority } from '../../../common/priority.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type { ProjectReferences } from '../../projects/contracts/index.js';
 import { assertWorkspaceResource } from '../../workspaces/contracts/index.js';
@@ -19,6 +20,13 @@ export type GoalSummary = {
   archived: boolean;
   completed: boolean;
   project: { id: string; name: string; archived: boolean };
+};
+
+export type EligibleGoal = {
+  goalId: string;
+  name: string;
+  priority: Priority;
+  project: { id: string; name: string; priority: Priority };
 };
 
 /**
@@ -125,6 +133,35 @@ export class GoalReferences {
       });
     }
     return summaries;
+  }
+
+  /** Active, non-archived Goals of Active Projects, keyset page, no lock (BR-022, US-06-03-api). */
+  async eligibleForPlan(
+    ref: {
+      caller: Caller;
+      take: number;
+      after: { priority: Priority; name: string; id: string } | null;
+    },
+    tx: TransactionContext,
+  ): Promise<EligibleGoal[]> {
+    const projects = await this.projects.activeOf({ caller: ref.caller }, tx);
+    if (projects.length === 0) return [];
+    const rows = await this.goals.eligibleIn(
+      {
+        workspaceId: ref.caller.workspaceId,
+        projectIds: projects.map((project) => project.id),
+        after: ref.after,
+        take: ref.take,
+      },
+      tx,
+    );
+    const byId = new Map(projects.map((project) => [project.id, project]));
+    return rows.map((row) => ({
+      goalId: row.id,
+      name: row.name,
+      priority: row.priority,
+      project: byId.get(row.projectId)!,
+    }));
   }
 
   /** The Goal's Project, read with no lock; `404`/`403` outside the caller's Workspace. */

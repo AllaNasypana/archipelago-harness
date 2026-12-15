@@ -1,6 +1,7 @@
 export {
   GoalReferences,
   type Caller,
+  type EligibleGoal,
   type GoalRef,
   type GoalSummary,
 } from '../application/goal-references.js';

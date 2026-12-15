@@ -193,6 +193,19 @@ export abstract class GoalRepository {
     }[]
   >;
 
+  /** Active, non-archived Goals of the given Projects, keyset (priority, name, id); no lock. */
+  abstract eligibleIn(
+    query: {
+      workspaceId: string;
+      projectIds: string[];
+      after: GoalCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<
+    { id: string; name: string; priority: Priority; projectId: string }[]
+  >;
+
   /** The lifecycle history of one Goal, oldest first, ties in write order. */
   abstract transitionsOf(
     id: string,

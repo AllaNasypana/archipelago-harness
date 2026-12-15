@@ -32,8 +32,13 @@ import {
 } from '../../workspaces/contracts/index.js';
 import { ConfirmFirstPlan } from '../application/confirm-first-plan.js';
 import { GetWeekPlanningState } from '../application/get-week-planning-state.js';
+import { GetWeeklyPlan } from '../application/get-weekly-plan.js';
+import { ListEligibleGoals } from '../application/list-eligible-goals.js';
+import { parseEligibleGoalCursor } from '../application/eligible-goal-cursor.js';
 import { StalePlanWriteError } from '../domain/errors.js';
 import { ConfirmWeeklyPlanRequestDto } from './confirm-weekly-plan.request.dto.js';
+import { EligibleGoalPageResponseDto } from './eligible-goal.response.dto.js';
+import { EligibleGoalsQueryDto } from './eligible-goals.query.dto.js';
 import { WeekPlanningStateQueryDto } from './week-planning-state.query.dto.js';
 import { WeekPlanningStateResponseDto } from './week-planning-state.response.dto.js';
 import { WeeklyPlanParamsDto } from './weekly-plan.params.dto.js';
@@ -51,6 +56,8 @@ export class FocusController {
   constructor(
     private readonly getWeekPlanningStateUseCase: GetWeekPlanningState,
     private readonly confirmFirstPlanUseCase: ConfirmFirstPlan,
+    private readonly getWeeklyPlanUseCase: GetWeeklyPlan,
+    private readonly listEligibleGoalsUseCase: ListEligibleGoals,
   ) {}
 
   @Get('planning-state')
@@ -69,6 +76,55 @@ export class FocusController {
       await this.getWeekPlanningStateUseCase.execute({
         userId: principal.userId,
         week: query.week,
+      }),
+    );
+  }
+
+  @Get('plans/:week')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getWeeklyPlan',
+    description:
+      'The Current version of the plan of a week; `plan` is null for No Confirmed Plan (BR-020, D-06-13).',
+  })
+  @ApiOkResponse({ type: WeeklyPlanResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  async getWeeklyPlan(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: WeeklyPlanParamsDto,
+  ): Promise<WeeklyPlanResponseDto> {
+    return WeeklyPlanResponseDto.from(
+      await this.getWeeklyPlanUseCase.execute({
+        userId: principal.userId,
+        week: params.week,
+      }),
+    );
+  }
+
+  @Get('eligible-goals')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'listEligibleGoals',
+    description:
+      'Active, non-archived Goals of Active Projects that can newly join a plan (BR-022).',
+  })
+  @ApiOkResponse({ type: EligibleGoalPageResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  async listEligibleGoals(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Query() query: EligibleGoalsQueryDto,
+  ): Promise<EligibleGoalPageResponseDto> {
+    return EligibleGoalPageResponseDto.from(
+      await this.listEligibleGoalsUseCase.execute({
+        userId: principal.userId,
+        limit: query.limit ?? 100,
+        after: query.cursor ? parseEligibleGoalCursor(query.cursor) : null,
       }),
     );
   }

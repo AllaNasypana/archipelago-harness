@@ -1,3 +1,4 @@
+import type { Priority } from '../../src/common/priority.js';
 import type { TransactionContext } from '../../src/common/unit-of-work.js';
 import {
   GoalReferences,
@@ -49,6 +50,15 @@ export interface ReferencesOptions {
   }[];
   /** The Projects the fake `ProjectReferences.summariesOf` knows, by ID. */
   projectRows?: { id: string; name: string; archived: boolean }[];
+  /** What the fake `ProjectReferences.activeOf` answers. */
+  activeProjects?: { id: string; name: string; priority: Priority }[];
+  /** What the fake `GoalRepository.eligibleIn` answers. */
+  eligibleRows?: {
+    id: string;
+    name: string;
+    priority: Priority;
+    projectId: string;
+  }[];
 }
 
 class FakeGoalRepository extends GoalRepository {
@@ -138,6 +148,12 @@ class FakeGoalRepository extends GoalRepository {
     );
   }
 
+  eligibleIn(query: unknown, tx: TransactionContext) {
+    this.log.push('repo.eligibleIn');
+    this.calls.push({ method: 'repo.eligibleIn', args: [query], tx });
+    return Promise.resolve(this.options.eligibleRows ?? []);
+  }
+
   create() {
     return Promise.reject(new Error('unused'));
   }
@@ -177,6 +193,11 @@ export function setupReferences(options: ReferencesOptions = {}) {
       log.push('lockOfChild');
       calls.push({ method: 'lockOfChild', args: [ref], tx });
       return Promise.resolve({ archived: options.projectArchived ?? false });
+    },
+    activeOf: (ref: unknown, tx: TransactionContext) => {
+      log.push('projects.activeOf');
+      calls.push({ method: 'projects.activeOf', args: [ref], tx });
+      return Promise.resolve(options.activeProjects ?? []);
     },
     summariesOf: (ref: unknown, tx: TransactionContext) => {
       log.push('projects.summariesOf');

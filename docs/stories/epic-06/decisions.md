@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 6
-updated_at: 2026-12-15T15:00:00Z
+version: 7
+updated_at: 2026-12-15T17:35:00Z
 produced_by: backlog-sync
 ---
 
@@ -177,3 +177,15 @@ questions the epic leaves open, asked at the clarification of the first story th
   US-06-03-api reuses that response DTO and may extend it.
 - **Source:** owner, US-06-02-api CLARIFICATION Q6, 2026-12-15
 - **Affects:** US-06-02-api, US-06-03-api, US-06-07-api, the web stories that confirm or read a plan
+
+### D-06-13 — One plan shape for the read and every plan write
+
+- **Status:** DECIDED
+- **Decision:** `GET /focus/plans/{week}` answers `200` for any valid Monday; a week with No
+  Confirmed Plan is `plan: null`, never `404` (BRD Glossary, WF-12). The confirm
+  (`POST /focus/plans/{week}`) and later plan writes answer with the same DTO the read returns,
+  the plan present, so the web shows the confirmed view without a second read. Refines D-06-12:
+  US-06-03-api changes the confirm's response and its e2e accordingly.
+- **Source:** owner, US-06-03-api CLARIFICATION Q1, Q2, 2026-12-15
+- **Affects:** US-06-02-api (response changed by US-06-03-api), US-06-03-api, US-06-07-api, the
+  web stories that confirm or read a plan

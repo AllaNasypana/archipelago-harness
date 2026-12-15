@@ -108,6 +108,24 @@ export type CreateProjectRequestDto = {
     priority: 'P1' | 'P2' | 'P3';
 };
 
+export type EligibleGoalPageResponseDto = {
+    items: Array<EligibleGoalResponseDto>;
+    nextCursor: string | null;
+};
+
+export type EligibleGoalProjectResponseDto = {
+    id: string;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+};
+
+export type EligibleGoalResponseDto = {
+    goalId: string;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    project: EligibleGoalProjectResponseDto;
+};
+
 export type GoalCountsResponseDto = {
     items: Array<ProjectGoalCountResponseDto>;
 };
@@ -398,11 +416,27 @@ export type WeekResponseDto = {
 };
 
 export type WeeklyPlanGoalResponseDto = {
+    archived: boolean;
+    completed: boolean;
     goalId: string;
+    name: string;
     plannedAttention: number;
+    project: WeeklyPlanProjectResponseDto;
+};
+
+export type WeeklyPlanProjectResponseDto = {
+    archived: boolean;
+    id: string;
+    name: string;
 };
 
 export type WeeklyPlanResponseDto = {
+    plan: WeeklyPlanVersionResponseDto | null;
+    timeZone: string;
+    weekStart: string;
+};
+
+export type WeeklyPlanVersionResponseDto = {
     confirmedAt: string;
     goals: Array<WeeklyPlanGoalResponseDto>;
     /**
@@ -416,7 +450,6 @@ export type WeeklyPlanResponseDto = {
     totalPlannedAttention: number;
     unallocated: number;
     version: number;
-    weekStart: string;
 };
 
 export type WorkspaceRevisionResponseDto = {
@@ -893,6 +926,35 @@ export type UpdateContributionResponses = {
 
 export type UpdateContributionResponse = UpdateContributionResponses[keyof UpdateContributionResponses];
 
+export type ListEligibleGoalsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/focus/eligible-goals';
+};
+
+export type ListEligibleGoalsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListEligibleGoalsError = ListEligibleGoalsErrors[keyof ListEligibleGoalsErrors];
+
+export type ListEligibleGoalsResponses = {
+    200: EligibleGoalPageResponseDto;
+};
+
+export type ListEligibleGoalsResponse = ListEligibleGoalsResponses[keyof ListEligibleGoalsResponses];
+
 export type GetWeekPlanningStateData = {
     body?: never;
     path?: never;
@@ -917,6 +979,31 @@ export type GetWeekPlanningStateResponses = {
 };
 
 export type GetWeekPlanningStateResponse = GetWeekPlanningStateResponses[keyof GetWeekPlanningStateResponses];
+
+export type GetWeeklyPlanData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}';
+};
+
+export type GetWeeklyPlanErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeeklyPlanError = GetWeeklyPlanErrors[keyof GetWeeklyPlanErrors];
+
+export type GetWeeklyPlanResponses = {
+    200: WeeklyPlanResponseDto;
+};
+
+export type GetWeeklyPlanResponse = GetWeeklyPlanResponses[keyof GetWeeklyPlanResponses];
 
 export type ConfirmWeeklyPlanData = {
     body: ConfirmWeeklyPlanRequestDto;

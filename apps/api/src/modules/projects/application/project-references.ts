@@ -1,4 +1,5 @@
 import type { TransactionContext } from '../../../common/unit-of-work.js';
+import type { Priority } from '../../../common/priority.js';
 import { assertWorkspaceResource } from '../../workspaces/contracts/index.js';
 import type { ProjectRepository } from './project-repository.js';
 
@@ -71,6 +72,14 @@ export class ProjectReferences {
       caller: ref.caller,
     });
     return { archived: found.archived };
+  }
+
+  /** The caller's Active Projects with their priority, no lock (US-06-03-api). */
+  activeOf(
+    ref: { caller: { userId: string; workspaceId: string } },
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; priority: Priority }[]> {
+    return this.projects.findActive(ref.caller.workspaceId, tx);
   }
 
   /**

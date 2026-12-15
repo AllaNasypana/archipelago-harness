@@ -364,6 +364,79 @@
         ],
         "type": "object"
       },
+      "EligibleGoalPageResponseDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EligibleGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "EligibleGoalProjectResponseDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "priority"
+        ],
+        "type": "object"
+      },
+      "EligibleGoalResponseDto": {
+        "properties": {
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/EligibleGoalProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "priority",
+          "project"
+        ],
+        "type": "object"
+      },
       "GoalCountsResponseDto": {
         "properties": {
           "items": {
@@ -1287,23 +1360,87 @@
       },
       "WeeklyPlanGoalResponseDto": {
         "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
           "goalId": {
             "format": "uuid",
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           },
           "plannedAttention": {
             "maximum": 100,
             "minimum": 1,
             "type": "integer"
+          },
+          "project": {
+            "$ref": "#/components/schemas/WeeklyPlanProjectResponseDto"
           }
         },
         "required": [
           "goalId",
-          "plannedAttention"
+          "plannedAttention",
+          "name",
+          "completed",
+          "archived",
+          "project"
+        ],
+        "type": "object"
+      },
+      "WeeklyPlanProjectResponseDto": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "archived"
         ],
         "type": "object"
       },
       "WeeklyPlanResponseDto": {
+        "properties": {
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WeeklyPlanVersionResponseDto"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "timeZone": {
+            "example": "Europe/Kyiv",
+            "type": "string"
+          },
+          "weekStart": {
+            "example": "2026-03-16",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weekStart",
+          "timeZone",
+          "plan"
+        ],
+        "type": "object"
+      },
+      "WeeklyPlanVersionResponseDto": {
         "properties": {
           "confirmedAt": {
             "format": "date-time",
@@ -1335,15 +1472,9 @@
           "version": {
             "example": 1,
             "type": "integer"
-          },
-          "weekStart": {
-            "example": "2026-03-16",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "type": "string"
           }
         },
         "required": [
-          "weekStart",
           "version",
           "originalVersion",
           "confirmedAt",
@@ -2509,6 +2640,85 @@
         ]
       }
     },
+    "/api/v1/focus/eligible-goals": {
+      "get": {
+        "description": "Active, non-archived Goals of Active Projects that can newly join a plan (BR-022).",
+        "operationId": "listEligibleGoals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque `nextCursor` of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EligibleGoalPageResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "focus"
+        ]
+      }
+    },
     "/api/v1/focus/planning-state": {
       "get": {
         "operationId": "getWeekPlanningState",
@@ -2578,6 +2788,73 @@
       }
     },
     "/api/v1/focus/plans/{week}": {
+      "get": {
+        "description": "The Current version of the plan of a week; `plan` is null for No Confirmed Plan (BR-020, D-06-13).",
+        "operationId": "getWeeklyPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyPlanResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "focus"
+        ]
+      },
       "post": {
         "description": "Confirms the first plan of a week: version 1, Original and Current Plan (BR-019, BR-020, D41).",
         "operationId": "confirmWeeklyPlan",

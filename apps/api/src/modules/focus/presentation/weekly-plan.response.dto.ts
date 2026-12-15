@@ -1,10 +1,25 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { ConfirmedPlan } from '../application/confirm-first-plan.js';
+import type {
+  PlanGoalRow,
+  WeeklyPlanRead,
+} from '../application/weekly-plan-assembler.js';
 import {
   MAX_PLANNED_ATTENTION,
   MIN_PLANNED_ATTENTION,
 } from '../domain/weekly-plan.js';
 
+export class WeeklyPlanProjectResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty()
+  archived!: boolean;
+}
+
+/** A plan row: the stored allocation beside the Goal's live name and state (D-06-03). */
 export class WeeklyPlanGoalResponseDto {
   @ApiProperty({ format: 'uuid' })
   goalId!: string;
@@ -15,17 +30,22 @@ export class WeeklyPlanGoalResponseDto {
     maximum: MAX_PLANNED_ATTENTION,
   })
   plannedAttention!: number;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty()
+  completed!: boolean;
+
+  @ApiProperty()
+  archived!: boolean;
+
+  @ApiProperty({ type: () => WeeklyPlanProjectResponseDto })
+  project!: WeeklyPlanProjectResponseDto;
 }
 
-/** The current version of a week's plan, Goals in plan order (BR-019, BR-020, D41). */
-export class WeeklyPlanResponseDto {
-  @ApiProperty({
-    type: String,
-    example: '2026-03-16',
-    pattern: '^\\d{4}-\\d{2}-\\d{2}$',
-  })
-  weekStart!: string;
-
+/** The Current version of a plan, Goals in plan order (BR-019, BR-020, D41). */
+export class WeeklyPlanVersionResponseDto {
   @ApiProperty({ type: 'integer', example: 1 })
   version!: number;
 
@@ -52,20 +72,52 @@ export class WeeklyPlanResponseDto {
     description: 'The total is below 100 (BR-019); derived, not stored.',
   })
   needsReview!: boolean;
+}
 
-  static from(plan: ConfirmedPlan): WeeklyPlanResponseDto {
+/** A week with its plan; `plan` is `null` for No Confirmed Plan (BR-020, D-06-13). */
+export class WeeklyPlanResponseDto {
+  @ApiProperty({
+    type: String,
+    example: '2026-03-16',
+    pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+  })
+  weekStart!: string;
+
+  @ApiProperty({ type: String, example: 'Europe/Kyiv' })
+  timeZone!: string;
+
+  @ApiProperty({ type: () => WeeklyPlanVersionResponseDto, nullable: true })
+  plan!: WeeklyPlanVersionResponseDto | null;
+
+  static from(read: WeeklyPlanRead): WeeklyPlanResponseDto {
+    const { plan } = read;
     return Object.assign(new WeeklyPlanResponseDto(), {
-      weekStart: plan.weekStart,
-      version: plan.version,
-      originalVersion: 1,
-      confirmedAt: plan.confirmedAt.toISOString(),
-      goals: plan.goals.map((goal) => ({
-        goalId: goal.goalId,
-        plannedAttention: goal.plannedAttention,
-      })),
-      totalPlannedAttention: plan.totalPlannedAttention,
-      unallocated: plan.unallocated,
-      needsReview: plan.needsReview,
+      weekStart: read.weekStart,
+      timeZone: read.timeZone,
+      plan: plan && {
+        version: plan.version,
+        originalVersion: 1,
+        confirmedAt: plan.confirmedAt.toISOString(),
+        goals: plan.goals.map(rowOf),
+        totalPlannedAttention: plan.totalPlannedAttention,
+        unallocated: plan.unallocated,
+        needsReview: plan.needsReview,
+      },
     });
   }
+}
+
+function rowOf(goal: PlanGoalRow): WeeklyPlanGoalResponseDto {
+  return {
+    goalId: goal.goalId,
+    plannedAttention: goal.plannedAttention,
+    name: goal.name,
+    completed: goal.completed,
+    archived: goal.archived,
+    project: {
+      id: goal.project.id,
+      name: goal.project.name,
+      archived: goal.project.archived,
+    },
+  };
 }

@@ -1,3 +1,4 @@
+import type { Priority } from '../../../common/priority.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import {
   WorkspaceAccessDeniedError,
@@ -27,6 +28,14 @@ class FakeProjectRepository extends ProjectRepository {
   ) {
     this.summaryReads.push({ ids, workspaceId, tx: context });
     return Promise.resolve(this.summaries);
+  }
+
+  readonly activeReads: { workspaceId: string; tx: TransactionContext }[] = [];
+  active: { id: string; name: string; priority: Priority }[] = [];
+
+  findActive(workspaceId: string, context: TransactionContext) {
+    this.activeReads.push({ workspaceId, tx: context });
+    return Promise.resolve(this.active);
   }
 
   readonly shared: { id: string; tx: TransactionContext }[] = [];
@@ -337,5 +346,38 @@ describe('ProjectReferences.lockOfChild (US-03-06-api AC-4, AC-5, D-03-14)', () 
     projects.failure = failure;
 
     await expect(lockOf(references)).rejects.toBe(failure);
+  });
+});
+
+describe('ProjectReferences.activeOf (US-06-03-api AC-4, AC-5)', () => {
+  const rows = [
+    { id: 'p-1', name: 'Health', priority: 'P1' as const },
+    { id: 'p-2', name: 'Здоров’я', priority: 'P3' as const },
+  ];
+
+  it("reads the caller's Workspace in the given transaction and answers { id, name, priority } (AC-4, AC-5)", async () => {
+    const { projects, references } = setup(null);
+    projects.active = rows;
+
+    const result = await references.activeOf({ caller }, tx);
+
+    expect(projects.activeReads).toEqual([
+      { workspaceId: caller.workspaceId, tx },
+    ]);
+    expect(result).toEqual(rows);
+  });
+
+  it('answers [] for a Workspace without an Active Project (AC-4)', async () => {
+    const { references } = setup(null);
+
+    await expect(references.activeOf({ caller }, tx)).resolves.toEqual([]);
+  });
+
+  it('takes no lock (AC-4)', async () => {
+    const { projects, references } = setup(null);
+
+    await references.activeOf({ caller }, tx);
+
+    expect(projects.shared).toEqual([]);
   });
 });

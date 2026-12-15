@@ -9,6 +9,12 @@ export type StoredPlan = {
 };
 
 export abstract class WeeklyPlanRepository {
+  /** The Current version of the week's plan, Goals in plan order; `null` without a plan. */
+  abstract findCurrent(
+    query: { workspaceId: string; weekStart: string },
+    tx: TransactionContext,
+  ): Promise<StoredPlan | null>;
+
   /** `null` when the week already has a plan. */
   abstract createFirst(
     plan: {

@@ -9,6 +9,7 @@ import {
 } from '../../../../test/support/goals-test-module.js';
 import { createUserWithWorkspace } from '../../../../test/support/project-fixtures.js';
 import {
+  insertPlanVersion,
   planRowsOf,
   seedGoals,
 } from '../../../../test/support/weekly-plan-fixtures.js';
@@ -159,6 +160,88 @@ describe('PrismaWeeklyPlanRepository (int, US-06-02-api AC-1, AC-4)', () => {
       versions: [],
       versionGoals: [],
       positions: [],
+    });
+  });
+
+  describe('findCurrent (US-06-03-api AC-1, AC-2, AC-5)', () => {
+    const find = (workspaceId: string, weekStart = WEEK) =>
+      app.unitOfWork.run((tx) =>
+        repository.findCurrent({ workspaceId, weekStart }, tx),
+      );
+
+    it('answers the Goals in plan order [c, a, b] with week text, version and confirmedAt (AC-2, D-06-11)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals();
+      const [a, b, c] = goalIds as [string, string, string];
+      const goals = [
+        { goalId: c, plannedAttention: 40 },
+        { goalId: a, plannedAttention: 30 },
+        { goalId: b, plannedAttention: 20 },
+      ];
+      await confirm(workspaceId, goals);
+
+      await expect(find(workspaceId)).resolves.toEqual({
+        weekStart: WEEK,
+        version: 1,
+        confirmedAt: AT,
+        goals,
+      });
+    });
+
+    it('answers null for a week without a plan and writes nothing (AC-1)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals();
+      await confirm(workspaceId, [
+        { goalId: goalIds[0]!, plannedAttention: 50 },
+      ]);
+      const before = await planRowsOf(workspaceId);
+
+      await expect(find(workspaceId, '2026-03-09')).resolves.toBeNull();
+      await expect(find(workspaceId, '2099-01-05')).resolves.toBeNull();
+
+      expect(await planRowsOf(workspaceId)).toEqual(before);
+    });
+
+    it('does not return the plan of another Workspace for the same Monday (AC-5, ADR-011)', async () => {
+      const owner = await workspaceWithGoals();
+      const other = await workspaceWithGoals();
+      await confirm(owner.workspaceId, [
+        { goalId: owner.goalIds[0]!, plannedAttention: 60 },
+      ]);
+
+      await expect(find(other.workspaceId)).resolves.toBeNull();
+      await expect(find(owner.workspaceId)).resolves.toMatchObject({
+        goals: [{ goalId: owner.goalIds[0], plannedAttention: 60 }],
+      });
+    });
+
+    it('answers only the Goals of the Current version, with their stored allocations, when version 2 drops one (AC-2)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals();
+      const [a, b, c] = goalIds as [string, string, string];
+      await confirm(workspaceId, [
+        { goalId: c, plannedAttention: 40 },
+        { goalId: a, plannedAttention: 30 },
+        { goalId: b, plannedAttention: 20 },
+      ]);
+      const second = new Date('2026-03-19T08:00:00.500Z');
+      await insertPlanVersion({
+        workspaceId,
+        weekStart: WEEK,
+        number: 2,
+        confirmedAt: second,
+        goals: [
+          { goalId: a, plannedAttention: 60 },
+          { goalId: c, plannedAttention: 25 },
+        ],
+      });
+
+      await expect(find(workspaceId)).resolves.toEqual({
+        weekStart: WEEK,
+        version: 2,
+        confirmedAt: second,
+        goals: [
+          { goalId: c, plannedAttention: 25 },
+          { goalId: a, plannedAttention: 60 },
+        ],
+      });
     });
   });
 });

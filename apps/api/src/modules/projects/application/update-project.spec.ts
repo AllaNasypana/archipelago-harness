@@ -35,6 +35,10 @@ const view = (overrides: Partial<ProjectView> = {}): ProjectView => ({
 });
 
 class FakeProjectRepository extends ProjectRepository {
+  findActive() {
+    return Promise.reject(new Error('unused'));
+  }
+
   findSummaries(): Promise<{ id: string; name: string; archived: boolean }[]> {
     return Promise.reject(new Error('unused'));
   }

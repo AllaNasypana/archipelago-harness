@@ -16,7 +16,10 @@ import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ConfirmFirstPlan } from './application/confirm-first-plan.js';
 import { GetWeekPlanningState } from './application/get-week-planning-state.js';
+import { GetWeeklyPlan } from './application/get-weekly-plan.js';
+import { ListEligibleGoals } from './application/list-eligible-goals.js';
 import { PlanningRange } from './application/planning-range.js';
+import { WeeklyPlanAssembler } from './application/weekly-plan-assembler.js';
 import { WeeklyPlanRepository } from './application/weekly-plan-repository.js';
 import { PrismaWeeklyPlanRepository } from './infrastructure/prisma-weekly-plan-repository.js';
 import { FocusController } from './presentation/focus.controller.js';
@@ -40,7 +43,16 @@ import { FocusController } from './presentation/focus.controller.js';
       WeekLock,
       WeeklyPlanRepository,
       Clock,
+      WeeklyPlanAssembler,
     ]),
+    provide(WeeklyPlanAssembler, [WeekCalendar, GoalReferences]),
+    provide(GetWeeklyPlan, [
+      UnitOfWork,
+      CallerWorkspace,
+      WeeklyPlanRepository,
+      WeeklyPlanAssembler,
+    ]),
+    provide(ListEligibleGoals, [UnitOfWork, CallerWorkspace, GoalReferences]),
     provide(PlanningRange, [WeekCalendar]),
     provide(GetWeekPlanningState, [
       UnitOfWork,
