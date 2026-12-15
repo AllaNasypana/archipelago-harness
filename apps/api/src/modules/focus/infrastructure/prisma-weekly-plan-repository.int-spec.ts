@@ -2,6 +2,7 @@ import { FakeClock } from '../../../../test/support/fake-clock.js';
 import {
   cleanIdentity,
   closeIdentityDb,
+  db,
 } from '../../../../test/support/identity-fixtures.js';
 import {
   compileGoalsTestModule,
@@ -18,7 +19,7 @@ import { PrismaWeeklyPlanRepository } from './prisma-weekly-plan-repository.js';
 const WEEK = '2026-03-16';
 const AT = new Date('2026-03-18T12:00:00.123Z');
 
-describe('PrismaWeeklyPlanRepository (int, US-06-02-api AC-1, AC-4)', () => {
+describe('PrismaWeeklyPlanRepository (int, US-06-02-api AC-1, AC-4; US-06-07-api AC-1, AC-2, AC-4)', () => {
   let app: GoalsTestApp;
   const repository = new PrismaWeeklyPlanRepository();
 
@@ -241,6 +242,290 @@ describe('PrismaWeeklyPlanRepository (int, US-06-02-api AC-1, AC-4)', () => {
           { goalId: c, plannedAttention: 25 },
           { goalId: a, plannedAttention: 60 },
         ],
+      });
+    });
+  });
+
+  describe('saving a changed plan (US-06-07-api AC-1, AC-2, AC-4)', () => {
+    const SECOND = new Date('2026-03-19T08:00:00.500Z');
+
+    const planIdOf = async (workspaceId: string, weekStart = WEEK) =>
+      (
+        await db().query<{ id: string }>(
+          `SELECT id FROM app.weekly_plans WHERE workspace_id = $1 AND week_start = $2::date`,
+          [workspaceId, weekStart],
+        )
+      ).rows[0]!.id;
+    const lock = (workspaceId: string, weekStart = WEEK) =>
+      app.unitOfWork.run((tx) =>
+        repository.lockForSave({ workspaceId, weekStart }, tx),
+      );
+    const positionsOf = async (workspaceId: string) =>
+      (await planRowsOf(workspaceId)).positions.map((p) => p.goal_id);
+    const positionStamps = async (workspaceId: string) =>
+      (
+        await db().query<{ goal_id: string; stamp: string }>(
+          `SELECT goal_id::text AS goal_id, xmin::text AS stamp
+             FROM app.weekly_plan_goal_positions WHERE workspace_id = $1 ORDER BY position`,
+          [workspaceId],
+        )
+      ).rows;
+
+    describe('lockForSave', () => {
+      it('answers the plan id, the version, the Current Goals and the order of every position row, a dropped Goal included (AC-1, AC-2)', async () => {
+        const { workspaceId, goalIds } = await workspaceWithGoals();
+        const [a, b, c] = goalIds as [string, string, string];
+        await confirm(workspaceId, [
+          { goalId: c, plannedAttention: 40 },
+          { goalId: a, plannedAttention: 30 },
+          { goalId: b, plannedAttention: 20 },
+        ]);
+        await insertPlanVersion({
+          workspaceId,
+          weekStart: WEEK,
+          number: 2,
+          confirmedAt: SECOND,
+          goals: [
+            { goalId: a, plannedAttention: 60 },
+            { goalId: c, plannedAttention: 25 },
+          ],
+        });
+
+        const locked = await lock(workspaceId);
+
+        expect(locked).toEqual({
+          planId: await planIdOf(workspaceId),
+          version: 2,
+          current: {
+            weekStart: WEEK,
+            version: 2,
+            confirmedAt: SECOND,
+            goals: [
+              { goalId: c, plannedAttention: 25 },
+              { goalId: a, plannedAttention: 60 },
+            ],
+          },
+          order: [c, a, b],
+        });
+      });
+
+      it('answers null for a week without a plan and for the plan of another Workspace on the same Monday (AC-4, ADR-011)', async () => {
+        const owner = await workspaceWithGoals();
+        const other = await workspaceWithGoals();
+        await confirm(owner.workspaceId, [
+          { goalId: owner.goalIds[0]!, plannedAttention: 60 },
+        ]);
+
+        await expect(lock(other.workspaceId)).resolves.toBeNull();
+        await expect(lock(owner.workspaceId, '2026-03-23')).resolves.toBeNull();
+        await expect(lock(owner.workspaceId)).resolves.not.toBeNull();
+      });
+
+      it('writes nothing: every row and every plan row stamp stay as they were (AC-3)', async () => {
+        const { workspaceId, goalIds } = await workspaceWithGoals();
+        await confirm(workspaceId, [
+          { goalId: goalIds[0]!, plannedAttention: 60 },
+        ]);
+        const before = await planRowsOf(workspaceId);
+        const stamps = await positionStamps(workspaceId);
+
+        await lock(workspaceId);
+
+        expect(await planRowsOf(workspaceId)).toEqual(before);
+        expect(await positionStamps(workspaceId)).toEqual(stamps);
+      });
+    });
+
+    describe('addVersion', () => {
+      it('stores version N + 1 with its Goals, raises the plan version and leaves the older rows and the order (AC-1)', async () => {
+        const { workspaceId, goalIds } = await workspaceWithGoals();
+        const [a, b, c] = goalIds as [string, string, string];
+        await confirm(workspaceId, [
+          { goalId: c, plannedAttention: 40 },
+          { goalId: a, plannedAttention: 30 },
+          { goalId: b, plannedAttention: 20 },
+        ]);
+        const before = await planRowsOf(workspaceId);
+
+        const stored = await app.unitOfWork.run(async (tx) =>
+          repository.addVersion(
+            {
+              workspaceId,
+              planId: await planIdOf(workspaceId),
+              expectedVersion: 1,
+              confirmedAt: SECOND,
+              goals: [
+                { goalId: a, plannedAttention: 60 },
+                { goalId: c, plannedAttention: 25 },
+              ],
+            },
+            tx,
+          ),
+        );
+
+        expect(stored).toBe(true);
+        expect(await planRowsOf(workspaceId)).toEqual({
+          plans: [{ week_start: WEEK, version: 2 }],
+          versions: [
+            ...before.versions,
+            { week_start: WEEK, number: 2, confirmed_at: SECOND.toISOString() },
+          ],
+          versionGoals: [
+            ...before.versionGoals,
+            { week_start: WEEK, number: 2, goal_id: a, planned_attention: 60 },
+            { week_start: WEEK, number: 2, goal_id: c, planned_attention: 25 },
+          ],
+          positions: before.positions,
+        });
+      });
+
+      it('answers false and writes no row for a version other than the stored one (AC-4, ADR-012)', async () => {
+        const { workspaceId, goalIds } = await workspaceWithGoals();
+        await confirm(workspaceId, [
+          { goalId: goalIds[0]!, plannedAttention: 40 },
+        ]);
+        const before = await planRowsOf(workspaceId);
+        const planId = await planIdOf(workspaceId);
+
+        const results = await app.unitOfWork.run(async (tx) => [
+          await repository.addVersion(
+            {
+              workspaceId,
+              planId,
+              expectedVersion: 2,
+              confirmedAt: SECOND,
+              goals: [{ goalId: goalIds[1]!, plannedAttention: 10 }],
+            },
+            tx,
+          ),
+          await repository.addVersion(
+            {
+              workspaceId,
+              planId,
+              expectedVersion: 0,
+              confirmedAt: SECOND,
+              goals: [{ goalId: goalIds[1]!, plannedAttention: 10 }],
+            },
+            tx,
+          ),
+        ]);
+
+        expect(results).toEqual([false, false]);
+        expect(await planRowsOf(workspaceId)).toEqual(before);
+      });
+
+      it('does not touch the plan of another Workspace given its id (AC-4, ADR-011)', async () => {
+        const owner = await workspaceWithGoals();
+        const other = await workspaceWithGoals();
+        await confirm(owner.workspaceId, [
+          { goalId: owner.goalIds[0]!, plannedAttention: 40 },
+        ]);
+        const ownerBefore = await planRowsOf(owner.workspaceId);
+
+        const stored = await app.unitOfWork.run(async (tx) =>
+          repository.addVersion(
+            {
+              workspaceId: other.workspaceId,
+              planId: await planIdOf(owner.workspaceId),
+              expectedVersion: 1,
+              confirmedAt: SECOND,
+              goals: [{ goalId: other.goalIds[0]!, plannedAttention: 10 }],
+            },
+            tx,
+          ),
+        );
+
+        expect(stored).toBe(false);
+        expect(await planRowsOf(owner.workspaceId)).toEqual(ownerBefore);
+      });
+    });
+
+    describe('reorder', () => {
+      it('writes position i + 1 for order[i] (AC-2)', async () => {
+        const { workspaceId, goalIds } = await workspaceWithGoals();
+        const [a, b, c] = goalIds as [string, string, string];
+        await confirm(workspaceId, [
+          { goalId: c, plannedAttention: 40 },
+          { goalId: a, plannedAttention: 30 },
+          { goalId: b, plannedAttention: 20 },
+        ]);
+        const before = await planRowsOf(workspaceId);
+
+        await app.unitOfWork.run(async (tx) =>
+          repository.reorder(
+            {
+              workspaceId,
+              planId: await planIdOf(workspaceId),
+              order: [b, c, a],
+            },
+            tx,
+          ),
+        );
+
+        const after = await planRowsOf(workspaceId);
+        expect(after.positions).toEqual([
+          { week_start: WEEK, goal_id: b, position: 1 },
+          { week_start: WEEK, goal_id: c, position: 2 },
+          { week_start: WEEK, goal_id: a, position: 3 },
+        ]);
+        expect({ ...after, positions: [] }).toEqual({
+          ...before,
+          positions: [],
+        });
+      });
+
+      it('inserts the row of a Goal that has none and moves the others after it (AC-1, C3)', async () => {
+        const { workspaceId, goalIds } = await workspaceWithGoals(4);
+        const [a, b, c, d] = goalIds as [string, string, string, string];
+        await confirm(workspaceId, [
+          { goalId: c, plannedAttention: 40 },
+          { goalId: a, plannedAttention: 30 },
+          { goalId: b, plannedAttention: 20 },
+        ]);
+
+        await app.unitOfWork.run(async (tx) =>
+          repository.reorder(
+            {
+              workspaceId,
+              planId: await planIdOf(workspaceId),
+              order: [d, c, a, b],
+            },
+            tx,
+          ),
+        );
+
+        expect((await planRowsOf(workspaceId)).positions).toEqual([
+          { week_start: WEEK, goal_id: d, position: 1 },
+          { week_start: WEEK, goal_id: c, position: 2 },
+          { week_start: WEEK, goal_id: a, position: 3 },
+          { week_start: WEEK, goal_id: b, position: 4 },
+        ]);
+      });
+
+      it('writes only the rows whose position differs: an equal order leaves every row as it was (AC-2, AC-3)', async () => {
+        const { workspaceId, goalIds } = await workspaceWithGoals();
+        const [a, b, c] = goalIds as [string, string, string];
+        await confirm(workspaceId, [
+          { goalId: c, plannedAttention: 40 },
+          { goalId: a, plannedAttention: 30 },
+          { goalId: b, plannedAttention: 20 },
+        ]);
+        const planId = await planIdOf(workspaceId);
+        const stamps = await positionStamps(workspaceId);
+
+        await app.unitOfWork.run((tx) =>
+          repository.reorder({ workspaceId, planId, order: [c, a, b] }, tx),
+        );
+        expect(await positionStamps(workspaceId)).toEqual(stamps);
+
+        await app.unitOfWork.run((tx) =>
+          repository.reorder({ workspaceId, planId, order: [c, b, a] }, tx),
+        );
+        const moved = await positionStamps(workspaceId);
+        expect(moved.map((row) => row.goal_id)).toEqual([c, b, a]);
+        expect(moved[0]!.stamp).toBe(stamps[0]!.stamp);
+        expect(moved[1]!.stamp).not.toBe(stamps[1]!.stamp);
+        expect(await positionsOf(workspaceId)).toEqual([c, b, a]);
       });
     });
   });

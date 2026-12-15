@@ -1105,6 +1105,59 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
   });
 
+  it('describes saving a changed plan: PUT with a week path parameter, a SaveWeeklyPlanRequestDto body with version 1 to 2147483647, 200 WeeklyPlanResponseDto and 400, 401, 403, 404, 409, 422 ApiError (US-06-07-api AC-1, AC-6)', () => {
+    const operation = document.paths['/api/v1/focus/plans/{week}']?.put as
+      | (Operation & {
+          operationId?: string;
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('saveWeeklyPlan');
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/SaveWeeklyPlanRequestDto');
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/WeeklyPlanResponseDto');
+    expect(operation?.responses['201']).toBeUndefined();
+    for (const status of ['400', '401', '403', '404', '409', '422']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    for (const code of [
+      'week_finalized',
+      'stale_write',
+      'project_archived',
+      'goal_archived',
+      'goal_completed',
+    ]) {
+      expect(operation?.responses['409']?.description).toContain(code);
+    }
+    const schema = document.components.schemas['SaveWeeklyPlanRequestDto'] as
+      | {
+          required?: string[];
+          properties?: Record<
+            string,
+            { type?: string; minimum?: number; maximum?: number }
+          >;
+        }
+      | undefined;
+    expect([...(schema?.required ?? [])].sort()).toEqual(['goals', 'version']);
+    expect(schema?.properties?.['version']).toMatchObject({
+      type: 'integer',
+      minimum: 1,
+      maximum: 2147483647,
+    });
+  });
+
   it('describes the plan of a week as nullable and referring to the version schema (US-06-03-api AC-1, F3)', () => {
     const plan = (
       document.components.schemas['WeeklyPlanResponseDto'] as {

@@ -37,7 +37,10 @@ and the BFF and the web hooks would handle four variants.
   plan, autosave a draft) carries the `version` the client read (required integer ≥ 1). The
   adapter writes with a conditional statement in the use case's transaction —
   `UPDATE … SET …, version = version + 1 WHERE id = $1 AND version = $2` — and zero rows means the
-  write is stale (api-patterns §1, conditional write).
+  write is stale (api-patterns §1, conditional write). A Weekly Plan save that only reorders its
+  Goals, or changes nothing, compares `version` under a `FOR UPDATE` lock of the plan row but does
+  not increment it; only a change of Goals or Planned Attention stores a new version (D-06-16;
+  noted 2026-12-15, project owner).
 - **Refusal.** A stale write is `409 stale_write` in the ADR-008 format, with no `fieldErrors`
   and no copy of the current state. The client reads the resource again and shows the conflict.
   Where an epic requires the conflict to show the current value (EPIC-05 PRG-AC-37) the web

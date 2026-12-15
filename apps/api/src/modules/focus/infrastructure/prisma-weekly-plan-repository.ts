@@ -87,4 +87,81 @@ export class PrismaWeeklyPlanRepository extends WeeklyPlanRepository {
     });
     return { weekStart, version: 1, confirmedAt, goals };
   }
+
+  /** The plan row `FOR UPDATE` (no `UPDATE`, so no revision bump), then what a save compares. */
+  async lockForSave(
+    query: { workspaceId: string; weekStart: string },
+    tx: TransactionContext,
+  ): Promise<{
+    planId: string;
+    version: number;
+    current: StoredPlan;
+    order: string[];
+  } | null> {
+    const client = prismaClientOf(tx);
+    const rows = await client.$queryRaw<{ id: string; version: number }[]>`
+      SELECT id, version FROM app.weekly_plans
+      WHERE workspace_id = ${query.workspaceId}::uuid AND week_start = ${query.weekStart}::date
+      FOR UPDATE`;
+    const plan = rows[0];
+    if (!plan) return null;
+    const current = await this.findCurrent(query, tx);
+    if (!current) throw new Error('focus: locked plan has no Current version');
+    const positions = await client.$queryRaw<{ goal_id: string }[]>`
+      SELECT goal_id::text AS goal_id FROM app.weekly_plan_goal_positions
+      WHERE plan_id = ${plan.id}::uuid ORDER BY position`;
+    return {
+      planId: plan.id,
+      version: plan.version,
+      current,
+      order: positions.map((row) => row.goal_id),
+    };
+  }
+
+  /** The ADR-012 conditional write: 0 rows updated means the plan moved on; nothing is inserted. */
+  async addVersion(
+    input: {
+      workspaceId: string;
+      planId: string;
+      expectedVersion: number;
+      confirmedAt: Date;
+      goals: PlanGoal[];
+    },
+    tx: TransactionContext,
+  ): Promise<boolean> {
+    const client = prismaClientOf(tx);
+    const { workspaceId, planId, expectedVersion, confirmedAt, goals } = input;
+    const { count } = await client.weeklyPlan.updateMany({
+      where: { id: planId, workspaceId, version: expectedVersion },
+      data: { version: { increment: 1 } },
+    });
+    if (count === 0) return false;
+    const version = await client.weeklyPlanVersion.create({
+      data: { workspaceId, planId, number: expectedVersion + 1, confirmedAt },
+      select: { id: true },
+    });
+    await client.weeklyPlanVersionGoal.createMany({
+      data: goals.map((goal) => ({
+        workspaceId,
+        versionId: version.id,
+        goalId: goal.goalId,
+        plannedAttention: goal.plannedAttention,
+      })),
+    });
+    return true;
+  }
+
+  async reorder(
+    input: { workspaceId: string; planId: string; order: string[] },
+    tx: TransactionContext,
+  ): Promise<void> {
+    const { workspaceId, planId, order } = input;
+    const positions = order.map((_, index) => index + 1);
+    await prismaClientOf(tx).$executeRaw`
+      INSERT INTO app.weekly_plan_goal_positions (workspace_id, plan_id, goal_id, position)
+      SELECT ${workspaceId}::uuid, ${planId}::uuid, t.goal_id, t.position
+      FROM unnest(${order}::uuid[], ${positions}::int[]) AS t(goal_id, position)
+      ON CONFLICT (plan_id, goal_id) DO UPDATE SET position = EXCLUDED.position
+      WHERE weekly_plan_goal_positions.position IS DISTINCT FROM EXCLUDED.position`;
+  }
 }

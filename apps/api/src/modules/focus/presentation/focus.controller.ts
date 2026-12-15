@@ -5,6 +5,7 @@ import {
   Header,
   Param,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -36,6 +37,7 @@ import { ConfirmFirstPlan } from '../application/confirm-first-plan.js';
 import { GetExpectedAttention } from '../application/get-expected-attention.js';
 import { GetWeekPlanningState } from '../application/get-week-planning-state.js';
 import { GetWeeklyPlan } from '../application/get-weekly-plan.js';
+import { SavePlanChanges } from '../application/save-plan-changes.js';
 import { ListEligibleGoals } from '../application/list-eligible-goals.js';
 import { parseEligibleGoalCursor } from '../application/eligible-goal-cursor.js';
 import {
@@ -49,6 +51,7 @@ import { ExpectedAttentionQueryDto } from './expected-attention.query.dto.js';
 import { ExpectedAttentionResponseDto } from './expected-attention.response.dto.js';
 import { EligibleGoalPageResponseDto } from './eligible-goal.response.dto.js';
 import { EligibleGoalsQueryDto } from './eligible-goals.query.dto.js';
+import { SaveWeeklyPlanRequestDto } from './save-weekly-plan.request.dto.js';
 import { WeekPlanningStateQueryDto } from './week-planning-state.query.dto.js';
 import { WeekPlanningStateResponseDto } from './week-planning-state.response.dto.js';
 import { WeeklyPlanParamsDto } from './weekly-plan.params.dto.js';
@@ -69,6 +72,7 @@ export class FocusController {
     private readonly getWeeklyPlanUseCase: GetWeeklyPlan,
     private readonly listEligibleGoalsUseCase: ListEligibleGoals,
     private readonly getExpectedAttentionUseCase: GetExpectedAttention,
+    private readonly savePlanChangesUseCase: SavePlanChanges,
   ) {}
 
   @Get('planning-state')
@@ -215,6 +219,57 @@ export class FocusController {
         await this.confirmFirstPlanUseCase.execute({
           userId: principal.userId,
           week: params.week,
+          goals: body.goals.map(({ goalId, plannedAttention }) => ({
+            goalId,
+            plannedAttention,
+          })),
+        }),
+      );
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  @Put('plans/:week')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'saveWeeklyPlan',
+    description:
+      'Saves a confirmed plan of a current or future week. A change of Goals or Planned Attention stores version N + 1; a new order alone rewrites the order with no version; an unchanged save writes nothing (BR-020 D41, D-06-16).',
+  })
+  @ApiOkResponse({ type: WeeklyPlanResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description: '`forbidden`: a Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`week_in_past`: the week is before the current one; `week_beyond_planning_range`: more than 4 weeks after it (D-06-14).',
+  })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`week_finalized`; `stale_write`: a `version` other than the Current one, or no plan (ADR-012, D-06-17); then `project_archived`, `goal_archived` or `goal_completed` with `fieldErrors` `goals.<i>.goalId` for newly added Goals (BR-022).',
+  })
+  async saveWeeklyPlan(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: WeeklyPlanParamsDto,
+    @Body() body: SaveWeeklyPlanRequestDto,
+  ): Promise<WeeklyPlanResponseDto> {
+    try {
+      return WeeklyPlanResponseDto.from(
+        await this.savePlanChangesUseCase.execute({
+          userId: principal.userId,
+          week: params.week,
+          version: body.version,
           goals: body.goals.map(({ goalId, plannedAttention }) => ({
             goalId,
             plannedAttention,

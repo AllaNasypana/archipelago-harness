@@ -25,4 +25,33 @@ export abstract class WeeklyPlanRepository {
     },
     tx: TransactionContext,
   ): Promise<StoredPlan | null>;
+
+  /** A plan write: the plan row locked `FOR UPDATE`; `null` without a plan (US-06-07-api). */
+  abstract lockForSave(
+    query: { workspaceId: string; weekStart: string },
+    tx: TransactionContext,
+  ): Promise<{
+    planId: string;
+    version: number;
+    current: StoredPlan;
+    order: string[];
+  } | null>;
+
+  /** Stores version `expectedVersion + 1`; `false` when the plan is no longer at that version. */
+  abstract addVersion(
+    input: {
+      workspaceId: string;
+      planId: string;
+      expectedVersion: number;
+      confirmedAt: Date;
+      goals: PlanGoal[];
+    },
+    tx: TransactionContext,
+  ): Promise<boolean>;
+
+  /** Position `i + 1` for `order[i]`; a row that is already equal is not written. */
+  abstract reorder(
+    input: { workspaceId: string; planId: string; order: string[] },
+    tx: TransactionContext,
+  ): Promise<void>;
 }

@@ -69,7 +69,7 @@ export class GoalReferences {
   }
 
   /**
-   * A first plan (BR-019): locks the distinct Projects in ascending ID, then the Goals in ascending
+   * A plan write (BR-019): locks the distinct Projects in ascending ID, then the Goals in ascending
    * ID, `FOR SHARE`, for references `refOf` answered. Returns the first refusal of each Goal that
    * is archived, Completed or of an archived Project (BR-021, BR-022); throws no lifecycle
    * error and checks no date.

@@ -349,6 +349,14 @@ export type RequestVerificationEmailDto = {
     locale?: 'en' | 'uk';
 };
 
+export type SaveWeeklyPlanRequestDto = {
+    /**
+     * In plan order; distinct Goals; the total of `plannedAttention` is at most 100.
+     */
+    goals: Array<PlanGoalDto>;
+    version: number;
+};
+
 export type SignInRequestDto = {
     email: string;
     password: string;
@@ -1090,6 +1098,47 @@ export type ConfirmWeeklyPlanResponses = {
 };
 
 export type ConfirmWeeklyPlanResponse = ConfirmWeeklyPlanResponses[keyof ConfirmWeeklyPlanResponses];
+
+export type SaveWeeklyPlanData = {
+    body: SaveWeeklyPlanRequestDto;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}';
+};
+
+export type SaveWeeklyPlanErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: a Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized`; `stale_write`: a `version` other than the Current one, or no plan (ADR-012, D-06-17); then `project_archived`, `goal_archived` or `goal_completed` with `fieldErrors` `goals.<i>.goalId` for newly added Goals (BR-022).
+     */
+    409: ApiError;
+    /**
+     * `week_in_past`: the week is before the current one; `week_beyond_planning_range`: more than 4 weeks after it (D-06-14).
+     */
+    422: ApiError;
+};
+
+export type SaveWeeklyPlanError = SaveWeeklyPlanErrors[keyof SaveWeeklyPlanErrors];
+
+export type SaveWeeklyPlanResponses = {
+    200: WeeklyPlanResponseDto;
+};
+
+export type SaveWeeklyPlanResponse = SaveWeeklyPlanResponses[keyof SaveWeeklyPlanResponses];
 
 export type ListGoalsData = {
     body?: never;

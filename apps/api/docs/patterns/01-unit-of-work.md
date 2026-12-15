@@ -21,6 +21,11 @@ Settled in US-00-01-api. Code: `src/common/unit-of-work.ts` (port),
   before it is re-checked by a conditional write in the transaction, such as
   `UPDATE … WHERE <column> = <value read> RETURNING`; 0 rows aborts the use case.
 - An edit of a resource with a `version` (ADR-012) is one conditional write in the use case's transaction: `updateMany({ where: { id, version, archivedAt: null }, data: { …, version: { increment: 1 } } })`. Count 0 → the port returns `null`, and the use case re-reads in the same `tx`: a row in a blocking state (e.g. Archived) → that resource's own `409` code (ADR-016 §4), which wins over a stale version (D-02-17); otherwise `409 stale_write` with no `fieldErrors`. The name is never pre-checked: a stale write matches no row, so the unique index cannot fire. The request DTO bounds `version` with `@IsInt @Min(1) @Max(2147483647)` (PostgreSQL `integer`) (US-02-04-api).
+- A save of a versioned resource whose part is outside its versions (a plan's order, D-06-16)
+  locks the row `FOR UPDATE` and compares `version` after the access, range and week checks and
+  before the eligibility of the Goals; that part alone is written without incrementing `version`
+  (a later save at the same version may overwrite it), a versioned change is the conditional
+  write above (US-06-07-api).
 - The first create of a versioned resource keyed by a natural key (a week's plan) carries
   `version: 0` (`@IsInt @Min(0) @Max(0)`, ADR-012 One name) and inserts with
   `ON CONFLICT (<natural key>) DO NOTHING RETURNING`; no row back, a repeat included, is

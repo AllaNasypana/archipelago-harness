@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 9
-updated_at: 2026-12-15T19:45:00Z
+version: 10
+updated_at: 2026-12-15T20:12:41Z
 produced_by: backlog-sync
 ---
 
@@ -219,3 +219,39 @@ questions the epic leaves open, asked at the clarification of the first story th
   `403 forbidden` (ADR-011). This settles the read D-06-07 left to US-06-05-api.
 - **Source:** owner, US-06-05-api CLARIFICATION Q1–Q3, 2026-12-15
 - **Affects:** US-06-05-api, the web stories that show Expected in the plan form
+
+### D-06-16 — An order-only save checks `version` without incrementing it
+
+- **Status:** DECIDED
+- **Decision:** A save whose only change is the order of the Focus Goals (BR-020 D41) carries the
+  `version` it read and is refused `409 stale_write` unless it equals the plan's Current version;
+  it rewrites positions only and leaves `version` unchanged, so `version` keeps naming the latest
+  stored version (ADR-012 One name). No second concurrency field; no ADR-012 amendment.
+  Accepted risk: any later save at the same version, a reorder or a substantive save, may
+  overwrite an order another tab saved at that version, with no `409`. Only the order is lost;
+  versions, Goals and Planned Attention never are.
+- **Source:** owner, US-06-07-api CLARIFICATION Q1 and its follow-up, 2026-12-15
+- **Affects:** US-06-07-api, US-06-07-web (the stale-write answer to a reorder)
+
+### D-06-17 — A save: retained Goals and a stale `version` first
+
+- **Status:** DECIDED
+- **Decision:** A Goal is retained (exempt from the BR-022 eligibility refusal) only if it is in
+  the plan's Current version, read in the save's transaction. A Goal of an older version that was
+  dropped and is added again is newly added and refused if ineligible. A save checks `version`
+  against the Current version before the eligibility of its Goals: a stale `version` is
+  `409 stale_write` even when a Goal of the request is ineligible (story AC-3). This is the one
+  exception to the D-06-14 order, for a save of a later version only; the first confirm keeps
+  D-06-14 as decided.
+- **Source:** owner, US-06-07-api CLARIFICATION Q2, 2026-12-15
+- **Affects:** US-06-07-api, US-06-07-web (the code a stale client sees)
+
+### D-06-18 — A later save is `PUT /focus/plans/{week}`
+
+- **Status:** DECIDED
+- **Decision:** A save of a confirmed plan is its own operation, `PUT /focus/plans/{week}`
+  (`saveWeeklyPlan`), with the confirm's body shape (D-06-09) and `version` ≥ 1. It answers `200`
+  with the plan DTO (D-06-13) for a new version and for an order-only save. The first confirm
+  stays `POST /focus/plans/{week}` with `version` 0 and `201`, its tests unchanged.
+- **Source:** owner, US-06-07-api CLARIFICATION Q4, 2026-12-15
+- **Affects:** US-06-07-api, US-06-07-web (the BFF route it calls)

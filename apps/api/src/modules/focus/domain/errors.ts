@@ -1,4 +1,4 @@
-/** The week already has a plan: another confirm won (ADR-012, D-06-09). */
+/** A `version` other than the Current one, or no plan: another write won (ADR-012, D-06-09). */
 export class StalePlanWriteError extends Error {}
 
 /** The week lies before the current one (D-06-14). */

@@ -44,14 +44,8 @@ export class PlanGoalDto {
   plannedAttention!: number;
 }
 
-/** The first plan of a week (BR-019, D-06-09, D-06-10): `version` is `0`, a plan not yet stored. */
-export class ConfirmWeeklyPlanRequestDto {
-  @ApiProperty({ type: 'integer', minimum: 0, maximum: 0 })
-  @IsInt()
-  @Min(0)
-  @Max(0)
-  version!: number;
-
+/** The Goals of a plan write (BR-019, D-06-10), shared by the confirm and the save. */
+export class WeeklyPlanGoalsRequestDto {
   @ApiProperty({
     type: () => [PlanGoalDto],
     minItems: MIN_FOCUS_GOALS,
@@ -67,4 +61,13 @@ export class ConfirmWeeklyPlanRequestDto {
   @ValidateNested({ each: true })
   @Type(() => PlanGoalDto)
   goals!: PlanGoalDto[];
+}
+
+/** The first plan of a week (BR-019, D-06-09, D-06-10): `version` is `0`, a plan not yet stored. */
+export class ConfirmWeeklyPlanRequestDto extends WeeklyPlanGoalsRequestDto {
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(0)
+  version!: number;
 }

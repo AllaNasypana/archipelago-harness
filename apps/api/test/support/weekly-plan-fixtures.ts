@@ -112,7 +112,7 @@ export async function seedGoals(
 /**
  * Raw insert of version `number` of an existing plan with the given Goals, and the plan's
  * `version` raised to it (ADR-012). Position rows stay as they are: a Goal the new version drops
- * keeps its row. For tests of the read; no write path of later versions exists yet.
+ * keeps its row. For tests of the read; `SavePlanChanges` is the write path.
  */
 export async function insertPlanVersion(options: {
   workspaceId: string;

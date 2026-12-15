@@ -76,6 +76,18 @@ class FakePlans extends WeeklyPlanRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  lockForSave(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  addVersion(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  reorder(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   createFirst(
     plan: Parameters<WeeklyPlanRepository['createFirst']>[0],
     tx: TransactionContext,

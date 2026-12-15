@@ -54,6 +54,18 @@ class FakePlans extends WeeklyPlanRepository {
     this.writes += 1;
     return Promise.reject(new Error('a read must not write'));
   }
+
+  lockForSave(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  addVersion(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  reorder(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
 }
 
 function setup(
