@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-06-03-api
 brd_refs: [FR-029, BR-021, BR-022, NFR-002]
 epic_refs: [WF-AC-21, WF-AC-22, WF-AC-23, WF-AC-24, WF-AC-26]
-version: 1
+version: 2
 ---
 
 # US-06-09-api — Read last week's plan to carry it forward
@@ -23,7 +23,9 @@ from my recent focus instead of an empty form.
 - **AC-3** Given a carried Goal that is now Completed, archived or of an archived Project, then it
   is carried with that state. _(WF-AC-24; BR-022)_
 - **AC-4** Given the read, then nothing is stored and no plan is confirmed. _(WF-AC-23; BR-021)_
+- **AC-5** Given the asked week already has a confirmed plan, or is past or beyond the current
+  week + 4, then the read answers with no plan to carry, not a refusal. _(BR-021, FR-029, BR-020
+  D40; D-06-19)_
 
-Notes: module `focus`. Whether this is part of the plan read of US-06-03-api or a read of its own,
-and what it answers for a week that already has a plan or cannot be planned, is settled at
-SPECIFICATION.
+Notes: module `focus`; its own read `GET /focus/plans/{week}/carry-forward` answering with the plan
+DTO of the preceding week (D-06-19).

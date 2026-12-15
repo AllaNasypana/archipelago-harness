@@ -1140,6 +1140,31 @@ export type SaveWeeklyPlanResponses = {
 
 export type SaveWeeklyPlanResponse = SaveWeeklyPlanResponses[keyof SaveWeeklyPlanResponses];
 
+export type GetCarryForwardData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}/carry-forward';
+};
+
+export type GetCarryForwardErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetCarryForwardError = GetCarryForwardErrors[keyof GetCarryForwardErrors];
+
+export type GetCarryForwardResponses = {
+    200: WeeklyPlanResponseDto;
+};
+
+export type GetCarryForwardResponse = GetCarryForwardResponses[keyof GetCarryForwardResponses];
+
 export type ListGoalsData = {
     body?: never;
     path?: never;

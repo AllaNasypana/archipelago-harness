@@ -34,6 +34,7 @@ import {
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
 import { ConfirmFirstPlan } from '../application/confirm-first-plan.js';
+import { GetCarryForward } from '../application/get-carry-forward.js';
 import { GetExpectedAttention } from '../application/get-expected-attention.js';
 import { GetWeekPlanningState } from '../application/get-week-planning-state.js';
 import { GetWeeklyPlan } from '../application/get-weekly-plan.js';
@@ -73,6 +74,7 @@ export class FocusController {
     private readonly listEligibleGoalsUseCase: ListEligibleGoals,
     private readonly getExpectedAttentionUseCase: GetExpectedAttention,
     private readonly savePlanChangesUseCase: SavePlanChanges,
+    private readonly getCarryForwardUseCase: GetCarryForward,
   ) {}
 
   @Get('planning-state')
@@ -113,6 +115,30 @@ export class FocusController {
   ): Promise<WeeklyPlanResponseDto> {
     return WeeklyPlanResponseDto.from(
       await this.getWeeklyPlanUseCase.execute({
+        userId: principal.userId,
+        week: params.week,
+      }),
+    );
+  }
+
+  @Get('plans/:week/carry-forward')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getCarryForward',
+    description:
+      "The Current plan of the week before `week` to carry forward; `plan` is the preceding week's and null when nothing is carried (BR-021, D-06-19).",
+  })
+  @ApiOkResponse({ type: WeeklyPlanResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  async getCarryForward(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: WeeklyPlanParamsDto,
+  ): Promise<WeeklyPlanResponseDto> {
+    return WeeklyPlanResponseDto.from(
+      await this.getCarryForwardUseCase.execute({
         userId: principal.userId,
         week: params.week,
       }),

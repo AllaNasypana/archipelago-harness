@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 10
-updated_at: 2026-12-15T20:12:41Z
+version: 11
+updated_at: 2026-12-15T21:46:53Z
 produced_by: backlog-sync
 ---
 
@@ -255,3 +255,14 @@ questions the epic leaves open, asked at the clarification of the first story th
   stays `POST /focus/plans/{week}` with `version` 0 and `201`, its tests unchanged.
 - **Source:** owner, US-06-07-api CLARIFICATION Q4, 2026-12-15
 - **Affects:** US-06-07-api, US-06-07-web (the BFF route it calls)
+
+### D-06-19 — Carry Forward is its own read, scoped by the api
+
+- **Status:** DECIDED
+- **Decision:** Carry Forward is `GET /focus/plans/{week}/carry-forward` (`getCarryForward`),
+  answering `200` with the plan DTO (D-06-13) of the immediately preceding week: `weekStart` =
+  that Monday, its `timeZone`, `plan` = its Current version or `null`. The api applies the BR-021
+  scope: `plan` is `null` unless the asked week has no confirmed plan and is plannable (the
+  current week … current + 4, D40); never a refusal for a valid Monday.
+- **Source:** owner, US-06-09-api CLARIFICATION Q1, Q2, 2026-12-15
+- **Affects:** US-06-09-api, US-06-09-web (the BFF route it calls)

@@ -15,6 +15,7 @@ import { WeeksModule } from '../weeks/weeks.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ConfirmFirstPlan } from './application/confirm-first-plan.js';
+import { GetCarryForward } from './application/get-carry-forward.js';
 import { GetExpectedAttention } from './application/get-expected-attention.js';
 import { GetWeekPlanningState } from './application/get-week-planning-state.js';
 import { GetWeeklyPlan } from './application/get-weekly-plan.js';
@@ -64,6 +65,14 @@ import { FocusController } from './presentation/focus.controller.js';
     provide(GetWeeklyPlan, [
       UnitOfWork,
       CallerWorkspace,
+      WeeklyPlanRepository,
+      WeeklyPlanAssembler,
+    ]),
+    provide(GetCarryForward, [
+      UnitOfWork,
+      CallerWorkspace,
+      WeekCalendar,
+      PlanningRange,
       WeeklyPlanRepository,
       WeeklyPlanAssembler,
     ]),
