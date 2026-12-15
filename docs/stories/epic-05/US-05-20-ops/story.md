@@ -6,9 +6,9 @@ track: manual
 title: Verify cross-tab re-reads and the new Contribution actions
 risk: normal
 depends_on: US-05-19-web
-brd_refs: [FR-050, NFR-003, NFR-005, NFR-006]
-epic_refs: [D-05-06, D-05-16, D-05-17, D-05-18, D-05-19]
-version: 1
+brd_refs: [BR-003, FR-050, NFR-003, NFR-005, NFR-006]
+epic_refs: [D-05-06, D-05-16, D-05-17, D-05-18, D-05-19, D-05-28]
+version: 2
 ---
 
 # US-05-20-ops — Verify cross-tab re-reads and the new Contribution actions
@@ -17,10 +17,12 @@ version: 1
 browsers and on real devices **so that** what `jsdom` cannot see is proven before the epic
 review.
 
-- **AC-1** Given two tabs of one browser, two windows side by side, two browsers and two
-  devices, when a change is saved in one, then the other shows it on return to its tab and,
-  while visible, within the poll interval; every row is recorded per pair with what was seen.
-  _(D-05-18)_
+- **AC-1** Given two tabs of one browser and two windows side by side, in each of Chrome,
+  Firefox and Safari, when a change is saved in one, then the other shows it on return to its
+  tab and, while visible, within the poll interval; every row is recorded per pair with what was
+  seen. The two-browser and two-device pairs are recorded `n/a` (BR-003: one active session per
+  user), and one row records that after a sign-in in a second browser the first shows no
+  redirect and no toast until the user acts. _(D-05-18, D-05-28; BR-003)_
 - **AC-2** Given a dirty Edit Goal or Edit Project page, an open form dialog and an open
   confirmation, when the other window saves a change, then nothing typed is lost and the refresh
   runs once after the form is saved or left or the dialog closes; a clean Edit page shows the

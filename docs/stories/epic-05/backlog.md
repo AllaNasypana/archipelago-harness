@@ -102,7 +102,7 @@ are owner actions outside the workflow, ordered under Open questions.
 | [US-05-17-web](US-05-17-web/story.md)            | web   | Show the Contributions of a Completed Goal read-only         | US-05-14-api | normal | BR-010, FR-023…025, FR-049, NFR-005      | EPIC-04 CON-AC-18, 26, 32, 33, D-05-16, D-05-25          | 4   | DONE     |
 | [US-05-18-web](US-05-18-web/story.md)            | web   | Delete a Contribution from Goal Details                      | US-05-14-api | normal | FR-025, FR-049, BR-009, BR-011, BR-015   | EPIC-04 CON-AC-18, 26, 29…32, D-05-16, D-05-17           | 4   | DONE     |
 | [US-05-19-web](US-05-19-web/story.md)            | web   | Edit a Contribution from Goal Details                        | US-05-14-api | normal | FR-024, FR-049…051, BR-012…015, NFR-003  | EPIC-04 CON-AC-19, 20, 23…26, 32, D-05-16, D-05-17       | 4   | DONE     |
-| [US-05-20-ops](US-05-20-ops/story.md)            | ops   | Verify cross-tab re-reads and the new Contribution actions   | US-05-19-web | normal | FR-050, NFR-003, NFR-005, NFR-006        | D-05-06, 16, 17, 18, 19                                  | 4   | READY    |
+| [US-05-20-ops](US-05-20-ops/story.md)            | ops   | Verify cross-tab re-reads and the new Contribution actions   | US-05-19-web | normal | FR-050, NFR-003, NFR-005, NFR-006        | D-05-06, 16, 17, 18, 19                                  | 4   | DONE     |
 
 - **Order.** The foundation move (D-04-44) first; it calls nothing and no story depends on it.
   Then `weeks` (US-05-01-api), which both the write (the week of the Event's timestamp) and the
