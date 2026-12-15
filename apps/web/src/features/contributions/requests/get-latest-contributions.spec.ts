@@ -9,9 +9,15 @@ const reply = (status: number, body?: unknown) =>
 const called = () => new URL((fetchMock.mock.calls[0] as [string])[0], 'http://x');
 const GOAL = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const FILTERS = { goalId: GOAL, to: '2026-11-28' };
+const rest = {
+  version: 3,
+  weekFinalized: false,
+  goal: { id: 'g-1', name: 'Run', archived: false, completed: false },
+  project: { id: 'p-1', name: 'Health Plan', archived: false },
+};
 const items = [
-  { id: 'c-1', date: '2026-11-23', durationMinutes: 90, note: 'Run' },
-  { id: 'c-2', date: '2026-11-22', durationMinutes: 30, note: null },
+  { id: 'c-1', date: '2026-11-23', durationMinutes: 90, note: 'Run', ...rest },
+  { id: 'c-2', date: '2026-11-22', durationMinutes: 30, note: null, ...rest },
 ];
 
 beforeEach(() => {
@@ -58,6 +64,39 @@ describe('getLatestContributions (US-04-11-web AC-1, AC-4, AC-6)', () => {
     ['a null body', null],
   ])('returns failed for 200 with %s (AC-4)', async (_name, body) => {
     reply(200, body);
+
+    await expect(getLatestContributions(FILTERS, redirectIfEnded)).resolves.toEqual({
+      kind: 'failed',
+    });
+  });
+
+  it.each(['id', 'date', 'durationMinutes', 'note', 'version', 'weekFinalized', 'goal', 'project'])(
+    'returns failed for a 200 whose item lacks %s (US-05-18-web AC-6)',
+    async (field) => {
+      const partial = Object.fromEntries(
+        Object.entries(items[0]!).filter(([key]) => key !== field),
+      );
+      reply(200, { items: [partial] });
+
+      await expect(getLatestContributions(FILTERS, redirectIfEnded)).resolves.toEqual({
+        kind: 'failed',
+      });
+    },
+  );
+
+  it.each([
+    ['a string version', { version: '3' }],
+    ['a string weekFinalized', { weekFinalized: 'no' }],
+    ['a null goal', { goal: null }],
+    ['a goal without completed', { goal: { id: 'g-1', name: 'Run', archived: false } }],
+    [
+      'a goal with a numeric name',
+      { goal: { id: 'g-1', name: 4, archived: false, completed: false } },
+    ],
+    ['a project with a numeric archived', { project: { id: 'p-1', name: 'P', archived: 1 } }],
+    ['a project without a name', { project: { id: 'p-1', archived: false } }],
+  ])('returns failed for a 200 whose item has %s (US-05-18-web AC-6)', async (_name, patch) => {
+    reply(200, { items: [{ ...items[0], ...patch }] });
 
     await expect(getLatestContributions(FILTERS, redirectIfEnded)).resolves.toEqual({
       kind: 'failed',

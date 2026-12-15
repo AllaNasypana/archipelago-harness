@@ -353,10 +353,36 @@ describe('GoalReferences on PostgreSQL (int, US-04-03-api AC-1..AC-5)', () => {
   });
 
   describe('lockForExisting', () => {
-    it('accepts a Completed, non-archived Goal on a date it was Active (AC-4, AC-2)', async () => {
+    it('refuses a Completed, non-archived Goal even on a date it was Active, before the date check (AC-3)', async () => {
       const seeded = await seed({
         goal: { status: 'completed', progress: 100 },
         history: [['completed', '2026-03-05T00:00:00Z']],
+      });
+
+      await expect(forExisting(seeded, '2026-03-04')).rejects.toBeInstanceOf(
+        GoalCompletedError,
+      );
+    });
+
+    it('refuses a Reopened Goal on a date it was Completed all day (AC-4)', async () => {
+      const seeded = await seed({
+        history: [
+          ['completed', '2026-03-05T00:00:00Z'],
+          ['reopened', '2026-03-12T00:00:00Z'],
+        ],
+      });
+
+      await expect(forExisting(seeded, '2026-03-08')).rejects.toBeInstanceOf(
+        GoalNotActiveOnDateError,
+      );
+    });
+
+    it('accepts a Reopened Goal on a date it was Active (AC-4)', async () => {
+      const seeded = await seed({
+        history: [
+          ['completed', '2026-03-05T00:00:00Z'],
+          ['reopened', '2026-03-12T00:00:00Z'],
+        ],
       });
 
       await expect(forExisting(seeded, '2026-03-04')).resolves.toEqual({
@@ -365,36 +391,27 @@ describe('GoalReferences on PostgreSQL (int, US-04-03-api AC-1..AC-5)', () => {
       });
     });
 
-    it('refuses a Completed Goal on a date it was Completed all day (AC-4, AC-2)', async () => {
+    it('accepts a date before creation of a Reopened Goal (AC-4)', async () => {
       const seeded = await seed({
-        goal: { status: 'completed', progress: 100 },
-        history: [['completed', '2026-03-05T00:00:00Z']],
-      });
-
-      await expect(forExisting(seeded, '2026-03-08')).rejects.toBeInstanceOf(
-        GoalNotActiveOnDateError,
-      );
-    });
-
-    it('accepts a date before creation of a Completed Goal (AC-3, AC-4)', async () => {
-      const seeded = await seed({
-        goal: {
-          status: 'completed',
-          progress: 100,
-          createdAt: new Date('2026-03-10T12:00:00.000Z'),
-        },
-        history: [['completed', '2026-03-11T00:00:00Z']],
+        goal: { createdAt: new Date('2026-03-10T12:00:00.000Z') },
+        history: [
+          ['completed', '2026-03-11T00:00:00Z'],
+          ['reopened', '2026-03-12T00:00:00Z'],
+        ],
       });
 
       await expect(forExisting(seeded, '2026-03-05')).resolves.toBeDefined();
     });
 
-    it('runs no date check for date null: a Completed Goal with no Active day in its history is accepted (AC-4)', async () => {
+    it('runs no date check for date null: an Active Goal with no Active day in its history is accepted (AC-4)', async () => {
       const seeded = await seed({
-        goal: { status: 'completed', progress: 100, createdAt: CREATED },
-        history: [['completed', '2026-03-01T00:00:00Z']],
+        goal: { createdAt: CREATED },
+        history: [['archived', '2026-03-01T00:00:00Z']],
       });
 
+      await expect(forExisting(seeded, '2026-03-10')).rejects.toBeInstanceOf(
+        GoalNotActiveOnDateError,
+      );
       await expect(forExisting(seeded, null)).resolves.toEqual({
         goalId: seeded.goalId,
         projectId: seeded.projectId,
@@ -402,6 +419,11 @@ describe('GoalReferences on PostgreSQL (int, US-04-03-api AC-1..AC-5)', () => {
     });
 
     it.each([
+      [
+        'a Completed Goal',
+        { goal: { status: 'completed' as const, progress: 100 } },
+        GoalCompletedError,
+      ],
       ['an archived Goal', { goal: { archived: true } }, GoalArchivedError],
       [
         'a Goal of an archived Project',

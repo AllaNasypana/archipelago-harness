@@ -24,7 +24,7 @@ const text = getMessages('en');
 
 const ROW = {
   id: 'c-1',
-  goal: { id: 'g-1', name: 'Run', archived: true },
+  goal: { id: 'g-1', name: 'Run', archived: true, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: true },
 };
 let mode: 'visible' | 'hidden' = 'visible';

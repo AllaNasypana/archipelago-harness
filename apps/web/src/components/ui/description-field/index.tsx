@@ -17,6 +17,8 @@ type DescriptionFieldProps = {
   error?: string;
   length: number;
   isOverLimit: boolean;
+  /** Keeps the text focusable and copyable but not editable. */
+  readOnly?: boolean;
 };
 
 export function DescriptionField({
@@ -27,6 +29,7 @@ export function DescriptionField({
   error,
   length,
   isOverLimit,
+  readOnly,
 }: DescriptionFieldProps) {
   const { messages } = useI18n();
   const counterId = useId();
@@ -34,7 +37,9 @@ export function DescriptionField({
   return (
     <div className="flex flex-col gap-1.5">
       <Field label={label} error={error} describedBy={counterId}>
-        {(control) => <Textarea {...control} {...registration} placeholder={placeholder} />}
+        {(control) => (
+          <Textarea {...control} {...registration} placeholder={placeholder} readOnly={readOnly} />
+        )}
       </Field>
       <p
         id={counterId}

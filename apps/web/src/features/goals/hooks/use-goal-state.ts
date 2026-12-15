@@ -2,15 +2,17 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   dismissErrorToast,
   showErrorToast,
   type ErrorToastContent,
   type ToastId,
 } from '@/components/ui/error-toast';
+import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useI18n } from '@/features/i18n';
+import { CONTRIBUTIONS_QUERY_KEY } from '@/lib/utils/contributions-query-key';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { postGoalTransition } from '../requests/post-goal-transition';
@@ -33,7 +35,7 @@ export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalSt
   const [dialog, setDialog] = useState<GoalDialog | null>(null);
   const [hasDialogError, setHasDialogError] = useState(false);
   const [busyAction, setBusyAction] = useState<GoalTransition | null>(null);
-  const [isRefreshing, startRefresh] = useTransition();
+  const [isRefreshing, startRefresh] = useRefreshTransition();
   const archiveButton = useRef<HTMLButtonElement | null>(null);
   const completeButton = useRef<HTMLButtonElement | null>(null);
   /** The dialog opened last: its trigger gets the focus back when it closes. */
@@ -50,7 +52,11 @@ export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalSt
     mutationFn: (action: GoalTransition) => postGoalTransition(id, action, redirectIfEnded),
     onSettled: (outcome: GoalTransitionOutcome | undefined) => {
       if (outcome?.kind === 'session_ended') return;
-      return queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY });
+      // A Contribution row carries its Goal's state: its Edit and Delete follow the transition.
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: GOAL_LIST_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: CONTRIBUTIONS_QUERY_KEY }),
+      ]);
     },
   });
   const { reset: resetMutation } = mutation;

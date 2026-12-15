@@ -5,6 +5,7 @@ import type { Goal } from '@/lib/api/get-goal';
 import type { ContributionTotal } from '@/lib/api/get-contribution-total';
 import type { ContributionPage, ContributionRow } from '@/lib/api/list-contributions';
 import type { PagedList } from '@/types/paged-list';
+import type { ProjectOption } from '@/types/project';
 import type { contributionFiltersSchema } from './schemas/contribution-filters-schema';
 
 export type ContributionListItem = ContributionRow;
@@ -23,8 +24,6 @@ export type UseContributionList = Omit<PagedList<ContributionListItem>, 'items'>
  * its Project when another Goal has that name).
  */
 export type GoalOption = { id: string; label: string; projectId: string };
-/** A Project the Add Contribution dialog offers to narrow the Goals. */
-export type ProjectOption = { id: string; name: string };
 /**
  * What the Add Contribution dialog needs from the server: the api's today, the Goal and Project
  * choices.
@@ -106,6 +105,8 @@ export type ContributionFormState = {
   isStale?: boolean;
   /** Edit only: the entry can no longer change; Date, Duration and Note are disabled. */
   isLocked?: boolean;
+  /** Edit only: why it locked; the Completed text names Reopen. */
+  lockReason?: LockReason | null;
   /** Edit only: takes the focus when the dialog locks. */
   closeRef?: RefObject<HTMLButtonElement | null>;
   hasSaveFailed: boolean;
@@ -130,6 +131,7 @@ export type UpdateContributionOutcome =
   | { kind: 'week_finalized'; fieldErrors: UpdateContributionFieldErrors }
   | { kind: 'stale' }
   | { kind: 'not_editable' }
+  | { kind: 'goal_completed' }
   | { kind: 'deleted' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
@@ -140,7 +142,8 @@ export type WeekOfOutcome =
 export type ReloadedRow =
   | { kind: 'gone' }
   | { kind: 'unchanged' }
-  | { kind: 'locked'; row: EditableContribution }
+  | { kind: 'left' }
+  | { kind: 'locked'; row: ContributionListItem }
   | { kind: 'fresh'; row: EditableContribution };
 /** The Edit action the list rows call; `open` is `null` while the api's today is unreadable. */
 export type EditContributionValue = {
@@ -211,10 +214,10 @@ export type ContributionSavedLineView = {
   handleClose: () => void;
 };
 
-/** What Goal Details shows of an entry: Date, Duration and Note. */
-export type LatestContribution = Pick<ContributionRow, 'id' | 'date' | 'durationMinutes' | 'note'>;
+/** The Goal and the date a Goal Details section reads its newest entries by. */
+export type DeleteRowSource = { goalId: string; to: string };
 export type LatestContributionsOutcome =
-  { kind: 'items'; items: LatestContribution[] } | { kind: 'session_ended' } | { kind: 'failed' };
+  { kind: 'items'; items: ContributionListItem[] } | { kind: 'session_ended' } | { kind: 'failed' };
 
 /** What the Contributions section of Goal Details shows; `view` picks its body. */
 export type GoalContributionsState =
@@ -225,13 +228,16 @@ export type GoalContributionsState =
       view: 'populated';
       totalText: string;
       countText: string;
-      entries: LatestContribution[];
+      entries: ContributionListItem[];
       href: string;
     };
 
+/** Edit stands on a Goal Details section: its row source and the exit for a row that left it. */
+export type EditSection = { latest: DeleteRowSource; onLeft: () => void };
 /** What `useEditContributionReload` takes. */
 export type EditContributionReloadOptions = {
   row: EditableContribution;
+  section?: EditSection;
   /** Shows a fresh row in the form without remounting it. */
   reset: (row: EditableContribution) => void;
   onDeleted: () => void;
@@ -242,10 +248,11 @@ export type EditContributionReloadOptions = {
 export type EditContributionReload = {
   current: EditableContribution;
   isLocked: boolean;
+  lockReason: LockReason | null;
   isStale: boolean;
   isRereading: boolean;
   onSubmitStart: () => void;
-  lock: () => void;
+  lock: (reason: LockReason) => void;
   handleStale: () => Promise<void>;
   handleWeekFinalized: () => 'locked' | 'under_date';
 };
@@ -254,9 +261,12 @@ export type EditContributionReload = {
 export type DeleteContributionOutcome =
   | { kind: 'deleted' }
   | { kind: 'not_deletable' }
+  | { kind: 'goal_completed' }
   | { kind: 'stale' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
+/** Why a dialog locked: its Goal was completed (the text names Reopen), or any other reason. */
+export type LockReason = 'goal_completed' | 'other';
 /** The one banner a Delete dialog shows, or none. */
 export type DeleteNotice = 'failed' | 'locked' | 'stale' | null;
 /** The Delete action the list rows call. */
@@ -269,9 +279,9 @@ export type RestoreTarget = 'goal' | 'project';
 export type RestoreOutcome = {
   kind: 'restored' | 'project_archived' | 'session_ended' | 'unexpected';
 };
-/** Why a row is read-only; finalized wins over the archived kinds. */
+/** Why a row is read-only; finalized, then the archived kinds, then Completed. */
 export type ContributionRestriction =
-  'finalized' | 'goal-archived' | 'project-archived' | 'both-archived' | null;
+  'finalized' | 'goal-archived' | 'project-archived' | 'both-archived' | 'goal-completed' | null;
 /** What Restore needs of a list row. */
 export type RestoreRow = Pick<ContributionListItem, 'id' | 'goal' | 'project'>;
 /** The Restore action the list rows call; `pending` is the Restore in flight. */

@@ -15,14 +15,10 @@ import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { PROJECTS_QUERY_KEY } from '@/lib/utils/projects-query-key';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import type { CreatedGoal } from '@/types/goal';
+import type { ProjectOption } from '@/types/project';
 import { CREATE_GOAL_FIELDS } from '../constants';
 import { postCreateGoal } from '../requests/post-create-goal';
-import type {
-  CreateGoalFormInput,
-  CreateGoalOutcome,
-  CreateGoalValues,
-  ProjectOption,
-} from '../types';
+import type { CreateGoalFormInput, CreateGoalOutcome, CreateGoalValues } from '../types';
 import { createGoalSchema } from '../schemas/create-goal-schema';
 
 type UseCreateGoalFormOptions = {

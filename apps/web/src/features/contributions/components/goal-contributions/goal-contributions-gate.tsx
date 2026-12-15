@@ -4,6 +4,8 @@ import { resolveLocale } from '@/features/i18n';
 import { goalAddState } from '../../utils/goal-add-state';
 import { toGoalContributionForm } from '../../utils/to-goal-contribution-form';
 import { AddContributionTrigger } from '../add-contribution-trigger';
+import { DeleteContribution } from '../delete-contribution';
+import { EditContribution } from '../edit-contribution';
 import { GoalContributionDialog } from './goal-contribution-dialog';
 import { GoalContributionLocked } from './goal-contribution-locked';
 import { GoalContributionsView } from './goal-contributions-view';
@@ -18,20 +20,25 @@ export async function GoalContributionsGate({
   const { id } = await params;
   const [goal, today] = await Promise.all([requireGoal(locale, id), requireToday(locale)]);
   const state = goal ? goalAddState(goal, today) : 'none';
+  const latest = { goalId: id, to: today ?? '' };
 
   return (
     <>
-      <GoalContributionsView
-        goalId={id}
-        projectId={goal?.project.id ?? null}
-        today={today}
-        action={
-          state === 'add' ? (
-            <AddContributionTrigger variant="outline" className="w-full xs:w-auto" />
-          ) : null
-        }
-        notice={state === 'completed' ? <GoalContributionLocked /> : null}
-      />
+      <EditContribution today={today} latest={latest}>
+        <DeleteContribution latest={latest}>
+          <GoalContributionsView
+            goalId={id}
+            projectId={goal?.project.id ?? null}
+            today={today}
+            action={
+              state === 'add' ? (
+                <AddContributionTrigger variant="outline" className="w-full xs:w-auto" />
+              ) : null
+            }
+            notice={state === 'completed' ? <GoalContributionLocked /> : null}
+          />
+        </DeleteContribution>
+      </EditContribution>
       <GoalContributionDialog form={toGoalContributionForm(goal, today)} />
     </>
   );

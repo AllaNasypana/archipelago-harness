@@ -90,6 +90,7 @@ const summaryOf = (goalId: string, projectId = P1): GoalSummary => ({
   id: goalId,
   name: `Goal ${goalId.slice(-2)}`,
   archived: goalId === G3,
+  completed: goalId === G2,
   project: {
     id: projectId,
     name: `Project ${projectId.slice(-2)}`,
@@ -388,7 +389,7 @@ describe('ListContributions items (US-04-05-api AC-2)', () => {
         durationMinutes: 11,
         note: 'note 1',
         version: 1,
-        goal: { id: G1, name: 'Goal 01', archived: false },
+        goal: { id: G1, name: 'Goal 01', archived: false, completed: false },
         project: { id: P1, name: 'Project 01', archived: false },
         weekFinalized: false,
       },
@@ -398,13 +399,13 @@ describe('ListContributions items (US-04-05-api AC-2)', () => {
         durationMinutes: 12,
         note: null,
         version: 2,
-        goal: { id: G2, name: 'Goal 02', archived: false },
+        goal: { id: G2, name: 'Goal 02', archived: false, completed: true },
         project: { id: P2, name: 'Project 02', archived: false },
         weekFinalized: true,
       },
       expect.objectContaining({
         id: cid(3),
-        goal: { id: G3, name: 'Goal 03', archived: true },
+        goal: { id: G3, name: 'Goal 03', archived: true, completed: false },
         weekFinalized: true,
       }),
     ]);

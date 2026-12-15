@@ -17,6 +17,7 @@ export type GoalSummary = {
   id: string;
   name: string;
   archived: boolean;
+  completed: boolean;
   project: { id: string; name: string; archived: boolean };
 };
 
@@ -37,15 +38,18 @@ export class GoalReferences {
     ref: { goalId: string; date: string; caller: Caller },
     tx: TransactionContext,
   ): Promise<GoalRef> {
-    return this.lock(ref, true, tx);
+    return this.lock(ref, tx);
   }
 
-  /** An existing Contribution: a Completed Goal is accepted; `date` is null for Delete. */
+  /**
+   * An existing Contribution: refuses a Completed, archived or archived-Project Goal (D-04-20,
+   * D-05-16); `date` is null for Delete.
+   */
   lockForExisting(
     ref: { goalId: string; date: string | null; caller: Caller },
     tx: TransactionContext,
   ): Promise<GoalRef> {
-    return this.lock(ref, false, tx);
+    return this.lock(ref, tx);
   }
 
   /** A stored Contribution's Goal: no lock, no lifecycle or week check; only the Workspace scope. */
@@ -64,7 +68,10 @@ export class GoalReferences {
     return this.goals.idsOfProject(ref.projectId, ref.caller.workspaceId, tx);
   }
 
-  /** Name, archived state and Project of each Goal, no lock (US-04-05-api); a missing or foreign ID is a plain `Error`. */
+  /**
+   * Name, archived and Completed flags and Project of each Goal, no lock; a missing or foreign ID
+   * is a plain `Error`.
+   */
   async summariesOf(
     ref: { goalIds: string[]; caller: Caller },
     tx: TransactionContext,
@@ -91,6 +98,7 @@ export class GoalReferences {
         id,
         name: goal.name,
         archived: goal.archived,
+        completed: goal.completed,
         project: projects.get(goal.projectId)!,
       });
     }
@@ -117,7 +125,6 @@ export class GoalReferences {
 
   private async lock(
     ref: { goalId: string; date: string | null; caller: Caller },
-    refuseCompleted: boolean,
     tx: TransactionContext,
   ): Promise<GoalRef> {
     const { goalId, date, caller } = ref;
@@ -128,9 +135,7 @@ export class GoalReferences {
 
     if (project.archived) throw new GoalProjectArchivedError();
     if (goal.archived) throw new GoalArchivedError();
-    if (refuseCompleted && goal.status === 'completed') {
-      throw new GoalCompletedError();
-    }
+    if (goal.status === 'completed') throw new GoalCompletedError();
     if (date !== null) {
       const day = await this.weeks.dayBounds(caller.workspaceId, date, tx);
       if (day.end > goal.createdAt) {

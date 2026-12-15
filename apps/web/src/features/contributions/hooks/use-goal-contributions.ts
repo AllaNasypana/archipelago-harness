@@ -8,6 +8,7 @@ import type { GoalContributionsState } from '../types';
 import { contributionTotalQueryOptions } from '../utils/contribution-total-query';
 import { goalContributionsHref } from '../utils/goal-contributions-href';
 import { latestContributionsQueryOptions } from '../utils/latest-contributions-query';
+import { useShownOutcome } from './use-shown-outcome';
 
 /**
  * The Contributions section of Goal Details: the Goal's total up to the api's today and its
@@ -25,14 +26,15 @@ export function useGoalContributions(
   const reload = useRetryLoad();
   const filters = { goalId, to: today ?? '' };
   const enabled = today !== null;
-  const total = useQuery({ ...contributionTotalQueryOptions(filters, redirectIfEnded), enabled });
-  const latest = useQuery({
-    ...latestContributionsQueryOptions(filters, redirectIfEnded),
-    enabled,
-  });
+  const totalOptions = contributionTotalQueryOptions(filters, redirectIfEnded);
+  const latestOptions = latestContributionsQueryOptions(filters, redirectIfEnded);
+  const total = useQuery({ ...totalOptions, enabled });
+  const latest = useQuery({ ...latestOptions, enabled });
+  const totalData = useShownOutcome(totalOptions.queryKey, total);
+  const latestData = useShownOutcome(latestOptions.queryKey, latest);
 
-  const totalFailed = total.data?.kind === 'failed';
-  const latestFailed = latest.data?.kind === 'failed';
+  const totalFailed = totalData?.kind === 'failed';
+  const latestFailed = latestData?.kind === 'failed';
   if (today === null || totalFailed || latestFailed) {
     const refetchFailed = () => {
       if (totalFailed) void total.refetch();
@@ -50,15 +52,15 @@ export function useGoalContributions(
     };
   }
 
-  if (total.data?.kind !== 'total') return { view: 'loading' };
-  const { totalMinutes, count } = total.data.total;
+  if (totalData?.kind !== 'total') return { view: 'loading' };
+  const { totalMinutes, count } = totalData.total;
   if (count === 0) return { view: 'empty' };
-  if (latest.data?.kind !== 'items') return { view: 'loading' };
+  if (latestData?.kind !== 'items') return { view: 'loading' };
   return {
     view: 'populated',
     totalText: formatDuration(locale, totalMinutes),
     countText: formatPlural(locale, messages.contributions.goalSection.count, count),
-    entries: latest.data.items,
+    entries: latestData.items,
     href: goalContributionsHref(locale, goalId, projectId, today),
   };
 }

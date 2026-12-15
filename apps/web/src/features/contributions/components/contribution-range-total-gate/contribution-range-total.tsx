@@ -14,7 +14,7 @@ export function ContributionRangeTotal({ week }: { week: Today }): ReactElement 
   if (range === null) return null;
 
   return (
-    <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+    <p className="split-row text-sm">
       <span>
         {isThisWeek && <span className="font-medium">{text.thisWeek} · </span>}
         <span className="text-muted-foreground">{range}</span>

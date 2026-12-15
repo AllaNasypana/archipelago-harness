@@ -14,6 +14,7 @@ export function useEditContributionState(today: string | null): {
   row: EditableContribution | null;
   value: EditContributionValue;
   handleDeleted: () => void;
+  handleLeft: () => void;
 } {
   const { messages } = useI18n();
   const dialog = useFormDialogState();
@@ -33,5 +34,13 @@ export function useEditContributionState(today: string | null): {
     showErrorToast({ tone: 'destructive', title: messages.errors.contribution_not_found });
   }
 
-  return { dialog, row, value: { open: today === null ? null : open }, handleDeleted };
+  /** The entry left the section's five newest: the same exit, with the conflict's title. */
+  function handleLeft() {
+    dialog.forgetOpener();
+    dialog.close();
+    focusPageTitle();
+    showErrorToast({ tone: 'destructive', title: messages.contributions.edit.stale.title });
+  }
+
+  return { dialog, row, value: { open: today === null ? null : open }, handleDeleted, handleLeft };
 }

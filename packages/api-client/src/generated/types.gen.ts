@@ -25,6 +25,7 @@ export type ConfirmPasswordResetRequestDto = {
 
 export type ContributionGoalDto = {
     archived: boolean;
+    completed: boolean;
     id: string;
     name: string;
 };
@@ -121,6 +122,38 @@ export type GoalDetailsResponseDto = {
 export type GoalPageResponseDto = {
     items: Array<GoalDetailsResponseDto>;
     nextCursor: string | null;
+};
+
+export type GoalProgressEventPageResponseDto = {
+    items: Array<GoalProgressEventResponseDto>;
+    nextCursor: string | null;
+    /**
+     * All Events of the Goal, whatever the cursor.
+     */
+    totalCount: number;
+};
+
+export type GoalProgressEventResponseDto = {
+    /**
+     * The Event week is finalized.
+     */
+    finalized: boolean;
+    id: string;
+    newProgress: number;
+    note: string | null;
+    /**
+     * UTC, ms precision.
+     */
+    occurredAt: string;
+    previousProgress: number;
+    /**
+     * IANA zone that owns `occurredAt`.
+     */
+    timeZone: string;
+    /**
+     * Monday of the Event week, `YYYY-MM-DD`.
+     */
+    weekStart: string;
 };
 
 export type GoalProjectDto = {
@@ -310,6 +343,12 @@ export type UpdateContributionRequestDto = {
     version: number;
 };
 
+export type UpdateGoalProgressRequestDto = {
+    note?: string | null;
+    progress: number;
+    version: number;
+};
+
 export type UpdateGoalRequestDto = {
     deadline?: string | null;
     description?: string | null;
@@ -332,6 +371,10 @@ export type VerifyEmailRequestDto = {
 export type WeekResponseDto = {
     weekEnd: string;
     weekStart: string;
+};
+
+export type WorkspaceRevisionResponseDto = {
+    revision: string;
 };
 
 export type GetAccountData = {
@@ -750,7 +793,7 @@ export type DeleteContributionErrors = {
      */
     404: ApiError;
     /**
-     * `week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-016).
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived`, `goal_completed` (BR-014, D-05-16) or `stale_write` (ADR-016).
      */
     409: ApiError;
 };
@@ -787,7 +830,7 @@ export type UpdateContributionErrors = {
      */
     404: ApiError;
     /**
-     * `week_finalized` (BR-015), `project_archived`, `goal_archived` (BR-014) or `stale_write` (ADR-012).
+     * `week_finalized` (BR-015), `project_archived`, `goal_archived`, `goal_completed` (BR-014, D-05-16) or `stale_write` (ADR-012).
      */
     409: ApiError;
     /**
@@ -1045,6 +1088,86 @@ export type CompleteGoalResponses = {
 };
 
 export type CompleteGoalResponse = CompleteGoalResponses[keyof CompleteGoalResponses];
+
+export type UpdateGoalProgressData = {
+    body: UpdateGoalProgressRequestDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/goals/{id}/progress';
+};
+
+export type UpdateGoalProgressErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized`, `project_archived`, `goal_archived`, `goal_completed` (checked in this order), then `stale_write` (ADR-012).
+     */
+    409: ApiError;
+    /**
+     * `goal_progress_unchanged` (BR-016) with `fieldErrors.progress`: the value equals the current progress.
+     */
+    422: ApiError;
+};
+
+export type UpdateGoalProgressError = UpdateGoalProgressErrors[keyof UpdateGoalProgressErrors];
+
+export type UpdateGoalProgressResponses = {
+    200: GoalDetailsResponseDto;
+};
+
+export type UpdateGoalProgressResponse = UpdateGoalProgressResponses[keyof UpdateGoalProgressResponses];
+
+export type ListGoalProgressEventsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/goals/{id}/progress-events';
+};
+
+export type ListGoalProgressEventsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type ListGoalProgressEventsError = ListGoalProgressEventsErrors[keyof ListGoalProgressEventsErrors];
+
+export type ListGoalProgressEventsResponses = {
+    200: GoalProgressEventPageResponseDto;
+};
+
+export type ListGoalProgressEventsResponse = ListGoalProgressEventsResponses[keyof ListGoalProgressEventsResponses];
 
 export type ReopenGoalData = {
     body?: never;
@@ -1359,3 +1482,25 @@ export type GetTodayResponses = {
 };
 
 export type GetTodayResponse = GetTodayResponses[keyof GetTodayResponses];
+
+export type GetWorkspaceRevisionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/workspace/revision';
+};
+
+export type GetWorkspaceRevisionErrors = {
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWorkspaceRevisionError = GetWorkspaceRevisionErrors[keyof GetWorkspaceRevisionErrors];
+
+export type GetWorkspaceRevisionResponses = {
+    200: WorkspaceRevisionResponseDto;
+};
+
+export type GetWorkspaceRevisionResponse = GetWorkspaceRevisionResponses[keyof GetWorkspaceRevisionResponses];

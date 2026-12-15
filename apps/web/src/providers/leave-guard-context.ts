@@ -8,6 +8,8 @@ export type LeaveGuard = {
   disarm: () => void;
   leave: () => Promise<void>;
   dropSentinel: () => Promise<void>;
+  /** Puts the sentinel marker back when a page re-read stripped it; never pushes or goes back. */
+  remarkSentinel: () => void;
   request: (action: () => void) => void;
   isArmed: () => boolean;
 };

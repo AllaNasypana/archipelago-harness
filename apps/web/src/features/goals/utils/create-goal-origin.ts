@@ -1,6 +1,7 @@
 import type { Locale } from '@/features/i18n';
+import type { ProjectOption } from '@/types/project';
 import { createGoalQuerySchema } from '../schemas/create-goal-query-schema';
-import type { CreateGoalOrigin, ProjectOption } from '../types';
+import type { CreateGoalOrigin } from '../types';
 
 type SearchQuery = Record<string, string | string[] | undefined>;
 

@@ -79,3 +79,24 @@ post-MVP. If each module answers on its own, isolation is only as strong as the 
 - Account deletion (FR-046, EPIC-09) can delete by `workspace_id` in every module.
 - Roles inside a Workspace (post-MVP) add a permission check next to the ownership check, in the
   same helper.
+
+## Amendment (2026-12-15, owner, D-05-20)
+
+The Decision stands; one write across module tables is allowed, and only this one.
+
+- **The Workspace revision.** `app.workspaces.revision` is raised by the PostgreSQL function
+  `workspaces_bump_revision()`, run by a deferred constraint trigger on every table of schema
+  `app` that has `workspace_id`, in the writer's own transaction (US-05-13-api). The trigger
+  writes the `workspaces` module's table from other modules' tables. This amendment allows
+  exactly that write; no application code of another module writes `app.workspaces`.
+- **Every new table with `workspace_id` carries the trigger.** An integration test reads the
+  catalog and fails when such a table has none.
+- **One Workspace per transaction.** The triggers are deferred, so the Workspace row is locked
+  at `COMMIT`, after every lock of ADR-014's order; a transaction that writes rows of two
+  Workspaces is not supported.
+- **Reading it.** The revision is read through the `workspaces` module contract
+  (`GET /api/v1/workspace/revision`, Workspace from the principal). It is a `bigint` sent as an
+  opaque decimal string and compared only for equality; it is not an ADR-012 `version` and no
+  caller does arithmetic on it or orders by it.
+- **EPIC-09.** Account deletion keeps to one Workspace per transaction and runs
+  `SET CONSTRAINTS ALL IMMEDIATE` before any `ALTER` that follows a write (D-05-10, D-05-20).

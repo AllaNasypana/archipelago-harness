@@ -34,6 +34,7 @@ export async function deleteContribution(id: string): Promise<Result<null>> {
         [409, 'week_finalized'],
         [409, 'project_archived'],
         [409, 'goal_archived'],
+        [409, 'goal_completed'],
         [409, 'stale_write'],
       ],
       fields: [],

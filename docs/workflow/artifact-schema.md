@@ -78,6 +78,7 @@ lives in `backlog.md`, not here.
 id: US-03-02-api
 epic: EPIC-03
 layer: api # api | web | ops
+track: manual # only an ops recorded verification pass (stage-map.yaml story_rules.tracks); otherwise absent
 title: Create a Goal
 risk: normal # normal | high (stage-map.yaml story_rules.risk)
 depends_on: null # the earlier story this one builds on (stage-map.yaml story_rules.depends_on); null otherwise
@@ -126,6 +127,24 @@ Only the orchestrator edits the Status column after approval, and raises Risk wh
 
 An amend adds a fourth section, **Amendment**: what changed in this version and a **Drop on
 approval** list of `READY` stories it replaces, each with the reason.
+
+## Epic context (`epic-context.md`)
+
+```yaml
+---
+artifact_type: epic_context
+epic: EPIC-03
+version: 1 # +1 on every BACKLOG_SYNC run that changes it
+updated_at: 2026-11-11T09:00:00Z
+produced_by: backlog-sync
+---
+```
+
+Body: one **Sources** section in the format of `context.md` (`### <repository path>`,
+`#### <ID or label>`, the passage as a block quote), machine-checked the same way. It has no
+status and is pinned by no artifact: a story's `context.md` is checked against the source files
+themselves. `resolve` reports a passage that changed in its source under `notes`; a missing file
+makes `CONTEXT` read the documents whole.
 
 ## Epic decisions (`decisions.md`)
 

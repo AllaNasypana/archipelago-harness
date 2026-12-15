@@ -17,7 +17,9 @@ With `/so:next continue`, first `record continue`.
 4. `NEEDS_HUMAN` (`status: WAITING_FOR_HUMAN` with no gate): show the `blocking_issues` as the
    list of what the stage asks, and stop. When the human answers in this session, record their
    words unchanged — `record continue --answer "<answer>"` — and go on: the stage runs again
-   with the answer as its re-entry. Never answer for the human, and never shorten what they said.
+   with the answer as its re-entry. A `BLOCKED` stage that asks a question is answered the same
+   way; a bare `record continue` runs it again without one. Never answer for the human, and
+   never shorten what they said.
 5. Between steps keep only the one-line reports.
 
 At the end print the Report of `SKILL.md`.
@@ -29,13 +31,17 @@ Agent tool, `subagent_type: stage-runner`, `model` from `resolve`. Build the pro
 
 ```text
 Stage: <STAGE>   Skill: <skill>   Epic: <EPIC-nn>   Story: <StoryId|none>
-Layer: <api|web|ops>   Risk: <normal|high>   Base commit: <story.base_commit>
+Layer: <api|web|ops>   Risk: <normal|high>   Track: <story.track|full>   Base commit: <story.base_commit>
 Inputs:
   - <key>: <path>[, <path>…]
+Reference (open a section when needed, never in full; only when resolve has `reference`):
+  - <key>: <path>[, <path>…]
+Notes: <each line of resolve.notes; omit when empty>
 Outputs:
   - <key>: <path> (limit <n> bytes)
 Checks (REVIEW): <commands from resolve.checks>
 Delta (EPIC_REVIEW, when resolve has `delta`): since <delta.since>, changed: <delta.files>
+Rerun (when resolve has `rerun`): your <rerun.artifact> exists; revise it, because <rerun.reasons>
 Re-entry: none
   | at <timestamp> from <STAGE>: key <key>; blocking issues: <list>; read <sending artifact>
   | at <timestamp>: REWORK — <list>
@@ -44,7 +50,9 @@ Re-entry: none
 ```
 
 `BACKLOG_SYNC` also gets its mode (`new`, `revise`, `amend`) and the feedback (`epic-flow.md`).
-Skipped inputs (no `dependency_spec`, no `design_index` for api and ops) are simply absent.
+Skipped inputs (no `dependency_spec`, no `design_index` for api and ops, no `deferred_checks`
+outside a `track: manual` story, no plan or tests on that track) are simply absent. For
+`reference.adr` pass the folder `docs/adr/` instead of the file list.
 
 ## Context
 

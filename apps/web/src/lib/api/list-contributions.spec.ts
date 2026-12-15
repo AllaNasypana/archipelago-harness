@@ -11,7 +11,7 @@ const apiItem = (n: number, extra: object = {}) => ({
   date: '2026-11-23',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, extra: 'dropped' },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, completed: true, extra: 'dropped' },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 4,
   weekFinalized: false,
@@ -23,7 +23,7 @@ const trimmed = (n: number, extra: object = {}) => ({
   date: '2026-11-23',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, completed: true },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 4,
   weekFinalized: false,
@@ -170,6 +170,22 @@ describe('listContributionPage answers (AC-7)', () => {
       'a non-boolean Goal archived flag',
       {
         items: [apiItem(1, { goal: { id: 'g-1', name: 'Goal 1', archived: 'no' } })],
+        nextCursor: null,
+      },
+    ],
+    [
+      'an item with no Goal completed flag (US-05-17-web AC-6)',
+      {
+        items: [apiItem(1, { goal: { id: 'g-1', name: 'Goal 1', archived: false } })],
+        nextCursor: null,
+      },
+    ],
+    [
+      'a non-boolean Goal completed flag (US-05-17-web AC-6)',
+      {
+        items: [
+          apiItem(1, { goal: { id: 'g-1', name: 'Goal 1', archived: false, completed: 'no' } }),
+        ],
         nextCursor: null,
       },
     ],

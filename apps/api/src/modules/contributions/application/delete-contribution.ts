@@ -8,7 +8,9 @@ import { StaleContributionWriteError } from '../domain/errors.js';
 import type { ContributionGate } from './contribution-gate.js';
 import type { ContributionRepository } from './contribution-repository.js';
 
-/** FR-025: hard-deletes a Contribution; the Goal's state never blocks beyond archiving (D-04-31). */
+/**
+ * FR-025: hard-deletes a Contribution; an archived or Completed Goal blocks it (D-04-31, D-05-16).
+ */
 export class DeleteContribution {
   constructor(
     private readonly unitOfWork: UnitOfWork,

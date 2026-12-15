@@ -25,10 +25,10 @@ describe('GoalDetailsFallback', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('draws three cards: Details, Progress and Contributions (US-04-11-web AC-5)', () => {
+  it('draws four cards: Details, Progress, Progress History and Contributions (US-05-04-web AC-1)', () => {
     const { container } = renderWithI18n(<GoalDetailsFallback />);
 
-    expect(container.querySelectorAll('.card')).toHaveLength(3);
-    expect(container.querySelectorAll('.card.section-card')).toHaveLength(3);
+    expect(container.querySelectorAll('.card')).toHaveLength(4);
+    expect(container.querySelectorAll('.card.section-card')).toHaveLength(4);
   });
 });

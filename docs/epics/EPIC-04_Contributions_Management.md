@@ -58,6 +58,7 @@ All mutations are authorized and validated server-side; disabled UI actions are 
 ### Edit
 - Goal ID is immutable; only Date, Duration, and Note may change.
 - Current Archived Goal or Archived Project blocks editing until the appropriate Restore action.
+- Block if its current Goal is Completed; Reopen first (D-05-16).
 - Both the source week and destination week must be unfinalized (including when the edit crosses weeks).
 - Date eligibility must be revalidated on Save using the same pre-creation exception and post-creation historical rules as Create, alongside current Goal/Project status.
 - If a target week is finalized, reject the entire update; the original record stays unchanged.
@@ -66,6 +67,7 @@ All mutations are authorized and validated server-side; disabled UI actions are 
 - Requires confirmation.
 - Block if the Contribution week is finalized.
 - Block if its current Goal or Project is Archived; Restore first.
+- Block if its current Goal is Completed; Reopen first (D-05-16).
 - On success, remove the Contribution and recalculate affected duration aggregates; **Progress Events remain unchanged**.
 
 ### Restoring archived entities
@@ -234,7 +236,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 - **CON-AC-23:** Edit dialog is prefilled with stored values.
 - **CON-AC-24:** Goal is immutable after Contribution creation.
 - **CON-AC-25:** Eligible edits can modify Date, Duration, and Note.
-- **CON-AC-26:** Current Archived Goal or Project blocks Edit and Delete until restored.
+- **CON-AC-26:** Current Archived Goal or Project blocks Edit and Delete until restored; a currently Completed Goal blocks them until Reopened (D-05-16).
 - **CON-AC-27:** If both Project and Goal are Archived, Project must be restored first.
 - **CON-AC-28:** Restoring an entity never unlocks a finalized Contribution.
 - **CON-AC-29:** Delete requires confirmation explaining effects on aggregates and Progress Events.
@@ -244,6 +246,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 
 ### List, filters, and security
 - **CON-AC-33:** List shows Date, Goal, Project, Duration, Note, Actions.
+- **CON-AC-33a** (D-05-17): The Contributions section of Goal Details gives each entry the list's Edit and Delete, with the list's restrictions; a read-only row shows its badge only (D-05-29).
 - **CON-AC-34:** Default sorting is Date descending.
 - **CON-AC-35:** Date Range, Project, and Goal filters are combinable.
 - **CON-AC-36:** Filters are represented by URL query parameters.
@@ -348,12 +351,12 @@ These details were not explicitly settled by Discovery and must not be presented
 3. Storage and query design for Goal lifecycle history and active-any-part-of-day semantics on/after Goal creation; the pre-creation exception is an approved business rule, not an open decision.
 4. ~~Precise timezone resolution when a Contribution's Date is edited between weeks with different fixed timezones~~ — resolved: a Contribution Date is a local date; its week is the week of that date and each week has its own fixed timezone (ADR-014, D22).
 5. Aggregate update mechanism, indexing, and API error-code taxonomy.
-6. ~~Whether existing Contribution edits of a Completed Goal have additional constraints~~ — resolved: none (D24, below). Completed Goal metadata follows EPIC-03.
+6. ~~Whether existing Contribution edits of a Completed Goal have additional constraints~~ — resolved: a Completed Goal blocks Edit and Delete until Reopen (D-05-16, supersedes D24, below). Completed Goal metadata follows EPIC-03.
 
 **Product questions — answered by the owner on 2026-11-25:**
 
 - **Q-04-1 — Project archive periods in the historical check.** BR-014 and §3 require the *Goal* to have been Active and not Archived during part of the selected date. Does a day on which the Goal was Active but its parent *Project* was archived the whole day count as eligible? **Yes.** The historical check reads only the Goal's own state; the Project must be Active now (BRD BR-014, D23).
-- **Q-04-2 — Editing a Contribution of a currently Completed Goal.** §3 Edit and Delete block only Archived Goals/Projects and finalized weeks, while Create requires Reopen (CON-AC-15). **Allowed.** An existing Contribution of a Completed, non-archived Goal in an unfinalized week can be edited and deleted; only creating needs Reopen (BRD BR-014, D24).
+- **Q-04-2 — Editing a Contribution of a currently Completed Goal.** §3 Edit and Delete block only Archived Goals/Projects and finalized weeks, while Create requires Reopen (CON-AC-15). **Not allowed (D-05-16, 2026-12-14; first answered "Allowed", D24).** An existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (BRD BR-014).
 
 ## 14. Definition of Done
 
@@ -383,3 +386,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-08: the daily-total warning applies to Edit Contribution as well as to Add (CON-AC-09) | owner (HUMAN_BACKLOG_APPROVAL) |
 | 2026-12-08: CON-AC-11 and CF-05 step 4 aligned with FR-049 (no success notification); an inline status when the added Contribution is outside the list as shown | owner (HUMAN_BACKLOG_APPROVAL), BRD FR-049 D31 |
 | 2026-12-08: "Today" and the current week are worded by the timezone of the current week, not the profile timezone (§4, §5, §6, CON-AC-06, QA). No behaviour changed | BRD BR-013 (v1.7), BR-018 D22, ADR-014 |
+| 2026-12-15: a Completed Goal blocks Edit and Delete of its Contributions until Reopen (§3, CON-AC-26, §13 item 6, Q-04-2); CON-AC-33a names Edit and Delete | EPIC-05 D-05-16, D-05-17 (supersedes BRD D24) |

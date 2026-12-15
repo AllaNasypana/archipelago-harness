@@ -7,7 +7,7 @@ const item = {
   date: '2026-11-23',
   durationMinutes: 150,
   note: null,
-  goal: { id: 'g-1', name: 'Run', archived: false },
+  goal: { id: 'g-1', name: 'Run', archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 1,
   weekFinalized: false,

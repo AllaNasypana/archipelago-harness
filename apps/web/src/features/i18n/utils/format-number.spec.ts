@@ -1,4 +1,4 @@
-import { formatInteger, formatPercent } from './format-number';
+import { formatInteger, formatPercent, formatSignedPercent } from './format-number';
 
 const plain = (text: string) => text.replace(/\s/g, '');
 
@@ -26,5 +26,24 @@ describe('formatInteger', () => {
     expect(formatInteger('en', 1234)).toBe('1,234');
     expect(plain(formatInteger('uk', 1234))).toBe('1234');
     expect(formatInteger('uk', 1234)).not.toBe('1234');
+  });
+});
+
+describe('formatSignedPercent (US-05-04-web AC-1, C3)', () => {
+  it.each([
+    [7, '+7%'],
+    [-5, '-5%'],
+    [0, '0%'],
+    [100, '+100%'],
+    [-100, '-100%'],
+    [1, '+1%'],
+    [-1, '-1%'],
+  ])('formats %i as %s in en and in uk, with an ASCII hyphen-minus (AC-1)', (value, expected) => {
+    expect(formatSignedPercent('en', value)).toBe(expected);
+    expect(formatSignedPercent('uk', value)).toBe(expected);
+  });
+
+  it('gives a zero change no sign (AC-1)', () => {
+    expect(formatSignedPercent('en', 0)).not.toMatch(/[+\-\u2212]/);
   });
 });

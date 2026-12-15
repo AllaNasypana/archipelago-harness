@@ -1,7 +1,7 @@
 import type { ContributionPage } from '@/lib/api/list-contributions';
-import type { LatestContribution } from '../types';
+import type { ContributionListItem } from '../types';
 
-/** What Goal Details shows of a page: Date, Duration and Note, in the page's order. */
-export function toLatestContributions({ items }: ContributionPage): LatestContribution[] {
-  return items.map(({ id, date, durationMinutes, note }) => ({ id, date, durationMinutes, note }));
+/** What Goal Details shows of a page: its whole rows, in the page's order, without the cursor. */
+export function toLatestContributions({ items }: ContributionPage): ContributionListItem[] {
+  return items;
 }

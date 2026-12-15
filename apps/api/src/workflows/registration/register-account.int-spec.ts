@@ -299,6 +299,7 @@ describe('RegisterAccount all-or-nothing (int, AC-5)', () => {
             throw failure;
           },
           findWorkspaceIdOf: async () => null,
+          revisionOf: async () => '0',
         } as WorkspaceRepository,
       }),
     ],

@@ -13,4 +13,10 @@ export abstract class WorkspaceRepository {
     userId: string,
     tx: TransactionContext,
   ): Promise<string | null>;
+
+  /** The decimal text of the Workspace's `revision` counter (D-05-20). */
+  abstract revisionOf(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<string>;
 }

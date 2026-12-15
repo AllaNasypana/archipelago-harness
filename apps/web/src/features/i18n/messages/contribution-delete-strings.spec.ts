@@ -35,6 +35,10 @@ const EXPECTED = {
     'Its week was finalized, or its goal or project was archived.',
     'Його тиждень фіналізовано або його ціль чи проєкт архівовано.',
   ],
+  'contributions.delete.locked.completedText': [
+    'Its goal was completed. Reopen the goal to delete this contribution.',
+    'Його ціль виконано. Відкрийте ціль знову, щоб видалити цей внесок.',
+  ],
   'contributions.delete.stale.title': [
     'This contribution was changed somewhere else',
     'Цей внесок змінили в іншому місці',

@@ -6,3 +6,4 @@ export class GoalProgressBelowFullError extends Error {}
 export class GoalDeadlineBeforeTodayError extends Error {}
 export class GoalCompletedError extends Error {}
 export class GoalNotActiveOnDateError extends Error {}
+export class GoalProgressUnchangedError extends Error {}

@@ -8,12 +8,13 @@ const row = (
   goalArchived: boolean,
   projectArchived: boolean,
   weekFinalized = false,
+  goalCompleted = false,
 ): ContributionListItem => ({
   id: 'c-1',
   date: '2026-11-23',
   durationMinutes: 150,
   note: null,
-  goal: { id: 'g-1', name: 'Run', archived: goalArchived },
+  goal: { id: 'g-1', name: 'Run', archived: goalArchived, completed: goalCompleted },
   project: { id: 'p-1', name: 'Health Plan', archived: projectArchived },
   version: 4,
   weekFinalized,
@@ -80,5 +81,36 @@ describe('ContributionRowRestriction (US-04-14-web AC-1, AC-2, AC-6)', () => {
     render('finalized', row(false, false, true), 'uk');
 
     expect(screen.getByText('Фіналізовано')).toBeVisible();
+  });
+
+  it.each([
+    ['en', 'Completed'],
+    ['uk', 'Виконана'],
+  ] as const)(
+    'shows the %s Completed badge only, in .data-table-tags, with no button (US-05-17-web AC-1)',
+    (locale, badge) => {
+      const { container } = render('goal-completed', row(false, false, false, true), locale);
+
+      const text = screen.getByText(badge);
+      expect(text).toHaveClass('badge', 'badge-info');
+      expect(container.querySelector('.data-table-tags')).toContainElement(text);
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    },
+  );
+
+  it('shows one badge for an archived Completed row, with its Restore button (US-05-17-web AC-4)', () => {
+    render('goal-archived', row(true, false, false, true));
+
+    expect(screen.getByText('Goal archived')).toBeVisible();
+    expect(screen.queryByText('Completed')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('shows the Finalized badge only for a finalized Completed row (US-05-17-web AC-4)', () => {
+    render('finalized', row(false, false, true, true));
+
+    expect(screen.getByText('Finalized')).toBeVisible();
+    expect(screen.queryByText('Completed')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });

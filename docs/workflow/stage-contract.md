@@ -6,15 +6,20 @@ its stage. This file and that `SKILL.md` are all a stage needs from the harness:
 
 ## Invocation
 
-`story-orchestrator` passes: epic, story ID, layer, risk, stage, the resolved **input paths**, the
-**output paths** with their size limits, and — when the stage was re-entered — the **re-entry**:
+`story-orchestrator` passes: epic, story ID, layer, risk, track, stage, the resolved **input
+paths**, the **reference paths**, the **output paths** with their size limits, and — when the
+stage was re-entered — the **re-entry**:
 `at`, `from`, and either a loop-back `key` with `blocking_issues`, a `REWORK` list (too long, a
-quote that is not in its source, an input from a later stage, or a comment line past the print
-width), or the human's `comment`. Never hard-code a path.
+quote that is not in its source, an input from a later stage, a stale pin, a version a re-entry
+did not raise, a comment line past the print width, or a lint finding on a line the story added),
+or the human's `comment`. A stage whose output exists and whose inputs moved gets a **rerun**
+instead: the reasons. Never hard-code a path.
 
 ## What to read
 
-1. **Every input path, in full.** A missing input → `BLOCKED` naming it.
+1. **Every input path, in full.** A missing input → `BLOCKED` naming it. A **reference path** is
+   not read in full: open the section you need when the work asks for it (the quote of a rule ID
+   in `context.md`, a module's row in the module map) — `grep -n` the ID, then read around it.
 2. **`rules`** are binding: root `AGENTS.md` (skip it if it is already in your context as project
    instructions), the layer's `AGENTS.md`, the pattern index and the topic files `context.md`
    lists. A topic the index marks as relevant to your work but that is not in the list may be
@@ -25,7 +30,8 @@ width), or the human's `comment`. Never hard-code a path.
    **one section by its ID** to verify a quote or follow a reference. A rule that binds the story
    and is missing from the packet is `CHANGES_REQUIRED` + `context_gap` (where your stage has that
    key, otherwise `BLOCKED`), naming the ID. Never work from a rule you read outside the packet.
-   `BACKLOG_SYNC`, `CONTEXT` and `EPIC_REVIEW` have the documents among their inputs instead.
+   `BACKLOG_SYNC` and `EPIC_REVIEW` have the documents among their inputs instead; `CONTEXT`
+   has the epic and the epic's packet of quotes (`context-builder` → Inputs).
 4. **Code, tests, generated clients and installed library docs** are free to read. Web stages also
    open the mockups `context.md` names (`docs/design/mockups/`).
 5. **Web:** this Next.js version differs from older ones. Before you name or use a Next.js API,
@@ -41,7 +47,15 @@ re-entry names: a finding ID in the comment ("fix F2") is a row of its Findings 
 re-entry to `feedback`, and write a **Feedback addressed** section for **this round only** (each
 finding or comment → what changed, or why not), replacing the previous round's. A reviewer
 running again first marks every blocking finding of its previous version `resolved` or
-`still open`.
+`still open`. The script checks the `version + 1`: a revision that keeps its version comes back
+(`REWORK`), because the stages after it would reuse their old output.
+
+**Rerun.** No re-entry, but your output exists and the prompt names what moved (`spec.md is v4,
+read at v3`): an earlier stage was revised. Read that input's **Feedback addressed** section,
+change what depends on it and keep the rest (`version + 1`, `status: DRAFT`); do not write the
+artifact again from nothing.
+
+After a `HUMAN_INPUT` re-entry the prompt gives what your stage asked and the human's words.
 
 ## While working
 
@@ -67,21 +81,32 @@ running again first marks every blocking finding of its previous version `resolv
   `lint` and read its warnings for your files, not only its exit code. `REVIEW` blocks on one.
 - Prettier rewraps code, never a comment: a comment line you add or change stays within the
   print width (100). Before they finish, `TEST_FIRST` and `IMPLEMENTATION` run
-  `node scripts/pattern-check.mjs --width` and rewrap what it prints; the harness runs it again
-  and sends a remaining line back (`REWORK`).
+  `node scripts/pattern-check.mjs --gate` (comment width, and the lint findings on the lines
+  the story added or changed) and fix what it prints; the harness runs it again and sends a
+  remaining line back (`REWORK`).
 - `IMPLEMENTATION` runs its final checks through Turborepo, so `REVIEW` replays them from the
   cache when nothing changed since: `pnpm turbo run lint typecheck test --filter=<package>`.
 
 ## Manual checks
 
-A check no command can make (a real browser, a real provider) is planned like a test: a row in
-the plan's AC → test matrix, then a row in `tests.md` with its exact steps and the evidence to
-capture, recorded as `not met`. `IMPLEMENTATION` performs it only if its tools can and records
-the result with the evidence; it never reports a check it did not make. `REVIEW` treats a manual
-check without evidence as not made. In an ops story that is blocking. In an api or web story it
-is a non-blocking finding when automated tests cover the same AC, and the review lists its steps
-first under "For the human" as **Before accepting** and names it in the envelope `summary`: the
-human makes it at `HUMAN_ACCEPTANCE`.
+A check no command can make (a real browser, a real provider) is never claimed: a stage reports
+only a check it made, with the evidence.
+
+**Api and web stories defer it.** The check is a row in the plan's AC → test matrix marked
+`deferred`, then a row of `tests.md` → **Deferred manual checks** (exactly that heading): the AC,
+the exact steps, the expected result and the evidence to capture. Nobody makes it inside the
+story: `IMPLEMENTATION` leaves it, `REVIEW` raises no finding for it and lists it under "For the
+human" as **Deferred to the epic's verification pass**, and the gate does not wait for it. The
+epic's verification pass — the `track: manual` ops story — gets every such `tests.md` as an input
+of its `CONTEXT` and runs the rows with its own. An AC that only a manual check can prove, with
+no automated test at all, is not deferred: it is `specification_gap` (give it a testable part, or
+move it to the verification story).
+
+**The `manual` track** (`story.track`, an ops story whose deliverable is a recorded pass) has no
+`PLANNING` and no `TEST_FIRST`, so no `plan.md` and no `tests.md`: `spec.md` → Verification is
+the checklist (per AC: the runbook rows to add or re-run, the expected result, the evidence),
+and `IMPLEMENTATION` writes the runbook rows, then asks for the pass. The loop-back keys
+`test_gap` and `plan_gap` do not exist on this track: a wrong check is `specification_gap`.
 
 A manual check that is the story's deliverable (an ops verification pass) and that only the
 human can make is asked for with `NEEDS_HUMAN`, not `BLOCKED`: write the artifact with those
@@ -101,7 +126,10 @@ cannot run or cannot reach its assertion as written, and records every repair in
 expects — a status code, an error code, a value, a text the spec states, the number of calls, or
 which cases run — and never deletes, skips or loosens a test; the same holds for an existing test
 that `tests.md` does not list. A wrong expectation, an existing test the story makes wrong, or an
-AC without a test is `CHANGES_REQUIRED` + `test_gap`, naming each test and why. When the test
+AC without a test is `CHANGES_REQUIRED` + `test_gap`, naming each test and why. A test that
+expects something other than `spec.md` states is a wrong expectation: the spec wins, the code is
+not bent to the test, and the verdict is never `PASS` with the conflict left as a note for
+`REVIEW`. When the test
 only repeats what `spec.md` states and the spec is what is wrong (two ACs that disagree, a literal
 the rules forbid), the key is `specification_gap`, naming the spec line. `REVIEW` reads the
 diff of every repaired file: an unrecorded or non-technical change is blocking.

@@ -9,13 +9,18 @@ import { createE2eApp } from './support/e2e-app.js';
 import { FakeClock } from './support/fake-clock.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
 import { insertGoal } from './support/goal-fixtures.js';
-import { cleanIdentity, closeIdentityDb } from './support/identity-fixtures.js';
+import {
+  cleanIdentity,
+  closeIdentityDb,
+  db,
+} from './support/identity-fixtures.js';
 import { captureLogs, type LogCapture } from './support/log-capture.js';
 import { insertProject } from './support/project-fixtures.js';
 import { insertWeek } from './support/week-fixtures.js';
 import { getWith, weekCaller } from './support/week-e2e.js';
 
 const CONTRIBUTIONS = '/api/v1/contributions';
+const REVISION = '/api/v1/workspace/revision';
 // 2026-03-18 is a Wednesday; the week of the stored date starts on Monday 2026-03-09.
 const START = new Date('2026-03-18T12:00:00.000Z');
 const STORED_DATE = '2026-03-10';
@@ -80,6 +85,13 @@ describe('DELETE /api/v1/contributions/:id (e2e, US-04-08-api)', () => {
   }
   type Seeded = Awaited<ReturnType<typeof seeded>>;
 
+  const revisionOf = async (user: Seeded): Promise<string> => {
+    const response = await request(app.getHttpServer())
+      .get(REVISION)
+      .set('Authorization', `Bearer ${user.token}`);
+    return (response.body as { revision: string }).revision;
+  };
+
   const remove = (token: string | undefined, id: string) => {
     const call = request(app.getHttpServer()).delete(`${CONTRIBUTIONS}/${id}`);
     return token ? call.set('Authorization', `Bearer ${token}`) : call;
@@ -110,13 +122,17 @@ describe('DELETE /api/v1/contributions/:id (e2e, US-04-08-api)', () => {
       expect(total.body).toMatchObject({ totalMinutes: 0, count: 0 });
     });
 
-    it('is not blocked by a Completed Goal', async () => {
+    it('answers 409 goal_completed for a Completed Goal, the row stays and the revision is the same (AC-2, D-05-16)', async () => {
       const user = await seeded({ goalStatus: 'completed' });
+      const before = await rowsOf(user);
+      const revision = await revisionOf(user);
 
       const response = await remove(user.token, user.contributionId);
 
-      expect(response.status).toBe(204);
-      expect(await rowsOf(user)).toEqual([]);
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({ code: 'goal_completed' });
+      expect(await rowsOf(user)).toEqual(before);
+      expect(await revisionOf(user)).toBe(revision);
     });
 
     it('removes only the addressed row', async () => {
@@ -184,6 +200,65 @@ describe('DELETE /api/v1/contributions/:id (e2e, US-04-08-api)', () => {
       const response = await remove(user.token, user.contributionId);
 
       expect(response.body).toEqual({ code: 'project_archived' });
+    });
+  });
+
+  describe('on a Completed Goal (D-05-26, AC-3)', () => {
+    it('week_finalized wins over goal_completed', async () => {
+      const user = await seeded({ goalStatus: 'completed' });
+      await finalize(user, STORED_MONDAY);
+
+      const response = await remove(user.token, user.contributionId);
+
+      expect(response.body).toEqual({ code: 'week_finalized' });
+    });
+
+    it('project_archived wins over goal_completed', async () => {
+      const user = await seeded({
+        goalStatus: 'completed',
+        projectArchived: true,
+      });
+
+      const response = await remove(user.token, user.contributionId);
+
+      expect(response.body).toEqual({ code: 'project_archived' });
+    });
+
+    it('goal_archived wins over goal_completed', async () => {
+      const user = await seeded({
+        goalStatus: 'completed',
+        goalArchived: true,
+      });
+
+      const response = await remove(user.token, user.contributionId);
+
+      expect(response.body).toEqual({ code: 'goal_archived' });
+    });
+
+    it('answers 404 contribution_not_found for an ID already deleted, not goal_completed', async () => {
+      const user = await seeded();
+      await remove(user.token, user.contributionId);
+      await db().query(
+        `UPDATE app.goals SET status = 'completed' WHERE id = $1`,
+        [user.goalId],
+      );
+
+      const repeat = await remove(user.token, user.contributionId);
+
+      expect(repeat.status).toBe(404);
+      expect(repeat.body).toEqual({ code: 'contribution_not_found' });
+    });
+
+    it('answers 403 forbidden, never goal_completed, for a foreign Contribution (NFR-002)', async () => {
+      const user = await seeded();
+      const owner = await seeded({ goalStatus: 'completed' });
+      const before = await rowsOf(owner);
+
+      const response = await remove(user.token, owner.contributionId);
+
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual({ code: 'forbidden' });
+      expect(await rowsOf(owner)).toEqual(before);
     });
   });
 

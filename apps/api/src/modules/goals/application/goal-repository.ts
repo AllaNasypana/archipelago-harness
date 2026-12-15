@@ -3,6 +3,7 @@ import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type { GoalArchiveView, GoalStatus } from '../domain/goal-filters.js';
 import type { Transition } from '../domain/goal-activity.js';
 import type { GoalCursor } from './goal-cursor.js';
+import type { ProgressEventCursor } from './progress-event-cursor.js';
 
 export interface NewGoal {
   workspaceId: string;
@@ -22,6 +23,23 @@ export interface UpdateGoalFields {
   description: string | null;
   priority: Priority;
   deadline: string | null;
+}
+
+export interface NewProgressEvent {
+  workspaceId: string;
+  goalId: string;
+  previousProgress: number;
+  newProgress: number;
+  note: string | null;
+  occurredAt: Date;
+}
+
+export interface ProgressEventRow {
+  id: string;
+  previousProgress: number;
+  newProgress: number;
+  note: string | null;
+  occurredAt: Date;
 }
 
 export interface GoalView {
@@ -100,6 +118,27 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<GoalView | null>;
 
+  /**
+   * One conditional write of `progress`, `updated_at` and `version + 1` on id + `version` + the
+   * stored `previousProgress` of an active, non-archived Goal; `null` (stale, Archived or
+   * Completed) when no row matches. Status and archive state are untouched.
+   */
+  abstract setProgress(
+    fields: {
+      id: string;
+      version: number;
+      previousProgress: number;
+      progress: number;
+    },
+    tx: TransactionContext,
+  ): Promise<GoalView | null>;
+
+  /** Appends one immutable Progress Event; there is no update or delete (BR-017). */
+  abstract appendProgressEvent(
+    event: NewProgressEvent,
+    tx: TransactionContext,
+  ): Promise<void>;
+
   /** By ID only: no Workspace and no archive filter; the owner stays beside the view. */
   abstract findById(
     id: string,
@@ -145,7 +184,13 @@ export abstract class GoalRepository {
     workspaceId: string,
     tx: TransactionContext,
   ): Promise<
-    { id: string; name: string; archived: boolean; projectId: string }[]
+    {
+      id: string;
+      name: string;
+      archived: boolean;
+      completed: boolean;
+      projectId: string;
+    }[]
   >;
 
   /** The lifecycle history of one Goal, oldest first, ties in write order. */
@@ -153,4 +198,15 @@ export abstract class GoalRepository {
     id: string,
     tx: TransactionContext,
   ): Promise<Transition[]>;
+
+  /** One statement, one snapshot: a page of Events (newest first) and the count of all of them. */
+  abstract progressEventPageOf(
+    query: {
+      goalId: string;
+      workspaceId: string;
+      after: ProgressEventCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<{ rows: ProgressEventRow[]; totalCount: number }>;
 }

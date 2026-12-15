@@ -31,6 +31,7 @@ project_documents:
   # are indexes: one line per rule and a link to each topic under
   # apps/<layer>/docs/patterns/. CONTEXT picks the topics a story needs and
   # lists them, with these files, under `rules` in context.md.
+  module_map: docs/architecture/module-map.md
   layer_rules:
     api: [apps/api/AGENTS.md, apps/api/docs/api-patterns.md, docs/architecture/module-map.md]
     web: [apps/web/AGENTS.md, apps/web/docs/web-patterns.md, docs/architecture/module-map.md]
@@ -68,6 +69,15 @@ artifacts:
     note: >
       Product decisions shared by the stories of one epic, so a web story
       inherits what its api story settled. Project-wide conventions go to ADRs.
+
+  epic_context:
+    pattern: docs/stories/epic-{epic}/epic-context.md
+    owner: backlog-sync
+    note: >
+      The epic's packet of verbatim quotes: every BRD rule, PRD statement, ADR
+      decision and design README correction that binds the epic, each under its
+      source path and ID. Each story's CONTEXT selects from it instead of
+      reading those documents whole. Rebuilt by every BACKLOG_SYNC run.
 
   epic_review:
     pattern: docs/stories/epic-{epic}/epic-review.md

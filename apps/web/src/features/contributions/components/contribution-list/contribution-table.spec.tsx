@@ -18,7 +18,7 @@ const row = (n: number, extra: Partial<ContributionListItem> = {}): Contribution
   date: '2026-11-23',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   version: 4,
   weekFinalized: false,
@@ -128,7 +128,12 @@ describe('ContributionTable', () => {
 
   it('shows names and notes as authored, long unbroken ones wrapping (AC-1, AC-6)', () => {
     const name = 'A'.repeat(120);
-    render([row(1, { goal: { id: 'g-1', name, archived: false }, note: '  <b>Hi</b>  ' })]);
+    render([
+      row(1, {
+        goal: { id: 'g-1', name, archived: false, completed: false },
+        note: '  <b>Hi</b>  ',
+      }),
+    ]);
 
     expect(screen.getByRole('link', { name })).toHaveClass('wrap-anywhere');
     expect(screen.getAllByText('<b>Hi</b>', { exact: false }).length).toBeGreaterThan(0);
@@ -161,7 +166,7 @@ describe('ContributionTable', () => {
 
     const header = within(bodyRows()[0] as HTMLElement).getByRole('rowheader');
     const dateLine = header.querySelector('.sm\\:hidden');
-    expect(dateLine).toHaveClass('text-xs', 'numeric');
+    expect(dateLine).toHaveClass('data-table-figures');
     expect(dateLine).toHaveTextContent('Nov 23, 2026 · 2 h 30 min');
     expect(dateLine?.compareDocumentPosition(screen.getByRole('link'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -243,7 +248,7 @@ describe('ContributionTable Edit action (US-04-07-web AC-1)', () => {
 
   it.each([
     ['a finalized week', { weekFinalized: true }],
-    ['an archived Goal', { goal: { id: 'g-1', name: 'Goal 1', archived: true } }],
+    ['an archived Goal', { goal: { id: 'g-1', name: 'Goal 1', archived: true, completed: false } }],
     ['an archived Project', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ])('gives the row of %s no Edit action (AC-1, CON-AC-18, CON-AC-26)', (_name, extra) => {
     render([row(1, extra), row(2)], 'en', { open });
@@ -286,7 +291,11 @@ describe('ContributionTable Edit action (US-04-07-web AC-1)', () => {
   });
 
   it('puts a user-authored Goal name into the name as it is, untranslated (AC-1, BR-032)', () => {
-    render([row(1, { goal: { id: 'g-1', name: 'Edit: 1 h', archived: false } })], 'uk', { open });
+    render(
+      [row(1, { goal: { id: 'g-1', name: 'Edit: 1 h', archived: false, completed: false } })],
+      'uk',
+      { open },
+    );
 
     expect(
       screen.getByRole('button', { name: 'Редагувати: 2 год 30 хв, 23 лист. 2026 р., Edit: 1 h' }),
@@ -333,7 +342,7 @@ describe('ContributionTable Delete action (US-04-08-web AC-1)', () => {
 
   it.each([
     ['a finalized week', { weekFinalized: true }],
-    ['an archived Goal', { goal: { id: 'g-1', name: 'Goal 1', archived: true } }],
+    ['an archived Goal', { goal: { id: 'g-1', name: 'Goal 1', archived: true, completed: false } }],
     ['an archived Project', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ])(
     'gives the row of %s no Delete action, its badge unchanged (AC-1, CON-AC-26)',
@@ -369,7 +378,7 @@ describe('ContributionTable Delete action (US-04-08-web AC-1)', () => {
 });
 
 describe('ContributionTable Restore (US-04-14-web AC-1, AC-2, AC-6)', () => {
-  const archivedGoal = { goal: { id: 'g-1', name: 'Goal 1', archived: true } };
+  const archivedGoal = { goal: { id: 'g-1', name: 'Goal 1', archived: true, completed: false } };
   const archivedProject = { project: { id: 'p-1', name: 'Health Plan', archived: true } };
 
   it.each([
@@ -431,5 +440,55 @@ describe('ContributionTable Restore (US-04-14-web AC-1, AC-2, AC-6)', () => {
 
     expect(screen.getByText('Ціль в архіві')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Відновити ціль «Goal 1»' })).toBeVisible();
+  });
+});
+
+describe('ContributionTable Completed Goal (US-05-17-web AC-1, AC-4, D-05-16, D-05-25)', () => {
+  const completedGoal = { goal: { id: 'g-1', name: 'Goal 1', archived: false, completed: true } };
+
+  it.each([
+    ['en', 'Completed'],
+    ['uk', 'Виконана'],
+  ] as const)(
+    'shows the %s Completed badge under the Goal name and no button on the row (AC-1)',
+    (locale, badge) => {
+      render([row(1, completedGoal), row(2)], locale, { open });
+
+      const [first, second] = bodyRows() as [HTMLElement, HTMLElement];
+      const header = within(first).getByRole('rowheader');
+      const text = within(first).getByText(badge);
+      expect(text).toHaveClass('badge', 'badge-info');
+      expect(header).toContainElement(text);
+      expect(within(first).queryAllByRole('button')).toHaveLength(0);
+      expect(within(second).queryByText(badge)).toBeNull();
+      expect(within(second).getAllByRole('button')).toHaveLength(2);
+    },
+  );
+
+  it('offers Edit and Delete again, and no badge, once the Goal is reopened (AC-1)', () => {
+    const reopened = { goal: { id: 'g-1', name: 'Goal 1', archived: false, completed: false } };
+    render([row(1, reopened)], 'en', { open });
+
+    expect(screen.queryByText('Completed')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+  });
+
+  it('shows Finalized only on a finalized Completed row (AC-4)', () => {
+    render([row(1, { weekFinalized: true, ...completedGoal })]);
+
+    expect(screen.getByText('Finalized')).toBeVisible();
+    expect(screen.queryByText('Completed')).toBeNull();
+  });
+
+  it('shows the archived badge and its Restore button, not Completed, on an archived Completed row (AC-4)', () => {
+    const archivedCompleted = {
+      goal: { id: 'g-1', name: 'Goal 1', archived: true, completed: true },
+    };
+    render([row(1, archivedCompleted)]);
+
+    expect(screen.getByText('Goal archived')).toBeVisible();
+    expect(screen.queryByText('Completed')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Restore Goal “Goal 1”' })).toBeVisible();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });

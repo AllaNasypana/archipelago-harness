@@ -159,12 +159,16 @@ describe('updateContribution answers (US-04-07-web AC-3, AC-4)', () => {
     [404, 'contribution_not_found'],
     [409, 'goal_archived'],
     [409, 'project_archived'],
+    [409, 'goal_completed'],
     [403, 'forbidden'],
-  ])('passes a %d %s through with that code and no field (AC-4)', async (status, code) => {
-    reply({ code }, status);
+  ])(
+    'passes a %d %s through with that code and no field (AC-4; US-05-17-web AC-6)',
+    async (status, code) => {
+      reply({ code }, status);
 
-    expect(await updateContribution(ID, body)).toEqual({ ok: false, status, error: { code } });
-  });
+      expect(await updateContribution(ID, body)).toEqual({ ok: false, status, error: { code } });
+    },
+  );
 
   it.each(['session_invalid', 'session_expired'])(
     'passes a 401 %s through (AC-4)',

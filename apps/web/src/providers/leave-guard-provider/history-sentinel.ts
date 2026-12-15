@@ -11,6 +11,12 @@ export function pushSentinel(): void {
   window.history.pushState({ ...state, [SENTINEL_KEY]: true }, '', window.location.href);
 }
 
+/** Puts the marker back on the current entry, keeping the state keys Next.js stored. */
+export function markSentinel(): void {
+  const state = window.history.state as HistoryState;
+  window.history.replaceState({ ...state, [SENTINEL_KEY]: true }, '');
+}
+
 export function isOnSentinel(): boolean {
   return (window.history.state as HistoryState)?.[SENTINEL_KEY] === true;
 }

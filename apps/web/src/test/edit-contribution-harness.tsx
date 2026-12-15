@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { AddContribution } from '@/features/contributions/components/add-contribution';
 import { AddContributionDialog } from '@/features/contributions/components/contribution-form-gate/add-contribution-dialog';
 import { AddContributionTrigger } from '@/features/contributions/components/add-contribution-trigger';
-import { ContributionEditAction } from '@/features/contributions/components/contribution-list/contribution-edit-action';
-import { EditContribution } from '@/features/contributions/components/contribution-edit-gate/edit-contribution';
+import { ContributionEditAction } from '@/features/contributions/components/contribution-edit-action';
+import { EditContribution } from '@/features/contributions/components/edit-contribution';
 import { contributionListQueryOptions } from '@/features/contributions/utils/contribution-list-query';
 import type { EditableContribution } from '@/features/contributions/types';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
@@ -23,7 +23,7 @@ export const editRow = (n = 1, extra: Partial<EditRow> = {}): EditRow => ({
   date: '2026-12-03',
   durationMinutes: 150,
   note: 'Morning run',
-  goal: { id: GOAL_RUN, name: 'Run', archived: false },
+  goal: { id: GOAL_RUN, name: 'Run', archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   weekFinalized: false,
   ...extra,

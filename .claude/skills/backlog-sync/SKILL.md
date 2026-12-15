@@ -14,8 +14,8 @@ argument-hint: <Epic, e.g. EPIC-03> [feedback for a new version]
 
 Turns one epic into a backlog a human approves in a few minutes: small stories in delivery
 order, each with exactly one layer, every epic AC accounted for. You write only the epic's
-`backlog.md`, `decisions.md` and `story.md` files. Never workflow state, the epic, the BRD or
-an ADR.
+`backlog.md`, `decisions.md`, `epic-context.md` and `story.md` files. Never workflow state, the
+epic, the BRD or an ADR.
 
 ## Read first
 
@@ -69,6 +69,11 @@ an ADR.
      (`stage-map.yaml` → `story_rules.layers.ops`). Its ACs name what is checked and how (a
      command, or a manual check with recorded evidence).
      Never fold app code into it: the endpoint a health check calls is an api or web story.
+     An ops story whose deliverable is a recorded manual pass (real browsers, a provider
+     console) and the runbook rows it runs gets `track: manual` in its front matter
+     (`story_rules.tracks`): it skips `PLANNING` and `TEST_FIRST`. An epic with web stories ends
+     with one such verification story, after every web story: the manual checks its api and web
+     stories defer are run there, not at each story's acceptance.
 3. **Make each story small** (`story_rules.small`). Too big → split by state, by operation, or
    write vs read. A justified exception (e.g. one Unit of Work across modules) is stated in the
    story's Notes.
@@ -97,7 +102,19 @@ an ADR.
     naming the stories it affects; answers the human already gave are `DECIDED` with the date.
     Project-wide conventions (error format, pagination, IDs, dates, logging) are not product
     decisions: list them under "Open questions" in `backlog.md` as "needs an ADR".
-11. **PRD drift.** Never slice a capability the PRD lists as Excluded / Later unless the BRD or
+11. **Epic context.** Write `epic-context.md` (template): the verbatim quotes of everything
+    outside the epic file that binds this epic's stories — every BRD rule and decision the
+    stories' `brd_refs` name and the ones those refer to, the cross-cutting BRD rules
+    (FR-049, FR-050, FR-051, NFR-002 to NFR-007), the **Decision** bullets of every `Accepted`
+    ADR a story of this epic can touch, the design README Foundations and the epic's section
+    (corrections and mockup files), and a PRD statement only where the BRD and the epic are
+    silent. Each story's `CONTEXT` selects from this file instead of reading those documents, so
+    a rule left out costs a story a detour; a passage no story can need costs every story.
+    Quote the smallest passage that carries the rule, exactly as it stands: the harness checks
+    every quote against its source and sends the file back (`REWORK`) for one it cannot find.
+    The epic file itself is not quoted: `CONTEXT` reads it whole. `revise` and `amend` rebuild
+    the file (`version + 1`): add what the new stories need, re-copy a passage that changed.
+12. **PRD drift.** Never slice a capability the PRD lists as Excluded / Later unless the BRD or
     the epic requires it. Where the PRD contradicts the BRD or the epic, the higher source wins
     (AGENTS.md §5.1); list each case under "Open questions" as "PRD drift: <PRD §> vs <rule ID>"
     for the owner to fix the PRD. It does not block slicing.
@@ -117,7 +134,8 @@ an ADR.
 Return the envelope from `docs/workflow/stage-contract.md` with `stage: BACKLOG_SYNC`,
 `story: null`:
 
-- `PASS` — files written, coverage complete; list every path created or changed.
+- `PASS` — files written (`epic-context.md` among them, within its size limit), coverage
+  complete; list every path created or changed.
 - `BLOCKED` — the epic is missing, or has open items that make slicing guesswork; name them.
 
 Then tell the human, in their language: stories by layer and risk, the first stories to build,

@@ -1,4 +1,5 @@
-import type { FilterProject, GoalOption, ProjectOption } from '../types';
+import type { ProjectOption } from '@/types/project';
+import type { FilterProject, GoalOption } from '../types';
 
 /** The Projects that own an offered Goal, in the order of `projects` (the api's). */
 export function offeredProjects(projects: FilterProject[], goals: GoalOption[]): ProjectOption[] {

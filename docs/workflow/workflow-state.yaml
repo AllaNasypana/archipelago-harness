@@ -2,11 +2,11 @@
 # Writer: scripts/harness.mjs ONLY (called by story-orchestrator). Never edit by hand.
 version: 2
 epic:
-  id: EPIC-04
+  id: EPIC-05
   status: DONE
-  backlog: docs/stories/epic-04/backlog.md
-  branch: epic/04-contributions-management
-  activated_at: 2026-12-07T21:58:07Z
+  backlog: docs/stories/epic-05/backlog.md
+  branch: epic/05-progress-tracking
+  activated_at: 2026-12-12T10:39:56Z
 story: null
 status: IDLE
 current_stage: null
@@ -15,15 +15,15 @@ attempt: 1
 last_result:
   stage: HUMAN_EPIC_ACCEPTANCE
   verdict: EPIC_ACCEPTED
-  recorded_at: 2026-12-11T23:37:13Z
+  recorded_at: 2026-12-15T10:11:32Z
   artifacts:
     - type: epic_review
-      path: docs/stories/epic-04/epic-review.md
-      version: 9
+      path: docs/stories/epic-05/epic-review.md
+      version: 5
   loop_back_key: null
   blocking_issues: []
-  comment: null
+  comment: приймаю F20
 pending_human_gate: null
 blocking_issues: []
-non_blocking_findings: 2
-updated_at: 2026-12-11T23:37:13Z
+non_blocking_findings: 19
+updated_at: 2026-12-15T10:11:32Z

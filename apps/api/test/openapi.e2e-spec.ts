@@ -881,13 +881,15 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(item?.properties?.['note']).toMatchObject({ nullable: true });
     expect(item?.properties).not.toHaveProperty('requestId');
     expect(item?.properties).not.toHaveProperty('workspaceId');
-    for (const name of ['ContributionGoalDto', 'ContributionProjectDto']) {
-      expect([...(schemas[name]?.required ?? [])].sort()).toEqual([
-        'archived',
-        'id',
-        'name',
-      ]);
-    }
+    expect(
+      [...(schemas['ContributionGoalDto']?.required ?? [])].sort(),
+    ).toEqual(['archived', 'completed', 'id', 'name']);
+    expect(
+      schemas['ContributionGoalDto']?.properties?.['completed'],
+    ).toMatchObject({ type: 'boolean' });
+    expect(
+      [...(schemas['ContributionProjectDto']?.required ?? [])].sort(),
+    ).toEqual(['archived', 'id', 'name']);
     expect(schemas['ContributionPageResponseDto']?.required?.sort()).toEqual([
       'items',
       'nextCursor',
@@ -923,7 +925,13 @@ describe('OpenAPI document (e2e, F15)', () => {
     for (const [status, codes] of [
       [
         '409',
-        ['week_finalized', 'project_archived', 'goal_archived', 'stale_write'],
+        [
+          'week_finalized',
+          'project_archived',
+          'goal_archived',
+          'goal_completed',
+          'stale_write',
+        ],
       ],
       ['422', ['date_in_future', 'goal_not_active_on_date']],
       ['404', ['contribution_not_found']],
@@ -958,7 +966,13 @@ describe('OpenAPI document (e2e, F15)', () => {
     for (const [status, codes] of [
       [
         '409',
-        ['week_finalized', 'project_archived', 'goal_archived', 'stale_write'],
+        [
+          'week_finalized',
+          'project_archived',
+          'goal_archived',
+          'goal_completed',
+          'stale_write',
+        ],
       ],
       ['404', ['contribution_not_found']],
       ['403', ['forbidden']],

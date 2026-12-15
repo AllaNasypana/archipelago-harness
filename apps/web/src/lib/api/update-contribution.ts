@@ -58,6 +58,7 @@ export async function updateContribution(
         [409, 'stale_write'],
         [409, 'project_archived'],
         [409, 'goal_archived'],
+        [409, 'goal_completed'],
         [404, 'contribution_not_found'],
         [403, 'forbidden'],
       ],

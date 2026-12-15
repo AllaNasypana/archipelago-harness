@@ -6,6 +6,7 @@ type Tree = {
   common: { duration?: Record<string, string> };
   contributions?: { list?: object };
 };
+type WithFinalized = { common: { finalized?: string } };
 const trees = { en: en as unknown as Tree, uk: uk as unknown as Tree };
 
 const REQUIRED = [
@@ -18,7 +19,6 @@ const REQUIRED = [
   'columns.duration',
   'columns.note',
   'columns.actions',
-  'finalized',
   'empty.title',
   'empty.text',
   'loadError.title',
@@ -50,17 +50,27 @@ describe('contributions.list and common.duration strings (AC-1–AC-5)', () => {
   });
 
   it.each([
-    ['en', 'Finalized', 'No contributions this week', "Couldn't load more contributions."],
-    ['uk', 'Фіналізовано', 'Цього тижня внесків немає', 'Не вдалося завантажити більше внесків.'],
+    ['en', 'Finalized'],
+    ['uk', 'Фіналізовано'],
   ] as const)(
-    'words the %s badge, empty title and load-more failure (AC-2, AC-3, AC-5)',
-    (locale, finalized, empty, failed) => {
+    'has the %s badge text once in common, no longer in contributions.list (US-05-04-web AC-3)',
+    (locale, finalized) => {
+      expect((trees[locale] as unknown as WithFinalized).common.finalized).toBe(finalized);
+      const list = trees[locale].contributions?.list as Record<string, unknown>;
+      expect(list).not.toHaveProperty('finalized');
+    },
+  );
+
+  it.each([
+    ['en', 'No contributions this week', "Couldn't load more contributions."],
+    ['uk', 'Цього тижня внесків немає', 'Не вдалося завантажити більше внесків.'],
+  ] as const)(
+    'words the %s empty title and load-more failure (AC-2, AC-3, AC-5)',
+    (locale, empty, failed) => {
       const list = trees[locale].contributions?.list as {
-        finalized: string;
         empty: { title: string };
         loadMore: { failed: string };
       };
-      expect(list.finalized).toBe(finalized);
       expect(list.empty.title).toBe(empty);
       expect(list.loadMore.failed).toBe(failed);
     },

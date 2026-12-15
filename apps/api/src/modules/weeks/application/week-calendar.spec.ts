@@ -493,3 +493,99 @@ describe('WeekCalendar.currentWeek (US-04-05-api AC-1, ADR-017)', () => {
     await expect(calendar.currentWeek('ws-1', TX)).rejects.toThrow(NO_ENTRY);
   });
 });
+
+describe('WeekCalendar.weeksOfInstants (US-05-01-api AC-2, AC-3, AC-6, ADR-014)', () => {
+  const rows = (...entries: [string, string, string][]) =>
+    entries.map(([workspaceId, timeZone, effectiveFromWeek]) => ({
+      workspaceId,
+      timeZone,
+      effectiveFromWeek,
+    }));
+
+  it('answers each instant in input order, duplicates kept, from one read (AC-3)', async () => {
+    const { history, calendar } = setup();
+    history.rows.push(
+      ...rows(
+        ['ws-1', 'America/New_York', '2026-10-26'],
+        ['ws-1', 'Europe/Kyiv', '2026-11-02'],
+      ),
+    );
+    const instants = [
+      new Date('2026-11-01T22:00:00Z'),
+      new Date('2026-11-01T21:59:59.999Z'),
+      new Date('2026-11-01T22:00:00Z'),
+    ];
+
+    await expect(
+      calendar.weeksOfInstants('ws-1', instants, TX),
+    ).resolves.toEqual([
+      { weekStart: '2026-11-02', timeZone: 'Europe/Kyiv' },
+      { weekStart: '2026-10-26', timeZone: 'America/New_York' },
+      { weekStart: '2026-11-02', timeZone: 'Europe/Kyiv' },
+    ]);
+    expect(history.listed).toHaveLength(1);
+  });
+
+  it('reads the history once for many instants (AC-3)', async () => {
+    const { history, calendar } = setup();
+    history.rows.push(...rows(['ws-1', 'UTC', '2026-03-09']));
+    const instants = Array.from(
+      { length: 50 },
+      (_, day) => new Date(Date.UTC(2026, 2, 10 + day)),
+    );
+
+    const result = await calendar.weeksOfInstants('ws-1', instants, TX);
+
+    expect(result).toHaveLength(50);
+    expect(history.listed).toHaveLength(1);
+  });
+
+  it('returns [] for an empty list without reading (AC-3)', async () => {
+    const { history, calendar } = setup();
+
+    await expect(calendar.weeksOfInstants('ws-1', [], TX)).resolves.toEqual([]);
+    expect(history.listed).toHaveLength(0);
+  });
+
+  it('rejects the whole call when one instant has no owning entry (AC-2)', async () => {
+    const { calendar, history } = setup();
+    history.rows.push(...rows(['ws-1', 'UTC', '2026-03-16']));
+
+    await expect(
+      calendar.weeksOfInstants(
+        'ws-1',
+        [new Date('2026-03-17T00:00:00Z'), new Date('2026-03-15T23:59:59Z')],
+        TX,
+      ),
+    ).rejects.toThrow(NO_ENTRY);
+  });
+
+  it('rejects a Workspace with no entry with the constant Error (AC-2)', async () => {
+    const { calendar } = setup();
+
+    await expect(
+      calendar.weeksOfInstants('ws-1', [new Date('2026-03-17T00:00:00Z')], TX),
+    ).rejects.toThrow(NO_ENTRY);
+  });
+
+  it('reads that Workspace only, in the caller transaction, and not the clock (AC-6)', async () => {
+    const { clock, history, calendar } = setup();
+    const reads = vi.spyOn(clock, 'now');
+    history.rows.push(
+      ...rows(
+        ['ws-1', 'UTC', '2026-03-09'],
+        ['ws-2', 'Asia/Tokyo', '2026-03-09'],
+      ),
+    );
+
+    const result = await calendar.weeksOfInstants(
+      'ws-1',
+      [new Date('2026-03-15T23:30:00Z')],
+      OTHER_TX,
+    );
+
+    expect(result).toEqual([{ weekStart: '2026-03-09', timeZone: 'UTC' }]);
+    expect(history.listed).toEqual([{ workspaceId: 'ws-1', tx: OTHER_TX }]);
+    expect(reads).not.toHaveBeenCalled();
+  });
+});

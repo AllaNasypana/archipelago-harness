@@ -10,3 +10,11 @@ export function formatInteger(locale: Locale, value: number): string {
 export function formatPercent(locale: Locale, value: number): string {
   return new Intl.NumberFormat(LOCALE_TAGS[locale], { style: 'percent' }).format(value / 100);
 }
+
+/** A signed percentage given as -100 to 100, zero unsigned: 7 → "+7%", -5 → "-5%". */
+export function formatSignedPercent(locale: Locale, value: number): string {
+  return new Intl.NumberFormat(LOCALE_TAGS[locale], {
+    style: 'percent',
+    signDisplay: 'exceptZero',
+  }).format(value / 100);
+}

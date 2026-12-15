@@ -2,8 +2,10 @@ import type { RefObject } from 'react';
 import type { z } from 'zod';
 import type { Goal } from '@/lib/api/get-goal';
 import type { LoadMoreState } from '@/types/load-more';
+import type { PagedListPage } from '@/types/paged-list';
 import type { CreatedGoal } from '@/types/goal';
-import type { CREATE_GOAL_FIELDS, UPDATE_GOAL_FIELDS } from './constants';
+import type { ProjectOption } from '@/types/project';
+import type { CREATE_GOAL_FIELDS, UPDATE_GOAL_FIELDS, UPDATE_PROGRESS_FIELDS } from './constants';
 import type { createGoalSchema } from './schemas/create-goal-schema';
 import type { updateGoalSchema } from './schemas/update-goal-schema';
 
@@ -24,9 +26,6 @@ export type CreateGoalOutcome =
   | { kind: 'project_archived' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
-
-/** An Active Project the Goal can be created in. */
-export type ProjectOption = { id: string; name: string };
 
 /** Where Create Goal was opened from and where its back link and Cancel return to. */
 export type CreateGoalOrigin =
@@ -100,3 +99,53 @@ export type UseGoalList = {
   retry: { onRetry: () => void; isPending: boolean };
   rootRef: RefObject<HTMLDivElement | null>;
 };
+
+export type ProgressEvent = {
+  id: string;
+  previousProgress: number;
+  newProgress: number;
+  note: string | null;
+  occurredAt: string;
+  timeZone: string;
+  finalized: boolean;
+};
+
+export type ProgressEventPage = PagedListPage<ProgressEvent> & { totalCount: number };
+
+export type ProgressEventPageOutcome =
+  { kind: 'page'; page: ProgressEventPage } | { kind: 'session_ended' } | { kind: 'failed' };
+
+export type UseGoalProgressHistory = {
+  view: 'loading' | 'error' | 'rows' | 'none';
+  events: ProgressEvent[];
+  loadMore: { state: LoadMoreState; onActivate: () => void } | null;
+  retry: { onRetry: () => void; isPending: boolean };
+  rootRef: RefObject<HTMLDivElement | null>;
+  countText: string | null;
+};
+
+export type UpdateGoalProgressBody = {
+  progress: number;
+  note: string | null;
+  version: number;
+};
+export type UpdateProgressField = (typeof UPDATE_PROGRESS_FIELDS)[number];
+export type UpdateProgressFieldErrors = Partial<Record<UpdateProgressField, string[]>>;
+export type UpdateGoalProgressOutcome =
+  | { kind: 'updated' }
+  | { kind: 'field_errors'; fieldErrors: UpdateProgressFieldErrors }
+  | { kind: 'stale' }
+  | { kind: 'locked' }
+  | { kind: 'session_ended' }
+  | { kind: 'unexpected' };
+/** What the Update Progress dialog reads from the Goal when it opens. */
+export type UpdateProgressGoal = Pick<Goal, 'id' | 'name' | 'progress' | 'version'> & {
+  projectName: string;
+  /** Server-computed: false once the Goal is completed or archived, or its Project is. */
+  canUpdate: boolean;
+};
+/** Whether the Update Progress dialog takes a save, shows a stale value, or is closed to saving. */
+export type ProgressDialogStatus = 'open' | 'stale' | 'locked';
+/** Why the page is read again: after a stale answer, on Reload, or only to settle a failure. */
+export type ReReadKind = 'answer' | 'reload' | 'settle';
+export type UpdateProgressFormInput = { progress: string; note: string };

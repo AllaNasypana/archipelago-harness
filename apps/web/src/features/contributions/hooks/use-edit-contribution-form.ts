@@ -9,12 +9,11 @@ import { useFormDialog } from '@/hooks/use-form-dialog';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
-import { descriptionLength } from '@/lib/utils/description-length';
+import { descriptionLength, NOTE_MAX } from '@/lib/utils/description-length';
 import {
   CONTRIBUTIONS_QUERY_KEY,
   DURATION_ERROR_KEY,
   FIELD_FOCUS_TARGET,
-  NOTE_MAX,
   UPDATE_CONTRIBUTION_FIELDS,
 } from '../constants';
 import { patchUpdateContribution } from '../requests/patch-update-contribution';
@@ -29,6 +28,7 @@ import type {
   ContributionFormState,
   CreateContributionValues,
   EditableContribution,
+  EditSection,
   UpdateContributionFieldErrors,
   UpdateContributionOutcome,
 } from '../types';
@@ -36,12 +36,15 @@ import type {
 /**
  * Edit's form state: prefilled from the row, saved with the `version` of the row it stands on;
  * mount it per opening. `today` is the api's, the Date `max`. `onDeleted` runs when the entry is
- * gone (AC-4); a conflict or a lock changes the row in place, the form is never remounted.
+ * gone (AC-4); on a Goal Details `section`, a conflict reads the row from its newest entries and
+ * `section.onLeft` runs when the entry left them (C1); a conflict or a lock changes the row in
+ * place, the form is never remounted.
  */
 export function useEditContributionForm(
   row: EditableContribution,
   today: string,
   onDeleted: () => void,
+  section?: EditSection,
 ): ContributionFormState {
   const { messages } = useI18n();
   const queryClient = useQueryClient();
@@ -64,6 +67,7 @@ export function useEditContributionForm(
   });
   const reload = useEditContributionReload({
     row,
+    section,
     reset: (fresh) => form.reset(toEditValues(fresh)),
     onDeleted,
     onUnchanged: () => {
@@ -94,7 +98,7 @@ export function useEditContributionForm(
     hours !== baseline.hours ||
     minutes !== baseline.minutes ||
     note !== baseline.note;
-  const { isLocked } = reload;
+  const { isLocked, lockReason } = reload;
   useUnsavedChangesGuard(hasChanges && !isLocked, close, 'dialog');
   const crossWeekLine = useCrossWeekLine(reload.current.date, date);
   const dayTotalWarning = useDayTotalWarning(date, hours, minutes, reload.current.id);
@@ -142,8 +146,10 @@ export function useEditContributionForm(
       if (reload.handleWeekFinalized() === 'under_date') showFieldErrors(outcome.fieldErrors);
     } else if (outcome.kind === 'stale') {
       await reload.handleStale();
+    } else if (outcome.kind === 'goal_completed') {
+      reload.lock('goal_completed');
     } else if (outcome.kind === 'not_editable') {
-      reload.lock();
+      reload.lock('other');
     } else if (outcome.kind === 'deleted') {
       onDeleted();
     } else if (outcome.kind === 'unexpected') {
@@ -197,6 +203,7 @@ export function useEditContributionForm(
     crossWeekLine: isLocked ? null : crossWeekLine,
     isStale: reload.isStale && !reload.isRereading,
     isLocked,
+    lockReason,
     closeRef,
     hasSaveFailed,
     isBusy,

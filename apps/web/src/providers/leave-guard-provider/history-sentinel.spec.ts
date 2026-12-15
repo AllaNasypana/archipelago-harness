@@ -1,4 +1,4 @@
-import { isOnSentinel, pushSentinel } from './history-sentinel';
+import { isOnSentinel, markSentinel, pushSentinel } from './history-sentinel';
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/en/projects/create');
@@ -29,6 +29,34 @@ describe('pushSentinel', () => {
       __PRIVATE_NEXTJS_INTERNALS_TREE: [1],
       leaveGuardSentinel: true,
     });
+  });
+});
+
+describe('markSentinel (US-05-03-web AC-5)', () => {
+  it('marks the current entry again, keeping the keys Next.js stored, without a new entry', () => {
+    window.history.replaceState({ __NA: true, __PRIVATE_NEXTJS_INTERNALS_TREE: [1] }, '');
+    const length = window.history.length;
+    const push = vi.spyOn(window.history, 'pushState');
+
+    markSentinel();
+
+    expect(window.history.state).toMatchObject({
+      __NA: true,
+      __PRIVATE_NEXTJS_INTERNALS_TREE: [1],
+      leaveGuardSentinel: true,
+    });
+    expect(isOnSentinel()).toBe(true);
+    expect(push).not.toHaveBeenCalled();
+    expect(window.history.length).toBe(length);
+    expect(window.location.pathname).toBe('/en/projects/create');
+  });
+
+  it('marks an entry with no state', () => {
+    window.history.replaceState(null, '');
+
+    markSentinel();
+
+    expect(isOnSentinel()).toBe(true);
   });
 });
 

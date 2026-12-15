@@ -2,13 +2,14 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   dismissErrorToast,
   showErrorToast,
   type ErrorToastContent,
   type ToastId,
 } from '@/components/ui/error-toast';
+import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useI18n } from '@/features/i18n';
 import { postProjectTransition } from '../requests/post-project-transition';
@@ -31,7 +32,7 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
   const redirectIfEnded = useSessionEndedRedirect();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [hasArchiveError, setHasArchiveError] = useState(false);
-  const [isRefreshing, startRefresh] = useTransition();
+  const [isRefreshing, startRefresh] = useRefreshTransition();
   const archiveButton = useRef<HTMLButtonElement | null>(null);
   const isLocked = useRef(false);
   /** Counts the times Activity hid the page: an outcome of an earlier visit is dropped. */

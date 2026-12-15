@@ -19,8 +19,9 @@ export class UpdateContribution {
   ) {}
 
   /**
-   * Refusals follow D-04-30: load-check, then the gate (future date, both weeks, Project, Goal), then
-   * the write conditional on `version` and the stored date, so a stale write answers last (ADR-012).
+   * Refusals follow D-04-30: load-check, then the gate (future date, both weeks, Project, Goal
+   * archived, Goal Completed, then the date check; D-05-16, D-05-26), then the write conditional on
+   * `version` and the stored date, so a stale write answers last (ADR-012).
    */
   execute(command: {
     userId: string;

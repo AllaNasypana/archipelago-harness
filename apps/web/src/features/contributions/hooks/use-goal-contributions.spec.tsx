@@ -1,7 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/features/i18n';
+import { PageRereadListener } from '@/components/layout/page-reread-listener';
+import { dropAllMarks } from '@/lib/utils/page-reread-store';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { TestProviders } from '@/test/render-with-i18n';
 import { useGoalContributions } from './use-goal-contributions';
@@ -23,6 +25,10 @@ const entry = (n: number) => ({
   date: '2026-11-23',
   durationMinutes: 30,
   note: null,
+  version: 1,
+  weekFinalized: false,
+  goal: { id: GOAL, name: 'Run', archived: false, completed: false },
+  project: { id: PROJECT, name: 'Health Plan', archived: false },
 });
 const json = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
@@ -362,5 +368,134 @@ describe('useGoalContributions ended session (US-04-11-web AC-6)', () => {
     await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(result.current.view).toBe('loading');
     expect(seen.has('error')).toBe(false);
+  });
+});
+
+describe('useGoalContributions background re-read (US-05-15-web AC-4, AC-5)', () => {
+  const down = () => json(500, { code: 'unexpected' });
+
+  let seenViews: Set<string>;
+
+  /** The hook with the layout's listener beside it and a mutation of the tab. */
+  function setupReread() {
+    seenViews = new Set<string>();
+    return renderHook(
+      () => {
+        const state = useGoalContributions(GOAL, PROJECT, TODAY);
+        seenViews.add(state.view);
+        const mutation = useMutation({
+          mutationFn: async () => {},
+          onSuccess: () => client.invalidateQueries({ queryKey: ['contributions'] }),
+        });
+        return { state, mutation };
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>
+            <TestProviders locale={locale}>
+              <PageRereadListener />
+              {children}
+            </TestProviders>
+          </QueryClientProvider>
+        ),
+      },
+    );
+  }
+  const returnToTab = () => act(() => void window.dispatchEvent(new Event('focus')));
+  afterEach(() => {
+    dropAllMarks();
+  });
+
+  it('keeps the populated section when the reads of a return fail (AC-4)', async () => {
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.state.view).toBe('populated'));
+    const shown = result.current.state;
+    handler = route({ total: down, latest: down });
+
+    returnToTab();
+
+    await waitFor(() => expect(calls('/api/contributions/total')).toHaveLength(2));
+    await act(async () => {});
+    expect(result.current.state).toEqual(shown);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('keeps the populated section when only the entries read fails on a return (AC-4)', async () => {
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.state.view).toBe('populated'));
+    const shown = result.current.state;
+    handler = route({ latest: down });
+
+    returnToTab();
+
+    await waitFor(() => expect(calls('/api/contributions/latest')).toHaveLength(2));
+    await act(async () => {});
+    expect(result.current.state).toEqual(shown);
+  });
+
+  it('keeps Empty for a count of 0 when the total fails on a return (AC-4)', async () => {
+    handler = route({ total: () => total(0, 0), latest: () => latest() });
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.state.view).toBe('empty'));
+    handler = route({ total: down, latest: down });
+
+    returnToTab();
+
+    await waitFor(() => expect(calls('/api/contributions/total')).toHaveLength(2));
+    await act(async () => {});
+    expect(result.current.state.view).toBe('empty');
+  });
+
+  /** A return whose reads all fail; waits until the listener's re-read is over. */
+  async function failedReturn(reads: number) {
+    handler = route({ total: down, latest: down });
+    returnToTab();
+    await waitFor(() => expect(calls('/api/contributions/total')).toHaveLength(reads));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(reads - 1));
+    await act(async () => {});
+  }
+
+  it('keeps the populated section over two failed returns in a row, never the error block (AC-4)', async () => {
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.state.view).toBe('populated'));
+    const shown = result.current.state;
+    await failedReturn(2);
+
+    await failedReturn(3);
+
+    expect(result.current.state).toEqual(shown);
+    expect(seenViews.has('error')).toBe(false);
+  });
+
+  it('never shows the error block on a successful return after a kept failure (AC-4)', async () => {
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.state.view).toBe('populated'));
+    await failedReturn(2);
+    handler = route({ total: () => total(190, 4), latest: () => latest(3, 1) });
+
+    returnToTab();
+
+    await waitFor(() =>
+      expect(result.current.state).toMatchObject({ countText: '4 contributions' }),
+    );
+    expect(result.current.state).toMatchObject({
+      view: 'populated',
+      entries: [entry(3), entry(1)],
+    });
+    expect(seenViews.has('error')).toBe(false);
+  });
+
+  it("shows the error block when the reads fail after the tab's own mutation, and again after a return (AC-5)", async () => {
+    const { result } = setupReread();
+    await waitFor(() => expect(result.current.state.view).toBe('populated'));
+    handler = route({ total: down, latest: down });
+
+    await act(async () => result.current.mutation.mutate());
+    await waitFor(() => expect(result.current.state.view).toBe('error'));
+    returnToTab();
+    await waitFor(() => expect(calls('/api/contributions/total')).toHaveLength(3));
+    await act(async () => {});
+
+    expect(result.current.state.view).toBe('error');
   });
 });

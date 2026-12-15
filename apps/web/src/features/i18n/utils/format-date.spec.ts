@@ -3,6 +3,7 @@ import {
   formatCalendarDay,
   formatCalendarRange,
   formatCalendarYear,
+  formatDateTime,
   formatMonthName,
   formatMonthYear,
   formatWeekdayLong,
@@ -154,5 +155,42 @@ describe('formatCalendarDate with the spaces an ICU version gives (hydration)', 
     ['uk', '28 лист. 2026 р.'],
   ] as const)('gives plain spaces only for the real %s ICU output', (locale, expected) => {
     expect(formatCalendarDate(locale, '2026-11-28')).toBe(expected);
+  });
+});
+
+describe('formatDateTime (US-05-04-web AC-1, ADR-020)', () => {
+  const INSTANT = '2026-11-27T16:42:00.000Z';
+
+  it.each([
+    ['en', 'Europe/Kyiv', 'Nov 27, 2026, 6:42 PM'],
+    ['uk', 'Europe/Kyiv', '27 лист. 2026 р., 18:42'],
+    ['en', 'America/New_York', 'Nov 27, 2026, 11:42 AM'],
+    ['uk', 'America/New_York', '27 лист. 2026 р., 11:42'],
+  ] as const)('formats the instant in %s for %s as %s (AC-1)', (locale, timeZone, expected) => {
+    expect(formatDateTime(locale, INSTANT, timeZone)).toBe(expected);
+  });
+
+  it('reads the instant in the given zone, not the browser zone: the day can differ (AC-1)', () => {
+    expect(formatDateTime('en', '2026-11-27T23:30:00.000Z', 'Europe/Kyiv')).toBe(
+      'Nov 28, 2026, 1:30 AM',
+    );
+    expect(formatDateTime('en', '2026-11-27T23:30:00.000Z', 'Pacific/Kiritimati')).toBe(
+      'Nov 28, 2026, 1:30 PM',
+    );
+  });
+
+  describe('with the spaces an ICU version gives (hydration)', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each([
+      ['en', 'Nov\u202f27,\u20092026, 6:42\u202fPM', 'Nov 27, 2026, 6:42 PM'],
+      ['uk', '27 лист. 2026\u202fр., 18:42', '27 лист. 2026 р., 18:42'],
+    ] as const)('turns the %s text %j into %j (AC-1)', (locale, icu, expected) => {
+      const prototype = Intl.DateTimeFormat.prototype as unknown as { format: unknown };
+      vi.spyOn(prototype, 'format', 'get').mockReturnValue(() => icu);
+      expect(formatDateTime(locale, INSTANT, 'Europe/Kyiv')).toBe(expected);
+    });
   });
 });

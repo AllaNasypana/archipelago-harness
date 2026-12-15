@@ -4,8 +4,7 @@ import type { ContributionFormInput } from './types';
 /** The prefix of every Contributions List query: a mutation invalidates it (ADR-019). */
 export const CONTRIBUTION_LIST_QUERY_KEY = ['contributions', 'list'] as const;
 
-/** The prefix of every Contributions query; a mutation settles it so the list re-reads (ADR-016 §6). */
-export const CONTRIBUTIONS_QUERY_KEY = ['contributions'] as const;
+export { CONTRIBUTIONS_QUERY_KEY } from '@/lib/utils/contributions-query-key';
 
 /** The prefix of the total reads of the Contributions List; it lies under `CONTRIBUTIONS_QUERY_KEY`, outside `'list'`. */
 export const CONTRIBUTION_TOTAL_QUERY_KEY = ['contributions', 'total'] as const;
@@ -18,9 +17,6 @@ export const CREATE_CONTRIBUTION_FIELDS = ['goalId', 'date', 'durationMinutes', 
 
 /** The fields of the Edit body; the BFF reports field errors for these only. */
 export const UPDATE_CONTRIBUTION_FIELDS = ['date', 'durationMinutes', 'note'] as const;
-
-/** The longest Note, in UTF-16 units (D-04-22). */
-export const NOTE_MAX = 500;
 
 /** The `date` error codes that say the chosen Date can no longer receive a Contribution (C2). */
 export const DATE_REFUSAL_CODES = [

@@ -9,7 +9,7 @@ const item = (id: string, extra: Partial<ContributionListItem> = {}): Contributi
   durationMinutes: 150,
   note: 'Morning run',
   weekFinalized: false,
-  goal: { id: 'g-1', name: 'Run', archived: false },
+  goal: { id: 'g-1', name: 'Run', archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
   ...extra,
 });
@@ -43,7 +43,11 @@ describe('toReloadedRow (US-04-13-web AC-2, AC-3, AC-4, AC-5)', () => {
 
   it.each([
     ['its week finalized', { weekFinalized: true }],
-    ['its goal archived', { goal: { id: 'g-1', name: 'Run', archived: true } }],
+    ['its goal archived', { goal: { id: 'g-1', name: 'Run', archived: true, completed: false } }],
+    [
+      'its goal completed (US-05-17-web AC-5)',
+      { goal: { id: 'g-1', name: 'Run', archived: false, completed: true } },
+    ],
     ['its project archived', { project: { id: 'p-1', name: 'Health Plan', archived: true } }],
   ] as const)(
     'is locked, with the row, when it has %s and a new version (AC-3)',

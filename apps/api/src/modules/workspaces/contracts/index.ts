@@ -9,3 +9,4 @@ export {
   WorkspaceResourceNotFoundError,
   type WorkspaceResourceType,
 } from '../application/workspace-resource-access.js';
+export { GetWorkspaceRevision } from '../application/get-workspace-revision.js';

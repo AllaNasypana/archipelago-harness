@@ -200,24 +200,39 @@ describe('Goal / Project lifecycle and Contributions stay apart (e2e, US-04-17-a
       );
     });
 
-    it('edit then delete on a Completed Goal leave it equal (scenario 4, BR-014 D24)', async () => {
+    it('edit then delete on a Completed Goal are refused and leave it equal; after Reopen both succeed (scenario 4, D-05-16)', async () => {
       const user = await seedWorkspace({
         goalStatus: 'completed',
         progress: 100,
         open: true,
       });
       const other = await bystander();
+      const goalBefore = await snapshotOf(user.projectId, user.goalId);
+      const contributionsBefore = await contributionSnapshot(user);
 
-      await expectUnchanged(
-        () => patchContribution(user, user.openId!, OPEN_DATE),
-        () => snapshotOf(user.projectId, user.goalId),
-        other,
+      const edit = await patchContribution(user, user.openId!, OPEN_DATE);
+      const remove = await deleteContribution(user, user.openId!);
+
+      expect(edit.status).toBe(409);
+      expect(edit.body).toEqual({ code: 'goal_completed' });
+      expect(remove.status).toBe(409);
+      expect(remove.body).toEqual({ code: 'goal_completed' });
+      expect(await snapshotOf(user.projectId, user.goalId)).toEqual(goalBefore);
+      expect(await contributionSnapshot(user)).toEqual(contributionsBefore);
+
+      const reopen = await postGoalAction(
+        app,
+        user.token,
+        user.goalId,
+        'reopen',
       );
-      await expectUnchanged(
-        () => deleteContribution(user, user.openId!),
-        () => snapshotOf(user.projectId, user.goalId),
-        other,
-      );
+      expect(reopen.status).toBe(200);
+      const bystanderBefore = await other();
+      const editAfter = await patchContribution(user, user.openId!, OPEN_DATE);
+      expect(editAfter.status).toBe(200);
+      const removeAfter = await deleteContribution(user, user.openId!);
+      expect(removeAfter.status).toBe(204);
+      expect(await other()).toEqual(bystanderBefore);
     });
   });
 

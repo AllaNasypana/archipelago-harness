@@ -4,6 +4,7 @@
     "appDescription": "Align invested time with your chosen priorities.",
     "loading": "Loading…",
     "loadMore": { "label": "Load more", "retry": "Try again" },
+    "finalized": "Finalized",
     "duration": {
       "hoursMinutes": "{hours} h {minutes} min",
       "hours": "{hours} h",
@@ -483,6 +484,54 @@
       "progressTitle": "Progress",
       "progressLocked": "Progress is locked while the goal is completed. Reopen the goal to change it.",
       "progressAtMax": "The goal is at {percent}. It stays active until you mark it as completed.",
+      "updateProgress": "Update Progress",
+      "progressDialog": {
+        "goal": "Goal",
+        "current": "Current progress:",
+        "newProgress": "New progress",
+        "percentLabel": "New progress, percent",
+        "note": "Note (optional)",
+        "notePlaceholder": "What changed?",
+        "cancel": "Cancel",
+        "close": "Close",
+        "save": "Save Progress",
+        "sameValue": "This is the current progress. Choose another value to save.",
+        "saveFailed": "Couldn't save the progress. Try again.",
+        "stale": {
+          "title": "Progress was changed somewhere else",
+          "text": "The current progress is now {percent}. Reload it to choose a new value."
+        },
+        "outdated": "Outdated",
+        "reload": "Reload Current Progress",
+        "reloaded": "Current progress reloaded: {percent}.",
+        "locked": {
+          "title": "This goal's progress can no longer be updated",
+          "text": "The goal was completed or archived, or its project was archived. Your change was not saved."
+        }
+      },
+      "history": {
+        "title": "Progress History",
+        "columns": {
+          "dateTime": "Date and time",
+          "progress": "Progress",
+          "change": "Change",
+          "note": "Note"
+        },
+        "from": "from",
+        "to": "to",
+        "changeLabel": "Change:",
+        "count": "Showing {shown} of {total}",
+        "empty": {
+          "title": "No progress updates yet",
+          "text": "Each time you update the progress of this goal, the change is recorded here."
+        },
+        "loadError": {
+          "title": "Couldn't load the progress history",
+          "text": "Check your connection and try again.",
+          "retry": "Try again"
+        },
+        "loadMore": { "failed": "Couldn't load more progress updates." }
+      },
       "contributionsTitle": "Contributions",
       "contributionsEmptyTitle": "No contributions yet",
       "contributionsEmptyText": "Time you invest in this goal will appear here.",
@@ -549,7 +598,8 @@
       "failed": "Couldn't delete the contribution. Try again.",
       "locked": {
         "title": "This contribution can no longer be deleted",
-        "text": "Its week was finalized, or its goal or project was archived."
+        "text": "Its week was finalized, or its goal or project was archived.",
+        "completedText": "Its goal was completed. Reopen the goal to delete this contribution."
       },
       "stale": {
         "title": "This contribution was changed somewhere else",
@@ -568,7 +618,8 @@
       },
       "locked": {
         "title": "This contribution can no longer be changed",
-        "text": "Its week was finalized, or its goal or project was archived. Your changes were not saved."
+        "text": "Its week was finalized, or its goal or project was archived. Your changes were not saved.",
+        "completedText": "Its goal was completed. Reopen the goal to change this contribution. Your changes were not saved."
       }
     },
     "add": { "action": "Add Contribution" },
@@ -603,7 +654,6 @@
         "note": "Note",
         "actions": "Actions"
       },
-      "finalized": "Finalized",
       "restriction": {
         "goalArchived": "Goal archived",
         "projectArchived": "Project archived",
@@ -711,6 +761,7 @@
     "min_length": "This value is too short.",
     "minutes_range": "Minutes must be from 0 to 59.",
     "password_policy": "The password does not meet every requirement in the list.",
+    "progress_range": "Enter a whole number from 0 to 100.",
     "project_archived": "This project was archived. Choose another project.",
     "project_name_taken": "A project with this name already exists. Archived projects count too.",
     "unexpected": "Something went wrong. Please try again.",

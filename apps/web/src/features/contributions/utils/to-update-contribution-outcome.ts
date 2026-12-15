@@ -25,6 +25,7 @@ function fieldErrorsOf(body: Record<string, unknown>): UpdateContributionFieldEr
 const CODE_OUTCOMES = new Map<string, UpdateContributionOutcome>([
   ['stale_write', { kind: 'stale' }],
   ['goal_archived', { kind: 'not_editable' }],
+  ['goal_completed', { kind: 'goal_completed' }],
   ['project_archived', { kind: 'not_editable' }],
   ['contribution_not_found', { kind: 'deleted' }],
 ]);

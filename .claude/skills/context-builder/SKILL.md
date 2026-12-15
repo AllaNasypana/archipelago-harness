@@ -17,11 +17,28 @@ Follow `docs/workflow/stage-contract.md`. You write only `context.md`.
 
 ## Inputs
 
-`story`, the epic, the BRD, the PRD, `docs/adr/` (only `Accepted` ADRs bind), the epic's
-`decisions.md`, `docs/design/README.md` (web), `dependency_spec` (when the story has
-`depends_on`), `agents_rules` and `layer_rules` (the layer's `AGENTS.md`, its pattern index, the
-module map). Read the code the story touches. This is the one stage that reads these documents
-whole; read them completely.
+`story`, the epic (read it whole), `epic_context`, the epic's `decisions.md`, `dependency_spec`
+(when the story has `depends_on`), `agents_rules` and `layer_rules` (the layer's `AGENTS.md`, its
+pattern index, the module map). Read the code the story touches.
+
+**`epic_context`** (`docs/stories/epic-<nn>/epic-context.md`) is the epic's packet: verbatim
+quotes of every BRD rule, PRD statement, ADR decision and design README correction that binds the
+epic, in the same Sources format as yours. Select from it; do not read the BRD, the PRD, the ADRs
+or the design README whole — they come as **reference** paths. Open a reference by section only
+for what the packet lacks: an ID in `story.md` (`brd_refs`, `epic_refs`) or in a passage you
+quote that the packet does not have, a row of the cross-cutting table below, or a passage a
+`Notes:` line says changed in its source. Quote such a passage from the source file itself, and
+name it in the envelope `summary` ("not in the epic packet: BR-021"), so the next backlog amend
+adds it. Your quotes are checked against the source files, never against the packet.
+
+When the prompt has no `epic_context` (an epic sliced before the packet existed), the BRD, the
+PRD, `docs/adr/` (only `Accepted` ADRs bind) and `docs/design/README.md` (web) are inputs
+instead: read them completely, as the steps below assume.
+
+**`deferred_checks`** (only for a `track: manual` story): the `tests.md` of every `DONE` api or
+web story of the epic that left a manual check for this pass. Quote each row of their
+**Deferred manual checks** (or older **Manual check**) section under Sources, under the
+`tests.md` path with the story ID and AC as the label: they are part of this story's checklist.
 
 ## How
 

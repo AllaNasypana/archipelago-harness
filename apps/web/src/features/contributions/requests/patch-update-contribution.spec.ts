@@ -64,6 +64,14 @@ describe('patchUpdateContribution (US-04-07-web AC-3, AC-4, AC-5)', () => {
     });
   });
 
+  it('maps a 409 goal_completed to its own kind, by code (US-05-17-web AC-2)', async () => {
+    reply(409, { code: 'goal_completed' });
+
+    expect(await patchUpdateContribution('c-1', body, redirectIfEnded)).toEqual({
+      kind: 'goal_completed',
+    });
+  });
+
   it.each([
     [422, 'goal_not_active_on_date'],
     [422, 'date_in_future'],

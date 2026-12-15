@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
+import { PageRereadListener } from '@/components/layout/page-reread-listener';
 import { readSidebarCollapsed, setSidebarCookie } from '@/features/app-shell';
 import { ShellProfile, ShellProfileMenu, SignedOutListener } from '@/features/auth';
 import { resolveLocale } from '@/features/i18n';
@@ -25,6 +26,7 @@ export default async function ProtectedLayout({ children, params }: ProtectedLay
       }
     >
       <SignedOutListener />
+      <PageRereadListener />
       {children}
     </AppShell>
   );

@@ -1,9 +1,9 @@
 import { requireToday } from '@/features/goals';
 import { ContributionEditGate } from './index';
-import { EditContribution } from './edit-contribution';
+import { EditContribution } from '../edit-contribution';
 
 vi.mock('@/features/goals', () => ({ requireToday: vi.fn() }));
-vi.mock('./edit-contribution', () => ({ EditContribution: () => null }));
+vi.mock('../edit-contribution', () => ({ EditContribution: () => null }));
 
 const read = vi.mocked(requireToday);
 const child = <p>The list</p>;

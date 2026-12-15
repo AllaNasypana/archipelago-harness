@@ -972,6 +972,7 @@ describe('ContinueWithGoogle all-or-nothing (int, AC-2, AC-5)', () => {
               throw failure;
             },
             findWorkspaceIdOf: async () => null,
+            revisionOf: async () => '0',
           } as WorkspaceRepository,
         }),
       ],

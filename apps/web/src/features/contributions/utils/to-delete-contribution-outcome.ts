@@ -5,6 +5,7 @@ const CODE_OUTCOMES = new Map<string, DeleteContributionOutcome>([
   ['week_finalized', { kind: 'not_deletable' }],
   ['project_archived', { kind: 'not_deletable' }],
   ['goal_archived', { kind: 'not_deletable' }],
+  ['goal_completed', { kind: 'goal_completed' }],
   ['stale_write', { kind: 'stale' }],
   ['session_invalid', { kind: 'session_ended' }],
   ['session_expired', { kind: 'session_ended' }],

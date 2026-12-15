@@ -319,16 +319,51 @@ describe('PrismaGoalRepository.idsOfProject / summariesOf (int, US-04-05-api AC-
     );
   });
 
-  it('summariesOf answers name, archived flag and projectId of each Goal, and nothing from app.projects (AC-2)', async () => {
+  it('summariesOf answers name, archived and completed flags and projectId of each Goal, and nothing from app.projects (AC-2, AC-5)', async () => {
     const owner = await workspaceWithProject();
     const run = await goalIn(owner, 'Run');
     const walk = await goalIn(owner, 'Walk', { archived: true });
+    const swim = await goalIn(owner, 'Swim', {
+      status: 'completed',
+      progress: 100,
+    });
+    const read = await goalIn(owner, 'Read', {
+      status: 'completed',
+      progress: 100,
+      archived: true,
+    });
 
-    const rows = await summaries([run, walk], owner.workspaceId);
+    const rows = await summaries([run, walk, swim, read], owner.workspaceId);
 
     expect([...rows].sort((a, b) => a.name.localeCompare(b.name))).toEqual([
-      { id: run, name: 'Run', archived: false, projectId: owner.projectId },
-      { id: walk, name: 'Walk', archived: true, projectId: owner.projectId },
+      {
+        id: read,
+        name: 'Read',
+        archived: true,
+        completed: true,
+        projectId: owner.projectId,
+      },
+      {
+        id: run,
+        name: 'Run',
+        archived: false,
+        completed: false,
+        projectId: owner.projectId,
+      },
+      {
+        id: swim,
+        name: 'Swim',
+        archived: false,
+        completed: true,
+        projectId: owner.projectId,
+      },
+      {
+        id: walk,
+        name: 'Walk',
+        archived: true,
+        completed: false,
+        projectId: owner.projectId,
+      },
     ]);
   });
 

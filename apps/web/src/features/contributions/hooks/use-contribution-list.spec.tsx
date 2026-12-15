@@ -20,7 +20,7 @@ const item = (n: number) => ({
   date: '2026-11-23',
   durationMinutes: 30,
   note: null,
-  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, completed: false },
   project: { id: 'p-1', name: 'Plan', archived: false },
   version: 1,
   weekFinalized: false,

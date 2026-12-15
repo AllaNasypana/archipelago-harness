@@ -1,12 +1,20 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { DescriptionField } from './index';
 
-type Props = { error?: string; length?: number; isOverLimit?: boolean; max?: number };
+type Props = {
+  error?: string;
+  length?: number;
+  isOverLimit?: boolean;
+  max?: number;
+  readOnly?: boolean;
+  text?: string;
+};
 
-function Harness({ error, length = 0, isOverLimit = false, max }: Props) {
-  const { register } = useForm<{ description: string }>();
+function Harness({ error, length = 0, isOverLimit = false, max, readOnly, text = '' }: Props) {
+  const { register } = useForm<{ description: string }>({ defaultValues: { description: text } });
   return (
     <DescriptionField
       label="Description (optional)"
@@ -16,6 +24,7 @@ function Harness({ error, length = 0, isOverLimit = false, max }: Props) {
       length={length}
       isOverLimit={isOverLimit}
       max={max}
+      readOnly={readOnly}
     />
   );
 }
@@ -77,5 +86,29 @@ describe('DescriptionField max (US-04-04-web AC-1)', () => {
 
     expect(screen.getByText('7 / 500')).toBeInTheDocument();
     expect(screen.queryByText('7 / 1000')).toBeNull();
+  });
+});
+
+describe('DescriptionField readOnly (US-05-03-web AC-3)', () => {
+  it('is editable by default', async () => {
+    renderField({ text: 'kept' });
+
+    expect(textarea()).not.toHaveAttribute('readonly');
+    await userEvent.type(textarea(), '!');
+
+    expect(textarea()).toHaveValue('kept!');
+  });
+
+  it('keeps its text, takes focus and cannot be edited when readOnly', async () => {
+    renderField({ text: 'kept', readOnly: true });
+
+    expect(textarea()).toHaveAttribute('readonly');
+    expect(textarea()).toBeEnabled();
+    expect(textarea()).toHaveValue('kept');
+    await userEvent.click(textarea());
+    await userEvent.keyboard('more');
+
+    expect(textarea()).toHaveFocus();
+    expect(textarea()).toHaveValue('kept');
   });
 });

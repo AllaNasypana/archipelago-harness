@@ -15,10 +15,12 @@ Follow `docs/workflow/stage-contract.md` and the `rules` you are given: `AGENTS.
 
 ## Inputs
 
-`story`, `context` (the ADR decisions and rules behind the spec: error format, workspace scoping,
-concurrency, names, idempotency — follow them where the plan is silent), `specification`,
-`implementation_plan`, `test_report`, `dependency_spec` (when the story has `depends_on`),
-`rules`. Read the code you will touch before changing it.
+`story`, `specification`, `implementation_plan`, `test_report`, `dependency_spec` (when the
+story has `depends_on`), `rules`. `context` (the ADR decisions and rules behind the spec: error
+format, workspace scoping, concurrency, names, idempotency — follow them where the plan is
+silent) and the module map are **reference** paths: open the quote of a rule ID or a module's
+row when the spec or the plan leaves a question, not the whole file. Read the code you will
+touch before changing it.
 
 ## How
 
@@ -46,7 +48,10 @@ concurrency, names, idempotency — follow them where the plan is silent), `spec
    generator; never edit generated files.
 7. Remove every stub listed in `tests.md`. Tests are the contract: `stage-contract.md` → Test
    repairs says what you may repair (recorded under **Test repairs**) and what is `test_gap`.
-8. Manual checks in `tests.md`: `stage-contract.md` → Manual checks.
+8. `tests.md` → Deferred manual checks are not yours to make: leave them
+   (`stage-contract.md` → Manual checks). Before the final checks run
+   `node scripts/pattern-check.mjs --gate` and fix every line it prints (comment width, lint
+   findings on the lines you added or changed).
 9. **Pattern self-check** before you finish: read your own diff (`git diff` plus the new files)
    against every pattern topic in `rules`, the way REVIEW will (`plan.md` → Patterns names what
    this story must meet): the layer of each file, imports across modules, Prisma types in DTOs,
@@ -91,5 +96,5 @@ Anything the reviewer should look at closely.
 ## Result
 
 `PASS` when all story tests and the package checks pass. `CHANGES_REQUIRED` + `partial` when work
-remains and another run can finish it (say what is left); + `test_gap` when a test expects the wrong behavior or an AC has no test; +
+remains and another run can finish it (say what is left); + `test_gap` when a test expects the wrong behavior (a test that disagrees with `spec.md` is one: never `PASS` with the conflict as a note) or an AC has no test; +
 `plan_gap` when the plan cannot be followed; + `specification_gap` when the spec itself is wrong and the test and plan only repeat it (name the spec line). `BLOCKED` for an environment failure or a missing decision.

@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import { NOTE_MAX } from '@/lib/utils/description-length';
 import { boundedTextField } from '@/lib/utils/form-fields';
 import { isCalendarDate } from '@/lib/utils/is-calendar-date';
-import { NOTE_MAX } from '../constants';
 import type {
   ContributionFormInput,
   CreateContributionBody,

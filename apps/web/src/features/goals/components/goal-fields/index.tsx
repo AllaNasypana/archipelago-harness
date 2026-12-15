@@ -15,7 +15,8 @@ import { PriorityField } from '@/components/ui/priority-field';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Select } from '@/components/ui/select';
 import { formatMessage, formatPercent, useI18n } from '@/features/i18n';
-import type { CreateGoalField, CreateGoalFormInput, ProjectOption } from '../../types';
+import type { ProjectOption } from '@/types/project';
+import type { CreateGoalField, CreateGoalFormInput } from '../../types';
 import { GoalProjectText } from './goal-project-text';
 
 /** The four fields Create and Edit share, plus the Project only Create registers. */

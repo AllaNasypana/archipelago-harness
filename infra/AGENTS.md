@@ -45,8 +45,11 @@ well and wins on conflict. A convention an ops story settles is promoted here at
 
 ## Manual verification
 
-- A check that cannot be automated is written before the work (`tests.md`): exact steps, the
-  environment, and the evidence to capture.
+- A check that cannot be automated is written before the work (`tests.md`; for a recorded pass,
+  a `track: manual` story, `spec.md` → Verification): exact steps, the environment, and the
+  evidence to capture.
+- An api or web story does not run its manual checks: it lists them under `tests.md` → Deferred
+  manual checks, and the epic's verification pass runs them with its own rows.
 - Its result is `met`, `not met` or `not run` with the reason and who can run it. A check without
   evidence is not met.
 - A failed check becomes a story of the layer that owns the defect; it is never fixed inside the

@@ -102,6 +102,12 @@ missing decision.
 | Verification  | per AC: the command or script that proves it, or the manual check with the evidence to record                                 |
 | Security      | permissions granted (least privilege), data that could reach logs, anything AGENTS.md §7 or §9 requires a separate review for |
 
+A `track: manual` story (a recorded verification pass) has no plan and no `tests.md`, so its
+Verification section is the checklist the owner runs: per AC, the runbook rows to add or re-run
+(ID, steps, expected result), the browsers, and the evidence to record — the rows quoted in
+`context.md` from other stories' deferred manual checks among them, each mapped to a runbook row
+or added as one. Scope names every runbook edit.
+
 An ops spec never changes app code. A defect or missing capability it finds in an app → `BLOCKED`:
 a backlog amend adds the api or web story.
 

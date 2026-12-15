@@ -30,4 +30,15 @@ export class PrismaWorkspaceRepository extends WorkspaceRepository {
     });
     return membership?.workspaceId ?? null;
   }
+
+  async revisionOf(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<string> {
+    const { revision } = await prismaClientOf(tx).workspace.findUniqueOrThrow({
+      where: { id: workspaceId },
+      select: { revision: true },
+    });
+    return revision.toString();
+  }
 }

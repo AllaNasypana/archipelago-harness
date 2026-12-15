@@ -8,17 +8,26 @@ const row = (n: number, note: string | null = 'Morning run') => ({
   note,
   weekFinalized: true,
   version: 1,
-  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false },
+  goal: { id: `g-${n}`, name: `Goal ${n}`, archived: false, completed: false },
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 });
 
 describe('toLatestContributions (US-04-11-web AC-7)', () => {
-  it('keeps id, date, durationMinutes and note and drops goal, project, weekFinalized and the cursor (AC-7)', () => {
+  it('keeps all eight fields of every row whole and drops only the cursor (US-05-18-web AC-6)', () => {
     const page: ContributionPage = { items: [row(1), row(2, null)], nextCursor: 'CUR' };
 
-    expect(toLatestContributions(page)).toEqual([
-      { id: 'c-1', date: '2026-11-23', durationMinutes: 90, note: 'Morning run' },
-      { id: 'c-2', date: '2026-11-23', durationMinutes: 90, note: null },
+    const result = toLatestContributions(page);
+
+    expect(result).toEqual([row(1), row(2, null)]);
+    expect(Object.keys(result[0]!).sort()).toEqual([
+      'date',
+      'durationMinutes',
+      'goal',
+      'id',
+      'note',
+      'project',
+      'version',
+      'weekFinalized',
     ]);
   });
 

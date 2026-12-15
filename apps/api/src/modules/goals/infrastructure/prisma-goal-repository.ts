@@ -11,6 +11,8 @@ import {
   type GoalLockView,
   type GoalView,
   type NewGoal,
+  type NewProgressEvent,
+  type ProgressEventRow,
   type UpdateGoalFields,
   type ProjectGoalCount,
 } from '../application/goal-repository.js';
@@ -93,19 +95,32 @@ export class PrismaGoalRepository extends GoalRepository {
     workspaceId: string,
     tx: TransactionContext,
   ): Promise<
-    { id: string; name: string; archived: boolean; projectId: string }[]
+    {
+      id: string;
+      name: string;
+      archived: boolean;
+      completed: boolean;
+      projectId: string;
+    }[]
   > {
     const rows = await prismaClientOf(tx).$queryRaw<
-      { id: string; name: string; archived: boolean; project_id: string }[]
+      {
+        id: string;
+        name: string;
+        archived: boolean;
+        completed: boolean;
+        project_id: string;
+      }[]
     >`
       SELECT id::text AS id, name, archived_at IS NOT NULL AS archived,
-        project_id::text AS project_id
+        status = 'completed' AS completed, project_id::text AS project_id
       FROM app.goals
       WHERE id = ANY(${goalIds}::uuid[]) AND workspace_id = ${workspaceId}::uuid`;
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
       archived: row.archived,
+      completed: row.completed,
       projectId: row.project_id,
     }));
   }
@@ -168,6 +183,42 @@ export class PrismaGoalRepository extends GoalRepository {
       if (isGoalNameConflict(error)) throw new GoalNameTakenError();
       throw error;
     }
+  }
+
+  /**
+   * The guard is `id` + `version` + the previous progress + an active, non-archived Goal, so the
+   * Event's `previous_progress` always matches the row and a concurrent Archive or Complete
+   * leaves nothing to write (BR-010); status and archive state are never written.
+   */
+  async setProgress(
+    fields: {
+      id: string;
+      version: number;
+      previousProgress: number;
+      progress: number;
+    },
+    tx: TransactionContext,
+  ): Promise<GoalView | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<GoalRow[]>`
+      UPDATE app.goals SET progress = ${fields.progress}::smallint, updated_at = now(),
+        version = version + 1
+      WHERE id = ${fields.id}::uuid AND version = ${fields.version}
+        AND progress = ${fields.previousProgress}::smallint
+        AND status = 'active' AND archived_at IS NULL
+      RETURNING ${goalColumns}`;
+    return rows[0] ? toGoalView(rows[0]) : null;
+  }
+
+  async appendProgressEvent(
+    event: NewProgressEvent,
+    tx: TransactionContext,
+  ): Promise<void> {
+    await prismaClientOf(tx).$executeRaw`
+      INSERT INTO app.goal_progress_events
+        (workspace_id, goal_id, previous_progress, new_progress, note, occurred_at)
+      VALUES (${event.workspaceId}::uuid, ${event.goalId}::uuid,
+        ${event.previousProgress}::smallint, ${event.newProgress}::smallint, ${event.note},
+        ${event.occurredAt})`;
   }
 
   archive(
@@ -279,6 +330,52 @@ export class PrismaGoalRepository extends GoalRepository {
       ORDER BY priority ASC, name COLLATE "uk-x-icu" ASC, id ASC
       LIMIT ${query.take}`;
     return rows.map(toGoalView);
+  }
+
+  /** A `LEFT JOIN LATERAL` keeps the count on an empty page: one row with null Event columns. */
+  async progressEventPageOf(
+    query: Parameters<GoalRepository['progressEventPageOf']>[0],
+    tx: TransactionContext,
+  ): Promise<{ rows: ProgressEventRow[]; totalCount: number }> {
+    const { goalId, workspaceId, after, take } = query;
+    const keyset = after
+      ? Prisma.sql`AND (occurred_at, id) < (${after.occurredAt.toISOString()}::timestamptz, ${after.id}::uuid)`
+      : Prisma.empty;
+    const found = await prismaClientOf(tx).$queryRaw<
+      {
+        total: number;
+        id: string | null;
+        previous_progress: number | null;
+        new_progress: number | null;
+        note: string | null;
+        occurred_at: Date | null;
+      }[]
+    >`
+      WITH total AS (
+        SELECT count(*)::int AS n FROM app.goal_progress_events
+        WHERE goal_id = ${goalId}::uuid AND workspace_id = ${workspaceId}::uuid)
+      SELECT total.n AS total, e.id::text AS id, e.previous_progress, e.new_progress, e.note,
+        e.occurred_at
+      FROM total LEFT JOIN LATERAL (
+        SELECT id, previous_progress, new_progress, note, occurred_at
+        FROM app.goal_progress_events
+        WHERE goal_id = ${goalId}::uuid AND workspace_id = ${workspaceId}::uuid ${keyset}
+        ORDER BY occurred_at DESC, id DESC LIMIT ${take}) e ON true
+      ORDER BY e.occurred_at DESC, e.id DESC`;
+    const rows = found.flatMap((row) =>
+      row.id === null
+        ? []
+        : [
+            {
+              id: row.id,
+              previousProgress: row.previous_progress!,
+              newProgress: row.new_progress!,
+              note: row.note,
+              occurredAt: row.occurred_at!,
+            },
+          ],
+    );
+    return { rows, totalCount: found[0]!.total };
   }
 
   /** `COUNT(*)::int` keeps the count a JS number; the group key is ordered as a uuid. */

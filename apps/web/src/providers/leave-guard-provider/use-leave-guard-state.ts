@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import type { UnsavedChangesDialog } from '@/components/ui/unsaved-changes-dialog';
-import { isOnSentinel, pushSentinel } from './history-sentinel';
+import { isOnSentinel, markSentinel, pushSentinel } from './history-sentinel';
 import { attachBackListener, attachUnloadConfirm } from './leave-listeners';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
+import { setRereadHold } from '@/lib/utils/page-reread-store';
 import { restoreFocus } from '@/lib/utils/restore-focus';
 import type { GuardScope, LeaveGuard } from '@/providers/leave-guard-context';
 
@@ -17,6 +18,7 @@ const LEAVE_FALLBACK_MS = 500;
  * The guard's state and its one dialog; the history rules are in the story spec ("Guard state").
  */
 export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDialogProps } {
+  const rereadOwner = useId();
   const [held, setHeld] = useState<HeldRequest | null>(null);
   /** The scope of the last arming; it stays while the question fades out. */
   const [scope, setScope] = useState<GuardScope>('page');
@@ -31,13 +33,21 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
   const queuedArms = useRef(0);
   const focusOrigin = useRef<HTMLElement | null>(null);
   const isFocusKept = useRef(false);
+  /** The current entry is the sentinel this guard pushed last and nothing popped since. */
+  const isSentinelUp = useRef(false);
 
   useEffect(
     () => () => {
       detachAll();
+      setRereadHold(rereadOwner, false);
     },
-    [],
+    [rereadOwner],
   );
+
+  /** A page re-read waits while the guard is armed or its leave still steps back (D-05-19). */
+  function syncHold() {
+    setRereadHold(rereadOwner, isArmed.current || pendingLeave.current !== null);
+  }
 
   function holdRequest(request: HeldRequest | null) {
     heldRef.current = request;
@@ -52,6 +62,7 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
   }
 
   function handleBack() {
+    isSentinelUp.current = false;
     holdRequest({ action: () => window.history.back(), origin: null, isFromBack: true });
   }
 
@@ -60,6 +71,13 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     detachUnload.current ??= attachUnloadConfirm();
     detachBack.current ??= attachBackListener(handleBack);
     if (!isOnSentinel()) pushSentinel();
+    isSentinelUp.current = true;
+    syncHold();
+  }
+
+  /** A page re-read replaces the entry's state; the marker goes back, nothing is pushed. */
+  function remarkSentinel() {
+    if (isArmed.current && isSentinelUp.current && !isOnSentinel()) markSentinel();
   }
 
   function arm(onDiscard: () => void, armedScope: GuardScope = 'page') {
@@ -90,11 +108,13 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
       holdRequest(null);
       isFocusKept.current = true;
     }
+    syncHold();
   }
 
   /** One history step at a time: a pop already under way is shared, not repeated. */
   function popSentinel(): Promise<void> {
     if (pendingLeave.current) return pendingLeave.current;
+    isSentinelUp.current = false;
     if (!isOnSentinel()) return Promise.resolve();
     const leaving: Promise<void> = new Promise<void>((resolve) => {
       const finish = () => {
@@ -109,8 +129,10 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
       window.history.back();
     }).then(() => {
       if (pendingLeave.current === leaving) pendingLeave.current = null;
+      syncHold();
     });
     pendingLeave.current = leaving;
+    syncHold();
     return leaving;
   }
 
@@ -150,7 +172,10 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     holdRequest(null);
     isFocusKept.current = false;
     focusOrigin.current = held.origin;
-    if (held.isFromBack) pushSentinel();
+    if (held.isFromBack) {
+      pushSentinel();
+      isSentinelUp.current = true;
+    }
   }
 
   async function handleDiscard() {
@@ -176,6 +201,7 @@ export function useLeaveGuardState(): { guard: LeaveGuard; dialog: LeaveGuardDia
     disarm,
     leave,
     dropSentinel,
+    remarkSentinel,
     request,
     isArmed: () => isArmed.current,
   }));

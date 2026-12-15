@@ -36,19 +36,20 @@ script's JSON is everything you need; read a reference below only for the mode y
 Run from the repository root; every command prints JSON. `{"refused": "..."}` (exit 1) means
 nothing was written: report the reason to the human, do not work around it.
 
-| Command                                                                        | Does                                                                                                                                          |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node scripts/harness.mjs resolve`                                             | Read-only: the stage, type, `skill`, `model`, `inputs`, `outputs` (with limits), `reentry`, `reuse`, `stale_route`, `problems`, or the `gate` |
-| `… begin`                                                                      | Snapshots the working tree; run it right before a stage's Skill                                                                               |
-| `… record stage --verdict V [--key K] [--issue "…"]… [--findings N] --model M` | Checks the outputs, size limits and write paths, then records the transition (and enters or skips the next gate)                              |
-| `… record stage --verdict PASS --reuse`                                        | Records a stage whose current output is reused                                                                                                |
-| `… record stale` / `… record continue [--answer "…"]`                          | Routes back to the stale stage / clears a block after the human said to go on; `--answer` carries their reply to a `NEEDS_HUMAN` stage        |
-| `… record approve [--comment "…"]`, `… record reject [TARGET] --comment "…"`   | A human gate decision                                                                                                                         |
-| `… start <StoryId> [--out-of-order "<the human's words>"]`                     | Activates a story                                                                                                                             |
-| `… record marker --verdict V [--to S] [--note "…"] [--patch '<json>']`         | Rare epic-level events, exactly as `epic-flow.md` prescribes                                                                                  |
+| Command                                                                        | Does                                                                                                                                                                          |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node scripts/harness.mjs resolve`                                             | Read-only: the stage, type, `skill`, `model`, `inputs`, `reference`, `notes`, `outputs` (with limits), `reentry`, `rerun`, `reuse`, `stale_route`, `problems`, or the `gate`  |
+| `… begin`                                                                      | Snapshots the working tree; run it right before a stage's Skill                                                                                                               |
+| `… record stage --verdict V [--key K] [--issue "…"]… [--findings N] --model M` | Checks the outputs, size limits and write paths, then records the transition (and enters or skips the next gate)                                                              |
+| `… record stage --verdict PASS --reuse`                                        | Records a stage whose current output is reused                                                                                                                                |
+| `… record stale` / `… record continue [--answer "…"]`                          | Routes back to the stale stage / clears a block after the human said to go on; `--answer` carries their reply to a `NEEDS_HUMAN` stage, or to the question of a `BLOCKED` one |
+| `… record approve [--comment "…"]`, `… record reject [TARGET] --comment "…"`   | A human gate decision                                                                                                                                                         |
+| `… start <StoryId> [--out-of-order "<the human's words>"]`                     | Activates a story                                                                                                                                                             |
+| `… record marker --verdict V [--to S] [--note "…"] [--patch '<json>']`         | Rare epic-level events, exactly as `epic-flow.md` prescribes                                                                                                                  |
 
 The script may turn a `PASS` into `REWORK` (an output is over its size limit, a quote in
-`context.md` is not in its source, `inputs` lists a later stage's artifact, or `TEST_FIRST` or
+`context.md` is not in its source, `inputs` lists a later stage's artifact, a pin is stale, a
+re-entry left the version unchanged, or `TEST_FIRST` or
 `IMPLEMENTATION` left a comment line past the print width: the same stage runs again with that list as its re-entry) or
 into `BLOCKED` (an output is missing or malformed, or the stage changed a file outside its write
 paths). Report what it recorded, not what the Skill claimed. `--allow-path <path>` accepts a

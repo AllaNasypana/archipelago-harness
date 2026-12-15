@@ -125,7 +125,7 @@ function clean(text, max = 600) {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
 
-function appendEvent(state, event) {
+function appendEvent(state, event, noteMax = 600) {
   const full = {
     timestamp: now(),
     epic: state.epic?.id ?? null,
@@ -140,7 +140,7 @@ function appendEvent(state, event) {
     note: null,
     ...event,
   };
-  full.note = clean(full.note);
+  full.note = clean(full.note, noteMax);
   appendFileSync(at(HISTORY), `${JSON.stringify(full)}\n`);
   return full;
 }
@@ -206,11 +206,22 @@ function resolveKey(key, state) {
     return [...new Set(lists.flat())];
   }
   if (key === 'design_index' && layer && layer !== 'web') return [];
+  if (key === 'deferred_checks') return deferredChecks(state);
   if (key === 'epic') return expand(docs.epic.replace('{epic}', epicNumber(state)));
   if (key in docs) return expand(docs[key]);
   const path = artifactPath(key, state);
   return path ? [path] : [];
 }
+
+// A stage (or a gate) the story's track leaves out: `skip_when_track` in stage-map.yaml.
+const skipsTrack = (def, state) =>
+  Boolean(state.story?.track && def?.skip_when_track?.includes(state.story.track));
+// The artifacts nobody writes on this story's track: they are no stage's input.
+const skippedKeys = (state) =>
+  map.story_stage_order
+    .map((id) => map.story_stages[id])
+    .filter((def) => skipsTrack(def, state))
+    .flatMap((def) => def.outputs ?? []);
 
 // --- backlog and decisions -----------------------------------------------------
 function backlogTable(path) {
@@ -250,6 +261,17 @@ function storyStatus(storyId, state) {
     if (row) return row.get('Status');
   }
   return null;
+}
+
+// The tests.md of every DONE api or web story of the epic that left a manual check for the epic's
+// verification pass: an input of that pass's CONTEXT (a `track: manual` story), of no other story.
+const MANUAL_SECTION = /^#{2,3} (?:Deferred manual|Manual) checks?\b(?![^\n]*\n+None\b)/m;
+function deferredChecks(state) {
+  if (state.story?.track !== 'manual' || !state.epic?.backlog) return [];
+  return backlogTable(state.epic.backlog)
+    .rows.filter((row) => row.get('Status') === 'DONE' && !row.id.endsWith('-ops'))
+    .map((row) => artifactPath('test_report', state, row.id))
+    .filter((path) => exists(path) && MANUAL_SECTION.test(read(path)));
 }
 
 function openDecisions(state) {
@@ -312,8 +334,9 @@ function brokenQuotes(path) {
   return broken;
 }
 
-// Why an artifact no longer matches what it was written from; [] when current.
-function staleReasons(path) {
+// Why an artifact no longer matches what it was written from; [] when current. `quotes: false`
+// leaves out the quotes of a context packet, which `verify` reports on their own.
+function staleReasons(path, { quotes = true } = {}) {
   const data = frontMatter(path);
   if (!data) return [];
   const reasons = [];
@@ -326,7 +349,7 @@ function staleReasons(path) {
     } else if (input.commit && !unchangedSince(input.path, String(input.commit)))
       reasons.push(`${input.path} changed since ${input.commit}`);
   }
-  if (data.artifact_type === 'context') reasons.push(...brokenQuotes(path));
+  if (quotes && data.artifact_type === 'context') reasons.push(...brokenQuotes(path));
   if (
     data.reviewed_commit &&
     git('rev-parse', '--short=12', 'HEAD') !== String(data.reviewed_commit)
@@ -401,7 +424,11 @@ function reentry(state, history, def) {
   const events = scopeEvents(history, state);
   const answered = events.at(-1);
   if (answered?.verdict === 'CONTINUED' && answered.answer) {
-    const asked = events.findLast((event) => event.verdict === 'NEEDS_HUMAN');
+    const asked = events.findLast(
+      (event) =>
+        ['NEEDS_HUMAN', 'BLOCKED'].includes(event.verdict) &&
+        event.from_stage === state.current_stage,
+    );
     return {
       at: answered.timestamp,
       from: state.current_stage,
@@ -431,6 +458,59 @@ function reentry(state, history, def) {
     blocking_issues: last.issues ?? [],
     comment: last.verdict === 'HUMAN_REJECTED' ? last.note : null,
   };
+}
+
+// A block the Skill raised itself (a question, a failed environment), cleared by the human without
+// an answer: the stage runs again. A block the harness put on a `PASS` (a stray path the human
+// accepted) keeps the output, which is then reused.
+function skillBlocked(state, history) {
+  const [held, cleared] = scopeEvents(history, state).slice(-2);
+  return (
+    cleared?.verdict === 'CONTINUED' &&
+    !cleared.answer &&
+    held?.verdict === 'BLOCKED' &&
+    held.from_stage === state.current_stage &&
+    Boolean(held.envelope_verdict) &&
+    held.envelope_verdict !== 'PASS'
+  );
+}
+
+// What a stage reads. `inputs` are read in full; `reference` paths are opened by section when the
+// work needs them, so a file listed there is taken out of `rules`. A `fallback` input that does
+// not exist is replaced by the keys it stands for; one whose quotes changed is named in `notes`.
+function stageInputs(def, state) {
+  const skipped = skippedKeys(state);
+  const notes = [];
+  const keys = def.inputs
+    .filter((key) => !skipped.includes(key))
+    .flatMap((key) => {
+      const instead = def.fallback?.[key];
+      if (!instead) return [key];
+      const path = artifactPath(key, state);
+      if (!exists(path)) {
+        notes.push(
+          `${path} does not exist: the stage reads ${instead.join(', ')} whole; a backlog amend writes it`,
+        );
+        return instead;
+      }
+      const changed = brokenQuotes(path);
+      if (changed.length)
+        notes.push(
+          `${path} quotes passages that changed in their source (${changed.slice(0, 5).join('; ')}): read those in the source, by ID; a backlog amend rebuilds the packet`,
+        );
+      return [key];
+    });
+  const inputs = Object.fromEntries(keys.map((key) => [key, resolveKey(key, state)]));
+  const reference = {};
+  for (const key of (def.reference ?? []).filter((item) => !keys.includes(item))) {
+    let paths = resolveKey(key, state);
+    // The module map is a reference only for a story whose rules list it (api, web).
+    if (key === 'module_map') paths = paths.filter((path) => inputs.rules?.includes(path));
+    if (paths.length) reference[key] = paths;
+  }
+  const aside = Object.values(reference).flat();
+  if (inputs.rules) inputs.rules = inputs.rules.filter((path) => !aside.includes(path));
+  return { inputs, reference, notes };
 }
 
 function problems(state, def, inputs) {
@@ -530,24 +610,26 @@ function resolve() {
   }
   const def = stageDef(stage);
   if (!def) return { ...base, problems: [`state: ${stage} is not in stage-map.yaml`] };
-  const stale = staleRoute(state);
+  const route = staleRoute(state);
   if (def.type === 'human_gate')
     return {
       ...base,
       type: def.type,
-      stale_route: stale,
+      stale_route: route,
       gate: gateFacts(state, def),
       pending: state.pending_human_gate,
     };
-  const inputs = Object.fromEntries(def.inputs.map((key) => [key, resolveKey(key, state)]));
+  const { inputs, reference, notes } = stageInputs(def, state);
   const outputs = outputsOf(def, state);
   const again = reentry(state, history, def);
   const primary = outputs[0].path;
   const own = frontMatter(primary);
+  const stale = own ? staleReasons(primary) : [];
   const current =
     !again &&
+    !skillBlocked(state, history) &&
     outputs.every((output) => output.path.includes('*') || exists(output.path)) &&
-    staleReasons(primary).length === 0 &&
+    stale.length === 0 &&
     (def.type !== 'interactive_skill' || (own.interview === 'done' && own.status === 'APPROVED'));
   const model =
     def.type === 'interactive_skill'
@@ -564,12 +646,15 @@ function resolve() {
     fresh_context: def.fresh_context ?? false,
     model,
     inputs,
+    reference,
+    notes,
     outputs,
     checks: def.checks ? [...def.checks.all, ...(def.checks[state.story?.layer] ?? [])] : undefined,
     reentry: again,
+    rerun: !again && stale.length ? { artifact: primary, reasons: stale } : undefined,
     delta: stage === 'EPIC_REVIEW' ? reviewDelta(primary) : undefined,
     reuse: current && (own.verdict ?? 'PASS') === 'PASS',
-    stale_route: stale,
+    stale_route: route,
     problems: problems(state, def, inputs),
   };
 }
@@ -588,9 +673,12 @@ function dirtyFiles() {
 function begin() {
   const state = loadState();
   mkdirSync(dirname(at(SNAPSHOT)), { recursive: true });
+  const def = stageDef(state.current_stage);
+  const own = def?.outputs && frontMatter(outputsOf(def, state)[0].path);
   const snapshot = {
     stage: state.current_stage,
     story: state.story?.id ?? null,
+    version: own?.version ?? null,
     files: dirtyFiles(),
   };
   writeFileSync(at(SNAPSHOT), JSON.stringify(snapshot));
@@ -632,13 +720,13 @@ function laterInputs(state, def, data) {
   return (data.inputs ?? []).filter((input) => later.has(input.path)).map((input) => input.path);
 }
 
-// Comment lines the story added past the print width (Prettier never rewraps a comment). REVIEW
-// blocks on one, so the stage that wrote it shortens it here, for one cheap run instead of a
-// review loop.
-function wideComments() {
+// Comment lines the story added past the print width (Prettier never rewraps a comment) and lint
+// findings on the lines it added or changed (lint exits 0 with warnings). REVIEW blocks on one,
+// so the stage that wrote it fixes it here, for one cheap run instead of a review loop.
+function gateLines() {
   let output = '';
   try {
-    execFileSync(process.execPath, [at('scripts/pattern-check.mjs'), '--width'], {
+    execFileSync(process.execPath, [at('scripts/pattern-check.mjs'), '--gate'], {
       cwd: ROOT,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -646,19 +734,25 @@ function wideComments() {
   } catch (error) {
     output = String(error.stdout ?? '');
   }
-  const lines = output.split('\n').filter((line) => /\s{2}width\s{2}/.test(line));
+  const lines = output.split('\n').filter((line) => /\s{2}(?:width|lint)\s{2}/.test(line));
   return lines.length > 8
-    ? [
-        ...lines.slice(0, 8),
-        `…and ${lines.length - 8} more: node scripts/pattern-check.mjs --width`,
-      ]
+    ? [...lines.slice(0, 8), `…and ${lines.length - 8} more: node scripts/pattern-check.mjs --gate`]
     : lines;
+}
+
+// The version the stage's own output had at `begin`, when that snapshot is of this stage.
+function versionBefore(state) {
+  if (!exists(SNAPSHOT)) return null;
+  const snapshot = JSON.parse(read(SNAPSHOT));
+  return snapshot.stage === state.current_stage && snapshot.story === (state.story?.id ?? null)
+    ? snapshot.version
+    : null;
 }
 
 // Checks the outputs of the current stage. `hard` problems block; `rework` problems (too
 // long, a quote that is not in its source, an input from a later stage) send the artifact back
 // to its owner.
-function verify(state, def, verdict, allowed = [], checkPaths = true) {
+function verify(state, def, verdict, allowed = [], checkPaths = true, again = null) {
   const hard = [];
   const rework = [];
   const skill = skillOf(def, state);
@@ -692,6 +786,30 @@ function verify(state, def, verdict, allowed = [], checkPaths = true) {
         ),
       );
     }
+    if (data.artifact_type === 'epic_context')
+      rework.push(
+        ...brokenQuotes(output.path).map(
+          (reason) => `${output.path}: not a verbatim quote — ${reason}`,
+        ),
+      );
+    if (index === 0 && verdict === 'PASS') {
+      // Left stale, the next step would route straight back here, outside the attempt count.
+      rework.push(
+        ...staleReasons(output.path, { quotes: false }).map(
+          (reason) =>
+            `${output.path}: stale as written — ${reason}: correct the pin under \`inputs\` or \`rules\``,
+        ),
+      );
+      const before = versionBefore(state);
+      if (
+        ['CHANGES_REQUIRED', 'HUMAN_REJECTED'].includes(again?.verdict) &&
+        Number.isInteger(before) &&
+        !(data.version > before)
+      )
+        rework.push(
+          `${output.path}: still v${data.version} after the re-entry from ${again.from}: a revision is \`version + 1\`, or the stages after it reuse their old output (stage-contract.md → Re-entry)`,
+        );
+    }
     if (index === 0)
       rework.push(
         ...laterInputs(state, def, data).map(
@@ -705,7 +823,7 @@ function verify(state, def, verdict, allowed = [], checkPaths = true) {
         `${output.path} is ${size} bytes, the limit is ${output.limit}: shorten it (stage-contract.md → Size)`,
       );
   });
-  if (verdict === 'PASS' && def.writes === 'layer') rework.push(...wideComments());
+  if (verdict === 'PASS' && def.writes === 'layer') rework.push(...gateLines());
   let paths = {};
   if (checkPaths) {
     paths = strayPaths(state, def, allowed);
@@ -756,6 +874,20 @@ function enter(state, stage, history) {
   let target = stage;
   while (target) {
     const def = stageDef(target);
+    if (skipsTrack(def, state)) {
+      const after = def.next ?? def.on_approve;
+      history.push(
+        appendEvent(state, {
+          from_stage: target,
+          to_stage: after,
+          verdict: 'SKIPPED',
+          note: `track ${state.story.track}`,
+          attempt: 1,
+        }),
+      );
+      target = after;
+      continue;
+    }
     if (def.type !== 'human_gate') break;
     if (def.required_when && state.story?.risk !== 'high') {
       history.push(
@@ -807,9 +939,32 @@ function recordStage(options) {
     refuse('--verdict PASS|CHANGES_REQUIRED|BLOCKED|NEEDS_HUMAN');
   let issues = (options.issue ?? []).map((issue) => clean(issue, 300)).slice(0, 10);
   let key = options.key ?? null;
-  const checked = verify(state, def, verdict, options['allow-path'] ?? [], !options.reuse);
+  // Before the checks: a version the script raises here is not a stale pin.
+  const pinned =
+    verdict === 'PASS' &&
+    def.type === 'automated_skill' &&
+    state.story &&
+    !options.reuse &&
+    exists(outputsOf(def, state)[0].path)
+      ? pinInputs(outputsOf(def, state)[0].path)
+      : [];
+  const checked = verify(
+    state,
+    def,
+    verdict,
+    options['allow-path'] ?? [],
+    !options.reuse,
+    options.reuse ? null : reentry(state, history, def),
+  );
   if (verdict === 'CHANGES_REQUIRED' && !(key in (def.loop_back ?? {}))) {
     issues = [`unknown loop_back key "${key}" from ${skillOf(def, state)}`, ...issues];
+    verdict = 'BLOCKED';
+  }
+  if (verdict === 'CHANGES_REQUIRED' && skipsTrack(stageDef(def.loop_back[key]), state)) {
+    issues = [
+      `loop_back key "${key}" leads to ${def.loop_back[key]}, which the ${state.story.track} track skips: the human decides (reject to a stage the track runs, or amend the backlog)`,
+      ...issues,
+    ];
     verdict = 'BLOCKED';
   }
   if (['BLOCKED', 'NEEDS_HUMAN'].includes(verdict) && !issues.length && !checked.hard.length)
@@ -823,11 +978,6 @@ function recordStage(options) {
     key = null;
   }
 
-  const primary = outputsOf(def, state)[0].path;
-  const pinned =
-    verdict === 'PASS' && def.type === 'automated_skill' && state.story && !options.reuse
-      ? pinInputs(primary)
-      : [];
   const artifacts = outputsOf(def, state)
     .filter((output) => !output.path.includes('*') && exists(output.path))
     .map((output) => ({
@@ -857,6 +1007,7 @@ function recordStage(options) {
       ? 'reused the current output'
       : (options.note ?? (pinned.length ? `inputs pinned: ${pinned.join('; ')}` : null)),
     ...(looping || held ? { loop_back_key: key, issues } : {}),
+    ...(held ? { envelope_verdict: options.verdict } : {}),
   });
   history.push(event);
 
@@ -1007,20 +1158,26 @@ function recordReject(options, target) {
   const stage = state.current_stage;
   const def = stageDef(stage);
   if (def?.type !== 'human_gate') refuse('the current stage is not a human gate');
-  const comment = clean(options.comment);
+  const comment = clean(options.comment, 6000);
   if (!comment) refuse('a rejection needs --comment');
   if (target && !(def.reject_targets ?? []).includes(target))
     refuse(
       `${target} is not a reject target of ${stage}: ${(def.reject_targets ?? [def.on_reject]).join(', ')}`,
     );
   const to = target ?? def.on_reject;
-  const event = appendEvent(state, {
-    from_stage: stage,
-    to_stage: to,
-    verdict: 'HUMAN_REJECTED',
-    artifacts: gateFacts(state, def).required_artifacts.map((item) => item.path),
-    note: comment,
-  });
+  if (skipsTrack(stageDef(to), state))
+    refuse(`${to} is not run on the ${state.story.track} track: name a stage it runs`);
+  const event = appendEvent(
+    state,
+    {
+      from_stage: stage,
+      to_stage: to,
+      verdict: 'HUMAN_REJECTED',
+      artifacts: gateFacts(state, def).required_artifacts.map((item) => item.path),
+      note: comment,
+    },
+    6000,
+  );
   state.previous_stage = stage;
   state.last_result = {
     stage,
@@ -1122,11 +1279,14 @@ function start(storyId, options) {
     refuse(
       `earlier stories are not DONE: ${earlier.map((item) => item.id).join(', ')}; the human confirms with --out-of-order "<their words>"`,
     );
+  if (story.track && !(map.story_rules.tracks ?? {})[story.track])
+    refuse(`${path}: track ${story.track} is not in stage-map.yaml → story_rules.tracks`);
   const first = map.story_stage_order[0];
   Object.assign(state, {
     story: {
       id: storyId,
       layer: story.layer,
+      ...(story.track ? { track: story.track } : {}),
       risk: row.get('Risk') === 'high' ? 'high' : 'normal',
       depends_on: dependsOn,
       path,
@@ -1152,6 +1312,7 @@ function start(storyId, options) {
   return {
     activated: storyId,
     layer: story.layer,
+    track: state.story.track ?? null,
     risk: state.story.risk,
     depends_on: dependsOn,
     stage: first,

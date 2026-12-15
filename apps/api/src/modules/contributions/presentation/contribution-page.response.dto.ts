@@ -11,6 +11,9 @@ export class ContributionGoalDto {
 
   @ApiProperty()
   archived!: boolean;
+
+  @ApiProperty()
+  completed!: boolean;
 }
 
 export class ContributionProjectDto {

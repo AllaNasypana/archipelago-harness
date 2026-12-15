@@ -44,6 +44,7 @@ export interface ReferencesOptions {
     id: string;
     name: string;
     archived: boolean;
+    completed: boolean;
     projectId: string;
   }[];
   /** The Projects the fake `ProjectReferences.summariesOf` knows, by ID. */
@@ -97,10 +98,22 @@ class FakeGoalRepository extends GoalRepository {
     } as GoalLockView);
   }
 
+  setProgress() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  appendProgressEvent() {
+    return Promise.reject(new Error('unused'));
+  }
+
   transitionsOf(id: string, tx: TransactionContext) {
     this.log.push('transitionsOf');
     this.calls.push({ method: 'transitionsOf', args: [id], tx });
     return Promise.resolve(this.options.transitions ?? []);
+  }
+
+  progressEventPageOf() {
+    return Promise.reject(new Error('unused'));
   }
 
   idsOfProject(projectId: string, workspaceId: string, tx: TransactionContext) {
