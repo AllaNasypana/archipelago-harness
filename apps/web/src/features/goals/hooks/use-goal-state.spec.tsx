@@ -4,6 +4,7 @@ import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { CONTRIBUTIONS_QUERY_KEY } from '@/lib/utils/contributions-query-key';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { useGoalState } from './use-goal-state';
 
@@ -224,6 +225,18 @@ describe('useGoalState Archive done (AC-2, AC-5)', () => {
     await end(hook, true);
 
     expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
+  });
+
+  it('invalidates the Contributions queries once Complete is settled, so the rows of Goal Details lose Edit and Delete (D-05-16)', async () => {
+    done();
+    const end = holdRefresh();
+    const hook = renderState({ canComplete: true });
+
+    await run(hook, 'complete');
+    await waitForRefresh();
+    await end(hook, { canComplete: false, canReopen: true });
+
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: CONTRIBUTIONS_QUERY_KEY });
   });
 });
 

@@ -4,8 +4,7 @@ import type { ContributionFormInput } from './types';
 /** The prefix of every Contributions List query: a mutation invalidates it (ADR-019). */
 export const CONTRIBUTION_LIST_QUERY_KEY = ['contributions', 'list'] as const;
 
-/** The prefix of every Contributions query; a mutation settles it so the list re-reads (ADR-016 §6). */
-export const CONTRIBUTIONS_QUERY_KEY = ['contributions'] as const;
+export { CONTRIBUTIONS_QUERY_KEY } from '@/lib/utils/contributions-query-key';
 
 /** The prefix of the total reads of the Contributions List; it lies under `CONTRIBUTIONS_QUERY_KEY`, outside `'list'`. */
 export const CONTRIBUTION_TOTAL_QUERY_KEY = ['contributions', 'total'] as const;
