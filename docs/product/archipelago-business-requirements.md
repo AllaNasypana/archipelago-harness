@@ -2,7 +2,7 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: 1.8
+version: 1.9
 updated: 2026-12-15
 interview_language: uk
 ---
@@ -243,7 +243,9 @@ erDiagram
 
 ### BR-020 — Plan timing and versioning
 - **Rule:** Plans only for current and future weeks; past weeks read-only even if not finalized; no retrospective Original Plan. First Confirm = Original v1 = Current v1; each substantive Save Changes = new immutable version (unchanged save disabled). Stale concurrent saves rejected.
-- **Source:** S6 D2–D3, D12–D16, D21–D24
+- **Rule (cont., D40):** A plan can be created or changed for the current week and for at most the 4 weeks after it; a later week cannot be planned until it comes within that range. The range moves with the current week (BR-018). Past weeks can be opened without a limit.
+- **Rule (cont., D41):** The user sets the order of the Focus Goals. The order belongs to the plan of the week, not to a version: a substantive change is a change of the Focus Goals or of a Planned Attention, and a new order alone is saved without a new version.
+- **Source:** S6 D2–D3, D12–D16, D21–D24; Q41/D40; Q42/D41
 
 ### BR-021 — Carry forward
 - **Rule:** Entering an unplanned current/future week prefills a client-only draft from the **immediately preceding** week's Current Plan (Goals + allocations); if that week has no confirmed plan, the draft is empty (older weeks not searched). Ineligible carried Goals stay visible with a warning and must be removed/replaced before first confirmation. Nothing is persisted or auto-confirmed.
@@ -361,7 +363,8 @@ erDiagram
   - Given onboarding is skipped entirely, then Dashboard shows the empty state with Create First Project.
   - Weekly Focus step follows EPIC-06 (1–5 Goals); no "up to 3" limit.
   - Given the user leaves onboarding, then it is not offered again on later sign-ins.
-- **Source:** S1 ONB-01–06, ONB-AC-01–29; Q12/D11
+  - Given a step whose record is already saved, when the user goes Back to it, then the step shows that record for editing and saving it updates the record; no second Project or Goal is created (D42).
+- **Source:** S1 ONB-01–06, ONB-AC-01–29; Q12/D11; Q43/D42
 
 #### FR-047 — Continue with Google
 - **Priority:** Must · **Phase:** EPIC-01 · **Actor:** Visitor, System — Google
@@ -526,6 +529,8 @@ erDiagram
 #### FR-028 — Create and confirm weekly plan
 - **Priority:** Must · **Phase:** EPIC-06
 - **Acceptance criteria:** Given 1–5 eligible Goals with valid allocations, when Confirm is pressed for a current/future week, then Original v1 = Current v1 is stored; total >100 disables confirmation; total <100 confirms as Needs Review.
+  - Given a week more than 4 weeks after the current week, then no plan can be created for it (D40).
+  - Given two or more Focus Goals, then the user can change their order by dragging and from the keyboard (D41).
 - **Related rules:** BR-019, BR-020, BR-022 · **Source:** S6 WF-01, WF-06–07, WF-AC-01–11
 
 #### FR-029 — Carry forward previous focus
@@ -539,6 +544,7 @@ erDiagram
 #### FR-030 — Revise plan and view version history
 - **Priority:** Must · **Phase:** EPIC-06
 - **Acceptance criteria:** Save Changes enabled only on substantive valid change → vN+1; Version History shows number, server timestamp, read-only snapshot; unsaved navigation prompts Stay/Discard.
+  - Given only the order of the Focus Goals was changed, when Save Changes is pressed, then the new order is kept and no version is created (D41).
 - **Source:** S6 WF-04–05, WF-10, WF-AC-12–20
 
 #### FR-031 — Expected Attention recommendations
@@ -550,7 +556,7 @@ erDiagram
 
 #### FR-032 — Week navigation and past/future weeks
 - **Priority:** Must · **Phase:** EPIC-06
-- **Acceptance criteria:** `/weekly-focus?week=YYYY-MM-DD` (Monday) is the source of truth; past weeks read-only with "Past Week · Not Finalized/Finalized"; future weeks plannable.
+- **Acceptance criteria:** `/weekly-focus?week=YYYY-MM-DD` (Monday) is the source of truth; past weeks read-only with "Past Week · Not Finalized/Finalized"; future weeks plannable up to 4 weeks ahead (D40); any week can be reached from a calendar, with no limit backwards.
 - **Source:** S6 WF-09, WF-11–12, WF-AC-27–32
 
 #### FR-033 — Plan vs actual on Weekly Focus page
@@ -1195,12 +1201,36 @@ All questions Q1–Q37 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Answer:** Recommended options accepted. The changes to the screens of EPIC-01 go to EPIC-10, those of EPIC-02 to the start of EPIC-03.
 - **Decision:** D39 — NFR-005 lists the keyboard rules for forms, menus, dialogs and tables and names Chrome, Safari and Firefox. Affects EPIC-10 (HARD-11, HARD-09), EPIC-03 (foundation stories), EPIC-11 (accessibility gate), every later epic.
 
+### Q41 [rules] — How far ahead a week can be planned
+- **Status:** answered
+- **Round:** 10
+- **Question:** EPIC-06 allows plans for future weeks and names no limit; the week calendar of the mockups can open any week. How far ahead can a plan be made, and is there a limit backwards?
+- **Recommended:** the current week and 4 weeks ahead, enforced by the server; no limit backwards.
+- **Answer:** 4 weeks ahead; no limit backwards.
+- **Decision:** D40 — A plan can be created or changed for the current week and at most 4 weeks after it; past weeks open without a limit. Affects BR-020, FR-028, FR-032, EPIC-06.
+
+### Q42 [rules] — Order of the Focus Goals
+- **Status:** answered
+- **Round:** 10
+- **Question:** The PNG boards draw a drag handle. Can the Focus Goals be reordered, and is a new order alone a new plan version?
+- **Answer:** Reordering is needed, by dragging and from the keyboard. A new order does not create a new version (the owner's final answer; an earlier answer of the same day said it does).
+- **Decision:** D41 — The user orders the Focus Goals; the order belongs to the plan of the week, not to a version, and a new order alone is saved without a new version. Affects BR-020, BR-023 (the tie-break order), FR-028, FR-030, EPIC-06.
+
+### Q43 [workflow] — Going back in the onboarding wizard
+- **Status:** answered
+- **Round:** 10
+- **Question:** Each onboarding step is its own committed save (ONB-03), and the PNG board draws Back and Cancel. What does going back do?
+- **Recommended:** no Back on steps 2 and 3 (the record is edited later in the product).
+- **Answer:** Back opens the step before in edit mode.
+- **Decision:** D42 — Every onboarding step has Back; a step whose record is saved is shown as the edit form of that record, and saving it updates the record. Affects FR-007, EPIC-01 (ONB-03), EPIC-06 (the carried-over wizard stories), EPIC-02 and EPIC-03 (their edit forms are reused).
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.9 | 2026-12-15 | Review of the EPIC-06 mockups. Q41/D40: plans at most 4 weeks ahead, no limit backwards (BR-020, FR-028, FR-032). Q42/D41: the Focus Goals can be reordered and the order is not part of a version (BR-020, FR-028, FR-030). Q43/D42: Back in the onboarding wizard opens the step before for editing (FR-007) |
 | 1.8 | 2026-12-15 | EPIC-05 D-05-16 (owner, 2026-12-14) supersedes D24: an existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (BR-014, §8.6 D24, FR-024, FR-025) |
 | 1.7 | 2026-12-08 | Wording only, no behaviour changed: BR-013 "Today" is the date in the timezone of the current week, as BR-018 (D22), FR-008 and ADR-014 already say; it differs from the profile timezone only between a timezone change and the end of that week |
 | 1.6 | 2026-11-29 | Q38/D37: Enter in the last single-line field goes to the submit button (FR-051). Q39/D38: arrow-key navigation in the header menus (FR-045). Q40/D39: keyboard rules for forms, menus, dialogs and tables, verified in Chrome, Safari and Firefox (NFR-005) |

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UI-17 Set Weekly Focus — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="weekly-focus.js"></script>
+    <script src="onboarding.js"></script>
+  </head>
+  <body>
+    <script>
+      const { planForm, weekLabel, WEEKS } = WeeklyFocus;
+      const { frame, back, NOTES } = Onboarding;
+      const URL = '/onboarding/weekly-focus';
+      const GOAL = 'g101'; // the Goal of step 2
+
+      // What each state draws: the rows of the plan form and its flags.
+      const FORM = {
+        default: { rows: [[GOAL, '']] },
+        full: { rows: [[GOAL, 100]] },
+        under: { rows: [[GOAL, 80]] },
+        invalid: { rows: [[GOAL, 120]] },
+        removed: { rows: [] },
+        saving: { rows: [[GOAL, 100]], busy: true },
+        error: { rows: [[GOAL, 100]] },
+        'skip-unsaved': { rows: [[GOAL, 80]] },
+        'back-unsaved': { rows: [[GOAL, 80]] },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-06 Weekly Focus Planning',
+        screen: 'UI-17 · Onboarding step 3 — Set Weekly Focus (EPIC-01, carried over)',
+        shell: false,
+        states: [
+          {
+            id: 'default',
+            label: 'Default',
+            url: URL,
+            note:
+              'Opens after the Goal of step 2 was saved (ONB-AC-14): steps 1 and 2 are checked. The form is the plan form of Weekly Focus (mockup 01) for the current week, with the rules of EPIC-06 and no limit of its own (ONB-05, ONB-AC-15): the "up to 3 items" checklist of the PNG board is not built. The Goal just created is already a row, with an empty Planned Attention — nothing is prefilled, because Expected is never applied (WF-AC-34); the focus starts in that field. A new Workspace has this one Goal, so Add a goal gives way to a hint; the reorder handle is disabled with one row. The week is named under the heading and cannot be changed here. The button reads Confirm and Finish (the "Finish" of the PNG board that also confirms the plan). Back opens step 2 in edit mode (mockup UI-16, state "Edit · after Back"); this step is the last, so it is never reopened in edit mode itself — after Confirm the wizard is over. ' +
+              NOTES.back +
+              ' ' +
+              NOTES.frame +
+              ' ' +
+              Mockup.NOTES.enter,
+          },
+          {
+            id: 'full',
+            label: 'Allocation 100%',
+            url: URL,
+            note: 'A valid plan: Confirm and Finish is enabled. With one Goal, Expected is 100%; any whole number from 1 to 100 is accepted (WF-AC-06).',
+          },
+          {
+            id: 'under',
+            label: 'Needs Review',
+            url: URL,
+            note: 'Below 100% is valid and is marked Needs Review after confirmation (BR-019, WF-AC-09); the line says so and the button stays enabled.',
+          },
+          {
+            id: 'invalid',
+            label: 'Invalid value',
+            url: URL,
+            note: 'The field message of Weekly Focus, "Enter a whole number from 1 to 100." (WF-AC-06). With one Goal a total above 100% is always this error.',
+          },
+          {
+            id: 'removed',
+            label: 'No goals',
+            url: URL,
+            note: 'The row can be removed; the Goal is then offered again in Add a goal. A plan needs at least one Goal (WF-AC-04), so the button is aria-disabled; the step can still be left by Skip Setup (ONB-AC-16).',
+          },
+          {
+            id: 'saving',
+            label: 'Saving',
+            url: URL,
+            note: "Confirm stores Original v1 of the current week (WF-AC-11, ONB-AC-17) and opens the Dashboard (ONB-03) — not the Weekly Focus page, the form's own destination (D-01-09). No success message (BRD FR-049). The Dashboard shows what was really saved (ONB-06; EPIC-07).",
+          },
+          {
+            id: 'error',
+            label: 'Save failed',
+            url: URL,
+            note: 'Server failure or timeout: the toast, the number stays, no version is written. The Project and the Goal of the earlier steps are not affected (ONB-AC-09, ONB-AC-13).',
+          },
+          {
+            id: 'skip-unsaved',
+            label: 'Skip Setup · unsaved',
+            url: URL,
+            note:
+              'Weekly Focus may be skipped (ONB-AC-16). ' +
+              NOTES.skip +
+              ' Here the Project and the Goal stay and no plan is created (ONB-AC-24). With an entered number Unsaved Changes asks first (BRD FR-050); with the untouched form Skip Setup leaves at once. ' +
+              Mockup.NOTES.unsaved,
+          },
+          {
+            id: 'back-unsaved',
+            label: 'Back · unsaved',
+            url: URL,
+            note:
+              'Back or browser Back with an entered number: Unsaved Changes first. Discard Changes opens step 2 in edit mode; no plan is created (ONB-AC-24). ' +
+              Mockup.NOTES.unsaved,
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const changed = state !== 'default';
+          const stepTwo = `ui-16-create-first-goal.html?state=edit&lang=${lang}`;
+          const content = `
+            <p class="-mt-3 inline-flex items-center gap-2 text-sm text-muted-foreground">${ui.icon('calendar', 'size-4')}<span>${t('This week', 'Цей тиждень')}: <span class="numeric font-medium text-foreground">${weekLabel(lang, WEEKS.current)}</span></span></p>
+            ${planForm({
+              t,
+              lang,
+              form: {
+                kind: 'create',
+                pool: [GOAL],
+                backAction: back({ t, href: changed ? query({ state: 'back-unsaved' }) : stepTwo }),
+                submitLabel: t('Confirm and Finish', 'Підтвердити й завершити'),
+                noMoreHint: t(
+                  'This is your only goal so far. You can add more goals to the plan later in Weekly Focus.',
+                  'Поки що це ваша єдина ціль. Додати інші цілі до плану можна пізніше в «Тижневому фокусі».',
+                ),
+                ...FORM[state],
+              },
+            })}`;
+          return frame({
+            t,
+            lang,
+            state,
+            step: 3,
+            titleId: 'plan-title',
+            title: t('Set your weekly focus', 'Задайте свій тижневий фокус'),
+            subtitle: t(
+              'Decide how much of your attention this goal gets this week.',
+              'Визначте, скільки уваги отримає ця ціль цього тижня.',
+            ),
+            skipHref: changed ? query({ state: 'skip-unsaved' }) : '#',
+            content,
+            after:
+              (state === 'error'
+                ? ui.toast({
+                    title: t("Couldn't save the weekly plan", 'Не вдалося зберегти тижневий план'),
+                    description: t(
+                      'Your numbers are kept. Try again.',
+                      'Ваші числа збережено у формі. Спробуйте ще раз.',
+                    ),
+                    close: t('Close', 'Закрити'),
+                  })
+                : '') +
+              (state === 'skip-unsaved'
+                ? ui.unsavedChangesDialog({
+                    t,
+                    stayHref: query({ state: 'under' }),
+                    discardHref: '#',
+                  })
+                : '') +
+              (state === 'back-unsaved'
+                ? ui.unsavedChangesDialog({
+                    t,
+                    stayHref: query({ state: 'under' }),
+                    discardHref: stepTwo,
+                  })
+                : ''),
+          });
+        },
+      });
+    </script>
+  </body>
+</html>

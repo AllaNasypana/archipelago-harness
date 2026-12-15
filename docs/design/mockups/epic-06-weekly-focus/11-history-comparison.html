@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>11 Weekly Focus — history, comparison, past weeks — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="weekly-focus.js"></script>
+  </head>
+  <body>
+    <script>
+      const { WEEKS, V1, V2, page } = WeeklyFocus;
+      const url = (week) => `/weekly-focus?week=${week}`;
+      const CURRENT = url(WEEKS.current);
+      const now = (extra = {}) => ({
+        week: WEEKS.current,
+        mode: 'confirmed',
+        versions: [V1, V2],
+        ...extra,
+      });
+      // The plan of a past week: one version, confirmed on its Monday.
+      const PAST = {
+        number: 1,
+        at: '2026-11-16T08:30',
+        rows: [
+          ['g101', 60],
+          ['g104', 30],
+          ['g105', 10],
+        ],
+      };
+      const OLD = {
+        number: 1,
+        at: '2026-11-09T10:05',
+        rows: [
+          ['g101', 50],
+          ['g102', 30],
+          ['g104', 20],
+        ],
+      };
+
+      const cmp = (extra = {}) => now({ tab: 'comparison', ...extra });
+      const hist = (extra = {}) => now({ tab: 'history', ...extra });
+      const PAST_VIEW = {
+        week: WEEKS.past,
+        mode: 'confirmed',
+        versions: [PAST],
+        minutes: { g101: 420, g104: 150, g102: 90 },
+      };
+      const VIEW = {
+        history: hist(),
+        'snapshot-v1': hist({ selectedVersion: 1 }),
+        'snapshot-v2': hist({ selectedVersion: 2 }),
+        'history-no-plan': { week: WEEKS.current, mode: 'empty', tab: 'history' },
+        compare: cmp(),
+        'compare-original': cmp({ compare: 'original' }),
+        unplanned: cmp({ compare: 'original' }),
+        'no-unplanned': cmp({ minutes: { g101: 300, g104: 195, g105: 90, g102: 120 } }),
+        'no-actual': cmp({ minutes: {} }),
+        'small-share': cmp({ minutes: { g101: 1500, g104: 600, g105: 294, g102: 5, g109: 1 } }),
+        rounding: cmp({ minutes: { g101: 100, g104: 100, g105: 100 }, tooltip: true }),
+        'future-no-actual': {
+          week: WEEKS.next,
+          mode: 'confirmed',
+          versions: [V1],
+          minutes: {},
+          tab: 'comparison',
+        },
+        'comparison-no-plan': { week: WEEKS.current, mode: 'empty', tab: 'comparison' },
+        past: PAST_VIEW,
+        'past-comparison': { ...PAST_VIEW, tab: 'comparison' },
+        'past-finalized': {
+          week: WEEKS.finalized,
+          mode: 'confirmed',
+          versions: [OLD],
+          minutes: { g101: 360, g102: 240, g104: 120 },
+        },
+        'past-empty': { week: WEEKS.past, mode: 'empty' },
+      };
+      // Where the three tabs lead from each state: [Plan, Comparison, History].
+      const PLAN = '08-plan-confirmed.html';
+      const DRAFT = '01-plan-draft.html';
+      const TABS_OF = {
+        'history-no-plan': [[DRAFT, 'empty'], 'comparison-no-plan', 'history-no-plan'],
+        'comparison-no-plan': [[DRAFT, 'empty'], 'comparison-no-plan', 'history-no-plan'],
+        'future-no-actual': [[PLAN, 'future-confirmed'], 'future-no-actual', 'history'],
+        past: ['past', 'past-comparison', ''],
+        'past-comparison': ['past', 'past-comparison', ''],
+        'past-finalized': ['past-finalized', '', ''],
+        'past-empty': ['past-empty', '', ''],
+      };
+
+      Mockup.page({
+        epic: 'EPIC-06 Weekly Focus Planning',
+        screen: '11 · Weekly Focus — Version History, Planned vs Actual, past weeks (incl. 12–14)',
+        nav: 'weeklyFocus',
+        states: [
+          {
+            id: 'history',
+            label: '11 Version History',
+            url: CURRENT + '&tab=history',
+            note: "The History tab: every confirmed version, newest first, with its number, the server's confirmation time (in the timezone of the week), the number of Goals and the total (WF-AC-18). Version 1 has the Original badge and the latest the Current badge; a version below 100% has Needs Review. Rows have one action, View; a version cannot be edited, restored or deleted (WF-AC-19). Columns: below sm the time, the Goals and the total are muted lines under the version; the time is a column from sm, Goals and Total from md. The list is not paged — a week rarely has more than a few versions; the owner may ask for the Load more of D-03-39.",
+          },
+          {
+            id: 'snapshot-v1',
+            label: '11 Read-only Snapshot · v1',
+            url: CURRENT + '&tab=history',
+            note: "View opens the snapshot under the list, inside the card (a disclosure: the link has aria-expanded and becomes Hide; the focus moves to the snapshot heading); one snapshot is open at a time and the choice is not in the URL. The snapshot is the stored allocation of that version, with its own total — never recalculated from today's priorities or statuses (WF-AC-18, §4.3). The order is not part of a version (owner, 2026-12-15), so a snapshot lists its Goals in the current order of the plan, and a Goal that is no longer in the plan after them, in the order it had. Goal names are read live (a renamed Goal shows its new name; §8 leaves snapshotting names to implementation), and a Goal that is now Completed or archived carries its badge.",
+          },
+          {
+            id: 'snapshot-v2',
+            label: '11 Read-only Snapshot · v2',
+            url: CURRENT + '&tab=history',
+            note: 'The Current version opened as a snapshot: the same numbers as the Weekly Plan card above.',
+          },
+          {
+            id: 'compare',
+            label: '12 Current vs Actual',
+            url: CURRENT + '&tab=comparison',
+            note: 'The Comparison tab. Planned is the selected version\'s allocation, in the order of the plan; Actual is each Goal\'s share of all the time recorded in the week\'s Contributions (WF-AC-36, WF-AC-37), with the time under the percentage and a decorative bar from md. Below sm the Planned column becomes a line under the Goal ("Planned: 40%"), so the table fits 320 px. The compared version is chosen with two pills, Current v<n> (the default) and Original v1 (Foundations → Filters; WF-AC-40) — one table at a time, because Unplanned Attention depends on the version (§4.5). With one version there are no pills. The choice of the version is page state, not in the URL. Owner, 2026-12-15 (closes §12 "rounding"): Actual follows BRD BR-026, as the Dashboard and Reflection do — calculated from exact minutes, shown to one decimal ("40.0%"), no row adjusted to reach 100.0%, a tooltip for rounding differences (state "12 Rounding tooltip"). Planned stays a whole percent, as entered. Unplanned Attention is calculated from the exact minutes of its Goals, not from their rounded shares. The Total row shows the planned total and the tracked time. Progress never appears here (BR-024).',
+          },
+          {
+            id: 'compare-original',
+            label: '12 Original vs Actual',
+            url: CURRENT + '&tab=comparison',
+            note: 'The same table against Original v1. "Run a 10 km race" joined the plan in v2, so against the Original its time counts as Unplanned Attention, and the Unplanned share is larger than against the Current version (§4.5: the grouping is relative to the compared version).',
+          },
+          {
+            id: 'unplanned',
+            label: '13 Unplanned Attention',
+            url: CURRENT + '&tab=comparison',
+            note: 'Time recorded on Goals outside the compared version is one row, Unplanned Attention, with "—" in Planned; it is part of the 100% of Actual (WF-AC-38, decision 27). The row lists those Goals under its label, each with its share and time and a link to the Goal, so the user sees where the unplanned time went; the list is not collapsed. The row is always shown — with no outside time it reads 0% and says so (next state).',
+          },
+          {
+            id: 'no-unplanned',
+            label: '13 No unplanned time',
+            url: CURRENT + '&tab=comparison',
+            note: 'All recorded time went to Goals of the compared version: Unplanned Attention is 0% with one explaining line.',
+          },
+          {
+            id: 'no-actual',
+            label: '12 No Actual Data',
+            url: CURRENT + '&tab=comparison',
+            note: 'A week with no Contributions shows "No actual data" in place of the table — never 0% per Goal (WF-AC-36, decision 29). In the current week the block links to Contributions; the link is absent in a past or future week.',
+          },
+          {
+            id: 'small-share',
+            label: '12 Small shares',
+            url: CURRENT + '&tab=comparison',
+            note: 'With one decimal a small share stays visible: 5 minutes of 40 hours read 0.2%. Owner, 2026-12-15: a share that is not zero and still rounds to 0.0% (here 1 minute of 40 hours, under Unplanned Attention) reads "<0.1%", never "0.0%"; "0.0%" is left for a planned Goal with no time at all (BR-025). The time beside it is exact.',
+          },
+          {
+            id: 'rounding',
+            label: '12 Rounding tooltip',
+            url: CURRENT + '&tab=comparison',
+            note: 'BR-026: every percentage is calculated from exact minutes and rounded on its own, so the rows may add up to 99.9% or 100.1% — here three Goals with equal time read 33.3% each. No row is adjusted; the Total is calculated from the exact minutes (100.0%), and the info button beside it opens the shared Tooltip with the explanation (on hover and on keyboard focus; the button is named "About rounding" and described by the tooltip). The same wording as the Dashboard (EPIC-07).',
+          },
+          {
+            id: 'comparison-no-plan',
+            label: '12 Comparison · no plan',
+            url: CURRENT + '&tab=comparison',
+            note: 'The Comparison tab of a current or future week without a confirmed plan: nothing to compare with, and a link to the Plan tab. The time of the week is read in Contributions.',
+          },
+          {
+            id: 'history-no-plan',
+            label: '11 History · no plan',
+            url: CURRENT + '&tab=history',
+            note: 'The History tab of a week without a confirmed plan. A draft is never a version (WF-AC-23).',
+          },
+          {
+            id: 'future-no-actual',
+            label: '12 Future week · No Actual Data',
+            url: url(WEEKS.next) + '&tab=comparison',
+            note: 'A confirmed future week has no Contributions (a Contribution cannot be dated in the future, EPIC-04), so Comparison shows "No actual data" with no link to Contributions.',
+          },
+          {
+            id: 'past',
+            label: '14 Past Week · Not Finalized',
+            url: url(WEEKS.past),
+            note: 'A past week, on the Plan tab: the badge beside the title and an info banner above the tabs say it is a past week and that the plan is read-only (WF-AC-27); there is no Edit Plan. The banner adds that the week is not finalized, so its Contributions can still change — and Actual with them (WF-AC-39). Until EPIC-08 delivers Reflection the banner has no link to it; EPIC-08 adds "Go to Reflection" under the text. The banner stays on every tab of the week.',
+          },
+          {
+            id: 'past-comparison',
+            label: '14 Past Week · Comparison',
+            url: url(WEEKS.past) + '&tab=comparison',
+            note: 'Comparison of a past week that is not finalized: the same table as in the current week; it follows the Contributions of that week until the week is finalized (WF-AC-39).',
+          },
+          {
+            id: 'past-finalized',
+            label: '14 Past Week · Finalized',
+            url: url(WEEKS.finalized),
+            note: 'A finalized week: the badge has the lock icon and the banner says the plan, its versions and the recorded time are locked (WF-AC-28; §7 correction, Set 4). The marker comes from the `weeks` contract (ADR-014); until EPIC-08 delivers Finalize no week has it. Nothing offers to reopen the week.',
+          },
+          {
+            id: 'past-empty',
+            label: '14 Past Week · No Confirmed Plan',
+            url: url(WEEKS.past),
+            note: 'A past week that ended without a confirmed plan: "No confirmed plan" and no Create action — an Original Plan is never added afterwards (WF-AC-03, WF-AC-29). The Comparison and History tabs show the same block; the time of that week is read in Contributions (and on the Dashboard, EPIC-07).',
+          },
+        ],
+        render: ({ state, t, lang, query }) => {
+          const href = (target) =>
+            !target
+              ? '#'
+              : Array.isArray(target)
+                ? `${target[0]}?state=${target[1]}&lang=${lang}`
+                : query({ state: target });
+          const [plan, comparison, history] = (
+            TABS_OF[state] ?? [[PLAN, 'saved'], 'compare', 'history']
+          ).map(href);
+          return page({
+            t,
+            lang,
+            query,
+            view: { ...VIEW[state], tabs: { plan, comparison, history } },
+          });
+        },
+      });
+    </script>
+  </body>
+</html>

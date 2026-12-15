@@ -227,21 +227,21 @@ boards whose header says "Set N/4" keep that number as `-set-N`.
 
 Spec: [EPIC-01](../epics/EPIC-01_Authentication_and_User_Onboarding.md) §8 (mockup inventory UI-01…).
 
-| File                                                                              | Source                                                                                                       |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| [login-page.png](mockups/epic-01-auth/login-page.png)                             | `Archipelago SaaS Login Page.png`                                                                            |
-| [sign-in-welcome.png](mockups/epic-01-auth/sign-in-welcome.png)                   | `Archipelago Sign-In Welcome Screen.png`                                                                     |
-| [sign-in-states.png](mockups/epic-01-auth/sign-in-states.png)                     | `Archipelago Sign-In States UI Mockup.png`                                                                   |
-| [create-account.png](mockups/epic-01-auth/create-account.png)                     | `Archipelago Create Account UI Mockup.png`                                                                   |
-| [registration-states.png](mockups/epic-01-auth/registration-states.png)           | `Archipelago Registration States Mockup.png`                                                                 |
-| [email-verification.png](mockups/epic-01-auth/email-verification.png)             | `Archipelago Email Verification UI Board.png`                                                                |
-| [forgot-password-states.png](mockups/epic-01-auth/forgot-password-states.png)     | `Archipelago Forgot Password States-1.png`                                                                   |
-| [password-reset-states.png](mockups/epic-01-auth/password-reset-states.png)       | `Archipelago Password Reset States(1).png`                                                                   |
-| [session-management-flow.png](mockups/epic-01-auth/session-management-flow.png)   | `Archipelago Session Management Flow.png` (identical copy `… Flow (1).png` dropped)                          |
-| [onboarding-journey.png](mockups/epic-01-auth/onboarding-journey.png)             | `Archipelago Onboarding Dashboard Journey.png` — "up to 3" focus goals is **not approved** (ONB-05: 1–5)     |
-| [account-settings-profile.png](mockups/epic-01-auth/account-settings-profile.png) | `Archipelago Account Settings Profile Dashboard.png` — no avatar in MVP (D5)                                 |
-| [google-sign-in-screens.png](mockups/epic-01-auth/google-sign-in-screens.png)     | `Archipelago EPIC-01 Workflow Screens.png` — **reference** for Continue with Google (UI-01…03, UI-19, UI-20) |
-| [google-sign-in-flow.png](mockups/epic-01-auth/google-sign-in-flow.png)           | `Archipelago Google Sign-In UX Flow.png` — **superseded** by the board above, except the corrections below   |
+| File                                                                              | Source                                                                                                                      |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [login-page.png](mockups/epic-01-auth/login-page.png)                             | `Archipelago SaaS Login Page.png`                                                                                           |
+| [sign-in-welcome.png](mockups/epic-01-auth/sign-in-welcome.png)                   | `Archipelago Sign-In Welcome Screen.png`                                                                                    |
+| [sign-in-states.png](mockups/epic-01-auth/sign-in-states.png)                     | `Archipelago Sign-In States UI Mockup.png`                                                                                  |
+| [create-account.png](mockups/epic-01-auth/create-account.png)                     | `Archipelago Create Account UI Mockup.png`                                                                                  |
+| [registration-states.png](mockups/epic-01-auth/registration-states.png)           | `Archipelago Registration States Mockup.png`                                                                                |
+| [email-verification.png](mockups/epic-01-auth/email-verification.png)             | `Archipelago Email Verification UI Board.png`                                                                               |
+| [forgot-password-states.png](mockups/epic-01-auth/forgot-password-states.png)     | `Archipelago Forgot Password States-1.png`                                                                                  |
+| [password-reset-states.png](mockups/epic-01-auth/password-reset-states.png)       | `Archipelago Password Reset States(1).png`                                                                                  |
+| [session-management-flow.png](mockups/epic-01-auth/session-management-flow.png)   | `Archipelago Session Management Flow.png` (identical copy `… Flow (1).png` dropped)                                         |
+| [onboarding-journey.png](mockups/epic-01-auth/onboarding-journey.png)             | `Archipelago Onboarding Dashboard Journey.png` — superseded for the wizard by the HTML mockups of EPIC-06 (UI-05, UI-15…17) |
+| [account-settings-profile.png](mockups/epic-01-auth/account-settings-profile.png) | `Archipelago Account Settings Profile Dashboard.png` — no avatar in MVP (D5)                                                |
+| [google-sign-in-screens.png](mockups/epic-01-auth/google-sign-in-screens.png)     | `Archipelago EPIC-01 Workflow Screens.png` — **reference** for Continue with Google (UI-01…03, UI-19, UI-20)                |
+| [google-sign-in-flow.png](mockups/epic-01-auth/google-sign-in-flow.png)           | `Archipelago Google Sign-In UX Flow.png` — **superseded** by the board above, except the corrections below                  |
 
 ### Continue with Google — corrections (D18–D21, 2026-11-10)
 
@@ -546,26 +546,101 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-12):
 
 ## EPIC-06 — Weekly Focus Planning
 
-Spec: [EPIC-06](../epics/EPIC-06_Weekly_Focus_Planning.md) §9 (screen inventory 01–16).
+Spec: [EPIC-06](../epics/EPIC-06_Weekly_Focus_Planning.md) §7 (screen inventory 01–16).
 
-| File                                                                          | Source                                                            |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [weekly-focus-set-1.png](mockups/epic-06-weekly-focus/weekly-focus-set-1.png) | `Weekly Focus Planning Dashboard.png`                             |
-| [weekly-focus-set-2.png](mockups/epic-06-weekly-focus/weekly-focus-set-2.png) | `Weekly Focus Planning Desktop Mockups.png`                       |
-| [weekly-focus-set-3.png](mockups/epic-06-weekly-focus/weekly-focus-set-3.png) | `Archipelago Weekly Focus UI Screens.png` — **see warning below** |
-| [weekly-focus-set-4.png](mockups/epic-06-weekly-focus/weekly-focus-set-4.png) | `Archipelago Weekly Focus Planning Mockups.png`                   |
+**Reference: the HTML mockups**, index [epic-06-weekly-focus/index.html](mockups/epic-06-weekly-focus/index.html).
+Approved by the owner on 2026-12-15; the earlier PNG boards were removed.
 
-**Set 3 does not match the approved inventory 09–12.** Its app shell is correct (except the
-"EN / UK" label → EN / УКР), but the drawn screens differ from EPIC-06 §9.
-**Decision (2026-11-09): screen 09 may be used as a visual reference; screens 10–12 are built from the
-EPIC-06 text only — ignore the drawn 10–12 panels entirely.**
+| #             | File                                                                                            | Route                               | States                                                                                                                                                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01–07, 15, 16 | [01-plan-draft.html](mockups/epic-06-weekly-focus/01-plan-draft.html)                           | `/weekly-focus?week=<Monday>`       | Empty, Week calendar, Create Draft (no goals, filling, reorder from the keyboard, five goals), Allocation 100%, Needs Review, Overallocation, Invalid value, Carry Forward Draft (+ started from empty, after Cancel), Ineligible carried Goals, Future week (+ draft), Unsaved Changes, Saving, Save failed, Loading, Load error |
+| 04, 08–10, 15 | [08-plan-confirmed.html](mockups/epic-06-weekly-focus/08-plan-confirmed.html)                   | `/weekly-focus?week=<Monday>`       | Original Plan Confirmed, Needs Review after confirmation, Edit (unchanged, changed, retained inactive Goal), Save New Version, Goal later completed, Conflict, Future week confirmed                                                                                                                                              |
+| 11–14         | [11-history-comparison.html](mockups/epic-06-weekly-focus/11-history-comparison.html)           | `/weekly-focus?week=<Monday>&tab=…` | Version History, Read-only snapshot (v1, v2), Current vs Actual, Original vs Actual, Unplanned Attention (+ none), No Actual Data (current, future), Comparison and History without a plan, Past week (not finalized: Plan and Comparison; finalized; no confirmed plan)                                                          |
+| UI-05         | [ui-05-welcome.html](mockups/epic-06-weekly-focus/ui-05-welcome.html)                           | `/welcome`                          | Welcome with Create First Project                                                                                                                                                                                                                                                                                                 |
+| UI-15         | [ui-15-create-first-project.html](mockups/epic-06-weekly-focus/ui-15-create-first-project.html) | `/onboarding/project`               | Default, Validation, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                                                         |
+| UI-16         | [ui-16-create-first-goal.html](mockups/epic-06-weekly-focus/ui-16-create-first-goal.html)       | `/onboarding/goal`                  | Default, Validation, Deadline calendar, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                                      |
+| UI-17         | [ui-17-set-weekly-focus.html](mockups/epic-06-weekly-focus/ui-17-set-weekly-focus.html)         | `/onboarding/weekly-focus`          | Default, Allocation 100%, Needs Review, Invalid value, No goals, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                             |
 
-| #   | Approved (EPIC-06 §9)                                            | Drawn in set 3                                      | Problem                                                                                                  |
-| --- | ---------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 09  | Edit Current Plan — Save Changes disabled without a valid change | Change Weekly Focus mid-week (create v3)            | Usable as reference; no Planned Attention inputs, only Est. Attention                                    |
-| 10  | Save New Version Success — Current v2, Original v1 unchanged     | Versions Comparison (Original vs "Actual Plan v3")  | Screen missing; "Actual" is mislabelled — Actual is Contribution time, the latest version is **Current** |
-| 11  | Version History — read-only snapshots with timestamps            | Needs Review (total **progress** < 100%)            | Screen missing; Needs Review means total **Planned Attention** < 100% (§4, WF-AC-09), not progress       |
-| 12  | Original vs Current vs Actual, incl. Unplanned Attention         | Carry Forward applied automatically ("no new plan") | Screen missing; Carry Forward is only a draft and never auto-confirms (WF-AC-23)                         |
+Numbers 01–16 follow EPIC-06 §7; UI-05 and UI-15…17 are the onboarding wizard EPIC-06 carries
+over from EPIC-01 (D-01-01), and these mockups replace `onboarding-journey.png` for them. The
+sample dates follow the "today" of the other mockups (Sat, Nov 28, 2026: the current week is
+Nov 23 – 29), not the Nov 9 of EPIC-06 §7; in every state the URL and the week control show the
+same week. Dates, percentages and plurals follow
+[ADR-020](../adr/ADR-020-locale-aware-formatting.md); a confirmation time is the server's, in
+the timezone of the week (ADR-014).
+
+Product rules decided at the review and written into the BRD (v1.9) and EPIC-06: plans at most
+4 weeks ahead and no limit backwards (D40); the Focus Goals can be reordered and the order is
+not part of a version (D41); Back in the onboarding wizard opens the step before for editing
+(D42).
+
+Decisions these mockups make where the epic is silent (owner, 2026-12-15):
+
+- **Tabs.** Plan, Comparison, History — links under the page header. Plan is the default;
+  `&tab=comparison` and `&tab=history` stand beside `?week=`, so refresh and browser Back keep
+  the tab. The tabs are always shown; without a confirmed plan Comparison and History show an
+  empty block. Leaving the Plan tab with a changed form opens Unsaved Changes. There is no
+  Version History button and no "⋯" menu in the header.
+- **Week control.** Previous week, the range of the week in the URL, Next week — navigation to
+  `?week=<Monday>` — and "Go to the current week" on any other week; a badge beside the title
+  names the kind of week. The range is a button that opens a week calendar built on the shared
+  DatePicker: a day chooses its whole week, the caption has the month and year Selects. On the
+  last plannable week Next week is `aria-disabled`; the calendar dims the later weeks and
+  states the limit. A later week opened by its URL shows "This week is not open for planning
+  yet", not the Not Found page.
+- **Plan form** (Create, Carry Forward Draft, Edit, onboarding step 3 — one form): a table of
+  the chosen Goals with a drag handle, Expected and a Planned Attention text field ("%" suffix,
+  numeric keyboard); a Goal is added with the shared Select, which lists only eligible Goals not
+  yet in the plan; Remove is an icon button. At five Goals, or when no eligible Goal is left,
+  the Select gives way to a hint. Below `sm` a row stacks: handle, Goal and Remove on the first
+  line, the field with its label under the Goal.
+- **Reordering.** The handle is a button named "Reorder: <goal>". Pointer and touch drag it;
+  from the keyboard Space or Enter picks the row up, the arrow keys move it, Space or Enter
+  drops it, Esc cancels; every step is announced in a live region and shown in a line under the
+  table. With one Goal the handle is disabled.
+- **Where the order lives.** The order is saved with Confirm or Save Changes. An order-only
+  change enables Save Changes, a hint says that no version will be created, and none is; the
+  read view keeps its version badge and time. Every snapshot in History is listed in the
+  current order of the plan.
+- **Validation.** One field message, "Enter a whole number from 1 to 100.", while typing; the
+  Total is a live status; one line under the table says what blocks or qualifies the plan
+  (missing value, over 100%, ineligible Goals, Needs Review, fully allocated). Confirm and Save
+  are `aria-disabled` when blocked.
+- **Carry Forward.** The page opens on the filled form with a banner naming the source week and
+  version. Start from Empty Plan (`outline`, in the heading row) removes every carried row.
+  Cancel shows the Empty state with Create Weekly Plan and Carry Forward Last Plan; opening the
+  week anew starts with the carried draft again (WF-AC-21). An untouched carried draft asks
+  nothing on leaving.
+- **Confirmed view.** The plan as read-only rows with the total, the version badge (Original ·
+  Current v1, or Current vN), Needs Review beside it below 100%, and Edit Plan as an `outline`
+  button in the heading row; no Expected column.
+- **No success notification.** §7 state 10 asks for "confirmation feedback"; BRD FR-049 forbids a
+  success toast, so the feedback is the page itself with the focus on the page title.
+- **Comparison.** One table at a time; the compared version is chosen with pills (Current by
+  default, Original), page state. Unplanned Attention is always a row and lists the outside
+  Goals with their share and time. Below `sm` Planned is a line under the Goal.
+- **Actual percentages** follow BRD BR-026, as on the Dashboard and in Reflection: from exact
+  minutes, one decimal, no row adjusted to reach 100.0%; an info button beside the Total opens
+  the shared Tooltip with the rounding explanation. Planned stays a whole percent. A share that
+  is not zero and rounds to 0.0% reads "<0.1%". (The whole-percent rounding first chosen at the
+  review was withdrawn the same day because it contradicted BR-026.)
+- **History.** A list, newest first, not paged; View opens the read-only snapshot under it (a
+  disclosure). Goal names are read live; allocations are the stored ones.
+- **Past weeks.** A banner above the tabs and the title badge tell Not finalized from Finalized;
+  a past week without a plan shows "No confirmed plan"; the link to Reflection is added by
+  EPIC-08.
+- **Conflict.** `409 stale_write` shows one warning with Reload Current Plan and disables the
+  form; the unsaved numbers are lost.
+- **Onboarding wizard.** No sidebar; a card wider than AuthFrame (`max-w-2xl`) with the logo,
+  Skip Setup, the progress indicator of three steps and the step heading around the form the
+  product uses elsewhere; no illustrations. Routes `/onboarding/project`, `/onboarding/goal`,
+  `/onboarding/weekly-focus`, with the ids of the saved records in the URL so that Back,
+  Forward and a reload keep the step. Back stands at the left of the actions in place of the
+  form's Cancel (to Welcome from step 1). A reopened step reads "Review your first …" with Save
+  and Continue, which only moves on when nothing changed. Back and Skip Setup with a changed
+  form ask Unsaved Changes first. Step 3 names the current week, has the Goal of step 2 as a
+  row with an empty field and the button Confirm and Finish, and is not reopened after Confirm.
+  A step opened outside a fresh registration redirects to the Dashboard (ONB-07).
 
 ## EPIC-07 — Alignment Dashboard
 

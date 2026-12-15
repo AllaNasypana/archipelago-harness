@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 Weekly Focus — first plan and drafts — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="weekly-focus.js"></script>
+  </head>
+  <body>
+    <script>
+      const { WEEKS, page } = WeeklyFocus;
+      const { NOTES } = Mockup;
+      const url = (week) => `/weekly-focus?week=${week}`;
+      const CURRENT = url(WEEKS.current);
+      const draft = (rows, extra = {}) => ({
+        week: WEEKS.current,
+        mode: 'draft',
+        form: { kind: 'create', rows, ...extra },
+      });
+      const THREE = (a, b, c) => [
+        ['g101', a],
+        ['g104', b],
+        ['g105', c],
+      ];
+      const CARRIED = { carriedFrom: WEEKS.current, carriedVersion: 2 };
+
+      // What each state draws: the week in the URL, the mode of the Weekly Plan section, its form.
+      const VIEW = {
+        empty: { week: WEEKS.current, mode: 'empty' },
+        'draft-empty': draft([]),
+        draft: draft([
+          ['g101', 50],
+          ['g104', ''],
+        ]),
+        full: draft(THREE(50, 30, 20)),
+        under: draft(THREE(40, 30, 20)),
+        over: draft(THREE(60, 30, 20)),
+        'field-error': draft(THREE(50, 0, 20)),
+        max: draft([
+          ['g101', 30],
+          ['g102', 25],
+          ['g104', 20],
+          ['g105', 15],
+          ['g109', 10],
+        ]),
+        carried: {
+          week: WEEKS.next,
+          mode: 'draft',
+          cancelTo: 'carry-offer',
+          ...CARRIED,
+          form: {
+            kind: 'carried',
+            rows: [
+              ['g101', 40],
+              ['g104', 30],
+              ['g105', 20],
+              ['g102', 10],
+            ],
+          },
+        },
+        ineligible: {
+          week: WEEKS.next,
+          mode: 'draft',
+          cancelTo: 'carry-offer',
+          ...CARRIED,
+          form: {
+            kind: 'carried',
+            rows: [
+              ['g101', 50],
+              ['g104', 30],
+              ['g103', 20],
+            ],
+          },
+        },
+        'carried-cleared': {
+          week: WEEKS.next,
+          mode: 'draft',
+          cancelTo: 'carry-offer',
+          form: { kind: 'create', rows: [] },
+        },
+        'carry-offer': {
+          week: WEEKS.next,
+          mode: 'empty',
+          carryOffer: true,
+          createTo: 'carried-cleared',
+        },
+        'week-picker': { week: WEEKS.current, mode: 'empty', picker: true },
+        reorder: draft(
+          [
+            ['g104', 30],
+            ['g101', 50],
+            ['g105', 20],
+          ],
+          { dragging: 'g101' },
+        ),
+        'future-limit': { week: WEEKS.last, mode: 'empty', picker: true, createTo: 'future-limit' },
+        'future-beyond': { week: WEEKS.beyond, mode: 'empty' },
+        future: { week: WEEKS.future, mode: 'empty', createTo: 'future-draft' },
+        'future-draft': {
+          week: WEEKS.future,
+          mode: 'draft',
+          cancelTo: 'future',
+          form: { kind: 'create', rows: THREE(45, 35, 20) },
+        },
+        unsaved: {
+          ...draft(THREE(40, 30, 20)),
+          week: WEEKS.future,
+          dialog: 'unsaved',
+          stayTo: 'future-draft',
+          discardTo: 'future',
+        },
+        saving: draft(THREE(50, 30, 20), { busy: true }),
+        'save-error': { ...draft(THREE(50, 30, 20)), toast: true },
+        loading: { week: WEEKS.current, mode: 'loading' },
+        error: { week: WEEKS.current, mode: 'error' },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-06 Weekly Focus Planning',
+        screen: '01 · Weekly Focus — first plan and drafts (incl. 02–07, 15, 16)',
+        nav: 'weeklyFocus',
+        states: [
+          {
+            id: 'empty',
+            label: '01 Empty / First Plan',
+            url: CURRENT,
+            note: 'A current week with no confirmed plan and nothing to carry forward (the week before has no confirmed plan, WF-AC-26). Owner, 2026-12-15: Weekly Focus has three tabs — Plan, Comparison, History — as on the PNG boards. The tabs are links under the page header; Plan is the default and the other two are in the URL as &tab=comparison and &tab=history beside ?week=, so that refresh and browser Back keep the tab. The tabs are always shown; without a confirmed plan Comparison and History show an empty block (mockup 11). Leaving the Plan tab with a changed form is a navigation and opens Unsaved Changes. The week control: Previous week, the range of the week in the URL (a button that opens the week calendar, next state), Next week; "Go to the current week" appears on any other week. The badge beside the title names the kind of week (Current week, Future week, Past week · Not finalized, Past week · Finalized). The sample dates follow the "today" of every other mockup (Sat, Nov 28, 2026), not the Nov 9 of §7.',
+          },
+          {
+            id: 'week-picker',
+            label: '01 Week calendar',
+            url: CURRENT,
+            note: 'Owner, 2026-12-15: a jump to a far week is needed. The range in the week control is a button (aria-haspopup="dialog") that opens a calendar built on the shared DatePicker (react-day-picker in a popover): a month of weeks starting on Monday (BR-018), with the month and year Selects of its `jump` caption. A day chooses its whole week: the row under the pointer is highlighted, the week in the URL is filled, today has a ring. Choosing navigates to ?week=<Monday> and closes the calendar; This week goes to the current week; Esc and a click outside close it with no change. Keyboard: Arrow Up / Down move by week, Arrow Left / Right by day inside the row, Page Up / Page Down by month, Enter or Space chooses the week. Owner, 2026-12-15: there is no limit backwards — any past week can be opened (read-only); forwards a plan can be made for the current week and 4 weeks ahead (state "15 Last plannable week").',
+          },
+          {
+            id: 'draft-empty',
+            label: '02 Create Draft · no goals',
+            url: CURRENT,
+            note: 'Create Weekly Plan turns the card into the form; nothing is sent to the server (decision 14: a draft is UI state only). A Goal is added with the shared Select (D-03-46), which lists only Active Goals of Active Projects that are not in the plan yet (WF-AC-05, duplicates impossible), as "Goal — Project"; the focus moves to the new row\'s field. Confirm Weekly Plan is aria-disabled until the plan is valid. Cancel returns to the Empty state without a question when nothing was entered.',
+          },
+          {
+            id: 'draft',
+            label: '02 Create Draft',
+            url: CURRENT,
+            note:
+              'Each row: the Goal with its Project, the Expected Attention and the Planned Attention field — a text field with the numeric keyboard and a "%" suffix, as the New progress field of EPIC-05, not a spinner. Expected is a recommendation over the Goals selected now (BR-023: 0.4 × Project + 0.6 × Goal priority weight, whole percents by largest remainder) and recalculates as Goals are added or removed; it is never written into a field and there is no "apply" control (WF-AC-34). A field left empty shows no error yet, but the plan cannot be confirmed: the line under the table says what is missing. Owner, 2026-12-15 (320 px): below sm a row stacks — the handle, the Goal and Remove on the first line, the Planned Attention field with its label under the Goal — so Remove never leaves the card; the column headers stay for assistive technology only. Remove is a ghost icon button named "Remove: <goal>"; after it the focus moves to the next row\'s field, or to Add a goal. ' +
+              NOTES.enter,
+          },
+          {
+            id: 'reorder',
+            label: '02 Reorder · keyboard',
+            url: CURRENT,
+            note: 'Owner, 2026-12-15: Focus Goals can be reordered by dragging and from the keyboard. Each row starts with a drag handle (a ghost icon button named "Reorder: <goal>", cursor grab). Pointer and touch: drag the handle; the row follows and the others make room. Keyboard: Tab to the handle, Space or Enter picks the row up (this state: the row is tinted, the handle is pressed), Arrow Up / Down move it one place, Space or Enter drops it, Esc returns it to where it was; Tab while a row is picked up drops it. Every step is announced in a polite live region ("Launch the portfolio site, position 2 of 3"), and the line under the table shows the same to a sighted keyboard user. After a drop the focus stays on the handle. With one Goal the handle is disabled. The order is the order of the plan: it is the tie-break of Expected (BR-023) and the order of every read view. Owner, 2026-12-15 (final): a reorder is not a substantive change and never creates a version — WF-AC-15 stays as written (membership and allocation). The order is therefore a property of the plan of the week, not of a version: it is saved with Confirm or Save Changes, and an order-only save writes no version (mockup 08, state "09 Edit · order only"). The library (e.g. dnd-kit sortable, which has this keyboard model) is chosen in the story\'s PLANNING.',
+          },
+          {
+            id: 'full',
+            label: '03 Allocation 100%',
+            url: CURRENT,
+            note: 'Total 100%: the status line says the attention is fully allocated and Confirm Weekly Plan is enabled (WF-AC-07). The Total is a polite status, so a change of a field announces the new sum. Confirm stores Original v1 = Current v1 (WF-AC-11) and the page shows mockup 08. No success toast (BRD FR-049): the confirmed plan itself is the feedback, with the focus on the page title.',
+          },
+          {
+            id: 'under',
+            label: '04 Needs Review',
+            url: CURRENT,
+            note: 'Total below 100% is valid (BR-019): the warning line shows the share that is not allocated and says the plan will be marked Needs Review; Confirm stays enabled (WF-AC-09, WF-AC-10). After confirmation the badge stays on the plan — mockup 08, state "08 Needs Review".',
+          },
+          {
+            id: 'over',
+            label: '05 Overallocation',
+            url: CURRENT,
+            note: 'Total above 100%: the Total turns to the error color, one error line (role="alert") names the sum and what to do, and Confirm is aria-disabled (WF-AC-07, WF-AC-08). No field is marked invalid: each value is valid on its own, the sum is not.',
+          },
+          {
+            id: 'field-error',
+            label: '05 Invalid value',
+            url: CURRENT,
+            note: 'One message for every wrong value of a field — 0, above 100, a fraction, a letter (WF-AC-06, §9): "Enter a whole number from 1 to 100." It appears while typing, as in Update Progress (EPIC-05), under the Goal\'s name so that it has room at 320 px; the field is aria-invalid and described by it. An empty field is "missing", not "invalid": it shows no error until Confirm is tried.',
+          },
+          {
+            id: 'max',
+            label: '02 Five goals',
+            url: CURRENT,
+            note: 'The plan holds at most five Goals (WF-AC-04). At five the Add a goal control gives way to a hint; a sixth Goal cannot be chosen, so there is no error for it.',
+          },
+          {
+            id: 'carried',
+            label: '06 Carry Forward Draft',
+            url: url(WEEKS.next),
+            note: 'A current or future week with no confirmed plan, when the week just before it has one: the page opens on the form, filled with the Goals, their order and the numbers of that week\'s Current Plan (WF-AC-21, WF-AC-22). The banner names the source week and version; the "Draft · not saved" badge and the banner say that nothing is stored (WF-AC-23). Owner, 2026-12-15: the carried draft has Start from Empty Plan and Cancel. Start from Empty Plan (outline, in the heading row) removes every carried row and leaves the empty form (state "06 Started from empty"); it asks nothing. Cancel closes the form: the week shows the Empty state with Create Weekly Plan and Carry Forward Last Plan (state "06 After Cancel"). A carried draft the user has not touched is not "changed", so leaving it asks nothing; after the first edit Unsaved Changes applies (state 16). Expected is recalculated from the priorities of today, not copied (decision 25).',
+          },
+          {
+            id: 'ineligible',
+            label: '07 Ineligible Carried Goals',
+            url: url(WEEKS.next),
+            note: 'A carried Goal that is now Completed or archived, or whose Project is archived, stays in the draft with its badge and a warning in the row (WF-AC-24); a line above the actions counts such Goals, and Confirm is aria-disabled until each is removed (WF-AC-25). "Replace" is Remove and then Add a goal. The warning is text and an icon, not color alone; the row tint is decorative.',
+          },
+          {
+            id: 'carried-cleared',
+            label: '06 Started from empty',
+            url: url(WEEKS.next),
+            note: 'After Start from Empty Plan: the same draft with no rows and no banner; Goals are added one by one. Nothing was saved or deleted — the source week is untouched. Cancel leads to the next state, where the last plan can be carried forward again.',
+          },
+          {
+            id: 'carry-offer',
+            label: '06 After Cancel',
+            url: url(WEEKS.next),
+            note: 'After Cancel on a carried draft (or on the empty one that followed it): the Empty state of a week that has something to carry forward. Create Weekly Plan (primary) opens the empty form; Carry Forward Last Plan (outline) fills it again from the Current Plan of the week before (WF-AC-21). This is page state — opening the week anew (a reload, a return from another page) starts with the carried draft again, because WF-AC-21 makes it the default and a draft is never stored (WF-AC-23).',
+          },
+          {
+            id: 'future',
+            label: '15 Future Week',
+            url: url(WEEKS.future),
+            note: 'A future week is planned exactly as the current one (WF-AC-02, WF-11); only the badge differs. This week has nothing to carry forward, so it starts with the Empty state. Owner, 2026-12-15: a plan can be made at most 4 weeks ahead of the current week (the two states after the draft).',
+          },
+          {
+            id: 'future-draft',
+            label: '15 Future Week · draft',
+            url: url(WEEKS.future),
+            note: 'The draft of a future week. A confirmed future plan and its Edit Plan are in mockup 08, state "15 Future Week · confirmed".',
+          },
+          {
+            id: 'future-limit',
+            label: '15 Last plannable week',
+            url: url(WEEKS.last),
+            note: 'Owner, 2026-12-15: the current week and the 4 weeks after it can be planned; this is the fourth (today is Nov 28, the current week starts Nov 23). Next week is aria-disabled and says why to assistive technology; in the calendar the later weeks are dimmed, cannot be chosen and are skipped by the keyboard, and a line under the grid states the limit. The limit moves with the current week, in the timezone of the profile (BR-018). The server enforces it: a Confirm for a later week is refused. Backwards there is no limit.',
+          },
+          {
+            id: 'future-beyond',
+            label: '15 Beyond the limit',
+            url: url(WEEKS.beyond),
+            note: 'A week later than the limit can still be reached by its URL (a typed address, an old bookmark); the page then shows this block in place of Create Weekly Plan, with the way back. It is not the Not Found page: the address is a valid week that opens for planning later.',
+          },
+          {
+            id: 'unsaved',
+            label: '16 Unsaved Changes',
+            url: url(WEEKS.future),
+            note:
+              'The URL and the week control both show the week being left (§7 correction, Set 4). A week switch is a navigation: Previous week, Next week and "Go to the current week" open the dialog too (WF-10). ' +
+              NOTES.unsaved,
+          },
+          {
+            id: 'saving',
+            label: 'Saving',
+            url: CURRENT,
+            note: 'While the request runs the button shows the spinner and is aria-disabled; the fields keep their values.',
+          },
+          {
+            id: 'save-error',
+            label: 'Save failed',
+            url: CURRENT,
+            note: 'A failed Confirm or Save is a toast (Foundations → Messages, D-02-14); the form keeps every value and no version is written (§9). A Goal the server refuses because it stopped being eligible meanwhile is shown as state 07 after the page re-reads the Goals.',
+          },
+          {
+            id: 'loading',
+            label: 'Loading',
+            url: CURRENT,
+            note: 'Skeleton lines in the Weekly Plan card while the week is read; the header and the week control are already usable.',
+          },
+          {
+            id: 'error',
+            label: 'Load error',
+            url: CURRENT,
+            note: 'A read that fails shows the inline Error block with Try again (Foundations → Messages). A ?week= value that is not a Monday or not a date is the Not Found page (system pages), not this block.',
+          },
+        ],
+        render: ({ state, t, lang, query }) => {
+          const other = (id) => `11-history-comparison.html?state=${id}&lang=${lang}`;
+          return page({
+            t,
+            lang,
+            query,
+            view: {
+              ...VIEW[state],
+              tabs: {
+                plan: query({ state }),
+                comparison: other('comparison-no-plan'),
+                history: other('history-no-plan'),
+              },
+            },
+          });
+        },
+      });
+    </script>
+  </body>
+</html>

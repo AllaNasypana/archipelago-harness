@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UI-05 Welcome — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="weekly-focus.js"></script>
+    <script src="onboarding.js"></script>
+  </head>
+  <body>
+    <script>
+      const { welcome } = Onboarding;
+
+      Mockup.page({
+        epic: 'EPIC-06 Weekly Focus Planning',
+        screen: 'UI-05 · Welcome (EPIC-01, carried over)',
+        shell: false,
+        states: [
+          {
+            id: 'default',
+            label: 'Welcome',
+            url: '/welcome',
+            note: 'The Welcome page EPIC-01 delivered, with the button EPIC-06 adds: Create First Project (primary) opens step 1 of the wizard, beside Skip for Now (outline), which opens the Dashboard (ONB-AC-04, ONB-AC-06, UI-AC-07). The page stays in AuthFrame, without a sidebar (UI-AC-06). Email verification is not needed to start (ONB-AC-05). Below 360 px the two buttons stack, the primary first.',
+          },
+        ],
+        render: ({ state, t, lang }) =>
+          welcome({
+            t,
+            lang,
+            state,
+            startHref: `ui-15-create-first-project.html?state=default&lang=${lang}`,
+          }),
+      });
+    </script>
+  </body>
+</html>

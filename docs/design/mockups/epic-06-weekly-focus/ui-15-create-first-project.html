@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UI-15 Create First Project — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="weekly-focus.js"></script>
+    <script src="onboarding.js"></script>
+  </head>
+  <body>
+    <script>
+      const { form, errorText } = Projects;
+      const { frame, withBack, CANCEL, NOTES } = Onboarding;
+      const URL = '/onboarding/project';
+
+      Mockup.page({
+        epic: 'EPIC-06 Weekly Focus Planning',
+        screen: 'UI-15 · Onboarding step 1 — Create First Project (EPIC-01, carried over)',
+        shell: false,
+        states: [
+          {
+            id: 'default',
+            label: 'Default',
+            url: URL,
+            note:
+              NOTES.frame +
+              ' ' +
+              NOTES.routes +
+              ' The form is the Create Project form of EPIC-02 (ONB-AC-08): Name and Priority required, Description optional, no Priority preselected (PRJ-BR-011); the focus starts in Project name. ' +
+              NOTES.back +
+              ' ' +
+              Mockup.NOTES.enter,
+          },
+          {
+            id: 'validation',
+            label: 'Validation',
+            url: URL,
+            note: 'The rules and texts of EPIC-02 unchanged (ONB-AC-08): Name "A", no Priority, a 1001-character Description. Errors appear on submit, the first failing field is focused, no request is sent.',
+          },
+          {
+            id: 'saving',
+            label: 'Saving',
+            url: URL,
+            note: "The submit cannot be repeated (PRJ-AC-008). On success the Project is saved for good (ONB-AC-09) and the wizard opens step 2 with it — not Project Details, the form's own destination (D-01-09). No success message (BRD FR-049): step 2 with the first step checked is the feedback.",
+          },
+          {
+            id: 'error',
+            label: 'Save failed',
+            url: URL,
+            note: 'Server failure or timeout: the toast, every value stays, the button returns to idle (PRJ-AC-040). A duplicate name cannot happen on the first Project of a new Workspace; if the server still answers 409 project_name_taken, the text is under Name as in EPIC-02.',
+          },
+          {
+            id: 'edit',
+            label: 'Edit · after Back',
+            url: URL + '?project=…',
+            note:
+              'Back on step 2 opens this: step 1 again, now the Edit Project form of EPIC-02 with the saved Project (its rules and texts unchanged: PRJ validation, the same three fields). The indicator shows step 1 as current; the steps after it are not checked while the user is here. ' +
+              NOTES.edit +
+              ' Back from here returns to Welcome; its Create First Project then opens this edit form again, not an empty one.',
+          },
+          {
+            id: 'edit-saving',
+            label: 'Edit · saving',
+            url: URL + '?project=…',
+            note: 'Save and Continue with a changed Priority: the Project is updated (not created again) and step 2 opens — as create when no Goal is saved yet, as edit when one is. A failure is the toast of "Save failed", the values stay.',
+          },
+          {
+            id: 'back-unsaved',
+            label: 'Back · unsaved',
+            url: URL + '?project=…',
+            note:
+              'Back or browser Back with a changed form: Unsaved Changes first. Discard Changes goes back (to Welcome from step 1); the saved Project keeps its saved values. ' +
+              Mockup.NOTES.unsaved,
+          },
+          {
+            id: 'skip-unsaved',
+            label: 'Skip Setup · unsaved',
+            url: URL,
+            note:
+              NOTES.skip +
+              ' Skip Setup with a changed form is leaving it, so Unsaved Changes asks first (BRD FR-050); Discard Changes opens the Dashboard and nothing is created (ONB-AC-24). With an untouched form Skip Setup leaves at once. ' +
+              Mockup.NOTES.unsaved,
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const text = errorText(t);
+          const editing = ['edit', 'edit-saving', 'back-unsaved'].includes(state);
+          const filled = {
+            name: 'Build a portfolio',
+            priority: 'P1',
+            description: t(
+              'Develop and showcase my work, skills, and case studies.',
+              'Розвивати й показувати свої роботи, навички та кейси.',
+            ),
+          };
+          const values =
+            {
+              default: {},
+              validation: { name: 'A', description: 'x'.repeat(1001) },
+              'edit-saving': { ...filled, priority: 'P2' },
+              'back-unsaved': { ...filled, priority: 'P2' },
+            }[state] ?? filled;
+          const errors =
+            state === 'validation'
+              ? { name: text.tooShort, priority: text.priority, description: text.tooLong }
+              : {};
+          const changed = !['default', 'edit'].includes(state);
+          const welcomeHref = `ui-05-welcome.html?state=default&lang=${lang}`;
+          return frame({
+            t,
+            lang,
+            state,
+            step: 1,
+            title: editing
+              ? t('Review your first project', 'Перегляньте свій перший проєкт')
+              : t('Create your first project', 'Створіть свій перший проєкт'),
+            subtitle: editing
+              ? t(
+                  'Your project is saved. Change anything you need, then continue.',
+                  'Ваш проєкт збережено. Змініть, що потрібно, і продовжуйте.',
+                )
+              : t(
+                  'A project is a bigger area of your focus, like a professional, personal or learning initiative.',
+                  'Проєкт — це більша сфера вашого фокусу: професійна, особиста чи навчальна ініціатива.',
+                ),
+            skipHref: changed ? query({ state: 'skip-unsaved' }) : '#',
+            content: withBack(
+              form({
+                t,
+                values,
+                errors,
+                loading: ['saving', 'edit-saving'].includes(state),
+                cancelHref: CANCEL,
+                submit: editing
+                  ? {
+                      label: t('Save and Continue', 'Зберегти й продовжити'),
+                      loadingLabel: t('Saving…', 'Збереження…'),
+                    }
+                  : {
+                      label: t('Continue', 'Продовжити'),
+                      loadingLabel: t('Creating…', 'Створення…'),
+                    },
+              }),
+              { t, href: changed ? query({ state: 'back-unsaved' }) : welcomeHref },
+            ),
+            after:
+              (state === 'error'
+                ? ui.toast({ title: text.unexpected, close: t('Close', 'Закрити') })
+                : '') +
+              (state === 'skip-unsaved'
+                ? ui.unsavedChangesDialog({
+                    t,
+                    stayHref: query({ state: 'saving' }),
+                    discardHref: '#',
+                  })
+                : '') +
+              (state === 'back-unsaved'
+                ? ui.unsavedChangesDialog({
+                    t,
+                    stayHref: query({ state: 'edit-saving' }),
+                    discardHref: welcomeHref,
+                  })
+                : ''),
+          });
+        },
+      });
+    </script>
+  </body>
+</html>

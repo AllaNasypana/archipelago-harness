@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>UI-16 Create First Goal — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="weekly-focus.js"></script>
+    <script src="onboarding.js"></script>
+  </head>
+  <body>
+    <script>
+      const { form, errorText } = Goals;
+      const { frame, withBack, CANCEL, NOTES } = Onboarding;
+      const URL = '/onboarding/goal';
+
+      Mockup.page({
+        epic: 'EPIC-06 Weekly Focus Planning',
+        screen: 'UI-16 · Onboarding step 2 — Create First Goal (EPIC-01, carried over)',
+        shell: false,
+        states: [
+          {
+            id: 'default',
+            label: 'Default',
+            url: URL,
+            note:
+              'Opens after the Project of step 1 was saved (ONB-AC-10): step 1 is checked. The form is the Create Goal form of EPIC-03 (ONB-AC-12) in its "from a Project" mode: the Project is the one just created and is shown, not chosen (ONB-AC-11) — a new Workspace has no other. Name and Priority required; Description and Deadline optional; a new Goal starts at 0%. The focus starts in Goal name. Back opens step 1 in edit mode (mockup UI-15, state "Edit · after Back"). ' +
+              NOTES.back +
+              ' ' +
+              NOTES.frame +
+              ' ' +
+              Mockup.NOTES.enter,
+          },
+          {
+            id: 'validation',
+            label: 'Validation',
+            url: URL,
+            note: 'The rules and texts of EPIC-03 unchanged (ONB-AC-12): Name "A", no Priority, a 1001-character Description. Errors appear on submit, the first failing field is focused, no request is sent.',
+          },
+          {
+            id: 'deadline-open',
+            label: 'Deadline calendar',
+            url: URL,
+            note:
+              'The shared DatePicker of the Goal form; a day before today cannot be chosen (BR-008, GOAL-AC-06 as changed on 2026-12-08). ' +
+              Mockup.NOTES.datePicker,
+          },
+          {
+            id: 'saving',
+            label: 'Saving',
+            url: URL,
+            note: "The submit cannot be repeated. On success the Goal is saved for good (ONB-AC-13) and the wizard opens step 3 (ONB-AC-14) — not Goal Details, the form's own destination (D-01-09). No success message (BRD FR-049).",
+          },
+          {
+            id: 'error',
+            label: 'Save failed',
+            url: URL,
+            note: 'Server failure or timeout: the toast, every value stays, the button returns to idle. The Project of step 1 is not affected (ONB-AC-09). A duplicate Goal name cannot happen on the first Goal of the Project.',
+          },
+          {
+            id: 'edit',
+            label: 'Edit · after Back',
+            url: URL + '?project=…&goal=…',
+            note:
+              'Back on step 3 opens this: step 2 again, now the Edit Goal form of EPIC-03 with the saved Goal — the Project is shown and cannot be changed, and there is no Progress field (GOAL-AC-21); the Deadline keeps the rule of today (BR-008). ' +
+              NOTES.edit +
+              ' Back from here opens step 1 in edit mode.',
+          },
+          {
+            id: 'edit-saving',
+            label: 'Edit · saving',
+            url: URL + '?project=…&goal=…',
+            note: 'Save and Continue with a changed name: the Goal is updated (not created again) and step 3 opens with the new name in its row. A failure is the toast of "Save failed", the values stay.',
+          },
+          {
+            id: 'back-unsaved',
+            label: 'Back · unsaved',
+            url: URL + '?project=…',
+            note:
+              'Back or browser Back with a changed form — here a Goal that is not saved yet: Unsaved Changes first. Discard Changes opens step 1 in edit mode; no Goal is created (ONB-AC-24) and the Project stays (ONB-AC-21). ' +
+              Mockup.NOTES.unsaved,
+          },
+          {
+            id: 'skip-unsaved',
+            label: 'Skip Setup · unsaved',
+            url: URL,
+            note:
+              NOTES.skip +
+              ' Here the Project of step 1 stays and no Goal is created (ONB-AC-24); the Dashboard then shows the Project and the next action (ONB-AC-26, EPIC-07). With a changed form Unsaved Changes asks first (BRD FR-050); with an untouched form Skip Setup leaves at once. ' +
+              Mockup.NOTES.unsaved,
+          },
+        ],
+        render({ state, t, lang, ui, query }) {
+          const text = errorText(t);
+          const editing = ['edit', 'edit-saving'].includes(state);
+          const filled = {
+            projectId: 'b3f1',
+            name: 'Launch the portfolio site',
+            priority: 'P1',
+            description: t(
+              'Publish the site with three case studies.',
+              'Опублікувати сайт із трьома кейсами.',
+            ),
+          };
+          const values =
+            {
+              default: { projectId: 'b3f1' },
+              validation: { projectId: 'b3f1', name: 'A', description: 'x'.repeat(1001) },
+              'edit-saving': { ...filled, name: 'Launch my portfolio site' },
+            }[state] ?? filled;
+          const errors =
+            state === 'validation'
+              ? { name: text.tooShort, priority: text.priority, description: text.tooLong }
+              : {};
+          const changed = !['default', 'edit'].includes(state);
+          const stepOne = `ui-15-create-first-project.html?state=edit&lang=${lang}`;
+          return frame({
+            t,
+            lang,
+            state,
+            step: 2,
+            title: editing
+              ? t('Review your first goal', 'Перегляньте свою першу ціль')
+              : t('Set your first goal', 'Поставте свою першу ціль'),
+            subtitle: editing
+              ? t(
+                  'Your goal is saved. Change anything you need, then continue.',
+                  'Вашу ціль збережено. Змініть, що потрібно, і продовжуйте.',
+                )
+              : t(
+                  'A goal gives your project a clear direction and a measurable outcome.',
+                  'Ціль дає проєкту чіткий напрям і вимірюваний результат.',
+                ),
+            skipHref: changed ? query({ state: 'skip-unsaved' }) : '#',
+            content: withBack(
+              form({
+                t,
+                lang,
+                mode: editing ? 'edit' : 'create',
+                values,
+                errors,
+                projectLocked: true,
+                loading: ['saving', 'edit-saving'].includes(state),
+                deadlineOpen: state === 'deadline-open',
+                cancelHref: CANCEL,
+                submit: editing
+                  ? {
+                      label: t('Save and Continue', 'Зберегти й продовжити'),
+                      loadingLabel: t('Saving…', 'Збереження…'),
+                      icon: 'arrow-right',
+                    }
+                  : {
+                      label: t('Continue', 'Продовжити'),
+                      loadingLabel: t('Creating…', 'Створення…'),
+                      icon: 'arrow-right',
+                    },
+              }),
+              { t, href: changed ? query({ state: 'back-unsaved' }) : stepOne },
+            ),
+            after:
+              (state === 'error'
+                ? ui.toast({ title: text.unexpected, close: t('Close', 'Закрити') })
+                : '') +
+              (state === 'skip-unsaved'
+                ? ui.unsavedChangesDialog({
+                    t,
+                    stayHref: query({ state: 'saving' }),
+                    discardHref: '#',
+                  })
+                : '') +
+              (state === 'back-unsaved'
+                ? ui.unsavedChangesDialog({
+                    t,
+                    stayHref: query({ state: 'saving' }),
+                    discardHref: stepOne,
+                  })
+                : ''),
+          });
+        },
+      });
+    </script>
+  </body>
+</html>

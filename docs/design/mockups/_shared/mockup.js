@@ -63,6 +63,15 @@
 @utility link {
   @apply text-primary rounded-sm underline-offset-4 hover:underline active:text-primary-active focus-ring;
 }
+@utility range-slider {
+  @apply focus-ring h-6 cursor-pointer appearance-none rounded-full bg-transparent disabled:pointer-events-none;
+  &::-webkit-slider-runnable-track { @apply h-2 rounded-full bg-transparent; }
+  &::-webkit-slider-thumb { @apply -mt-1.5 size-5 appearance-none rounded-full border-0 bg-primary; }
+  &:disabled::-webkit-slider-thumb { @apply bg-input; }
+  &::-moz-range-track { @apply h-2 rounded-full bg-transparent; }
+  &::-moz-range-thumb { @apply size-5 rounded-full border-0 bg-primary; }
+  &:disabled::-moz-range-thumb { @apply bg-input; }
+}
 
 @layer components {
   .page-title { @apply text-2xl font-semibold tracking-tight text-foreground; }
@@ -75,9 +84,12 @@
   .data-table-row { @apply border-b border-border last:border-0 hover:bg-muted; }
   .data-table-skeleton-row { @apply border-b border-border last:border-0; }
   .data-table-meta { @apply mt-0.5 text-xs wrap-anywhere text-muted-foreground group-hover:text-foreground; }
+  .data-table-figures { @apply text-xs text-muted-foreground tabular-nums; }
   .data-table-tags { @apply flex flex-wrap items-center gap-x-2 gap-y-1; }
   .data-table-actions { @apply flex justify-end gap-1; }
   .section-card { @apply flex flex-col gap-4 p-6; }
+  .split-row { @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1; }
+  .section-heading-row { @apply flex flex-wrap items-center justify-between gap-3; }
   .form-card { @apply w-full max-w-3xl p-6 sm:p-8; }
   .form-column { @apply flex w-full max-w-3xl flex-col gap-6; }
   .field-group { @apply flex flex-col gap-1.5; }

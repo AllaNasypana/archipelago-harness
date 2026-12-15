@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EPIC-06 Weekly Focus Planning — mockups</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <script>
+      const D = '01-plan-draft.html';
+      const C = '08-plan-confirmed.html';
+      const H = '11-history-comparison.html';
+      const SCREENS = [
+        [D, '01 · Empty / First Plan', ['empty', 'week-picker', 'loading', 'error']],
+        [
+          D,
+          '02 · Create Draft',
+          ['draft', 'draft-empty', 'reorder', 'max', 'saving', 'save-error'],
+        ],
+        [D, '03 · Allocation 100%', ['full']],
+        [D, '04 · Needs Review / Underallocated', ['under']],
+        [C, '04 · Needs Review — after confirmation', ['needs-review']],
+        [D, '05 · Overallocation Validation Error', ['over', 'field-error']],
+        [D, '06 · Carry Forward Draft', ['carried', 'carried-cleared', 'carry-offer']],
+        [D, '07 · Ineligible Carried Goals', ['ineligible']],
+        [C, '08 · Original Plan Confirmed', ['confirmed', 'inactive']],
+        [
+          C,
+          '09 · Edit Current Plan',
+          ['edit', 'edit-changed', 'edit-reordered', 'edit-inactive', 'conflict'],
+        ],
+        [C, '10 · Save New Version Success', ['saved']],
+        [
+          H,
+          '11 · Version History / Read-only Snapshot',
+          ['history', 'snapshot-v1', 'snapshot-v2', 'history-no-plan'],
+        ],
+        [
+          H,
+          '12 · Original vs Current vs Actual',
+          [
+            'compare',
+            'compare-original',
+            'no-actual',
+            'rounding',
+            'small-share',
+            'future-no-actual',
+            'comparison-no-plan',
+          ],
+        ],
+        [H, '13 · Unplanned Attention', ['unplanned', 'no-unplanned']],
+        [
+          H,
+          '14 · Past Week / Read-only',
+          ['past', 'past-comparison', 'past-finalized', 'past-empty'],
+        ],
+        [D, '15 · Future Week', ['future', 'future-draft', 'future-limit', 'future-beyond']],
+        [C, '15 · Future Week — confirmed', ['future-confirmed']],
+        [D, '16 · Unsaved Changes Warning', ['unsaved']],
+      ];
+      // The onboarding wizard carried over from EPIC-01 (D-01-01); numbers are EPIC-01 UI ids.
+      const ONBOARDING = [
+        ['ui-05-welcome.html', 'UI-05 · Welcome', '/welcome', ['default']],
+        [
+          'ui-15-create-first-project.html',
+          'UI-15 · Create First Project',
+          '/onboarding/project',
+          [
+            'default',
+            'validation',
+            'saving',
+            'error',
+            'edit',
+            'edit-saving',
+            'back-unsaved',
+            'skip-unsaved',
+          ],
+        ],
+        [
+          'ui-16-create-first-goal.html',
+          'UI-16 · Create First Goal',
+          '/onboarding/goal',
+          [
+            'default',
+            'validation',
+            'deadline-open',
+            'saving',
+            'error',
+            'edit',
+            'edit-saving',
+            'back-unsaved',
+            'skip-unsaved',
+          ],
+        ],
+        [
+          'ui-17-set-weekly-focus.html',
+          'UI-17 · Set Weekly Focus',
+          '/onboarding/weekly-focus',
+          [
+            'default',
+            'full',
+            'under',
+            'invalid',
+            'removed',
+            'saving',
+            'error',
+            'back-unsaved',
+            'skip-unsaved',
+          ],
+        ],
+      ];
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: '../foundations/index.html',
+        screen: 'EPIC-06 Weekly Focus Planning · screen index',
+        shell: false,
+        states: [
+          {
+            id: 'index',
+            label: 'Index',
+            url: '',
+            note: 'Screen numbers 01–16 follow EPIC-06 §7; every screen is /weekly-focus?week=<Monday>, with &tab=comparison or &tab=history on the other two tabs. The first state of a row is the inventory state; the others are states the screen also needs. The second table is the onboarding wizard EPIC-06 carries over from EPIC-01 (UI-05, UI-15…17). Every link opens one state; use the language control in the page header for Ukrainian. Approved by the owner on 2026-12-15; the PNG boards were removed.',
+          },
+        ],
+        render({ ui, lang }) {
+          const row = ([file, screen, states], url = '/weekly-focus?week=…') => `
+            <tr class="border-b border-border align-top last:border-0">
+              <td class="px-4 py-3 font-medium">${screen}</td>
+              <td class="hidden px-4 py-3 font-mono text-xs text-muted-foreground sm:table-cell">${url}</td>
+              <td class="px-4 py-3"><span class="flex flex-wrap gap-x-4 gap-y-1">${states
+                .map((s) => `<a class="link" href="${file}?state=${s}&lang=${lang}">${s}</a>`)
+                .join('')}</span></td>
+            </tr>`;
+          return `
+          <div class="page-column">
+            ${ui.pageHeader({ title: 'EPIC-06 — Weekly Focus Planning', subtitle: 'HTML mockups of every screen and state of the EPIC-06 §7 inventory. Layout reference for the web stories; rules come from the epic and the BRD.' })}
+            <div class="card overflow-hidden p-0">
+              <table class="w-full text-sm">
+                <thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Screen</th><th class="hidden px-4 py-2.5 font-medium sm:table-cell">URL</th><th class="px-4 py-2.5 font-medium">States</th>
+                </tr></thead>
+                <tbody>${SCREENS.map((screen) => row(screen)).join('')}</tbody>
+              </table>
+            </div>
+            <h2 class="section-title">Onboarding wizard (carried over from EPIC-01)</h2>
+            <div class="card overflow-hidden p-0">
+              <table class="w-full text-sm">
+                <thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Screen</th><th class="hidden px-4 py-2.5 font-medium sm:table-cell">URL</th><th class="px-4 py-2.5 font-medium">States</th>
+                </tr></thead>
+                <tbody>${ONBOARDING.map(([file, screen, url, states]) => row([file, screen, states], url)).join('')}</tbody>
+              </table>
+            </div>
+          </div>`;
+        },
+      });
+    </script>
+  </body>
+</html>
