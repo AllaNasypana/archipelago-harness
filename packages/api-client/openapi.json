@@ -2856,7 +2856,7 @@
         ]
       },
       "post": {
-        "description": "Confirms the first plan of a week: version 1, Original and Current Plan (BR-019, BR-020, D41).",
+        "description": "Confirms the first plan of a week: version 1, Original and Current Plan (BR-019, BR-020, D41). The week lies from the current week to 4 weeks after it (D40).",
         "operationId": "confirmWeeklyPlan",
         "parameters": [
           {
@@ -2939,7 +2939,17 @@
                 }
               }
             },
-            "description": "`stale_write`: the week already has a plan (ADR-012, D-06-09)."
+            "description": "`week_finalized`; `project_archived`, `goal_archived` or `goal_completed` with `fieldErrors` `goals.<i>.goalId` (BR-022); `stale_write`: the week already has a plan (ADR-012, D-06-09)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`week_in_past`: the week is before the current one; `week_beyond_planning_range`: more than 4 weeks after it (D-06-14)."
           }
         },
         "security": [

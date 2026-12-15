@@ -9,6 +9,7 @@ interface Operation {
   responses: Record<
     string,
     {
+      description?: string;
       content?: Record<string, { schema?: { $ref?: string } }>;
       headers?: Record<
         string,
@@ -1041,7 +1042,7 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
   });
 
-  it('describes confirming the first plan of a week: POST with a week path parameter, 201 and 400, 401, 403, 404 and 409 ApiError (US-06-02-api AC-1, AC-6)', () => {
+  it('describes confirming the first plan of a week: POST with a week path parameter, 201 and 400, 401, 403, 404, 409 and 422 ApiError with the lifecycle codes (US-06-02-api AC-1, AC-6; US-06-04-api)', () => {
     const operation = document.paths['/api/v1/focus/plans/{week}']?.post as
       (Operation & { operationId?: string }) | undefined;
 
@@ -1052,11 +1053,23 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(
       operation?.responses['201']?.content?.['application/json']?.schema?.$ref,
     ).toBe('#/components/schemas/WeeklyPlanResponseDto');
-    for (const status of ['400', '401', '403', '404', '409']) {
+    for (const status of ['400', '401', '403', '404', '409', '422']) {
       expect(
         operation?.responses[status]?.content?.['application/json']?.schema
           ?.$ref,
       ).toBe('#/components/schemas/ApiError');
+    }
+    for (const code of ['week_in_past', 'week_beyond_planning_range']) {
+      expect(operation?.responses['422']?.description).toContain(code);
+    }
+    for (const code of [
+      'week_finalized',
+      'project_archived',
+      'goal_archived',
+      'goal_completed',
+      'stale_write',
+    ]) {
+      expect(operation?.responses['409']?.description).toContain(code);
     }
     const requiredOf = (name: string) =>
       [

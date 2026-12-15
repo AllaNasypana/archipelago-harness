@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 7
-updated_at: 2026-12-15T17:35:00Z
+version: 8
+updated_at: 2026-12-15T19:05:00Z
 produced_by: backlog-sync
 ---
 
@@ -189,3 +189,19 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Source:** owner, US-06-03-api CLARIFICATION Q1, Q2, 2026-12-15
 - **Affects:** US-06-02-api (response changed by US-06-03-api), US-06-03-api, US-06-07-api, the
   web stories that confirm or read a plan
+
+### D-06-14 — The refusals of a plan write: order and codes
+
+- **Status:** DECIDED
+- **Decision:** A plan write checks, in this order: `404`/`403` (ADR-011) → the D40 range, before
+  any lock: `422 week_in_past` or `422 week_beyond_planning_range` → `assertOpen`:
+  `409 week_finalized` (ADR-014) → under the `goals` lock, each Goal that must be eligible:
+  `409 project_archived` → `409 goal_archived` → `409 goal_completed` → `409 stale_write`. An
+  ineligible-Goal refusal names every ineligible Goal in `fieldErrors` `goals.<i>.goalId` with its
+  own code; the status and top-level `code` follow the first in request order. A real finalized
+  week is past, so it answers `week_in_past`; `week_finalized` is tested on a seeded week inside
+  the range (D-06-02). The finalize race and the Goal-lifecycle race each get an integration race
+  test.
+- **Source:** owner, US-06-04-api CLARIFICATION Q1–Q4, 2026-12-15
+- **Affects:** US-06-04-api, US-06-07-api (the same refusals; retained Goals exempt), the web
+  stories that map these codes

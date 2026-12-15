@@ -14,6 +14,8 @@ import type { GoalRepository } from './goal-repository.js';
 
 export type Caller = { userId: string; workspaceId: string };
 export type GoalRef = { goalId: string; projectId: string };
+export type GoalRefusal =
+  'project_archived' | 'goal_archived' | 'goal_completed';
 export type GoalSummary = {
   id: string;
   name: string;
@@ -32,8 +34,8 @@ export type EligibleGoal = {
 /**
  * What `contributions` and `focus` ask of `goals` (BR-014, D-04-08): inside the caller's
  * transaction, locks the Project and then the Goal `FOR SHARE`. `lockForNew` and `lockForExisting`
- * also refuse a Goal that cannot take a Contribution on `date`; `lockForPlan` only locks; `refOf`
- * only reads the Goal's Project.
+ * also refuse a Goal that cannot take a Contribution on `date`; `lockForPlan` locks and returns the
+ * refused Goals, with no date check; `refOf` only reads the Goal's Project.
  */
 export class GoalReferences {
   constructor(
@@ -63,23 +65,39 @@ export class GoalReferences {
 
   /**
    * A first plan (BR-019): locks the distinct Projects in ascending ID, then the Goals in ascending
-   * ID, `FOR SHARE`, for references `refOf` answered. No lifecycle or date check (US-06-04-api).
+   * ID, `FOR SHARE`, for references `refOf` answered. Returns the first refusal of each Goal that
+   * is archived, Completed or of an archived Project (BR-021, BR-022); throws no lifecycle
+   * error and checks no date.
    */
   async lockForPlan(
     ref: { goals: GoalRef[]; caller: Caller },
     tx: TransactionContext,
-  ): Promise<void> {
+  ): Promise<ReadonlyMap<string, GoalRefusal>> {
     const { goals, caller } = ref;
     const projectIds = [...new Set(goals.map((goal) => goal.projectId))].sort();
+    const archivedProjects = new Set<string>();
     for (const projectId of projectIds) {
-      await this.projects.lockOfChild({ projectId, caller }, tx);
+      const project = await this.projects.lockOfChild(
+        { projectId, caller },
+        tx,
+      );
+      if (project.archived) archivedProjects.add(projectId);
     }
+    const projectOf = new Map(
+      goals.map((goal) => [goal.goalId, goal.projectId]),
+    );
+    const refused = new Map<string, GoalRefusal>();
     const goalIds = [...new Set(goals.map((goal) => goal.goalId))].sort();
     for (const goalId of goalIds) {
-      if (!(await this.goals.findForShare(goalId, tx))) {
-        throw new Error(`Goal ${goalId} is missing`);
-      }
+      const goal = await this.goals.findForShare(goalId, tx);
+      if (!goal) throw new Error(`Goal ${goalId} is missing`);
+      const refusal = refusalOf(
+        archivedProjects.has(projectOf.get(goalId)!),
+        goal,
+      );
+      if (refusal) refused.set(goalId, refusal);
     }
+    return refused;
   }
 
   /** A stored or planned Goal: no lock, no lifecycle or week check, only the Workspace scope. */
@@ -192,9 +210,10 @@ export class GoalReferences {
     const goal = await this.goals.findForShare(goalId, tx);
     if (!goal) throw new Error(`Goal ${goalId} is missing`);
 
-    if (project.archived) throw new GoalProjectArchivedError();
-    if (goal.archived) throw new GoalArchivedError();
-    if (goal.status === 'completed') throw new GoalCompletedError();
+    const refusal = refusalOf(project.archived, goal);
+    if (refusal === 'project_archived') throw new GoalProjectArchivedError();
+    if (refusal === 'goal_archived') throw new GoalArchivedError();
+    if (refusal === 'goal_completed') throw new GoalCompletedError();
     if (date !== null) {
       const day = await this.weeks.dayBounds(caller.workspaceId, date, tx);
       if (day.end > goal.createdAt) {
@@ -208,4 +227,14 @@ export class GoalReferences {
     }
     return { goalId, projectId };
   }
+}
+
+/** Project archived, then Goal archived, then Completed: the first that holds. */
+function refusalOf(
+  projectArchived: boolean,
+  goal: { archived: boolean; status: string },
+): GoalRefusal | null {
+  if (projectArchived) return 'project_archived';
+  if (goal.archived) return 'goal_archived';
+  return goal.status === 'completed' ? 'goal_completed' : null;
 }

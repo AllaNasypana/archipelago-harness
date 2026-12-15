@@ -1,2 +1,18 @@
 /** The week already has a plan: another confirm won (ADR-012, D-06-09). */
 export class StalePlanWriteError extends Error {}
+
+/** The week lies before the current one (D-06-14). */
+export class WeekInPastError extends Error {}
+
+/** The week lies more than 4 weeks after the current one (BR-020 D40). */
+export class WeekBeyondPlanningRangeError extends Error {}
+
+export type GoalIneligibility =
+  'project_archived' | 'goal_archived' | 'goal_completed';
+
+/** Goals of a plan that cannot be chosen, by request index, ascending (BR-022, D-06-14). */
+export class PlanGoalsNotEligibleError extends Error {
+  constructor(readonly goals: { index: number; reason: GoalIneligibility }[]) {
+    super('plan goals not eligible');
+  }
+}

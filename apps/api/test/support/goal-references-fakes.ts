@@ -32,6 +32,8 @@ export interface ReferencesOptions {
   goalWorkspaceId?: string | null;
   projectArchived?: boolean;
   goal?: Partial<GoalLockView>;
+  /** Overrides of `goal` for one Goal ID, as the locked row answers it. */
+  goalById?: Record<string, Partial<GoalLockView>>;
   /** The history rows the fake returns, oldest first. */
   transitions?: Transition[];
   /** `findForShare` answers `null` after the unlocked read found the Goal. */
@@ -105,6 +107,7 @@ class FakeGoalRepository extends GoalRepository {
       archived: false,
       createdAt: CREATED_AT,
       ...this.options.goal,
+      ...this.options.goalById?.[id],
     } as GoalLockView);
   }
 

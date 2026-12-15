@@ -2,9 +2,13 @@ import { vi } from 'vitest';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import { FakeClock } from '../../../../test/support/fake-clock.js';
 import { PassThroughUnitOfWork } from '../../../../test/support/identity-fakes.js';
-import type { GoalReferences } from '../../goals/contracts/index.js';
+import type {
+  GoalRefusal,
+  GoalReferences,
+} from '../../goals/contracts/index.js';
 import {
   WeekFinalizedError,
+  type WeekCalendar,
   type WeekLock,
 } from '../../weeks/contracts/index.js';
 import {
@@ -12,8 +16,14 @@ import {
   WorkspaceResourceNotFoundError,
   type CallerWorkspace,
 } from '../../workspaces/contracts/index.js';
-import { StalePlanWriteError } from '../domain/errors.js';
+import {
+  PlanGoalsNotEligibleError,
+  StalePlanWriteError,
+  WeekBeyondPlanningRangeError,
+  WeekInPastError,
+} from '../domain/errors.js';
 import { ConfirmFirstPlan } from './confirm-first-plan.js';
+import type { PlanningRange } from './planning-range.js';
 import type {
   WeeklyPlanAssembler,
   WeeklyPlanRead,
@@ -26,6 +36,8 @@ import {
 
 const NOW = new Date('2026-03-18T12:00:00.123Z');
 const WEEK = '2026-03-16';
+const CURRENT = '2026-03-16';
+const LAST_PLANNABLE = '2026-04-13';
 const USER = 'user-1';
 const WORKSPACE = 'ws-1';
 const caller = { userId: USER, workspaceId: WORKSPACE };
@@ -84,6 +96,9 @@ function setup(
   options: {
     refOfFails?: { goalId: string; error: Error };
     assertOpenFails?: unknown;
+    week?: string;
+    /** What the fake `lockForPlan` answers: Goal ID → refusal. */
+    refusals?: [string, GoalRefusal][];
   } = {},
 ) {
   const log: string[] = [];
@@ -113,7 +128,7 @@ function setup(
     ),
     lockForPlan: vi.fn((_ref: unknown, tx: TransactionContext) => {
       seen('lockForPlan', tx);
-      return Promise.resolve();
+      return Promise.resolve(new Map(options.refusals ?? []));
     }),
   };
   const weekLock = {
@@ -126,6 +141,25 @@ function setup(
       },
     ),
   };
+  const weekCalendar = {
+    positionOf: vi.fn(
+      (workspaceId: string, weekStart: string, tx: TransactionContext) => {
+        seen('positionOf', tx);
+        return Promise.resolve({
+          weekStart,
+          workspaceId,
+          currentWeekStart: CURRENT,
+        });
+      },
+    ),
+  };
+  const planningRange = {
+    from: vi.fn((currentWeekStart: string) => ({
+      currentWeekStart,
+      lastPlannableWeekStart: LAST_PLANNABLE,
+    })),
+  };
+  const week = options.week ?? WEEK;
   const assembler = {
     assemble: vi.fn((_input: unknown, tx: TransactionContext) => {
       seen('assemble', tx);
@@ -142,6 +176,8 @@ function setup(
     plans,
     clock,
     assembler as unknown as WeeklyPlanAssembler,
+    weekCalendar as unknown as WeekCalendar,
+    planningRange as unknown as PlanningRange,
   );
   return {
     useCase,
@@ -150,15 +186,17 @@ function setup(
     callerWorkspace,
     goalReferences,
     weekLock,
+    weekCalendar,
+    planningRange,
     plans,
     clock,
     assembler,
-    run: () => useCase.execute({ userId: USER, week: WEEK, goals }),
+    run: () => useCase.execute({ userId: USER, week, goals }),
   };
 }
 
-describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5)', () => {
-  it('runs the steps in lock order inside one transaction (AC-1, C3, ADR-014)', async () => {
+describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5; US-06-04-api AC-1..AC-3, AC-6)', () => {
+  it('runs the steps in lock order inside one transaction (AC-1, C3, ADR-014; US-06-04-api AC-6)', async () => {
     const { run, log } = setup();
 
     await run();
@@ -169,6 +207,7 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5)', () => {
       'refOf',
       'refOf',
       'refOf',
+      'positionOf',
       'assertOpen',
       'lockForPlan',
       'createFirst',
@@ -299,6 +338,7 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5)', () => {
       await expect(run()).rejects.toBe(error);
 
       expect(goalReferences.refOf).toHaveBeenCalledTimes(2);
+      expect(log).not.toContain('positionOf');
       expect(log).not.toContain('assertOpen');
       expect(log).not.toContain('lockForPlan');
       expect(plans.created).toEqual([]);
@@ -313,5 +353,110 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5)', () => {
 
     expect(log).not.toContain('lockForPlan');
     expect(plans.created).toEqual([]);
+  });
+
+  it('reads the position of the week for the caller Workspace in the one transaction (AC-2, AC-3, ADR-006)', async () => {
+    const { run, weekCalendar, planningRange, txs } = setup();
+
+    await run();
+
+    expect(weekCalendar.positionOf).toHaveBeenCalledTimes(1);
+    expect(weekCalendar.positionOf.mock.calls[0]![0]).toBe(WORKSPACE);
+    expect(weekCalendar.positionOf.mock.calls[0]![1]).toBe(WEEK);
+    expect(weekCalendar.positionOf.mock.calls[0]![2]).toBe(txs[0]);
+    expect(planningRange.from).toHaveBeenCalledWith(CURRENT);
+  });
+
+  it.each([
+    ['2026-03-09', WeekInPastError],
+    ['2026-04-20', WeekBeyondPlanningRangeError],
+  ])(
+    'refuses the week %s before any lock or write, with no week row (AC-2, AC-3, AC-6)',
+    async (week, error) => {
+      const { run, log, weekLock, goalReferences, plans } = setup({ week });
+
+      await expect(run()).rejects.toBeInstanceOf(error);
+
+      expect(weekLock.assertOpen).not.toHaveBeenCalled();
+      expect(goalReferences.lockForPlan).not.toHaveBeenCalled();
+      expect(plans.created).toEqual([]);
+      expect(log).not.toContain('uow.commit');
+    },
+  );
+
+  it.each([
+    ['the current Monday', CURRENT],
+    ['the last plannable Monday', LAST_PLANNABLE],
+  ])('accepts %s (AC-3)', async (_name, week) => {
+    const { run, plans } = setup({ week });
+
+    await run();
+
+    expect(plans.created).toHaveLength(1);
+  });
+
+  it('lets a range refusal win over a finalized week and an ineligible Goal (AC-6)', async () => {
+    const { run, weekLock } = setup({
+      week: '2026-03-09',
+      assertOpenFails: new WeekFinalizedError('2026-03-09'),
+      refusals: [['g-a', 'goal_archived']],
+    });
+
+    await expect(run()).rejects.toBeInstanceOf(WeekInPastError);
+
+    expect(weekLock.assertOpen).not.toHaveBeenCalled();
+  });
+
+  it('refuses ineligible Goals with every request index, ascending, and writes nothing (AC-1)', async () => {
+    const { run, plans, assembler, log } = setup({
+      // The map is not in request order: g-b (2) is listed before g-c (0).
+      refusals: [
+        ['g-b', 'goal_completed'],
+        ['g-c', 'project_archived'],
+      ],
+    });
+
+    const caught = await run().then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+
+    expect(caught).toBeInstanceOf(PlanGoalsNotEligibleError);
+    expect((caught as PlanGoalsNotEligibleError).goals).toEqual([
+      { index: 0, reason: 'project_archived' },
+      { index: 2, reason: 'goal_completed' },
+    ]);
+    expect(plans.created).toEqual([]);
+    expect(assembler.assemble).not.toHaveBeenCalled();
+    expect(log).not.toContain('uow.commit');
+  });
+
+  it('answers the Goal refusal, not StalePlanWriteError, when the week already has a plan (AC-6)', async () => {
+    const { run, plans } = setup({ refusals: [['g-a', 'goal_archived']] });
+    plans.exists = true;
+
+    await expect(run()).rejects.toBeInstanceOf(PlanGoalsNotEligibleError);
+
+    expect(plans.created).toEqual([]);
+  });
+
+  it('rethrows WeekFinalizedError before the Goals are locked, whatever their state (AC-4, AC-6)', async () => {
+    const error = new WeekFinalizedError(WEEK);
+    const { run, goalReferences } = setup({
+      assertOpenFails: error,
+      refusals: [['g-a', 'goal_archived']],
+    });
+
+    await expect(run()).rejects.toBe(error);
+
+    expect(goalReferences.lockForPlan).not.toHaveBeenCalled();
+  });
+
+  it('stores the plan when the answer of lockForPlan is empty (AC-1)', async () => {
+    const { run, plans } = setup({ refusals: [] });
+
+    await run();
+
+    expect(plans.created).toHaveLength(1);
   });
 });

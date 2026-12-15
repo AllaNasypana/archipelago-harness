@@ -44,6 +44,8 @@ import { FocusController } from './presentation/focus.controller.js';
       WeeklyPlanRepository,
       Clock,
       WeeklyPlanAssembler,
+      WeekCalendar,
+      PlanningRange,
     ]),
     provide(WeeklyPlanAssembler, [WeekCalendar, GoalReferences]),
     provide(GetWeeklyPlan, [

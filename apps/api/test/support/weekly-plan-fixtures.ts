@@ -68,7 +68,8 @@ export async function planRowsOf(workspaceId: string): Promise<PlanRows> {
 /**
  * A Project and `count` Goals of the Workspace; the IDs come back sorted ascending (`a < b < c`),
  * so a test sends them in another order without relying on insert timing. `options` apply to
- * every Goal and to the Project.
+ * every Goal and to the Project. A later call in the same Workspace names its Project
+ * `Health 1`, ….
  */
 export async function seedGoals(
   workspaceId: string,
@@ -79,10 +80,15 @@ export async function seedGoals(
     goalStatus?: 'active' | 'completed';
   } = {},
 ): Promise<{ projectId: string; goalIds: string[] }> {
+  const taken = await db().query<{ count: string }>(
+    `SELECT count(*) FROM app.projects WHERE workspace_id = $1`,
+    [workspaceId],
+  );
+  const suffix = taken.rows[0]!.count === '0' ? '' : ` ${taken.rows[0]!.count}`;
   const projectId = await insertProject({
     workspaceId,
-    name: 'Health',
-    nameKey: 'health',
+    name: `Health${suffix}`,
+    nameKey: `health${suffix}`,
     priority: 1,
     archived: options.projectArchived,
   });

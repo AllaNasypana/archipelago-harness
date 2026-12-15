@@ -19,6 +19,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { ApiErrorBody, ApiErrorException } from '../../../common/api-error.js';
 import {
@@ -26,6 +27,7 @@ import {
   SessionGuard,
   type AuthenticatedPrincipal,
 } from '../../identity/contracts/index.js';
+import { WeekFinalizedError } from '../../weeks/contracts/index.js';
 import {
   WorkspaceAccessDeniedError,
   WorkspaceResourceNotFoundError,
@@ -35,7 +37,12 @@ import { GetWeekPlanningState } from '../application/get-week-planning-state.js'
 import { GetWeeklyPlan } from '../application/get-weekly-plan.js';
 import { ListEligibleGoals } from '../application/list-eligible-goals.js';
 import { parseEligibleGoalCursor } from '../application/eligible-goal-cursor.js';
-import { StalePlanWriteError } from '../domain/errors.js';
+import {
+  PlanGoalsNotEligibleError,
+  StalePlanWriteError,
+  WeekBeyondPlanningRangeError,
+  WeekInPastError,
+} from '../domain/errors.js';
 import { ConfirmWeeklyPlanRequestDto } from './confirm-weekly-plan.request.dto.js';
 import { EligibleGoalPageResponseDto } from './eligible-goal.response.dto.js';
 import { EligibleGoalsQueryDto } from './eligible-goals.query.dto.js';
@@ -135,7 +142,7 @@ export class FocusController {
   @ApiOperation({
     operationId: 'confirmWeeklyPlan',
     description:
-      'Confirms the first plan of a week: version 1, Original and Current Plan (BR-019, BR-020, D41).',
+      'Confirms the first plan of a week: version 1, Original and Current Plan (BR-019, BR-020, D41). The week lies from the current week to 4 weeks after it (D40).',
   })
   @ApiCreatedResponse({ type: WeeklyPlanResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorBody })
@@ -148,10 +155,15 @@ export class FocusController {
     type: ApiErrorBody,
     description: '`goal_not_found`.',
   })
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorBody,
+    description:
+      '`week_in_past`: the week is before the current one; `week_beyond_planning_range`: more than 4 weeks after it (D-06-14).',
+  })
   @ApiConflictResponse({
     type: ApiErrorBody,
     description:
-      '`stale_write`: the week already has a plan (ADR-012, D-06-09).',
+      '`week_finalized`; `project_archived`, `goal_archived` or `goal_completed` with `fieldErrors` `goals.<i>.goalId` (BR-022); `stale_write`: the week already has a plan (ADR-012, D-06-09).',
   })
   async confirmWeeklyPlan(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
@@ -181,6 +193,27 @@ function toApiError(error: unknown): unknown {
   }
   if (error instanceof WorkspaceAccessDeniedError) {
     return new ApiErrorException(403, 'forbidden');
+  }
+  if (error instanceof WeekInPastError) {
+    return new ApiErrorException(422, 'week_in_past');
+  }
+  if (error instanceof WeekBeyondPlanningRangeError) {
+    return new ApiErrorException(422, 'week_beyond_planning_range');
+  }
+  if (error instanceof WeekFinalizedError) {
+    return new ApiErrorException(409, 'week_finalized');
+  }
+  if (error instanceof PlanGoalsNotEligibleError) {
+    return new ApiErrorException(
+      409,
+      error.goals[0]!.reason,
+      Object.fromEntries(
+        error.goals.map(({ index, reason }) => [
+          `goals.${index}.goalId`,
+          [reason],
+        ]),
+      ),
+    );
   }
   if (error instanceof StalePlanWriteError) {
     return new ApiErrorException(409, 'stale_write');

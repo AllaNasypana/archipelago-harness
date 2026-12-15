@@ -1,9 +1,16 @@
 import type { Clock } from '../../../common/clock.js';
 import type { UnitOfWork } from '../../../common/unit-of-work.js';
 import type { GoalReferences } from '../../goals/contracts/index.js';
-import type { WeekLock } from '../../weeks/contracts/index.js';
+import type { WeekCalendar, WeekLock } from '../../weeks/contracts/index.js';
 import type { CallerWorkspace } from '../../workspaces/contracts/index.js';
-import { StalePlanWriteError } from '../domain/errors.js';
+import {
+  PlanGoalsNotEligibleError,
+  StalePlanWriteError,
+  WeekBeyondPlanningRangeError,
+  WeekInPastError,
+} from '../domain/errors.js';
+import { planningRefusalOf } from '../domain/planning-range.js';
+import type { PlanningRange } from './planning-range.js';
 import type {
   WeeklyPlanAssembler,
   WeeklyPlanRead,
@@ -23,6 +30,8 @@ export class ConfirmFirstPlan {
     private readonly plans: WeeklyPlanRepository,
     private readonly clock: Clock,
     private readonly assembler: WeeklyPlanAssembler,
+    private readonly weekCalendar: WeekCalendar,
+    private readonly planningRange: PlanningRange,
   ) {}
 
   execute(command: {
@@ -38,8 +47,28 @@ export class ConfirmFirstPlan {
       for (const { goalId } of goals) {
         refs.push(await this.goalReferences.refOf({ goalId, caller }, tx));
       }
+      const { currentWeekStart } = await this.weekCalendar.positionOf(
+        workspaceId,
+        week,
+        tx,
+      );
+      const refusal = planningRefusalOf(
+        week,
+        this.planningRange.from(currentWeekStart),
+      );
+      if (refusal === 'week_in_past') throw new WeekInPastError();
+      if (refusal) throw new WeekBeyondPlanningRangeError();
       await this.weekLock.assertOpen(workspaceId, [week], tx);
-      await this.goalReferences.lockForPlan({ goals: refs, caller }, tx);
+      const refused = await this.goalReferences.lockForPlan(
+        { goals: refs, caller },
+        tx,
+      );
+      const ineligible = goals.flatMap(({ goalId }, index) => {
+        const reason = refused.get(goalId);
+        return reason ? [{ index, reason }] : [];
+      });
+      if (ineligible.length > 0)
+        throw new PlanGoalsNotEligibleError(ineligible);
       const stored = await this.plans.createFirst(
         { workspaceId, weekStart: week, confirmedAt: this.clock.now(), goals },
         tx,

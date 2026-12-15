@@ -3,6 +3,7 @@ export {
   type Caller,
   type EligibleGoal,
   type GoalRef,
+  type GoalRefusal,
   type GoalSummary,
 } from '../application/goal-references.js';
 export {

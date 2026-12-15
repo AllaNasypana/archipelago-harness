@@ -16,3 +16,14 @@ export function isPlannable(
     weekStart <= range.lastPlannableWeekStart
   );
 }
+
+/** Why the Monday cannot be planned, or `null` when it can (D-06-14). */
+export function planningRefusalOf(
+  weekStart: string,
+  range: PlanningRangeValue,
+): 'week_in_past' | 'week_beyond_planning_range' | null {
+  if (isPlannable(weekStart, range)) return null;
+  return weekStart < range.currentWeekStart
+    ? 'week_in_past'
+    : 'week_beyond_planning_range';
+}

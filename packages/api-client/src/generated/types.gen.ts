@@ -1029,9 +1029,13 @@ export type ConfirmWeeklyPlanErrors = {
      */
     404: ApiError;
     /**
-     * `stale_write`: the week already has a plan (ADR-012, D-06-09).
+     * `week_finalized`; `project_archived`, `goal_archived` or `goal_completed` with `fieldErrors` `goals.<i>.goalId` (BR-022); `stale_write`: the week already has a plan (ADR-012, D-06-09).
      */
     409: ApiError;
+    /**
+     * `week_in_past`: the week is before the current one; `week_beyond_planning_range`: more than 4 weeks after it (D-06-14).
+     */
+    422: ApiError;
 };
 
 export type ConfirmWeeklyPlanError = ConfirmWeeklyPlanErrors[keyof ConfirmWeeklyPlanErrors];

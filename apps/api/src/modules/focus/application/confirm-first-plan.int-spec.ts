@@ -23,16 +23,22 @@ import {
   WorkspaceAccessDeniedError,
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
-import { StalePlanWriteError } from '../domain/errors.js';
+import {
+  PlanGoalsNotEligibleError,
+  StalePlanWriteError,
+  WeekBeyondPlanningRangeError,
+  WeekInPastError,
+} from '../domain/errors.js';
 import { PrismaWeeklyPlanRepository } from '../infrastructure/prisma-weekly-plan-repository.js';
 import { ConfirmFirstPlan } from './confirm-first-plan.js';
+import { PlanningRange } from './planning-range.js';
 import { WeeklyPlanAssembler } from './weekly-plan-assembler.js';
 
 const NOW = new Date('2026-03-18T12:00:00.123Z');
 const WEEK = '2026-03-16';
 const UNKNOWN_GOAL = '99999999-8a6f-4c52-9b1a-2f7f2d0a1c99';
 
-describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5)', () => {
+describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5; US-06-04-api AC-1..AC-4, AC-6)', () => {
   let app: GoalsTestApp;
   let useCase: ConfirmFirstPlan;
 
@@ -47,6 +53,8 @@ describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5)', () => {
       new PrismaWeeklyPlanRepository(),
       clock,
       new WeeklyPlanAssembler(app.weekCalendar, app.goalReferences),
+      app.weekCalendar,
+      new PlanningRange(app.weekCalendar),
     );
   });
 
@@ -119,27 +127,160 @@ describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5)', () => {
     expect(await planRowsOf(workspaceId)).toEqual(NOTHING);
   });
 
-  it('does not refuse an archived Goal or a Goal of an archived Project until US-06-04-api (A1, C1)', async () => {
+  /** The error of a refused confirm, or the failure of the test when it resolved. */
+  async function refusal(
+    userId: string,
+    week: string,
+    goalIds: string[],
+  ): Promise<unknown> {
+    return useCase
+      .execute({
+        userId,
+        week,
+        goals: goalIds.map((goalId) => ({ goalId, plannedAttention: 20 })),
+      })
+      .then(
+        () => 'resolved',
+        (reason: unknown) => reason,
+      );
+  }
+
+  it.each([
+    ['an archived Goal', { goalArchived: true }, 'goal_archived'],
+    [
+      'a Completed Goal',
+      { goalStatus: 'completed' as const },
+      'goal_completed',
+    ],
+    [
+      'a Goal of an archived Project',
+      { projectArchived: true },
+      'project_archived',
+    ],
+    [
+      'a Goal that is archived and Completed',
+      { goalArchived: true, goalStatus: 'completed' as const },
+      'goal_archived',
+    ],
+    [
+      'an archived Goal of an archived Project',
+      { goalArchived: true, projectArchived: true },
+      'project_archived',
+    ],
+  ])(
+    'refuses %s with its reason, storing no plan and no week row (AC-1, D-06-14)',
+    async (_name, options, reason) => {
+      const user = await createUserWithWorkspace();
+      const { goalIds } = await seedGoals(user.workspaceId, 1, options);
+
+      const error = await refusal(user.id, WEEK, goalIds);
+
+      expect(error).toBeInstanceOf(PlanGoalsNotEligibleError);
+      expect((error as PlanGoalsNotEligibleError).goals).toEqual([
+        { index: 0, reason },
+      ]);
+      expect(await planRowsOf(user.workspaceId)).toEqual(NOTHING);
+      expect(await weekRowsOf(user.workspaceId)).toEqual([]);
+    },
+  );
+
+  it('names every ineligible Goal by request index and leaves the Active one out (AC-1)', async () => {
+    const user = await createUserWithWorkspace();
+    const active = await seedGoals(user.workspaceId, 1);
+    const archived = await seedGoals(user.workspaceId, 1, {
+      goalArchived: true,
+    });
+    const completed = await seedGoals(user.workspaceId, 1, {
+      goalStatus: 'completed',
+    });
+
+    const error = await refusal(user.id, WEEK, [
+      completed.goalIds[0]!,
+      active.goalIds[0]!,
+      archived.goalIds[0]!,
+    ]);
+
+    expect(error).toBeInstanceOf(PlanGoalsNotEligibleError);
+    expect((error as PlanGoalsNotEligibleError).goals).toEqual([
+      { index: 0, reason: 'goal_completed' },
+      { index: 2, reason: 'goal_archived' },
+    ]);
+    expect(await planRowsOf(user.workspaceId)).toEqual(NOTHING);
+    expect(await weekRowsOf(user.workspaceId)).toEqual([]);
+  });
+
+  it.each([
+    ['a Monday before the current one', '2026-03-09', WeekInPastError],
+    [
+      'the Monday 5 weeks after the current one',
+      '2026-04-20',
+      WeekBeyondPlanningRangeError,
+    ],
+  ])(
+    'refuses %s with the range error, storing no plan and no week row (AC-2, AC-3, ADR-006)',
+    async (_name, week, errorClass) => {
+      const { id, workspaceId, goalIds } = await seed(1);
+
+      const error = await refusal(id, week, goalIds);
+
+      expect(error).toBeInstanceOf(errorClass);
+      expect(await planRowsOf(workspaceId)).toEqual(NOTHING);
+      expect(await weekRowsOf(workspaceId)).toEqual([]);
+    },
+  );
+
+  it('accepts the Monday 4 weeks after the current one (AC-3)', async () => {
+    const { id, workspaceId, goalIds } = await seed(1);
+
+    expect(await refusal(id, '2026-04-13', goalIds)).toBe('resolved');
+
+    expect((await planRowsOf(workspaceId)).plans).toEqual([
+      { week_start: '2026-04-13', version: 1 },
+    ]);
+  });
+
+  it('lets the range win over a finalized past week (AC-2, AC-6)', async () => {
+    const { id, workspaceId, goalIds } = await seed(1);
+    await insertWeek(workspaceId, '2026-03-09', true);
+
+    expect(await refusal(id, '2026-03-09', goalIds)).toBeInstanceOf(
+      WeekInPastError,
+    );
+
+    expect(await planRowsOf(workspaceId)).toEqual(NOTHING);
+  });
+
+  it('lets a finalized week win over an ineligible Goal (AC-4, AC-6)', async () => {
     const user = await createUserWithWorkspace();
     const { goalIds } = await seedGoals(user.workspaceId, 1, {
       goalArchived: true,
-      projectArchived: true,
     });
+    await insertWeek(user.workspaceId, WEEK, true);
 
-    await expect(
-      useCase.execute({
-        userId: user.id,
-        week: WEEK,
-        goals: [{ goalId: goalIds[0]!, plannedAttention: 50 }],
-      }),
-    ).resolves.toMatchObject({
-      plan: {
-        version: 1,
-        goals: [
-          { plannedAttention: 50, archived: true, project: { archived: true } },
-        ],
-      },
-    });
+    expect(await refusal(user.id, WEEK, goalIds)).toBeInstanceOf(
+      WeekFinalizedError,
+    );
+  });
+
+  it('lets a foreign Goal on a past week answer WorkspaceAccessDeniedError (AC-6)', async () => {
+    const caller = await seed(1);
+    const stranger = await seed(1);
+
+    expect(
+      await refusal(caller.id, '2026-03-09', [stranger.goalIds[0]!]),
+    ).toBeInstanceOf(WorkspaceAccessDeniedError);
+  });
+
+  it('answers the Goal refusal, not StalePlanWriteError, when the week already has a plan (AC-6)', async () => {
+    const { id, workspaceId, goalIds } = await seed(2);
+    expect(await refusal(id, WEEK, [goalIds[0]!])).toBe('resolved');
+    await app.archiveGoal.execute({ userId: id, goalId: goalIds[1]! });
+    const before = await planRowsOf(workspaceId);
+
+    const error = await refusal(id, WEEK, [goalIds[1]!]);
+
+    expect(error).toBeInstanceOf(PlanGoalsNotEligibleError);
+    expect(await planRowsOf(workspaceId)).toEqual(before);
   });
 
   it('lets exactly one of two concurrent first confirms win; the other gets StalePlanWriteError (AC-4, NFR-003)', async () => {

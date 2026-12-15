@@ -7,6 +7,7 @@ import {
   setupReferences,
   type ReferencesOptions,
 } from '../../../../test/support/goal-references-fakes.js';
+import type { GoalRefusal } from './goal-references.js';
 import {
   WorkspaceAccessDeniedError,
   WorkspaceResourceNotFoundError,
@@ -607,7 +608,7 @@ describe('GoalReferences.summariesOf (US-04-05-api AC-2, AC-5)', () => {
   });
 });
 
-describe('GoalReferences.lockForPlan (US-06-02-api AC-1, C1, C3)', () => {
+describe('GoalReferences.lockForPlan (US-06-02-api AC-1, C3; US-06-04-api AC-1, AC-5)', () => {
   // Goals sent unsorted; `P1 < P2` and `G1 < G2 < G3`.
   const P1 = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c01';
   const P2 = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c02';
@@ -658,14 +659,67 @@ describe('GoalReferences.lockForPlan (US-06-02-api AC-1, C1, C3)', () => {
     neverRead(log, ['findById', ...HISTORY_CALLS]);
   });
 
-  it.each<[string, ReferencesOptions]>([
-    ['an archived Goal', { goal: { archived: true } }],
-    ['a Completed Goal', { goal: { status: 'completed' } }],
-    ['a Goal under an archived Project', { projectArchived: true }],
-  ])('does not refuse %s (C1)', async (_label, options) => {
-    const { run } = lockForPlan(options);
+  it.each<[string, ReferencesOptions, GoalRefusal]>([
+    ['an archived Goal', { goal: { archived: true } }, 'goal_archived'],
+    ['a Completed Goal', { goal: { status: 'completed' } }, 'goal_completed'],
+    [
+      'a Goal under an archived Project',
+      { projectArchived: true },
+      'project_archived',
+    ],
+  ])(
+    'returns the refusal of %s (AC-1, D-06-14)',
+    async (_label, options, code) => {
+      const { run } = lockForPlan(options);
 
-    await expect(run()).resolves.toBeUndefined();
+      const refusals = await run();
+
+      expect(
+        [...refusals.entries()].sort(([a], [b]) => (a < b ? -1 : 1)),
+      ).toEqual([G1, G2, G3].map((goalId) => [goalId, code]));
+    },
+  );
+
+  it.each<[string, ReferencesOptions, GoalRefusal]>([
+    [
+      'Project archived, Goal archived and Completed',
+      {
+        projectArchived: true,
+        goal: { archived: true, status: 'completed' },
+      },
+      'project_archived',
+    ],
+    [
+      'Goal archived and Completed',
+      { goal: { archived: true, status: 'completed' } },
+      'goal_archived',
+    ],
+  ])(
+    'gives one code, in the order Project archived, Goal archived, Completed: %s (AC-1, D-06-14)',
+    async (_label, options, code) => {
+      const { run } = lockForPlan(options);
+
+      const refusals = await run();
+
+      expect(new Set(refusals.values())).toEqual(new Set([code]));
+      expect(refusals.size).toBe(3);
+    },
+  );
+
+  it('returns only the refused Goals: an Active Goal of an Active Project is absent (AC-1)', async () => {
+    const { run } = lockForPlan({
+      goalById: { [G2]: { archived: true }, [G3]: { status: 'completed' } },
+    });
+
+    const refusals = await run();
+
+    expect(
+      [...refusals.entries()].sort(([a], [b]) => (a < b ? -1 : 1)),
+    ).toEqual([
+      [G2, 'goal_archived'],
+      [G3, 'goal_completed'],
+    ]);
+    expect(refusals.has(G1)).toBe(false);
   });
 
   it('throws a plain Error when a Goal vanished before its share lock (AC-1)', async () => {

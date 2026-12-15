@@ -6,6 +6,7 @@ import { FakeClock } from './support/fake-clock.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
 import { cleanIdentity, closeIdentityDb } from './support/identity-fixtures.js';
 import { planRowsOf, seedGoals } from './support/weekly-plan-fixtures.js';
+import { insertWeek, weekRowsOf } from './support/week-fixtures.js';
 import { weekCaller, type WeekCaller } from './support/week-e2e.js';
 
 const PATH = '/api/v1/focus/plans';
@@ -31,7 +32,7 @@ const ROW_KEYS = [
 ];
 const NOTHING = { plans: [], versions: [], versionGoals: [], positions: [] };
 
-describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api)', () => {
+describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api, US-06-04-api)', () => {
   let app: INestApplication;
   let clock: FakeClock;
 
@@ -444,6 +445,279 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api)', () => {
         plan: { version: 1 },
       });
       expect(await planRowsOf(owner.workspaceId)).toEqual(ownerBefore);
+    });
+  });
+
+  describe('an ineligible Goal (US-06-04-api AC-1, D-06-14)', () => {
+    const body = (goalIds: string[]) =>
+      plan(goalIds.map((goalId) => ({ goalId, plannedAttention: 10 })));
+
+    it.each([
+      ['an archived Goal', { goalArchived: true }, 'goal_archived'],
+      [
+        'a Completed Goal',
+        { goalStatus: 'completed' as const },
+        'goal_completed',
+      ],
+      [
+        'a Goal of an archived Project',
+        { projectArchived: true },
+        'project_archived',
+      ],
+      [
+        'a Goal that is archived and Completed',
+        { goalArchived: true, goalStatus: 'completed' as const },
+        'goal_archived',
+      ],
+    ])(
+      'answers 409 with fieldErrors for %s and stores nothing (AC-1)',
+      async (_name, options, code) => {
+        const user = await weekCaller(app);
+        const { goalIds } = await seedGoals(user.workspaceId, 1, options);
+
+        const response = await confirm(user.token, W, body(goalIds));
+
+        expect(response.status).toBe(409);
+        expect(response.body).toEqual({
+          code,
+          fieldErrors: { 'goals.0.goalId': [code] },
+        });
+        expect(await planRowsOf(user.workspaceId)).toEqual(NOTHING);
+        expect(await weekRowsOf(user.workspaceId)).toEqual([]);
+      },
+    );
+
+    it('answers the code of the first ineligible Goal in request order and every one in fieldErrors (AC-1)', async () => {
+      const user = await weekCaller(app);
+      const active = await seedGoals(user.workspaceId, 1);
+      const archived = await seedGoals(user.workspaceId, 1, {
+        goalArchived: true,
+      });
+      const ofArchivedProject = await seedGoals(user.workspaceId, 1, {
+        projectArchived: true,
+      });
+
+      const response = await confirm(
+        user.token,
+        W,
+        body([
+          active.goalIds[0]!,
+          ofArchivedProject.goalIds[0]!,
+          archived.goalIds[0]!,
+        ]),
+      );
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        code: 'project_archived',
+        fieldErrors: {
+          'goals.1.goalId': ['project_archived'],
+          'goals.2.goalId': ['goal_archived'],
+        },
+      });
+      expect(await planRowsOf(user.workspaceId)).toEqual(NOTHING);
+      expect(await weekRowsOf(user.workspaceId)).toEqual([]);
+    });
+
+    it('still accepts Active Goals of Active Projects (AC-1)', async () => {
+      const user = await seeded(1);
+
+      const response = await confirm(user.token, W, body(user.goalIds));
+
+      expect(response.status).toBe(201);
+    });
+  });
+
+  describe('the week (US-06-04-api AC-2, AC-3, AC-4, D-06-14)', () => {
+    const one = (goalId: string) => plan([{ goalId, plannedAttention: 10 }]);
+
+    it.each([
+      ['a Monday before the current one', '2026-03-09'],
+      ['a far past Monday', '2020-01-06'],
+    ])(
+      'answers 422 week_in_past for %s, storing no plan and no week row (AC-2)',
+      async (_name, week) => {
+        const user = await seeded(1);
+
+        const response = await confirm(user.token, week, one(user.goalIds[0]!));
+
+        expect(response.status).toBe(422);
+        expect(response.body).toEqual({ code: 'week_in_past' });
+        expect(await planRowsOf(user.workspaceId)).toEqual(NOTHING);
+        expect(await weekRowsOf(user.workspaceId)).toEqual([]);
+      },
+    );
+
+    it('answers 422 week_in_past for a past week that is finalized, changing nothing (AC-2, AC-6)', async () => {
+      const user = await seeded(1);
+      await insertWeek(user.workspaceId, '2026-03-09', true);
+
+      const response = await confirm(
+        user.token,
+        '2026-03-09',
+        one(user.goalIds[0]!),
+      );
+
+      expect(response.status).toBe(422);
+      expect(response.body).toEqual({ code: 'week_in_past' });
+      expect(await planRowsOf(user.workspaceId)).toEqual(NOTHING);
+      expect(await weekRowsOf(user.workspaceId)).toEqual([
+        { week_start: '2026-03-09', finalized: true },
+      ]);
+    });
+
+    it('answers 422 week_beyond_planning_range for the Monday 5 weeks after the current one (AC-3)', async () => {
+      const user = await seeded(1);
+
+      const response = await confirm(
+        user.token,
+        '2026-04-20',
+        one(user.goalIds[0]!),
+      );
+
+      expect(response.status).toBe(422);
+      expect(response.body).toEqual({ code: 'week_beyond_planning_range' });
+      expect(await planRowsOf(user.workspaceId)).toEqual(NOTHING);
+      expect(await weekRowsOf(user.workspaceId)).toEqual([]);
+    });
+
+    it('answers 201 for the Monday 4 weeks after the current one (AC-3)', async () => {
+      const user = await seeded(1);
+
+      const response = await confirm(
+        user.token,
+        '2026-04-13',
+        one(user.goalIds[0]!),
+      );
+
+      expect(response.status).toBe(201);
+      expect(response.body.weekStart).toBe('2026-04-13');
+    });
+
+    it('accepts the week that was beyond the range once the clock is a week on (AC-3)', async () => {
+      clock.set(new Date('2026-03-25T12:00:00.000Z'));
+      const user = await seeded(1);
+
+      const response = await confirm(
+        user.token,
+        '2026-04-20',
+        one(user.goalIds[0]!),
+      );
+
+      expect(response.status).toBe(201);
+      expect(response.body.weekStart).toBe('2026-04-20');
+    });
+
+    it('answers 409 week_finalized for a finalized week in the range, storing no plan (AC-4)', async () => {
+      const user = await seeded(1);
+      await insertWeek(user.workspaceId, W, true);
+
+      const response = await confirm(user.token, W, one(user.goalIds[0]!));
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({ code: 'week_finalized' });
+      expect(await planRowsOf(user.workspaceId)).toEqual(NOTHING);
+      expect(await weekRowsOf(user.workspaceId)).toEqual([
+        { week_start: W, finalized: true },
+      ]);
+    });
+  });
+
+  describe('the order of the refusals (US-06-04-api AC-6, D-06-14)', () => {
+    it('answers 403 for a foreign Goal on a past week (AC-6)', async () => {
+      const user = await seeded(1);
+      const stranger = await seeded(1);
+
+      const response = await confirm(
+        user.token,
+        '2026-03-09',
+        plan([{ goalId: stranger.goalIds[0]!, plannedAttention: 10 }]),
+      );
+
+      expect(response.status).toBe(403);
+      expect(response.body).toEqual({ code: 'forbidden' });
+    });
+
+    it('answers 404 for an unknown Goal on a week beyond the range (AC-6)', async () => {
+      const user = await seeded(1);
+
+      const response = await confirm(
+        user.token,
+        '2026-04-20',
+        plan([{ goalId: randomUUID(), plannedAttention: 10 }]),
+      );
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual({ code: 'goal_not_found' });
+    });
+
+    it('answers 409 week_finalized before the Goal code on a finalized week (AC-6)', async () => {
+      const user = await weekCaller(app);
+      const { goalIds } = await seedGoals(user.workspaceId, 1, {
+        goalArchived: true,
+      });
+      await insertWeek(user.workspaceId, W, true);
+
+      const response = await confirm(
+        user.token,
+        W,
+        plan([{ goalId: goalIds[0]!, plannedAttention: 10 }]),
+      );
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({ code: 'week_finalized' });
+    });
+
+    it('answers the Goal code, not stale_write, for an ineligible Goal on a week that has a plan (AC-6)', async () => {
+      const user = await seeded(1);
+      const archived = await seedGoals(user.workspaceId, 1, {
+        goalArchived: true,
+      });
+      expect(
+        (
+          await confirm(
+            user.token,
+            W,
+            plan([{ goalId: user.goalIds[0]!, plannedAttention: 10 }]),
+          )
+        ).status,
+      ).toBe(201);
+      const before = await planRowsOf(user.workspaceId);
+
+      const response = await confirm(
+        user.token,
+        W,
+        plan([{ goalId: archived.goalIds[0]!, plannedAttention: 10 }]),
+      );
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        code: 'goal_archived',
+        fieldErrors: { 'goals.0.goalId': ['goal_archived'] },
+      });
+      expect(await planRowsOf(user.workspaceId)).toEqual(before);
+    });
+
+    it('answers 400 for a malformed week before any lifecycle refusal (AC-6)', async () => {
+      const user = await seeded(1);
+
+      const response = await confirm(
+        user.token,
+        '2026-03-17',
+        plan([{ goalId: user.goalIds[0]!, plannedAttention: 10 }]),
+      );
+
+      expect(response.status).toBe(400);
+    });
+
+    it('answers 401 without a session on a past week (AC-6)', async () => {
+      const response = await confirm(
+        undefined,
+        '2026-03-09',
+        plan([{ goalId: randomUUID(), plannedAttention: 10 }]),
+      );
+
+      expect(response.status).toBe(401);
     });
   });
 });
