@@ -18,6 +18,10 @@ import {
 } from './project-repository.js';
 
 class FakeProjectRepository extends ProjectRepository {
+  findPriorities() {
+    return Promise.reject(new Error('unused'));
+  }
+
   findActive() {
     return Promise.reject(new Error('unused'));
   }

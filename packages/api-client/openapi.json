@@ -437,6 +437,36 @@
         ],
         "type": "object"
       },
+      "ExpectedAttentionItemResponseDto": {
+        "properties": {
+          "expectedAttention": {
+            "type": "integer"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goalId",
+          "expectedAttention"
+        ],
+        "type": "object"
+      },
+      "ExpectedAttentionResponseDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExpectedAttentionItemResponseDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "GoalCountsResponseDto": {
         "properties": {
           "items": {
@@ -2706,6 +2736,100 @@
               }
             },
             "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "focus"
+        ]
+      }
+    },
+    "/api/v1/focus/expected-attention": {
+      "get": {
+        "description": "The recommended Expected Attention of the chosen Goals, in request order, from their current priorities (BR-023, D-06-15).",
+        "operationId": "getExpectedAttention",
+        "parameters": [
+          {
+            "description": "In plan order; distinct Goals.",
+            "in": "query",
+            "name": "goalId",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 5,
+              "minItems": 1,
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpectedAttentionResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`forbidden`: a Goal belongs to another Workspace (ADR-011)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`goal_not_found`."
           }
         },
         "security": [

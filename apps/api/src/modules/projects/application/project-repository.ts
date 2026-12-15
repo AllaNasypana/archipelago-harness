@@ -81,6 +81,16 @@ export abstract class ProjectRepository {
     tx: TransactionContext,
   ): Promise<{ id: string; name: string; archived: boolean }[]>;
 
+  /**
+   * Id and priority of the Workspace's given Projects, any archive state, no lock; other IDs
+   * yield no row.
+   */
+  abstract findPriorities(
+    ids: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority }[]>;
+
   /** Id, name and priority of the Workspace's non-archived Projects, no lock, unpaged. */
   abstract findActive(
     workspaceId: string,

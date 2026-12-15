@@ -24,6 +24,11 @@ export type GoalSummary = {
   project: { id: string; name: string; archived: boolean };
 };
 
+export type GoalPriorities = {
+  goalPriority: Priority;
+  projectPriority: Priority;
+};
+
 export type EligibleGoal = {
   goalId: string;
   name: string;
@@ -151,6 +156,40 @@ export class GoalReferences {
       });
     }
     return summaries;
+  }
+
+  /**
+   * The Goal and Project priority of each Goal, no lock, any lifecycle or archive state (BR-023);
+   * a missing or foreign ID is a plain `Error`, the caller ran `refOf`.
+   */
+  async prioritiesOf(
+    ref: { goalIds: string[]; caller: Caller },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, GoalPriorities>> {
+    if (ref.goalIds.length === 0) return new Map();
+    const rows = await this.goals.prioritiesOf(
+      ref.goalIds,
+      ref.caller.workspaceId,
+      tx,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const projectPriorities = await this.projects.prioritiesOf(
+      {
+        projectIds: [...new Set(rows.map((row) => row.projectId))],
+        caller: ref.caller,
+      },
+      tx,
+    );
+    const priorities = new Map<string, GoalPriorities>();
+    for (const id of ref.goalIds) {
+      const goal = byId.get(id);
+      if (!goal) throw new Error(`Goal ${id} is missing`);
+      priorities.set(id, {
+        goalPriority: goal.priority,
+        projectPriority: projectPriorities.get(goal.projectId)!,
+      });
+    }
+    return priorities;
   }
 
   /** Active, non-archived Goals of Active Projects, keyset page, no lock (BR-022, US-06-03-api). */

@@ -15,6 +15,7 @@ import { WeeksModule } from '../weeks/weeks.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ConfirmFirstPlan } from './application/confirm-first-plan.js';
+import { GetExpectedAttention } from './application/get-expected-attention.js';
 import { GetWeekPlanningState } from './application/get-week-planning-state.js';
 import { GetWeeklyPlan } from './application/get-weekly-plan.js';
 import { ListEligibleGoals } from './application/list-eligible-goals.js';
@@ -55,6 +56,11 @@ import { FocusController } from './presentation/focus.controller.js';
       WeeklyPlanAssembler,
     ]),
     provide(ListEligibleGoals, [UnitOfWork, CallerWorkspace, GoalReferences]),
+    provide(GetExpectedAttention, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalReferences,
+    ]),
     provide(PlanningRange, [WeekCalendar]),
     provide(GetWeekPlanningState, [
       UnitOfWork,

@@ -813,3 +813,110 @@ describe('GoalReferences.eligibleForPlan (US-06-03-api AC-4)', () => {
     expect(log).toEqual(['projects.activeOf']);
   });
 });
+
+describe('GoalReferences.prioritiesOf (US-06-05-api AC-2)', () => {
+  const G3 = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c24';
+  const PRIORITY_ROWS = [
+    { id: GOAL_ID, priority: 'P2' as const, projectId: PROJECT_ID },
+    { id: G2, priority: 'P3' as const, projectId: P2 },
+    { id: G3, priority: 'P1' as const, projectId: PROJECT_ID },
+  ];
+  const PROJECT_PRIORITIES = {
+    [PROJECT_ID]: 'P1' as const,
+    [P2]: 'P2' as const,
+  };
+
+  it('answers an empty map and reads nothing for no IDs (AC-2)', async () => {
+    const { references, log } = setupReferences({});
+
+    const result = await references.prioritiesOf(
+      { goalIds: [], caller: CALLER },
+      TX,
+    );
+
+    expect(result.size).toBe(0);
+    expect(log).toEqual([]);
+  });
+
+  it('answers the Goal priority and the Project priority of each Goal (AC-2)', async () => {
+    const { references } = setupReferences({
+      priorityRows: PRIORITY_ROWS,
+      projectPriorities: PROJECT_PRIORITIES,
+    });
+
+    const result = await references.prioritiesOf(
+      { goalIds: [GOAL_ID, G2, G3], caller: CALLER },
+      TX,
+    );
+
+    expect(result.get(GOAL_ID)).toEqual({
+      goalPriority: 'P2',
+      projectPriority: 'P1',
+    });
+    expect(result.get(G2)).toEqual({
+      goalPriority: 'P3',
+      projectPriority: 'P2',
+    });
+    expect(result.get(G3)).toEqual({
+      goalPriority: 'P1',
+      projectPriority: 'P1',
+    });
+    expect(result.size).toBe(3);
+  });
+
+  it('reads the Goals once, then asks ProjectReferences once for the distinct Projects, in the caller transaction (AC-2)', async () => {
+    const { references, calls, log } = setupReferences({
+      priorityRows: PRIORITY_ROWS,
+      projectPriorities: PROJECT_PRIORITIES,
+    });
+
+    await references.prioritiesOf(
+      { goalIds: [GOAL_ID, G2, G3], caller: CALLER },
+      TX,
+    );
+
+    expect(log).toEqual(['repo.prioritiesOf', 'projects.prioritiesOf']);
+    expect(calls[0]!.args).toEqual([[GOAL_ID, G2, G3], CALLER.workspaceId]);
+    const projectRef = calls[1]!.args[0] as {
+      projectIds: string[];
+      caller: unknown;
+    };
+    expect([...projectRef.projectIds].sort()).toEqual([PROJECT_ID, P2].sort());
+    expect(projectRef.caller).toEqual(CALLER);
+    expect(calls.map((call) => call.tx)).toEqual([TX, TX]);
+  });
+
+  it('throws a plain Error naming a missing or foreign Goal: never 403 (AC-2)', async () => {
+    const { references } = setupReferences({
+      priorityRows: PRIORITY_ROWS.slice(0, 1),
+      projectPriorities: PROJECT_PRIORITIES,
+    });
+
+    const error: unknown = await references
+      .prioritiesOf({ goalIds: [GOAL_ID, G2], caller: CALLER }, TX)
+      .then(
+        () => null,
+        (caught: unknown) => caught,
+      );
+
+    expect((error as Error).constructor).toBe(Error);
+    expect((error as Error).message).toContain(G2);
+  });
+
+  it('takes no lock and reads no day, history or lifecycle state (AC-2)', async () => {
+    const { references, log } = setupReferences({
+      priorityRows: PRIORITY_ROWS.slice(0, 1),
+      projectPriorities: PROJECT_PRIORITIES,
+    });
+
+    await references.prioritiesOf({ goalIds: [GOAL_ID], caller: CALLER }, TX);
+
+    neverRead(log, [
+      'findById',
+      'findForShare',
+      'lockOfChild',
+      'dayBounds',
+      'transitionsOf',
+    ]);
+  });
+});

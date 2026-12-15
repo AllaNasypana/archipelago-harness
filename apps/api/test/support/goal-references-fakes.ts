@@ -54,6 +54,10 @@ export interface ReferencesOptions {
   projectRows?: { id: string; name: string; archived: boolean }[];
   /** What the fake `ProjectReferences.activeOf` answers. */
   activeProjects?: { id: string; name: string; priority: Priority }[];
+  /** The Goal rows the fake `GoalRepository.prioritiesOf` knows, by ID. */
+  priorityRows?: { id: string; priority: Priority; projectId: string }[];
+  /** The Project priorities the fake `ProjectReferences.prioritiesOf` knows, by ID. */
+  projectPriorities?: Record<string, Priority>;
   /** What the fake `GoalRepository.eligibleIn` answers. */
   eligibleRows?: {
     id: string;
@@ -151,6 +155,20 @@ class FakeGoalRepository extends GoalRepository {
     );
   }
 
+  prioritiesOf(goalIds: string[], workspaceId: string, tx: TransactionContext) {
+    this.log.push('repo.prioritiesOf');
+    this.calls.push({
+      method: 'repo.prioritiesOf',
+      args: [goalIds, workspaceId],
+      tx,
+    });
+    return Promise.resolve(
+      (this.options.priorityRows ?? []).filter((row) =>
+        goalIds.includes(row.id),
+      ),
+    );
+  }
+
   eligibleIn(query: unknown, tx: TransactionContext) {
     this.log.push('repo.eligibleIn');
     this.calls.push({ method: 'repo.eligibleIn', args: [query], tx });
@@ -201,6 +219,18 @@ export function setupReferences(options: ReferencesOptions = {}) {
       log.push('projects.activeOf');
       calls.push({ method: 'projects.activeOf', args: [ref], tx });
       return Promise.resolve(options.activeProjects ?? []);
+    },
+    prioritiesOf: (ref: unknown, tx: TransactionContext) => {
+      log.push('projects.prioritiesOf');
+      calls.push({ method: 'projects.prioritiesOf', args: [ref], tx });
+      const wanted = (ref as { projectIds: string[] }).projectIds;
+      return Promise.resolve(
+        new Map(
+          Object.entries(options.projectPriorities ?? {}).filter(([id]) =>
+            wanted.includes(id),
+          ),
+        ),
+      );
     },
     summariesOf: (ref: unknown, tx: TransactionContext) => {
       log.push('projects.summariesOf');

@@ -30,6 +30,22 @@ class FakeProjectRepository extends ProjectRepository {
     return Promise.resolve(this.summaries);
   }
 
+  readonly priorityReads: {
+    ids: string[];
+    workspaceId: string;
+    tx: TransactionContext;
+  }[] = [];
+  priorities: { id: string; priority: Priority }[] = [];
+
+  findPriorities(
+    ids: string[],
+    workspaceId: string,
+    context: TransactionContext,
+  ) {
+    this.priorityReads.push({ ids, workspaceId, tx: context });
+    return Promise.resolve(this.priorities);
+  }
+
   readonly activeReads: { workspaceId: string; tx: TransactionContext }[] = [];
   active: { id: string; name: string; priority: Priority }[] = [];
 
@@ -379,5 +395,71 @@ describe('ProjectReferences.activeOf (US-06-03-api AC-4, AC-5)', () => {
     await references.activeOf({ caller }, tx);
 
     expect(projects.shared).toEqual([]);
+  });
+});
+
+describe('ProjectReferences.prioritiesOf (US-06-05-api AC-2)', () => {
+  const OTHER_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c22';
+  const rows: { id: string; priority: Priority }[] = [
+    { id: PROJECT_ID, priority: 'P1' },
+    { id: OTHER_ID, priority: 'P3' },
+  ];
+
+  function prioritySetup(found = rows) {
+    const projects = new FakeProjectRepository();
+    projects.priorities = found;
+    return { projects, references: new ProjectReferences(projects) };
+  }
+
+  const prioritiesOf = (references: ProjectReferences, projectIds: string[]) =>
+    references.prioritiesOf({ projectIds, caller }, tx);
+
+  it('answers an empty map and reads nothing for no IDs (AC-2)', async () => {
+    const { projects, references } = prioritySetup();
+
+    const result = await prioritiesOf(references, []);
+
+    expect(result.size).toBe(0);
+    expect(projects.priorityReads).toEqual([]);
+  });
+
+  it('reads all IDs in one call with the caller Workspace and transaction and keys the priorities by Project ID (AC-2)', async () => {
+    const { projects, references } = prioritySetup();
+
+    const result = await prioritiesOf(references, [PROJECT_ID, OTHER_ID]);
+
+    expect(projects.priorityReads).toHaveLength(1);
+    expect(projects.priorityReads[0]).toEqual({
+      ids: [PROJECT_ID, OTHER_ID],
+      workspaceId: 'ws-1',
+      tx,
+    });
+    expect(projects.priorityReads[0]!.tx).toBe(tx);
+    expect(result.get(PROJECT_ID)).toBe('P1');
+    expect(result.get(OTHER_ID)).toBe('P3');
+    expect(result.size).toBe(2);
+  });
+
+  it('takes no lock and reads no row by ID (AC-2)', async () => {
+    const { projects, references } = prioritySetup();
+
+    await prioritiesOf(references, [PROJECT_ID]);
+
+    expect(projects.shared).toEqual([]);
+    expect(projects.finds).toEqual([]);
+  });
+
+  it('throws a plain Error naming the Project when a requested ID has no row (AC-2)', async () => {
+    const { references } = prioritySetup([rows[0]!]);
+
+    const error: unknown = await prioritiesOf(references, [
+      PROJECT_ID,
+      OTHER_ID,
+    ]).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(WorkspaceResourceNotFoundError);
+    expect(error).not.toBeInstanceOf(WorkspaceAccessDeniedError);
+    expect((error as Error).message).toContain(OTHER_ID);
   });
 });

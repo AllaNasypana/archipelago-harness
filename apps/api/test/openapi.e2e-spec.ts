@@ -1191,6 +1191,62 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
   });
 
+  it('describes reading the Expected Attention: a required goalId array of 1 to 5 UUIDs in repeated form, 200 no-store, 400, 401, 403 and 404 ApiError (US-06-05-api AC-4, AC-5, AC-6)', () => {
+    const operation = document.paths['/api/v1/focus/expected-attention']
+      ?.get as
+      | (Operation & {
+          operationId?: string;
+          parameters?: {
+            name: string;
+            in: string;
+            required?: boolean;
+            explode?: boolean;
+            schema?: {
+              type?: string;
+              minItems?: number;
+              maxItems?: number;
+              items?: { type?: string; format?: string };
+            };
+          }[];
+        })
+      | undefined;
+
+    expect(operation?.operationId).toBe('getExpectedAttention');
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'goalId', in: 'query', required: true }),
+    ]);
+    const goalId = operation!.parameters![0]!;
+    expect(goalId.schema).toMatchObject({
+      type: 'array',
+      minItems: 1,
+      maxItems: 5,
+      items: { type: 'string', format: 'uuid' },
+    });
+    expect(goalId.explode).not.toBe(false);
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/ExpectedAttentionResponseDto');
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401', '403', '404']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    const requiredOf = (name: string) =>
+      [
+        ...((document.components.schemas[name] as { required?: string[] })
+          ?.required ?? []),
+      ].sort();
+    expect(requiredOf('ExpectedAttentionResponseDto')).toEqual(['items']);
+    expect(requiredOf('ExpectedAttentionItemResponseDto')).toEqual([
+      'expectedAttention',
+      'goalId',
+    ]);
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(

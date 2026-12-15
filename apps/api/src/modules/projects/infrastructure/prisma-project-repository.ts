@@ -237,6 +237,23 @@ export class PrismaProjectRepository extends ProjectRepository {
     }));
   }
 
+  async findPriorities(
+    ids: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; priority: number }[]
+    >`
+      SELECT id::text AS id, priority
+      FROM app.projects
+      WHERE id = ANY(${ids}::uuid[]) AND workspace_id = ${workspaceId}::uuid`;
+    return rows.map((row) => ({
+      id: row.id,
+      priority: priorityFromColumn(row.priority),
+    }));
+  }
+
   async findSummaries(
     ids: string[],
     workspaceId: string,

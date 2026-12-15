@@ -126,6 +126,15 @@ export type EligibleGoalResponseDto = {
     project: EligibleGoalProjectResponseDto;
 };
 
+export type ExpectedAttentionItemResponseDto = {
+    expectedAttention: number;
+    goalId: string;
+};
+
+export type ExpectedAttentionResponseDto = {
+    items: Array<ExpectedAttentionItemResponseDto>;
+};
+
 export type GoalCountsResponseDto = {
     items: Array<ProjectGoalCountResponseDto>;
 };
@@ -954,6 +963,42 @@ export type ListEligibleGoalsResponses = {
 };
 
 export type ListEligibleGoalsResponse = ListEligibleGoalsResponses[keyof ListEligibleGoalsResponses];
+
+export type GetExpectedAttentionData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * In plan order; distinct Goals.
+         */
+        goalId: Array<string>;
+    };
+    url: '/api/v1/focus/expected-attention';
+};
+
+export type GetExpectedAttentionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: a Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetExpectedAttentionError = GetExpectedAttentionErrors[keyof GetExpectedAttentionErrors];
+
+export type GetExpectedAttentionResponses = {
+    200: ExpectedAttentionResponseDto;
+};
+
+export type GetExpectedAttentionResponse = GetExpectedAttentionResponses[keyof GetExpectedAttentionResponses];
 
 export type GetWeekPlanningStateData = {
     body?: never;

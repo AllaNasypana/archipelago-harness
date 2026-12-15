@@ -108,4 +108,28 @@ export class ProjectReferences {
     }
     return byId;
   }
+
+  /**
+   * The priority of each Project, no lock, any archive state; a missing or foreign ID is an
+   * invariant breach (a Goal always has its Project): plain `Error`.
+   */
+  async prioritiesOf(
+    ref: {
+      projectIds: string[];
+      caller: { userId: string; workspaceId: string };
+    },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, Priority>> {
+    if (ref.projectIds.length === 0) return new Map();
+    const rows = await this.projects.findPriorities(
+      ref.projectIds,
+      ref.caller.workspaceId,
+      tx,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row.priority]));
+    for (const id of ref.projectIds) {
+      if (!byId.has(id)) throw new Error(`Project ${id} is missing`);
+    }
+    return byId;
+  }
 }

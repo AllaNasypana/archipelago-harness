@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 8
-updated_at: 2026-12-15T19:05:00Z
+version: 9
+updated_at: 2026-12-15T19:45:00Z
 produced_by: backlog-sync
 ---
 
@@ -205,3 +205,17 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Source:** owner, US-06-04-api CLARIFICATION Q1–Q4, 2026-12-15
 - **Affects:** US-06-04-api, US-06-07-api (the same refusals; retained Goals exempt), the web
   stories that map these codes
+
+### D-06-15 — The Expected read: every selected Goal, its shape and refusals
+
+- **Status:** DECIDED
+- **Decision:** Expected (BR-023) is read by `GET /focus/expected-attention?goalId=<a>&goalId=<b>…`
+  with 1–5 Goal IDs in the plan's order, answering `200 { items: [{ goalId, expectedAttention }] }`
+  in request order, `Cache-Control: no-store`. It counts every selected Goal of the caller's
+  Workspace whatever its state (Completed, archived, of an archived Project), with its current
+  priorities; the read refuses no Goal for its lifecycle. 0 Goals, more than 5, a repeated Goal
+  (compared lower-cased) or a malformed ID answer `400 validation_failed` with the `fieldErrors`
+  codes of the confirm DTO (D-06-10); an unknown or foreign Goal `404 goal_not_found` /
+  `403 forbidden` (ADR-011). This settles the read D-06-07 left to US-06-05-api.
+- **Source:** owner, US-06-05-api CLARIFICATION Q1–Q3, 2026-12-15
+- **Affects:** US-06-05-api, the web stories that show Expected in the plan form

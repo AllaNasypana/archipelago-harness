@@ -33,6 +33,7 @@ import {
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
 import { ConfirmFirstPlan } from '../application/confirm-first-plan.js';
+import { GetExpectedAttention } from '../application/get-expected-attention.js';
 import { GetWeekPlanningState } from '../application/get-week-planning-state.js';
 import { GetWeeklyPlan } from '../application/get-weekly-plan.js';
 import { ListEligibleGoals } from '../application/list-eligible-goals.js';
@@ -44,6 +45,8 @@ import {
   WeekInPastError,
 } from '../domain/errors.js';
 import { ConfirmWeeklyPlanRequestDto } from './confirm-weekly-plan.request.dto.js';
+import { ExpectedAttentionQueryDto } from './expected-attention.query.dto.js';
+import { ExpectedAttentionResponseDto } from './expected-attention.response.dto.js';
 import { EligibleGoalPageResponseDto } from './eligible-goal.response.dto.js';
 import { EligibleGoalsQueryDto } from './eligible-goals.query.dto.js';
 import { WeekPlanningStateQueryDto } from './week-planning-state.query.dto.js';
@@ -65,6 +68,7 @@ export class FocusController {
     private readonly confirmFirstPlanUseCase: ConfirmFirstPlan,
     private readonly getWeeklyPlanUseCase: GetWeeklyPlan,
     private readonly listEligibleGoalsUseCase: ListEligibleGoals,
+    private readonly getExpectedAttentionUseCase: GetExpectedAttention,
   ) {}
 
   @Get('planning-state')
@@ -134,6 +138,42 @@ export class FocusController {
         after: query.cursor ? parseEligibleGoalCursor(query.cursor) : null,
       }),
     );
+  }
+
+  @Get('expected-attention')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getExpectedAttention',
+    description:
+      'The recommended Expected Attention of the chosen Goals, in request order, from their current priorities (BR-023, D-06-15).',
+  })
+  @ApiOkResponse({ type: ExpectedAttentionResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description: '`forbidden`: a Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  async getExpectedAttention(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Query() query: ExpectedAttentionQueryDto,
+  ): Promise<ExpectedAttentionResponseDto> {
+    try {
+      return ExpectedAttentionResponseDto.from(
+        await this.getExpectedAttentionUseCase.execute({
+          userId: principal.userId,
+          goalIds: query.goalId,
+        }),
+      );
+    } catch (error) {
+      throw toApiError(error);
+    }
   }
 
   @Post('plans/:week')

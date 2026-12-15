@@ -178,6 +178,13 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<string[]>;
 
+  /** Priority and Project of the Workspace's Goals, any state, no lock; others yield no row. */
+  abstract prioritiesOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority; projectId: string }[]>;
+
   /** Goal columns for the given IDs of the Workspace, no lock; foreign or unknown IDs are absent. */
   abstract summariesOf(
     goalIds: string[],

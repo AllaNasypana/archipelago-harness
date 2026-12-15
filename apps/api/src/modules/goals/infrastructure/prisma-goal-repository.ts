@@ -3,6 +3,7 @@ import { Prisma } from '../../../infrastructure/database/generated/prisma/client
 import {
   priorityFromColumn,
   priorityToColumn,
+  type Priority,
 } from '../../../common/priority.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
@@ -123,6 +124,24 @@ export class PrismaGoalRepository extends GoalRepository {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
+      priority: priorityFromColumn(row.priority),
+      projectId: row.project_id,
+    }));
+  }
+
+  async prioritiesOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority; projectId: string }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; priority: number; project_id: string }[]
+    >`
+      SELECT id::text AS id, priority, project_id::text AS project_id
+      FROM app.goals
+      WHERE id = ANY(${goalIds}::uuid[]) AND workspace_id = ${workspaceId}::uuid`;
+    return rows.map((row) => ({
+      id: row.id,
       priority: priorityFromColumn(row.priority),
       projectId: row.project_id,
     }));

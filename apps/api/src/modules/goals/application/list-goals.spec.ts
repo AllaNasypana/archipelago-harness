@@ -23,6 +23,10 @@ const goalId = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 class FakeGoalRepository extends GoalRepository {
+  prioritiesOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   eligibleIn() {
     return Promise.reject(new Error('unused'));
   }
