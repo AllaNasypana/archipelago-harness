@@ -3,38 +3,27 @@
 version: 2
 epic:
   id: EPIC-05
-  status: REVIEW
+  status: DONE
   backlog: docs/stories/epic-05/backlog.md
   branch: epic/05-progress-tracking
   activated_at: 2026-12-12T10:39:56Z
 story: null
-status: WAITING_FOR_HUMAN
-current_stage: HUMAN_EPIC_ACCEPTANCE
-previous_stage: EPIC_REVIEW
+status: IDLE
+current_stage: null
+previous_stage: HUMAN_EPIC_ACCEPTANCE
 attempt: 1
 last_result:
-  stage: EPIC_REVIEW
-  verdict: PASS
-  recorded_at: 2026-12-15T10:05:16Z
+  stage: HUMAN_EPIC_ACCEPTANCE
+  verdict: EPIC_ACCEPTED
+  recorded_at: 2026-12-15T10:11:32Z
   artifacts:
     - type: epic_review
       path: docs/stories/epic-05/epic-review.md
-      version: 4
+      version: 5
   loop_back_key: null
   blocking_issues: []
-  comment: null
-pending_human_gate:
-  stage: HUMAN_EPIC_ACCEPTANCE
-  status: PENDING
-  required_artifacts:
-    - type: epic_review
-      path: docs/stories/epic-05/epic-review.md
-      version: 4
-  automated_verdict: PASS
-  requested_at: 2026-12-15T10:05:16Z
-  decided_at: null
-  decided_by: null
-  comment: null
+  comment: приймаю F20
+pending_human_gate: null
 blocking_issues: []
-non_blocking_findings: 18
-updated_at: 2026-12-15T10:05:16Z
+non_blocking_findings: 19
+updated_at: 2026-12-15T10:11:32Z
