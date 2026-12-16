@@ -1,12 +1,15 @@
 import { TriangleAlert, X } from 'lucide-react';
-import { useId, type Ref } from 'react';
+import type { Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatMessage, formatPercent, useI18n } from '@/features/i18n';
-import type { ExpectedCell, PlanRow } from '../../types';
+import { cn } from '@/lib/utils/cn';
+import { usePlanFormRow } from '../../hooks/use-plan-form-row';
+import type { ExpectedCell, PlanReorderHandlers, PlanRow } from '../../types';
 import { fieldStateOf } from '../../utils/plan-allocation';
 import { ExpectedUnavailable } from './expected-unavailable';
 import { GoalStateBadge } from './goal-state-badge';
+import { PlanReorderHandle } from './plan-reorder-handle';
 
 const CELL = 'px-2 py-3 sm:px-4';
 
@@ -16,21 +19,58 @@ type PlanFormRowProps = {
   onChange: (goalId: string, plannedAttention: string) => void;
   onRemove: (goalId: string) => void;
   fieldRef: Ref<HTMLInputElement>;
+  isPickedUp: boolean;
+  isSaving: boolean;
+  rowCount: number;
+  helpId: string;
+  handlerProps: PlanReorderHandlers;
+  registerHandle: (node: HTMLButtonElement | null) => void;
 };
 
-/** One Goal of the draft: its name and Project, the Planned field and Remove. */
-export function PlanFormRow({ row, expected, onChange, onRemove, fieldRef }: PlanFormRowProps) {
+/** One Goal of the draft: its reorder handle, name and Project, the Planned field and Remove. */
+export function PlanFormRow({
+  row,
+  expected,
+  onChange,
+  onRemove,
+  fieldRef,
+  isPickedUp,
+  isSaving,
+  rowCount,
+  helpId,
+  handlerProps,
+  registerHandle,
+}: PlanFormRowProps) {
   const { locale, messages } = useI18n();
   const text = messages.focus.plan.form;
-  const refusedId = useId();
-  const rangeId = useId();
+  const isDisabled = rowCount < 2 || isSaving;
+  const { refusedId, rangeId, rowRef, handleRef, dragListeners } = usePlanFormRow(
+    row.goalId,
+    isDisabled,
+    registerHandle,
+  );
   const isInvalid = fieldStateOf(row.plannedAttention) === 'invalid';
   const describedBy = [row.refusal ? refusedId : null, isInvalid ? rangeId : null]
     .filter(Boolean)
     .join(' ');
 
   return (
-    <tr className="data-table-skeleton-row align-top">
+    <tr
+      ref={rowRef}
+      className={cn('data-table-skeleton-row align-top', isPickedUp && 'bg-primary-soft shadow-md')}
+    >
+      <td className="py-3 pl-2">
+        <PlanReorderHandle
+          goalName={row.name}
+          helpId={helpId}
+          isPickedUp={isPickedUp}
+          isDisabled={isDisabled}
+          keepFocus={isSaving && rowCount > 1}
+          handlerProps={handlerProps}
+          dragListeners={dragListeners}
+          handleRef={handleRef}
+        />
+      </td>
       <th scope="row" className={`${CELL} text-left font-normal`}>
         <span className="data-table-tags">
           <span className="font-medium wrap-anywhere">{row.name}</span>

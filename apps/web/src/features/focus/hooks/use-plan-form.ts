@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { showErrorToast } from '@/components/ui/error-toast';
 import { formatMessage, useI18n } from '@/features/i18n';
 import { useErrorToast } from '@/hooks/use-error-toast';
@@ -12,6 +12,7 @@ import { postConfirmPlan } from '../requests/post-confirm-plan';
 import { plannedAttentionSchema } from '../schemas/planned-attention-schema';
 import { planAllocationOf } from '../utils/plan-allocation';
 import { useExpectedAttention } from './use-expected-attention';
+import { usePlanReorder } from './use-plan-reorder';
 import type { ConfirmPlanBody, PlanFormProps, PlanRow } from '../types';
 
 /** The state of the plan form: the rows, the Goals still offered and the confirm (AC-1 to AC-6). */
@@ -40,6 +41,8 @@ export function usePlanForm({
   });
 
   const expectedOf = useExpectedAttention(rows.map((row) => row.goalId));
+  const helpId = useId();
+  const reorderState = usePlanReorder({ rows, isSaving, onCommit: reorder });
 
   const offered = eligibleGoals.filter((goal) => !rows.some((row) => row.goalId === goal.goalId));
   const options = offered.map((goal) => ({
@@ -89,6 +92,15 @@ export function usePlanForm({
 
   function change(goalId: string, plannedAttention: string) {
     setRows(rows.map((row) => (row.goalId === goalId ? { ...row, plannedAttention } : row)));
+  }
+
+  /** The committed order of a drop: the Goals in `ids` order, an unknown id ignored (AC-3). */
+  function reorder(ids: string[]) {
+    setRows(ids.flatMap((goalId) => rows.find((row) => row.goalId === goalId) ?? []));
+  }
+
+  function nameOf(goalId: string) {
+    return rows.find((row) => row.goalId === goalId)?.name ?? '';
   }
 
   function fieldRef(goalId: string) {
@@ -159,6 +171,10 @@ export function usePlanForm({
     remove,
     handleTriggerFocus,
     change,
+    reorder,
+    ...reorderState,
+    helpId,
+    nameOf,
     fieldRef,
     onSubmit,
     handleCancel,

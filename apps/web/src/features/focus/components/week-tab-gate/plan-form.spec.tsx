@@ -1279,6 +1279,7 @@ const E = {
   },
 } as const;
 const EXPECTED_HEADER = { en: 'Expected', uk: 'Очікувана' } as const;
+const ORDER_HEADER = { en: 'Order', uk: 'Порядок' } as const;
 const SHARES: Record<string, number> = { 'goal-1': 33, 'goal-2': 67, 'goal-3': 21 };
 const pct = (locale: Locale, value: number) => formatPercent(locale, value).replace(/\s/g, ' ');
 const answerFrom = (shares: Record<string, number>) => async (ids: string[]) =>
@@ -1297,7 +1298,7 @@ function pendingRead() {
   );
   return (outcome: ExpectedAttentionOutcome) => act(() => resolve(outcome));
 }
-const expectedCell = (goal: string) => rowOf(goal).querySelector('td') as HTMLElement;
+const expectedCell = (goal: string) => rowOf(goal).querySelectorAll('td')[1] as HTMLElement;
 const liveRegions = () =>
   [...document.querySelectorAll<HTMLElement>('[aria-live], [role="status"], [role="alert"]')].map(
     (element) => element.textContent ?? '',
@@ -1314,6 +1315,7 @@ describe('PlanForm Expected Attention column (US-06-05-web AC-1)', () => {
       await choose(user, GOAL_1, locale);
 
       expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+        ORDER_HEADER[locale],
         columns.goal,
         EXPECTED_HEADER[locale],
         form.planned,
@@ -1576,4 +1578,558 @@ describe('PlanForm Expected hint and live regions (US-06-05-web AC-6)', () => {
       }
     },
   );
+});
+
+const R = {
+  en: {
+    order: 'Order',
+    handle: (goal: string) => `Reorder: ${goal}`,
+    help: 'Press Space or Enter to pick the goal up, the arrow keys to move it, Space or Enter to drop it, Escape to cancel.',
+    moving: (goal: string, position: number, count: number) =>
+      `Moving "${goal}": position ${position} of ${count}. Use the arrow keys to move it, Space or Enter to drop it, Esc to cancel.`,
+    dropped: (goal: string, position: number, count: number) =>
+      `Dropped "${goal}": position ${position} of ${count}.`,
+    cancelled: (goal: string, position: number, count: number) =>
+      `Move cancelled. "${goal}" is back at position ${position} of ${count}.`,
+  },
+  uk: {
+    order: 'Порядок',
+    handle: (goal: string) => `Змінити порядок: ${goal}`,
+    help: 'Натисніть пробіл або Enter, щоб узяти ціль, стрілки — щоб перемістити, пробіл або Enter — щоб відпустити, Escape — щоб скасувати.',
+    moving: (goal: string, position: number, count: number) =>
+      `Переміщення «${goal}»: позиція ${position} з ${count}. Стрілки переміщують, пробіл або Enter відпускає, Esc скасовує.`,
+    dropped: (goal: string, position: number, count: number) =>
+      `«${goal}» відпущено: позиція ${position} з ${count}.`,
+    cancelled: (goal: string, position: number, count: number) =>
+      `Переміщення скасовано. «${goal}» знову на позиції ${position} з ${count}.`,
+  },
+} as const;
+
+const handle = (goal: string, locale: Locale = 'en') =>
+  screen.getByRole('button', { name: R[locale].handle(goal) });
+const rowNames = () =>
+  screen
+    .getAllByRole('rowheader')
+    .map((header) => GOALS.find((goal) => header.textContent?.startsWith(goal.name))?.name);
+const focusOn = (element: HTMLElement) =>
+  act(() => {
+    element.focus();
+  });
+/** The reorder line: the only empty `role="status"` of the form while nothing was said. */
+function reorderLine() {
+  const empty = [...document.querySelectorAll<HTMLElement>('form [role="status"]')].filter(
+    (element) => element.textContent === '',
+  );
+  expect(empty).toHaveLength(1);
+  return empty[0] as HTMLElement;
+}
+const settle = () => act(async () => {});
+const readCount = () => expectedRead.mock.calls.length;
+/** Adds the Goals in order, types their values and lets the Expected read settle. */
+async function plan(user: User, goals: EligibleGoal[], values: string[] = []) {
+  expectedRead.mockImplementation(answerFrom(SHARES));
+  await addGoals(user, ...goals);
+  for (const [index, goal] of goals.entries()) {
+    const text = values[index];
+    if (text) await user.type(field(goal.name), text);
+  }
+  await settle();
+}
+
+describe('PlanForm reorder handle (US-06-06-web AC-1)', () => {
+  it.each(['en', 'uk'] as const)(
+    'gives each row a type="button" handle named after its Goal and described by the help in %s (AC-1)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      await choose(user, GOAL_1, locale);
+      await choose(user, GOAL_2, locale);
+
+      for (const goal of [GOAL_1, GOAL_2]) {
+        const button = handle(goal.name, locale);
+        expect(button).toHaveAttribute('type', 'button');
+        expect(button).toHaveAccessibleDescription(R[locale].help);
+        expect(button).not.toHaveAttribute('aria-pressed');
+      }
+    },
+  );
+
+  it('disables the handle natively with one row and enables both with two (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+
+    await addGoals(user, GOAL_1);
+    expect(handle('Read books')).toBeDisabled();
+    await choose(user, GOAL_2);
+
+    expect(handle('Read books')).toBeEnabled();
+    expect(handle('Ship the app')).toBeEnabled();
+  });
+
+  it('makes the handle aria-disabled, focusable and inert while a confirm runs (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2], ['50', '50']);
+    pendingFetch();
+    await user.click(confirmButton());
+    await waitFor(() => expect(confirmButton()).toHaveAttribute('aria-busy', 'true'));
+
+    const button = handle('Read books');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).not.toBeDisabled();
+    focusOn(button);
+    expect(button).toHaveFocus();
+    await user.keyboard(' ');
+    await user.keyboard('{ArrowDown}');
+    await user.click(button);
+
+    expect(button).not.toHaveAttribute('aria-pressed');
+    expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+  });
+
+  it('keeps the handle of a single row natively disabled while a confirm runs (AC-1, F8)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1], ['100']);
+    pendingFetch();
+    await user.click(confirmButton());
+    await waitFor(() => expect(confirmButton()).toHaveAttribute('aria-busy', 'true'));
+
+    expect(handle('Read books')).toBeDisabled();
+    expect(handle('Read books')).not.toHaveAttribute('aria-disabled');
+  });
+});
+
+describe('PlanForm reorder from the keyboard (US-06-06-web AC-2)', () => {
+  it.each([
+    ['Space', ' '],
+    ['Enter', '{Enter}'],
+  ])('picks the row up on %s, with no request (AC-2)', async (_name, keys) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3], ['30', '30', '40']);
+    const reads = readCount();
+    focusOn(handle('Ship the app'));
+
+    await user.keyboard(keys);
+
+    expect(handle('Ship the app')).toHaveAttribute('aria-pressed', 'true');
+    expect(handle('Ship the app')).toHaveFocus();
+    expect(readCount()).toBe(reads);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('picks up on a click and drops in place on a second click, with no read (AC-2, AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2]);
+    const reads = readCount();
+
+    await user.click(handle('Read books'));
+    expect(handle('Read books')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(handle('Read books'));
+    await settle();
+
+    expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+    expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+    expect(readCount()).toBe(reads);
+  });
+
+  it('moves the row with the arrows, keeps the focus and the pick-up, stops at the ends (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3]);
+    focusOn(handle('Ship the app'));
+    await user.keyboard(' ');
+    const expectStep = (order: string[]) => {
+      expect(rowNames()).toEqual(order);
+      expect(handle('Ship the app')).toHaveAttribute('aria-pressed', 'true');
+      expect(document.activeElement).toBe(handle('Ship the app'));
+    };
+
+    await user.keyboard('{ArrowDown}');
+    expectStep(['Read books', 'Run a marathon', 'Ship the app']);
+    await user.keyboard('{ArrowDown}');
+    expectStep(['Read books', 'Run a marathon', 'Ship the app']);
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expectStep(['Ship the app', 'Read books', 'Run a marathon']);
+    await user.keyboard('{ArrowUp}{ArrowLeft}{ArrowRight}');
+    expectStep(['Ship the app', 'Read books', 'Run a marathon']);
+  });
+
+  it('drops with Space or Enter: the new order, the focus on the handle (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3]);
+    focusOn(handle('Read books'));
+    await user.keyboard(' {ArrowDown}{ArrowDown} ');
+
+    expect(rowNames()).toEqual(['Ship the app', 'Run a marathon', 'Read books']);
+    expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+    expect(handle('Read books')).toHaveFocus();
+
+    await user.keyboard('{Enter}{ArrowUp}{Enter}');
+
+    expect(rowNames()).toEqual(['Ship the app', 'Read books', 'Run a marathon']);
+    expect(handle('Read books')).toHaveFocus();
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'says every step in the one reorder line, which stays mounted, in %s (AC-2)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      expectedRead.mockImplementation(answerFrom(SHARES));
+      for (const goal of [GOAL_1, GOAL_2, GOAL_3]) await choose(user, goal, locale);
+      const line = reorderLine();
+      const t = R[locale];
+      focusOn(handle('Ship the app', locale));
+
+      await user.keyboard(' ');
+      expect(line).toHaveTextContent(t.moving('Ship the app', 2, 3));
+      await user.keyboard('{ArrowDown}');
+      expect(line).toHaveTextContent(t.moving('Ship the app', 3, 3));
+      await user.keyboard(' ');
+      expect(line).toHaveTextContent(t.dropped('Ship the app', 3, 3));
+      await user.keyboard(' ');
+      await user.keyboard('{ArrowUp}{Escape}');
+      expect(line).toHaveTextContent(t.cancelled('Ship the app', 3, 3));
+      expect(line.isConnected).toBe(true);
+      expect(line).toHaveAttribute('role', 'status');
+    },
+  );
+
+  it('cancels on Esc: the order before the pick-up returns, no read, the handle keeps the focus (AC-2, AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3]);
+    const reads = readCount();
+    focusOn(handle('Read books'));
+
+    await user.keyboard(' {ArrowDown}{ArrowDown}{Escape}');
+    await settle();
+
+    expect(rowNames()).toEqual(['Read books', 'Ship the app', 'Run a marathon']);
+    expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+    expect(handle('Read books')).toHaveFocus();
+    expect(readCount()).toBe(reads);
+  });
+
+  it('drops on Tab without moving the focus, and the next Tab reaches the Planned field (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2]);
+    const line = reorderLine();
+    focusOn(handle('Read books'));
+    await user.keyboard(' {ArrowDown}');
+
+    await user.tab();
+
+    expect(line).toHaveTextContent(R.en.dropped('Read books', 2, 2));
+    expect(handle('Read books')).toHaveFocus();
+    expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+    expect(rowNames()).toEqual(['Ship the app', 'Read books']);
+    await user.tab();
+    expect(field('Read books')).toHaveFocus();
+  });
+
+  it('drops on Shift+Tab without moving the focus, and the next one reaches the previous control (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2]);
+    const line = reorderLine();
+    focusOn(handle('Read books'));
+    await user.keyboard(' {ArrowDown}');
+
+    await user.tab({ shift: true });
+
+    expect(line).toHaveTextContent(R.en.dropped('Read books', 2, 2));
+    expect(handle('Read books')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(removeButton('Ship the app')).toHaveFocus();
+  });
+
+  it.each([
+    ['Ctrl+Enter', '{Control>}{Enter}{/Control}'],
+    ['Meta+Enter', '{Meta>}{Enter}{/Meta}'],
+  ])('does nothing on %s on the handle: no pick-up, no submit (AC-2)', async (_name, keys) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2], ['50', '50']);
+    focusOn(handle('Read books'));
+
+    await user.keyboard(keys);
+
+    expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends no request on Enter on the handle (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2], ['50', '50']);
+    focusOn(handle('Read books'));
+
+    await user.keyboard('{Enter}');
+
+    expect(handle('Read books')).toHaveAttribute('aria-pressed', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('cancels a pick-up when the focus moves to a field: order back, no read, line empty (AC-2, AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2]);
+    const line = reorderLine();
+    const reads = readCount();
+    focusOn(handle('Read books'));
+    await user.keyboard(' {ArrowDown}');
+
+    await user.click(field('Ship the app'));
+
+    await waitFor(() => expect(rowNames()).toEqual(['Read books', 'Ship the app']));
+    expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+    expect(line).toHaveTextContent('');
+    expect(readCount()).toBe(reads);
+  });
+
+  it('empties the line when the focus leaves the handle after a drop (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2]);
+    const line = reorderLine();
+    focusOn(handle('Read books'));
+    await user.keyboard(' {ArrowDown} ');
+    expect(line).toHaveTextContent(R.en.dropped('Read books', 2, 2));
+
+    await user.click(field('Ship the app'));
+
+    await waitFor(() => expect(line).toHaveTextContent(''));
+  });
+});
+
+/** Presses the main button on a control and holds it: pointerdown, mousedown, the focus move. */
+const press = (user: User, target: Element) => user.pointer({ keys: '[MouseLeft>]', target });
+/** Ends that press on the same control: pointerup, mouseup, then the click. */
+const release = (user: User, target: Element) => user.pointer({ keys: '[/MouseLeft]', target });
+const PRESSED = {
+  Confirm: () => confirmButton(),
+  Cancel: () => cancelButton(),
+  Remove: () => removeButton('Ship the app'),
+} as const;
+
+describe('PlanForm reorder and a press on another control (US-06-06-web AC-1, AC-2)', () => {
+  it.each(['Confirm', 'Cancel', 'Remove'] as const)(
+    'keeps the moved rows and the line while %s is held, and ends the pick-up after its click (AC-2)',
+    async (name) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      const { onCancel } = renderForm();
+      await plan(user, [GOAL_1, GOAL_2, GOAL_3], ['20', '30', '50']);
+      const line = reorderLine();
+      focusOn(handle('Read books'));
+      await user.keyboard(' {ArrowDown}');
+      const target = PRESSED[name]();
+
+      await press(user, target);
+      expect(rowNames()).toEqual(['Ship the app', 'Read books', 'Run a marathon']);
+      expect(line).toHaveTextContent(R.en.moving('Read books', 2, 3));
+
+      await release(user, target);
+      if (name === 'Confirm') {
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(sentBody().goals.map((goal: { goalId: string }) => goal.goalId)).toEqual([
+          'goal-1',
+          'goal-2',
+          'goal-3',
+        ]);
+      }
+      if (name === 'Cancel') expect(onCancel).toHaveBeenCalledTimes(1);
+      const order =
+        name === 'Remove'
+          ? ['Read books', 'Run a marathon']
+          : ['Read books', 'Ship the app', 'Run a marathon'];
+      await waitFor(() => expect(rowNames()).toEqual(order));
+      expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+      expect(line).toHaveTextContent('');
+    },
+  );
+
+  it.each(['Confirm', 'Cancel', 'Remove'] as const)(
+    'keeps the drop line while %s is held after a drop, and empties it after the click (AC-1, AC-2)',
+    async (name) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      const { onCancel } = renderForm();
+      await plan(user, [GOAL_1, GOAL_2, GOAL_3], ['20', '30', '50']);
+      const line = reorderLine();
+      focusOn(handle('Read books'));
+      await user.keyboard(' {ArrowDown} ');
+      await settle();
+      const target = PRESSED[name]();
+
+      await press(user, target);
+      expect(line).toHaveTextContent(R.en.dropped('Read books', 2, 3));
+
+      await release(user, target);
+      if (name === 'Confirm') {
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(sentBody().goals.map((goal: { goalId: string }) => goal.goalId)).toEqual([
+          'goal-2',
+          'goal-1',
+          'goal-3',
+        ]);
+      }
+      if (name === 'Cancel') expect(onCancel).toHaveBeenCalledTimes(1);
+      if (name === 'Remove') expect(rowNames()).toEqual(['Read books', 'Run a marathon']);
+      await waitFor(() => expect(line).toHaveTextContent(''));
+    },
+  );
+
+  it('drops the row when its focused handle is clicked again and blurs on the press, as in Safari (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3]);
+    const line = reorderLine();
+    const reads = readCount();
+    await user.click(handle('Read books'));
+    await user.keyboard('{ArrowDown}');
+    const button = handle('Read books');
+
+    await press(user, button);
+    act(() => button.blur());
+    await release(user, button);
+    await settle();
+
+    expect(button).not.toHaveAttribute('aria-pressed');
+    expect(line).toHaveTextContent(R.en.dropped('Read books', 2, 3));
+    expect(rowNames()).toEqual(['Ship the app', 'Read books', 'Run a marathon']);
+    await waitFor(() => expect(readCount()).toBe(reads + 1));
+    expect(expectedRead).toHaveBeenLastCalledWith(['goal-2', 'goal-1', 'goal-3']);
+  });
+
+  it('still cancels a pick-up after a click on a spot that takes no focus (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3]);
+    const line = reorderLine();
+    focusOn(handle('Read books'));
+    await user.keyboard(' {ArrowDown}');
+
+    await user.click(screen.getByRole('rowheader', { name: /Run a marathon/ }));
+
+    await waitFor(() =>
+      expect(rowNames()).toEqual(['Read books', 'Ship the app', 'Run a marathon']),
+    );
+    expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+    expect(line).toHaveTextContent('');
+  });
+
+  it('cancels the pick-up and picks up the clicked other handle (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3]);
+    const line = reorderLine();
+    focusOn(handle('Read books'));
+    await user.keyboard(' {ArrowDown}');
+
+    await user.click(handle('Run a marathon'));
+
+    await waitFor(() => expect(handle('Run a marathon')).toHaveAttribute('aria-pressed', 'true'));
+    expect(handle('Read books')).not.toHaveAttribute('aria-pressed');
+    expect(rowNames()).toEqual(['Read books', 'Ship the app', 'Run a marathon']);
+    expect(line).toHaveTextContent(R.en.moving('Run a marathon', 3, 3));
+  });
+});
+
+describe('PlanForm reorder keys the read and the confirm (US-06-06-web AC-3)', () => {
+  it('reads Expected once more in the new order and confirms in it (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3], ['20', '30', '50']);
+    const reads = readCount();
+    focusOn(handle('Run a marathon'));
+
+    await user.keyboard(' {ArrowUp} ');
+
+    await waitFor(() => expect(readCount()).toBe(reads + 1));
+    expect(expectedRead).toHaveBeenLastCalledWith(['goal-1', 'goal-3', 'goal-2']);
+    await waitFor(() =>
+      expect(within(expectedCell('Read books')).getByText(pct('en', 33))).toBeInTheDocument(),
+    );
+    await user.click(confirmButton());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody()).toEqual({
+      version: 0,
+      goals: [
+        { goalId: 'goal-1', plannedAttention: 20 },
+        { goalId: 'goal-3', plannedAttention: 50 },
+        { goalId: 'goal-2', plannedAttention: 30 },
+      ],
+    });
+  });
+
+  it('sends no read for a pick-up, a move, an Esc or a drop at the original place (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3]);
+    const reads = readCount();
+    focusOn(handle('Ship the app'));
+
+    await user.keyboard(' {ArrowDown}{Escape}');
+    await user.keyboard(' {ArrowDown}{ArrowUp} ');
+    await settle();
+
+    expect(readCount()).toBe(reads);
+    expect(rowNames()).toEqual(['Read books', 'Ship the app', 'Run a marathon']);
+  });
+
+  it('confirms the last dropped order when Confirm is clicked in the middle of a move (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await plan(user, [GOAL_1, GOAL_2, GOAL_3], ['20', '30', '50']);
+    focusOn(handle('Run a marathon'));
+    await user.keyboard(' {ArrowUp} ');
+    focusOn(handle('Read books'));
+    await user.keyboard(' {ArrowDown}');
+
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody().goals.map((goal: { goalId: string }) => goal.goalId)).toEqual([
+      'goal-1',
+      'goal-3',
+      'goal-2',
+    ]);
+  });
+});
+
+describe('PlanForm reorder keeps a native table (US-06-06-web AC-4)', () => {
+  it('starts each row with the handle cell, then the row header (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await addGoals(user, GOAL_1, GOAL_2);
+
+    for (const goal of ['Read books', 'Ship the app']) {
+      const [first, second] = (rowOf(goal) as HTMLTableRowElement).cells;
+      expect(first?.tagName).toBe('TD');
+      expect(within(first as HTMLElement).getByRole('button', { name: R.en.handle(goal) })).toBe(
+        handle(goal),
+      );
+      expect(second).toBe(screen.getByRole('rowheader', { name: new RegExp(goal) }));
+    }
+  });
+
+  it('puts no block, grid or flex display on a table part and hides only the Expected cells (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await addGoals(user, GOAL_1, GOAL_2, GOAL_3);
+
+    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+    const parts = [...document.querySelectorAll('table, thead, tbody, tr, th, td')];
+    for (const part of parts) {
+      expect(part.className).not.toMatch(/(^|\s)(max-sm:|sm:)?(block|grid|flex|inline-flex)(\s|$)/);
+    }
+    const hidden = parts.filter((part) => part.classList.contains('hidden'));
+    expect(hidden).toHaveLength(4);
+    for (const part of hidden) expect(part.classList.contains('sm:table-cell')).toBe(true);
+  });
 });

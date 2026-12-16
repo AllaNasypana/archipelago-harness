@@ -321,3 +321,62 @@ describe('usePlanForm Expected Attention (US-06-05-web AC-1, AC-2, AC-3)', () =>
     expect(expectedRead).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('usePlanForm reorder (US-06-06-web AC-3)', () => {
+  function withRows() {
+    const view = renderPlanForm();
+    for (const id of ['goal-1', 'goal-2', 'goal-3']) act(() => view.result.current.add(id));
+    act(() => view.result.current.change('goal-1', '40'));
+    act(() => view.result.current.change('goal-2', '35'));
+    act(() => view.result.current.change('goal-3', '25'));
+    return view;
+  }
+
+  it('puts the rows in the given order and keeps their typed values (AC-3)', () => {
+    const { result } = withRows();
+
+    act(() => result.current.reorder(['goal-3', 'goal-1', 'goal-2']));
+
+    expect(ids(result.current.rows)).toEqual(['goal-3', 'goal-1', 'goal-2']);
+    expect(result.current.rows.map((row) => row.plannedAttention)).toEqual(['25', '40', '35']);
+  });
+
+  it('ignores an unknown id (AC-3)', () => {
+    const { result } = withRows();
+
+    act(() => result.current.reorder(['goal-2', 'goal-99', 'goal-3', 'goal-1']));
+
+    expect(ids(result.current.rows)).toEqual(['goal-2', 'goal-3', 'goal-1']);
+  });
+
+  it('sends the Goals of the confirm body in the new order (AC-3)', async () => {
+    const { result } = withRows();
+    act(() => result.current.reorder(['goal-2', 'goal-3', 'goal-1']));
+    fetchMock.mockResolvedValue(bff(201));
+
+    await submit(result);
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({
+      version: 0,
+      goals: [
+        { goalId: 'goal-2', plannedAttention: 35 },
+        { goalId: 'goal-3', plannedAttention: 25 },
+        { goalId: 'goal-1', plannedAttention: 40 },
+      ],
+    });
+  });
+
+  it('reads Expected again with the Goal ids in the new order (AC-3)', async () => {
+    const { result } = withRows();
+    await waitFor(() =>
+      expect(expectedRead).toHaveBeenLastCalledWith(['goal-1', 'goal-2', 'goal-3']),
+    );
+
+    act(() => result.current.reorder(['goal-3', 'goal-1', 'goal-2']));
+
+    await waitFor(() =>
+      expect(expectedRead).toHaveBeenLastCalledWith(['goal-3', 'goal-1', 'goal-2']),
+    );
+  });
+});

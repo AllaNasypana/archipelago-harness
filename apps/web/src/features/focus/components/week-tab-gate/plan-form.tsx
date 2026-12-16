@@ -1,5 +1,7 @@
 'use client';
 
+import { closestCenter, DndContext } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Check, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -12,8 +14,29 @@ import { usePlanForm } from '../../hooks/use-plan-form';
 import type { PlanFormProps } from '../../types';
 import { PlanFormHint } from './plan-form-hint';
 import { PlanFormRow } from './plan-form-row';
+import { PlanReorderLine } from './plan-reorder-line';
 import { PlanStatusLine } from './plan-status-line';
 import { PlanTotal } from './plan-total';
+
+/** No announcement and no instructions from the library: only `PlanReorderLine` speaks. */
+const SILENT = {
+  announcements: {
+    onDragStart: () => undefined,
+    onDragOver: () => undefined,
+    onDragEnd: () => undefined,
+    onDragCancel: () => undefined,
+  },
+  screenReaderInstructions: { draggable: '' },
+};
+
+/**
+ * The library's hidden text and empty live region would sit inside the form. They go to `body`,
+ * which only exists in the browser; they draw after mount, so the server markup is the same.
+ */
+const ANNOUNCER_HOME = {
+  ...SILENT,
+  container: typeof document === 'undefined' ? undefined : document.body,
+};
 
 /** The draft of a first weekly plan; the page that places it owns its surface and what follows. */
 export function PlanForm(props: PlanFormProps) {
@@ -35,6 +58,18 @@ export function PlanForm(props: PlanFormProps) {
     onSubmit,
     handleCancel,
     expectedOf,
+    shownRows,
+    pickedId,
+    line,
+    sensors,
+    handleDragStart,
+    handleDragEnd,
+    handleFocusIn,
+    handlePress,
+    handleFor,
+    registerHandle,
+    helpId,
+    nameOf,
   } = usePlanForm(props);
   const selectId = useId();
   const hint = isAtMax ? text.maxGoals : options.length === 0 ? text.noGoalsLeft : null;
@@ -44,41 +79,71 @@ export function PlanForm(props: PlanFormProps) {
       noValidate
       onSubmit={onSubmit}
       onKeyDown={handleFormEnterKeyDown}
+      onFocus={handleFocusIn}
+      onPointerDown={handlePress}
       className="flex flex-col gap-5"
     >
       {rows.length > 0 ? (
-        <div className="card data-table-card">
-          <table className="data-table" aria-labelledby={WEEK_TAB_TITLE_ID}>
-            <thead>
-              <tr className="data-table-head">
-                <th scope="col" className="px-2 text-left sm:px-4">
-                  {messages.focus.plan.columns.goal}
-                </th>
-                <th scope="col" className="hidden w-28 px-2 text-left sm:table-cell sm:px-4">
-                  {text.expected}
-                </th>
-                <th scope="col" className="w-24 px-2 text-left sm:px-4">
-                  {text.planned}
-                </th>
-                <th scope="col" className="w-11 px-2 sm:px-4">
-                  <span className="sr-only">{text.actions}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <PlanFormRow
-                  key={row.goalId}
-                  row={row}
-                  expected={expectedOf(row.goalId)}
-                  onChange={change}
-                  onRemove={remove}
-                  fieldRef={fieldRef(row.goalId)}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            accessibility={ANNOUNCER_HOME}
+          >
+            <SortableContext
+              items={shownRows.map((row) => row.goalId)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="card data-table-card">
+                <table className="data-table" aria-labelledby={WEEK_TAB_TITLE_ID}>
+                  <thead>
+                    <tr className="data-table-head">
+                      <th scope="col" className="w-11 pl-2">
+                        <span className="sr-only">{text.order}</span>
+                      </th>
+                      <th scope="col" className="px-2 text-left sm:px-4">
+                        {messages.focus.plan.columns.goal}
+                      </th>
+                      <th scope="col" className="hidden w-28 px-2 text-left sm:table-cell sm:px-4">
+                        {text.expected}
+                      </th>
+                      <th scope="col" className="w-24 px-2 text-left sm:px-4">
+                        {text.planned}
+                      </th>
+                      <th scope="col" className="w-11 px-2 sm:px-4">
+                        <span className="sr-only">{text.actions}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shownRows.map((row) => (
+                      <PlanFormRow
+                        key={row.goalId}
+                        row={row}
+                        expected={expectedOf(row.goalId)}
+                        onChange={change}
+                        onRemove={remove}
+                        fieldRef={fieldRef(row.goalId)}
+                        isPickedUp={pickedId === row.goalId}
+                        isSaving={isSaving}
+                        rowCount={rows.length}
+                        helpId={helpId}
+                        handlerProps={handleFor(row.goalId)}
+                        registerHandle={registerHandle(row.goalId)}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </SortableContext>
+          </DndContext>
+          <p id={helpId} className="sr-only">
+            {text.reorderHelp}
+          </p>
+          <PlanReorderLine line={line} count={rows.length} nameOf={nameOf} />
+        </>
       ) : null}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         {hint ? (

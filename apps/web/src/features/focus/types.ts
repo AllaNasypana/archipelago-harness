@@ -1,3 +1,5 @@
+import type { useSensors } from '@dnd-kit/core';
+import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler } from 'react';
 import type { z } from 'zod';
 import type { ExpectedAttentionItem } from '@/lib/api/get-expected-attention';
 import type { PlanningState } from '@/lib/api/get-week-planning-state';
@@ -79,3 +81,54 @@ export type ExpectedAttentionOutcome =
 /** What one row shows in its Expected place (AC-1, AC-4, AC-5). */
 export type ExpectedCell =
   { kind: 'loading' } | { kind: 'unavailable' } | { kind: 'value'; percent: number };
+
+/** What the line under the plan table says about a pick-up (AC-2); `position` is 1-based. */
+export type PlanReorderLine = {
+  kind: 'moving' | 'dropped' | 'cancelled';
+  goalId: string;
+  position: number;
+};
+
+/** The pick-up model: the picked Goal, the order shown while it moves and the line (AC-2). */
+export type PlanReorderState = {
+  pickedId: string | null;
+  shown: string[] | null;
+  line: PlanReorderLine | null;
+};
+
+export type PlanReorderAction =
+  | { type: 'activate'; goalId: string }
+  | { type: 'move'; delta: -1 | 1 }
+  | { type: 'drop' }
+  | { type: 'drop_at'; goalId: string; index: number }
+  | { type: 'cancel' }
+  | { type: 'leave' };
+
+/** The handlers a row's reorder handle takes from `usePlanReorder`. */
+export type PlanReorderHandlers = {
+  onClick: MouseEventHandler<HTMLButtonElement>;
+  onKeyDown: KeyboardEventHandler<HTMLButtonElement>;
+  onBlur: FocusEventHandler<HTMLButtonElement>;
+};
+
+export type UsePlanReorderOptions = {
+  rows: PlanRow[];
+  isSaving: boolean;
+  onCommit: (ids: string[]) => void;
+};
+
+/** The ids a drag reports: the library's `active` and `over` are `{ id }` objects. */
+export type PlanDragEnd = { active: { id: string | number }; over: { id: string | number } | null };
+
+export type UsePlanReorder = {
+  shownRows: PlanRow[];
+  pickedId: string | null;
+  line: PlanReorderLine | null;
+  sensors: ReturnType<typeof useSensors>;
+  handleDragStart: () => void;
+  handleDragEnd: (event: PlanDragEnd) => void;
+  handleFocusIn: (event: { target: EventTarget }) => void;
+  handlePress: () => void;
+  handleFor: (goalId: string) => PlanReorderHandlers;
+  registerHandle: (goalId: string) => (node: HTMLButtonElement | null) => void;
+};
