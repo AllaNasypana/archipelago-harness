@@ -580,6 +580,12 @@ describe('PUT /api/v1/focus/plans/{week} (e2e, US-06-07-api)', () => {
       ],
       ['no Goal', () => ({ version: 1, goals: [] }), 'goals', 'array_min_size'],
       [
+        'an array item (US-06-17-api AC-2)',
+        (u) => ({ version: 1, goals: [[entry(u.a, 10)]] }),
+        'goals.0',
+        'nested_validation',
+      ],
+      [
         'an attention of 0',
         (u) => ({ version: 1, goals: [entry(u.a, 0)] }),
         'goals.0.plannedAttention',

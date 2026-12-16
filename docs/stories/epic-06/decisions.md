@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 13
-updated_at: 2026-12-16T09:02:12Z
+version: 14
+updated_at: 2026-12-16T09:47:58Z
 produced_by: backlog-sync
 ---
 
@@ -292,3 +292,18 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Source:** owner, 2026-12-16 ("так, додай web-сторі на виправлення редиректів"), on the
   orchestrator's proposal
 - **Affects:** US-00-35-web
+
+### D-06-22 — A `goals` item that is an array is refused as invalid
+
+- **Status:** DECIDED
+- **Decision:** One api story, US-06-17-api: the confirm (`POST /focus/plans/{week}`) and the save
+  (`PUT /focus/plans/{week}`) refuse a `goals` item that is itself an array (`[[{…}]]`, `[[]]`)
+  with `400 validation_failed` and `fieldErrors` (BR-019, D-06-10). Today the shared
+  `WeeklyPlanGoalsRequestDto` lets it through and its `goalId` is `undefined`. The cases are added
+  to the tests of both DTOs; the behaviour of valid requests does not change. Found by a code
+  review on 2026-12-16 at the DTO level only (no HTTP request sent); the code came from
+  US-06-02-api and US-06-07-api, both DONE.
+- **Source:** owner, 2026-12-16 ("Нова api-сторі: POST і PUT /focus/plans/:week мають відхиляти
+    елементи goals, які є масивами ([[{…}]], [[]]), з 400 validation_failed і fieldErrors"), on the
+    orchestrator's proposal
+- **Affects:** US-06-17-api

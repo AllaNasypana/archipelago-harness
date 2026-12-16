@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-06
-version: 2
-updated_at: 2026-12-16T09:02:12Z
+version: 3
+updated_at: 2026-12-16T09:47:58Z
 produced_by: backlog-sync
 ---
 

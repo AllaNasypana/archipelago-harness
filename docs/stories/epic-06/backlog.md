@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-06
-version: 2
+version: 3
 status: APPROVED
-updated_at: 2026-12-16T09:02:12Z
+updated_at: 2026-12-16T09:47:58Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-06_Weekly_Focus_Planning.md, commit: 8d79d398ddf1 }
@@ -54,7 +54,7 @@ inputs:
 
 # EPIC-06 Weekly Focus Planning — Backlog
 
-26 stories, one of them foundation: 10 `api`, 15 `web`, 1 `ops`. 4 `risk: high`: confirm the first
+27 stories, one of them foundation: 11 `api`, 15 `web`, 1 `ops`. 4 `risk: high`: confirm the first
 plan (US-06-02-api) and save a new version (US-06-07-api), each one transaction across `weeks`,
 `goals` and `focus`; and the attention calculation (US-06-11-api), the one contract four modules
 feed and EPIC-07 and EPIC-08 reuse (D-06-01). Deferred: WF-AC-31 (Reflection finalizes a week
@@ -64,6 +64,9 @@ The onboarding wizard EPIC-01 deferred (D-01-01, D-01-09) is sliced here as thre
 the sign-in and session-clear handlers redirect on the application origin, not on the internal
 host the request URL carries behind the reverse proxy. It is `risk: high` (sign-in and sessions),
 depends on no story and is accepted before the first production deployment.
+Amendment v3 (owner, 2026-12-16, D-06-22) adds one api story, US-06-17-api: the confirm and the
+save refuse a `goals` item that is itself an array with `400 validation_failed` (BR-019,
+D-06-10), a defect of the DTO US-06-02-api and US-06-07-api share; valid requests are unchanged.
 
 ## Stories
 
@@ -77,6 +80,7 @@ depends on no story and is accepted before the first production deployment.
 | [US-06-07-api](US-06-07-api/story.md)            | api   | Save a changed plan as a new version                                           | US-06-04-api | high   | FR-030, BR-019, BR-020, BR-022, BR-029, NFR-003 | WF-AC-08, 12…15, 19, 20, 27, 28                          | 5   | DONE     |
 | [US-06-09-api](US-06-09-api/story.md)            | api   | Read last week's plan to carry it forward                                      | US-06-03-api | normal | FR-029, BR-021, BR-022, NFR-002                 | WF-AC-21…24, 26                                          | 4   | DONE     |
 | [US-06-10-api](US-06-10-api/story.md)            | api   | List the versions of a week's plan                                             | US-06-07-api | normal | FR-030, BR-020, BR-023, NFR-002                 | WF-AC-13, 18, 19                                         | 3   | DONE     |
+| [US-06-17-api](US-06-17-api/story.md)            | api   | Refuse nested arrays among the Goals of a plan write                           | US-06-07-api | normal | BR-019                                          | WF-AC-04, 06, D-06-10, 18, 22                            | 3   | DONE     |
 | [US-06-11-api](US-06-11-api/story.md)            | api   | Calculate Actual, Focus and Unplanned Attention for a week                     | US-06-10-api | high   | FR-033, BR-024…026, NFR-002                     | WF-AC-01, 36…40                                          | 5   | READY    |
 | [US-06-12-api](US-06-12-api/story.md)            | api   | Keep saved plans untouched by Project, Goal, progress and Contribution changes | US-06-11-api | normal | BR-009…011, BR-016, BR-020, BR-029              | WF-AC-13, 19, 28, 35, 39, PRJ/GOAL/PRG carry-overs       | 4   | READY    |
 | [US-00-35-web](../epic-00/US-00-35-web/story.md) | web   | Redirect sign-in and session-clear to the application origin                   | —            | high   | FR-003, FR-047, NFR-001                         | D-06-21, EPIC-01 GOOG-AC-04, 08, SES-AC-09               | 4   | DONE     |
@@ -107,7 +111,9 @@ depends on no story and is accepted before the first production deployment.
   (D-06-01). Numbers pair an api story with the web story that consumes it, so 06, 08, 13–15
   have no api partner and 12 has no web one. Amendment v2: US-00-35-web is listed first among the
   web stories; it touches only the BFF sign-in and session-clear handlers, so it may start at any
-  point, and it is accepted before the first production deployment (D-06-21).
+  point, and it is accepted before the first production deployment (D-06-21). Amendment v3:
+  US-06-17-api follows the last DONE api story; it changes only the plan-write DTO of `focus`,
+  and no story waits on it (D-06-22).
 - **`depends_on`** names the api story whose endpoint the web story calls, or the story it builds
   on. Others it uses, earlier in the order: US-06-01-api for every api write (planning state);
   US-06-03-api for US-06-02-web (eligible Goals) and US-06-09-api (Goal states); US-06-02-web for
@@ -200,6 +206,7 @@ Requirements outside §6 that need a home:
 | NFR-006 / 320 px                                               | US-06-06-web, 11-web, US-06-16-ops            | manual rows in the pass                       |
 | Localization gate (BR-032, FR-044)                             | every web story                               | `en` + `uk` in the same change                |
 | D-06-21 redirects on the application origin (FR-003, FR-047)   | US-00-35-web                                  | live behind-proxy row deferred to the pass    |
+| D-06-22 nested arrays in `goals` refused (BR-019, D-06-10)     | US-06-17-api                                  | confirm and save DTOs                         |
 
 ### Carried over
 

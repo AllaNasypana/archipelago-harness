@@ -60,6 +60,16 @@ export class WeeklyPlanGoalsRequestDto {
   @MaxPlannedAttentionTotal()
   @ValidateNested({ each: true })
   @Type(() => PlanGoalDto)
+  // A distinct non-object, not null: goalIdOf then adds no array_unique and the total counts 0.
+  @Transform(
+    ({ value }: { value: unknown }) =>
+      Array.isArray(value)
+        ? value.map((item: unknown) =>
+            Array.isArray(item) ? Symbol('nested-array') : item,
+          )
+        : value,
+    { toClassOnly: true },
+  )
   goals!: PlanGoalDto[];
 }
 

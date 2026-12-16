@@ -214,6 +214,12 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api, US-06-04-api)', ()
       ],
       ['a missing version', { goals: [goalOf(10)] }, 'version', 'is_int'],
       ['no goals key', { version: 0 }, 'goals', 'is_array'],
+      [
+        'an array item (US-06-17-api AC-1)',
+        { version: 0, goals: [[goalOf(10)]] },
+        'goals.0',
+        'nested_validation',
+      ],
     ])(
       'answers 400 for %s and stores nothing (AC-2)',
       async (_name, body, key, code) => {

@@ -188,6 +188,27 @@ describe('ConfirmWeeklyPlanRequestDto (US-06-02-api AC-2)', () => {
       expect(fieldErrors['goals.0']).toContain('nested_validation');
     });
 
+    it.each<[string, unknown[], string[]]>([
+      ['[[g]]', [[goalOf(1)]], ['goals.0']],
+      ['[[]]', [[]], ['goals.0']],
+      ['[g, [g]]', [goalOf(1), [goalOf(1)]], ['goals.1']],
+      ['[[g, g]]', [[goalOf(1), goalOf(1)]], ['goals.0']],
+      ['[[1]]', [[1]], ['goals.0']],
+      ['[[null]]', [[null]], ['goals.0']],
+      ['[[{}]]', [[{}]], ['goals.0']],
+      ['[[g], [g]]', [[goalOf(1)], [goalOf(1)]], ['goals.0', 'goals.1']],
+    ])(
+      'reports an array item of %s as nested_validation per item, nothing else (US-06-17-api AC-1)',
+      async (_name, goals, keys) => {
+        const fieldErrors = await fieldErrorsOf(bodyOf(goals));
+
+        expect(Object.keys(fieldErrors)).toEqual(keys);
+        for (const key of keys) {
+          expect(fieldErrors[key]).toEqual(['nested_validation']);
+        }
+      },
+    );
+
     it.each([['x'], [''], [5], [null], [undefined]])(
       'rejects the goalId %j with is_uuid',
       async (goalId) => {
