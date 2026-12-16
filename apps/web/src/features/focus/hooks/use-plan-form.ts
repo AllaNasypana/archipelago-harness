@@ -1,0 +1,144 @@
+'use client';
+
+import { useMutation } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { showErrorToast } from '@/components/ui/error-toast';
+import { formatMessage, useI18n } from '@/features/i18n';
+import { useErrorToast } from '@/hooks/use-error-toast';
+import { useMountEffect } from '@/hooks/use-mount-effect';
+import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
+import { MAX_PLAN_GOALS } from '../constants';
+import { postConfirmPlan } from '../requests/post-confirm-plan';
+import { toPlannedAttention } from '../utils/to-planned-attention';
+import type { ConfirmPlanBody, PlanFormProps, PlanRow } from '../types';
+
+/** The state of the plan form: the rows, the Goals still offered and the confirm (AC-1 to AC-5). */
+export function usePlanForm({
+  week,
+  eligibleGoals,
+  onConfirmed,
+  onPlanExists,
+  onCancel,
+}: PlanFormProps) {
+  const { messages } = useI18n();
+  const text = messages.focus.plan.form;
+  const redirectIfEnded = useSessionEndedRedirect();
+  const errorToast = useErrorToast();
+  const [rows, setRows] = useState<PlanRow[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const isLocked = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const fieldRefs = useRef(new Map<string, HTMLInputElement>());
+  const pendingFocus = useRef<string | null>(null);
+  const afterClose = useRef<string | null>(null);
+  const mutation = useMutation({
+    mutationFn: (body: ConfirmPlanBody) => postConfirmPlan(week, body, redirectIfEnded),
+  });
+
+  const offered = eligibleGoals.filter((goal) => !rows.some((row) => row.goalId === goal.goalId));
+  const options = offered.map((goal) => ({
+    value: goal.goalId,
+    label: formatMessage(text.goalOption, { goal: goal.name, project: goal.projectName }),
+  }));
+  const isAtMax = rows.length >= MAX_PLAN_GOALS;
+
+  /** The form opens on Add a goal, or on Cancel when no Goal is offered. */
+  useMountEffect(() => {
+    (triggerRef.current ?? cancelRef.current)?.focus();
+  });
+
+  /** The new row's field, a removed row's successor or Add a goal, once the rows are drawn. */
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (target === null) return;
+    pendingFocus.current = null;
+    const timer = setTimeout(() => {
+      (fieldRefs.current.get(target) ?? triggerRef.current)?.focus();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [rows]);
+
+  function add(goalId: string) {
+    const goal = offered.find((candidate) => candidate.goalId === goalId);
+    if (!goal || isAtMax) return;
+    pendingFocus.current = goalId;
+    afterClose.current = rows.length + 1 < MAX_PLAN_GOALS ? goalId : null;
+    setRows([...rows, { ...goal, plannedAttention: '' }]);
+  }
+
+  function remove(goalId: string) {
+    afterClose.current = null;
+    const index = rows.findIndex((row) => row.goalId === goalId);
+    pendingFocus.current = rows[index + 1]?.goalId ?? '';
+    setRows(rows.filter((row) => row.goalId !== goalId));
+  }
+
+  /** The Select hands the focus back to Add a goal when its list closes: the new field takes it. */
+  function handleTriggerFocus() {
+    const goalId = afterClose.current;
+    afterClose.current = null;
+    if (goalId !== null) fieldRefs.current.get(goalId)?.focus();
+  }
+
+  function change(goalId: string, plannedAttention: string) {
+    setRows(rows.map((row) => (row.goalId === goalId ? { ...row, plannedAttention } : row)));
+  }
+
+  function fieldRef(goalId: string) {
+    return (node: HTMLInputElement | null) => {
+      if (node) fieldRefs.current.set(goalId, node);
+      else fieldRefs.current.delete(goalId);
+    };
+  }
+
+  /** The lock is set synchronously, and held after a `201` or a 409 until the form unmounts. */
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isLocked.current) return;
+    isLocked.current = true;
+    setIsSaving(true);
+    errorToast.clear();
+    const outcome = await mutation.mutateAsync({
+      version: 0,
+      goals: rows.map(({ goalId, plannedAttention }) => ({
+        goalId,
+        plannedAttention: toPlannedAttention(plannedAttention),
+      })),
+    });
+    if (outcome.kind === 'confirmed') {
+      onConfirmed();
+    } else if (outcome.kind === 'plan_exists') {
+      showErrorToast({ tone: 'warning', title: text.planExists, description: text.planExistsText });
+      onPlanExists();
+    } else if (outcome.kind === 'failed') {
+      errorToast.show({
+        tone: 'destructive',
+        title: text.saveFailed,
+        description: text.saveFailedText,
+      });
+      isLocked.current = false;
+      setIsSaving(false);
+    }
+  }
+
+  function handleCancel() {
+    if (!isSaving) onCancel();
+  }
+
+  return {
+    rows,
+    options,
+    isAtMax,
+    isSaving,
+    triggerRef,
+    cancelRef,
+    add,
+    remove,
+    handleTriggerFocus,
+    change,
+    fieldRef,
+    onSubmit,
+    handleCancel,
+  };
+}

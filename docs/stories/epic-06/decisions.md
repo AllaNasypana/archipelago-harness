@@ -1,9 +1,9 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 16
-updated_at: 2026-12-16T12:14:43Z
-produced_by: backlog-sync
+version: 17
+updated_at: 2026-12-16T15:54:27Z
+produced_by: story-clarifier
 ---
 
 # EPIC-06 — Decisions
@@ -335,3 +335,14 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Source:** owner, 2026-12-16 ("Small api story (Recommended)"), US-06-01-web CLARIFICATION
   Q1 (C1); backlog amend feedback of the same day
 - **Affects:** US-06-18-api, US-06-19-web
+
+### D-06-25 — After a confirm the Plan tab re-reads the plan from the server
+
+- **Status:** DECIDED
+- **Decision:** After a successful `POST /focus/plans/{week}` the Weekly Focus page runs
+  `router.refresh()` in a transition and the server gate renders the confirmed view; the form stays
+  in Saving until the refresh lands. Amends D-06-13 ("without a second read") for this page only:
+  the response DTO is unchanged.
+- **Source:** owner, 2026-12-16 ("Refresh from server (Recommended)"), clarification of
+  US-06-02-web Q1
+- **Affects:** US-06-02-web

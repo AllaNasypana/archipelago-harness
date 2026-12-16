@@ -19,3 +19,8 @@ export const TAB_FOCUS_KINDS = ['tab'] as const satisfies readonly WeekFocusMark
 
 /** The `id` of the section card's heading, which the card is named by. */
 export const WEEK_TAB_TITLE_ID = 'week-tab-title';
+
+/**
+ * The most Goals a weekly plan takes in the form (BR-019, WF-AC-04); the api stays authoritative.
+ */
+export const MAX_PLAN_GOALS = 5;

@@ -1,5 +1,7 @@
 import type { z } from 'zod';
 import type { PlanningState } from '@/lib/api/get-week-planning-state';
+import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
+import type { confirmPlanBodySchema } from './schemas/confirm-plan-body-schema';
 import type { weeklyFocusQuerySchema } from './schemas/weekly-focus-query-schema';
 
 export type WeeklyFocusTab = 'plan' | 'comparison' | 'history';
@@ -22,4 +24,25 @@ export type WeekStepHrefs = {
 export type WeekGateProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+/** One row of the plan form: the Planned text stays raw until the request body is built. */
+export type PlanRow = {
+  goalId: string;
+  name: string;
+  projectName: string;
+  plannedAttention: string;
+};
+
+export type ConfirmPlanOutcome =
+  { kind: 'confirmed' } | { kind: 'plan_exists' } | { kind: 'session_ended' } | { kind: 'failed' };
+
+export type ConfirmPlanBody = z.infer<typeof confirmPlanBodySchema>;
+
+export type PlanFormProps = {
+  week: string;
+  eligibleGoals: EligibleGoal[];
+  onConfirmed: () => void;
+  onPlanExists: () => void;
+  onCancel: () => void;
 };

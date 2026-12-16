@@ -79,7 +79,7 @@ function toPlan(value: unknown): PlanVersion | null {
   };
 }
 
-function toRead(body: unknown): WeeklyPlanRead | null {
+export function toRead(body: unknown): WeeklyPlanRead | null {
   if (!isRecord(body) || typeof body.timeZone !== 'string' || body.timeZone === '') return null;
   if (body.plan === null) return { timeZone: body.timeZone, plan: null };
   const plan = toPlan(body.plan);

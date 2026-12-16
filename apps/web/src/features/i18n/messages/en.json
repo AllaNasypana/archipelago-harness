@@ -846,6 +846,25 @@
       "noPlan": {
         "title": "No confirmed plan",
         "text": "No weekly plan was confirmed for this week. A plan cannot be added to a past week."
+      },
+      "form": {
+        "draftBadge": "Draft · not saved",
+        "addGoal": "Add a goal",
+        "addGoalPlaceholder": "Choose an active goal",
+        "addGoalHint": "{count} of 5 goals selected. Only active goals of active projects are listed.",
+        "goalOption": "{goal} — {project}",
+        "maxGoals": "A weekly plan has at most 5 goals. Remove one to add another.",
+        "noGoalsLeft": "All your active goals are in the plan.",
+        "planned": "Planned",
+        "plannedFor": "Planned Attention: {goal}",
+        "remove": "Remove: {goal}",
+        "actions": "Actions",
+        "cancel": "Cancel",
+        "confirm": "Confirm Weekly Plan",
+        "saveFailed": "Couldn't save the weekly plan",
+        "saveFailedText": "Your numbers are kept. Try again.",
+        "planExists": "This week already has a confirmed plan",
+        "planExistsText": "It was confirmed elsewhere and is shown instead of your draft."
       }
     }
   }

@@ -2,10 +2,12 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { TestProviders } from '@/test/render-with-i18n';
 import { weekView } from '@/test/fixtures/week-view';
 import { planGoal, planVersion, weeklyPlan } from '@/test/fixtures/weekly-plan';
+import { requireEligibleGoals } from '../../utils/require-eligible-goals';
 import { requireWeekView } from '../../utils/require-week-view';
 import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
 import { WeekTabGate } from './index';
 
+vi.mock('../../utils/require-eligible-goals', () => ({ requireEligibleGoals: vi.fn() }));
 vi.mock('../../utils/require-week-view', () => ({ requireWeekView: vi.fn() }));
 vi.mock('../../utils/require-weekly-plan', () => ({ requireWeeklyPlan: vi.fn() }));
 vi.mock('../week-load-error', () => ({ WeekLoadError: () => <p>load-error</p> }));
@@ -16,6 +18,11 @@ vi.mock('next/navigation', () => ({
 
 const read = vi.mocked(requireWeekView);
 const readPlan = vi.mocked(requireWeeklyPlan);
+const readEligible = vi.mocked(requireEligibleGoals);
+const ELIGIBLE = [
+  { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
+  { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work' },
+];
 const props = (locale: string, query: Record<string, string | string[] | undefined> = {}) => ({
   params: Promise.resolve({ locale }),
   searchParams: Promise.resolve(query),
@@ -39,6 +46,7 @@ async function show(locale: 'en' | 'uk', query: Record<string, string | string[]
 beforeEach(() => {
   read.mockReset().mockResolvedValue(weekView());
   readPlan.mockReset().mockResolvedValue({ timeZone: 'UTC', plan: null });
+  readEligible.mockReset().mockResolvedValue(ELIGIBLE);
 });
 
 describe('WeekTabGate (US-06-19-web AC-5, AC-6, AC-7)', () => {
@@ -288,6 +296,7 @@ describe('WeekTabGate on Plan without a plan (US-06-03-web AC-4)', () => {
       expect(container.querySelectorAll('h2')).toHaveLength(1);
       expect(screen.queryByRole('button', { name: /Edit Plan|Редагувати/ })).toBeNull();
       expect(screen.queryByText('load-error')).toBeNull();
+      expect(readEligible).toHaveBeenCalledExactlyOnceWith(locale);
     },
   );
 
@@ -297,6 +306,7 @@ describe('WeekTabGate on Plan without a plan (US-06-03-web AC-4)', () => {
     await show('en', { week: '2026-11-30' });
 
     expect(screen.getByRole('button', { name: 'Create Weekly Plan' })).toBeEnabled();
+    expect(readEligible).toHaveBeenCalledExactlyOnceWith('en');
   });
 
   it.each([
@@ -310,6 +320,7 @@ describe('WeekTabGate on Plan without a plan (US-06-03-web AC-4)', () => {
     expect(screen.getByText('No confirmed plan')).toBeVisible();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('No weekly plan yet')).toBeNull();
+    expect(readEligible).not.toHaveBeenCalled();
   });
 
   it('shows "No confirmed plan" in uk on a past week (AC-4)', async () => {
@@ -318,6 +329,70 @@ describe('WeekTabGate on Plan without a plan (US-06-03-web AC-4)', () => {
     await show('uk', {});
 
     expect(screen.getByText('Немає підтвердженого плану')).toBeVisible();
+  });
+});
+
+describe('WeekTabGate reads the eligible Goals (US-06-02-web AC-7)', () => {
+  it('reads them once with the locale and hands them to the create block, whose heading is the only h2 (AC-7)', async () => {
+    const { container } = await show('uk', {});
+
+    expect(readEligible).toHaveBeenCalledExactlyOnceWith('uk');
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 2, name: 'Тижневий план' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Створити тижневий план' })).toBeEnabled();
+    expect(screen.queryByText('load-error')).toBeNull();
+  });
+
+  it('shows the heading and the Load error and no Create button when the read failed (AC-7)', async () => {
+    readEligible.mockResolvedValue(null);
+
+    const { container } = await show('en', {});
+
+    const card = container.querySelector('.card.section-card') as HTMLElement;
+    expect(screen.getByRole('heading', { level: 2, name: 'Weekly Plan' })).toBeVisible();
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(within(card).getByText('load-error')).toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText('No weekly plan yet')).toBeNull();
+  });
+
+  it('lets the redirect of the eligible read propagate (AC-7)', async () => {
+    readEligible.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(show('en', {})).rejects.toThrow('NEXT_REDIRECT');
+  });
+
+  it.each([
+    ['a week with a plan', {}, { timeZone: 'UTC', plan: weeklyPlan().plan }],
+    ['a past week', PAST, { timeZone: 'UTC', plan: null }],
+    ['a finalized week', { finalized: true }, { timeZone: 'UTC', plan: null }],
+    ['a week whose plan could not be read', {}, null],
+  ] as const)('reads no eligible Goal for %s (AC-7)', async (_name, patch, planRead) => {
+    read.mockResolvedValue(weekView(patch));
+    readPlan.mockResolvedValue(planRead);
+
+    await show('en', {});
+
+    expect(readEligible).not.toHaveBeenCalled();
+  });
+
+  it('reads none on a beyond week, when the week view failed, or on the other tabs (AC-7)', async () => {
+    read.mockResolvedValue(weekView(BEYOND));
+    await show('en', { week: '2027-01-11' });
+    expect(readEligible).not.toHaveBeenCalled();
+    cleanup();
+
+    read.mockResolvedValue(null);
+    await show('en', {});
+    expect(readEligible).not.toHaveBeenCalled();
+    cleanup();
+
+    read.mockResolvedValue(weekView());
+    for (const tab of ['comparison', 'history'] as const) {
+      await show('en', { tab });
+      cleanup();
+    }
+    expect(readEligible).not.toHaveBeenCalled();
   });
 });
 

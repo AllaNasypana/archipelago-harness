@@ -25,30 +25,28 @@ const NO_PLAN = {
   },
 } as const;
 
-describe('WeeklyPlanEmpty (US-06-03-web AC-4)', () => {
-  it.each(['en', 'uk'] as const)(
-    'shows the Empty state with an enabled Create button in %s (AC-4)',
-    (locale) => {
-      renderWithI18n(<WeeklyPlanEmpty canPlan locale={locale} />, locale);
-
-      expect(screen.getByText(EMPTY[locale].title)).toBeVisible();
-      expect(screen.getByText(EMPTY[locale].text)).toBeVisible();
-      const create = screen.getByRole('button', { name: EMPTY[locale].create });
-      expect(create).toHaveAttribute('type', 'button');
-      expect(create).toBeEnabled();
-      expect(create).toHaveClass('bg-primary');
-    },
-  );
-
+describe('WeeklyPlanEmpty (US-06-03-web AC-4, US-06-02-web AC-6)', () => {
   it.each(['en', 'uk'] as const)(
     'shows "No confirmed plan" without any action in %s (AC-4)',
     (locale) => {
-      renderWithI18n(<WeeklyPlanEmpty canPlan={false} locale={locale} />, locale);
+      renderWithI18n(<WeeklyPlanEmpty locale={locale} />, locale);
 
       expect(screen.getByText(NO_PLAN[locale].title)).toBeVisible();
       expect(screen.getByText(NO_PLAN[locale].text)).toBeVisible();
       expect(screen.queryByRole('button')).toBeNull();
       expect(screen.queryByRole('link')).toBeNull();
+      expect(screen.queryByText(EMPTY[locale].title)).toBeNull();
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'keeps only the read-only block: a stray canPlan shows no Create in %s (US-06-02-web AC-6)',
+    (locale) => {
+      const stray = { canPlan: true };
+      renderWithI18n(<WeeklyPlanEmpty locale={locale} {...stray} />, locale);
+
+      expect(screen.getByText(NO_PLAN[locale].title)).toBeVisible();
+      expect(screen.queryByRole('button', { name: EMPTY[locale].create })).toBeNull();
       expect(screen.queryByText(EMPTY[locale].title)).toBeNull();
     },
   );

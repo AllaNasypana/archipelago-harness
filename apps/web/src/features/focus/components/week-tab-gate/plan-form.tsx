@@ -1,0 +1,112 @@
+'use client';
+
+import { Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { formatInteger, formatMessage, useI18n } from '@/features/i18n';
+import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
+import { useId } from 'react';
+import { WEEK_TAB_TITLE_ID } from '../../constants';
+import { usePlanForm } from '../../hooks/use-plan-form';
+import type { PlanFormProps } from '../../types';
+import { PlanFormHint } from './plan-form-hint';
+import { PlanFormRow } from './plan-form-row';
+
+/** The draft of a first weekly plan; the page that places it owns its surface and what follows. */
+export function PlanForm(props: PlanFormProps) {
+  const { locale, messages } = useI18n();
+  const text = messages.focus.plan.form;
+  const {
+    rows,
+    options,
+    isAtMax,
+    isSaving,
+    triggerRef,
+    cancelRef,
+    add,
+    remove,
+    handleTriggerFocus,
+    change,
+    fieldRef,
+    onSubmit,
+    handleCancel,
+  } = usePlanForm(props);
+  const selectId = useId();
+  const hint = isAtMax ? text.maxGoals : options.length === 0 ? text.noGoalsLeft : null;
+
+  return (
+    <form
+      noValidate
+      onSubmit={onSubmit}
+      onKeyDown={handleFormEnterKeyDown}
+      className="flex flex-col gap-5"
+    >
+      {rows.length > 0 ? (
+        <div className="card data-table-card">
+          <table className="data-table" aria-labelledby={WEEK_TAB_TITLE_ID}>
+            <thead>
+              <tr className="data-table-head">
+                <th scope="col" className="px-2 text-left sm:px-4">
+                  {messages.focus.plan.columns.goal}
+                </th>
+                <th scope="col" className="w-24 px-2 text-left sm:px-4">
+                  {text.planned}
+                </th>
+                <th scope="col" className="w-11 px-2 sm:px-4">
+                  <span className="sr-only">{text.actions}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <PlanFormRow
+                  key={row.goalId}
+                  row={row}
+                  onChange={change}
+                  onRemove={remove}
+                  fieldRef={fieldRef(row.goalId)}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {hint ? (
+        <PlanFormHint>{hint}</PlanFormHint>
+      ) : (
+        <div className="flex w-full flex-col gap-1.5 sm:max-w-sm">
+          <Label htmlFor={selectId}>{text.addGoal}</Label>
+          <Select
+            id={selectId}
+            ref={triggerRef}
+            options={options}
+            value=""
+            onValueChange={add}
+            onFocus={handleTriggerFocus}
+            placeholder={text.addGoalPlaceholder}
+          />
+          <PlanFormHint>
+            {formatMessage(text.addGoalHint, { count: formatInteger(locale, rows.length) })}
+          </PlanFormHint>
+        </div>
+      )}
+      <div className="form-actions">
+        <Button
+          ref={cancelRef}
+          type="button"
+          variant="outline"
+          keepFocus
+          disabled={isSaving}
+          onClick={handleCancel}
+        >
+          {text.cancel}
+        </Button>
+        <Button type="submit" keepFocus isLoading={isSaving}>
+          <Check aria-hidden="true" className="size-4" />
+          {text.confirm}
+        </Button>
+      </div>
+    </form>
+  );
+}
