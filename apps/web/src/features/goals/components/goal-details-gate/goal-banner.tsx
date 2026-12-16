@@ -20,10 +20,7 @@ export function GoalBanner({ locale, goal }: GoalBannerProps) {
   }
 
   const projectLink = (
-    <GuardedLink
-      href={`/${locale}/projects/${goal.project.id}`}
-      className="link inline-flex items-center gap-1 text-sm"
-    >
+    <GuardedLink href={`/${locale}/projects/${goal.project.id}`} className="icon-link">
       {text.goToProject}
       <ArrowRight aria-hidden="true" className="size-4" />
     </GuardedLink>

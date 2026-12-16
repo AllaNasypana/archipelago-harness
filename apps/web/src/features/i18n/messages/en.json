@@ -24,7 +24,9 @@
       "nextMonth": "Next month",
       "month": "Month",
       "year": "Year",
-      "clear": "Clear"
+      "clear": "Clear",
+      "weekPanel": "Choose a week",
+      "weekTrigger": "Choose a week: {range}"
     }
   },
   "home": {
@@ -773,5 +775,53 @@
     "stay": "Stay on Page",
     "discard": "Discard Changes",
     "dialogDescription": "You have changes that are not saved. If you close this form, they will be lost."
+  },
+  "focus": {
+    "page": {
+      "pageTitle": "Weekly Focus · Archipelago",
+      "heading": "Weekly Focus",
+      "subtitle": "Choose where your attention goes this week and compare it with the time you record.",
+      "week": "Week",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "currentWeekLink": "Go to the current week",
+      "limit": "You can plan up to 4 weeks ahead.",
+      "thisWeek": "This week",
+      "badge": {
+        "current": "Current week",
+        "future": "Future week",
+        "beyond": "Not open for planning yet",
+        "past": "Past week · Not finalized",
+        "finalized": "Past week · Finalized"
+      },
+      "pastBanner": {
+        "title": "This is a past week",
+        "description": "The weekly plan is read-only. The week is not finalized yet, so its time can still be corrected in Contributions."
+      },
+      "finalizedBanner": {
+        "title": "This week is finalized",
+        "description": "The weekly plan, its versions and the recorded time of this week are locked and cannot be changed."
+      },
+      "tabs": {
+        "label": "Weekly Focus sections",
+        "plan": "Plan",
+        "comparison": "Comparison",
+        "history": "History"
+      },
+      "sections": {
+        "plan": "Weekly Plan",
+        "comparison": "Planned vs Actual",
+        "history": "Version History"
+      },
+      "beyond": {
+        "title": "This week is not open for planning yet",
+        "text": "You can plan the current week and up to 4 weeks ahead."
+      },
+      "loadError": {
+        "title": "Couldn't load the weekly plan",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      }
+    }
   }
 }

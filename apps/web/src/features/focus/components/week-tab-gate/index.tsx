@@ -1,0 +1,47 @@
+import { CalendarClock } from 'lucide-react';
+import { StateBlock } from '@/components/ui/state-block';
+import { getMessages } from '@/features/i18n';
+import { buttonVariants } from '@/styles/button-variants';
+import { WEEK_TAB_TITLE_ID } from '../../constants';
+import type { WeekGateProps } from '../../types';
+import { readWeekQuery } from '../../utils/read-week-query';
+import { requireWeekView } from '../../utils/require-week-view';
+import { weekBadgeKind } from '../../utils/week-badge-kind';
+import { weeklyFocusHref } from '../../utils/weekly-focus-href';
+import { WeekLoadError } from '../week-load-error';
+import { WeekMarkedLink } from '../week-marked-link';
+
+/** The card of the selected tab: its heading, the beyond block on Plan, or the Load error. */
+export async function WeekTabGate(props: WeekGateProps) {
+  const { locale, week, tab } = await readWeekQuery(props);
+  const view = await requireWeekView(locale, week, tab);
+  const text = getMessages(locale).focus.page;
+  const isBeyond = view !== null && tab === 'plan' && weekBadgeKind(view) === 'beyond';
+
+  return (
+    <section aria-labelledby={WEEK_TAB_TITLE_ID} className="card section-card">
+      <h2 id={WEEK_TAB_TITLE_ID} className="section-title">
+        {text.sections[tab]}
+      </h2>
+      {view === null ? <WeekLoadError /> : null}
+      {isBeyond ? (
+        <StateBlock
+          inline
+          icon={CalendarClock}
+          tone="bg-muted text-muted-foreground"
+          title={text.beyond.title}
+          text={text.beyond.text}
+          action={
+            <WeekMarkedLink
+              href={weeklyFocusHref(locale, { week: view.currentWeekStart, tab })}
+              mark="current"
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              {text.currentWeekLink}
+            </WeekMarkedLink>
+          }
+        />
+      ) : null}
+    </section>
+  );
+}

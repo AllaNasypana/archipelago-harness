@@ -2,8 +2,8 @@
 
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { Calendar } from 'lucide-react';
-import type { ComponentProps } from 'react';
-import { formatCalendarDate, useI18n } from '@/features/i18n';
+import type { ComponentProps, ReactNode } from 'react';
+import { formatCalendarDate, formatCalendarRange, formatMessage, useI18n } from '@/features/i18n';
 import { useDatePicker } from './use-date-picker';
 import { cn } from '@/lib/utils/cn';
 import { DatePickerCalendar } from './date-picker-calendar';
@@ -30,6 +30,10 @@ export type DatePickerProps = Omit<
   yearSpan?: number;
   /** The edge of the field the calendar aligns to. */
   align?: 'start' | 'end';
+  /** A week calendar: `value` is its first day, the whole week is drawn chosen (US-06-19-web). */
+  week?: { start: string; end: string };
+  /** Under the grid; `choose` is a day choice (closes the panel, focus back to the trigger). */
+  footer?: (choose: (day: string) => void) => ReactNode;
 };
 
 /** A date field: a button with the field surface that opens a Monday-first calendar (D-03-50). */
@@ -45,11 +49,25 @@ export function DatePicker({
   id,
   className,
   onKeyDown,
+  week,
+  footer,
   ...props
 }: DatePickerProps) {
   const { locale, messages } = useI18n();
   const picker = useDatePicker({ value, today, min, max, onValueChange });
-  const text = value ? formatCalendarDate(locale, value) : messages.fields.datePicker.placeholder;
+  const { datePicker } = messages.fields;
+  const text = week
+    ? formatCalendarRange(locale, week.start, week.end)
+    : value
+      ? formatCalendarDate(locale, value)
+      : datePicker.placeholder;
+  const label = week ? formatMessage(datePicker.weekTrigger, { range: text }) : text;
+  const icon = (
+    <Calendar
+      aria-hidden="true"
+      className={cn('size-4 shrink-0 text-muted-foreground', week && 'hidden xs:block')}
+    />
+  );
 
   return (
     <PopoverPrimitive.Root modal open={picker.open} onOpenChange={picker.handleOpenChange}>
@@ -58,12 +76,15 @@ export function DatePicker({
           type="button"
           {...props}
           id={id}
-          {...(id && { 'aria-labelledby': `${fieldLabelId(id)} ${id}`, 'aria-label': text })}
+          {...(week
+            ? { 'aria-label': label }
+            : id && { 'aria-labelledby': `${fieldLabelId(id)} ${id}`, 'aria-label': label })}
           aria-haspopup="dialog"
           data-date-picker-trigger=""
           className={cn(
             fieldSurface,
-            'flex h-10 cursor-pointer items-center justify-between gap-2 text-left',
+            'flex h-10 cursor-pointer items-center gap-2',
+            week ? 'justify-center text-center' : 'justify-between text-left',
             className,
           )}
           onKeyDown={(event) => {
@@ -71,8 +92,9 @@ export function DatePicker({
             picker.handleTriggerKeyDown(event);
           }}
         >
+          {week ? icon : null}
           <span className={cn('numeric truncate', !value && 'text-muted-foreground')}>{text}</span>
-          <Calendar aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          {week ? null : icon}
         </button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
@@ -81,7 +103,7 @@ export function DatePicker({
           align={align}
           sideOffset={4}
           collisionPadding={8}
-          aria-label={messages.fields.datePicker.panel}
+          aria-label={week ? datePicker.weekPanel : datePicker.panel}
           onOpenAutoFocus={picker.handleOpenAutoFocus}
           onKeyDown={picker.handlePanelKeyDown}
           className={cn(popoverSurface, 'max-w-[var(--radix-popper-available-width)] p-2')}
@@ -97,6 +119,8 @@ export function DatePicker({
             yearSpan={yearSpan}
             anchorYear={Number(picker.anchor.slice(0, 4))}
             clearable={clearable}
+            week={week}
+            footer={footer}
             onMonthChange={picker.handleMonthChange}
             onChoose={picker.handleChoose}
             onClear={picker.handleClear}
