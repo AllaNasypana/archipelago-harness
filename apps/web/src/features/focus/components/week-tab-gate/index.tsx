@@ -12,10 +12,10 @@ import { weekBadgeKind } from '../../utils/week-badge-kind';
 import { weeklyFocusHref } from '../../utils/weekly-focus-href';
 import { WeekLoadError } from '../week-load-error';
 import { WeekMarkedLink } from '../week-marked-link';
-import { EditPlanButton } from './edit-plan-button';
 import { PlanVersionBadges } from './plan-version-badges';
 import { WeekTabHeading } from './week-tab-heading';
 import { WeeklyPlanCreate } from './weekly-plan-create';
+import { WeeklyPlanEdit } from './weekly-plan-edit';
 import { WeeklyPlanEmpty } from './weekly-plan-empty';
 import { WeeklyPlanView } from './weekly-plan-view';
 
@@ -23,28 +23,47 @@ import { WeeklyPlanView } from './weekly-plan-view';
 export async function WeekTabGate(props: WeekGateProps) {
   const { locale, week, tab } = await readWeekQuery(props);
   const view = await requireWeekView(locale, week, tab);
-  const { page: text, plan: planText } = getMessages(locale).focus;
+  const text = getMessages(locale).focus.page;
   const isBeyond = view !== null && tab === 'plan' && weekBadgeKind(view) === 'beyond';
   const readsPlan = view !== null && tab === 'plan' && !isBeyond;
   const read = readsPlan ? await requireWeeklyPlan(locale, view.weekStart) : null;
   const plan = read?.plan ?? null;
   const canPlan = view !== null && view.plannable && !view.finalized;
   const isCreate = read !== null && !read.plan && canPlan;
-  const eligibleGoals = isCreate ? await requireEligibleGoals(locale) : null;
+  const isEdit = plan !== null && canPlan;
+  const eligibleGoals = isCreate || isEdit ? await requireEligibleGoals(locale) : null;
+  const title = text.sections[tab];
 
   return (
     <section aria-labelledby={WEEK_TAB_TITLE_ID} className="card section-card">
       {isCreate && eligibleGoals ? (
         <WeeklyPlanCreate
-          title={text.sections[tab]}
+          key={view.weekStart}
+          title={title}
           week={view.weekStart}
           eligibleGoals={eligibleGoals}
         />
+      ) : isEdit && read ? (
+        <WeeklyPlanEdit
+          title={title}
+          key={view.weekStart}
+          week={view.weekStart}
+          plan={plan}
+          eligibleGoals={eligibleGoals}
+          badges={
+            <PlanVersionBadges
+              version={plan.version}
+              needsReview={plan.needsReview}
+              locale={locale}
+            />
+          }
+          view={<WeeklyPlanView read={read} locale={locale} />}
+        />
       ) : (
         <WeekTabHeading
-          title={text.sections[tab]}
+          title={title}
           badges={
-            plan ? (
+            plan && !isEdit ? (
               <PlanVersionBadges
                 version={plan.version}
                 needsReview={plan.needsReview}
@@ -52,13 +71,12 @@ export async function WeekTabGate(props: WeekGateProps) {
               />
             ) : null
           }
-          action={plan && canPlan ? <EditPlanButton label={planText.edit} /> : null}
         />
       )}
       {view === null || (readsPlan && read === null) || (isCreate && eligibleGoals === null) ? (
         <WeekLoadError />
       ) : null}
-      {read?.plan ? <WeeklyPlanView read={read} locale={locale} /> : null}
+      {read?.plan && !isEdit ? <WeeklyPlanView read={read} locale={locale} /> : null}
       {read && !read.plan && !canPlan ? <WeeklyPlanEmpty locale={locale} /> : null}
       {isBeyond ? (
         <StateBlock

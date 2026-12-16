@@ -2,7 +2,8 @@
 
 import { closestCenter, DndContext } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Check, Lightbulb } from 'lucide-react';
+import { Check, Lightbulb, RefreshCw, Save } from 'lucide-react';
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -42,14 +43,20 @@ const ANNOUNCER_HOME = {
 export function PlanForm(props: PlanFormProps) {
   const { locale, messages } = useI18n();
   const text = messages.focus.plan.form;
+  const editText = messages.focus.plan.editForm;
+  const { edit } = props;
   const {
     rows,
     options,
     isAtMax,
     isSaving,
     allocation,
+    planChange,
+    isStale,
+    isSaveDisabled,
     triggerRef,
     cancelRef,
+    saveRef,
     add,
     remove,
     handleTriggerFocus,
@@ -128,6 +135,8 @@ export function PlanForm(props: PlanFormProps) {
                         fieldRef={fieldRef(row.goalId)}
                         isPickedUp={pickedId === row.goalId}
                         isSaving={isSaving}
+                        isEdit={edit !== undefined}
+                        isLocked={isStale}
                         rowCount={rows.length}
                         helpId={helpId}
                         handlerProps={handleFor(row.goalId)}
@@ -158,6 +167,7 @@ export function PlanForm(props: PlanFormProps) {
               value=""
               onValueChange={add}
               onFocus={handleTriggerFocus}
+              disabled={isStale || isSaving}
               placeholder={text.addGoalPlaceholder}
             />
             <PlanFormHint>
@@ -169,9 +179,32 @@ export function PlanForm(props: PlanFormProps) {
           <PlanTotal total={allocation.total} isOver={allocation.status.kind === 'over'} />
         ) : null}
       </div>
-      <PlanStatusLine status={allocation.status} />
+      <PlanStatusLine status={allocation.status} isEdit={edit !== undefined} />
       {rows.length > 0 ? <PlanFormHint icon={Lightbulb}>{text.expectedHint}</PlanFormHint> : null}
+      {edit && isStale ? (
+        <Banner
+          tone="warning"
+          title={editText.conflict}
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              isLoading={edit.isRereading}
+              onClick={edit.onReload}
+            >
+              <RefreshCw aria-hidden="true" className="size-4" />
+              {editText.reload}
+            </Button>
+          }
+        />
+      ) : null}
       <div className="form-actions">
+        {planChange && planChange !== 'substantive' ? (
+          <PlanFormHint>
+            {planChange === 'unchanged' ? editText.unchanged : editText.orderOnly}
+          </PlanFormHint>
+        ) : null}
         <Button
           ref={cancelRef}
           type="button"
@@ -182,9 +215,19 @@ export function PlanForm(props: PlanFormProps) {
         >
           {text.cancel}
         </Button>
-        <Button type="submit" keepFocus isLoading={isSaving} disabled={allocation.isBlocked}>
-          <Check aria-hidden="true" className="size-4" />
-          {text.confirm}
+        <Button
+          ref={saveRef}
+          type="submit"
+          keepFocus
+          isLoading={isSaving}
+          disabled={isSaveDisabled}
+        >
+          {edit ? (
+            <Save aria-hidden="true" className="size-4" />
+          ) : (
+            <Check aria-hidden="true" className="size-4" />
+          )}
+          {edit ? editText.save : text.confirm}
         </Button>
       </div>
     </form>

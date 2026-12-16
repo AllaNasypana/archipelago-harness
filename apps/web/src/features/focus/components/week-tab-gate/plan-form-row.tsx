@@ -21,6 +21,10 @@ type PlanFormRowProps = {
   fieldRef: Ref<HTMLInputElement>;
   isPickedUp: boolean;
   isSaving: boolean;
+  /** Edit mode, for the wording of the refused Goal (US-06-07-web AC-4, AC-6). */
+  isEdit: boolean;
+  /** A conflict: the draft is kept but cannot change (US-06-07-web AC-5). */
+  isLocked: boolean;
   rowCount: number;
   helpId: string;
   handlerProps: PlanReorderHandlers;
@@ -36,6 +40,8 @@ export function PlanFormRow({
   fieldRef,
   isPickedUp,
   isSaving,
+  isEdit,
+  isLocked,
   rowCount,
   helpId,
   handlerProps,
@@ -43,14 +49,16 @@ export function PlanFormRow({
 }: PlanFormRowProps) {
   const { locale, messages } = useI18n();
   const text = messages.focus.plan.form;
-  const isDisabled = rowCount < 2 || isSaving;
-  const { refusedId, rangeId, rowRef, handleRef, dragListeners } = usePlanFormRow(
-    row.goalId,
+  const state = row.refusal ?? row.retained ?? null;
+  const isDisabled = rowCount < 2 || isSaving || isLocked;
+  const { refusedId, rangeId, rowRef, handleRef, dragListeners, warning } = usePlanFormRow(
+    row,
+    isEdit,
     isDisabled,
     registerHandle,
   );
   const isInvalid = fieldStateOf(row.plannedAttention) === 'invalid';
-  const describedBy = [row.refusal ? refusedId : null, isInvalid ? rangeId : null]
+  const describedBy = [warning ? refusedId : null, isInvalid ? rangeId : null]
     .filter(Boolean)
     .join(' ');
 
@@ -74,7 +82,7 @@ export function PlanFormRow({
       <th scope="row" className={`${CELL} text-left font-normal`}>
         <span className="data-table-tags">
           <span className="font-medium wrap-anywhere">{row.name}</span>
-          {row.refusal ? <GoalStateBadge state={row.refusal} /> : null}
+          {state ? <GoalStateBadge state={state} /> : null}
         </span>
         <p className="data-table-meta">{row.projectName}</p>
         <p className="data-table-figures mt-0.5 sm:hidden">
@@ -84,10 +92,10 @@ export function PlanFormRow({
             <ExpectedUnavailable visible={formatMessage(text.expectedLine, { percent: '—' })} />
           )}
         </p>
-        {row.refusal ? (
+        {warning ? (
           <p id={refusedId} className="hint-line mt-1">
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
-            {text.refusedGoal}
+            {warning}
           </p>
         ) : null}
         {isInvalid ? (
@@ -116,6 +124,8 @@ export function PlanFormRow({
             inputMode="numeric"
             autoComplete="off"
             aria-label={formatMessage(text.plannedFor, { goal: row.name })}
+            readOnly={isSaving}
+            disabled={isLocked}
             aria-invalid={isInvalid || undefined}
             aria-describedby={describedBy || undefined}
             className="w-20"
@@ -131,6 +141,8 @@ export function PlanFormRow({
           variant="ghost"
           size="icon"
           aria-label={formatMessage(text.remove, { goal: row.name })}
+          keepFocus={isSaving}
+          disabled={isSaving || isLocked}
           onClick={() => onRemove(row.goalId)}
         >
           <X aria-hidden="true" className="size-4" />

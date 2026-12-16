@@ -2,21 +2,28 @@
 
 import { useSortable } from '@dnd-kit/sortable';
 import { useEffect, useId, useRef } from 'react';
+import { useI18n } from '@/features/i18n';
+import type { PlanRow } from '../types';
 
 /**
- * The ids, the drag binding and the row's own translate of one plan row (AC-1). The translate
- * is a per-frame pixel value no class can hold, so it is written to the row node, not to `style`.
+ * The ids, the drag binding, the row's own translate and the warning of one plan row (AC-1).
+ * The translate is a per-frame pixel value no class can hold, so it is written to the row node,
+ * not to `style`. The warning: a retained inactive Goal, else a refused one (US-06-07-web AC-4,
+ * AC-6), worded for edit or create; `null` for an eligible Goal.
  */
 export function usePlanFormRow(
-  goalId: string,
+  row: PlanRow,
+  isEdit: boolean,
   isDisabled: boolean,
   registerHandle: (node: HTMLButtonElement | null) => void,
 ) {
+  const { messages } = useI18n();
+  const { form, editForm } = messages.focus.plan;
   const refusedId = useId();
   const rangeId = useId();
   const rowNode = useRef<HTMLTableRowElement | null>(null);
   const { setNodeRef, setActivatorNodeRef, listeners, transform } = useSortable({
-    id: goalId,
+    id: row.goalId,
     disabled: isDisabled,
     transition: null,
   });
@@ -38,5 +45,8 @@ export function usePlanFormRow(
     registerHandle(node);
   }
 
-  return { refusedId, rangeId, rowRef, handleRef, dragListeners: listeners };
+  const refusedText = isEdit ? editForm.refusedGoal : form.refusedGoal;
+  const warning = row.refusal ? refusedText : row.retained ? editForm.retainedGoal : null;
+
+  return { refusedId, rangeId, rowRef, handleRef, dragListeners: listeners, warning };
 }

@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, ReactNode, RefObject } from 'react';
 import { toast } from 'sonner';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { TestProviders } from '@/test/render-with-i18n';
-import type { PlanFormProps } from '../types';
+import { planGoal, planVersion } from '@/test/fixtures/weekly-plan';
+import type { PlanEdit, PlanFormProps } from '../types';
 import { getExpectedAttention } from '../requests/get-expected-attention';
 import { usePlanForm } from './use-plan-form';
 
@@ -378,5 +379,391 @@ describe('usePlanForm reorder (US-06-06-web AC-3)', () => {
     await waitFor(() =>
       expect(expectedRead).toHaveBeenLastCalledWith(['goal-3', 'goal-1', 'goal-2']),
     );
+  });
+});
+
+describe('usePlanForm edit mode (US-06-07-web AC-1 to AC-6)', () => {
+  /** The edit-mode returns of the hook that the plan adds (Changes #15). */
+  type EditForm = ReturnType<typeof usePlanForm> & {
+    isSaveDisabled: boolean;
+    saveRef: RefObject<HTMLButtonElement | null>;
+  };
+  const edit = (patch: Partial<PlanEdit> = {}): PlanEdit => ({
+    current: planVersion({ version: 2 }),
+    isStale: false,
+    isRereading: false,
+    onSaved: vi.fn(),
+    onStale: vi.fn(),
+    onReload: vi.fn(),
+    ...patch,
+  });
+  /** In edit mode the props carry `edit`, not `onConfirmed` / `onPlanExists` (spec Components). */
+  const editProps = (
+    current: PlanEdit,
+    onGoalsRefused: () => void,
+    eligibleGoals: EligibleGoal[],
+  ) =>
+    ({
+      week: '2026-11-23',
+      eligibleGoals,
+      onGoalsRefused,
+      onCancel: vi.fn(),
+      edit: current,
+    }) as unknown as PlanFormProps;
+  function renderEdit(first: PlanEdit = edit(), eligible: EligibleGoal[] = GOALS) {
+    const onGoalsRefused = vi.fn();
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TestProviders>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </TestProviders>
+    );
+    const view = renderHook(
+      ({ current }: { current: PlanEdit }) =>
+        usePlanForm(editProps(current, onGoalsRefused, eligible)) as EditForm,
+      { wrapper, initialProps: { current: first } },
+    );
+    return { ...view, onGoalsRefused };
+  }
+  const sent = (call = 0) =>
+    JSON.parse((fetchMock.mock.calls[call]?.[1] as RequestInit).body as string);
+  const activeGoal = (goalId: string, name: string, plannedAttention: number) =>
+    planGoal({ goalId, name, plannedAttention });
+
+  it('starts with the rows of the opened version in its order, as text, and offers the other Goals (AC-1)', () => {
+    const { result } = renderEdit();
+
+    expect(result.current.rows).toEqual([
+      {
+        goalId: 'goal-1',
+        name: 'Read books',
+        projectName: 'Learning',
+        plannedAttention: '60',
+        refusal: null,
+        retained: null,
+      },
+      {
+        goalId: 'goal-2',
+        name: 'Ship the app',
+        projectName: 'Learning',
+        plannedAttention: '40',
+        refusal: null,
+        retained: null,
+      },
+    ]);
+    expect(result.current.options.map((option) => option.value)).toEqual([
+      'goal-3',
+      'goal-4',
+      'goal-5',
+      'goal-6',
+    ]);
+  });
+
+  it('keeps Save disabled and sends nothing while the draft equals the opened version (AC-1)', async () => {
+    const { result } = renderEdit();
+    expect(result.current.rows).toHaveLength(2);
+    expect(result.current.isSaveDisabled).toBe(true);
+
+    await submit(result);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.current.isSaving).toBe(false);
+  });
+
+  it('treats a Goal removed and added back with the same number in the same place as unchanged (AC-1)', () => {
+    const { result } = renderEdit();
+
+    act(() => result.current.remove('goal-2'));
+    expect(result.current.isSaveDisabled).toBe(false);
+    act(() => result.current.add('goal-2'));
+    act(() => result.current.change('goal-2', '40'));
+
+    expect(ids(result.current.rows)).toEqual(['goal-1', 'goal-2']);
+    expect(result.current.isSaveDisabled).toBe(true);
+  });
+
+  it('enables Save for a changed number and sends PUT with the opened version and parsed numbers (AC-2)', async () => {
+    const { result } = renderEdit();
+    act(() => result.current.change('goal-1', '50'));
+    fetchMock.mockResolvedValue(bff(200));
+
+    expect(result.current.isSaveDisabled).toBe(false);
+    await submit(result);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/focus/plans/2026-11-23');
+    expect(init.method).toBe('PUT');
+    expect(sent()).toEqual({
+      version: 2,
+      goals: [
+        { goalId: 'goal-1', plannedAttention: 50 },
+        { goalId: 'goal-2', plannedAttention: 40 },
+      ],
+    });
+  });
+
+  it.each([
+    [
+      'a Goal added',
+      (form: EditForm) => {
+        form.add('goal-3');
+        form.change('goal-3', '10');
+      },
+    ],
+    [
+      'a Goal replaced',
+      (form: EditForm) => {
+        form.remove('goal-2');
+        form.add('goal-3');
+        form.change('goal-3', '40');
+      },
+    ],
+  ])('sends PUT with the opened version for %s (AC-2)', async (_name, apply) => {
+    const opened = planVersion({
+      version: 5,
+      goals: [activeGoal('goal-1', 'Read books', 50), activeGoal('goal-2', 'Ship the app', 40)],
+    });
+    const { result } = renderEdit(edit({ current: opened }));
+    fetchMock.mockResolvedValue(bff(200));
+    act(() => apply(result.current));
+
+    expect(result.current.isSaveDisabled).toBe(false);
+    await submit(result);
+
+    expect(sent().version).toBe(5);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('enables Save for a new order alone and sends the same version with the new order (AC-3)', async () => {
+    const { result } = renderEdit();
+    act(() => result.current.reorder(['goal-2', 'goal-1']));
+    fetchMock.mockResolvedValue(bff(200));
+
+    expect(result.current.isSaveDisabled).toBe(false);
+    await submit(result);
+
+    expect(sent()).toEqual({
+      version: 2,
+      goals: [
+        { goalId: 'goal-2', plannedAttention: 40 },
+        { goalId: 'goal-1', plannedAttention: 60 },
+      ],
+    });
+  });
+
+  it('marks an inactive Goal of the opened version as retained, never blocking, and keeps or removes it (AC-4)', () => {
+    const inactive = planGoal({
+      goalId: 'goal-2',
+      name: 'Ship the app',
+      plannedAttention: 40,
+      completed: true,
+    });
+    const { result } = renderEdit(
+      edit({ current: planVersion({ version: 2, goals: [planGoal(), inactive] }) }),
+    );
+    expect(result.current.rows.map((row) => row.retained)).toEqual([null, 'completed']);
+    expect(result.current.isSaveDisabled).toBe(true);
+
+    act(() => result.current.change('goal-2', '30'));
+
+    expect(result.current.allocation.isBlocked).toBe(false);
+    expect(result.current.isSaveDisabled).toBe(false);
+    act(() => result.current.remove('goal-2'));
+    expect(result.current.isSaveDisabled).toBe(false);
+  });
+
+  it('does not offer a removed inactive Goal again, since the api no longer lists it (AC-4)', () => {
+    const inactive = planGoal({
+      goalId: 'goal-2',
+      name: 'Ship the app',
+      plannedAttention: 40,
+      archived: true,
+    });
+    const eligibleWithout = GOALS.filter((goal) => goal.goalId !== 'goal-2');
+    const { result } = renderEdit(
+      edit({ current: planVersion({ version: 2, goals: [planGoal(), inactive] }) }),
+      eligibleWithout,
+    );
+    expect(result.current.rows[1]?.retained).toBe('archived');
+
+    act(() => result.current.remove('goal-2'));
+
+    expect(ids(result.current.rows)).toEqual(['goal-1']);
+    expect(result.current.options.map((option) => option.value)).not.toContain('goal-2');
+  });
+
+  it('calls onSaved once on a 200 and holds the lock and the loading until the form closes (AC-2)', async () => {
+    const current = edit();
+    const { result } = renderEdit(current);
+    act(() => result.current.change('goal-1', '50'));
+    fetchMock.mockResolvedValue(bff(200));
+
+    await submit(result);
+    await submit(result);
+
+    expect(current.onSaved).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.isSaving).toBe(true);
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('calls onStale once on a 409 stale_write, ends the loading and holds the lock (AC-5)', async () => {
+    const current = edit();
+    const { result, rerender } = renderEdit(current);
+    act(() => result.current.change('goal-1', '50'));
+    fetchMock.mockResolvedValue(bff(409, { code: 'stale_write' }));
+
+    await submit(result);
+
+    expect(current.onStale).toHaveBeenCalledTimes(1);
+    expect(current.onSaved).not.toHaveBeenCalled();
+    expect(result.current.isSaving).toBe(false);
+    expect(result.current.rows.map((row) => row.plannedAttention)).toEqual(['50', '40']);
+    rerender({ current: { ...current, isStale: true } });
+    await submit(result);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Save disabled while stale and releases the lock when the conflict ends with the form open (AC-5)', async () => {
+    const current = edit();
+    const { result, rerender } = renderEdit(current);
+    act(() => result.current.change('goal-1', '50'));
+    fetchMock.mockResolvedValue(bff(409, { code: 'stale_write' }));
+    await submit(result);
+    rerender({ current: { ...current, isStale: true } });
+    expect(result.current.isSaveDisabled).toBe(true);
+
+    rerender({ current: { ...current, isStale: false } });
+    expect(result.current.isSaveDisabled).toBe(false);
+    fetchMock.mockResolvedValue(bff(200));
+    await submit(result);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts the focus on Save Changes when the conflict starts (AC-5)', async () => {
+    const current = edit();
+    const { result, rerender } = renderEdit(current);
+    const save = document.body.appendChild(document.createElement('button'));
+    result.current.saveRef.current = save;
+
+    rerender({ current: { ...current, isStale: true } });
+
+    await waitFor(() => expect(save).toHaveFocus());
+    save.remove();
+  });
+
+  it('marks only the refused new Goal, keeps the draft, calls onGoalsRefused once, no toast, unlocks (AC-6)', async () => {
+    const opened = planVersion({
+      version: 2,
+      goals: [activeGoal('goal-1', 'Read books', 50), activeGoal('goal-2', 'Ship the app', 30)],
+    });
+    const { result, onGoalsRefused } = renderEdit(edit({ current: opened }));
+    act(() => result.current.add('goal-3'));
+    act(() => result.current.change('goal-3', '10'));
+    fetchMock.mockResolvedValue(
+      bff(409, { code: 'goal_archived', fieldErrors: { 'goals.2.goalId': ['goal_archived'] } }),
+    );
+
+    await submit(result);
+
+    expect(result.current.rows.map((row) => row.refusal)).toEqual([null, null, 'archived']);
+    expect(result.current.rows.map((row) => row.plannedAttention)).toEqual(['50', '30', '10']);
+    expect(onGoalsRefused).toHaveBeenCalledTimes(1);
+    expect(toast.getToasts()).toHaveLength(0);
+    expect(result.current.isSaving).toBe(false);
+    expect(result.current.allocation.status).toEqual({ kind: 'refused', count: 1 });
+    expect(result.current.isSaveDisabled).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a 422 week_in_past', 422, { code: 'week_in_past' }],
+    ['a 409 week_finalized', 409, { code: 'week_finalized' }],
+    ['a 500', 500, { code: 'unexpected' }],
+    ['a 400', 400, { code: 'validation_failed' }],
+  ])(
+    'shows one error toast for %s, keeps the draft, unlocks and never retries (AC-6)',
+    async (_name, status, json) => {
+      const current = edit();
+      const { result } = renderEdit(current);
+      act(() => result.current.change('goal-1', '50'));
+      fetchMock.mockResolvedValue(bff(status, json));
+
+      await submit(result);
+
+      await waitFor(() => expect(toast.getToasts()).toHaveLength(1));
+      expect(result.current.rows.map((row) => row.plannedAttention)).toEqual(['50', '40']);
+      expect(result.current.isSaving).toBe(false);
+      expect(current.onSaved).not.toHaveBeenCalled();
+      expect(current.onStale).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+});
+
+describe('usePlanForm while a save is pending (US-06-07-web AC-2)', () => {
+  const never = () => fetchMock.mockReturnValue(new Promise<Response>(() => {}));
+  const begin = (hook: ReturnType<typeof renderPlanForm>['result']) =>
+    act(() => {
+      void hook.current.onSubmit({
+        preventDefault: vi.fn(),
+      } as unknown as FormEvent<HTMLFormElement>);
+    });
+
+  it('ignores add, remove and change in create mode, and keeps the rows as sent (AC-2)', () => {
+    never();
+    const { result } = renderPlanForm();
+    act(() => result.current.add('goal-1'));
+    act(() => result.current.change('goal-1', '100'));
+    begin(result);
+    expect(result.current.isSaving).toBe(true);
+
+    act(() => result.current.add('goal-2'));
+    act(() => result.current.change('goal-1', '10'));
+    act(() => result.current.remove('goal-1'));
+
+    expect(result.current.rows.map((row) => [row.goalId, row.plannedAttention])).toEqual([
+      ['goal-1', '100'],
+    ]);
+  });
+
+  it('ignores add, remove and change in edit mode too (AC-2)', async () => {
+    const opened = planVersion({ version: 2 });
+    const current: PlanEdit = {
+      current: opened,
+      isStale: false,
+      isRereading: false,
+      onSaved: vi.fn(),
+      onStale: vi.fn(),
+      onReload: vi.fn(),
+    };
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TestProviders>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </TestProviders>
+    );
+    const props = {
+      week: '2026-11-23',
+      eligibleGoals: GOALS,
+      onGoalsRefused: vi.fn(),
+      onCancel: vi.fn(),
+      edit: current,
+    } as unknown as PlanFormProps;
+    const { result } = renderHook(() => usePlanForm(props), { wrapper });
+    act(() => result.current.change('goal-1', '50'));
+    never();
+    begin(result);
+
+    act(() => result.current.add('goal-3'));
+    act(() => result.current.change('goal-1', '10'));
+    act(() => result.current.remove('goal-2'));
+
+    expect(result.current.rows.map((row) => [row.goalId, row.plannedAttention])).toEqual([
+      ['goal-1', '50'],
+      ['goal-2', '40'],
+    ]);
   });
 });

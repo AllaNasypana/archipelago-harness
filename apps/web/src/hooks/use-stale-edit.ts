@@ -10,7 +10,9 @@ import { useRefreshTransition } from '@/hooks/use-refresh-transition';
  * The "changed elsewhere" state of the Edit page. It lives above the form, which is keyed by the
  * Edit page `version`, so it survives the remount that shows the reloaded values (AC-3).
  * `version` is the one on the page: a re-read that ends with the same one found nothing new,
- * so the flag clears and `errors.unexpected` is shown.
+ * so the flag clears and `errors.unexpected` is shown. A caller whose form was opened on an older
+ * version passes it to `onStale` as the baseline: only a re-read that ends on that version found
+ * nothing new. `onSubmitStart` drops that check.
  * A caller that reads the data itself passes `custom`: its `reread` replaces the router refresh
  * and resolves `false` when it found nothing new, which clears the flag and calls `onUnchanged`
  * instead of the toast.
@@ -48,8 +50,8 @@ export function useStaleEdit(
     errorToast.show({ tone: 'destructive', title: messages.errors.unexpected });
   }, [isRefreshing, version, custom, errorToast, messages]);
 
-  function onStale() {
-    staleVersion.current = version;
+  function onStale(baseline?: number) {
+    staleVersion.current = baseline ?? version;
     setIsStale(true);
     if (!custom) {
       startRefresh(() => router.refresh());
@@ -61,5 +63,10 @@ export function useStaleEdit(
     });
   }
 
-  return { isStale, isRefreshing, onStale, onSubmitStart: () => setIsStale(false) };
+  function onSubmitStart() {
+    staleVersion.current = undefined;
+    setIsStale(false);
+  }
+
+  return { isStale, isRefreshing, onStale, onSubmitStart };
 }

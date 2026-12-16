@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 17
-updated_at: 2026-12-16T15:54:27Z
+version: 18
+updated_at: 2026-12-16T20:44:18Z
 produced_by: story-clarifier
 ---
 
@@ -345,4 +345,6 @@ questions the epic leaves open, asked at the clarification of the first story th
   the response DTO is unchanged.
 - **Source:** owner, 2026-12-16 ("Refresh from server (Recommended)"), clarification of
   US-06-02-web Q1
-- **Affects:** US-06-02-web
+- **Extended:** the same holds after a successful `PUT /focus/plans/{week}` (Save Changes). Owner,
+  2026-12-16 ("Re-read, as Confirm (Recommended)"), clarification of US-06-07-web Q2
+- **Affects:** US-06-02-web, US-06-07-web

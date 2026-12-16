@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { deleteSessionByHash, findSessionByHash } from '@/lib/db/session-repository';
 import { fakeCookies } from '@/test/fake-cookies';
-import { POST } from './route';
+import { POST, PUT } from './route';
 
 const state = vi.hoisted(() => ({
   jar: undefined as unknown as ReturnType<typeof import('@/test/fake-cookies').fakeCookies>,
@@ -342,4 +342,143 @@ describe('POST /api/focus/plans/[week] privacy (AC-3)', () => {
     expect(await response.text()).not.toMatch(/ACCESS|REFRESH|credential/);
     quiet();
   });
+});
+
+describe('PUT /api/focus/plans/[week] (US-06-07-web AC-2, AC-5, AC-6)', () => {
+  const putBody = { version: 2, goals: [{ goalId: 'goal-2', plannedAttention: 30 }] };
+  const put = ({ origin = APP_ORIGIN, body, week = WEEK }: Options = {}) =>
+    PUT(
+      new Request(`${APP_ORIGIN}/api/focus/plans/${week}`, {
+        method: 'PUT',
+        headers: { ...(origin !== null && { Origin: origin }), 'Content-Type': 'application/json' },
+        body,
+      }),
+      { params: Promise.resolve({ week }) },
+    );
+
+  it.each([
+    ['a foreign origin', 'http://evil.com'],
+    ['a missing origin', null],
+    ['Origin null', 'null'],
+  ])(
+    'answers 403 origin_not_allowed for %s and does nothing else (AC-2)',
+    async (_name, origin) => {
+      const response = await put({ origin, body: json(putBody) });
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ code: 'origin_not_allowed' });
+      expect(findSessionByHash).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['invalid JSON', '{not json'],
+    ['no body', undefined],
+    ['version 0', json({ ...putBody, version: 0 })],
+    ['a fractional version', json({ ...putBody, version: 1.5 })],
+    ['a string version', json({ ...putBody, version: '2' })],
+    ['no goals', json({ version: 2 })],
+  ])('answers 400 validation_failed for %s and never calls NestJS (AC-2)', async (_n, body) => {
+    const response = await put({ body });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ code: 'validation_failed' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('calls NestJS once with PUT at the encoded week path, the stored token and a rebuilt body (AC-2)', async () => {
+    nest(200, nestPlan);
+
+    await put({
+      body: json({ ...putBody, weekStart: 'x', goals: [{ ...putBody.goals[0], name: 'x' }] }),
+      week: 'a/b?c',
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = nestCall();
+    expect(url).toBe('http://localhost:3001/api/v1/focus/plans/a%2Fb%3Fc');
+    expect(init.method).toBe('PUT');
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer ACCESS-credential');
+    expect(calledWith()).toEqual(putBody);
+  });
+
+  it('answers 200 with an empty body, no NestJS field and no cookie write (AC-2, Q2)', async () => {
+    nest(200, nestPlan);
+
+    const response = await put({ body: json(putBody) });
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('');
+    expect(state.jar.setCalls).toEqual([]);
+    expect(deleteSessionByHash).not.toHaveBeenCalled();
+    quiet();
+  });
+
+  it('answers 409 { code: stale_write } and keeps the session (AC-5)', async () => {
+    nest(409, { code: 'stale_write', detail: 'secret stack' });
+
+    const response = await put({ body: json(putBody) });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: 'stale_write' });
+    expect(deleteSessionByHash).not.toHaveBeenCalled();
+    quiet();
+  });
+
+  it.each([
+    [409, 'week_finalized'],
+    [422, 'week_in_past'],
+    [422, 'week_beyond_planning_range'],
+  ])('answers %i { code: %s } without NestJS text (AC-6)', async (status, code) => {
+    nest(status, { code, detail: 'secret stack' });
+
+    const response = await put({ body: json(putBody) });
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ code });
+  });
+
+  it.each(['project_archived', 'goal_archived', 'goal_completed'])(
+    'answers 409 { code, fieldErrors } for a refused Goal %s (AC-6)',
+    async (code) => {
+      const fieldErrors = { 'goals.0.goalId': [code] };
+      nest(409, { code, fieldErrors, detail: 'secret stack' });
+
+      const response = await put({ body: json(putBody) });
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code, fieldErrors });
+    },
+  );
+
+  it.each([
+    ['a 500', () => nest(500, { code: 'internal' })],
+    ['a 404 goal_not_found', () => nest(404, { code: 'goal_not_found' })],
+    ['a 200 with plan null', () => nest(200, { weekStart: WEEK, timeZone: 'UTC', plan: null })],
+    ['a network failure', () => fetchMock.mockRejectedValue(new Error('network'))],
+  ])('answers 500 unexpected for %s, session kept (AC-6)', async (_n, arrange) => {
+    arrange();
+
+    const response = await put({ body: json(putBody) });
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ code: 'unexpected' });
+    expect(deleteSessionByHash).not.toHaveBeenCalled();
+    quiet();
+  });
+
+  it.each(['session_expired', 'session_invalid'])(
+    'passes a NestJS 401 %s after deleting the row and clearing the cookie (AC-6)',
+    async (code) => {
+      nest(401, { code });
+
+      const response = await put({ body: json(putBody) });
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ code });
+      expect(deleteSessionByHash).toHaveBeenCalledExactlyOnceWith(sha256(SESSION_ID));
+      expect(state.jar.setCalls).toEqual([sessionClear]);
+    },
+  );
 });

@@ -6,9 +6,10 @@ import { PlanFormHint } from './plan-form-hint';
 import { PlanNoticeLine } from './plan-notice-line';
 
 /** The one line that says what blocks or qualifies the plan; its region stays mounted (AC-2). */
-export function PlanStatusLine({ status }: { status: PlanStatus }) {
+export function PlanStatusLine({ status, isEdit }: { status: PlanStatus; isEdit: boolean }) {
   const { locale, messages } = useI18n();
-  const text = messages.focus.plan.form.status;
+  const { form, editForm } = messages.focus.plan;
+  const text = isEdit ? { ...form.status, ...editForm.status } : form.status;
   const max = formatPercent(locale, MAX_PLANNED_ATTENTION);
 
   return <div role="status">{line()}</div>;

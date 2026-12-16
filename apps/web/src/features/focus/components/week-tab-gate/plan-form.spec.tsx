@@ -8,7 +8,9 @@ import { formatPercent, getMessages, I18nProvider, type Locale } from '@/feature
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { getExpectedAttention } from '../../requests/get-expected-attention';
-import type { ExpectedAttentionOutcome } from '../../types';
+import { planGoal, planVersion } from '@/test/fixtures/weekly-plan';
+import type { ExpectedAttentionOutcome, PlanEdit, PlanFormProps } from '../../types';
+import { WEEK_TAB_TITLE_ID } from '../../constants';
 import { PlanForm } from './plan-form';
 
 vi.mock('../../requests/get-expected-attention', () => ({ getExpectedAttention: vi.fn() }));
@@ -2132,4 +2134,588 @@ describe('PlanForm reorder keeps a native table (US-06-06-web AC-4)', () => {
     expect(hidden).toHaveLength(4);
     for (const part of hidden) expect(part.classList.contains('sm:table-cell')).toBe(true);
   });
+});
+
+const ED = {
+  en: {
+    save: /^Save Changes/,
+    unchanged: 'Nothing has changed yet.',
+    orderOnly: 'Only the order changed. Saving it does not create a new version.',
+    retained: 'No longer active. It can stay in the plan because it was already confirmed.',
+    refused: 'No longer active. Remove it or replace it to save the plan.',
+    refusedStatus: '1 goal can no longer be planned. Remove or replace it to save the plan.',
+    over: (percent: string, max: string) =>
+      `The total is ${percent}. Reduce it to ${max} or less to save the plan.`,
+    needsReview: (percent: string) =>
+      `${percent} of your attention is not allocated. You can save the plan; it will be marked Needs Review.`,
+    conflict:
+      'This plan was changed somewhere else and now has a newer version. Your changes were not saved.',
+    reload: /^Reload Current Plan/,
+    completed: 'Completed',
+    cancel: 'Cancel',
+    confirm: /^Confirm Weekly Plan/,
+  },
+  uk: {
+    save: /^Зберегти зміни/,
+    unchanged: 'Ще нічого не змінено.',
+    orderOnly: 'Змінено лише порядок. Його збереження не створює нової версії.',
+    retained: 'Більше не активна. Може залишитися в плані, бо вже була підтверджена.',
+    refused: 'Більше не активна. Вилучіть або замініть її, щоб зберегти план.',
+    refusedStatus: '1 ціль більше не можна планувати. Вилучіть або замініть, щоб зберегти план.',
+    over: (percent: string, max: string) =>
+      `Разом ${percent}. Зменште до ${max} або менше, щоб зберегти план.`,
+    needsReview: (percent: string) =>
+      `${percent} уваги не розподілено. План можна зберегти; він матиме позначку «Потребує перегляду».`,
+    conflict: 'Цей план змінено в іншому місці, і він має новішу версію. Ваші зміни не збережено.',
+    reload: /^Завантажити поточний план/,
+    completed: 'Виконана',
+    cancel: 'Скасувати',
+    confirm: /^Підтвердити тижневий план/,
+  },
+} as const;
+
+const OPENED = planVersion({
+  version: 2,
+  goals: [
+    planGoal({ goalId: 'goal-1', plannedAttention: 60 }),
+    planGoal({ goalId: 'goal-2', name: 'Ship the app', plannedAttention: 40 }),
+  ],
+});
+
+function editOf(patch: Partial<PlanEdit> = {}): PlanEdit {
+  return {
+    current: OPENED,
+    isStale: false,
+    isRereading: false,
+    onSaved: vi.fn(),
+    onStale: vi.fn(),
+    onReload: vi.fn(),
+    ...patch,
+  };
+}
+
+function renderEditForm(
+  locale: Locale = 'en',
+  edit: PlanEdit = editOf(),
+  eligibleGoals: EligibleGoal[] = GOALS,
+) {
+  const onGoalsRefused = vi.fn();
+  const onCancel = vi.fn();
+  const tree = (current: PlanEdit) => {
+    const props = {
+      week: WEEK,
+      eligibleGoals,
+      onGoalsRefused,
+      onCancel,
+      edit: current,
+    } as unknown as PlanFormProps;
+    return (
+      <I18nProvider locale={locale} messages={getMessages(locale)}>
+        <LeaveGuardProvider>
+          <QueryClientProvider client={new QueryClient()}>
+            <h2 id={WEEK_TAB_TITLE_ID}>Weekly Plan</h2>
+            <PlanForm {...props} />
+          </QueryClientProvider>
+          <Toaster />
+        </LeaveGuardProvider>
+      </I18nProvider>
+    );
+  };
+  const view = render(tree(edit));
+  return {
+    ...view,
+    onGoalsRefused,
+    onCancel,
+    setEdit: (next: PlanEdit) => view.rerender(tree(next)),
+  };
+}
+const saveButton = (locale: Locale = 'en') => screen.getByRole('button', { name: ED[locale].save });
+describe('PlanForm edit mode start (US-06-07-web AC-1)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows the rows of the opened version, Save Changes with its icon aria-disabled and the unchanged hint in %s (AC-1)',
+    (locale) => {
+      renderEditForm(locale);
+
+      expect(field('Read books', locale)).toHaveValue('60');
+      expect(field('Ship the app', locale)).toHaveValue('40');
+      expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+      expect(saveButton(locale)).toHaveAttribute('type', 'submit');
+      expect(saveButton(locale)).toHaveAttribute('aria-disabled', 'true');
+      expect(saveButton(locale).querySelector('svg.lucide-save')).toHaveAttribute(
+        'aria-hidden',
+        'true',
+      );
+      expect(screen.getByText(ED[locale].unchanged)).toBeVisible();
+      expect(screen.queryByRole('button', { name: ED[locale].confirm })).toBeNull();
+      expect(cancelButton(locale)).toBeEnabled();
+    },
+  );
+
+  it('opens on Add a goal, offering only the Goals that are not rows (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderEditForm();
+    expect(rowNames()).toHaveLength(2);
+
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    await user.click(trigger());
+    await screen.findByRole('listbox');
+
+    expect(optionNames()).toEqual(
+      GOALS.slice(2).map((goal) => `${goal.name} — ${goal.projectName}`),
+    );
+  });
+
+  it('enables Save and drops the hint once a number differs (AC-1, AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderEditForm();
+
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '50');
+
+    expect(saveButton()).not.toHaveAttribute('aria-disabled');
+    expect(screen.queryByText(ED.en.unchanged)).toBeNull();
+    expect(screen.queryByText(ED.en.orderOnly)).toBeNull();
+  });
+
+  it('is unchanged again when a Goal is removed and added back with the same number (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderEditForm();
+
+    await user.click(removeButton('Ship the app'));
+    expect(saveButton()).not.toHaveAttribute('aria-disabled');
+    await choose(user, GOAL_2);
+    await user.type(field('Ship the app'), '40');
+
+    expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText(ED.en.unchanged)).toBeVisible();
+  });
+
+  it('sends nothing on Ctrl+Enter and on a click while unchanged (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderEditForm();
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText(ED.en.unchanged)).toBeVisible();
+
+    await user.click(field('Read books'));
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+    await user.click(saveButton());
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('calls onCancel on Cancel, also for a changed draft, with no request (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const { onCancel } = renderEditForm();
+    await user.type(field('Read books'), '1');
+
+    await user.click(cancelButton());
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('PlanForm edit mode order only (US-06-07-web AC-3)', () => {
+  it.each(['en', 'uk'] as const)(
+    'enables Save with the order-only hint, and no hint once a number changes too, in %s (AC-3)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderEditForm(locale);
+      focusOn(handle('Ship the app', locale));
+
+      await user.keyboard(' {ArrowUp} ');
+
+      expect(rowNames()).toEqual(['Ship the app', 'Read books']);
+      expect(saveButton(locale)).not.toHaveAttribute('aria-disabled');
+      expect(screen.getByText(ED[locale].orderOnly)).toBeVisible();
+      expect(screen.queryByText(ED[locale].unchanged)).toBeNull();
+      await user.clear(field('Read books', locale));
+      await user.type(field('Read books', locale), '55');
+      expect(screen.queryByText(ED[locale].orderOnly)).toBeNull();
+      expect(saveButton(locale)).not.toHaveAttribute('aria-disabled');
+    },
+  );
+
+  it('sends the opened version and the new order, and calls onSaved on a 200 (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    fetchMock.mockResolvedValue(bff(200));
+    const edit = editOf();
+    renderEditForm('en', edit);
+    focusOn(handle('Ship the app'));
+    await user.keyboard(' {ArrowUp} ');
+
+    await user.click(saveButton());
+
+    await waitFor(() => expect(edit.onSaved).toHaveBeenCalledTimes(1));
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/focus/plans/2026-11-23');
+    expect(init.method).toBe('PUT');
+    expect(sentBody()).toEqual({
+      version: 2,
+      goals: [
+        { goalId: 'goal-2', plannedAttention: 40 },
+        { goalId: 'goal-1', plannedAttention: 60 },
+      ],
+    });
+  });
+});
+
+describe('PlanForm edit mode save (US-06-07-web AC-2, AC-6)', () => {
+  it('sends the opened version and the parsed numbers, then stays loading with Cancel disabled (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    fetchMock.mockResolvedValue(bff(200));
+    const edit = editOf();
+    renderEditForm('en', edit);
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '50');
+
+    await user.click(saveButton());
+
+    await waitFor(() => expect(edit.onSaved).toHaveBeenCalledTimes(1));
+    expect(sentBody()).toEqual({
+      version: 2,
+      goals: [
+        { goalId: 'goal-1', plannedAttention: 50 },
+        { goalId: 'goal-2', plannedAttention: 40 },
+      ],
+    });
+    expect(saveButton()).toHaveAttribute('aria-busy', 'true');
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(cancelButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('submits on Ctrl+Enter from a field once a number differs (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    fetchMock.mockResolvedValue(bff(200));
+    renderEditForm();
+    await user.type(field('Read books'), '5');
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '55');
+
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody().goals[0]).toEqual({ goalId: 'goal-1', plannedAttention: 55 });
+  });
+
+  it('marks a refused new Goal with its state and the save wording, focuses its field, no toast (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const opened = planVersion({
+      version: 2,
+      goals: [
+        planGoal({ goalId: 'goal-1', plannedAttention: 50 }),
+        planGoal({ goalId: 'goal-2', name: 'Ship the app', plannedAttention: 30 }),
+      ],
+    });
+    fetchMock.mockResolvedValue(
+      bff(409, { code: 'goal_archived', fieldErrors: { 'goals.2.goalId': ['goal_archived'] } }),
+    );
+    const { onGoalsRefused } = renderEditForm('en', editOf({ current: opened }));
+    await choose(user, GOAL_3);
+    await user.type(field('Run a marathon'), '10');
+
+    await user.click(saveButton());
+
+    await waitFor(() => expect(onGoalsRefused).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(ED.en.refused)).toBeVisible();
+    expect(screen.getByText('Archived')).toBeVisible();
+    expect(screen.getByText(ED.en.refusedStatus)).toBeVisible();
+    expect(field('Run a marathon')).toHaveValue('10');
+    await waitFor(() => expect(field('Run a marathon')).toHaveFocus());
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it.each([
+    [
+      'a 422 week_in_past',
+      422,
+      { code: 'week_in_past' },
+      'This week is in the past and can no longer be planned.',
+    ],
+    [
+      'a 409 week_finalized',
+      409,
+      { code: 'week_finalized' },
+      'This week is finalized. Its plan cannot be changed.',
+    ],
+    ['a 500', 500, { code: 'unexpected' }, 'Your numbers are kept. Try again.'],
+  ])(
+    'shows the error toast saveFailed for %s and keeps the draft (AC-6)',
+    async (_n, status, json, description) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      fetchMock.mockResolvedValue(bff(status, json));
+      renderEditForm();
+      await user.type(field('Read books'), '1');
+      await user.clear(field('Read books'));
+      await user.type(field('Read books'), '50');
+
+      await user.click(saveButton());
+
+      const region = notifications();
+      expect(await within(region).findByText("Couldn't save the weekly plan")).toBeVisible();
+      expect(within(region).getByText(description)).toBeVisible();
+      expect(field('Read books')).toHaveValue('50');
+      expect(saveButton()).not.toHaveAttribute('aria-busy');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('redirects on a session end and shows no toast (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    fetchMock.mockResolvedValue(bff(401, { code: 'session_expired' }));
+    renderEditForm();
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '50');
+
+    await user.click(saveButton());
+
+    await waitFor(() => expect(locationReplace).toHaveBeenCalledTimes(1));
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+});
+
+describe('PlanForm edit mode retained Goals and status lines (US-06-07-web AC-4, AC-6)', () => {
+  const INACTIVE = planVersion({
+    version: 2,
+    goals: [
+      planGoal({ goalId: 'goal-1', plannedAttention: 60 }),
+      planGoal({ goalId: 'goal-2', name: 'Ship the app', plannedAttention: 40, completed: true }),
+    ],
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'shows the state badge and the retained warning of an inactive Goal, without blocking Save, in %s (AC-4)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderEditForm(locale, editOf({ current: INACTIVE }));
+
+      expect(screen.getByText(ED[locale].completed)).toBeVisible();
+      expect(screen.getAllByText(ED[locale].retained)).toHaveLength(1);
+      expect(screen.queryByText(ED[locale].refused)).toBeNull();
+      await user.clear(field('Ship the app', locale));
+      await user.type(field('Ship the app', locale), '30');
+      expect(saveButton(locale)).not.toHaveAttribute('aria-disabled');
+    },
+  );
+
+  it('lets the retained Goal be removed and does not offer it back (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderEditForm(
+      'en',
+      editOf({ current: INACTIVE }),
+      GOALS.filter((goal) => goal.goalId !== 'goal-2'),
+    );
+
+    await user.click(removeButton('Ship the app'));
+    expect(rowNames()).toEqual(['Read books']);
+    expect(saveButton()).not.toHaveAttribute('aria-disabled');
+    await user.click(trigger());
+    await screen.findByRole('listbox');
+
+    expect(optionNames()).not.toContain('Ship the app — Work');
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'says why Save is blocked in the save wording when the total is over, in %s (AC-6)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderEditForm(locale);
+
+      await user.clear(field('Read books', locale));
+      await user.type(field('Read books', locale), '70');
+
+      expect(
+        screen.getByText(ED[locale].over(formatPercent(locale, 110), formatPercent(locale, 100))),
+      ).toBeVisible();
+      expect(saveButton(locale)).toHaveAttribute('aria-disabled', 'true');
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'says the save wording for the unallocated rest in %s (AC-6)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderEditForm(locale);
+
+      await user.clear(field('Read books', locale));
+      await user.type(field('Read books', locale), '50');
+
+      expect(screen.getByText(ED[locale].needsReview(formatPercent(locale, 10)))).toBeVisible();
+    },
+  );
+});
+
+describe('PlanForm edit mode conflict (US-06-07-web AC-5)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows one warning alert with Reload Current Plan and disables the draft, not Cancel, in %s (AC-5)',
+    (locale) => {
+      renderEditForm(locale, editOf({ isStale: true }));
+
+      const alert = screen.getByRole('alert');
+      expect(within(alert).getByText(ED[locale].conflict)).toBeVisible();
+      expect(within(alert).getByRole('button', { name: ED[locale].reload })).toBeEnabled();
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+      expect(field('Read books', locale)).toBeDisabled();
+      expect(field('Ship the app', locale)).toBeDisabled();
+      expect(removeButton('Read books', locale)).toBeDisabled();
+      expect(handle('Read books', locale)).toBeDisabled();
+      expect(trigger(locale)).toBeDisabled();
+      expect(saveButton(locale)).toHaveAttribute('aria-disabled', 'true');
+      expect(cancelButton(locale)).toBeEnabled();
+    },
+  );
+
+  it('shows no conflict alert while the plan is not stale (AC-5)', () => {
+    renderEditForm();
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: ED.en.reload })).toBeNull();
+  });
+
+  it('calls onReload on Reload and shows Reload loading while the re-read is pending (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const edit = editOf({ isStale: true });
+    const { setEdit } = renderEditForm('en', edit);
+
+    await user.click(screen.getByRole('button', { name: ED.en.reload }));
+    expect(edit.onReload).toHaveBeenCalledTimes(1);
+
+    setEdit({ ...edit, isRereading: true });
+    expect(screen.getByRole('button', { name: ED.en.reload })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('calls onStale on a 409 stale_write and puts the focus on Save Changes when the conflict starts (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    fetchMock.mockResolvedValue(bff(409, { code: 'stale_write' }));
+    const edit = editOf();
+    const { setEdit } = renderEditForm('en', edit);
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '50');
+
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    await waitFor(() => expect(edit.onStale).toHaveBeenCalledTimes(1));
+    expect(sentBody().version).toBe(2);
+    setEdit({ ...edit, isStale: true });
+    expect(field('Read books')).toBeDisabled();
+    await waitFor(() => expect(saveButton()).toHaveFocus());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing from a click on Save Changes or Ctrl+Enter while stale (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderEditForm('en', editOf({ isStale: true }));
+    expect(screen.getByRole('alert')).toBeVisible();
+
+    await user.click(saveButton());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('makes the draft editable again and keeps the values when the conflict ends with the same version (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const edit = editOf();
+    const { setEdit } = renderEditForm('en', edit);
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '50');
+    setEdit({ ...edit, isStale: true });
+    expect(field('Read books')).toBeDisabled();
+
+    setEdit({ ...edit, isStale: false });
+
+    expect(field('Read books')).toBeEnabled();
+    expect(field('Read books')).toHaveValue('50');
+    expect(saveButton()).not.toHaveAttribute('aria-disabled');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('PlanForm freezes the draft while a save is pending (US-06-07-web AC-2)', () => {
+  /** What the form shows during the save: edit mode has Save Changes, create has Confirm. */
+  const MODES = [
+    {
+      name: 'edit',
+      submit: () => saveButton(),
+      render: () => renderEditForm(),
+      prepare: async (user: User) => {
+        await user.clear(field('Read books'));
+        await user.type(field('Read books'), '50');
+      },
+    },
+    {
+      name: 'create',
+      submit: () => confirmButton(),
+      render: () => renderForm(),
+      prepare: async (user: User) => {
+        await addGoals(user, GOAL_1, GOAL_2);
+        await user.type(field('Read books'), '60');
+        await user.type(field('Ship the app'), '40');
+      },
+    },
+  ] as const;
+
+  it.each(MODES)(
+    'makes the Planned field readOnly with its focus, Remove aria-disabled and the handles aria-disabled in $name mode (AC-2)',
+    async ({ submit, render, prepare }) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      pendingFetch();
+      render();
+      await prepare(user);
+      await user.click(submit());
+      await waitFor(() => expect(submit()).toHaveAttribute('aria-busy', 'true'));
+      const before = (field('Read books') as HTMLInputElement).value;
+      act(() => field('Read books').focus());
+
+      await user.keyboard('9');
+
+      expect(field('Read books')).toHaveAttribute('readonly');
+      expect(field('Read books')).toBeEnabled();
+      expect(field('Read books')).toHaveFocus();
+      expect(field('Read books')).toHaveValue(before);
+      expect(removeButton('Ship the app')).toHaveAttribute('aria-disabled', 'true');
+      expect(handle('Ship the app')).toHaveAttribute('aria-disabled', 'true');
+      await user.click(removeButton('Ship the app'));
+      expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+    },
+  );
+
+  it.each(MODES)(
+    'disables Add a goal while saving in $name mode, and a click on Remove keeps its focus (AC-2)',
+    async ({ submit, render, prepare }) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      pendingFetch();
+      render();
+      await prepare(user);
+      await user.click(submit());
+      await waitFor(() => expect(submit()).toHaveAttribute('aria-busy', 'true'));
+
+      expect(trigger()).toBeDisabled();
+      act(() => removeButton('Ship the app').focus());
+      await user.click(removeButton('Ship the app'));
+      expect(removeButton('Ship the app')).toHaveFocus();
+    },
+  );
+
+  it.each(MODES)(
+    'hands the focus of Add a goal to the submit button when a keyboard submit starts in $name mode (AC-2)',
+    async ({ submit, render, prepare }) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      pendingFetch();
+      render();
+      await prepare(user);
+      act(() => trigger().focus());
+      expect(trigger()).toHaveFocus();
+
+      await user.keyboard('{Control>}{Enter}{/Control}');
+
+      await waitFor(() => expect(submit()).toHaveAttribute('aria-busy', 'true'));
+      expect(submit()).toHaveFocus();
+    },
+  );
 });

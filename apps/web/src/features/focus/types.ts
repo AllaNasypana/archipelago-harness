@@ -2,6 +2,7 @@ import type { useSensors } from '@dnd-kit/core';
 import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler } from 'react';
 import type { z } from 'zod';
 import type { ExpectedAttentionItem } from '@/lib/api/get-expected-attention';
+import type { PlanVersion } from '@/lib/api/get-weekly-plan';
 import type { PlanningState } from '@/lib/api/get-week-planning-state';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import type { confirmPlanBodySchema } from './schemas/confirm-plan-body-schema';
@@ -37,6 +38,8 @@ export type PlanRow = {
   plannedAttention: string;
   /** Set when the api refused this Goal on Confirm; the row shows its state (AC-4). */
   refusal: PlanGoalState | null;
+  /** The state of a Goal of the opened version that is no longer active (US-06-07-web AC-4). */
+  retained?: PlanGoalState | null;
 };
 
 /** What the live Total and the status line say, the first state that applies (AC-2). */
@@ -64,15 +67,34 @@ export type ConfirmPlanOutcome =
 
 export type ConfirmPlanBody = z.infer<typeof confirmPlanBodySchema>;
 
+/** The body of a save: the Confirm body with the opened `version` (US-06-07-web AC-2). */
+export type SavePlanBody = ConfirmPlanBody;
+/** What the draft of an edit differs in from the opened version (US-06-07-web AC-1, AC-3). */
+export type PlanChange = 'unchanged' | 'order_only' | 'substantive';
+export type PlanRefusal = Exclude<
+  ConfirmPlanOutcome,
+  { kind: 'confirmed' } | { kind: 'plan_exists' }
+>;
+export type SavePlanOutcome = { kind: 'saved' } | { kind: 'stale' } | PlanRefusal;
+/** What the plan form takes from the edit block (US-06-07-web AC-1, AC-5). */
+export type PlanEdit = {
+  current: PlanVersion;
+  isStale: boolean;
+  isRereading: boolean;
+  onSaved: () => void;
+  onStale: () => void;
+  onReload: () => void;
+};
+/** One Edit: the version it opened on. A new object per `open()`, so an old one is told apart. */
+export type EditSession = { plan: PlanVersion };
+
 export type PlanFormProps = {
   week: string;
   eligibleGoals: EligibleGoal[];
-  onConfirmed: () => void;
-  onPlanExists: () => void;
   /** The api refused Goals: the page re-reads the eligible ones and the draft stays (AC-4). */
   onGoalsRefused: () => void;
   onCancel: () => void;
-};
+} & ({ edit?: undefined; onConfirmed: () => void; onPlanExists: () => void } | { edit: PlanEdit });
 
 /** What the browser read of Expected Attention gives: the failure is a value (AC-5). */
 export type ExpectedAttentionOutcome =

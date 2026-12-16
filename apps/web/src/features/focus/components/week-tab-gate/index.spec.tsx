@@ -1,4 +1,8 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { TestProviders } from '@/test/render-with-i18n';
 import { weekView } from '@/test/fixtures/week-view';
 import { planGoal, planVersion, weeklyPlan } from '@/test/fixtures/weekly-plan';
@@ -40,7 +44,11 @@ const HEADINGS = {
 
 async function show(locale: 'en' | 'uk', query: Record<string, string | string[] | undefined>) {
   const element = await WeekTabGate(props(locale, query));
-  return render(<TestProviders locale={locale}>{element}</TestProviders>);
+  return render(
+    <TestProviders locale={locale}>
+      <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>
+    </TestProviders>,
+  );
 }
 
 beforeEach(() => {
@@ -363,7 +371,12 @@ describe('WeekTabGate reads the eligible Goals (US-06-02-web AC-7)', () => {
   });
 
   it.each([
-    ['a week with a plan', {}, { timeZone: 'UTC', plan: weeklyPlan().plan }],
+    ['a past week with a plan', PAST, { timeZone: 'UTC', plan: weeklyPlan().plan }],
+    [
+      'a finalized week with a plan',
+      { finalized: true },
+      { timeZone: 'UTC', plan: weeklyPlan().plan },
+    ],
     ['a past week', PAST, { timeZone: 'UTC', plan: null }],
     ['a finalized week', { finalized: true }, { timeZone: 'UTC', plan: null }],
     ['a week whose plan could not be read', {}, null],
@@ -455,5 +468,192 @@ describe('WeekTabGate when the plan cannot be read (US-06-03-web AC-6)', () => {
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByText(/Current v|Needs Review/)).toBeNull();
+  });
+});
+
+describe('WeekTabGate reads the eligible Goals for the edit of a plan (US-06-07-web AC-1, AC-7)', () => {
+  beforeEach(() => {
+    readPlan.mockResolvedValue(weeklyPlan());
+  });
+
+  it.each([
+    ['en', 'Weekly Plan', 'Edit Plan'],
+    ['uk', 'Тижневий план', 'Редагувати план'],
+  ] as const)(
+    'reads them once with the locale and renders the edit block with the badges, the view and Edit Plan in %s (AC-7)',
+    async (locale, heading, edit) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      const { container } = await show(locale, {});
+
+      expect(readEligible).toHaveBeenCalledExactlyOnceWith(locale);
+      expect(container.querySelectorAll('h2')).toHaveLength(1);
+      expect(screen.getByRole('heading', { level: 2, name: heading })).toBeVisible();
+      expect(screen.getByRole('table', { name: heading })).toBeVisible();
+      expect(screen.getByRole('button', { name: edit })).toBeEnabled();
+      expect(screen.queryByText('load-error')).toBeNull();
+      await user.click(screen.getByRole('button', { name: edit }));
+      // One table keeps the heading's name, the form's: the read view's table is gone.
+      const table = screen.getByRole('table', { name: heading });
+      expect(within(table).getByRole('textbox', { name: /Read books/ })).toHaveValue('60');
+      expect(screen.queryByRole('button', { name: edit })).toBe(null);
+    },
+  );
+
+  it('reads them on a plannable future week with a plan (AC-7)', async () => {
+    read.mockResolvedValue(weekView(FUTURE));
+
+    await show('en', { week: '2026-11-30' });
+
+    expect(readEligible).toHaveBeenCalledExactlyOnceWith('en');
+    expect(screen.getByRole('button', { name: 'Edit Plan' })).toBeEnabled();
+  });
+
+  it('shows the heading and the Load error, with no badges, view or Edit Plan, when that read failed (AC-7)', async () => {
+    readEligible.mockResolvedValue(null);
+
+    const { container } = await show('en', {});
+
+    const card = container.querySelector('.card.section-card') as HTMLElement;
+    expect(screen.getByRole('heading', { level: 2, name: 'Weekly Plan' })).toBeVisible();
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(within(card).getByText('load-error')).toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText(/Current v|Original|Needs Review/)).toBeNull();
+  });
+
+  it('lets the redirect of that read propagate (AC-7)', async () => {
+    readEligible.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(show('en', {})).rejects.toThrow('NEXT_REDIRECT');
+  });
+});
+
+describe('WeekTabGate edit block across weeks and re-reads (US-06-07-web AC-1, AC-6, AC-7)', () => {
+  const MORE = [...ELIGIBLE, { goalId: 'goal-3', name: 'Run a marathon', projectName: 'Health' }];
+  const fetchMock = vi.fn<typeof fetch>();
+  const bff = (status: number, body?: unknown) =>
+    new Response(body === undefined ? null : JSON.stringify(body), { status });
+  const field = (goal: string) =>
+    screen.getByRole('textbox', { name: `Planned Attention: ${goal}` });
+  const addGoal = () => screen.getByRole('combobox', { name: /^Add a goal/, hidden: true });
+  const pageTitle = () => screen.getByRole('heading', { level: 1, name: 'Page title' });
+
+  /** The gate renders again with the next read, as Next does after a re-read or a week change. */
+  async function mount(query: Record<string, string | string[] | undefined> = {}) {
+    const client = new QueryClient();
+    const wrap = (element: ReactNode) => (
+      <TestProviders>
+        <QueryClientProvider client={client}>
+          <h1 id={PAGE_TITLE_ID} tabIndex={-1}>
+            Page title
+          </h1>
+          {element}
+        </QueryClientProvider>
+      </TestProviders>
+    );
+    const view = render(wrap(await WeekTabGate(props('en', query))));
+    return {
+      ...view,
+      update: async (next: Record<string, string | string[] | undefined> = {}) =>
+        view.rerender(wrap(await WeekTabGate(props('en', next)))),
+    };
+  }
+
+  beforeEach(() => {
+    readPlan.mockResolvedValue(weeklyPlan());
+    readEligible.mockResolvedValue(MORE);
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('drops an open Edit form and its draft when the week changes and shows the new week card (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const gate = await mount();
+    await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
+    await user.type(field('Read books'), '5');
+    expect(screen.getByRole('textbox', { name: /Read books/ })).toBeVisible();
+
+    read.mockResolvedValue(weekView(FUTURE));
+    await gate.update({ week: '2026-11-30' });
+
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit Plan' })).toBeEnabled();
+    expect(screen.getByRole('table', { name: 'Weekly Plan' })).toBeVisible();
+  });
+
+  it('drops an open Create form and its draft when the week changes likewise (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    readPlan.mockResolvedValue({ timeZone: 'UTC', plan: null });
+    const gate = await mount();
+    await user.click(screen.getByRole('button', { name: 'Create Weekly Plan' }));
+    expect(addGoal()).toBeVisible();
+
+    read.mockResolvedValue(weekView(FUTURE));
+    await gate.update({ week: '2026-11-30' });
+
+    expect(screen.queryByRole('combobox', { name: /^Add a goal/, hidden: true })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Create Weekly Plan' })).toBeEnabled();
+  });
+
+  it('keeps an open form and its draft when a re-read brings no eligible Goals (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const gate = await mount();
+    await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '50');
+
+    readEligible.mockResolvedValue(null);
+    await gate.update();
+
+    expect(field('Read books')).toHaveValue('50');
+    expect(addGoal()).toBeEnabled();
+    expect(screen.queryByText('load-error')).toBeNull();
+  });
+
+  it('shows one Load error and no badges, view or Edit Plan for a closed block when the read failed (AC-7)', async () => {
+    readEligible.mockResolvedValue(null);
+
+    await mount();
+
+    expect(screen.getAllByText('load-error')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Edit Plan' })).toBeNull();
+    expect(screen.queryByText(/Current v|Original/)).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('after refused Goals and a failed re-read, Cancel puts the focus on the page title with one Load error (AC-1, AC-6, AC-7)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    fetchMock.mockResolvedValue(
+      bff(409, { code: 'goal_archived', fieldErrors: { 'goals.2.goalId': ['goal_archived'] } }),
+    );
+    const gate = await mount();
+    await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
+    await user.click(addGoal());
+    await user.click(
+      within(await screen.findByRole('listbox')).getByRole('option', {
+        name: 'Run a marathon — Health',
+      }),
+    );
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '50');
+    await user.type(field('Run a marathon'), '10');
+    await user.click(screen.getByRole('button', { name: /^Save Changes/ }));
+    expect(
+      await screen.findByText('No longer active. Remove it or replace it to save the plan.'),
+    ).toBeVisible();
+    readEligible.mockResolvedValue(null);
+    await gate.update();
+    expect(field('Read books')).toHaveValue('50');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getAllByText('load-error')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Edit Plan' })).toBeNull();
+    await waitFor(() => expect(pageTitle()).toHaveFocus());
   });
 });

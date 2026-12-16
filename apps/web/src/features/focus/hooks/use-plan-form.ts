@@ -9,35 +9,46 @@ import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { MAX_PLAN_GOALS, WEEK_REFUSAL_TEXT } from '../constants';
 import { postConfirmPlan } from '../requests/post-confirm-plan';
+import { putSavePlan } from '../requests/put-save-plan';
 import { plannedAttentionSchema } from '../schemas/planned-attention-schema';
 import { planAllocationOf } from '../utils/plan-allocation';
+import { planChangeOf } from '../utils/plan-change';
+import { planRowsOf } from '../utils/plan-rows-of';
 import { useExpectedAttention } from './use-expected-attention';
 import { usePlanReorder } from './use-plan-reorder';
-import type { ConfirmPlanBody, PlanFormProps, PlanRow } from '../types';
+import type {
+  ConfirmPlanBody,
+  ConfirmPlanOutcome,
+  PlanFormProps,
+  PlanRow,
+  SavePlanOutcome,
+} from '../types';
 
-/** The state of the plan form: the rows, the Goals still offered and the confirm (AC-1 to AC-6). */
-export function usePlanForm({
-  week,
-  eligibleGoals,
-  onConfirmed,
-  onPlanExists,
-  onGoalsRefused,
-  onCancel,
-}: PlanFormProps) {
+/**
+ * The state of the plan form: the rows, the Goals still offered and the confirm, or in edit mode
+ * the save of the opened version (AC-1 to AC-6; US-06-07-web AC-1 to AC-6).
+ */
+export function usePlanForm(props: PlanFormProps) {
+  const { week, eligibleGoals, onGoalsRefused, onCancel, edit } = props;
   const { messages } = useI18n();
   const text = messages.focus.plan.form;
   const redirectIfEnded = useSessionEndedRedirect();
   const errorToast = useErrorToast();
-  const [rows, setRows] = useState<PlanRow[]>([]);
+  const [rows, setRows] = useState<PlanRow[]>(() => (edit ? planRowsOf(edit.current.goals) : []));
   const [isSaving, setIsSaving] = useState(false);
   const isLocked = useRef(false);
+  const wasStale = useRef(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const fieldRefs = useRef(new Map<string, HTMLInputElement>());
   const pendingFocus = useRef<string | null>(null);
   const afterClose = useRef<string | null>(null);
   const mutation = useMutation({
-    mutationFn: (body: ConfirmPlanBody) => postConfirmPlan(week, body, redirectIfEnded),
+    mutationFn: (body: ConfirmPlanBody): Promise<ConfirmPlanOutcome | SavePlanOutcome> =>
+      edit
+        ? putSavePlan(week, body, redirectIfEnded)
+        : postConfirmPlan(week, body, redirectIfEnded),
   });
 
   const expectedOf = useExpectedAttention(rows.map((row) => row.goalId));
@@ -51,11 +62,24 @@ export function usePlanForm({
   }));
   const isAtMax = rows.length >= MAX_PLAN_GOALS;
   const allocation = planAllocationOf(rows);
+  const planChange = edit ? planChangeOf(edit.current.goals, rows) : null;
+  const isStale = edit?.isStale ?? false;
+  const isSaveDisabled = allocation.isBlocked || planChange === 'unchanged' || isStale;
 
   /** The form opens on Add a goal, or on Cancel when no Goal is offered. */
   useMountEffect(() => {
     (triggerRef.current ?? cancelRef.current)?.focus();
   });
+
+  /**
+   * A conflict puts the focus on Save Changes, which never loses it; when the conflict ends with
+   * the form still open the lock of the refused save is released (US-06-07-web AC-5).
+   */
+  useEffect(() => {
+    if (isStale) saveRef.current?.focus();
+    else if (wasStale.current) isLocked.current = false;
+    wasStale.current = isStale;
+  }, [isStale]);
 
   /** The new row's field, a removed row's successor or Add a goal, once the rows are drawn. */
   useEffect(() => {
@@ -69,18 +93,20 @@ export function usePlanForm({
   }, [rows]);
 
   function add(goalId: string) {
+    if (isSaving) return;
     const goal = offered.find((candidate) => candidate.goalId === goalId);
     if (!goal || isAtMax) return;
     pendingFocus.current = goalId;
     afterClose.current = rows.length + 1 < MAX_PLAN_GOALS ? goalId : null;
-    setRows([...rows, { ...goal, plannedAttention: '', refusal: null }]);
+    setRows((current) => [...current, { ...goal, plannedAttention: '', refusal: null }]);
   }
 
   function remove(goalId: string) {
+    if (isSaving) return;
     afterClose.current = null;
     const index = rows.findIndex((row) => row.goalId === goalId);
     pendingFocus.current = rows[index + 1]?.goalId ?? '';
-    setRows(rows.filter((row) => row.goalId !== goalId));
+    setRows((current) => current.filter((row) => row.goalId !== goalId));
   }
 
   /** The Select hands the focus back to Add a goal when its list closes: the new field takes it. */
@@ -91,12 +117,17 @@ export function usePlanForm({
   }
 
   function change(goalId: string, plannedAttention: string) {
-    setRows(rows.map((row) => (row.goalId === goalId ? { ...row, plannedAttention } : row)));
+    if (isSaving) return;
+    setRows((current) =>
+      current.map((row) => (row.goalId === goalId ? { ...row, plannedAttention } : row)),
+    );
   }
 
   /** The committed order of a drop: the Goals in `ids` order, an unknown id ignored (AC-3). */
   function reorder(ids: string[]) {
-    setRows(ids.flatMap((goalId) => rows.find((row) => row.goalId === goalId) ?? []));
+    setRows((current) =>
+      ids.flatMap((goalId) => current.find((row) => row.goalId === goalId) ?? []),
+    );
   }
 
   function nameOf(goalId: string) {
@@ -110,29 +141,37 @@ export function usePlanForm({
     };
   }
 
-  /** The lock is set synchronously, and held after a `201` or a 409 until the form unmounts. */
+  /** The lock is set synchronously, and held after a `201`, a `200` or a conflict until freed. */
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isLocked.current || allocation.isBlocked) return;
+    if (isLocked.current || isSaveDisabled) return;
     isLocked.current = true;
+    if (document.activeElement === triggerRef.current) saveRef.current?.focus();
     setIsSaving(true);
     errorToast.clear();
     const outcome = await mutation.mutateAsync({
-      version: 0,
+      version: edit ? edit.current.version : 0,
       goals: rows.map(({ goalId, plannedAttention }) => ({
         goalId,
         plannedAttention: plannedAttentionSchema.parse(plannedAttention),
       })),
     });
     if (outcome.kind === 'confirmed') {
-      onConfirmed();
+      if (!props.edit) props.onConfirmed();
+    } else if (outcome.kind === 'saved') {
+      edit?.onSaved();
+    } else if (outcome.kind === 'stale') {
+      setIsSaving(false);
+      edit?.onStale();
     } else if (outcome.kind === 'plan_exists') {
       showErrorToast({ tone: 'warning', title: text.planExists, description: text.planExistsText });
-      onPlanExists();
+      if (!props.edit) props.onPlanExists();
     } else if (outcome.kind === 'goals_refused') {
       const refused = new Map(outcome.goals.map(({ goalId, state }) => [goalId, state]));
       pendingFocus.current = rows.find((row) => refused.has(row.goalId))?.goalId ?? null;
-      setRows(rows.map((row) => ({ ...row, refusal: refused.get(row.goalId) ?? row.refusal })));
+      setRows((current) =>
+        current.map((row) => ({ ...row, refusal: refused.get(row.goalId) ?? row.refusal })),
+      );
       isLocked.current = false;
       setIsSaving(false);
       onGoalsRefused();
@@ -165,8 +204,12 @@ export function usePlanForm({
     isAtMax,
     isSaving,
     allocation,
+    planChange,
+    isStale,
+    isSaveDisabled,
     triggerRef,
     cancelRef,
+    saveRef,
     add,
     remove,
     handleTriggerFocus,
