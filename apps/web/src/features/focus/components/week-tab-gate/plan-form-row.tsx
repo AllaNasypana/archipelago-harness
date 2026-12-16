@@ -2,23 +2,25 @@ import { TriangleAlert, X } from 'lucide-react';
 import { useId, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatMessage, useI18n } from '@/features/i18n';
-import type { PlanRow } from '../../types';
+import { formatMessage, formatPercent, useI18n } from '@/features/i18n';
+import type { ExpectedCell, PlanRow } from '../../types';
 import { fieldStateOf } from '../../utils/plan-allocation';
+import { ExpectedUnavailable } from './expected-unavailable';
 import { GoalStateBadge } from './goal-state-badge';
 
 const CELL = 'px-2 py-3 sm:px-4';
 
 type PlanFormRowProps = {
   row: PlanRow;
+  expected: ExpectedCell;
   onChange: (goalId: string, plannedAttention: string) => void;
   onRemove: (goalId: string) => void;
   fieldRef: Ref<HTMLInputElement>;
 };
 
 /** One Goal of the draft: its name and Project, the Planned field and Remove. */
-export function PlanFormRow({ row, onChange, onRemove, fieldRef }: PlanFormRowProps) {
-  const { messages } = useI18n();
+export function PlanFormRow({ row, expected, onChange, onRemove, fieldRef }: PlanFormRowProps) {
+  const { locale, messages } = useI18n();
   const text = messages.focus.plan.form;
   const refusedId = useId();
   const rangeId = useId();
@@ -35,6 +37,13 @@ export function PlanFormRow({ row, onChange, onRemove, fieldRef }: PlanFormRowPr
           {row.refusal ? <GoalStateBadge state={row.refusal} /> : null}
         </span>
         <p className="data-table-meta">{row.projectName}</p>
+        <p className="data-table-figures mt-0.5 sm:hidden">
+          {expected.kind === 'value' ? (
+            formatMessage(text.expectedLine, { percent: formatPercent(locale, expected.percent) })
+          ) : (
+            <ExpectedUnavailable visible={formatMessage(text.expectedLine, { percent: '—' })} />
+          )}
+        </p>
         {row.refusal ? (
           <p id={refusedId} className="hint-line mt-1">
             <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
@@ -47,6 +56,16 @@ export function PlanFormRow({ row, onChange, onRemove, fieldRef }: PlanFormRowPr
           </p>
         ) : null}
       </th>
+      <td
+        aria-busy={expected.kind === 'loading' || undefined}
+        className={`${CELL} hidden text-muted-foreground numeric sm:table-cell`}
+      >
+        {expected.kind === 'value' ? (
+          formatPercent(locale, expected.percent)
+        ) : (
+          <ExpectedUnavailable visible="—" />
+        )}
+      </td>
       <td className={CELL}>
         <div className="flex items-center gap-1.5">
           <Input

@@ -15,6 +15,9 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
 }));
+vi.mock('../../requests/get-expected-attention', () => ({
+  getExpectedAttention: vi.fn(async () => ({ kind: 'failed' })),
+}));
 
 const WEEK = '2026-11-23';
 const GOALS: EligibleGoal[] = [

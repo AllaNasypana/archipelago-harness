@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { ExpectedAttentionItem } from '@/lib/api/get-expected-attention';
 import type { PlanningState } from '@/lib/api/get-week-planning-state';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import type { confirmPlanBodySchema } from './schemas/confirm-plan-body-schema';
@@ -70,3 +71,11 @@ export type PlanFormProps = {
   onGoalsRefused: () => void;
   onCancel: () => void;
 };
+
+/** What the browser read of Expected Attention gives: the failure is a value (AC-5). */
+export type ExpectedAttentionOutcome =
+  { kind: 'expected'; items: ExpectedAttentionItem[] } | { kind: 'failed' };
+
+/** What one row shows in its Expected place (AC-1, AC-4, AC-5). */
+export type ExpectedCell =
+  { kind: 'loading' } | { kind: 'unavailable' } | { kind: 'value'; percent: number };

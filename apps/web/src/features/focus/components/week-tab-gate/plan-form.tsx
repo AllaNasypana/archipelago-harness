@@ -1,6 +1,6 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { Check, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -34,6 +34,7 @@ export function PlanForm(props: PlanFormProps) {
     fieldRef,
     onSubmit,
     handleCancel,
+    expectedOf,
   } = usePlanForm(props);
   const selectId = useId();
   const hint = isAtMax ? text.maxGoals : options.length === 0 ? text.noGoalsLeft : null;
@@ -53,6 +54,9 @@ export function PlanForm(props: PlanFormProps) {
                 <th scope="col" className="px-2 text-left sm:px-4">
                   {messages.focus.plan.columns.goal}
                 </th>
+                <th scope="col" className="hidden w-28 px-2 text-left sm:table-cell sm:px-4">
+                  {text.expected}
+                </th>
                 <th scope="col" className="w-24 px-2 text-left sm:px-4">
                   {text.planned}
                 </th>
@@ -66,6 +70,7 @@ export function PlanForm(props: PlanFormProps) {
                 <PlanFormRow
                   key={row.goalId}
                   row={row}
+                  expected={expectedOf(row.goalId)}
                   onChange={change}
                   onRemove={remove}
                   fieldRef={fieldRef(row.goalId)}
@@ -100,6 +105,7 @@ export function PlanForm(props: PlanFormProps) {
         ) : null}
       </div>
       <PlanStatusLine status={allocation.status} />
+      {rows.length > 0 ? <PlanFormHint icon={Lightbulb}>{text.expectedHint}</PlanFormHint> : null}
       <div className="form-actions">
         <Button
           ref={cancelRef}

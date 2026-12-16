@@ -5,11 +5,15 @@ import { toast } from 'sonner';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { TestProviders } from '@/test/render-with-i18n';
 import type { PlanFormProps } from '../types';
+import { getExpectedAttention } from '../requests/get-expected-attention';
 import { usePlanForm } from './use-plan-form';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
+vi.mock('../requests/get-expected-attention', () => ({ getExpectedAttention: vi.fn() }));
+
+const expectedRead = vi.mocked(getExpectedAttention);
 
 const GOALS: EligibleGoal[] = [
   { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
@@ -47,6 +51,7 @@ const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  expectedRead.mockReset().mockResolvedValue({ kind: 'failed' });
 });
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -234,5 +239,85 @@ describe('usePlanForm refusals (US-06-04-web AC-4)', () => {
 
     expect(result.current.allocation.isBlocked).toBe(false);
     expect(result.current.allocation.status).toEqual({ kind: 'needs_review', unallocated: 60 });
+  });
+});
+
+describe('usePlanForm Expected Attention (US-06-05-web AC-1, AC-2, AC-3)', () => {
+  it('reads nothing with no row (AC-1)', async () => {
+    renderPlanForm();
+    await act(async () => {});
+
+    expect(expectedRead).not.toHaveBeenCalled();
+  });
+
+  it('reads the IDs of the rows in row order, again on every add and remove (AC-2)', async () => {
+    const { result } = renderPlanForm();
+
+    act(() => result.current.add('goal-3'));
+    await waitFor(() => expect(expectedRead).toHaveBeenLastCalledWith(['goal-3']));
+    act(() => result.current.add('goal-1'));
+    await waitFor(() => expect(expectedRead).toHaveBeenLastCalledWith(['goal-3', 'goal-1']));
+    act(() => result.current.remove('goal-3'));
+    await waitFor(() => expect(expectedRead).toHaveBeenLastCalledWith(['goal-1']));
+
+    expect(expectedRead).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives each row its api number and shows loading until it arrives (AC-1)', async () => {
+    expectedRead.mockResolvedValue({
+      kind: 'expected',
+      items: [
+        { goalId: 'goal-1', expectedAttention: 60 },
+        { goalId: 'goal-2', expectedAttention: 40 },
+      ],
+    });
+    const { result } = renderPlanForm();
+
+    act(() => result.current.add('goal-1'));
+    act(() => result.current.add('goal-2'));
+
+    expect(result.current.expectedOf('goal-1')).toEqual({ kind: 'loading' });
+    await waitFor(() =>
+      expect(result.current.expectedOf('goal-1')).toEqual({ kind: 'value', percent: 60 }),
+    );
+    expect(result.current.expectedOf('goal-2')).toEqual({ kind: 'value', percent: 40 });
+  });
+
+  it('is unavailable for each row when the read failed (AC-3)', async () => {
+    const { result } = renderPlanForm();
+    act(() => result.current.add('goal-1'));
+
+    await waitFor(() =>
+      expect(result.current.expectedOf('goal-1')).toEqual({ kind: 'unavailable' }),
+    );
+  });
+
+  it('never reads again for a typed Planned value or a refused row, and never changes it (AC-2, AC-3)', async () => {
+    expectedRead.mockResolvedValue({
+      kind: 'expected',
+      items: [
+        { goalId: 'goal-1', expectedAttention: 60 },
+        { goalId: 'goal-2', expectedAttention: 40 },
+      ],
+    });
+    const { result } = renderPlanForm();
+    act(() => result.current.add('goal-1'));
+    act(() => result.current.add('goal-2'));
+    await waitFor(() => expect(expectedRead).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(result.current.expectedOf('goal-2')).toEqual({ kind: 'value', percent: 40 }),
+    );
+
+    act(() => result.current.change('goal-1', '40'));
+    act(() => result.current.change('goal-2', '30'));
+    fetchMock.mockResolvedValue(
+      bff(409, { code: 'goal_archived', fieldErrors: { 'goals.1.goalId': ['goal_archived'] } }),
+    );
+    await submit(result);
+    await act(async () => {});
+
+    expect(result.current.rows.map((row) => row.refusal)).toEqual([null, 'archived']);
+    expect(result.current.rows.map((row) => row.plannedAttention)).toEqual(['40', '30']);
+    expect(expectedRead).toHaveBeenCalledTimes(2);
   });
 });

@@ -11,6 +11,7 @@ import { MAX_PLAN_GOALS, WEEK_REFUSAL_TEXT } from '../constants';
 import { postConfirmPlan } from '../requests/post-confirm-plan';
 import { plannedAttentionSchema } from '../schemas/planned-attention-schema';
 import { planAllocationOf } from '../utils/plan-allocation';
+import { useExpectedAttention } from './use-expected-attention';
 import type { ConfirmPlanBody, PlanFormProps, PlanRow } from '../types';
 
 /** The state of the plan form: the rows, the Goals still offered and the confirm (AC-1 to AC-6). */
@@ -37,6 +38,8 @@ export function usePlanForm({
   const mutation = useMutation({
     mutationFn: (body: ConfirmPlanBody) => postConfirmPlan(week, body, redirectIfEnded),
   });
+
+  const expectedOf = useExpectedAttention(rows.map((row) => row.goalId));
 
   const offered = eligibleGoals.filter((goal) => !rows.some((row) => row.goalId === goal.goalId));
   const options = offered.map((goal) => ({
@@ -159,5 +162,6 @@ export function usePlanForm({
     fieldRef,
     onSubmit,
     handleCancel,
+    expectedOf,
   };
 }

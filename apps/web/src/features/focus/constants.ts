@@ -42,3 +42,6 @@ export const WEEK_REFUSAL_TEXT = {
   week_beyond_planning_range: 'weekBeyondPlanningRange',
   week_finalized: 'weekFinalized',
 } as const satisfies Record<WeekRefusal, string>;
+
+/** The query key of the Expected Attention read; the ordered Goal IDs follow it. */
+export const EXPECTED_ATTENTION_QUERY_KEY = ['focus', 'expected-attention'] as const;

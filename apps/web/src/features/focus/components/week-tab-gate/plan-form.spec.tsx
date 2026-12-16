@@ -4,10 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { weeklyPlanVectors } from '@archipelago/shared/validation-vectors';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
-import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { formatPercent, getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
+import { getExpectedAttention } from '../../requests/get-expected-attention';
+import type { ExpectedAttentionOutcome } from '../../types';
 import { PlanForm } from './plan-form';
+
+vi.mock('../../requests/get-expected-attention', () => ({ getExpectedAttention: vi.fn() }));
 
 const WEEK = '2026-11-23';
 const GOALS: EligibleGoal[] = [
@@ -19,6 +23,7 @@ const GOALS: EligibleGoal[] = [
   { goalId: 'goal-6', name: 'Paint a wall', projectName: 'Home' },
 ];
 const fetchMock = vi.fn<typeof fetch>();
+const expectedRead = vi.mocked(getExpectedAttention);
 const locationReplace = vi.fn();
 const originalLocation = window.location;
 type User = ReturnType<typeof userEvent.setup>;
@@ -132,6 +137,7 @@ const [GOAL_1, GOAL_2, GOAL_3, GOAL_4, GOAL_5, GOAL_6] = GOALS as [
 
 beforeEach(() => {
   fetchMock.mockReset().mockResolvedValue(bff(201));
+  expectedRead.mockReset().mockResolvedValue({ kind: 'failed' });
   locationReplace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   Object.defineProperty(window, 'location', {
@@ -1258,4 +1264,316 @@ describe('PlanForm Enter in a Planned field (AC-6)', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(sentBody().goals).toEqual([{ goalId: 'goal-1', plannedAttention: 60 }]);
   });
+});
+
+const E = {
+  en: {
+    line: (percent: string) => `Expected: ${percent}`,
+    unavailable: 'Expected: not available',
+    hint: 'Expected is a recommendation from the priorities of the goals and their projects. It never changes your numbers.',
+  },
+  uk: {
+    line: (percent: string) => `Очікувана: ${percent}`,
+    unavailable: 'Очікувана: недоступна',
+    hint: 'Очікувана увага — це рекомендація за пріоритетами цілей та їхніх проєктів. Вона ніколи не змінює ваші числа.',
+  },
+} as const;
+const EXPECTED_HEADER = { en: 'Expected', uk: 'Очікувана' } as const;
+const SHARES: Record<string, number> = { 'goal-1': 33, 'goal-2': 67, 'goal-3': 21 };
+const pct = (locale: Locale, value: number) => formatPercent(locale, value).replace(/\s/g, ' ');
+const answerFrom = (shares: Record<string, number>) => async (ids: string[]) =>
+  ({
+    kind: 'expected',
+    items: ids.map((goalId) => ({ goalId, expectedAttention: shares[goalId] ?? 0 })),
+  }) satisfies ExpectedAttentionOutcome;
+const neverAnswers = () => expectedRead.mockReturnValue(new Promise(() => {}));
+/** The read the test answers by hand. */
+function pendingRead() {
+  let resolve!: (outcome: ExpectedAttentionOutcome) => void;
+  expectedRead.mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  return (outcome: ExpectedAttentionOutcome) => act(() => resolve(outcome));
+}
+const expectedCell = (goal: string) => rowOf(goal).querySelector('td') as HTMLElement;
+const liveRegions = () =>
+  [...document.querySelectorAll<HTMLElement>('[aria-live], [role="status"], [role="alert"]')].map(
+    (element) => element.textContent ?? '',
+  );
+
+describe('PlanForm Expected Attention column (US-06-05-web AC-1)', () => {
+  it.each(['en', 'uk'] as const)(
+    'puts an Expected column header between Goal and Planned in %s (AC-1)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      const { columns, form } = getMessages(locale).focus.plan;
+
+      await choose(user, GOAL_1, locale);
+
+      expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+        columns.goal,
+        EXPECTED_HEADER[locale],
+        form.planned,
+        form.actions,
+      ]);
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'reads the Goals in row order and shows each row its api number in the column and on its line in %s (AC-1)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      expectedRead.mockImplementation(answerFrom(SHARES));
+      renderForm(locale);
+
+      await choose(user, GOAL_2, locale);
+      await choose(user, GOAL_1, locale);
+
+      await waitFor(() =>
+        expect(within(rowOf('Ship the app')).getByText(pct(locale, 67))).toBeInTheDocument(),
+      );
+      expect(expectedRead).toHaveBeenLastCalledWith(['goal-2', 'goal-1']);
+      expect(within(expectedCell('Ship the app')).getByText(pct(locale, 67))).toBeInTheDocument();
+      expect(
+        within(rowOf('Ship the app')).getByText(E[locale].line(pct(locale, 67))),
+      ).toBeInTheDocument();
+      expect(within(expectedCell('Read books')).getByText(pct(locale, 33))).toBeInTheDocument();
+      expect(
+        within(rowOf('Read books')).getByText(E[locale].line(pct(locale, 33))),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('shows a row whose Planned value is invalid its Expected as well (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    expectedRead.mockImplementation(answerFrom(SHARES));
+    renderForm();
+
+    await fill(user, [[GOAL_1, '0']]);
+
+    expect(within(rowOf('Read books')).getByText(T.en.range)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(expectedCell('Read books')).getByText(pct('en', 33))).toBeInTheDocument(),
+    );
+  });
+});
+
+describe('PlanForm Expected Attention selection (US-06-05-web AC-2)', () => {
+  it('shows no number of another selection: adding a Goal reads again and the rows wait (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    expectedRead.mockImplementation(answerFrom({ 'goal-1': 100 }));
+    renderForm();
+    await addGoals(user, GOAL_1);
+    await waitFor(() =>
+      expect(within(expectedCell('Read books')).getByText(pct('en', 100))).toBeInTheDocument(),
+    );
+    const answerTwo = pendingRead();
+
+    await addGoals(user, GOAL_2);
+
+    expect(expectedRead).toHaveBeenLastCalledWith(['goal-1', 'goal-2']);
+    expect(within(rowOf('Read books')).queryByText(pct('en', 100))).toBeNull();
+    expect(within(rowOf('Read books')).getAllByText(E.en.unavailable)).toHaveLength(2);
+    expect(within(rowOf('Ship the app')).getAllByText(E.en.unavailable)).toHaveLength(2);
+    answerTwo({
+      kind: 'expected',
+      items: [
+        { goalId: 'goal-1', expectedAttention: 33 },
+        { goalId: 'goal-2', expectedAttention: 67 },
+      ],
+    });
+    await waitFor(() =>
+      expect(within(expectedCell('Read books')).getByText(pct('en', 33))).toBeInTheDocument(),
+    );
+    expect(within(expectedCell('Ship the app')).getByText(pct('en', 67))).toBeInTheDocument();
+  });
+
+  it('reads again when a Goal is removed (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    expectedRead.mockImplementation(answerFrom(SHARES));
+    renderForm();
+    await addGoals(user, GOAL_1, GOAL_2);
+    await waitFor(() => expect(expectedRead).toHaveBeenLastCalledWith(['goal-1', 'goal-2']));
+
+    await user.click(removeButton('Read books'));
+
+    await waitFor(() => expect(expectedRead).toHaveBeenLastCalledWith(['goal-2']));
+  });
+});
+
+describe('PlanForm Expected Attention is not a Planned value (US-06-05-web AC-3)', () => {
+  it('leaves the fields as typed, empty or filled, and sends a body with no Expected (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const answer = pendingRead();
+    renderForm();
+    await addGoals(user, GOAL_1, GOAL_2);
+    await user.type(field('Read books'), '25');
+
+    answer({
+      kind: 'expected',
+      items: [
+        { goalId: 'goal-1', expectedAttention: 33 },
+        { goalId: 'goal-2', expectedAttention: 67 },
+      ],
+    });
+
+    await waitFor(() =>
+      expect(within(expectedCell('Ship the app')).getByText(pct('en', 67))).toBeInTheDocument(),
+    );
+    expect(field('Read books')).toHaveValue('25');
+    expect(field('Ship the app')).toHaveValue('');
+    screen.getAllByRole('button').forEach((button) => {
+      expect(button).not.toHaveAccessibleName(/expected/i);
+    });
+    await user.type(field('Ship the app'), '75');
+    await user.click(confirmButton());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody()).toEqual({
+      version: 0,
+      goals: [
+        { goalId: 'goal-1', plannedAttention: 25 },
+        { goalId: 'goal-2', plannedAttention: 75 },
+      ],
+    });
+  });
+});
+
+describe('PlanForm Expected Attention while loading and when unavailable (US-06-05-web AC-4, AC-5)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows a dash with its accessible text on the busy cell and on the line in %s (AC-4)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      neverAnswers();
+      renderForm(locale);
+
+      await choose(user, GOAL_1, locale);
+
+      const cell = expectedCell('Read books');
+      expect(cell.tagName).toBe('TD');
+      expect(cell).toHaveAttribute('aria-busy', 'true');
+      expect(cell).toHaveTextContent('—');
+      expect(within(cell).getByText(E[locale].unavailable)).toBeInTheDocument();
+      expect(within(rowOf('Read books')).getAllByText(E[locale].unavailable)).toHaveLength(2);
+      expect(within(rowOf('Read books')).queryByText(pct(locale, 33))).toBeNull();
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'shows the same dash without aria-busy, and no toast, error or Retry, once the read failed in %s (AC-5)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+
+      await choose(user, GOAL_1, locale);
+
+      await waitFor(() => expect(expectedCell('Read books')).not.toHaveAttribute('aria-busy'));
+      expect(expectedCell('Read books')).toHaveTextContent('—');
+      expect(within(rowOf('Read books')).getAllByText(E[locale].unavailable)).toHaveLength(2);
+      expect(rowOf('Read books').querySelector('[aria-busy]')).toBeNull();
+      expect(toast.getToasts()).toHaveLength(0);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByRole('button', { name: /retry|повторити|ще раз/i })).toBeNull();
+    },
+  );
+
+  it('still posts Confirm after the read failed (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [[GOAL_1, '100']]);
+    await waitFor(() => expect(expectedCell('Read books')).not.toHaveAttribute('aria-busy'));
+    expect(within(rowOf('Read books')).getAllByText(E.en.unavailable)).toHaveLength(2);
+
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody().goals).toEqual([{ goalId: 'goal-1', plannedAttention: 100 }]);
+    expect(toast.getToasts()).toHaveLength(0);
+  });
+
+  it('posts Confirm at once while the read never answers (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    neverAnswers();
+    renderForm();
+    await fill(user, [[GOAL_1, '100']]);
+    expect(expectedCell('Read books')).toHaveAttribute('aria-busy', 'true');
+
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/focus/plans/2026-11-23');
+    expect(init.method).toBe('POST');
+    expect(sentBody().goals).toEqual([{ goalId: 'goal-1', plannedAttention: 100 }]);
+  });
+});
+
+describe('PlanForm Expected hint and live regions (US-06-05-web AC-6)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows the hint with a row while the read runs and after it failed, and not with no row in %s (AC-6)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      neverAnswers();
+      renderForm(locale);
+      expect(screen.queryByText(E[locale].hint)).toBeNull();
+
+      await choose(user, GOAL_1, locale);
+
+      expect(screen.getByText(E[locale].hint)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: L[locale].remove('Read books') }));
+      expect(screen.queryByText(E[locale].hint)).toBeNull();
+    },
+  );
+
+  it('shows the hint beside the values (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    expectedRead.mockImplementation(answerFrom(SHARES));
+    renderForm();
+
+    await addGoals(user, GOAL_1);
+
+    await waitFor(() =>
+      expect(within(expectedCell('Read books')).getByText(pct('en', 33))).toBeInTheDocument(),
+    );
+    expect(screen.getByText(E.en.hint)).toBeInTheDocument();
+  });
+
+  it('shows the hint after a failed read (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+
+    await addGoals(user, GOAL_1);
+
+    await waitFor(() => expect(expectedCell('Read books')).not.toHaveAttribute('aria-busy'));
+    expect(within(rowOf('Read books')).getAllByText(E.en.unavailable)).toHaveLength(2);
+    expect(screen.getByText(E.en.hint)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['loading', () => neverAnswers(), 'unavailable'],
+    ['a value', () => expectedRead.mockImplementation(answerFrom(SHARES)), 'value'],
+    ['a failure', () => expectedRead.mockResolvedValue({ kind: 'failed' }), 'unavailable'],
+  ] as const)(
+    'puts no Expected text in a live region, in the state of %s (AC-6)',
+    async (_name, arrange, shown) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      arrange();
+      renderForm();
+
+      await addGoals(user, GOAL_1, GOAL_2);
+
+      if (shown === 'value') {
+        await waitFor(() =>
+          expect(within(expectedCell('Read books')).getByText(pct('en', 33))).toBeInTheDocument(),
+        );
+      } else {
+        expect(within(rowOf('Read books')).getAllByText(E.en.unavailable)).toHaveLength(2);
+      }
+      for (const text of liveRegions()) {
+        expect(text).not.toMatch(/Expected|—|33|67/);
+      }
+    },
+  );
 });
