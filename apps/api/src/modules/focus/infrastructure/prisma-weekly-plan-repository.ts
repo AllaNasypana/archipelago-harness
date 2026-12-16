@@ -4,9 +4,55 @@ import {
   WeeklyPlanRepository,
   type PlanGoal,
   type StoredPlan,
+  type StoredPlanHistory,
+  type StoredPlanVersion,
 } from '../application/weekly-plan-repository.js';
 
 export class PrismaWeeklyPlanRepository extends WeeklyPlanRepository {
+  /** One statement, so `version` and the versions are consistent; Goals in current plan order. */
+  async findVersions(
+    query: { workspaceId: string; weekStart: string },
+    tx: TransactionContext,
+  ): Promise<StoredPlanHistory | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      {
+        week_start: string;
+        version: number;
+        number: number;
+        confirmed_at: Date;
+        goal_id: string;
+        planned_attention: number;
+      }[]
+    >`
+      SELECT to_char(p.week_start, 'YYYY-MM-DD') AS week_start, p.version, v.number,
+        v.confirmed_at, g.goal_id::text AS goal_id, g.planned_attention
+      FROM app.weekly_plans p
+      JOIN app.weekly_plan_versions v ON v.plan_id = p.id
+      JOIN app.weekly_plan_version_goals g ON g.version_id = v.id
+      JOIN app.weekly_plan_goal_positions pos ON pos.plan_id = p.id AND pos.goal_id = g.goal_id
+      WHERE p.workspace_id = ${query.workspaceId}::uuid AND p.week_start = ${query.weekStart}::date
+      ORDER BY v.number DESC, pos.position`;
+    const first = rows[0];
+    if (!first) return null;
+    const versions: StoredPlanVersion[] = [];
+    for (const row of rows) {
+      let version = versions.at(-1);
+      if (version?.number !== row.number) {
+        version = {
+          number: row.number,
+          confirmedAt: row.confirmed_at,
+          goals: [],
+        };
+        versions.push(version);
+      }
+      version.goals.push({
+        goalId: row.goal_id,
+        plannedAttention: row.planned_attention,
+      });
+    }
+    return { weekStart: first.week_start, version: first.version, versions };
+  }
+
   /** One statement, so the version and its Goals are consistent; `week_start` read as text. */
   async findCurrent(
     query: { workspaceId: string; weekStart: string },

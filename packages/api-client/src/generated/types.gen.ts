@@ -453,6 +453,26 @@ export type WeeklyPlanResponseDto = {
     weekStart: string;
 };
 
+export type WeeklyPlanVersionItemResponseDto = {
+    confirmedAt: string;
+    /**
+     * The Current version of the plan (BR-020).
+     */
+    current: boolean;
+    goals: Array<WeeklyPlanGoalResponseDto>;
+    /**
+     * The total is below 100 (BR-019); derived, not stored.
+     */
+    needsReview: boolean;
+    number: number;
+    /**
+     * The Original Plan: version 1 (BR-020).
+     */
+    original: boolean;
+    totalPlannedAttention: number;
+    unallocated: number;
+};
+
 export type WeeklyPlanVersionResponseDto = {
     confirmedAt: string;
     goals: Array<WeeklyPlanGoalResponseDto>;
@@ -467,6 +487,16 @@ export type WeeklyPlanVersionResponseDto = {
     totalPlannedAttention: number;
     unallocated: number;
     version: number;
+};
+
+export type WeeklyPlanVersionsResponseDto = {
+    items: Array<WeeklyPlanVersionItemResponseDto>;
+    timeZone: string;
+    /**
+     * The Current version number; 0 for No Confirmed Plan.
+     */
+    version: number;
+    weekStart: string;
 };
 
 export type WorkspaceRevisionResponseDto = {
@@ -1164,6 +1194,31 @@ export type GetCarryForwardResponses = {
 };
 
 export type GetCarryForwardResponse = GetCarryForwardResponses[keyof GetCarryForwardResponses];
+
+export type ListWeeklyPlanVersionsData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}/versions';
+};
+
+export type ListWeeklyPlanVersionsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListWeeklyPlanVersionsError = ListWeeklyPlanVersionsErrors[keyof ListWeeklyPlanVersionsErrors];
+
+export type ListWeeklyPlanVersionsResponses = {
+    200: WeeklyPlanVersionsResponseDto;
+};
+
+export type ListWeeklyPlanVersionsResponse = ListWeeklyPlanVersionsResponses[keyof ListWeeklyPlanVersionsResponses];
 
 export type ListGoalsData = {
     body?: never;

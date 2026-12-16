@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 11
-updated_at: 2026-12-15T21:46:53Z
+version: 12
+updated_at: 2026-12-16T08:14:37Z
 produced_by: backlog-sync
 ---
 
@@ -266,3 +266,15 @@ questions the epic leaves open, asked at the clarification of the first story th
   current week … current + 4, D40); never a refusal for a valid Monday.
 - **Source:** owner, US-06-09-api CLARIFICATION Q1, Q2, 2026-12-15
 - **Affects:** US-06-09-api, US-06-09-web (the BFF route it calls)
+
+### D-06-20 — Version History is one week-keyed read with whole snapshots
+
+- **Status:** DECIDED
+- **Decision:** Version History is `GET /focus/plans/{week}/versions` (`listWeeklyPlanVersions`),
+  answering `200` for any valid Monday with `{ weekStart, timeZone, version, items }`, not paged:
+  `version` is the Current number (`0` without a plan, `items` empty). Each item, newest first, is
+  a whole snapshot: `number`, `confirmedAt`, `original`, `current`, `goals` (the plan read's Goal
+  row), `totalPlannedAttention`, `unallocated`, `needsReview`. No per-version read. A Goal a later
+  version dropped is listed after the plan's current Goals (settles the D-06-11 hand-off).
+- **Source:** owner, US-06-10-api CLARIFICATION Q1, Q2, 2026-12-16
+- **Affects:** US-06-10-api, US-06-10-web (the BFF route it calls)

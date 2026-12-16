@@ -8,7 +8,24 @@ export type StoredPlan = {
   goals: PlanGoal[];
 };
 
+export type StoredPlanVersion = {
+  number: number;
+  confirmedAt: Date;
+  goals: PlanGoal[];
+};
+export type StoredPlanHistory = {
+  weekStart: string;
+  version: number;
+  versions: StoredPlanVersion[];
+};
+
 export abstract class WeeklyPlanRepository {
+  /** Every version of the week's plan, newest first, Goals in plan order; `null` without a plan. */
+  abstract findVersions(
+    query: { workspaceId: string; weekStart: string },
+    tx: TransactionContext,
+  ): Promise<StoredPlanHistory | null>;
+
   /** The Current version of the week's plan, Goals in plan order; `null` without a plan. */
   abstract findCurrent(
     query: { workspaceId: string; weekStart: string },

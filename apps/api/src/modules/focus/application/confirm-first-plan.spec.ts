@@ -84,6 +84,10 @@ class FakePlans extends WeeklyPlanRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  findVersions(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   reorder(): Promise<never> {
     return Promise.reject(new Error('unused'));
   }

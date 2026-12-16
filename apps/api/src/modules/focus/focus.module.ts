@@ -20,6 +20,7 @@ import { GetExpectedAttention } from './application/get-expected-attention.js';
 import { GetWeekPlanningState } from './application/get-week-planning-state.js';
 import { GetWeeklyPlan } from './application/get-weekly-plan.js';
 import { ListEligibleGoals } from './application/list-eligible-goals.js';
+import { ListWeeklyPlanVersions } from './application/list-weekly-plan-versions.js';
 import { PlanningRange } from './application/planning-range.js';
 import { SavePlanChanges } from './application/save-plan-changes.js';
 import { WeeklyPlanAssembler } from './application/weekly-plan-assembler.js';
@@ -63,6 +64,12 @@ import { FocusController } from './presentation/focus.controller.js';
     ]),
     provide(WeeklyPlanAssembler, [WeekCalendar, GoalReferences]),
     provide(GetWeeklyPlan, [
+      UnitOfWork,
+      CallerWorkspace,
+      WeeklyPlanRepository,
+      WeeklyPlanAssembler,
+    ]),
+    provide(ListWeeklyPlanVersions, [
       UnitOfWork,
       CallerWorkspace,
       WeeklyPlanRepository,

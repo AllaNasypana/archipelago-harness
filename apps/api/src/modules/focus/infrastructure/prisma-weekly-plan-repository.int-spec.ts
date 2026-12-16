@@ -529,4 +529,164 @@ describe('PrismaWeeklyPlanRepository (int, US-06-02-api AC-1, AC-4; US-06-07-api
       });
     });
   });
+  describe('findVersions (US-06-10-api AC-1, AC-2, AC-3)', () => {
+    const SECOND = new Date('2026-03-19T08:00:00.500Z');
+    const versions = (workspaceId: string, weekStart = WEEK) =>
+      app.unitOfWork.run((tx) =>
+        repository.findVersions({ workspaceId, weekStart }, tx),
+      );
+    const planIdOf = async (workspaceId: string) =>
+      (
+        await db().query<{ id: string }>(
+          `SELECT id FROM app.weekly_plans WHERE workspace_id = $1 AND week_start = $2::date`,
+          [workspaceId, WEEK],
+        )
+      ).rows[0]!.id;
+    const reorder = async (workspaceId: string, order: string[]) =>
+      app.unitOfWork.run(async (tx) =>
+        repository.reorder(
+          { workspaceId, planId: await planIdOf(workspaceId), order },
+          tx,
+        ),
+      );
+    const addVersion = async (
+      workspaceId: string,
+      expectedVersion: number,
+      goals: { goalId: string; plannedAttention: number }[],
+    ) =>
+      app.unitOfWork.run(async (tx) =>
+        repository.addVersion(
+          {
+            workspaceId,
+            planId: await planIdOf(workspaceId),
+            expectedVersion,
+            confirmedAt: SECOND,
+            goals,
+          },
+          tx,
+        ),
+      );
+
+    it('answers version 1 alone with its Goals in plan order [c, a, b], then the same version after an order-only save with the new order (AC-1, AC-2, D-06-16)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals();
+      const [a, b, c] = goalIds as [string, string, string];
+      await confirm(workspaceId, [
+        { goalId: c, plannedAttention: 40 },
+        { goalId: a, plannedAttention: 30 },
+        { goalId: b, plannedAttention: 20 },
+      ]);
+
+      await expect(versions(workspaceId)).resolves.toEqual({
+        weekStart: WEEK,
+        version: 1,
+        versions: [
+          {
+            number: 1,
+            confirmedAt: AT,
+            goals: [
+              { goalId: c, plannedAttention: 40 },
+              { goalId: a, plannedAttention: 30 },
+              { goalId: b, plannedAttention: 20 },
+            ],
+          },
+        ],
+      });
+
+      await reorder(workspaceId, [b, c, a]);
+
+      await expect(versions(workspaceId)).resolves.toEqual({
+        weekStart: WEEK,
+        version: 1,
+        versions: [
+          {
+            number: 1,
+            confirmedAt: AT,
+            goals: [
+              { goalId: b, plannedAttention: 20 },
+              { goalId: c, plannedAttention: 40 },
+              { goalId: a, plannedAttention: 30 },
+            ],
+          },
+        ],
+      });
+    });
+
+    it('answers the versions newest first, each with its stored Goals in the current plan order, a dropped Goal after the members (AC-1, AC-2, D-06-11)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals();
+      const [a, b, c] = goalIds as [string, string, string];
+      await confirm(workspaceId, [
+        { goalId: c, plannedAttention: 40 },
+        { goalId: a, plannedAttention: 30 },
+        { goalId: b, plannedAttention: 20 },
+      ]);
+      await reorder(workspaceId, [b, c, a]);
+      await addVersion(workspaceId, 1, [
+        { goalId: c, plannedAttention: 25 },
+        { goalId: a, plannedAttention: 60 },
+      ]);
+      await reorder(workspaceId, [c, a, b]);
+
+      await expect(versions(workspaceId)).resolves.toEqual({
+        weekStart: WEEK,
+        version: 2,
+        versions: [
+          {
+            number: 2,
+            confirmedAt: SECOND,
+            goals: [
+              { goalId: c, plannedAttention: 25 },
+              { goalId: a, plannedAttention: 60 },
+            ],
+          },
+          {
+            number: 1,
+            confirmedAt: AT,
+            goals: [
+              { goalId: c, plannedAttention: 40 },
+              { goalId: a, plannedAttention: 30 },
+              { goalId: b, plannedAttention: 20 },
+            ],
+          },
+        ],
+      });
+    });
+
+    it('keeps version equal to the Current number while an order-only save leaves the highest number as it was (AC-1)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals();
+      const [a, b] = goalIds as [string, string, string];
+      await confirm(workspaceId, [
+        { goalId: a, plannedAttention: 40 },
+        { goalId: b, plannedAttention: 30 },
+      ]);
+      await addVersion(workspaceId, 1, [
+        { goalId: a, plannedAttention: 50 },
+        { goalId: b, plannedAttention: 30 },
+      ]);
+      await reorder(workspaceId, [b, a]);
+
+      const history = (await versions(workspaceId))!;
+
+      expect(history.version).toBe(2);
+      expect(history.versions.map((v) => v.number)).toEqual([2, 1]);
+      expect(history.versions[0]!.goals.map((g) => g.goalId)).toEqual([b, a]);
+    });
+
+    it('answers null for a week without a plan and for the plan of another Workspace on the same Monday, writing nothing (AC-3, ADR-011)', async () => {
+      const owner = await workspaceWithGoals();
+      const other = await workspaceWithGoals();
+      await confirm(owner.workspaceId, [
+        { goalId: owner.goalIds[0]!, plannedAttention: 60 },
+      ]);
+      const before = await planRowsOf(owner.workspaceId);
+
+      await expect(versions(other.workspaceId)).resolves.toBeNull();
+      await expect(
+        versions(owner.workspaceId, '2026-03-23'),
+      ).resolves.toBeNull();
+      await expect(versions(owner.workspaceId)).resolves.not.toBeNull();
+
+      expect(await planRowsOf(owner.workspaceId)).toEqual(before);
+      expect((await planRowsOf(other.workspaceId)).plans).toEqual([]);
+    });
+  });
 });

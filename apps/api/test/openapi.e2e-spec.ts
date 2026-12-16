@@ -1198,6 +1198,28 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it('describes listing the versions of a plan: week in the path, 200 versions no-store, 400 and 401 ApiError (US-06-10-api AC-4)', () => {
+    const operation = document.paths['/api/v1/focus/plans/{week}/versions']
+      ?.get as (Operation & { operationId?: string }) | undefined;
+
+    expect(operation?.operationId).toBe('listWeeklyPlanVersions');
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/WeeklyPlanVersionsResponseDto');
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+  });
+
   it('describes reading the carry-forward plan: week in the path, 200 plan no-store, 400 and 401 ApiError (US-06-09-api AC-6)', () => {
     const operation = document.paths['/api/v1/focus/plans/{week}/carry-forward']
       ?.get as (Operation & { operationId?: string }) | undefined;

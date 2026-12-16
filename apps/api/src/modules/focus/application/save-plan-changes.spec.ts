@@ -106,6 +106,10 @@ class FakePlans extends WeeklyPlanRepository {
     super();
   }
 
+  findVersions(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   findCurrent(): Promise<StoredPlan | null> {
     this.log.push('findCurrent');
     return Promise.resolve(STORED);

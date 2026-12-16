@@ -70,6 +70,10 @@ class FakePlans extends WeeklyPlanRepository {
     return Promise.reject(new Error('a read must not write'));
   }
 
+  findVersions(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   reorder(): Promise<never> {
     this.writes += 1;
     return Promise.reject(new Error('a read must not write'));

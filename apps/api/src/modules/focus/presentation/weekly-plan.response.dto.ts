@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type {
   PlanGoalRow,
+  PlanVersionRead,
   WeeklyPlanRead,
 } from '../application/weekly-plan-assembler.js';
 import {
@@ -97,14 +98,33 @@ export class WeeklyPlanResponseDto {
       plan: plan && {
         version: plan.version,
         originalVersion: 1,
-        confirmedAt: plan.confirmedAt.toISOString(),
-        goals: plan.goals.map(rowOf),
-        totalPlannedAttention: plan.totalPlannedAttention,
-        unallocated: plan.unallocated,
-        needsReview: plan.needsReview,
+        ...snapshotOf(plan),
       },
     });
   }
+}
+
+/** The snapshot fields a plan read and a Version History item share. */
+export const SNAPSHOT_FIELDS = [
+  'confirmedAt',
+  'goals',
+  'totalPlannedAttention',
+  'unallocated',
+  'needsReview',
+] as const;
+
+type Snapshot = Pick<PlanVersionRead, (typeof SNAPSHOT_FIELDS)[number]>;
+
+export function snapshotOf(
+  version: Snapshot,
+): Pick<WeeklyPlanVersionResponseDto, (typeof SNAPSHOT_FIELDS)[number]> {
+  return {
+    confirmedAt: version.confirmedAt.toISOString(),
+    goals: version.goals.map(rowOf),
+    totalPlannedAttention: version.totalPlannedAttention,
+    unallocated: version.unallocated,
+    needsReview: version.needsReview,
+  };
 }
 
 function rowOf(goal: PlanGoalRow): WeeklyPlanGoalResponseDto {

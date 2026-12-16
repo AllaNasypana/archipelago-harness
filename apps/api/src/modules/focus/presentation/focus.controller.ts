@@ -38,6 +38,7 @@ import { GetCarryForward } from '../application/get-carry-forward.js';
 import { GetExpectedAttention } from '../application/get-expected-attention.js';
 import { GetWeekPlanningState } from '../application/get-week-planning-state.js';
 import { GetWeeklyPlan } from '../application/get-weekly-plan.js';
+import { ListWeeklyPlanVersions } from '../application/list-weekly-plan-versions.js';
 import { SavePlanChanges } from '../application/save-plan-changes.js';
 import { ListEligibleGoals } from '../application/list-eligible-goals.js';
 import { parseEligibleGoalCursor } from '../application/eligible-goal-cursor.js';
@@ -57,6 +58,7 @@ import { WeekPlanningStateQueryDto } from './week-planning-state.query.dto.js';
 import { WeekPlanningStateResponseDto } from './week-planning-state.response.dto.js';
 import { WeeklyPlanParamsDto } from './weekly-plan.params.dto.js';
 import { WeeklyPlanResponseDto } from './weekly-plan.response.dto.js';
+import { WeeklyPlanVersionsResponseDto } from './weekly-plan-versions.response.dto.js';
 
 const NO_STORE = {
   'Cache-Control': { schema: { type: 'string', enum: ['no-store'] } },
@@ -75,6 +77,7 @@ export class FocusController {
     private readonly getExpectedAttentionUseCase: GetExpectedAttention,
     private readonly savePlanChangesUseCase: SavePlanChanges,
     private readonly getCarryForwardUseCase: GetCarryForward,
+    private readonly listWeeklyPlanVersionsUseCase: ListWeeklyPlanVersions,
   ) {}
 
   @Get('planning-state')
@@ -115,6 +118,30 @@ export class FocusController {
   ): Promise<WeeklyPlanResponseDto> {
     return WeeklyPlanResponseDto.from(
       await this.getWeeklyPlanUseCase.execute({
+        userId: principal.userId,
+        week: params.week,
+      }),
+    );
+  }
+
+  @Get('plans/:week/versions')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'listWeeklyPlanVersions',
+    description:
+      'Every confirmed version of the plan of a week, newest first, each a whole snapshot with its Goals in the current plan order (BR-020, D41, D-06-20); `version` is 0 and `items` empty for No Confirmed Plan.',
+  })
+  @ApiOkResponse({ type: WeeklyPlanVersionsResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  async listWeeklyPlanVersions(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: WeeklyPlanParamsDto,
+  ): Promise<WeeklyPlanVersionsResponseDto> {
+    return WeeklyPlanVersionsResponseDto.from(
+      await this.listWeeklyPlanVersionsUseCase.execute({
         userId: principal.userId,
         week: params.week,
       }),
