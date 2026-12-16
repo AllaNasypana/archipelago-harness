@@ -65,6 +65,42 @@ export async function planRowsOf(workspaceId: string): Promise<PlanRows> {
   };
 }
 
+export type PlanTableRow = Record<string, unknown>;
+
+export interface PlanFullRows {
+  plans: PlanTableRow[];
+  versions: PlanTableRow[];
+  versionGoals: PlanTableRow[];
+  positions: PlanTableRow[];
+}
+
+/**
+ * Every column of every row of the four plan tables of one Workspace (ids and timestamps as the
+ * driver returns them), each ordered by `id`, for before/after comparisons. Empty until the
+ * migration creates the tables.
+ */
+export async function planFullRowsOf(
+  workspaceId: string,
+): Promise<PlanFullRows> {
+  if (!(await tableExists('weekly_plans'))) {
+    return { plans: [], versions: [], versionGoals: [], positions: [] };
+  }
+  const rowsOf = async (table: string) =>
+    (
+      await db().query<PlanTableRow>(
+        `SELECT * FROM app.${table} WHERE workspace_id = $1 ORDER BY id`,
+        [workspaceId],
+      )
+    ).rows;
+  const [plans, versions, versionGoals, positions] = await Promise.all([
+    rowsOf('weekly_plans'),
+    rowsOf('weekly_plan_versions'),
+    rowsOf('weekly_plan_version_goals'),
+    rowsOf('weekly_plan_goal_positions'),
+  ]);
+  return { plans, versions, versionGoals, positions };
+}
+
 /**
  * A Project and `count` Goals of the Workspace; the IDs come back sorted ascending (`a < b < c`),
  * so a test sends them in another order without relying on insert timing. `options` apply to
