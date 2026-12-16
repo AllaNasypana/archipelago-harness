@@ -123,6 +123,11 @@ export class WeekCalendar {
     };
   }
 
+  /** The Sunday of the week starting on the Monday `weekStart`. */
+  weekEndOf(weekStart: string): string {
+    return weekEndOf(weekStart);
+  }
+
   /** `weekStart` plus `count` calendar weeks. */
   weekAfter(weekStart: string, count: number): string {
     return weekAfter(weekStart, count);

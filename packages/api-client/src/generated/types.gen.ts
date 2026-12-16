@@ -493,8 +493,11 @@ export type WeekPlanningStateResponseDto = {
     currentWeekStart: string;
     finalized: boolean;
     kind: 'current' | 'past' | 'future';
+    lastPlannableWeekEnd: string;
     lastPlannableWeekStart: string;
+    nextWeekStart: string | null;
     plannable: boolean;
+    previousWeekStart: string | null;
     timeZone: string;
     weekEnd: string;
     weekStart: string;

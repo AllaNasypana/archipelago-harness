@@ -2,6 +2,9 @@ import { registerDecorator } from 'class-validator';
 import { isCalendarDate } from '../../../common/calendar-date.validator.js';
 import { isMonday } from '../domain/week.js';
 
+/** `0001-01-01` is the first Monday of the years the planning read accepts. */
+export const FIRST_WEEK_START = '0001-01-01';
+
 /** `9999-12-20` is the last Monday whose Sunday still fits `YYYY-MM-DD` (ADR-006). */
 export const LAST_WEEK_START = '9999-12-20';
 

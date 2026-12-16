@@ -3,6 +3,7 @@ import {
   PLAN_HORIZON_WEEKS,
   planningRefusalOf,
   type PlanningRangeValue,
+  withinReadableWeeks,
 } from './planning-range.js';
 
 const range: PlanningRangeValue = {
@@ -61,5 +62,21 @@ describe('planningRefusalOf (US-06-04-api AC-2, AC-3, D-06-14)', () => {
         isPlannable(week, range),
       );
     }
+  });
+});
+
+describe('withinReadableWeeks (US-06-18-api AC-2, FR-032)', () => {
+  const bounds = { first: '0001-01-01', last: '9999-12-20' };
+
+  it.each([
+    ['below the first Monday', '0000-12-25', null],
+    ['above the last Monday', '9999-12-27', null],
+    ['the first Monday', '0001-01-01', '0001-01-01'],
+    ['the Monday after the first', '0001-01-08', '0001-01-08'],
+    ['the Monday before the last', '9999-12-13', '9999-12-13'],
+    ['the last Monday', '9999-12-20', '9999-12-20'],
+    ['an ordinary Monday', '2026-03-16', '2026-03-16'],
+  ])('answers for %s (AC-2)', (_name, week, expected) => {
+    expect(withinReadableWeeks(week, bounds)).toBe(expected);
   });
 });

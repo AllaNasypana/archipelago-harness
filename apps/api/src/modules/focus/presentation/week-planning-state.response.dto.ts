@@ -33,6 +33,15 @@ export class WeekPlanningStateResponseDto {
   @ApiProperty(date('2026-04-13'))
   lastPlannableWeekStart!: string;
 
+  @ApiProperty({ ...date('2026-03-09'), nullable: true })
+  previousWeekStart!: string | null;
+
+  @ApiProperty({ ...date('2026-03-23'), nullable: true })
+  nextWeekStart!: string | null;
+
+  @ApiProperty(date('2026-04-19'))
+  lastPlannableWeekEnd!: string;
+
   static from(state: WeekPlanningState): WeekPlanningStateResponseDto {
     return Object.assign(new WeekPlanningStateResponseDto(), state);
   }

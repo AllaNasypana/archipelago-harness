@@ -1600,13 +1600,30 @@
             ],
             "type": "string"
           },
+          "lastPlannableWeekEnd": {
+            "example": "2026-04-19",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
           "lastPlannableWeekStart": {
             "example": "2026-04-13",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
+          "nextWeekStart": {
+            "example": "2026-03-23",
+            "nullable": true,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
           "plannable": {
             "type": "boolean"
+          },
+          "previousWeekStart": {
+            "example": "2026-03-09",
+            "nullable": true,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
           },
           "timeZone": {
             "example": "Europe/Kyiv",
@@ -1631,7 +1648,10 @@
           "finalized",
           "plannable",
           "currentWeekStart",
-          "lastPlannableWeekStart"
+          "lastPlannableWeekStart",
+          "previousWeekStart",
+          "nextWeekStart",
+          "lastPlannableWeekEnd"
         ],
         "type": "object"
       },

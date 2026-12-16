@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 15
-updated_at: 2026-12-16T10:22:54Z
+version: 16
+updated_at: 2026-12-16T12:14:43Z
 produced_by: backlog-sync
 ---
 
@@ -29,10 +29,11 @@ questions the epic leaves open, asked at the clarification of the first story th
      (US-06-12-api), as US-05-05-api was.
   4. The attention calculation (US-06-11-api) reads four modules' contracts and is the one
      contract EPIC-07 and EPIC-08 reuse (epic §8): `risk: high`; the owner may lower it.
-  5. Web: the page frame first (US-06-01-web), then the read view (US-06-03-web), the form
-     (US-06-02-web) and what it gains — checks, Expected, reorder, edit, leave guard, Carry
-     Forward — then History and Comparison; the onboarding wizard after the form it reuses
-     (D-06-04); the keyboard and 320 px pass last (US-06-16-ops, `track: manual`).
+  5. Web: the page frame first (US-06-01-web, replaced by US-06-19-web, D-06-24), then the read
+     view (US-06-03-web), the form (US-06-02-web) and what it gains — checks, Expected, reorder,
+     edit, leave guard, Carry Forward — then History and Comparison; the onboarding wizard after
+     the form it reuses (D-06-04); the keyboard and 320 px pass last (US-06-16-ops,
+     `track: manual`).
 - **Source:** backlog-sync, 2026-12-15; `stage-map.yaml` story_rules (small, risk); D-04-12,
   D-05-01 precedents; to be confirmed at HUMAN_BACKLOG_APPROVAL
 - **Affects:** every story of this backlog
@@ -48,7 +49,8 @@ questions the epic leaves open, asked at the clarification of the first story th
   blocks it, and it is delivered and tested there.
 - **Source:** backlog-sync, 2026-12-15; D-05-03, D-04-10 precedents; ADR-014; to be confirmed at
   HUMAN_BACKLOG_APPROVAL
-- **Affects:** US-06-01-api, US-06-04-api, US-06-07-api, US-06-12-api, US-06-01-web
+- **Affects:** US-06-01-api, US-06-04-api, US-06-07-api, US-06-12-api, US-06-01-web,
+  US-06-19-web (D-06-24)
 - **Hands off to:** EPIC-08 (WF-AC-31; plan versions of a really finalized week), EPIC-09 (a real
   timezone change never moves a week's boundaries, WF-AC-32)
 
@@ -110,7 +112,7 @@ questions the epic leaves open, asked at the clarification of the first story th
   corrected). The planning-state read of US-06-01-api accepts only a Monday and refuses anything
   else with `400`.
 - **Source:** owner, US-06-01-api CLARIFICATION Q1, 2026-12-15
-- **Affects:** US-06-01-api, US-06-01-web
+- **Affects:** US-06-01-api, US-06-01-web, US-06-19-web (D-06-24)
 
 ### D-06-07 — Expected Attention of a draft comes from the api
 
@@ -319,3 +321,17 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Source:** owner, 2026-12-16 ("New analytics module (Recommended)"), clarification of
   US-06-11-api Q1
 - **Affects:** US-06-11-api, US-06-11-web, EPIC-07, EPIC-08
+
+### D-06-24 — The planning state names the neighbouring Mondays and the last plannable Sunday
+
+- **Status:** DECIDED
+- **Decision:** Contract gap: `GET /focus/planning-state` (US-06-01-api) gives `weekStart`,
+  `weekEnd`, `currentWeekStart` and `lastPlannableWeekStart`, but the week control needs the
+  previous and next Mondays and the calendar needs the Sunday of the last plannable week, and the
+  web computes no week boundary (ADR-014 → Web, ADR-017). A new api story, US-06-18-api, adds
+  `previousWeekStart`, `nextWeekStart` and `lastPlannableWeekEnd` to that read, from the `weeks`
+  calendar operations; the rest of the read is unchanged. US-06-01-web is dropped and replaced by
+  US-06-19-web (same ACs, `depends_on: US-06-18-api`), which only renders these dates.
+- **Source:** owner, 2026-12-16 ("Small api story (Recommended)"), US-06-01-web CLARIFICATION
+  Q1 (C1); backlog amend feedback of the same day
+- **Affects:** US-06-18-api, US-06-19-web

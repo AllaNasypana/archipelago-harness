@@ -35,7 +35,7 @@ function setup(
 }
 
 describe('GetWeekPlanningState (AC-1, AC-3, AC-4, BR-020 D40)', () => {
-  it('answers exactly the eight fields of the state (AC-1)', async () => {
+  it('answers exactly the eleven fields of the state (AC-1, AC-2, AC-3, AC-4)', async () => {
     const { useCase, userId } = setup();
 
     const state = await useCase.execute({ userId, week: C });
@@ -49,13 +49,19 @@ describe('GetWeekPlanningState (AC-1, AC-3, AC-4, BR-020 D40)', () => {
       plannable: true,
       currentWeekStart: C,
       lastPlannableWeekStart: '2026-04-13',
+      previousWeekStart: '2026-03-09',
+      nextWeekStart: '2026-03-23',
+      lastPlannableWeekEnd: '2026-04-19',
     });
     expect(Object.keys(state).sort()).toEqual([
       'currentWeekStart',
       'finalized',
       'kind',
+      'lastPlannableWeekEnd',
       'lastPlannableWeekStart',
+      'nextWeekStart',
       'plannable',
+      'previousWeekStart',
       'timeZone',
       'weekEnd',
       'weekStart',
@@ -84,6 +90,40 @@ describe('GetWeekPlanningState (AC-1, AC-3, AC-4, BR-020 D40)', () => {
       });
     },
   );
+
+  it.each([
+    ['C-1w', '2026-03-09', '2026-03-02', '2026-03-16'],
+    ['C', '2026-03-16', '2026-03-09', '2026-03-23'],
+    ['C+1w', '2026-03-23', '2026-03-16', '2026-03-30'],
+    ['C+5w, beyond the range', '2026-04-20', '2026-04-13', '2026-04-27'],
+    ['the first Monday', '0001-01-01', null, '0001-01-08'],
+    ['the Monday after the first', '0001-01-08', '0001-01-01', '0001-01-15'],
+    ['the Monday before the last', '9999-12-13', '9999-12-06', '9999-12-20'],
+    ['the last Monday', '9999-12-20', '9999-12-13', null],
+  ])(
+    'names the neighbours of %s (%s) as %s and %s, and the end of the range (AC-1, AC-2, AC-3)',
+    async (_name, week, previousWeekStart, nextWeekStart) => {
+      const { useCase, userId } = setup();
+
+      await expect(useCase.execute({ userId, week })).resolves.toMatchObject({
+        previousWeekStart,
+        nextWeekStart,
+        lastPlannableWeekEnd: '2026-04-19',
+      });
+    },
+  );
+
+  it('moves lastPlannableWeekEnd with the current week when the clock moves (AC-3)', async () => {
+    const { useCase, userId, clock } = setup();
+    clock.set(new Date('2026-03-23T00:00:00Z'));
+
+    await expect(useCase.execute({ userId, week: C })).resolves.toMatchObject({
+      lastPlannableWeekStart: '2026-04-20',
+      lastPlannableWeekEnd: '2026-04-26',
+      previousWeekStart: '2026-03-09',
+      nextWeekStart: '2026-03-23',
+    });
+  });
 
   it('moves both Mondays by one week when the clock moves into the next week (AC-3)', async () => {
     const { useCase, userId, clock } = setup();

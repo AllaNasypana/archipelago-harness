@@ -1,11 +1,13 @@
 import type { UnitOfWork } from '../../../common/unit-of-work.js';
-import type {
-  WeekCalendar,
-  WeekKind,
-  WeekStatus,
+import {
+  FIRST_WEEK_START,
+  LAST_WEEK_START,
+  type WeekCalendar,
+  type WeekKind,
+  type WeekStatus,
 } from '../../weeks/contracts/index.js';
 import type { CallerWorkspace } from '../../workspaces/contracts/index.js';
-import { isPlannable } from '../domain/planning-range.js';
+import { isPlannable, withinReadableWeeks } from '../domain/planning-range.js';
 import type { PlanningRange } from './planning-range.js';
 
 export interface WeekPlanningState {
@@ -17,6 +19,9 @@ export interface WeekPlanningState {
   plannable: boolean;
   currentWeekStart: string;
   lastPlannableWeekStart: string;
+  previousWeekStart: string | null;
+  nextWeekStart: string | null;
+  lastPlannableWeekEnd: string;
 }
 
 /** The planning state of a week of the caller's Workspace: read-only, no week row is created. */
@@ -41,6 +46,7 @@ export class GetWeekPlanningState {
         tx,
       );
       const range = this.planningRange.from(position.currentWeekStart);
+      const readable = { first: FIRST_WEEK_START, last: LAST_WEEK_START };
       const finalized =
         position.kind === 'past' &&
         (
@@ -54,6 +60,17 @@ export class GetWeekPlanningState {
         finalized,
         plannable: isPlannable(position.weekStart, range),
         lastPlannableWeekStart: range.lastPlannableWeekStart,
+        previousWeekStart: withinReadableWeeks(
+          this.weekCalendar.weekAfter(position.weekStart, -1),
+          readable,
+        ),
+        nextWeekStart: withinReadableWeeks(
+          this.weekCalendar.weekAfter(position.weekStart, 1),
+          readable,
+        ),
+        lastPlannableWeekEnd: this.weekCalendar.weekEndOf(
+          range.lastPlannableWeekStart,
+        ),
       };
     });
   }

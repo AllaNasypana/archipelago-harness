@@ -1016,7 +1016,7 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(schema?.properties['version']).toMatchObject({ minimum: 1 });
   });
 
-  it('describes the planning state of a week: a required week query, 200 with the eight fields, 400 and 401 (US-06-01-api AC-1, AC-2)', () => {
+  it('describes the planning state of a week: a required week query, 200 with the eleven fields, 400 and 401 (US-06-01-api AC-1, AC-2; US-06-18-api AC-1..AC-3)', () => {
     const operation = document.paths['/api/v1/focus/planning-state']?.get as
       (Operation & { operationId?: string }) | undefined;
 
@@ -1029,13 +1029,27 @@ describe('OpenAPI document (e2e, F15)', () => {
     );
     const schema = document.components.schemas[
       'WeekPlanningStateResponseDto'
-    ] as { required?: string[] } | undefined;
+    ] as
+      | {
+          required?: string[];
+          properties?: Record<string, { nullable?: boolean; pattern?: string }>;
+        }
+      | undefined;
+    expect(schema?.properties?.previousWeekStart?.nullable).toBe(true);
+    expect(schema?.properties?.nextWeekStart?.nullable).toBe(true);
+    expect(schema?.properties?.previousWeekStart?.pattern).toBeDefined();
+    expect(schema?.properties?.nextWeekStart?.pattern).toBeDefined();
+    expect(schema?.properties?.lastPlannableWeekEnd?.nullable).toBeUndefined();
+    expect(schema?.properties?.lastPlannableWeekEnd?.pattern).toBeDefined();
     expect([...(schema?.required ?? [])].sort()).toEqual([
       'currentWeekStart',
       'finalized',
       'kind',
+      'lastPlannableWeekEnd',
       'lastPlannableWeekStart',
+      'nextWeekStart',
       'plannable',
+      'previousWeekStart',
       'timeZone',
       'weekEnd',
       'weekStart',

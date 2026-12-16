@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-06
-version: 3
-updated_at: 2026-12-16T09:47:58Z
+version: 4
+updated_at: 2026-12-16T12:14:43Z
 produced_by: backlog-sync
 ---
 
@@ -13,7 +13,8 @@ Weekly Focus and of the Goal and Project states it reads, the cross-cutting rule
 D40–D42, the `Decision` bullets of the Accepted ADRs the stories touch (ADR-021 is Proposed and
 not quoted), the design README Foundations and EPIC-06 section, the onboarding rules of EPIC-01,
 the Weekly Focus contracts of EPIC-02…05, EPIC-07 and EPIC-08, the carried-over decisions, and
-the sign-in and session redirect rules of US-00-35-web (D-06-21).
+the sign-in and session redirect rules of US-00-35-web (D-06-21). The planning-state dates of
+US-06-18-api and US-06-19-web (D-06-24) rest on FR-032, BR-020, D40, ADR-014 and ADR-017 below.
 The epic file itself is read whole by `CONTEXT`.
 
 ## Sources

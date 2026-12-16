@@ -27,3 +27,12 @@ export function planningRefusalOf(
     ? 'week_in_past'
     : 'week_beyond_planning_range';
 }
+
+/** The Monday when it lies in the inclusive bounds, else `null` (AC-2). */
+export function withinReadableWeeks(
+  weekStart: string,
+  bounds: { first: string; last: string },
+): string | null {
+  const inside = bounds.first <= weekStart && weekStart <= bounds.last;
+  return inside ? weekStart : null;
+}

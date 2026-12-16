@@ -699,3 +699,26 @@ describe('WeekCalendar.weekAfter (AC-3)', () => {
     expect(history.listed).toEqual([]);
   });
 });
+
+describe('WeekCalendar.weekEndOf (US-06-18-api AC-3)', () => {
+  it.each([
+    ['a Monday', '2026-03-16', '2026-03-22'],
+    ['across a year', '2026-12-28', '2027-01-03'],
+    ['across a leap day', '2024-02-26', '2024-03-03'],
+    ['the last readable Monday', '9999-12-20', '9999-12-26'],
+  ])(
+    'gives the Sunday of %s without reading the history (AC-3)',
+    (_name, monday, sunday) => {
+      const { calendar, history } = setup();
+
+      expect(calendar.weekEndOf(monday)).toBe(sunday);
+      expect(history.listed).toEqual([]);
+    },
+  );
+
+  it('throws RangeError for a day that is not a Monday (AC-3)', () => {
+    const { calendar } = setup();
+
+    expect(() => calendar.weekEndOf('2026-03-17')).toThrow(RangeError);
+  });
+});

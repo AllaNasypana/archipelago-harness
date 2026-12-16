@@ -13,8 +13,11 @@ const KEYS = [
   'currentWeekStart',
   'finalized',
   'kind',
+  'lastPlannableWeekEnd',
   'lastPlannableWeekStart',
+  'nextWeekStart',
   'plannable',
+  'previousWeekStart',
   'timeZone',
   'weekEnd',
   'weekStart',
@@ -42,7 +45,7 @@ describe('GET /api/v1/focus/planning-state (e2e, US-06-01-api)', () => {
     getWith(app, `${PATH}${query}`, token);
 
   describe('the answer (AC-1, AC-3)', () => {
-    it('answers 200 with exactly the eight fields for the current week (AC-1)', async () => {
+    it('answers 200 with exactly the eleven fields for the current week (AC-1, AC-3, AC-4)', async () => {
       const user = await weekCaller(app);
 
       const response = await read(user.token, `?week=${C}`);
@@ -57,9 +60,32 @@ describe('GET /api/v1/focus/planning-state (e2e, US-06-01-api)', () => {
         plannable: true,
         currentWeekStart: C,
         lastPlannableWeekStart: '2026-04-13',
+        previousWeekStart: '2026-03-09',
+        nextWeekStart: '2026-03-23',
+        lastPlannableWeekEnd: '2026-04-19',
       });
       expect(Object.keys(response.body).sort()).toEqual(KEYS);
     });
+
+    it.each([
+      ['the first Monday', '0001-01-01', null, '0001-01-08'],
+      ['the Monday after the first', '0001-01-08', '0001-01-01', '0001-01-15'],
+      ['the Monday before the last', '9999-12-13', '9999-12-06', '9999-12-20'],
+      ['the last Monday', '9999-12-20', '9999-12-13', null],
+    ])(
+      'names the neighbours of %s (%s) as %s and %s (AC-2)',
+      async (_name, week, previousWeekStart, nextWeekStart) => {
+        const user = await weekCaller(app);
+
+        const response = await read(user.token, `?week=${week}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.previousWeekStart).toBe(previousWeekStart);
+        expect(response.body.nextWeekStart).toBe(nextWeekStart);
+        expect(response.body.lastPlannableWeekEnd).toBe('2026-04-19');
+        expect(Object.keys(response.body).sort()).toEqual(KEYS);
+      },
+    );
 
     it.each([
       ['C-1w', '2026-03-09', 'past', false],
@@ -98,13 +124,20 @@ describe('GET /api/v1/focus/planning-state (e2e, US-06-01-api)', () => {
         plannable: false,
         currentWeekStart: '2026-03-23',
         lastPlannableWeekStart: '2026-04-20',
+        lastPlannableWeekEnd: '2026-04-26',
       });
     });
 
     it('writes no week row on a 200 for a past, the current and a future week (AC-1)', async () => {
       const user = await weekCaller(app);
 
-      for (const week of ['2026-03-09', C, '2026-04-13']) {
+      for (const week of [
+        '2026-03-09',
+        C,
+        '2026-04-13',
+        '0001-01-01',
+        '9999-12-20',
+      ]) {
         expect((await read(user.token, `?week=${week}`)).status).toBe(200);
       }
 
