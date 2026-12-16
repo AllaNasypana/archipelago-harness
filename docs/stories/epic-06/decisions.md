@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 12
-updated_at: 2026-12-16T08:14:37Z
+version: 13
+updated_at: 2026-12-16T09:02:12Z
 produced_by: backlog-sync
 ---
 
@@ -278,3 +278,17 @@ questions the epic leaves open, asked at the clarification of the first story th
   version dropped is listed after the plan's current Goals (settles the D-06-11 hand-off).
 - **Source:** owner, US-06-10-api CLARIFICATION Q1, Q2, 2026-12-16
 - **Affects:** US-06-10-api, US-06-10-web (the BFF route it calls)
+
+### D-06-21 — Redirects of the sign-in and session-clear handlers use the application origin
+
+- **Status:** DECIDED
+- **Decision:** One web foundation story, US-00-35-web, listed in this backlog: the BFF handlers
+  of the Google callback, the Google start failure branch and the session clear build their
+  redirects on the application origin (`APP_ORIGIN`), not on the origin of the request URL, which
+  `next start` behind the reverse proxy reports as its own host and port (a code review finding,
+  read in the Next.js source, not reproduced behind Caddy). `risk: high` (sessions and sign-in,
+  `story_rules.risk`). It depends on no story, no EPIC-06 story depends on it, and it is delivered
+  before the first production deployment. The `proxy.ts` redirects are out of its scope.
+- **Source:** owner, 2026-12-16 ("так, додай web-сторі на виправлення редиректів"), on the
+  orchestrator's proposal
+- **Affects:** US-00-35-web

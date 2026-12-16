@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { googleFailurePath, googleStartQuerySchema } from '@/features/auth/server';
 import { isLocale } from '@/features/i18n/server';
+import { appUrl } from '@/lib/auth/app-origin';
 import { beginGoogleFlow } from '@/lib/auth/google-flow';
 import { internalReturnPath } from '@/lib/utils/internal-return-path';
 
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     'failed',
     query.locale,
   );
-  return redirectTo(new URL(failure, request.url));
+  return redirectTo(appUrl(failure));
 }
 
 /** The redirect to Google carries `state` and `nonce`, so it is never cached or sent as a referrer. */

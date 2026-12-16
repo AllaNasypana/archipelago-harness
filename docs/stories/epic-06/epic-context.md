@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-06
-version: 1
-updated_at: 2026-12-15T13:11:04Z
+version: 2
+updated_at: 2026-12-16T09:02:12Z
 produced_by: backlog-sync
 ---
 
@@ -12,7 +12,8 @@ The verbatim passages outside the epic file that bind this epic's stories: the B
 Weekly Focus and of the Goal and Project states it reads, the cross-cutting rules, the decisions
 D40–D42, the `Decision` bullets of the Accepted ADRs the stories touch (ADR-021 is Proposed and
 not quoted), the design README Foundations and EPIC-06 section, the onboarding rules of EPIC-01,
-the Weekly Focus contracts of EPIC-02…05, EPIC-07 and EPIC-08, and the carried-over decisions.
+the Weekly Focus contracts of EPIC-02…05, EPIC-07 and EPIC-08, the carried-over decisions, and
+the sign-in and session redirect rules of US-00-35-web (D-06-21).
 The epic file itself is read whole by `CONTEXT`.
 
 ## Sources
@@ -245,6 +246,22 @@ The epic file itself is read whole by `CONTEXT`.
 >   - Sign in, registration and the password forms are not changed: Enter submits them.
 > - **Related rules:** NFR-005 · **Source:** Q37/D36; Q38/D37
 
+#### FR-003 — return after re-authentication
+
+>   - Given re-authentication after expiry, then the user returns to the previous internal, still-authorized URL, else `/dashboard`.
+
+#### FR-047 — where Google sign-in lands
+
+>   - Given a known Google identity, then previous sessions are revoked and the user lands on `/dashboard` (or the safe return URL after Session Expired).
+
+#### NFR-001
+
+> - **Requirement:** The browser only ever holds an opaque HttpOnly Secure session cookie (plus a short-lived HttpOnly cookie during the Google flow); access/refresh tokens, Google codes and ID tokens never reach client code, storage or responses.
+
+#### Constraints — infrastructure
+
+> - **Infrastructure (Q8/D8, supersedes S11 §2 for MVP):** local Docker Compose (PostgreSQL + Mailpit); production on a single VPS with Docker Compose + Caddy; email via SMTP provider behind an email port; GitHub Actions CI. AWS (EC2/ECR/S3/SES/CloudWatch/SSM), Terraform and OIDC deferred to a future ADR.
+
 #### NFR-002
 
 > - **Requirement:** Every read and write is authorized server-side against the user's Workspace; guessing IDs grants nothing; UI visibility is not authorization.
@@ -315,6 +332,18 @@ The epic file itself is read whole by `CONTEXT`.
 >    - BFF route handlers: request mapping and error mapping, with the NestJS client mocked.
 > 3. **Playwright** for a few end-to-end journeys (sign in, add a Contribution, finalize a week).
 >    Added by the first story that delivers such a journey, not before.
+
+
+### docs/adr/ADR-002-google-sign-in.md
+
+#### Decision — the BFF callback
+
+>    - `GET /api/auth/google/callback` — checks `state` against the flow cookie, deletes the
+>      cookie, and sends `code`, `codeVerifier`, `nonce`, timezone and locale to NestJS (no redirect URI:
+>      NestJS holds its own, §7). It then creates the BFF session from the returned credentials exactly like Login or
+>      Register. A new account goes to `/welcome`, an existing one to `/dashboard` or the
+>      revalidated `returnTo`. On any error it redirects to the start page with an error flag.
+>      It never logs `code` or the query string.
 
 
 ### docs/adr/ADR-004-shared-validation-vectors.md
@@ -388,6 +417,14 @@ The epic file itself is read whole by `CONTEXT`.
 >   become `500 internal_error` and are logged per ADR-007 with the error, never the request body.
 
 
+### docs/adr/ADR-010-session-generation.md
+
+#### Decision — BFF
+
+> - **BFF:** on `401 session_invalid` the BFF ends its local session (`GET /api/session/clear`,
+>   web-patterns §11); NestJS never relies on the BFF to revoke anything.
+
+
 ### docs/adr/ADR-011-workspace-scoping.md
 
 #### Decision
@@ -436,7 +473,10 @@ The epic file itself is read whole by `CONTEXT`.
 >   plan, autosave a draft) carries the `version` the client read (required integer ≥ 1). The
 >   adapter writes with a conditional statement in the use case's transaction —
 >   `UPDATE … SET …, version = version + 1 WHERE id = $1 AND version = $2` — and zero rows means the
->   write is stale (api-patterns §1, conditional write).
+>   write is stale (api-patterns §1, conditional write). A Weekly Plan save that only reorders its
+>   Goals, or changes nothing, compares `version` under a `FOR UPDATE` lock of the plan row but does
+>   not increment it; only a change of Goals or Planned Attention stores a new version (D-06-16;
+>   noted 2026-12-15, project owner).
 > - **Refusal.** A stale write is `409 stale_write` in the ADR-008 format, with no `fieldErrors`
 >   and no copy of the current state. The client reads the resource again and shows the conflict.
 >   Where an epic requires the conflict to show the current value (EPIC-05 PRG-AC-37) the web

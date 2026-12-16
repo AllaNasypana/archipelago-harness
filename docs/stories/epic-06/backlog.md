@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-06
-version: 1
+version: 2
 status: APPROVED
-updated_at: 2026-12-15T13:11:04Z
+updated_at: 2026-12-16T09:02:12Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-06_Weekly_Focus_Planning.md, commit: 8d79d398ddf1 }
@@ -28,7 +28,7 @@ inputs:
   - { path: docs/adr/ADR-009-password-hashing.md, commit: d62ca60c074a }
   - { path: docs/adr/ADR-010-session-generation.md, commit: 67528c7c4569 }
   - { path: docs/adr/ADR-011-workspace-scoping.md, commit: 5d84d25a944e }
-  - { path: docs/adr/ADR-012-optimistic-concurrency.md, commit: e459ebb1b721 }
+  - { path: docs/adr/ADR-012-optimistic-concurrency.md, commit: 327695232163 }
   - { path: docs/adr/ADR-013-pagination.md, commit: 4acc679544fe }
   - { path: docs/adr/ADR-014-weeks-module.md, commit: 77e8a60a7236 }
   - { path: docs/adr/ADR-015-unique-name-comparison.md, commit: 96d4ee834c4d }
@@ -40,8 +40,8 @@ inputs:
   - { path: docs/adr/ADR-021-browser-checks-for-web-stories.md, commit: a2e100d5f2e5 }
   - { path: AGENTS.md, commit: d9920eda5a3f }
   - { path: apps/api/AGENTS.md, commit: 6713c3d23d6b }
-  - { path: apps/api/docs/api-patterns.md, commit: 587742a7567f }
-  - { path: docs/architecture/module-map.md, commit: 7d5835876eba }
+  - { path: apps/api/docs/api-patterns.md, commit: 2d4e26ab8685 }
+  - { path: docs/architecture/module-map.md, commit: 49a3a34857ae }
   - { path: apps/web/AGENTS.md, commit: f8554d983c04 }
   - { path: apps/web/docs/web-patterns.md, commit: ebd7a4510479 }
   - { path: infra/AGENTS.md, commit: 3a2a8e20eb52 }
@@ -54,43 +54,47 @@ inputs:
 
 # EPIC-06 Weekly Focus Planning — Backlog
 
-25 stories, no foundation story: 10 `api`, 14 `web`, 1 `ops`. 3 `risk: high`: confirm the first
+26 stories, one of them foundation: 10 `api`, 15 `web`, 1 `ops`. 4 `risk: high`: confirm the first
 plan (US-06-02-api) and save a new version (US-06-07-api), each one transaction across `weeks`,
 `goals` and `focus`; and the attention calculation (US-06-11-api), the one contract four modules
 feed and EPIC-07 and EPIC-08 reuse (D-06-01). Deferred: WF-AC-31 (Reflection finalizes a week
 without a plan → EPIC-08) and a real timezone change (WF-AC-32 part → EPIC-09), both D-06-02.
 The onboarding wizard EPIC-01 deferred (D-01-01, D-01-09) is sliced here as three web stories
-(D-06-04).
+(D-06-04). Amendment v2 (owner, 2026-12-16, D-06-21) adds one foundation story, US-00-35-web:
+the sign-in and session-clear handlers redirect on the application origin, not on the internal
+host the request URL carries behind the reverse proxy. It is `risk: high` (sign-in and sessions),
+depends on no story and is accepted before the first production deployment.
 
 ## Stories
 
-| ID                                    | Layer | Title                                                                          | Depends on   | Risk   | BRD refs                                        | Epic refs                                                | ACs | Status   |
-| ------------------------------------- | ----- | ------------------------------------------------------------------------------ | ------------ | ------ | ----------------------------------------------- | -------------------------------------------------------- | --- | -------- |
-| [US-06-01-api](US-06-01-api/story.md) | api   | Tell the planning state of a week                                              | —            | normal | FR-032, BR-018, BR-020, BR-029, NFR-002         | WF-AC-01, 02, 27, 28, 32, D-06-02, 06                    | 5   | DONE     |
-| [US-06-02-api](US-06-02-api/story.md) | api   | Confirm the first plan of a week                                               | US-06-01-api | high   | FR-028, BR-019, BR-020, BR-022, NFR-002, 003    | WF-AC-04, 06…11, 16                                      | 5   | DONE     |
-| [US-06-03-api](US-06-03-api/story.md) | api   | Read the plan of a week                                                        | US-06-02-api | normal | FR-028, FR-030, BR-019, BR-020, BR-022, NFR-002 | WF-AC-05, 10, 14, 29, 30, GOAL-AC-31, 32, PRJ-AC-027     | 5   | DONE     |
-| [US-06-04-api](US-06-04-api/story.md) | api   | Refuse a plan for an ineligible Goal or a closed week                          | US-06-02-api | normal | BR-020…022, BR-029, NFR-003                     | WF-AC-02, 03, 05, 25, 27, 28                             | 4   | DONE     |
-| [US-06-05-api](US-06-05-api/story.md) | api   | Recommend Expected Attention for chosen Goals                                  | US-06-03-api | normal | FR-031, FR-014, BR-023, NFR-002                 | WF-AC-33, 35, PRJ-AC-021, D-06-07                        | 4   | DONE     |
-| [US-06-07-api](US-06-07-api/story.md) | api   | Save a changed plan as a new version                                           | US-06-04-api | high   | FR-030, BR-019, BR-020, BR-022, BR-029, NFR-003 | WF-AC-08, 12…15, 19, 20, 27, 28                          | 5   | DONE     |
-| [US-06-09-api](US-06-09-api/story.md) | api   | Read last week's plan to carry it forward                                      | US-06-03-api | normal | FR-029, BR-021, BR-022, NFR-002                 | WF-AC-21…24, 26                                          | 4   | DONE     |
-| [US-06-10-api](US-06-10-api/story.md) | api   | List the versions of a week's plan                                             | US-06-07-api | normal | FR-030, BR-020, BR-023, NFR-002                 | WF-AC-13, 18, 19                                         | 3   | DONE     |
-| [US-06-11-api](US-06-11-api/story.md) | api   | Calculate Actual, Focus and Unplanned Attention for a week                     | US-06-10-api | high   | FR-033, BR-024…026, NFR-002                     | WF-AC-01, 36…40                                          | 5   | READY    |
-| [US-06-12-api](US-06-12-api/story.md) | api   | Keep saved plans untouched by Project, Goal, progress and Contribution changes | US-06-11-api | normal | BR-009…011, BR-016, BR-020, BR-029              | WF-AC-13, 19, 28, 35, 39, PRJ/GOAL/PRG carry-overs       | 4   | READY    |
-| [US-06-01-web](US-06-01-web/story.md) | web   | Open a week on Weekly Focus                                                    | US-06-01-api | normal | FR-032, BR-018, BR-020, BR-032, NFR-005, 006    | WF-AC-02, 27, 28, D-06-06                                | 5   | READY    |
-| [US-06-03-web](US-06-03-web/story.md) | web   | Show the plan of a week                                                        | US-06-03-api | normal | FR-028, FR-032, BR-019, BR-020, BR-022, NFR-005 | WF-AC-03, 09, 10, 14, 27, 29, GOAL-AC-31, 32, PRJ-AC-027 | 5   | READY    |
-| [US-06-02-web](US-06-02-web/story.md) | web   | Create and confirm a first weekly plan                                         | US-06-02-api | normal | FR-028, FR-049, FR-050, BR-019, BR-022, NFR-005 | WF-AC-04, 05, 11, 16, D-01-09                            | 5   | READY    |
-| [US-06-04-web](US-06-04-web/story.md) | web   | Check Planned Attention before Confirm                                         | US-06-04-api | normal | FR-028, FR-051, BR-019, BR-020, BR-022, NFR-005 | WF-AC-05…10, 27, 28                                      | 5   | READY    |
-| [US-06-05-web](US-06-05-web/story.md) | web   | Show Expected Attention while planning                                         | US-06-05-api | normal | FR-031, BR-023, NFR-005                         | WF-AC-33, 34, D-06-07                                    | 3   | READY    |
-| [US-06-06-web](US-06-06-web/story.md) | web   | Reorder the Focus Goals                                                        | US-06-02-web | normal | FR-028, BR-020, BR-023, NFR-005, NFR-006        | WF-AC-33                                                 | 4   | READY    |
-| [US-06-07-web](US-06-07-web/story.md) | web   | Edit a confirmed plan and save a new version                                   | US-06-07-api | normal | FR-030, FR-049, BR-020, BR-022, NFR-003, 005    | WF-AC-12, 14, 15, 20, GOAL-AC-31, 32                     | 5   | READY    |
-| [US-06-08-web](US-06-08-web/story.md) | web   | Ask before unsaved plan changes are lost                                       | US-06-07-web | normal | FR-030, FR-050, NFR-005                         | WF-AC-16, 17, D-02-23                                    | 4   | READY    |
-| [US-06-09-web](US-06-09-web/story.md) | web   | Start a week from last week's plan                                             | US-06-09-api | normal | FR-029, BR-021, BR-022, NFR-005                 | WF-AC-21…26                                              | 4   | READY    |
-| [US-06-10-web](US-06-10-web/story.md) | web   | Show the Version History of a week                                             | US-06-10-api | normal | FR-030, BR-020, NFR-005, NFR-006                | WF-AC-13, 18, 19                                         | 3   | READY    |
-| [US-06-11-web](US-06-11-web/story.md) | web   | Compare the plan with Actual Attention                                         | US-06-11-api | normal | FR-033, BR-024…026, NFR-005, NFR-006            | WF-AC-36…38, 40                                          | 5   | READY    |
-| [US-06-13-web](US-06-13-web/story.md) | web   | Create the first Project in the onboarding wizard                              | —            | normal | FR-007, FR-012, FR-045, FR-050, NFR-005         | ONB-AC-04, 07…10, 18…22, 24, UI-AC-07, 08, D-06-05       | 5   | READY    |
-| [US-06-14-web](US-06-14-web/story.md) | web   | Create the first Goal in the onboarding wizard                                 | US-06-13-web | normal | FR-007, FR-014, FR-016, FR-050, NFR-005         | ONB-AC-10…14, 18, 19, 21, 24                             | 4   | READY    |
-| [US-06-15-web](US-06-15-web/story.md) | web   | Set the first Weekly Focus in the onboarding wizard                            | US-06-02-api | normal | FR-007, FR-018, FR-028, BR-019, FR-050, NFR-005 | ONB-AC-15…21                                             | 4   | READY    |
-| [US-06-16-ops](US-06-16-ops/story.md) | ops   | Verify Weekly Focus and the onboarding wizard by keyboard and at 320 px        | US-06-15-web | normal | NFR-005, NFR-006, FR-050, FR-051, BR-032        | D-06-01                                                  | 5   | READY    |
+| ID                                               | Layer | Title                                                                          | Depends on   | Risk   | BRD refs                                        | Epic refs                                                | ACs | Status   |
+| ------------------------------------------------ | ----- | ------------------------------------------------------------------------------ | ------------ | ------ | ----------------------------------------------- | -------------------------------------------------------- | --- | -------- |
+| [US-06-01-api](US-06-01-api/story.md)            | api   | Tell the planning state of a week                                              | —            | normal | FR-032, BR-018, BR-020, BR-029, NFR-002         | WF-AC-01, 02, 27, 28, 32, D-06-02, 06                    | 5   | DONE     |
+| [US-06-02-api](US-06-02-api/story.md)            | api   | Confirm the first plan of a week                                               | US-06-01-api | high   | FR-028, BR-019, BR-020, BR-022, NFR-002, 003    | WF-AC-04, 06…11, 16                                      | 5   | DONE     |
+| [US-06-03-api](US-06-03-api/story.md)            | api   | Read the plan of a week                                                        | US-06-02-api | normal | FR-028, FR-030, BR-019, BR-020, BR-022, NFR-002 | WF-AC-05, 10, 14, 29, 30, GOAL-AC-31, 32, PRJ-AC-027     | 5   | DONE     |
+| [US-06-04-api](US-06-04-api/story.md)            | api   | Refuse a plan for an ineligible Goal or a closed week                          | US-06-02-api | normal | BR-020…022, BR-029, NFR-003                     | WF-AC-02, 03, 05, 25, 27, 28                             | 4   | DONE     |
+| [US-06-05-api](US-06-05-api/story.md)            | api   | Recommend Expected Attention for chosen Goals                                  | US-06-03-api | normal | FR-031, FR-014, BR-023, NFR-002                 | WF-AC-33, 35, PRJ-AC-021, D-06-07                        | 4   | DONE     |
+| [US-06-07-api](US-06-07-api/story.md)            | api   | Save a changed plan as a new version                                           | US-06-04-api | high   | FR-030, BR-019, BR-020, BR-022, BR-029, NFR-003 | WF-AC-08, 12…15, 19, 20, 27, 28                          | 5   | DONE     |
+| [US-06-09-api](US-06-09-api/story.md)            | api   | Read last week's plan to carry it forward                                      | US-06-03-api | normal | FR-029, BR-021, BR-022, NFR-002                 | WF-AC-21…24, 26                                          | 4   | DONE     |
+| [US-06-10-api](US-06-10-api/story.md)            | api   | List the versions of a week's plan                                             | US-06-07-api | normal | FR-030, BR-020, BR-023, NFR-002                 | WF-AC-13, 18, 19                                         | 3   | DONE     |
+| [US-06-11-api](US-06-11-api/story.md)            | api   | Calculate Actual, Focus and Unplanned Attention for a week                     | US-06-10-api | high   | FR-033, BR-024…026, NFR-002                     | WF-AC-01, 36…40                                          | 5   | READY    |
+| [US-06-12-api](US-06-12-api/story.md)            | api   | Keep saved plans untouched by Project, Goal, progress and Contribution changes | US-06-11-api | normal | BR-009…011, BR-016, BR-020, BR-029              | WF-AC-13, 19, 28, 35, 39, PRJ/GOAL/PRG carry-overs       | 4   | READY    |
+| [US-00-35-web](../epic-00/US-00-35-web/story.md) | web   | Redirect sign-in and session-clear to the application origin                   | —            | high   | FR-003, FR-047, NFR-001                         | D-06-21, EPIC-01 GOOG-AC-04, 08, SES-AC-09               | 4   | DONE     |
+| [US-06-01-web](US-06-01-web/story.md)            | web   | Open a week on Weekly Focus                                                    | US-06-01-api | normal | FR-032, BR-018, BR-020, BR-032, NFR-005, 006    | WF-AC-02, 27, 28, D-06-06                                | 5   | READY    |
+| [US-06-03-web](US-06-03-web/story.md)            | web   | Show the plan of a week                                                        | US-06-03-api | normal | FR-028, FR-032, BR-019, BR-020, BR-022, NFR-005 | WF-AC-03, 09, 10, 14, 27, 29, GOAL-AC-31, 32, PRJ-AC-027 | 5   | READY    |
+| [US-06-02-web](US-06-02-web/story.md)            | web   | Create and confirm a first weekly plan                                         | US-06-02-api | normal | FR-028, FR-049, FR-050, BR-019, BR-022, NFR-005 | WF-AC-04, 05, 11, 16, D-01-09                            | 5   | READY    |
+| [US-06-04-web](US-06-04-web/story.md)            | web   | Check Planned Attention before Confirm                                         | US-06-04-api | normal | FR-028, FR-051, BR-019, BR-020, BR-022, NFR-005 | WF-AC-05…10, 27, 28                                      | 5   | READY    |
+| [US-06-05-web](US-06-05-web/story.md)            | web   | Show Expected Attention while planning                                         | US-06-05-api | normal | FR-031, BR-023, NFR-005                         | WF-AC-33, 34, D-06-07                                    | 3   | READY    |
+| [US-06-06-web](US-06-06-web/story.md)            | web   | Reorder the Focus Goals                                                        | US-06-02-web | normal | FR-028, BR-020, BR-023, NFR-005, NFR-006        | WF-AC-33                                                 | 4   | READY    |
+| [US-06-07-web](US-06-07-web/story.md)            | web   | Edit a confirmed plan and save a new version                                   | US-06-07-api | normal | FR-030, FR-049, BR-020, BR-022, NFR-003, 005    | WF-AC-12, 14, 15, 20, GOAL-AC-31, 32                     | 5   | READY    |
+| [US-06-08-web](US-06-08-web/story.md)            | web   | Ask before unsaved plan changes are lost                                       | US-06-07-web | normal | FR-030, FR-050, NFR-005                         | WF-AC-16, 17, D-02-23                                    | 4   | READY    |
+| [US-06-09-web](US-06-09-web/story.md)            | web   | Start a week from last week's plan                                             | US-06-09-api | normal | FR-029, BR-021, BR-022, NFR-005                 | WF-AC-21…26                                              | 4   | READY    |
+| [US-06-10-web](US-06-10-web/story.md)            | web   | Show the Version History of a week                                             | US-06-10-api | normal | FR-030, BR-020, NFR-005, NFR-006                | WF-AC-13, 18, 19                                         | 3   | READY    |
+| [US-06-11-web](US-06-11-web/story.md)            | web   | Compare the plan with Actual Attention                                         | US-06-11-api | normal | FR-033, BR-024…026, NFR-005, NFR-006            | WF-AC-36…38, 40                                          | 5   | READY    |
+| [US-06-13-web](US-06-13-web/story.md)            | web   | Create the first Project in the onboarding wizard                              | —            | normal | FR-007, FR-012, FR-045, FR-050, NFR-005         | ONB-AC-04, 07…10, 18…22, 24, UI-AC-07, 08, D-06-05       | 5   | READY    |
+| [US-06-14-web](US-06-14-web/story.md)            | web   | Create the first Goal in the onboarding wizard                                 | US-06-13-web | normal | FR-007, FR-014, FR-016, FR-050, NFR-005         | ONB-AC-10…14, 18, 19, 21, 24                             | 4   | READY    |
+| [US-06-15-web](US-06-15-web/story.md)            | web   | Set the first Weekly Focus in the onboarding wizard                            | US-06-02-api | normal | FR-007, FR-018, FR-028, BR-019, FR-050, NFR-005 | ONB-AC-15…21                                             | 4   | READY    |
+| [US-06-16-ops](US-06-16-ops/story.md)            | ops   | Verify Weekly Focus and the onboarding wizard by keyboard and at 320 px        | US-06-15-web | normal | NFR-005, NFR-006, FR-050, FR-051, BR-032        | D-06-01                                                  | 5   | READY    |
 
 - **Order.** Api first, as in EPIC-05: the week's planning state (US-06-01-api), which every write
   and the page use; the first write, which adds the plan tables (US-06-02-api); the plan read
@@ -101,7 +105,9 @@ The onboarding wizard EPIC-01 deferred (D-01-01, D-01-09) is sliced here as thre
   view that exists; then the form's checks, Expected, reorder, Edit, the leave guard, Carry
   Forward, History and Comparison; the wizard after the form it reuses (D-06-04); the pass last
   (D-06-01). Numbers pair an api story with the web story that consumes it, so 06, 08, 13–15
-  have no api partner and 12 has no web one.
+  have no api partner and 12 has no web one. Amendment v2: US-00-35-web is listed first among the
+  web stories; it touches only the BFF sign-in and session-clear handlers, so it may start at any
+  point, and it is accepted before the first production deployment (D-06-21).
 - **`depends_on`** names the api story whose endpoint the web story calls, or the story it builds
   on. Others it uses, earlier in the order: US-06-01-api for every api write (planning state);
   US-06-03-api for US-06-02-web (eligible Goals) and US-06-09-api (Goal states); US-06-02-web for
@@ -193,6 +199,7 @@ Requirements outside §6 that need a home:
 | NFR-005 keyboard, tables, dialogs, reorder                     | every web story; US-06-16-ops                 |                                               |
 | NFR-006 / 320 px                                               | US-06-06-web, 11-web, US-06-16-ops            | manual rows in the pass                       |
 | Localization gate (BR-032, FR-044)                             | every web story                               | `en` + `uk` in the same change                |
+| D-06-21 redirects on the application origin (FR-003, FR-047)   | US-00-35-web                                  | live behind-proxy row deferred to the pass    |
 
 ### Carried over
 
@@ -224,10 +231,8 @@ Nothing blocks slicing.
   specification; the module map lists `analytics` as a candidate and requires an ADR for a new
   module or a change of ownership (root AGENTS.md §3.12). To settle before `/so:start
 US-06-11-api`.
-- **Settled at SPECIFICATION, may amend ADR-012:** BR-020 (D41) saves an order-only change with no
-  new version, while ADR-012 → One name makes `expectedCurrentVersion` the plan's version number.
-  What guards an order-only save against a stale write (US-06-07-api) is decided there; if it
-  needs a `version` that differs from the version number, ADR-012 is amended first.
+- **Settled:** an order-only save (BR-020, D41) checks `version` under a lock without incrementing
+  it (D-06-16, US-06-07-api); ADR-012 → Write records it (2026-12-15).
 - **New web feature folder:** the onboarding wizard has no feature in the module map; its name is
   settled at US-06-13-web SPECIFICATION and the map is updated at its acceptance.
 - **PRD drift:** PRD §9 "Saving without a substantive change is not possible" vs BRD BR-020 (cont.,

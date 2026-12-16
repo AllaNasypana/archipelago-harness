@@ -17,7 +17,11 @@ const parts = (response: Response) => ({
 const input = () => vi.mocked(beginGoogleFlow).mock.calls[0]?.[0];
 
 beforeEach(() => {
+  vi.stubEnv('APP_ORIGIN', 'http://localhost:3000');
   vi.mocked(beginGoogleFlow).mockReset().mockResolvedValue(GOOGLE_URL);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe('GET /api/auth/google/start (unit)', () => {
@@ -107,5 +111,42 @@ describe('GET /api/auth/google/start (unit)', () => {
     const response = await call('?from=session-expired&locale=en&returnTo=%2F%2Fevil.example');
 
     expect(parts(response).params).toEqual({ 'google-error': 'failed' });
+  });
+});
+
+describe('GET /api/auth/google/start on a request origin other than APP_ORIGIN (US-00-35 AC-2)', () => {
+  const PUBLIC_ORIGIN = 'https://app.example.test';
+  const callFrom = (query: string) =>
+    GET(new NextRequest(`http://localhost:3000/api/auth/google/start${query}`));
+
+  beforeEach(() => {
+    vi.stubEnv('APP_ORIGIN', PUBLIC_ORIGIN);
+  });
+
+  it.each([
+    ['?from=login&locale=en', `${PUBLIC_ORIGIN}/en/login?google-error=failed`],
+    [
+      '?from=session-expired&locale=uk&reason=replaced&returnTo=%2Fuk%2Fgoals',
+      `${PUBLIC_ORIGIN}/uk/session-expired?reason=replaced&returnTo=%2Fuk%2Fgoals&google-error=failed`,
+    ],
+  ])(
+    'redirects to the failure path on APP_ORIGIN when the flow cannot start: %s (AC-2)',
+    async (query, expected) => {
+      vi.mocked(beginGoogleFlow).mockResolvedValue(null);
+
+      const response = await callFrom(query);
+
+      expect(response.status).toBe(302);
+      expect(response.headers.get('location')).toBe(expected);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    },
+  );
+
+  it('still redirects to exactly the Google URL when the flow begins (AC-2)', async () => {
+    const response = await callFrom('?from=login&locale=en');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe(GOOGLE_URL);
   });
 });

@@ -33,3 +33,7 @@ Settled in US-00-02-web (clarification C6, C7).
 
 - `internalReturnPath` is the one place that validates a `returnTo`: it refuses any value with a `\` (browsers read it as `/`), so callers add no check of their own.
 - A redirect that carries one-time flow values (the Google start redirect with `state` and `nonce`, the callback) is sent with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+- A route handler builds an absolute redirect on `appUrl(path)` (`lib/auth/app-origin.ts`,
+  `APP_ORIGIN`), never on `request.url`: behind the reverse proxy `next start` reports its own
+  host and port. `path` is a relative `/<locale>/…` path from an existing builder, never a raw
+  query value. (US-00-35-web, D-06-21)

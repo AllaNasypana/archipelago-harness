@@ -16,7 +16,7 @@ vi.mock('next/server', async (importOriginal) => ({
 }));
 
 const COOKIE = '__Host-session';
-const origin = 'http://localhost:3000';
+const origin = process.env.APP_ORIGIN as string;
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const clearing = [
   COOKIE,
@@ -105,6 +105,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 afterAll(async () => {
   await getPrisma().$disconnect();
@@ -372,4 +373,56 @@ describe('GET /api/session/clear (integration)', () => {
       }
     },
   );
+});
+
+describe('GET /api/session/clear on a request origin other than APP_ORIGIN (US-00-35 AC-3)', () => {
+  const PUBLIC_ORIGIN = 'https://app.example.test';
+  const callFrom = (query: string) =>
+    GET(new NextRequest(`http://localhost:3000/api/session/clear${query}`));
+
+  beforeEach(() => {
+    vi.stubEnv('APP_ORIGIN', PUBLIC_ORIGIN);
+  });
+
+  it('sends a request without a session cookie to Login on APP_ORIGIN (AC-3)', async () => {
+    const response = await callFrom('?locale=en');
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(`${PUBLIC_ORIGIN}/en/login`);
+  });
+
+  it('sends a session NestJS accepts to the Dashboard on APP_ORIGIN (AC-3)', async () => {
+    const id = await seed(DAY);
+    state.jar = fakeCookies({ [COOKIE]: id });
+    nest({});
+
+    const response = await callFrom('?locale=uk');
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(`${PUBLIC_ORIGIN}/uk/dashboard`);
+  });
+
+  it('sends an outage of the account call to the Dashboard on APP_ORIGIN (AC-3)', async () => {
+    const id = await seed(DAY);
+    state.jar = fakeCookies({ [COOKIE]: id });
+    nest({ account: json({ code: 'internal' }, 500) });
+
+    const response = await callFrom('?locale=en');
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(`${PUBLIC_ORIGIN}/en/dashboard`);
+  });
+
+  it('sends a refused session to Session Expired with reason and returnTo on APP_ORIGIN (AC-3)', async () => {
+    const id = await seed(DAY);
+    state.jar = fakeCookies({ [COOKIE]: id });
+    nest({ account: json({ code: 'session_invalid' }, 401) });
+
+    const response = await callFrom(`?locale=en&returnTo=${encodeURIComponent('/en/goals')}`);
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(
+      `${PUBLIC_ORIGIN}/en/session-expired?reason=replaced&returnTo=%2Fen%2Fgoals`,
+    );
+  });
 });

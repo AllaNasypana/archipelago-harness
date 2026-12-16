@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { defaultLocale, isLocale } from '@/features/i18n/server';
 import { getAccount } from '@/lib/api/get-account';
+import { appUrl } from '@/lib/auth/app-origin';
 import { endSession } from '@/lib/auth/session';
 import { internalReturnPath } from '@/lib/utils/internal-return-path';
 import { isSessionEndedCode, SESSION_MISSING_CODE } from '@/lib/utils/session-ended';
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const requested = searchParams.get('locale');
   const locale = isLocale(requested) ? requested : defaultLocale;
-  const redirectTo = (path: string) => NextResponse.redirect(new URL(path, request.url), 307);
+  const redirectTo = (path: string) => NextResponse.redirect(appUrl(path), 307);
 
   const account = await getAccount();
   if (account.ok) return redirectTo(`/${locale}/dashboard`);

@@ -4,6 +4,7 @@ import { googleFailurePath, googleSuccessPath } from '@/features/auth/server';
 import { defaultLocale, isLocale, LOCALE_COOKIE, localeFromCookie } from '@/features/i18n/server';
 import { clientIpFrom } from '@/lib/api/client-ip';
 import { signInWithGoogle } from '@/lib/api/sign-in-with-google';
+import { appUrl } from '@/lib/auth/app-origin';
 import { establishSession } from '@/lib/auth/establish-session';
 import { takeGoogleFlow } from '@/lib/auth/google-flow';
 import { isSameState } from '@/lib/auth/google-flow-secrets';
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const flow = await takeGoogleFlow();
   const redirectTo = (path: string) => {
-    const response = NextResponse.redirect(new URL(path, request.url), 302);
+    const response = NextResponse.redirect(appUrl(path), 302);
     response.headers.set('Cache-Control', 'no-store');
     response.headers.set('Referrer-Policy', 'no-referrer');
     return response;
