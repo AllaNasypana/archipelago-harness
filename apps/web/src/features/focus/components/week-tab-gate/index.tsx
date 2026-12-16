@@ -6,24 +6,46 @@ import { WEEK_TAB_TITLE_ID } from '../../constants';
 import type { WeekGateProps } from '../../types';
 import { readWeekQuery } from '../../utils/read-week-query';
 import { requireWeekView } from '../../utils/require-week-view';
+import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
 import { weekBadgeKind } from '../../utils/week-badge-kind';
 import { weeklyFocusHref } from '../../utils/weekly-focus-href';
 import { WeekLoadError } from '../week-load-error';
 import { WeekMarkedLink } from '../week-marked-link';
+import { EditPlanButton } from './edit-plan-button';
+import { PlanVersionBadges } from './plan-version-badges';
+import { WeekTabHeading } from './week-tab-heading';
+import { WeeklyPlanEmpty } from './weekly-plan-empty';
+import { WeeklyPlanView } from './weekly-plan-view';
 
 /** The card of the selected tab: its heading, the beyond block on Plan, or the Load error. */
 export async function WeekTabGate(props: WeekGateProps) {
   const { locale, week, tab } = await readWeekQuery(props);
   const view = await requireWeekView(locale, week, tab);
-  const text = getMessages(locale).focus.page;
+  const { page: text, plan: planText } = getMessages(locale).focus;
   const isBeyond = view !== null && tab === 'plan' && weekBadgeKind(view) === 'beyond';
+  const readsPlan = view !== null && tab === 'plan' && !isBeyond;
+  const read = readsPlan ? await requireWeeklyPlan(locale, view.weekStart) : null;
+  const plan = read?.plan ?? null;
+  const canPlan = view !== null && view.plannable && !view.finalized;
 
   return (
     <section aria-labelledby={WEEK_TAB_TITLE_ID} className="card section-card">
-      <h2 id={WEEK_TAB_TITLE_ID} className="section-title">
-        {text.sections[tab]}
-      </h2>
-      {view === null ? <WeekLoadError /> : null}
+      <WeekTabHeading
+        title={text.sections[tab]}
+        badges={
+          plan ? (
+            <PlanVersionBadges
+              version={plan.version}
+              needsReview={plan.needsReview}
+              locale={locale}
+            />
+          ) : null
+        }
+        action={plan && canPlan ? <EditPlanButton label={planText.edit} /> : null}
+      />
+      {view === null || (readsPlan && read === null) ? <WeekLoadError /> : null}
+      {read?.plan ? <WeeklyPlanView read={read} locale={locale} /> : null}
+      {read && !read.plan ? <WeeklyPlanEmpty canPlan={canPlan} locale={locale} /> : null}
       {isBeyond ? (
         <StateBlock
           inline

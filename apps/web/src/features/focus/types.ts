@@ -5,6 +5,8 @@ import type { weeklyFocusQuerySchema } from './schemas/weekly-focus-query-schema
 export type WeeklyFocusTab = 'plan' | 'comparison' | 'history';
 export type WeekBadgeKind = 'current' | 'future' | 'beyond' | 'past' | 'finalized';
 export type WeekFocusMark = 'previous' | 'next' | 'range' | 'current' | 'tab';
+/** The state of an inactive Goal of a plan row (AC-3). */
+export type PlanGoalState = 'project-archived' | 'archived' | 'completed';
 
 /** The api's today beside the planning state of the URL's week. */
 export type WeekView = { today: string } & PlanningState;

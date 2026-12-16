@@ -1,10 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { TestProviders } from '@/test/render-with-i18n';
 import { weekView } from '@/test/fixtures/week-view';
+import { planGoal, planVersion, weeklyPlan } from '@/test/fixtures/weekly-plan';
 import { requireWeekView } from '../../utils/require-week-view';
+import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
 import { WeekTabGate } from './index';
 
 vi.mock('../../utils/require-week-view', () => ({ requireWeekView: vi.fn() }));
+vi.mock('../../utils/require-weekly-plan', () => ({ requireWeeklyPlan: vi.fn() }));
 vi.mock('../week-load-error', () => ({ WeekLoadError: () => <p>load-error</p> }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -12,6 +15,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const read = vi.mocked(requireWeekView);
+const readPlan = vi.mocked(requireWeeklyPlan);
 const props = (locale: string, query: Record<string, string | string[] | undefined> = {}) => ({
   params: Promise.resolve({ locale }),
   searchParams: Promise.resolve(query),
@@ -34,6 +38,7 @@ async function show(locale: 'en' | 'uk', query: Record<string, string | string[]
 
 beforeEach(() => {
   read.mockReset().mockResolvedValue(weekView());
+  readPlan.mockReset().mockResolvedValue({ timeZone: 'UTC', plan: null });
 });
 
 describe('WeekTabGate (US-06-19-web AC-5, AC-6, AC-7)', () => {
@@ -142,4 +147,238 @@ describe('WeekTabGate (US-06-19-web AC-5, AC-6, AC-7)', () => {
       ).toBeVisible();
     },
   );
+});
+
+const PAST = {
+  kind: 'past',
+  plannable: false,
+  weekStart: '2026-11-09',
+  weekEnd: '2026-11-15',
+} as const;
+const FUTURE = { kind: 'future', weekStart: '2026-11-30', weekEnd: '2026-12-06' } as const;
+const stateOf = (patch: object) => ({ plan: planVersion(patch) });
+
+describe('WeekTabGate on Plan with a confirmed plan (US-06-03-web AC-1, AC-2, AC-5, AC-6)', () => {
+  beforeEach(() => {
+    readPlan.mockResolvedValue(weeklyPlan());
+  });
+
+  it.each([
+    ['en', 'Weekly Plan', 'Original · Current v1', 'Edit Plan'],
+    ['uk', 'Тижневий план', 'Початковий · Поточний v1', 'Редагувати план'],
+  ] as const)(
+    'shows the version badge beside the h2, the table and Edit Plan in %s (AC-1, AC-5)',
+    async (locale, heading, badge, edit) => {
+      const { container } = await show(locale, {});
+
+      const h2 = screen.getByRole('heading', { level: 2, name: heading });
+      expect(container.querySelectorAll('h2')).toHaveLength(1);
+      expect(h2).not.toContainElement(screen.getByText(badge));
+      expect(screen.getByRole('table', { name: heading })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Read books' })).toHaveAttribute(
+        'href',
+        `/${locale}/goals/goal-1`,
+      );
+      const button = screen.getByRole('button', { name: edit });
+      expect(button).toHaveAttribute('type', 'button');
+      expect(button).toBeEnabled();
+      expect(screen.queryByText('load-error')).toBeNull();
+    },
+  );
+
+  it('reads the plan of the locale and the week of the view, not the URL text (AC-6)', async () => {
+    read.mockResolvedValue(weekView({ weekStart: '2026-11-30', weekEnd: '2026-12-06' }));
+
+    await show('uk', { week: '2026-11-30' });
+
+    expect(readPlan).toHaveBeenCalledExactlyOnceWith('uk', '2026-11-30');
+  });
+
+  it('reads the plan of a week the page URL does not name from the view (AC-6)', async () => {
+    await show('en', {});
+
+    expect(readPlan).toHaveBeenCalledExactlyOnceWith('en', '2026-11-23');
+  });
+
+  it('shows Edit Plan on a plannable future week (AC-5)', async () => {
+    read.mockResolvedValue(weekView(FUTURE));
+
+    await show('en', { week: '2026-11-30' });
+
+    expect(screen.getByRole('button', { name: 'Edit Plan' })).toBeEnabled();
+  });
+
+  it.each([
+    ['a past week', PAST],
+    ['a finalized week', { finalized: true }],
+    ['a finalized past week', { ...PAST, finalized: true }],
+  ] as const)('shows the plan of %s without Edit Plan (AC-5)', async (_name, patch) => {
+    read.mockResolvedValue(weekView(patch));
+
+    await show('en', {});
+
+    expect(screen.getByRole('table', { name: 'Weekly Plan' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Edit Plan' })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows the Needs Review badge and Not allocated when needsReview is true (AC-2)', async () => {
+    readPlan.mockResolvedValue(
+      weeklyPlan({
+        ...stateOf({
+          goals: [planGoal()],
+          totalPlannedAttention: 60,
+          unallocated: 40,
+          needsReview: true,
+        }),
+      }),
+    );
+
+    await show('en', {});
+
+    expect(screen.getByText('Needs Review')).toBeVisible();
+    expect(screen.getByText('Not allocated: 40%')).toBeVisible();
+  });
+
+  it('shows neither Needs Review nor Not allocated when needsReview is false (AC-2)', async () => {
+    readPlan.mockResolvedValue(weeklyPlan(stateOf({ unallocated: 40, needsReview: true })));
+    const { unmount } = await show('en', {});
+    expect(screen.getByText('Needs Review')).toBeVisible();
+    unmount();
+
+    readPlan.mockResolvedValue(weeklyPlan(stateOf({ unallocated: 0, needsReview: false })));
+    await show('en', {});
+
+    expect(screen.queryByText('Needs Review')).toBeNull();
+    expect(screen.queryByText(/Not allocated/)).toBeNull();
+  });
+
+  it('shows Current v2 without Original for a second version (AC-1)', async () => {
+    readPlan.mockResolvedValue(weeklyPlan(stateOf({ version: 2 })));
+
+    await show('en', {});
+
+    expect(screen.getByText('Current v2')).toBeVisible();
+    expect(screen.queryByText(/Original · Current/)).toBeNull();
+  });
+
+  it('shows the state badge and one warning line for an inactive Goal (AC-3)', async () => {
+    readPlan.mockResolvedValue(weeklyPlan(stateOf({ goals: [planGoal({ completed: true })] })));
+
+    await show('en', {});
+
+    expect(screen.getByText('Completed')).toBeVisible();
+    expect(screen.getAllByText(/no longer active/)).toHaveLength(1);
+  });
+});
+
+describe('WeekTabGate on Plan without a plan (US-06-03-web AC-4)', () => {
+  it.each([
+    ['en', 'No weekly plan yet', 'Create Weekly Plan'],
+    ['uk', 'Тижневого плану ще немає', 'Створити тижневий план'],
+  ] as const)(
+    'shows the Empty state with Create on a plannable week in %s (AC-4)',
+    async (locale, title, create) => {
+      const { container } = await show(locale, {});
+
+      expect(screen.getByText(title)).toBeVisible();
+      const button = screen.getByRole('button', { name: create });
+      expect(button).toHaveAttribute('type', 'button');
+      expect(button).toBeEnabled();
+      expect(container.querySelectorAll('h2')).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: /Edit Plan|Редагувати/ })).toBeNull();
+      expect(screen.queryByText('load-error')).toBeNull();
+    },
+  );
+
+  it('shows the Empty state on a plannable future week (AC-4)', async () => {
+    read.mockResolvedValue(weekView(FUTURE));
+
+    await show('en', { week: '2026-11-30' });
+
+    expect(screen.getByRole('button', { name: 'Create Weekly Plan' })).toBeEnabled();
+  });
+
+  it.each([
+    ['a past week', PAST],
+    ['a finalized week', { finalized: true }],
+  ] as const)('shows "No confirmed plan" without an action on %s (AC-4)', async (_name, patch) => {
+    read.mockResolvedValue(weekView(patch));
+
+    await show('en', {});
+
+    expect(screen.getByText('No confirmed plan')).toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByText('No weekly plan yet')).toBeNull();
+  });
+
+  it('shows "No confirmed plan" in uk on a past week (AC-4)', async () => {
+    read.mockResolvedValue(weekView(PAST));
+
+    await show('uk', {});
+
+    expect(screen.getByText('Немає підтвердженого плану')).toBeVisible();
+  });
+});
+
+describe('WeekTabGate when the plan cannot be read (US-06-03-web AC-6)', () => {
+  it('keeps the h2 and shows the Load error without badges or buttons (AC-6)', async () => {
+    readPlan.mockResolvedValue(null);
+
+    const { container } = await show('en', {});
+
+    const card = container.querySelector('.card.section-card') as HTMLElement;
+    expect(screen.getByRole('heading', { level: 2, name: 'Weekly Plan' })).toBeVisible();
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(within(card).getByText('load-error')).toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText(/Current v|Needs Review/)).toBeNull();
+    expect(screen.queryByText('No weekly plan yet')).toBeNull();
+    expect(screen.queryByText('No confirmed plan')).toBeNull();
+  });
+
+  it('reads no plan when the week view failed (AC-6)', async () => {
+    await show('en', {});
+    expect(readPlan).toHaveBeenCalledOnce();
+    cleanup();
+
+    read.mockResolvedValue(null);
+    await show('en', {});
+
+    expect(readPlan).toHaveBeenCalledOnce();
+    expect(screen.getByText('load-error')).toBeVisible();
+  });
+
+  it('lets the redirect of the plan read propagate (AC-6)', async () => {
+    readPlan.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(show('en', {})).rejects.toThrow('NEXT_REDIRECT');
+  });
+
+  it('reads no plan on a beyond week (AC-6)', async () => {
+    await show('en', {});
+    expect(readPlan).toHaveBeenCalledOnce();
+    cleanup();
+
+    read.mockResolvedValue(weekView(BEYOND));
+    await show('en', { week: '2027-01-11' });
+
+    expect(readPlan).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each(['comparison', 'history'] as const)('reads no plan on the %s tab (AC-6)', async (tab) => {
+    readPlan.mockResolvedValue(weeklyPlan());
+    await show('en', {});
+    expect(readPlan).toHaveBeenCalledOnce();
+    cleanup();
+
+    await show('en', { tab });
+
+    expect(readPlan).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText(/Current v|Needs Review/)).toBeNull();
+  });
 });

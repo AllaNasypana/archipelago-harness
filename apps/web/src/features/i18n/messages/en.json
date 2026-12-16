@@ -822,6 +822,31 @@
         "text": "Check your connection and try again.",
         "retry": "Try again"
       }
+    },
+    "plan": {
+      "versionOriginal": "Original · Current v1",
+      "versionCurrent": "Current v{version}",
+      "needsReview": "Needs Review",
+      "confirmed": "Confirmed",
+      "originalKept": "Original Plan v1 is kept in Version History",
+      "columns": {
+        "goal": "Focus Goal",
+        "planned": "Planned Attention",
+        "plannedShort": "Planned"
+      },
+      "total": "Total",
+      "notAllocated": "Not allocated: {percent}",
+      "inactiveHint": "A goal of this plan is no longer active. It stays in the plan as it was confirmed.",
+      "edit": "Edit Plan",
+      "empty": {
+        "title": "No weekly plan yet",
+        "text": "Choose 1–5 goals for this week and decide how much of your attention each one gets.",
+        "create": "Create Weekly Plan"
+      },
+      "noPlan": {
+        "title": "No confirmed plan",
+        "text": "No weekly plan was confirmed for this week. A plan cannot be added to a past week."
+      }
     }
   }
 }
