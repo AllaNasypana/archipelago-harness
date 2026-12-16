@@ -41,6 +41,147 @@
         ],
         "type": "object"
       },
+      "AttentionGoalResponseDto": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minutes": {
+            "example": 90,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "AttentionPlannedGoalResponseDto": {
+        "properties": {
+          "actual": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minutes": {
+            "example": 90,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plannedAttention": {
+            "example": 40,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "minutes",
+          "actual",
+          "plannedAttention"
+        ],
+        "type": "object"
+      },
+      "AttentionProjectResponseDto": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "archived"
+        ],
+        "type": "object"
+      },
+      "AttentionShareGoalResponseDto": {
+        "properties": {
+          "actual": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minutes": {
+            "example": 90,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "minutes",
+          "actual"
+        ],
+        "type": "object"
+      },
       "ConfirmPasswordResetRequestDto": {
         "properties": {
           "password": {
@@ -1339,6 +1480,108 @@
         ],
         "type": "object"
       },
+      "VersionAttentionResponseDto": {
+        "properties": {
+          "focus": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "focusMinutes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionPlannedGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "unplanned": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "unplannedGoals": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionShareGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "unplannedMinutes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "example": 1,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "focusMinutes",
+          "unplannedMinutes",
+          "focus",
+          "unplanned",
+          "goals",
+          "unplannedGoals"
+        ],
+        "type": "object"
+      },
+      "WeekAttentionResponseDto": {
+        "properties": {
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionAttentionResponseDto"
+              }
+            ],
+            "description": "The Current version; null for No Confirmed Plan.",
+            "nullable": true,
+            "type": "object"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "original": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VersionAttentionResponseDto"
+              }
+            ],
+            "description": "Version 1; null for No Confirmed Plan.",
+            "nullable": true,
+            "type": "object"
+          },
+          "timeZone": {
+            "example": "Europe/Kyiv",
+            "type": "string"
+          },
+          "trackedMinutes": {
+            "example": 150,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "weekStart": {
+            "example": "2026-03-16",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weekStart",
+          "timeZone",
+          "trackedMinutes",
+          "goals",
+          "original",
+          "current"
+        ],
+        "type": "object"
+      },
       "WeekPlanningStateResponseDto": {
         "properties": {
           "currentWeekStart": {
@@ -1783,6 +2026,75 @@
         "summary": "",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/analytics/weeks/{week}/attention": {
+      "get": {
+        "description": "Tracked minutes of a week, each Goal's minutes and, against the Original and the Current version, Focus and Unplanned as exact minutes and unrounded shares; `original` and `current` are null for No Confirmed Plan and every share is null without tracked minutes (FR-033, BR-024, BR-025, BR-026).",
+        "operationId": "getWeekAttention",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekAttentionResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "analytics"
         ]
       }
     },

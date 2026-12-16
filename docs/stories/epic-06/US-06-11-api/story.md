@@ -7,7 +7,7 @@ risk: high
 depends_on: US-06-10-api
 brd_refs: [FR-033, BR-024, BR-025, BR-026, NFR-002]
 epic_refs: [WF-AC-01, WF-AC-36, WF-AC-37, WF-AC-38, WF-AC-39, WF-AC-40, D-06-01]
-version: 1
+version: 2
 ---
 
 # US-06-11-api — Calculate Actual, Focus and Unplanned Attention for a week
@@ -22,17 +22,19 @@ I see where my attention actually went.
 - **AC-2** Given the Original or the Current version, then Focus is the share of the minutes of
   its Goals and Unplanned the share of every other Goal, each listed with its minutes; both
   versions use the same tracked minutes, so a Goal in the Original but not in the Current counts as
-  Focus for the first and Unplanned for the second. _(WF-AC-38, 40; BR-024)_
+  Focus for the first and Unplanned for the second. The other Goals are listed by minutes, largest
+  first. _(WF-AC-38, 40; BR-024)_
 - **AC-3** Given 0 tracked minutes, then no share is given (No Actual Data), never 0%; given no
-  confirmed plan, then Focus and Unplanned are not given. _(WF-AC-36; BR-025)_
+  confirmed plan, then the tracked minutes and each Goal's minutes are still given, but no Actual
+  share, Focus or Unplanned. _(WF-AC-36; BR-024, BR-025)_
 - **AC-4** Given a Contribution added, edited or deleted in an open week, then the next read
   reflects it and no plan version is created. _(WF-AC-39; EPIC-04 §7 EPIC-06)_
-- **AC-5** Given the calculation, then it is one application contract that the Weekly Focus read
-  uses and that EPIC-07 and EPIC-08 reuse; it reads only the caller's Workspace. _(epic §8 One
-  owner of the attention calculation, DoD 6; NFR-002)_
+- **AC-5** Given the calculation, then it is one application contract of the `analytics` module,
+  for one week per call, that the read `GET /analytics/weeks/{week}/attention` uses and that
+  EPIC-07 and EPIC-08 reuse; it reads only the caller's Workspace. _(epic §8 One owner of the
+  attention calculation, DoD 6; NFR-002)_
 
-Notes: the owning module is an Open question of the backlog (needs an ADR or the owner's
-approval: `analytics` is a candidate in the module map). Reads through the `contributions`,
+Notes: the `analytics` module owns the calculation (D-06-23). Reads through the `contributions`,
 `focus`, `goals` and `weeks` contracts (module map → Expected). Display rounding (one decimal,
 "<0.1%") is the web's (US-06-11-web); the api never adjusts a value to reach 100 (BR-026). Risk
 `high`: spans four modules (D-06-01).

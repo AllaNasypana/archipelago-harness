@@ -14,6 +14,7 @@ import { WeeksModule } from '../weeks/weeks.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ContributionGate } from './application/contribution-gate.js';
+import { ContributionMinutes } from './application/contribution-minutes.js';
 import { ContributionRepository } from './application/contribution-repository.js';
 import { CreateContribution } from './application/create-contribution.js';
 import { DeleteContribution } from './application/delete-contribution.js';
@@ -35,6 +36,7 @@ import { ContributionsController } from './presentation/contributions.controller
   controllers: [ContributionsController],
   providers: [
     { provide: ContributionRepository, useClass: PrismaContributionRepository },
+    provide(ContributionMinutes, [ContributionRepository]),
     provide(ContributionGate, [WeekCalendar, WeekLock, GoalReferences]),
     provide(CreateContribution, [
       UnitOfWork,
@@ -71,5 +73,6 @@ import { ContributionsController } from './presentation/contributions.controller
       WeekStatus,
     ]),
   ],
+  exports: [ContributionMinutes],
 })
 export class ContributionsModule {}

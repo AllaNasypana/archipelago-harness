@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsCalendarDate } from '../../../common/calendar-date.validator.js';
-import { IsMonday, LAST_WEEK_START } from './monday.validator.js';
+import { IsMonday, LAST_WEEK_START } from '../../weeks/contracts/index.js';
 
 export class WeeklyPlanParamsDto {
   @IsMonday({ max: LAST_WEEK_START })

@@ -17,6 +17,48 @@ export type ApiError = {
     };
 };
 
+export type AttentionGoalResponseDto = {
+    archived: boolean;
+    completed: boolean;
+    goalId: string;
+    minutes: number;
+    name: string;
+    project: AttentionProjectResponseDto;
+};
+
+export type AttentionPlannedGoalResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    actual: number | null;
+    archived: boolean;
+    completed: boolean;
+    goalId: string;
+    minutes: number;
+    name: string;
+    plannedAttention: number;
+    project: AttentionProjectResponseDto;
+};
+
+export type AttentionProjectResponseDto = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
+export type AttentionShareGoalResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    actual: number | null;
+    archived: boolean;
+    completed: boolean;
+    goalId: string;
+    minutes: number;
+    name: string;
+    project: AttentionProjectResponseDto;
+};
+
 export type ConfirmPasswordResetRequestDto = {
     password: string;
     passwordConfirmation: string;
@@ -416,6 +458,37 @@ export type VerifyEmailRequestDto = {
     token: string;
 };
 
+export type VersionAttentionResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    focus: number | null;
+    focusMinutes: number;
+    goals: Array<AttentionPlannedGoalResponseDto>;
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    unplanned: number | null;
+    unplannedGoals: Array<AttentionShareGoalResponseDto>;
+    unplannedMinutes: number;
+    version: number;
+};
+
+export type WeekAttentionResponseDto = {
+    /**
+     * The Current version; null for No Confirmed Plan.
+     */
+    current: VersionAttentionResponseDto | null;
+    goals: Array<AttentionGoalResponseDto>;
+    /**
+     * Version 1; null for No Confirmed Plan.
+     */
+    original: VersionAttentionResponseDto | null;
+    timeZone: string;
+    trackedMinutes: number;
+    weekStart: string;
+};
+
 export type WeekPlanningStateResponseDto = {
     currentWeekStart: string;
     finalized: boolean;
@@ -561,6 +634,31 @@ export type RequestVerificationEmailResponses = {
 };
 
 export type RequestVerificationEmailResponse = RequestVerificationEmailResponses[keyof RequestVerificationEmailResponses];
+
+export type GetWeekAttentionData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/analytics/weeks/{week}/attention';
+};
+
+export type GetWeekAttentionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekAttentionError = GetWeekAttentionErrors[keyof GetWeekAttentionErrors];
+
+export type GetWeekAttentionResponses = {
+    200: WeekAttentionResponseDto;
+};
+
+export type GetWeekAttentionResponse = GetWeekAttentionResponses[keyof GetWeekAttentionResponses];
 
 export type SignInWithGoogleData = {
     body: GoogleSignInRequestDto;

@@ -21,6 +21,7 @@ import { GetWeekPlanningState } from './application/get-week-planning-state.js';
 import { GetWeeklyPlan } from './application/get-weekly-plan.js';
 import { ListEligibleGoals } from './application/list-eligible-goals.js';
 import { ListWeeklyPlanVersions } from './application/list-weekly-plan-versions.js';
+import { PlanBaselines } from './application/plan-baselines.js';
 import { PlanningRange } from './application/planning-range.js';
 import { SavePlanChanges } from './application/save-plan-changes.js';
 import { WeeklyPlanAssembler } from './application/weekly-plan-assembler.js';
@@ -89,6 +90,7 @@ import { FocusController } from './presentation/focus.controller.js';
       CallerWorkspace,
       GoalReferences,
     ]),
+    provide(PlanBaselines, [WeeklyPlanRepository]),
     provide(PlanningRange, [WeekCalendar]),
     provide(GetWeekPlanningState, [
       UnitOfWork,
@@ -98,5 +100,6 @@ import { FocusController } from './presentation/focus.controller.js';
       PlanningRange,
     ]),
   ],
+  exports: [PlanBaselines],
 })
 export class FocusModule {}

@@ -8,3 +8,4 @@ export { WeekStatus } from '../application/week-status.js';
 export { WeekLock } from '../application/week-lock.js';
 export { WeekFinalizedError } from '../domain/errors.js';
 export { isMonday, type WeekKind } from '../domain/week.js';
+export { IsMonday, LAST_WEEK_START } from '../presentation/monday.validator.js';

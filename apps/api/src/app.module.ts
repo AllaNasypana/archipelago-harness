@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
 import { EmailModule } from './infrastructure/email/email.module.js';
 import { OutboxModule } from './infrastructure/outbox/outbox.module.js';
+import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { ContributionsModule } from './modules/contributions/contributions.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { FocusModule } from './modules/focus/focus.module.js';
@@ -23,6 +24,7 @@ import { RegistrationModule } from './workflows/registration/registration.module
     WeeksModule,
     FocusModule,
     ContributionsModule,
+    AnalyticsModule,
     RegistrationModule,
   ],
 })

@@ -1,6 +1,6 @@
 import { registerDecorator } from 'class-validator';
 import { isCalendarDate } from '../../../common/calendar-date.validator.js';
-import { isMonday } from '../../weeks/contracts/index.js';
+import { isMonday } from '../domain/week.js';
 
 /** `9999-12-20` is the last Monday whose Sunday still fits `YYYY-MM-DD` (ADR-006). */
 export const LAST_WEEK_START = '9999-12-20';

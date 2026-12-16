@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 14
-updated_at: 2026-12-16T09:47:58Z
+version: 15
+updated_at: 2026-12-16T10:22:54Z
 produced_by: backlog-sync
 ---
 
@@ -307,3 +307,15 @@ questions the epic leaves open, asked at the clarification of the first story th
     елементи goals, які є масивами ([[{…}]], [[]]), з 400 validation_failed і fieldErrors"), on the
     orchestrator's proposal
 - **Affects:** US-06-17-api
+
+### D-06-23 — The `analytics` module owns the attention calculation
+
+- **Status:** DECIDED
+- **Decision:** A new module `analytics` (`apps/api/src/modules/analytics/`) owns the calculation
+  of Actual, Focus and Unplanned Attention and publishes it as one application contract, which
+  EPIC-07 and EPIC-08 reuse (epic §8 "One owner"). It depends on the contracts of `contributions`,
+  `focus`, `goals`, `weeks` and `workspaces`; none of them imports `analytics`. The owner's
+  approval replaces an ADR; the module map row is added at HUMAN_ACCEPTANCE of US-06-11-api.
+- **Source:** owner, 2026-12-16 ("New analytics module (Recommended)"), clarification of
+  US-06-11-api Q1
+- **Affects:** US-06-11-api, US-06-11-web, EPIC-07, EPIC-08

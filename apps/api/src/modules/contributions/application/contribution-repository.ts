@@ -74,6 +74,12 @@ export abstract class ContributionRepository {
     tx: TransactionContext,
   ): Promise<{ totalMinutes: number; count: number }>;
 
+  /** Minutes per Goal over `from` (inclusive) .. `before` (exclusive), no Goal-state filter. */
+  abstract minutesByGoal(
+    query: { workspaceId: string; from: string; before: string },
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; minutes: number }[]>;
+
   /** `null` when the `requestId` is already taken in the Workspace (the first request wins, ADR-016). */
   abstract create(
     input: NewContribution,

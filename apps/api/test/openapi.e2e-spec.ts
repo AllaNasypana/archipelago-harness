@@ -1220,6 +1220,54 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it('describes reading the attention of a week: GET with a week path parameter, 200 no-store, nullable original and current, 400 and 401 ApiError (US-06-11-api AC-7)', () => {
+    const operation = document.paths['/api/v1/analytics/weeks/{week}/attention']
+      ?.get as
+      (Operation & { operationId?: string; tags?: string[] }) | undefined;
+
+    expect(operation?.operationId).toBe('getWeekAttention');
+    expect(operation?.tags).toEqual(['analytics']);
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/WeekAttentionResponseDto');
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    const body = document.components.schemas['WeekAttentionResponseDto'] as {
+      required?: string[];
+      properties: Record<
+        string,
+        { nullable?: boolean; $ref?: string; allOf?: { $ref?: string }[] }
+      >;
+    };
+    const target = '#/components/schemas/VersionAttentionResponseDto';
+    for (const name of ['original', 'current']) {
+      const property = body.properties[name];
+      expect(property?.nullable).toBe(true);
+      expect([
+        property?.$ref,
+        ...(property?.allOf ?? []).map((part) => part.$ref),
+      ]).toContain(target);
+    }
+    expect([...(body.required ?? [])].sort()).toEqual([
+      'current',
+      'goals',
+      'original',
+      'timeZone',
+      'trackedMinutes',
+      'weekStart',
+    ]);
+  });
+
   it('describes reading the carry-forward plan: week in the path, 200 plan no-store, 400 and 401 ApiError (US-06-09-api AC-6)', () => {
     const operation = document.paths['/api/v1/focus/plans/{week}/carry-forward']
       ?.get as (Operation & { operationId?: string }) | undefined;
