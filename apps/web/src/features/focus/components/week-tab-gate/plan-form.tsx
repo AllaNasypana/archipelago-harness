@@ -12,6 +12,8 @@ import { usePlanForm } from '../../hooks/use-plan-form';
 import type { PlanFormProps } from '../../types';
 import { PlanFormHint } from './plan-form-hint';
 import { PlanFormRow } from './plan-form-row';
+import { PlanStatusLine } from './plan-status-line';
+import { PlanTotal } from './plan-total';
 
 /** The draft of a first weekly plan; the page that places it owns its surface and what follows. */
 export function PlanForm(props: PlanFormProps) {
@@ -22,6 +24,7 @@ export function PlanForm(props: PlanFormProps) {
     options,
     isAtMax,
     isSaving,
+    allocation,
     triggerRef,
     cancelRef,
     add,
@@ -72,25 +75,31 @@ export function PlanForm(props: PlanFormProps) {
           </table>
         </div>
       ) : null}
-      {hint ? (
-        <PlanFormHint>{hint}</PlanFormHint>
-      ) : (
-        <div className="flex w-full flex-col gap-1.5 sm:max-w-sm">
-          <Label htmlFor={selectId}>{text.addGoal}</Label>
-          <Select
-            id={selectId}
-            ref={triggerRef}
-            options={options}
-            value=""
-            onValueChange={add}
-            onFocus={handleTriggerFocus}
-            placeholder={text.addGoalPlaceholder}
-          />
-          <PlanFormHint>
-            {formatMessage(text.addGoalHint, { count: formatInteger(locale, rows.length) })}
-          </PlanFormHint>
-        </div>
-      )}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        {hint ? (
+          <PlanFormHint>{hint}</PlanFormHint>
+        ) : (
+          <div className="flex w-full flex-col gap-1.5 sm:max-w-sm">
+            <Label htmlFor={selectId}>{text.addGoal}</Label>
+            <Select
+              id={selectId}
+              ref={triggerRef}
+              options={options}
+              value=""
+              onValueChange={add}
+              onFocus={handleTriggerFocus}
+              placeholder={text.addGoalPlaceholder}
+            />
+            <PlanFormHint>
+              {formatMessage(text.addGoalHint, { count: formatInteger(locale, rows.length) })}
+            </PlanFormHint>
+          </div>
+        )}
+        {rows.length > 0 ? (
+          <PlanTotal total={allocation.total} isOver={allocation.status.kind === 'over'} />
+        ) : null}
+      </div>
+      <PlanStatusLine status={allocation.status} />
       <div className="form-actions">
         <Button
           ref={cancelRef}
@@ -102,7 +111,7 @@ export function PlanForm(props: PlanFormProps) {
         >
           {text.cancel}
         </Button>
-        <Button type="submit" keepFocus isLoading={isSaving}>
+        <Button type="submit" keepFocus isLoading={isSaving} disabled={allocation.isBlocked}>
           <Check aria-hidden="true" className="size-4" />
           {text.confirm}
         </Button>

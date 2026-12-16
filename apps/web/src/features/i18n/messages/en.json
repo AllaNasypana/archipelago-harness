@@ -763,6 +763,7 @@
     "min_length": "This value is too short.",
     "minutes_range": "Minutes must be from 0 to 59.",
     "password_policy": "The password does not meet every requirement in the list.",
+    "planned_attention_range": "Enter a whole number from 1 to 100.",
     "progress_range": "Enter a whole number from 0 to 100.",
     "project_archived": "This project was archived. Choose another project.",
     "project_name_taken": "A project with this name already exists. Archived projects count too.",
@@ -864,7 +865,25 @@
         "saveFailed": "Couldn't save the weekly plan",
         "saveFailedText": "Your numbers are kept. Try again.",
         "planExists": "This week already has a confirmed plan",
-        "planExistsText": "It was confirmed elsewhere and is shown instead of your draft."
+        "planExistsText": "It was confirmed elsewhere and is shown instead of your draft.",
+        "totalLabel": "Total:",
+        "refusedGoal": "No longer active. Remove it or replace it to confirm the plan.",
+        "status": {
+          "noGoals": "Choose 1–5 goals and give each a share of your attention, from {min} to {max}.",
+          "over": "The total is {percent}. Reduce it to {max} or less to confirm the plan.",
+          "refused": {
+            "one": "{count} goal can no longer be planned. Remove or replace it to confirm the plan.",
+            "other": "{count} goals can no longer be planned. Remove or replace them to confirm the plan."
+          },
+          "missing": "Enter the planned attention of every goal.",
+          "needsReview": "{percent} of your attention is not allocated. You can confirm the plan; it will be marked Needs Review.",
+          "full": "Your attention is fully allocated."
+        },
+        "weekRefused": {
+          "weekInPast": "This week is in the past and can no longer be planned.",
+          "weekBeyondPlanningRange": "This week cannot be planned yet. You can plan up to 4 weeks ahead.",
+          "weekFinalized": "This week is finalized. Its plan cannot be changed."
+        }
       }
     }
   }

@@ -160,10 +160,60 @@ describe('confirmWeeklyPlan (US-06-02-web AC-3, AC-4, AC-5)', () => {
     [401, 'session_invalid'],
     [401, 'session_expired'],
     [409, 'stale_write'],
+    [422, 'week_in_past'],
+    [422, 'week_beyond_planning_range'],
+    [409, 'week_finalized'],
   ])('maps an api %i %s unchanged (AC-5)', async (status, code) => {
     fetchMock.mockResolvedValue(json({ code }, status));
 
     expect(await confirmWeeklyPlan(WEEK, request)).toEqual({ ok: false, status, error: { code } });
+  });
+
+  it('drops any fieldErrors a week refusal carries (AC-5)', async () => {
+    fetchMock.mockResolvedValue(
+      json({ code: 'week_finalized', fieldErrors: { 'goals.0.goalId': ['goal_archived'] } }, 409),
+    );
+
+    expect(await confirmWeeklyPlan(WEEK, request)).toEqual({
+      ok: false,
+      status: 409,
+      error: { code: 'week_finalized' },
+    });
+  });
+
+  it.each(['project_archived', 'goal_archived', 'goal_completed'])(
+    'keeps the goals.<i>.goalId fieldErrors of a 409 %s (AC-4, D-06-14)',
+    async (code) => {
+      const fieldErrors = { 'goals.0.goalId': [code], 'goals.1.goalId': [code] };
+      fetchMock.mockResolvedValue(json({ code, fieldErrors, detail: 'secret stack' }, 409));
+
+      expect(await confirmWeeklyPlan(WEEK, request)).toEqual({
+        ok: false,
+        status: 409,
+        error: { code, fieldErrors },
+      });
+    },
+  );
+
+  it.each([
+    ['an index past the sent Goals', { 'goals.2.goalId': ['goal_archived'] }],
+    ['a key that is not goals.<i>.goalId', { 'goals.0.plannedAttention': ['goal_archived'] }],
+    ['a non-numeric index', { 'goals.x.goalId': ['goal_archived'] }],
+    ['a value that is not a Goal code', { 'goals.0.goalId': ['stale_write'] }],
+    ['a value that is not a list', { 'goals.0.goalId': 'goal_archived' }],
+    [
+      'an entry that is not usable beside a good one',
+      {
+        'goals.0.goalId': ['goal_archived'],
+        'goals.5.goalId': ['goal_archived'],
+      },
+    ],
+    ['empty fieldErrors', {}],
+    ['no fieldErrors', undefined],
+  ])('returns unexpected for a 409 goal_archived with %s (AC-4)', async (_n, fieldErrors) => {
+    fetchMock.mockResolvedValue(json({ code: 'goal_archived', fieldErrors }, 409));
+
+    expect(await confirmWeeklyPlan(WEEK, request)).toEqual(unexpected);
   });
 
   it.each([
@@ -175,7 +225,6 @@ describe('confirmWeeklyPlan (US-06-02-web AC-3, AC-4, AC-5)', () => {
     ['400 without a code', 400, {}],
     ['403 forbidden', 403, { code: 'forbidden' }],
     ['404 goal_not_found', 404, { code: 'goal_not_found' }],
-    ['409 week_finalized', 409, { code: 'week_finalized' }],
     ['409 goal_archived', 409, { code: 'goal_archived' }],
     ['422', 422, { code: 'unprocessable' }],
     ['429', 429, { code: 'rate_limited' }],

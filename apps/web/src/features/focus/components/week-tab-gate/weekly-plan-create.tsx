@@ -15,7 +15,7 @@ type WeeklyPlanCreateProps = { title: string; week: string; eligibleGoals: Eligi
 export function WeeklyPlanCreate({ title, week, eligibleGoals }: WeeklyPlanCreateProps) {
   const { messages } = useI18n();
   const { empty, form } = messages.focus.plan;
-  const { isOpen, createRef, open, cancel, handleStored } = useWeeklyPlanCreate();
+  const { isOpen, createRef, open, cancel, handleStored, refreshGoals } = useWeeklyPlanCreate();
 
   return (
     <>
@@ -29,6 +29,7 @@ export function WeeklyPlanCreate({ title, week, eligibleGoals }: WeeklyPlanCreat
           eligibleGoals={eligibleGoals}
           onConfirmed={handleStored}
           onPlanExists={handleStored}
+          onGoalsRefused={refreshGoals}
           onCancel={cancel}
         />
       ) : (

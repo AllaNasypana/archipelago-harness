@@ -266,6 +266,8 @@ describe('WeeklyPlanCreate confirm (AC-3, AC-5)', () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     const { rerender } = renderCreate();
     await user.click(createButton());
+    await addGoal(user, 'Read books — Learning');
+    await user.type(screen.getByRole('textbox', { name: 'Planned Attention: Read books' }), '60');
     await user.click(confirmButton());
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
 
@@ -296,6 +298,7 @@ describe('WeeklyPlanCreate confirm (AC-3, AC-5)', () => {
     const { rerender } = renderCreate();
     await user.click(createButton());
     await addGoal(user, 'Ship the app — Work');
+    await user.type(screen.getByRole('textbox', { name: 'Planned Attention: Ship the app' }), '60');
 
     await user.click(confirmButton());
 
@@ -312,6 +315,8 @@ describe('WeeklyPlanCreate confirm (AC-3, AC-5)', () => {
     fetchMock.mockResolvedValue(bff(401, { code: 'session_expired' }));
     renderCreate();
     await user.click(createButton());
+    await addGoal(user, 'Read books — Learning');
+    await user.type(screen.getByRole('textbox', { name: 'Planned Attention: Read books' }), '60');
 
     await user.click(confirmButton());
 
@@ -326,6 +331,7 @@ describe('WeeklyPlanCreate confirm (AC-3, AC-5)', () => {
     renderCreate();
     await user.click(createButton());
     await addGoal(user, 'Read books — Learning');
+    await user.type(screen.getByRole('textbox', { name: 'Planned Attention: Read books' }), '60');
 
     await user.click(confirmButton());
 
@@ -333,5 +339,51 @@ describe('WeeklyPlanCreate confirm (AC-3, AC-5)', () => {
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: 'Planned Attention: Read books' })).toBeVisible();
     expect(isHeld()).toBe(true);
+  });
+});
+
+describe('WeeklyPlanCreate refused Goals (US-06-04-web AC-4)', () => {
+  const refuseFirst = () =>
+    fetchMock.mockResolvedValue(
+      bff(409, { code: 'goal_archived', fieldErrors: { 'goals.0.goalId': ['goal_archived'] } }),
+    );
+
+  it('re-reads the Goals once, keeps the draft and shows no toast (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    refuseFirst();
+    const { rerender } = renderCreate();
+    await user.click(createButton());
+    await addGoal(user, 'Read books — Learning');
+    await user.type(screen.getByRole('textbox', { name: 'Planned Attention: Read books' }), '60');
+
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(toast.getToasts()).toHaveLength(0);
+    rerender(block([GOALS[1] as EligibleGoal], 'en'));
+    expect(screen.getByRole('textbox', { name: 'Planned Attention: Read books' })).toHaveValue(
+      '60',
+    );
+    expect(screen.getByText('Draft · not saved')).toBeVisible();
+    expect(isHeld()).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not focus the page title, not even when the block is later replaced (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    refuseFirst();
+    const { rerender } = renderCreate();
+    await user.click(createButton());
+    await addGoal(user, 'Read books — Learning');
+    await user.type(screen.getByRole('textbox', { name: 'Planned Attention: Read books' }), '60');
+
+    await user.click(confirmButton());
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Planned Attention: Read books' })).toHaveFocus(),
+    );
+    rerender(swapped('en'));
+
+    expect(pageTitle()).not.toHaveFocus();
   });
 });

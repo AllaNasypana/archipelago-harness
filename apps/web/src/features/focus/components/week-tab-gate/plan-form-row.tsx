@@ -1,9 +1,11 @@
-import { X } from 'lucide-react';
-import type { Ref } from 'react';
+import { TriangleAlert, X } from 'lucide-react';
+import { useId, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatMessage, useI18n } from '@/features/i18n';
 import type { PlanRow } from '../../types';
+import { fieldStateOf } from '../../utils/plan-allocation';
+import { GoalStateBadge } from './goal-state-badge';
 
 const CELL = 'px-2 py-3 sm:px-4';
 
@@ -18,12 +20,32 @@ type PlanFormRowProps = {
 export function PlanFormRow({ row, onChange, onRemove, fieldRef }: PlanFormRowProps) {
   const { messages } = useI18n();
   const text = messages.focus.plan.form;
+  const refusedId = useId();
+  const rangeId = useId();
+  const isInvalid = fieldStateOf(row.plannedAttention) === 'invalid';
+  const describedBy = [row.refusal ? refusedId : null, isInvalid ? rangeId : null]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <tr className="data-table-skeleton-row align-top">
       <th scope="row" className={`${CELL} text-left font-normal`}>
-        <span className="font-medium wrap-anywhere">{row.name}</span>
+        <span className="data-table-tags">
+          <span className="font-medium wrap-anywhere">{row.name}</span>
+          {row.refusal ? <GoalStateBadge state={row.refusal} /> : null}
+        </span>
         <p className="data-table-meta">{row.projectName}</p>
+        {row.refusal ? (
+          <p id={refusedId} className="hint-line mt-1">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+            {text.refusedGoal}
+          </p>
+        ) : null}
+        {isInvalid ? (
+          <p id={rangeId} className="mt-1 text-sm text-destructive">
+            {messages.errors.planned_attention_range}
+          </p>
+        ) : null}
       </th>
       <td className={CELL}>
         <div className="flex items-center gap-1.5">
@@ -35,6 +57,8 @@ export function PlanFormRow({ row, onChange, onRemove, fieldRef }: PlanFormRowPr
             inputMode="numeric"
             autoComplete="off"
             aria-label={formatMessage(text.plannedFor, { goal: row.name })}
+            aria-invalid={isInvalid || undefined}
+            aria-describedby={describedBy || undefined}
             className="w-20"
           />
           <span aria-hidden="true" className="text-sm text-muted-foreground">

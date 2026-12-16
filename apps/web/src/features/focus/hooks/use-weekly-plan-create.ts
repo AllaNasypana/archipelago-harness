@@ -31,9 +31,14 @@ export function useWeeklyPlanCreate() {
     [],
   );
 
+  /** The Goals the api refused: the page re-reads the eligible ones; the draft stays (AC-4). */
+  function refreshGoals() {
+    startRefresh(() => router.refresh());
+  }
+
   function handleStored() {
     isStored.current = true;
-    startRefresh(() => router.refresh());
+    refreshGoals();
   }
 
   return {
@@ -45,5 +50,6 @@ export function useWeeklyPlanCreate() {
       setIsOpen(false);
     },
     handleStored,
+    refreshGoals,
   };
 }

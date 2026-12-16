@@ -163,7 +163,6 @@ describe('POST /api/focus/plans/[week] on a mocked NestJS (integration, US-06-02
     ],
     ['403', 403, { code: 'forbidden' }],
     ['404', 404, { code: 'goal_not_found' }],
-    ['409 week_finalized', 409, { code: 'week_finalized' }],
     ['409 goal_archived', 409, { code: 'goal_archived' }],
     ['500', 500, { code: 'internal', detail: 'boom' }],
   ])(
@@ -179,6 +178,35 @@ describe('POST /api/focus/plans/[week] on a mocked NestJS (integration, US-06-02
       expect(fetchMock).toHaveBeenCalledTimes(1);
     },
   );
+
+  it.each([
+    [409, 'week_finalized'],
+    [422, 'week_in_past'],
+    [422, 'week_beyond_planning_range'],
+  ])(
+    'answers a NestJS %i %s as { code } and keeps the session (US-06-04-web AC-5)',
+    async (status, code) => {
+      nest(status, { code, detail: 'boom' });
+
+      const response = await post(validBody());
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      expect(await sessionRows()).toBe(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('answers a NestJS 409 goal_archived with its fieldErrors and keeps the session (US-06-04-web AC-4)', async () => {
+    const fieldErrors = { 'goals.1.goalId': ['goal_archived'] };
+    nest(409, { code: 'goal_archived', fieldErrors, detail: 'boom' });
+
+    const response = await post(validBody());
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: 'goal_archived', fieldErrors });
+    expect(await sessionRows()).toBe(1);
+  });
 
   it.each([
     ['201', 201, nestPlan()],

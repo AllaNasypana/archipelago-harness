@@ -219,7 +219,6 @@ describe('POST /api/focus/plans/[week] answers (AC-3, AC-4, AC-5)', () => {
     ],
     ['a 403', () => nest(403, { code: 'forbidden' })],
     ['a 404', () => nest(404, { code: 'goal_not_found' })],
-    ['a 409 week_finalized', () => nest(409, { code: 'week_finalized' })],
     ['a 409 goal_archived', () => nest(409, { code: 'goal_archived' })],
     ['a 422', () => nest(422, { code: 'unprocessable' })],
     ['a 201 with plan null', () => nest(201, { weekStart: WEEK, timeZone: 'UTC', plan: null })],
@@ -244,6 +243,52 @@ describe('POST /api/focus/plans/[week] answers (AC-3, AC-4, AC-5)', () => {
       quiet();
     },
   );
+});
+
+describe('POST /api/focus/plans/[week] lifecycle refusals (US-06-04-web AC-4, AC-5)', () => {
+  it.each([
+    [409, 'week_finalized'],
+    [422, 'week_in_past'],
+    [422, 'week_beyond_planning_range'],
+  ])(
+    'answers %i { code: %s } with no NestJS text and keeps the session (AC-5)',
+    async (status, code) => {
+      nest(status, { code, detail: 'secret stack' });
+
+      const response = await post({ body: json(valid) });
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      expect(deleteSessionByHash).not.toHaveBeenCalled();
+      expect(state.jar.setCalls).toEqual([]);
+      quiet();
+    },
+  );
+
+  it.each(['project_archived', 'goal_archived', 'goal_completed'])(
+    'answers 409 { code, fieldErrors } for a refused Goal %s and keeps the session (AC-4)',
+    async (code) => {
+      const fieldErrors = { 'goals.0.goalId': [code] };
+      nest(409, { code, fieldErrors, detail: 'secret stack' });
+
+      const response = await post({ body: json(valid) });
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code, fieldErrors });
+      expect(deleteSessionByHash).not.toHaveBeenCalled();
+      expect(state.jar.setCalls).toEqual([]);
+      quiet();
+    },
+  );
+
+  it('answers 500 unexpected when the refused Goal index is past the sent Goals (AC-4)', async () => {
+    nest(409, { code: 'goal_archived', fieldErrors: { 'goals.1.goalId': ['goal_archived'] } });
+
+    const response = await post({ body: json(valid) });
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ code: 'unexpected' });
+  });
 });
 
 describe('POST /api/focus/plans/[week] session ended (AC-5)', () => {

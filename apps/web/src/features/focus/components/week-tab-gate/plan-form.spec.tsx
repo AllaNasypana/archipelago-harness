@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { weeklyPlanVectors } from '@archipelago/shared/validation-vectors';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
@@ -63,6 +64,7 @@ function renderForm(locale: Locale = 'en', eligibleGoals: EligibleGoal[] = GOALS
     eligibleGoals,
     onConfirmed: vi.fn(),
     onPlanExists: vi.fn(),
+    onGoalsRefused: vi.fn(),
     onCancel: vi.fn(),
   };
   const view = render(
@@ -148,7 +150,7 @@ afterEach(async () => {
 
 describe('PlanForm start state (US-06-02-web AC-1)', () => {
   it.each(['en', 'uk'] as const)(
-    'shows no row, Add a goal with its placeholder and hint, Cancel and an enabled Confirm in %s (AC-1)',
+    'shows no row, Add a goal with its placeholder and hint, Cancel and an aria-disabled Confirm in %s (AC-1)',
     (locale) => {
       const { container } = renderForm(locale);
 
@@ -156,8 +158,9 @@ describe('PlanForm start state (US-06-02-web AC-1)', () => {
       expect(trigger(locale)).toHaveTextContent(L[locale].placeholder);
       expect(screen.getByText(L[locale].hint(0))).toBeVisible();
       expect(cancelButton(locale)).toBeEnabled();
-      expect(confirmButton(locale)).toBeEnabled();
-      expect(confirmButton(locale)).not.toHaveAttribute('aria-disabled');
+      expect(confirmButton(locale)).toHaveAttribute('aria-disabled', 'true');
+      expect(confirmButton(locale)).not.toBeDisabled();
+      expect(confirmButton(locale)).not.toHaveAttribute('aria-busy');
       expect(confirmButton(locale)).toHaveAttribute('type', 'submit');
       expect(container.querySelector('form')).toHaveAttribute('novalidate');
     },
@@ -266,7 +269,7 @@ describe('PlanForm start state (US-06-02-web AC-1)', () => {
       expect(screen.getByText(L[locale].noGoalsLeft)).toBeVisible();
       expect(screen.queryByRole('combobox', { hidden: true })).toBeNull();
       expect(cancelButton(locale)).toBeEnabled();
-      expect(confirmButton(locale)).toBeEnabled();
+      expect(confirmButton(locale)).toHaveAttribute('aria-disabled', 'true');
     },
   );
 });
@@ -344,7 +347,7 @@ describe('PlanForm confirm (AC-3)', () => {
     renderForm();
     await addGoals(user, GOAL_2, GOAL_1);
     await user.type(field('Ship the app'), '50');
-    await user.type(field('Read books'), '0.5');
+    await user.type(field('Read books'), '25');
 
     await user.click(confirmButton());
 
@@ -356,7 +359,7 @@ describe('PlanForm confirm (AC-3)', () => {
       version: 0,
       goals: [
         { goalId: 'goal-2', plannedAttention: 50 },
-        { goalId: 'goal-1', plannedAttention: '0.5' },
+        { goalId: 'goal-1', plannedAttention: 25 },
       ],
     });
   });
@@ -364,8 +367,6 @@ describe('PlanForm confirm (AC-3)', () => {
   it.each([
     [' 7 ', 7],
     ['050', 50],
-    ['5%', '5%'],
-    ['abc', 'abc'],
   ])('sends the typed text %j as %j (AC-3)', async (text, sent) => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
@@ -378,23 +379,23 @@ describe('PlanForm confirm (AC-3)', () => {
     expect(sentBody().goals).toEqual([{ goalId: 'goal-1', plannedAttention: sent }]);
   });
 
-  it('sends a plan with no row as no goals, Confirm being enabled (AC-3, C2)', async () => {
+  it('sends no request for a plan with no row, Confirm being aria-disabled (AC-3, C2)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
+
     await user.click(confirmButton());
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(sentBody()).toEqual({ version: 0, goals: [] });
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends an untouched field as an empty string (AC-3, C2)', async () => {
+  it('sends no request for an untouched field (AC-1, AC-3, C2)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await addGoals(user, GOAL_1);
 
     await user.click(confirmButton());
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(sentBody().goals).toEqual([{ goalId: 'goal-1', plannedAttention: '' }]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('shows Saving while the confirm runs: spinner, aria-disabled Confirm and Cancel (AC-3)', async () => {
@@ -419,6 +420,7 @@ describe('PlanForm confirm (AC-3)', () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await addGoals(user, GOAL_1);
+    await user.type(field('Read books'), '60');
     pendingFetch();
 
     await user.click(confirmButton());
@@ -482,10 +484,6 @@ describe('PlanForm save failed (AC-4)', () => {
   it.each([
     ['a 500', () => fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }))],
     ['a 400', () => fetchMock.mockResolvedValue(bff(400, { code: 'validation_failed' }))],
-    [
-      'a 409 with another code',
-      () => fetchMock.mockResolvedValue(bff(409, { code: 'week_finalized' })),
-    ],
     ['a 403', () => fetchMock.mockResolvedValue(bff(403, { code: 'forbidden' }))],
     [
       'an unreadable body',
@@ -521,6 +519,7 @@ describe('PlanForm save failed (AC-4)', () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 });
       const { onCancel } = renderForm(locale);
       await choose(user, GOAL_1, locale);
+      await user.type(field('Read books', locale), '60');
       fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
 
       await user.click(confirmButton(locale));
@@ -539,6 +538,7 @@ describe('PlanForm save failed (AC-4)', () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     const { onConfirmed, onPlanExists } = renderForm();
     await addGoals(user, GOAL_1);
+    await user.type(field('Read books'), '60');
     fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
 
     await user.click(confirmButton());
@@ -578,6 +578,7 @@ describe('PlanForm plan exists and session ended (AC-5)', () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 });
       const { onPlanExists, onConfirmed } = renderForm(locale);
       await choose(user, GOAL_1, locale);
+      await user.type(field('Read books', locale), '60');
       let toastsAtHandOver = -1;
       onPlanExists.mockImplementation(() => {
         toastsAtHandOver = toast.getToasts().length;
@@ -602,6 +603,7 @@ describe('PlanForm plan exists and session ended (AC-5)', () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await addGoals(user, GOAL_1);
+    await user.type(field('Read books'), '60');
     fetchMock.mockResolvedValue(bff(409, { code: 'stale_write' }));
 
     await user.click(confirmButton());
@@ -617,6 +619,7 @@ describe('PlanForm plan exists and session ended (AC-5)', () => {
       const user = userEvent.setup({ pointerEventsCheck: 0 });
       const { onConfirmed, onPlanExists } = renderForm();
       await addGoals(user, GOAL_1);
+      await user.type(field('Read books'), '60');
       fetchMock.mockResolvedValue(bff(401, { code }));
 
       await user.click(confirmButton());
@@ -640,5 +643,619 @@ describe('PlanForm Cancel (AC-6)', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(toast.getToasts()).toHaveLength(0);
+  });
+});
+
+const T = {
+  en: {
+    range: 'Enter a whole number from 1 to 100.',
+    total: 'Total:',
+    refusedGoal: 'No longer active. Remove it or replace it to confirm the plan.',
+    noGoals: 'Choose 1–5 goals and give each a share of your attention, from 1% to 100%.',
+    over: (total: string) =>
+      `The total is ${total}. Reduce it to 100% or less to confirm the plan.`,
+    refused: (count: number) =>
+      count === 1
+        ? '1 goal can no longer be planned. Remove or replace it to confirm the plan.'
+        : `${count} goals can no longer be planned. Remove or replace them to confirm the plan.`,
+    missing: 'Enter the planned attention of every goal.',
+    needsReview: (rest: string) =>
+      `${rest} of your attention is not allocated. You can confirm the plan; it will be marked Needs Review.`,
+    full: 'Your attention is fully allocated.',
+    week: {
+      week_in_past: 'This week is in the past and can no longer be planned.',
+      week_beyond_planning_range:
+        'This week cannot be planned yet. You can plan up to 4 weeks ahead.',
+      week_finalized: 'This week is finalized. Its plan cannot be changed.',
+    },
+    archived: 'Archived',
+    completed: 'Completed',
+  },
+  uk: {
+    range: 'Введіть ціле число від 1 до 100.',
+    total: 'Усього:',
+    refusedGoal: 'Більше не активна. Вилучіть або замініть її, щоб підтвердити план.',
+    noGoals: 'Оберіть 1–5 цілей і призначте кожній частку уваги від 1% до 100%.',
+    over: (total: string) => `Разом ${total}. Зменште до 100% або менше, щоб підтвердити план.`,
+    refused: (count: number) =>
+      `${count} ${count === 1 ? 'ціль' : count < 5 ? 'цілі' : 'цілей'} більше не можна планувати. Вилучіть або замініть, щоб підтвердити план.`,
+    missing: 'Введіть заплановану увагу для кожної цілі.',
+    needsReview: (rest: string) =>
+      `${rest} уваги не розподілено. План можна підтвердити; він матиме позначку «Потребує перегляду».`,
+    full: 'Увагу розподілено повністю.',
+    week: {
+      week_in_past: 'Цей тиждень уже минув, і його більше не можна планувати.',
+      week_beyond_planning_range:
+        'Цей тиждень ще не можна планувати. Планувати можна щонайбільше на 4 тижні вперед.',
+      week_finalized: 'Цей тиждень фіналізовано. Його план не можна змінити.',
+    },
+  },
+} as const;
+
+const rowOf = (goal: string) => {
+  const header = screen.getByRole('rowheader', { name: new RegExp(goal) });
+  return header.closest('tr') as HTMLElement;
+};
+const hasStatusAncestor = (element: HTMLElement) => element.closest('[role="status"]') !== null;
+/** Adds the Goals in order and types a value in each field. */
+async function fill(user: User, entries: [EligibleGoal, string][], locale: Locale = 'en') {
+  for (const [goal] of entries) await choose(user, goal, locale);
+  for (const [goal, text] of entries) {
+    if (text !== '') await user.type(field(goal.name, locale), text);
+  }
+}
+const refuse = (code: string, indexes: number[]) =>
+  fetchMock.mockResolvedValue(
+    bff(409, {
+      code,
+      fieldErrors: Object.fromEntries(indexes.map((index) => [`goals.${index}.goalId`, [code]])),
+    }),
+  );
+
+describe('PlanForm Planned field check (US-06-04-web AC-1)', () => {
+  it.each(weeklyPlanVectors.plannedAttention.reject.map(({ value }) => String(value)))(
+    'shows one message under the Goal name for the text %j, the field invalid and described by it (AC-1)',
+    async (text) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm();
+      await addGoals(user, GOAL_1);
+
+      await user.type(field('Read books'), text);
+
+      expect(within(rowOf('Read books')).getAllByText(T.en.range)).toHaveLength(1);
+      expect(screen.getAllByText(T.en.range)).toHaveLength(1);
+      expect(field('Read books')).toHaveAttribute('aria-invalid', 'true');
+      expect(field('Read books')).toHaveAccessibleDescription(T.en.range);
+    },
+  );
+
+  it.each(['5%', 'abc', '٣', '１２', ' 0 '])(
+    'shows the message for the typed text %j (AC-1)',
+    async (text) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm();
+      await addGoals(user, GOAL_1);
+
+      await user.type(field('Read books'), text);
+
+      expect(screen.getByText(T.en.range)).toBeVisible();
+      expect(field('Read books')).toHaveAttribute('aria-invalid', 'true');
+    },
+  );
+
+  it.each(weeklyPlanVectors.plannedAttention.accept.map(({ value }) => String(value)))(
+    'shows no message for the text %j (AC-1)',
+    async (text) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm();
+      await addGoals(user, GOAL_1);
+
+      await user.type(field('Read books'), text);
+
+      expect(screen.queryByText(T.en.range)).toBeNull();
+      expect(field('Read books')).not.toHaveAttribute('aria-invalid', 'true');
+    },
+  );
+
+  it('shows no message and no invalid mark for an empty or a blank field (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await addGoals(user, GOAL_1);
+
+    expect(screen.queryByText(T.en.range)).toBeNull();
+    expect(field('Read books')).not.toHaveAttribute('aria-invalid', 'true');
+    await user.type(field('Read books'), '   ');
+    expect(screen.queryByText(T.en.range)).toBeNull();
+    expect(field('Read books')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('removes the message at once when the value becomes valid, or empty (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await addGoals(user, GOAL_1);
+    await user.type(field('Read books'), '0');
+    expect(screen.getByText(T.en.range)).toBeVisible();
+
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '5');
+    expect(screen.queryByText(T.en.range)).toBeNull();
+    expect(field('Read books')).not.toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(field('Read books'), 'x');
+    expect(screen.getByText(T.en.range)).toBeVisible();
+    await user.clear(field('Read books'));
+    expect(screen.queryByText(T.en.range)).toBeNull();
+  });
+
+  it('marks only the field of the row that is invalid (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [
+      [GOAL_1, '50'],
+      [GOAL_2, '101'],
+    ]);
+
+    expect(field('Read books')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(field('Ship the app')).toHaveAttribute('aria-invalid', 'true');
+    expect(within(rowOf('Ship the app')).getByText(T.en.range)).toBeVisible();
+    expect(within(rowOf('Read books')).queryByText(T.en.range)).toBeNull();
+  });
+
+  it('shows the Ukrainian message (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm('uk');
+    await choose(user, GOAL_1, 'uk');
+
+    await user.type(field('Read books', 'uk'), '101');
+
+    expect(screen.getByText(T.uk.range)).toBeVisible();
+    expect(field('Read books', 'uk')).toHaveAccessibleDescription(T.uk.range);
+  });
+});
+
+describe('PlanForm Total and status line (AC-2)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows no Total and the no-goals line, in a status region, with no row in %s (AC-2)',
+    (locale) => {
+      renderForm(locale);
+
+      expect(screen.queryByText(T[locale].total)).toBeNull();
+      expect(screen.getByText(T[locale].noGoals)).toBeVisible();
+      expect(hasStatusAncestor(screen.getByText(T[locale].noGoals))).toBe(true);
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'shows the Total of the valid values only as a status in %s (AC-2)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      await choose(user, GOAL_1, locale);
+      await choose(user, GOAL_2, locale);
+      await user.type(field('Read books', locale), '40');
+      await user.type(field('Ship the app', locale), 'abc');
+
+      const label = screen.getByText(T[locale].total);
+      const total = label.closest('[role="status"]') as HTMLElement;
+      expect(total).not.toBeNull();
+      expect(total).toHaveTextContent('40%');
+      expect(total).not.toHaveClass('text-destructive');
+    },
+  );
+
+  it('shows the over-100 line and a destructive Total, and marks no field for it (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [
+      [GOAL_1, '60'],
+      [GOAL_2, '41'],
+    ]);
+
+    const line = screen.getByText(T.en.over('101%'));
+    expect(hasStatusAncestor(line)).toBe(true);
+    const total = screen.getByText(T.en.total).closest('[role="status"]') as HTMLElement;
+    expect(within(total).getByText('101%')).toHaveClass('text-destructive');
+    expect(field('Read books')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(field('Ship the app')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it.each(weeklyPlanVectors.total.reject.map(({ value }) => [value]))(
+    'shows the over-100 line for the sums %j (AC-2)',
+    async (values) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm();
+      const entries = values.map(
+        (value, index) => [GOALS[index] as EligibleGoal, String(value)] as [EligibleGoal, string],
+      );
+      await fill(user, entries);
+
+      const sum = values.reduce((a, b) => a + b, 0);
+      expect(screen.getByText(T.en.over(`${sum}%`))).toBeVisible();
+    },
+  );
+
+  it.each(weeklyPlanVectors.total.accept.map(({ value }) => [value]))(
+    'shows no over-100 line for the sums %j (AC-2)',
+    async (values) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm();
+      const entries = values.map(
+        (value, index) => [GOALS[index] as EligibleGoal, String(value)] as [EligibleGoal, string],
+      );
+      await fill(user, entries);
+
+      expect(screen.queryByText(/^The total is /)).toBeNull();
+      expect(screen.getByText(T.en.total)).toBeVisible();
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'names a missing or invalid value, in %s (AC-2)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      await choose(user, GOAL_1, locale);
+      await choose(user, GOAL_2, locale);
+      await user.type(field('Read books', locale), '40');
+
+      expect(screen.getByText(T[locale].missing)).toBeVisible();
+      await user.type(field('Ship the app', locale), 'x');
+      expect(screen.getByText(T[locale].missing)).toBeVisible();
+      expect(hasStatusAncestor(screen.getByText(T[locale].missing))).toBe(true);
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'names the unallocated rest under 100 and still allows Confirm, in %s (AC-2)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      await choose(user, GOAL_1, locale);
+      await user.type(field('Read books', locale), '70');
+
+      expect(screen.getByText(T[locale].needsReview('30%'))).toBeVisible();
+      expect(confirmButton(locale)).not.toHaveAttribute('aria-disabled');
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'says the attention is fully allocated at exactly 100 in %s (AC-2)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      renderForm(locale);
+      await choose(user, GOAL_1, locale);
+      await choose(user, GOAL_2, locale);
+      await user.type(field('Read books', locale), '60');
+      await user.type(field('Ship the app', locale), '40');
+
+      expect(screen.getByText(T[locale].full)).toBeVisible();
+      expect(confirmButton(locale)).not.toHaveAttribute('aria-disabled');
+    },
+  );
+
+  it('swaps the line inside one status region that stays mounted (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    const region = screen.getByText(T.en.noGoals).closest('[role="status"]');
+
+    await choose(user, GOAL_1);
+    await user.type(field('Read books'), '70');
+
+    expect(screen.getByText(T.en.needsReview('30%')).closest('[role="status"]')).toBe(region);
+  });
+
+  it.each([
+    ['en', 1],
+    ['en', 2],
+    ['uk', 1],
+    ['uk', 2],
+    ['uk', 5],
+  ] as const)('counts the refused Goals in %s for %i (AC-2, AC-4)', async (locale, count) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm(locale);
+    const entries = GOALS.slice(0, count).map((goal) => [goal, '10'] as [EligibleGoal, string]);
+    for (const [goal] of entries) await choose(user, goal, locale);
+    for (const [goal, text] of entries) await user.type(field(goal.name, locale), text);
+    refuse(
+      'goal_archived',
+      entries.map((_e, index) => index),
+    );
+
+    await user.click(confirmButton(locale));
+
+    expect(await screen.findByText(T[locale].refused(count))).toBeVisible();
+  });
+});
+
+describe('PlanForm blocked Confirm (AC-3)', () => {
+  it('is aria-disabled, focusable and not busy for a blocked plan, and sends nothing on a click, Enter or Space (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await addGoals(user, GOAL_1);
+    await user.type(field('Read books'), 'abc');
+
+    expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(confirmButton()).not.toBeDisabled();
+    expect(confirmButton()).not.toHaveAttribute('aria-busy');
+    act(() => confirmButton().focus());
+    expect(confirmButton()).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    await user.click(confirmButton());
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(confirmButton()).toHaveFocus();
+  });
+
+  it('sends nothing on Ctrl+Enter or Cmd+Enter in a field, and keeps the focus there (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await addGoals(user, GOAL_1);
+
+    await user.type(field('Read books'), '{Control>}{Enter}{/Control}');
+    await user.type(field('Read books'), '{Meta>}{Enter}{/Meta}');
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(field('Read books')).toHaveFocus();
+  });
+
+  it.each([
+    ['no row', async () => {}],
+    [
+      'a total over 100',
+      async (user: User) => {
+        await fill(user, [
+          [GOAL_1, '60'],
+          [GOAL_2, '41'],
+        ]);
+      },
+    ],
+    [
+      'an empty field',
+      async (user: User) => {
+        await fill(user, [
+          [GOAL_1, '60'],
+          [GOAL_2, ''],
+        ]);
+      },
+    ],
+    [
+      'an invalid value',
+      async (user: User) => {
+        await fill(user, [
+          [GOAL_1, '60'],
+          [GOAL_2, '0'],
+        ]);
+      },
+    ],
+  ])('blocks Confirm for %s (AC-3)', async (_name, arrange) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await arrange(user);
+
+    expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
+    await user.click(confirmButton());
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves a shown toast alone when the blocked Confirm is pressed (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await addGoals(user, GOAL_1);
+    await user.type(field('Read books'), '60');
+    fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+    await user.click(confirmButton());
+    await within(notifications()).findByText(L.en.failed);
+    await user.clear(field('Read books'));
+
+    await user.click(confirmButton());
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(toast.getToasts()).toHaveLength(1);
+  });
+
+  it('enables Confirm once the state clears and posts the integers (AC-3)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [
+      [GOAL_1, 'abc'],
+      [GOAL_2, '30'],
+    ]);
+    expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
+
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), ' 7 ');
+    expect(confirmButton()).not.toHaveAttribute('aria-disabled');
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody()).toEqual({
+      version: 0,
+      goals: [
+        { goalId: 'goal-1', plannedAttention: 7 },
+        { goalId: 'goal-2', plannedAttention: 30 },
+      ],
+    });
+  });
+});
+
+describe('PlanForm refused Goals (AC-4)', () => {
+  it('marks each refused row by its index, counts them, focuses the first in row order and keeps the draft (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const { onGoalsRefused, onConfirmed, onPlanExists } = renderForm();
+    await fill(user, [
+      [GOAL_1, '40'],
+      [GOAL_2, '30'],
+      [GOAL_3, '20'],
+    ]);
+    refuse('goal_archived', [2, 1]);
+
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(onGoalsRefused).toHaveBeenCalledTimes(1));
+    for (const name of ['Ship the app', 'Run a marathon']) {
+      expect(within(rowOf(name)).getByText(T.en.archived)).toBeVisible();
+      expect(within(rowOf(name)).getByText(T.en.refusedGoal)).toBeVisible();
+    }
+    expect(within(rowOf('Read books')).queryByText(T.en.refusedGoal)).toBeNull();
+    expect(screen.getByText(T.en.refused(2))).toBeVisible();
+    await waitFor(() => expect(field('Ship the app')).toHaveFocus());
+    expect(field('Ship the app')).toHaveAccessibleDescription(T.en.refusedGoal);
+    expect(toast.getToasts()).toHaveLength(0);
+    expect(field('Read books')).toHaveValue('40');
+    expect(field('Ship the app')).toHaveValue('30');
+    expect(field('Run a marathon')).toHaveValue('20');
+    expect(onConfirmed).not.toHaveBeenCalled();
+    expect(onPlanExists).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['project_archived', 'Project archived'],
+    ['goal_archived', 'Archived'],
+    ['goal_completed', 'Completed'],
+  ])('shows the state badge of a refused Goal for %s (AC-4)', async (code, badge) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [[GOAL_1, '40']]);
+    refuse(code, [0]);
+
+    await user.click(confirmButton());
+
+    expect(await within(rowOf('Read books')).findByText(badge)).toBeVisible();
+    expect(within(rowOf('Read books')).getByText(T.en.refusedGoal)).toBeVisible();
+  });
+
+  it('keeps Confirm blocked until every refused row is removed, then allows it (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [
+      [GOAL_1, '40'],
+      [GOAL_2, '30'],
+    ]);
+    refuse('goal_completed', [1]);
+    await user.click(confirmButton());
+    await screen.findByText(T.en.refused(1));
+
+    expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
+    await user.click(confirmButton());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await user.click(removeButton('Ship the app'));
+
+    expect(screen.queryByText(T.en.refusedGoal)).toBeNull();
+    expect(confirmButton()).not.toHaveAttribute('aria-disabled');
+    expect(field('Read books')).toHaveValue('40');
+  });
+
+  it('shows the Ukrainian warning on a refused row (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm('uk');
+    await choose(user, GOAL_1, 'uk');
+    await user.type(field('Read books', 'uk'), '40');
+    refuse('goal_archived', [0]);
+
+    await user.click(confirmButton('uk'));
+
+    expect(await screen.findByText(T.uk.refusedGoal)).toBeVisible();
+  });
+});
+
+describe('PlanForm refused week (AC-5)', () => {
+  it.each(
+    (['en', 'uk'] as const).flatMap((locale) =>
+      (
+        [
+          ['week_in_past', 422],
+          ['week_beyond_planning_range', 422],
+          ['week_finalized', 409],
+        ] as const
+      ).map(([code, status]) => [locale, code, status] as const),
+    ),
+  )(
+    'shows one destructive toast in %s for %s, keeps the draft and nothing is refreshed (AC-5)',
+    async (locale, code, status) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      const { onGoalsRefused, onPlanExists, onConfirmed, onCancel } = renderForm(locale);
+      await choose(user, GOAL_1, locale);
+      await choose(user, GOAL_2, locale);
+      await user.type(field('Read books', locale), '60');
+      await user.type(field('Ship the app', locale), '30');
+      fetchMock.mockResolvedValue(bff(status, { code }));
+
+      await user.click(confirmButton(locale));
+
+      expect(await within(notifications(locale)).findByText(L[locale].failed)).toBeVisible();
+      expect(within(notifications(locale)).getByText(T[locale].week[code])).toBeVisible();
+      expect(
+        screen.getByText(L[locale].failed).closest('[class*="border-destructive"]'),
+      ).not.toBeNull();
+      expect(toast.getToasts()).toHaveLength(1);
+      expect(field('Read books', locale)).toHaveValue('60');
+      expect(field('Ship the app', locale)).toHaveValue('30');
+      expect(confirmButton(locale)).not.toHaveAttribute('aria-disabled');
+      expect(confirmButton(locale)).not.toHaveAttribute('aria-busy');
+      expect(cancelButton(locale)).not.toHaveAttribute('aria-disabled');
+      expect(onGoalsRefused).not.toHaveBeenCalled();
+      expect(onPlanExists).not.toHaveBeenCalled();
+      expect(onConfirmed).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await user.click(cancelButton(locale));
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    },
+  );
+});
+
+describe('PlanForm Enter in a Planned field (AC-6)', () => {
+  it('moves the focus to the next Planned field and submits nothing (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [
+      [GOAL_1, '40'],
+      [GOAL_2, '30'],
+    ]);
+
+    await user.click(field('Read books'));
+    await user.keyboard('{Enter}');
+
+    expect(field('Ship the app')).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('moves from the last Planned field to Add a goal when it is shown (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [[GOAL_1, '40']]);
+
+    await user.click(field('Read books'));
+    await user.keyboard('{Enter}');
+
+    expect(trigger()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('moves from the last Planned field to an aria-disabled Confirm when no Add a goal is shown (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await addGoals(user, GOAL_1, GOAL_2, GOAL_3, GOAL_4, GOAL_5);
+
+    await user.click(field('Learn Ukrainian'));
+    await user.keyboard('{Enter}');
+
+    expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(confirmButton()).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('submits a plan that is not blocked on Ctrl+Enter (AC-6)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderForm();
+    await fill(user, [[GOAL_1, '60']]);
+
+    await user.click(field('Read books'));
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentBody().goals).toEqual([{ goalId: 'goal-1', plannedAttention: 60 }]);
   });
 });

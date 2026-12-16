@@ -32,10 +32,32 @@ export type PlanRow = {
   name: string;
   projectName: string;
   plannedAttention: string;
+  /** Set when the api refused this Goal on Confirm; the row shows its state (AC-4). */
+  refusal: PlanGoalState | null;
 };
 
+/** What the live Total and the status line say, the first state that applies (AC-2). */
+export type PlanStatus =
+  | { kind: 'no_goals' }
+  | { kind: 'over'; total: number }
+  | { kind: 'refused'; count: number }
+  | { kind: 'missing' }
+  | { kind: 'needs_review'; unallocated: number }
+  | { kind: 'full' };
+
+/** A Goal the api refused on Confirm, with the state its row shows (AC-4). */
+export type GoalRefusal = { goalId: string; state: PlanGoalState };
+
+/** A week the api refused to take a plan for (AC-5). */
+export type WeekRefusal = 'week_in_past' | 'week_beyond_planning_range' | 'week_finalized';
+
 export type ConfirmPlanOutcome =
-  { kind: 'confirmed' } | { kind: 'plan_exists' } | { kind: 'session_ended' } | { kind: 'failed' };
+  | { kind: 'confirmed' }
+  | { kind: 'plan_exists' }
+  | { kind: 'session_ended' }
+  | { kind: 'goals_refused'; goals: GoalRefusal[] }
+  | { kind: 'week_refused'; reason: WeekRefusal }
+  | { kind: 'failed' };
 
 export type ConfirmPlanBody = z.infer<typeof confirmPlanBodySchema>;
 
@@ -44,5 +66,7 @@ export type PlanFormProps = {
   eligibleGoals: EligibleGoal[];
   onConfirmed: () => void;
   onPlanExists: () => void;
+  /** The api refused Goals: the page re-reads the eligible ones and the draft stays (AC-4). */
+  onGoalsRefused: () => void;
   onCancel: () => void;
 };

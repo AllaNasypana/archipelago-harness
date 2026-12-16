@@ -7,17 +7,19 @@ import { formatMessage, useI18n } from '@/features/i18n';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
-import { MAX_PLAN_GOALS } from '../constants';
+import { MAX_PLAN_GOALS, WEEK_REFUSAL_TEXT } from '../constants';
 import { postConfirmPlan } from '../requests/post-confirm-plan';
-import { toPlannedAttention } from '../utils/to-planned-attention';
+import { plannedAttentionSchema } from '../schemas/planned-attention-schema';
+import { planAllocationOf } from '../utils/plan-allocation';
 import type { ConfirmPlanBody, PlanFormProps, PlanRow } from '../types';
 
-/** The state of the plan form: the rows, the Goals still offered and the confirm (AC-1 to AC-5). */
+/** The state of the plan form: the rows, the Goals still offered and the confirm (AC-1 to AC-6). */
 export function usePlanForm({
   week,
   eligibleGoals,
   onConfirmed,
   onPlanExists,
+  onGoalsRefused,
   onCancel,
 }: PlanFormProps) {
   const { messages } = useI18n();
@@ -42,6 +44,7 @@ export function usePlanForm({
     label: formatMessage(text.goalOption, { goal: goal.name, project: goal.projectName }),
   }));
   const isAtMax = rows.length >= MAX_PLAN_GOALS;
+  const allocation = planAllocationOf(rows);
 
   /** The form opens on Add a goal, or on Cancel when no Goal is offered. */
   useMountEffect(() => {
@@ -64,7 +67,7 @@ export function usePlanForm({
     if (!goal || isAtMax) return;
     pendingFocus.current = goalId;
     afterClose.current = rows.length + 1 < MAX_PLAN_GOALS ? goalId : null;
-    setRows([...rows, { ...goal, plannedAttention: '' }]);
+    setRows([...rows, { ...goal, plannedAttention: '', refusal: null }]);
   }
 
   function remove(goalId: string) {
@@ -95,7 +98,7 @@ export function usePlanForm({
   /** The lock is set synchronously, and held after a `201` or a 409 until the form unmounts. */
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isLocked.current) return;
+    if (isLocked.current || allocation.isBlocked) return;
     isLocked.current = true;
     setIsSaving(true);
     errorToast.clear();
@@ -103,7 +106,7 @@ export function usePlanForm({
       version: 0,
       goals: rows.map(({ goalId, plannedAttention }) => ({
         goalId,
-        plannedAttention: toPlannedAttention(plannedAttention),
+        plannedAttention: plannedAttentionSchema.parse(plannedAttention),
       })),
     });
     if (outcome.kind === 'confirmed') {
@@ -111,6 +114,21 @@ export function usePlanForm({
     } else if (outcome.kind === 'plan_exists') {
       showErrorToast({ tone: 'warning', title: text.planExists, description: text.planExistsText });
       onPlanExists();
+    } else if (outcome.kind === 'goals_refused') {
+      const refused = new Map(outcome.goals.map(({ goalId, state }) => [goalId, state]));
+      pendingFocus.current = rows.find((row) => refused.has(row.goalId))?.goalId ?? null;
+      setRows(rows.map((row) => ({ ...row, refusal: refused.get(row.goalId) ?? row.refusal })));
+      isLocked.current = false;
+      setIsSaving(false);
+      onGoalsRefused();
+    } else if (outcome.kind === 'week_refused') {
+      errorToast.show({
+        tone: 'destructive',
+        title: text.saveFailed,
+        description: text.weekRefused[WEEK_REFUSAL_TEXT[outcome.reason]],
+      });
+      isLocked.current = false;
+      setIsSaving(false);
     } else if (outcome.kind === 'failed') {
       errorToast.show({
         tone: 'destructive',
@@ -131,6 +149,7 @@ export function usePlanForm({
     options,
     isAtMax,
     isSaving,
+    allocation,
     triggerRef,
     cancelRef,
     add,

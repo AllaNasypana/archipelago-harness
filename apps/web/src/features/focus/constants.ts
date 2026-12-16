@@ -1,4 +1,4 @@
-import type { WeekFocusMark, WeeklyFocusTab } from './types';
+import type { PlanGoalState, WeekFocusMark, WeekRefusal, WeeklyFocusTab } from './types';
 
 export const WEEKLY_FOCUS_TABS = [
   'plan',
@@ -24,3 +24,21 @@ export const WEEK_TAB_TITLE_ID = 'week-tab-title';
  * The most Goals a weekly plan takes in the form (BR-019, WF-AC-04); the api stays authoritative.
  */
 export const MAX_PLAN_GOALS = 5;
+
+/** The bounds of one Planned value in percent (BR-019); the api stays authoritative. */
+export const MIN_PLANNED_ATTENTION = 1;
+export const MAX_PLANNED_ATTENTION = 100;
+
+/** The state each `409` Goal refusal code gives its row (AC-4). */
+export const GOAL_REFUSAL_STATE = {
+  project_archived: 'project-archived',
+  goal_archived: 'archived',
+  goal_completed: 'completed',
+} as const satisfies Record<string, PlanGoalState>;
+
+/** The toast text each refused-week reason shows (AC-5). */
+export const WEEK_REFUSAL_TEXT = {
+  week_in_past: 'weekInPast',
+  week_beyond_planning_range: 'weekBeyondPlanningRange',
+  week_finalized: 'weekFinalized',
+} as const satisfies Record<WeekRefusal, string>;

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { FormEvent, ReactNode } from 'react';
+import { toast } from 'sonner';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { TestProviders } from '@/test/render-with-i18n';
 import type { PlanFormProps } from '../types';
@@ -25,6 +26,7 @@ function renderPlanForm(eligibleGoals: EligibleGoal[] = GOALS) {
     eligibleGoals,
     onConfirmed: vi.fn(),
     onPlanExists: vi.fn(),
+    onGoalsRefused: vi.fn(),
     onCancel: vi.fn(),
   };
   const client = new QueryClient();
@@ -33,8 +35,26 @@ function renderPlanForm(eligibleGoals: EligibleGoal[] = GOALS) {
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     </TestProviders>
   );
-  return renderHook(() => usePlanForm(props), { wrapper });
+  return { props, ...renderHook(() => usePlanForm(props), { wrapper }) };
 }
+const submit = (hook: ReturnType<typeof renderPlanForm>['result']) =>
+  act(() =>
+    hook.current.onSubmit({ preventDefault: vi.fn() } as unknown as FormEvent<HTMLFormElement>),
+  );
+const bff = (status: number, body?: unknown) =>
+  new Response(body === undefined ? null : JSON.stringify(body), { status });
+const fetchMock = vi.fn<typeof fetch>();
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+});
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  act(() => {
+    toast.dismiss();
+  });
+  await waitFor(() => expect(toast.getToasts()).toHaveLength(0));
+});
 const ids = (rows: { goalId: string }[]) => rows.map((row) => row.goalId);
 
 describe('usePlanForm rows (US-06-02-web AC-1, AC-2)', () => {
@@ -54,7 +74,13 @@ describe('usePlanForm rows (US-06-02-web AC-1, AC-2)', () => {
     act(() => result.current.add('goal-2'));
 
     expect(result.current.rows).toEqual([
-      { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work', plannedAttention: '' },
+      {
+        goalId: 'goal-2',
+        name: 'Ship the app',
+        projectName: 'Work',
+        plannedAttention: '',
+        refusal: null,
+      },
     ]);
     expect(result.current.options.map((option) => option.value)).toEqual([
       'goal-1',
@@ -121,5 +147,92 @@ describe('usePlanForm rows (US-06-02-web AC-1, AC-2)', () => {
 
     expect(result.current.options).toEqual([]);
     expect(result.current.isAtMax).toBe(false);
+  });
+});
+
+describe('usePlanForm allocation and submit (US-06-04-web AC-2, AC-3)', () => {
+  it('returns the allocation of the rows as typed (AC-2)', () => {
+    const { result } = renderPlanForm();
+    expect(result.current.allocation).toEqual({
+      total: 0,
+      status: { kind: 'no_goals' },
+      isBlocked: true,
+    });
+
+    act(() => result.current.add('goal-1'));
+    act(() => result.current.add('goal-2'));
+    act(() => result.current.change('goal-1', '40'));
+    act(() => result.current.change('goal-2', '30'));
+
+    expect(result.current.allocation).toEqual({
+      total: 70,
+      status: { kind: 'needs_review', unallocated: 30 },
+      isBlocked: false,
+    });
+  });
+
+  it('makes no call and keeps the shown toast when the plan is blocked (AC-3)', async () => {
+    const { result } = renderPlanForm();
+    act(() => result.current.add('goal-1'));
+    act(() => result.current.change('goal-1', '40'));
+    fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+    await submit(result);
+    await waitFor(() => expect(toast.getToasts()).toHaveLength(1));
+    act(() => result.current.change('goal-1', ''));
+
+    await submit(result);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(toast.getToasts()).toHaveLength(1);
+    expect(result.current.isSaving).toBe(false);
+  });
+
+  it('makes no call for a plan with no row (AC-3)', async () => {
+    const { result } = renderPlanForm();
+
+    await submit(result);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePlanForm refusals (US-06-04-web AC-4)', () => {
+  it('marks the refused rows, calls onGoalsRefused once, shows no toast and unlocks (AC-4)', async () => {
+    const { result, props } = renderPlanForm();
+    act(() => result.current.add('goal-1'));
+    act(() => result.current.add('goal-2'));
+    act(() => result.current.change('goal-1', '40'));
+    act(() => result.current.change('goal-2', '30'));
+    fetchMock.mockResolvedValue(
+      bff(409, { code: 'goal_archived', fieldErrors: { 'goals.1.goalId': ['goal_archived'] } }),
+    );
+
+    await submit(result);
+
+    expect(result.current.rows.map((row) => row.refusal)).toEqual([null, 'archived']);
+    expect(result.current.rows.map((row) => row.plannedAttention)).toEqual(['40', '30']);
+    expect(props.onGoalsRefused).toHaveBeenCalledTimes(1);
+    expect(props.onConfirmed).not.toHaveBeenCalled();
+    expect(toast.getToasts()).toHaveLength(0);
+    expect(result.current.isSaving).toBe(false);
+    expect(result.current.allocation.status).toEqual({ kind: 'refused', count: 1 });
+    expect(result.current.allocation.isBlocked).toBe(true);
+  });
+
+  it('unblocks once the refused row is removed (AC-4)', async () => {
+    const { result } = renderPlanForm();
+    act(() => result.current.add('goal-1'));
+    act(() => result.current.add('goal-2'));
+    act(() => result.current.change('goal-1', '40'));
+    act(() => result.current.change('goal-2', '30'));
+    fetchMock.mockResolvedValue(
+      bff(409, { code: 'goal_completed', fieldErrors: { 'goals.1.goalId': ['goal_completed'] } }),
+    );
+    await submit(result);
+
+    act(() => result.current.remove('goal-2'));
+
+    expect(result.current.allocation.isBlocked).toBe(false);
+    expect(result.current.allocation.status).toEqual({ kind: 'needs_review', unallocated: 60 });
   });
 });
