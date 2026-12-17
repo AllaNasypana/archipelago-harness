@@ -93,7 +93,7 @@ Tracked Time is displayed as hours and minutes, e.g. `20h 30m` or `0h 0m`. Calcu
 
 **Rounding:** Focus and Unplanned summaries are computed directly from precise minute totals; they are complementary before rounding. Independently rounded Goal rows may not sum to the displayed total. Explain with a tooltip: “Percentages are rounded for display; totals are calculated from exact tracked minutes.” Do not distort a Goal's percentage to force the displayed rows to sum to 100.0%.
 
-**Underallocation:** `unallocatedPlannedPct = 100 - sum(plannedPct for goals in selected snapshot)`. A confirmed plan totaling <100% is allowed by EPIC-06 and marked **Needs Review**. This is distinct from Unplanned Attention, which is actual time outside selected Focus Goals. Never equate the two.
+**Underallocation:** `unallocatedPlannedPct = 100 - sum(plannedPct for goals in selected snapshot)`. A confirmed plan totaling <100% is allowed by EPIC-06 and marked **Needs Review** (a current or future plan with an inactive Goal is marked too, BRD BR-019; its unallocated share is not affected). This is distinct from Unplanned Attention, which is actual time outside selected Focus Goals. Never equate the two.
 
 ## 5. UI and States
 
@@ -367,3 +367,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-10: "outside Focus" → Unplanned Attention; mobile release gate | C9, D9 (NFR-006) |
 | 2026-11-25: reuse of the EPIC-06 calculation contract and delivery order with EPIC-08 stated; EPIC-01 Dashboard carry-over listed. No business rule changed | D-01-02, `api-patterns.md` §4 |
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
+| 2026-12-17: Needs Review has a second reason, an inactive Goal in a current or future plan (underallocation note) | BRD D44 |

@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: 1.9
-updated: 2026-12-15
+version: '1.10'
+updated: 2026-12-17
 interview_language: uk
 ---
 
@@ -121,7 +121,7 @@ All 12 text sources were read in full; all 39 unique images were viewed (downsca
 | Focus Attention | Share of Tracked Time spent on Goals in the selected plan version | — | S7 D14 |
 | Unplanned Attention | Share of Tracked Time spent on Goals outside the selected plan version (canonical term; replaces "Outside Focus" in S10/S11) | Unallocated planned % | S6 D27; S7 §4; C9 |
 | Unallocated (planned) | 100 − total Planned Attention of a version | Unplanned Attention | S7 §4 |
-| Needs Review | Status of a confirmed plan whose total Planned Attention is < 100% (valid) | Ineligible carried Goal warning | S6 D28; C6 |
+| Needs Review | Status of a confirmed plan that is valid but asks for the user's attention: its total Planned Attention is < 100%, or, in the current or a future week, it contains an inactive Goal (BR-019) | Ineligible carried Goal warning, which blocks the first confirmation | S6 D28; C6; Q45/D44 |
 | Deviation | Actual % − Planned %, in percentage points (pp) | Relative % change | S7 D8 |
 | Pending Reflection | A past, not-yet-finalized week | Current week | S8 D04 |
 | Finalized Week | Past week explicitly and irreversibly finalized; its historical data are immutable | Calendar-ended week | S8 |
@@ -145,7 +145,7 @@ erDiagram
 ```
 
 - **User / Workspace** — created atomically together with OWNER Membership at registration (email or Google); a User has an optional password and at most one linked Google identity (BR-033); never deleted in MVP (deletion: Q6). Source S1 REG-03.
-- **Project** — create, edit (Active only), archive (confirm), restore (no confirm); no delete. Archiving does not cascade to Goals. Source S2 §3.
+- **Project** — create, edit (Active only), archive (confirm), restore (no confirm); no delete. Archiving also archives its Goals, and restoring restores the Goals archived with it (BR-009). Source S2 §3; Q44/D43.
 - **Goal** — belongs to one Project forever; Active → Completed (only at 100% + confirmation) → Active (Reopen); Archived flag independent; restore requires Active parent Project. Source S3 §2.
 - **Contribution** — Goal fixed at creation; Date/Duration/Note editable only while week open and Goal/Project not archived; hard-deleted with confirmation; never touches Progress. Source S4.
 - **Progress Event** — append-only; created only by Update Progress; never by Contributions, Reopen, or Reflection. Source S5.
@@ -192,16 +192,19 @@ erDiagram
 - **Source:** S3 §2.1; Q11/D10
 
 ### BR-009 — Project lifecycle
-- **Rule:** Active ⇄ Archived; no Delete. Archived Project is read-only; blocks new Goals, new/edited/deleted Contributions and Progress updates for its Goals; does not change Goal status/flags or Weekly Focus; restore is immediate and does not restore archived Goals.
-- **Source:** S2 §2–3; S4 §3; S5 §2.1.8
+- **Rule:** Active ⇄ Archived; no Delete. Archived Project is read-only; blocks new Goals, new/edited/deleted Contributions and Progress updates for its Goals; does not change Goal status, progress or Weekly Focus; restore is immediate.
+- **Rule (cont., D43):** Archiving a Project also archives, in the same operation, every Goal of it that is not archived yet, Active or Completed. Restoring the Project restores exactly the Goals archived together with it; a Goal archived on its own before that stays archived.
+- **Rule (cont., D45):** The confirmation states how many Goals will be archived with the Project and names the weeks whose plans will need a review (BR-019). Nothing is archived before the user confirms.
+- **Source:** S2 §2–3; S4 §3; S5 §2.1.8; Q44/D43, Q46/D45
 
 ### BR-010 — Goal lifecycle and completion
 - **Rule:** Status (Active/Completed) and Archived are independent. **Mark as Completed** only for an Active, non-archived Goal at 100% with confirmation; reaching 100% never completes automatically. Completed locks progress and blocks new Contributions until **Reopen**, which keeps progress and creates no Progress Event. Completed Goals may still have metadata edited.
-- **Source:** S3 §2.2; S5 §2.1; S10 §6.2 (C1)
+- **Rule (cont., D45):** The confirmations of Mark as Completed and of Archive name the weeks whose plans will need a review because of the action (BR-019). Mark as Completed also says, without a warning, when the Goal stays in the plan of the current week as completed. Nothing changes before the user confirms.
+- **Source:** S3 §2.2; S5 §2.1; S10 §6.2 (C1); Q46/D45
 
 ### BR-011 — Archive inheritance and restore order
-- **Rule:** A Goal under an archived Project cannot be edited, completed, reopened, restored, progressed or receive Contributions. If both are archived: Restore Project, then Restore Goal.
-- **Source:** S3 §2.3–2.4; S4 §3; S5 §2.1.8
+- **Rule:** A Goal under an archived Project cannot be edited, completed, reopened, restored, progressed or receive Contributions. A Goal archived together with its Project comes back with Restore Project (BR-009, D43). A Goal archived on its own before its Project: Restore Project, then Restore Goal.
+- **Source:** S3 §2.3–2.4; S4 §3; S5 §2.1.8; Q44/D43
 
 ### BR-012 — Contribution duration and note
 - **Rule:** Integer minutes 1–1440 per entry (UI: Hours 0–24 + Minutes 0–59); Note optional ≤500; multiple entries per Goal per day allowed; daily total >24 h shows a non-blocking warning.
@@ -214,7 +217,7 @@ erDiagram
 
 ### BR-014 — Contribution eligibility (create/edit)
 - **Rule:** Current Goal Active (not Completed, not Archived) and current Project Active; target week unfinalized; for dates on/after Goal creation the Goal must have been Active and not archived during part of that date; for dates before Goal creation the historical check is waived (approved exception).
-- **Rule (cont., D23):** The historical check reads only the Goal's own state. The Project must be Active now; periods in which the Project was archived in the past are not checked and no Project archive history is kept for this rule.
+- **Rule (cont., D23):** The historical check reads only the Goal's own state. The Project must be Active now; periods in which the Project was archived in the past are not checked and no Project archive history is kept for this rule. A Goal archived together with its Project (D43) is itself archived for that period, so after Restore a date that lies wholly inside the period is refused.
 - **Rule (cont., D24):** "Current Goal Active" applies to creating a Contribution. An existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (D-05-16, 2026-12-14, supersedes D24); an Archived Goal or Project blocks both (BR-011).
 - **Source:** S4 §3; S10 §6.3 (C2); Q24/D23, Q25/D24
 
@@ -238,8 +241,10 @@ erDiagram
 
 ### BR-019 — Weekly plan composition
 - **Rule:** 1–5 unique Focus Goals; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save); total <100 is valid and marked **Needs Review** with the unallocated % shown.
+- **Rule (cont., D44):** The Current Plan of the current or a future week is also marked **Needs Review** while it contains an inactive Goal: one that is archived, belongs to an archived Project, or is Completed. Exception: a Goal completed during the plan's own week does not mark the plan of that week, even if it is archived afterwards; the latest completion counts, in the timezone of that week. The plan names its reason or reasons and highlights the inactive Goals. The mark is derived when the plan is read: no plan version is written or changed, and the mark disappears when the Goal is removed from the plan, restored or reopened. Plans of past weeks and earlier versions in Version History are marked by their total only.
 - **Example:** 40+30+20 = 90 → Needs Review, 10% unallocated.
-- **Source:** S6 D6–D8, D28; S10 §9 (C3)
+- **Example:** A Goal of the plans of this week and the next is completed on Wednesday → this week's plan shows it as Completed without Needs Review; the next week's plan is marked Needs Review, also after that week becomes the current one.
+- **Source:** S6 D6–D8, D28; S10 §9 (C3); Q45/D44
 
 ### BR-020 — Plan timing and versioning
 - **Rule:** Plans only for current and future weeks; past weeks read-only even if not finalized; no retrospective Original Plan. First Confirm = Original v1 = Current v1; each substantive Save Changes = new immutable version (unchanged save disabled). Stale concurrent saves rejected.
@@ -252,8 +257,8 @@ erDiagram
 - **Source:** S6 D4, D17–D20; supersedes S10 §9.2 (C7)
 
 ### BR-022 — Focus Goal eligibility
-- **Rule:** Newly added Goals must be Active in an Active Project; Goals already in a confirmed plan that later become Completed/Archived may be retained in later versions with a warning.
-- **Source:** S6 D5, D30
+- **Rule:** Newly added Goals must be Active in an Active Project; Goals already in a confirmed plan that later become Completed/Archived may be retained in later versions with a warning; the plan stays marked Needs Review under BR-019 (D44).
+- **Source:** S6 D5, D30; Q45/D44
 
 ### BR-023 — Expected Attention recommendation
 - **Rule:** Weight(i) = 0.4 × ProjectPriorityWeight(i) + 0.6 × GoalPriorityWeight(i); Expected(i) = Weight(i) / Σ Weight × 100%, over the currently selected Focus Goals; PriorityWeight P1=3, P2=2, P3=1; integer % by largest-remainder method summing to exactly 100, ties broken by Goal order in the plan; uses current priorities; advisory only, never auto-fills.
@@ -450,8 +455,11 @@ erDiagram
 
 #### FR-015 — Archive and restore Project
 - **Priority:** Must · **Phase:** EPIC-02
-- **Acceptance criteria:** Archive requires confirmation explaining effects; Cancel changes nothing; restore is immediate, without a confirmation or a success notification (FR-049); Goals keep their own states.
-- **Related rules:** BR-009 · **Source:** S2 PRJ-AC-022–034
+- **Acceptance criteria:** Archive requires confirmation explaining effects; Cancel changes nothing; restore is immediate, without a confirmation or a success notification (FR-049); Goals keep their status and progress.
+  - Given a Project with Goals that are not archived, when Archive is chosen, then the confirmation states how many Goals will be archived with it and, if any of them is in a plan that will need a review, names those weeks; on confirmation the Project and these Goals are archived together.
+  - Given a Project is restored, then the Goals archived together with it are restored and the Goals archived before it stay archived.
+  - Given the affected Goals and plans cannot be read, then Archive cannot be confirmed and the user can try again.
+- **Related rules:** BR-009, BR-019 · **Source:** S2 PRJ-AC-022–034; Q44/D43, Q46/D45
 
 ### 8.4 Goals (EPIC-03)
 
@@ -474,12 +482,16 @@ erDiagram
 #### FR-019 — Complete and reopen Goal
 - **Priority:** Must · **Phase:** EPIC-03
 - **Acceptance criteria:** Mark as Completed visible only at 100% for an eligible Active Goal and requires confirmation; Reopen keeps progress and creates no event.
-- **Related rules:** BR-010 · **Source:** S3 GF-05–06, GOAL-AC-22–26
+  - Given the Goal is in a plan that will need a review after the completion, then the confirmation names those weeks; given it is in the plan of the current week, then the confirmation says that it stays there as completed (D45).
+  - Given the affected plans cannot be read, then the completion cannot be confirmed and the user can try again.
+- **Related rules:** BR-010, BR-019 · **Source:** S3 GF-05–06, GOAL-AC-22–26
 
 #### FR-020 — Archive and restore Goal
 - **Priority:** Must · **Phase:** EPIC-03
-- **Acceptance criteria:** Archive Active or Completed Goal with confirmation; Goal stays in current Weekly Focus with an Archived warning; Restore blocked while Project archived.
-- **Related rules:** BR-011 · **Source:** S3 GF-07–08, GOAL-AC-27–37
+- **Acceptance criteria:** Archive Active or Completed Goal with confirmation; Goal stays in its Weekly Focus plans with an Archived warning; Restore blocked while Project archived.
+  - Given the Goal is in plans that will need a review after the archiving, then the confirmation names those weeks (D45).
+  - Given the affected plans cannot be read, then Archive cannot be confirmed and the user can try again.
+- **Related rules:** BR-010, BR-011, BR-019 · **Source:** S3 GF-07–08, GOAL-AC-27–37
 
 #### FR-021 — Overdue indicator
 - **Priority:** Could · **Phase:** EPIC-03
@@ -529,6 +541,7 @@ erDiagram
 #### FR-028 — Create and confirm weekly plan
 - **Priority:** Must · **Phase:** EPIC-06
 - **Acceptance criteria:** Given 1–5 eligible Goals with valid allocations, when Confirm is pressed for a current/future week, then Original v1 = Current v1 is stored; total >100 disables confirmation; total <100 confirms as Needs Review.
+  - Given a confirmed plan of the current or a future week contains an inactive Goal, then the plan is marked Needs Review with that reason and the Goal is highlighted, except for a Goal completed during that same week (BR-019, D44).
   - Given a week more than 4 weeks after the current week, then no plan can be created for it (D40).
   - Given two or more Focus Goals, then the user can change their order by dragging and from the keyboard (D41).
 - **Related rules:** BR-019, BR-020, BR-022 · **Source:** S6 WF-01, WF-06–07, WF-AC-01–11
@@ -767,7 +780,7 @@ erDiagram
 
 ### C6 — Meaning of "Needs Review"
 - **Sources:** S10 §9.2: a carried-forward draft whose sum ≠ 100%; S6 D28, S7: a confirmed plan totalling <100%.
-- **Resolution:** S6 wins; ineligible carried Goals use a separate blocking warning (S6 D18).
+- **Resolution:** S6 wins; ineligible carried Goals use a separate blocking warning (S6 D18). Extended on 2026-12-17 (Q45/D44): a confirmed plan of the current or a future week is also marked while it contains an inactive Goal.
 - **Business impact:** glossary; BR-019, BR-021.
 
 ### C7 — Automatic carry-forward of a plan
@@ -869,7 +882,7 @@ erDiagram
 
 ## 14. Open and deferred questions
 
-All questions Q1–Q37 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision, Q32–Q37 the 2026-11-28 ones). No question is open. Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
+All questions Q1–Q46 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision, Q32–Q37 the 2026-11-28 ones, Q38–Q40 the 2026-11-29 ones, Q41–Q43 the 2026-12-15 ones, Q44–Q46 the 2026-12-17 ones). No question is open. Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
 
 ## Appendix A. Interview log
 
@@ -1224,12 +1237,37 @@ All questions Q1–Q37 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Answer:** Back opens the step before in edit mode.
 - **Decision:** D42 — Every onboarding step has Back; a step whose record is saved is shown as the edit form of that record, and saving it updates the record. Affects FR-007, EPIC-01 (ONB-03), EPIC-06 (the carried-over wizard stories), EPIC-02 and EPIC-03 (their edit forms are reused).
 
+### Q44 [rules] — Goals of an archived Project
+- **Status:** answered
+- **Round:** 11
+- **Question:** The owner asks that archiving a Project archives its Goals too; until now each Goal kept its own flag. What happens to these Goals when the Project is restored?
+- **Recommended:** restore the Goals archived together with the Project; a Goal archived on its own before stays archived.
+- **Answer:** Recommended option accepted.
+- **Decision:** D43 — Archiving a Project archives every Goal of it that is not archived yet, Active or Completed, in one operation; restoring it restores exactly those Goals. Goals of Projects archived before this rule are archived as if together with their Project. Supersedes "archiving does not cascade". Accepted consequence: the Goal is archived for that period in the historical check of BR-014. Affects BR-009, BR-011, BR-014, FR-015, EPIC-02, EPIC-03, EPIC-04.
+
+### Q45 [rules] — Needs Review for a plan with an inactive Goal
+- **Status:** answered
+- **Round:** 11
+- **Question:** Which plans need a review when one of their Goals is archived or completed, and how does a Goal completed in its own week not look like a problem?
+- **Recommended:** the current and future weeks; a Goal completed during the plan's own week does not mark that plan.
+- **Answer:** Recommended option accepted.
+- **Decision:** D44 — The Current Plan of the current or a future week is marked Needs Review while it contains an archived Goal, a Goal of an archived Project or a Completed Goal, except a Goal completed during that same week, even if archived afterwards. The mark is derived; versions are not changed. Extends C6. Affects BR-019, BR-022, FR-028, EPIC-06.
+
+### Q46 [ux] — Warning before archiving or completing
+- **Status:** answered
+- **Round:** 11
+- **Question:** Is the warning about Goals and plans a second dialog or a part of the existing confirmation?
+- **Recommended:** one dialog with the number of Goals and the affected weeks.
+- **Answer:** Recommended option accepted.
+- **Decision:** D45 — The existing confirmations of Archive Project, Archive Goal and Mark as Completed show the consequences that apply: the number of Goals archived with the Project and the weeks whose plans will need a review. A consequence that does not apply is not shown. When these data cannot be read, the action cannot be confirmed. The list is information: a plan changed elsewhere while the dialog is open does not block the action. Affects BR-009, BR-010, FR-015, FR-019, FR-020, EPIC-02, EPIC-03.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.10 | 2026-12-17 | Archiving and plans. Q44/D43: archiving a Project archives its Goals and Restore brings them back (BR-009, BR-011, BR-014, FR-015). Q45/D44: Needs Review also for a plan of the current or a future week with an inactive Goal (BR-019, BR-022, FR-028, C6). Q46/D45: the confirmations name the affected Goals and weeks (BR-009, BR-010, FR-015, FR-019, FR-020) |
 | 1.9 | 2026-12-15 | Review of the EPIC-06 mockups. Q41/D40: plans at most 4 weeks ahead, no limit backwards (BR-020, FR-028, FR-032). Q42/D41: the Focus Goals can be reordered and the order is not part of a version (BR-020, FR-028, FR-030). Q43/D42: Back in the onboarding wizard opens the step before for editing (FR-007) |
 | 1.8 | 2026-12-15 | EPIC-05 D-05-16 (owner, 2026-12-14) supersedes D24: an existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (BR-014, §8.6 D24, FR-024, FR-025) |
 | 1.7 | 2026-12-08 | Wording only, no behaviour changed: BR-013 "Today" is the date in the timezone of the current week, as BR-018 (D22), FR-008 and ADR-014 already say; it differs from the profile timezone only between a timezone change and the end of that week |

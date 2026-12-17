@@ -52,6 +52,7 @@ Use cases that must be atomic across modules: one Unit of Work, one transaction 
 | Workflow            | Coordinates                                                                                                                             | Status    | Introduced by | Decision                 |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------- | ------------------------ |
 | `registration`      | User + personal Workspace + OWNER Membership + first timezone history entry (`weeks`) + outbox event; the same for a new Google account | delivered | EPIC-01       | BR-001, D-01-27, ADR-014 |
+| `project-archiving` | Archive and Restore of a Project (`projects`) with the archive flag of its Goals (`goals`)                                              | planned   | EPIC-06       | BR-009 (D43)             |
 | `week-finalization` | The finalized Reflection (`reflections`) and the finalized state of the week (`weeks`)                                                  | planned   | EPIC-08       | ADR-014, ADR-016         |
 | `account-deletion`  | Proof through `identity`, then every module's "delete this Workspace" contract, then the account                                        | planned   | EPIC-09       | EPIC-09 §5               |
 

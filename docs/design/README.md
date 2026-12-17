@@ -299,6 +299,11 @@ Decisions these mockups make where the epic is silent:
   Details has no Activity tab, no aggregate progress and no "Last updated" (PRJ-BR-005).
 - **Details.** Priority badge next to the title; Edit and Archive as `outline` actions. Archived:
   Archived badge, an info banner, and Restore as the only action.
+- **Archive dialog** (BRD D43, D45; owner, 2026-12-17): one dialog. Its list says how many Goals are
+  archived with the Project and restored with it, and names the weeks whose plans will need a
+  review; a line that does not apply is absent. The button opens the dialog at once; while the
+  data load, Archive Project is `aria-disabled`; when they cannot be read, the dialog shows an
+  error with Try again and the button stays `aria-disabled`.
 - **Create and Edit.** One form; no divider line above the actions. The page column is
   left-aligned (`max-w-6xl`, card `max-w-3xl`), with a back link to Projects above the title
   (Create was brought in line by US-02-06-web).
@@ -358,8 +363,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   Project and Priority are three selects; Clear filters appears when the URL has a filter
   parameter. The Project filter lists every Project, archived ones marked "(archived)". The
   labels of the epic stay: "Active" is both a view and a status.
-- **A Goal of an archived Project** stays in the Active view with "Archived" next to its Project
-  and has no Edit.
+- **A Goal of an archived Project** is archived with it (BRD D43), so it is in the Archived view,
+  with "Archived" next to its Project, and has no Edit.
 - **Empty states.** Archived view: "No archived goals" with Clear filters (inventory row 3); any
   other filter with no result: "No goals match these filters" with Clear filters; no Goal in the
   Workspace: "No goals yet" with Create Goal and no filters.
@@ -385,12 +390,17 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   Goal (primary) only.
 - **Overdue** (BRD FR-021) is a badge next to the Deadline on Goal Details only.
 - **Dialogs.** Mark as Completed and Archive are confirmation dialogs with the consequences as a
-  list; a failure is shown inside the dialog. Archive never looks like Delete (§6.1 correction
+  list; a failure is shown inside the dialog. The list names the weeks whose plans will need a
+  review; Mark as Completed says separately, without a warning, that the Goal stays in this week's
+  plan as completed. A line that does not apply is absent; loading and a failed read are those of
+  the Archive Project dialog (EPIC-02; BRD D44, D45). Archive never looks like Delete (§6.1 correction
   7). Reopen and Restore run at once, with no confirmation and no success notification: the
   changed status is the confirmation (BRD FR-049).
-- **Archived parent.** Project archived: a warning banner that names the Project, with the link
-  "Go to the project", and no actions. Goal and Project archived: the banner gives the order
-  (Project first), and Restore Goal stays visible but disabled.
+- **Archived parent.** Every Goal of an archived Project is archived (BRD D43). Archived together
+  with it: the banner "Project archived" names the Project, has the link "Go to the project" and
+  says that restoring the project restores the goal too; no actions. Archived before its Project:
+  the banner gives the order (Project first, then the Goal), and Restore Goal stays visible but
+  disabled. The banner texts of the mockups of EPIC-03, EPIC-04 and EPIC-05 predate this rule.
 - **Projects (D-02-01).** The Projects List shows the real Goals count, archived Goals included;
   below `sm` the line under the Name is a plural message ("1 goal", "3 goals"; "1 ціль", "3
   цілі", "5 цілей") instead of "Goals: {count}". Project Details lists every Goal of the Project
@@ -491,8 +501,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
   page title.
 - **Restricted rows.** A row of a finalized week has a "Finalized" badge under the Goal and no
   actions. A row of an archived Goal or Project has the badge and a **Restore Goal** / **Restore
-  Project** button in the row (Project first when both are archived) that restores at once, with
-  no confirmation; a failure is the error toast.
+  Project** button in the row (Project first when both are archived; it also restores a Goal archived
+  together with it, BRD D43) that restores at once, with no confirmation; a failure is the error toast.
 
 ## EPIC-05 — Progress Tracking
 
@@ -612,8 +622,14 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
   week anew starts with the carried draft again (WF-AC-21). An untouched carried draft asks
   nothing on leaving.
 - **Confirmed view.** The plan as read-only rows with the total, the version badge (Original ·
-  Current v1, or Current vN), Needs Review beside it below 100%, and Edit Plan as an `outline`
-  button in the heading row; no Expected column.
+  Current v1, or Current vN), Needs Review beside it when the plan needs a review, and Edit Plan
+  as an `outline` button in the heading row; no Expected column.
+- **Needs Review** (BRD BR-019, D44; owner, 2026-12-17). The badge has up to two reasons, each one
+  line under the table: the share that is not allocated, and the inactive Goals ("Some goals are
+  no longer active. Edit the plan to remove them, or restore or reopen them."). The row of each
+  Goal that causes it is highlighted and keeps its state badge. A Goal completed during the plan's
+  own week has only its Completed badge. While editing, a retained inactive Goal does not block
+  Save Changes. A past week and an earlier version in History have the badge by their total only.
 - **No success notification.** §7 state 10 asks for "confirmation feedback"; BRD FR-049 forbids a
   success toast, so the feedback is the page itself with the focus on the page title.
 - **Comparison.** One table at a time; the compared version is chosen with pills (Current by

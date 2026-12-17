@@ -73,7 +73,7 @@ All mutations are authorized and validated server-side; disabled UI actions are 
 ### Restoring archived entities
 - If only Goal is Archived: show **Restore Goal**.
 - If Project is Archived: show **Restore Project** first.
-- If both are Archived: Restore Project, then Restore Goal.
+- If both are Archived: Restore Project, which also restores a Goal archived together with it (BRD BR-009, D43); a Goal archived on its own before its Project then needs Restore Goal.
 - Restoration never makes a finalized Contribution mutable.
 
 ## 4. Historical Dates, Weekly Finalization, and Timezones
@@ -237,7 +237,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 - **CON-AC-24:** Goal is immutable after Contribution creation.
 - **CON-AC-25:** Eligible edits can modify Date, Duration, and Note.
 - **CON-AC-26:** Current Archived Goal or Project blocks Edit and Delete until restored; a currently Completed Goal blocks them until Reopened (D-05-16).
-- **CON-AC-27:** If both Project and Goal are Archived, Project must be restored first.
+- **CON-AC-27:** If both Project and Goal are Archived, Project must be restored first; a Goal archived together with it is restored with it (BRD D43).
 - **CON-AC-28:** Restoring an entity never unlocks a finalized Contribution.
 - **CON-AC-29:** Delete requires confirmation explaining effects on aggregates and Progress Events.
 - **CON-AC-30:** Successful Delete updates affected time aggregates.
@@ -286,7 +286,7 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 
 ### EPIC-02 — Projects Management
 - Project archive blocks Contribution creation, editing, and deletion through its Goals.
-- Restore Project does not change existing Contributions or independently archived Goals.
+- Restore Project restores the Goals archived together with it and does not change existing Contributions or independently archived Goals.
 
 ### EPIC-03 — Goals Management
 - Goal status Active/Completed and independent archive flag govern eligibility.
@@ -355,7 +355,7 @@ These details were not explicitly settled by Discovery and must not be presented
 
 **Product questions — answered by the owner on 2026-11-25:**
 
-- **Q-04-1 — Project archive periods in the historical check.** BR-014 and §3 require the *Goal* to have been Active and not Archived during part of the selected date. Does a day on which the Goal was Active but its parent *Project* was archived the whole day count as eligible? **Yes.** The historical check reads only the Goal's own state; the Project must be Active now (BRD BR-014, D23).
+- **Q-04-1 — Project archive periods in the historical check.** BR-014 and §3 require the *Goal* to have been Active and not Archived during part of the selected date. Does a day on which the Goal was Active but its parent *Project* was archived the whole day count as eligible? **Yes.** The historical check reads only the Goal's own state; the Project must be Active now (BRD BR-014, D23). Since 2026-12-17 archiving a Project archives its Goals too (BRD D43), so such a day falls in an archived period of the Goal itself and is refused.
 - **Q-04-2 — Editing a Contribution of a currently Completed Goal.** §3 Edit and Delete block only Archived Goals/Projects and finalized weeks, while Create requires Reopen (CON-AC-15). **Not allowed (D-05-16, 2026-12-14; first answered "Allowed", D24).** An existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (BRD BR-014).
 
 ## 14. Definition of Done
@@ -387,3 +387,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-08: CON-AC-11 and CF-05 step 4 aligned with FR-049 (no success notification); an inline status when the added Contribution is outside the list as shown | owner (HUMAN_BACKLOG_APPROVAL), BRD FR-049 D31 |
 | 2026-12-08: "Today" and the current week are worded by the timezone of the current week, not the profile timezone (§4, §5, §6, CON-AC-06, QA). No behaviour changed | BRD BR-013 (v1.7), BR-018 D22, ADR-014 |
 | 2026-12-15: a Completed Goal blocks Edit and Delete of its Contributions until Reopen (§3, CON-AC-26, §13 item 6, Q-04-2); CON-AC-33a names Edit and Delete | EPIC-05 D-05-16, D-05-17 (supersedes BRD D24) |
+| 2026-12-17: a Goal archived together with its Project is restored with it (§3, CON-AC-27, §10); Q-04-1 noted accordingly | BRD D43 |

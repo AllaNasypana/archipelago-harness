@@ -23,7 +23,7 @@ Projects represent the user's major areas of importance and group related Goals.
 ### Out of scope
 - Deleting Projects in the MVP.
 - Project Roles, team collaboration or invitations.
-- Automatically changing Goal states on Project archive/restore.
+- Changing Goal status or progress on Project archive/restore (the archive flag does follow the Project, PRJ-BR-013).
 - Automatically removing or changing Weekly Focus entries on Project archive/restore.
 - Fabricated or unsupported aggregate Project Progress and Activity metrics.
 - Detailed Goal CRUD, Contribution and Progress workflows (covered by their respective epics).
@@ -44,12 +44,12 @@ Projects represent the user's major areas of importance and group related Goals.
 | PRJ-BR-010 | Description is optional, maximum 1,000 characters. |
 | PRJ-BR-011 | Priority is required: P1, P2 or P3; no value is preselected during creation. |
 | PRJ-BR-012 | Goals Count includes every associated Goal, including archived Goals. |
-| PRJ-BR-013 | Archiving a Project preserves each Goal's own status and archive state. |
+| PRJ-BR-013 | Archiving a Project also archives every Goal of it that is not archived yet, Active or Completed, in the same operation; each Goal keeps its status and progress (BRD BR-009, D43). |
 | PRJ-BR-014 | While the parent Project is archived, creating Goals, adding Contributions and changing Goal Progress are blocked. |
 | PRJ-BR-015 | Archived Projects are read-only; restore before editing. |
-| PRJ-BR-016 | Archive requires a confirmation dialog explaining consequences for Goals, Contributions and Weekly Focus. |
-| PRJ-BR-017 | Goals belonging to an archived Project remain in the current Weekly Focus, marked Archived with a warning; plans are not automatically changed. |
-| PRJ-BR-018 | Restoring a Project makes it Active, preserves each Goal's own state, and does not automatically modify Weekly Focus. |
+| PRJ-BR-016 | Archive requires a confirmation dialog explaining consequences for Goals, Contributions and Weekly Focus: the number of Goals archived with the Project and the weeks whose plans will need a review (BRD D45). |
+| PRJ-BR-017 | Goals belonging to an archived Project remain in their weekly plans, marked as inactive with a warning; plans are not automatically changed, and those of the current and future weeks are marked Needs Review (BRD BR-019, D44). |
+| PRJ-BR-018 | Restoring a Project makes it Active and restores exactly the Goals archived together with it; a Goal archived on its own before stays archived. Saved plans are not modified (BRD D43). |
 | PRJ-BR-019 | Changing Project Priority affects current attention recommendations, but does not rewrite saved Weekly Plan versions. |
 | PRJ-BR-020 | Archiving/restoring does not delete Contributions, Progress Events or historical/finalized Weekly Reflections. |
 | PRJ-BR-021 | After Create Project, navigate to Project Details. |
@@ -73,12 +73,12 @@ Project lifecycle: **Active ⇄ Archived**. No Delete transition in the MVP.
 | Add Contribution to a Goal | Subject to Goal/week rules | Blocked |
 | Change Goal Progress | Subject to Goal rules | Blocked |
 | Edit / delete a Contribution of its Goals | Subject to Goal/week rules | Blocked (EPIC-04 CON-AC-26, BRD C10) |
-| Edit Goal metadata; complete, reopen or restore a Goal | Subject to Goal rules | Blocked (BRD BR-011, EPIC-03 §2.4) |
+| Edit Goal metadata; complete, reopen, archive or restore a Goal | Subject to Goal rules | Blocked (BRD BR-011, EPIC-03 §2.4) |
 | Archive | Allowed with confirmation | Not applicable |
 | Restore | Not applicable | Allowed immediately |
 | Delete | Not supported | Not supported |
 
-An archived parent does not overwrite a child's own status. After restoration, an individually archived Goal remains archived. Operations also remain subject to Goal status and weekly finalization rules.
+Archiving a Project sets the archive flag of its Goals, never their status. After restoration, a Goal archived on its own before the Project remains archived. Operations also remain subject to Goal status and weekly finalization rules.
 
 ## 4. Approved desktop routes and navigation
 
@@ -131,9 +131,9 @@ apps/web/src/app/[locale]/(protected)/projects/
 
 ### UF-04 — Archive Project
 1. From Active Project Details, select **Archive**.
-2. Show a confirmation dialog describing: existing Goals retain their statuses; no new Goals/Contributions/progress changes while archived; current Weekly Focus entries remain with an Archived warning.
+2. Show a confirmation dialog describing: how many Goals will be archived with the Project, keeping their statuses; no new Goals/Contributions/progress changes while archived; the weeks whose plans contain these Goals and will need a review. A line that does not apply is not shown. If these data cannot be read, Confirm is not available and the user can try again.
 3. **Cancel** closes dialog with no mutation.
-4. **Archive Project** marks the Project Archived; historical records and plan versions are preserved.
+4. **Archive Project** marks the Project and its Goals that are not archived yet Archived, together; historical records and plan versions are preserved.
 5. Details becomes read-only and offers Restore.
 
 ### UF-05 — View Archived Project
@@ -145,7 +145,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 1. From Archived Project Details, select **Restore**.
 2. Restore executes immediately, without confirmation.
 3. Project becomes Active; no success notification is shown.
-4. Goals retain their individual statuses; Weekly Focus and finalized history remain unchanged.
+4. The Goals archived together with the Project are restored with their statuses and progress; Goals archived before it stay archived. Saved plans and finalized history remain unchanged; a plan that needed a review only because of these Goals no longer does.
 
 ## 6. Acceptance criteria
 
@@ -179,18 +179,18 @@ apps/web/src/app/[locale]/(protected)/projects/
 
 ### 6.4 Archive
 - **PRJ-AC-022:** Archive is available only for Active Projects.
-- **PRJ-AC-023:** Archive requires a confirmation dialog explaining impact on Goals, Contributions, Progress and Weekly Focus.
-- **PRJ-AC-024:** Canceling confirmation does not change the Project.
-- **PRJ-AC-025:** Archiving preserves Goal statuses and each Goal's own archive flag.
+- **PRJ-AC-023:** Archive requires a confirmation dialog explaining impact on Goals, Contributions, Progress and Weekly Focus, with the number of Goals archived with the Project and the weeks whose plans will need a review; it cannot be confirmed while these data are unavailable.
+- **PRJ-AC-024:** Canceling confirmation does not change the Project or its Goals.
+- **PRJ-AC-025:** Archiving archives every Goal of the Project that is not archived yet, Active or Completed, in one atomic operation, and preserves Goal statuses and progress.
 - **PRJ-AC-026:** While archived, the Project cannot accept new Goals, new Contributions or Goal Progress updates.
-- **PRJ-AC-027:** Goals already in Weekly Focus remain in place and display Archived status/warning.
+- **PRJ-AC-027:** Goals already in Weekly Focus remain in place and display Archived status/warning; plans of the current and future weeks follow the Needs Review rule of BRD BR-019.
 - **PRJ-AC-028:** Archive does not delete or rewrite Contributions, Progress Events, saved Weekly Plans or finalized Reflections.
 - **PRJ-AC-029:** Archived Project Details is read-only and offers Restore.
 
 ### 6.5 Restore
 - **PRJ-AC-030:** Restore is available for Archived Projects and requires no confirmation dialog.
 - **PRJ-AC-031:** Restore changes the Project to Active; no success notification is shown.
-- **PRJ-AC-032:** Restore does not change individual Goal states or automatically change Weekly Focus.
+- **PRJ-AC-032:** Restore restores exactly the Goals archived together with the Project, leaves Goals archived before it archived, and does not change Goal status, progress or saved plans.
 - **PRJ-AC-033:** After Restore, editing and Goal operations are available only insofar as their own business rules permit.
 - **PRJ-AC-034:** Restore does not rewrite finalized historical records.
 
@@ -213,7 +213,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 
 ### EPIC-03 — Goals Management
 - Goals belong to a Project; Goal creation requires an Active parent Project.
-- Project archive/restore must **not** cascade changes to Goal status or Goal archived flag.
+- Project archive/restore cascades to the Goal archived flag (PRJ-BR-013, PRJ-BR-018) and must **not** change Goal status or progress. Both run in one transaction across the two modules, and each Goal change is recorded in the Goal lifecycle history (EPIC-03 §7).
 - Effective permissions on a Goal depend on both its own state and its parent Project state.
 - Details and Goals Count include archived Goals, preserving their individual statuses.
 
@@ -224,7 +224,7 @@ apps/web/src/app/[locale]/(protected)/projects/
 
 ### EPIC-06 — Weekly Focus Planning
 - Archiving a Project does not remove its Goals from an existing Weekly Focus or silently alter the current/saved plan.
-- Such entries display Archived state and a warning.
+- Such entries display Archived state and a warning; the plan needs a review under BRD BR-019.
 - Priority changes may influence current attention recommendations, but Original Plan and other saved versions are not overwritten.
 - Restoring a Project does not automatically rebuild Weekly Focus.
 
@@ -298,10 +298,10 @@ These paths are **proposals**, not approved implementation contracts. The public
 | Create without Priority | Validation error |
 | Multiple Projects have P1 | Sort by Name A–Z |
 | Archived Project has archived Goals | Goals Count includes them |
-| Archive Project containing Goals in current Weekly Focus | Keep entries, mark Archived and warn |
-| Archive Project containing active Goals | Goal statuses unchanged; operations blocked |
+| Archive Project containing Goals in a current or future plan | The dialog names the weeks; keep entries, mark Archived, plan needs a review |
+| Archive Project containing Goals that are not archived | The dialog states their number; they are archived with it, statuses unchanged |
 | Attempt API update on Archived Project | Rejected by server |
-| Restore Project with individually archived Goals | Project Active; those Goals remain archived |
+| Restore Project with individually archived Goals | Project Active; those Goals remain archived, the Goals archived with it are restored |
 | Change Project Priority P3→P1 | Current recommendations update; saved plan versions unchanged |
 | Archive after weekly finalization | Finalized historical records unchanged |
 | Concurrent create of same normalized Name | At most one succeeds in Workspace |
@@ -367,3 +367,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: §10 row 04 — "Save success" removed from the Edit Project states | BRD FR-049, D-02-22 |
 | 2026-11-28: mobile gate and PRJ-AC-009 width 360 → 320 px | BRD D33 (NFR-006) |
 | 2026-12-05: Projects List loads 50 rows, then Load More (PRJ-BR-026, PRJ-AC-046); delivered in EPIC-03 by US-03-17-web | Owner decision D-03-39; ADR-013, ADR-019 |
+| 2026-12-17: archiving a Project archives its Goals and Restore brings them back (§1, PRJ-BR-013, 016…018, §3, UF-04, UF-06, PRJ-AC-023…027, 032, §7, §11); the dialog names the Goals and the weeks whose plans will need a review | BRD D43–D45 |

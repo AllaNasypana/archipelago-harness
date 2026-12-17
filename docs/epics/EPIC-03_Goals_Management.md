@@ -63,24 +63,26 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 ### 2.3 Archive and Restore
 
 1. Either an Active or Completed Goal may be archived; archive state is independent of completion status.
-2. Archiving requires a confirmation dialog explaining the effect on Contributions, progress and Weekly Focus.
+2. Archiving requires a confirmation dialog explaining the effect on Contributions, progress and Weekly Focus; it names the weeks whose plans will need a review (BRD BR-019, D45).
 3. Archived Goals are read-only: no metadata edits, new Contributions, or progress updates.
 4. Archive preserves Goal status, progress, Contributions, Progress Events, Weekly Focus membership and finalized history.
-5. An archived Goal remains in current Weekly Focus with an **Archived** warning; it is not automatically removed.
+5. An archived Goal remains in its weekly plans with an **Archived** warning; it is not automatically removed, and the plans follow the Needs Review rule of BRD BR-019 (D44).
 6. Restore Goal is immediate (no confirmation); no success notification is shown (BRD FR-049).
 7. Restore preserves the Goal's previous Active/Completed status and progress.
 8. Restore Goal is prohibited while its parent Project is archived. Restore the Project first.
-9. Restoring a Project does not automatically restore Goals that were independently archived.
-10. If both parent Project and Goal are archived: **Restore Project → Restore Goal**.
+9. Archiving a Project archives its Goals that are not archived yet; restoring the Project restores exactly those Goals, and not Goals that were independently archived before (BRD BR-009, D43).
+10. A Goal archived together with its Project comes back with **Restore Project**. A Goal archived on its own before its Project: **Restore Project → Restore Goal**.
 11. Archiving or restoring a Goal never modifies finalized Contributions, Progress Events, weekly plans or Reflections.
 12. Delete Goal is not offered in the UI or public MVP API.
 
 ### 2.4 Project Inheritance and Weekly Focus
 
 - A Goal cannot be created under an archived Project.
-- An archived parent Project prevents editing Goal metadata, adding Contributions, updating progress, completing, reopening, archiving or restoring the Goal while the parent remains archived (archiving: owner decision D-03-07, `409 project_archived`). The child's own status and archive flag are unchanged.
+- An archived parent Project prevents editing Goal metadata, adding Contributions, updating progress, completing, reopening, archiving or restoring the Goal while the parent remains archived (archiving: owner decision D-03-07, `409 project_archived`). The child's own status is unchanged; its archive flag is set with the Project (§2.3 item 9).
+- The confirmation of Mark as Completed names the weeks whose plans will need a review, and says when the Goal stays in the plan of the current week as completed (BRD D45).
 - A Completed Goal already in the current Weekly Focus stays there until the user manually saves a changed plan in Weekly Focus; completion does not automatically remove it. Weekly Reflection never changes plans (C13).
 - An archived Goal already in Weekly Focus stays there with an Archived warning.
+- A plan of the current or a future week with an inactive Goal needs a review, except for a Goal completed during that same week (BRD BR-019, D44).
 - Goal Priority updates can affect current recommendations but must not rewrite saved Weekly Focus plan versions.
 - Historical records remain immutable after the relevant week has been finalized.
 
@@ -175,7 +177,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 
 1. Eligible Active Goal reaches 100% progress and remains Active.
 2. User chooses **Mark as Completed**.
-3. Show confirmation; Cancel leaves status Active at 100%.
+3. Show confirmation with the affected weeks (§2.4); Cancel leaves status Active at 100%. If the affected weeks cannot be read, Confirm is not available and the user can try again.
 4. Confirm changes status to Completed; progress and history are preserved.
 5. Completed Goal blocks new Contributions and progress updates until Reopen.
 
@@ -189,7 +191,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 ### GF-07 — Archive Goal
 
 1. On an eligible Active or Completed Goal, choose Archive.
-2. Show confirmation detailing read-only behavior, blocked Contributions/progress, retained Weekly Focus entry and preserved history.
+2. Show confirmation detailing read-only behavior, blocked Contributions/progress, retained Weekly Focus entries with the weeks whose plans will need a review, and preserved history. If these weeks cannot be read, Confirm is not available and the user can try again.
 3. Cancel leaves state unchanged; confirm sets archive flag.
 4. Display Archived read-only state at the same Details route.
 
@@ -198,7 +200,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 1. Open Archived Goal.
 2. If parent Project is Active, choose Restore Goal.
 3. Restore immediately, without a success toast; previous status and progress remain.
-4. If parent Project is Archived, disable/block Restore Goal and direct user to Restore Project first.
+4. If parent Project is Archived, disable/block Restore Goal and direct user to Restore Project: it also restores a Goal archived together with it; a Goal archived before it is then restored on its own.
 
 ## 5. Acceptance Criteria
 
@@ -233,7 +235,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - **GOAL-AC-20:** Eligible Active and Completed Goals allow metadata edits to Name, Description, Priority and Deadline.
 - **GOAL-AC-21:** Edit uses `/goals/[id]/edit`; Project is read-only and Progress is not editable on this page.
 - **GOAL-AC-22:** Progress reaching 100% does not automatically complete the Goal.
-- **GOAL-AC-23:** Mark as Completed is available only to an eligible Active Goal at 100% and requires confirmation.
+- **GOAL-AC-23:** Mark as Completed is available only to an eligible Active Goal at 100% and requires confirmation, which names the weeks whose plans will need a review (BRD BR-019, D45).
 - **GOAL-AC-24:** Canceling completion leaves the Goal Active at 100%.
 - **GOAL-AC-25:** Completed Goals block progress changes and new Contributions until Reopen.
 - **GOAL-AC-26:** Reopen changes Completed to Active without resetting progress or deleting history.
@@ -241,14 +243,14 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 ### 5.4 Archive, Restore and Historical Integrity
 
 - **GOAL-AC-27:** Both Active and Completed Goals may be archived.
-- **GOAL-AC-28:** Archive requires confirmation with explicit Contributions/Progress/Weekly Focus consequences.
+- **GOAL-AC-28:** Archive requires confirmation with explicit Contributions/Progress/Weekly Focus consequences, naming the weeks whose plans will need a review (BRD BR-019, D45).
 - **GOAL-AC-29:** Archived Goals are read-only and block metadata edits, Contributions and progress updates.
 - **GOAL-AC-30:** Archive preserves the underlying Active/Completed status and progress.
-- **GOAL-AC-31:** Archive retains Goal in current Weekly Focus with Archived warning.
+- **GOAL-AC-31:** Archive retains Goal in its current and future weekly plans with Archived warning; the plans need a review under BRD BR-019.
 - **GOAL-AC-32:** Completed Goals remain in current Weekly Focus until a manual plan change in Weekly Focus (Reflection does not modify plans).
 - **GOAL-AC-33:** Restore Goal requires no confirmation, shows no success notification (BRD FR-049) and preserves status/progress.
 - **GOAL-AC-34:** Restore Goal is prohibited while the parent Project is archived.
-- **GOAL-AC-35:** Restoring Project never automatically restores independently archived Goals.
+- **GOAL-AC-35:** Restoring Project restores the Goals archived together with it and never the Goals archived independently before.
 - **GOAL-AC-36:** Archive, Restore, Complete and Reopen do not rewrite finalized Contributions, Progress Events, weekly plan versions or Reflections.
 - **GOAL-AC-37:** Delete Goal is absent from the MVP UI and public API.
 - **GOAL-AC-38:** An Overdue indicator does not automatically modify Goal status.
@@ -285,7 +287,7 @@ Every mockup must visibly include **URL, Screen Name and UI State**. Sample Proj
 | 13 | Edit Goal | `/goals/[id]/edit` | Name, Description, Priority, Deadline; Project immutable; **no Progress editor**. |
 | 14 | Archive Confirmation | `/goals/[id]` | Confirmation and impact warning. |
 | 15 | Restore Goal | `/goals/[id]` | Status/progress preserved; no success toast (BRD FR-049). |
-| 16 | Goal Details | `/goals/[id]` | Parent Project archived, restricted operations, Restore Project first. |
+| 16 | Goal Details | `/goals/[id]` | Parent Project archived, restricted operations, Restore Project first; it restores a Goal archived together with it (§2.3). |
 
 **Additional reviewed state:** Reopen Success on `/goals/[id]`, showing Active status with retained progress (including 100%); no success notification (BRD FR-049). It may be delivered as a variant of the Goal Details state rather than a separate route.
 
@@ -327,8 +329,8 @@ This document intentionally does **not** prescribe endpoint names, database inde
 - Verify Reopen at 100% retains 100% and returns to Active.
 - Archive both Active and Completed Goals and verify original status is preserved.
 - Verify Archive confirmation Cancel does not mutate data.
-- Verify archived Goal stays in current Weekly Focus with warning and historical plan versions remain unchanged.
-- Verify Restore Goal is blocked while Project archived; Restore Project then Restore Goal works without automatic child restoration.
+- Verify archived Goal stays in current Weekly Focus with warning and historical plan versions remain unchanged; verify the Needs Review rule of BRD BR-019 for a Goal archived, completed before and completed during the plan's week.
+- Verify Restore Goal is blocked while Project archived; Restore Project restores the Goals archived with it; a Goal archived before it stays archived and then Restore Goal works.
 - Verify finalized Contributions, Progress Events and Reflections are never rewritten by Goal lifecycle actions.
 - Verify unauthorized cross-Workspace reads/mutations are rejected server-side.
 - Verify Empty, Loading, Validation Error, Server Error, retry and error notification states; Create and Edit Goal guard unsaved changes (BRD FR-049, FR-050); Enter moves between the fields and does not submit (BRD FR-051); the Goals table, menus and dialogs follow the keyboard rules of BRD NFR-005.
@@ -395,3 +397,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: "success feedback" / "success states" reworded (§3, GF-06 step 4, §10): the changed state is the confirmation. No business rule changed | BRD FR-049 (D31) |
 | 2026-12-05: Goals List loads 50 rows, then Load More, and is read with TanStack Query (§3.1, GOAL-AC-45, dependencies); delivered by US-03-16-web | Owner decision D-03-39; ADR-013, ADR-019 |
 | 2026-12-07: an archived parent Project also blocks archiving its Goals (§2.4); the "until US-03-16-web" note removed (§3.1) | Owner decision D-03-07 |
+| 2026-12-17: archiving a Project archives its Goals and Restore brings them back (§2.3, §2.4, GF-08, GOAL-AC-35); confirmations name the weeks whose plans will need a review (GF-05, GF-07, GOAL-AC-23, 28, 31) | BRD D43–D45 |

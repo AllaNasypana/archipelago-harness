@@ -61,9 +61,9 @@ Primary audience: individuals balancing personal development, health, learning, 
 ### 6.1 Project
 - Required on creation: name (2–100 characters, unique per workspace, case-insensitive, archived names stay reserved) and priority (P1, P2 or P3, no default). Description is optional (≤1,000).
 - Priority changes are recorded and do not silently update confirmed weekly plans.
-- Archiving hides a project from active views without changing goal statuses or historical records.
+- Archiving hides a project from active views and archives its goals that are not archived yet, without changing goal statuses, progress or historical records. The confirmation states how many goals are archived with it and which weeks' plans will need a review.
 - While a project is archived, it is read-only: creating goals, creating/editing/deleting contributions and changing goal progress are blocked.
-- Restoring a project restores access to active, non-archived goals but does not alter each goal's archive flag.
+- Restoring a project also restores the goals archived together with it; goals archived on their own before stay archived.
 - Projects cannot be deleted in the MVP.
 
 ### 6.2 Goal lifecycle
@@ -75,6 +75,7 @@ Primary audience: individuals balancing personal development, health, learning, 
 - Reopening does not automatically restore weekly focus membership.
 - Archived goals are hidden from active views and block new contributions until restored; a goal under an archived project can be restored only after the project.
 - Goal or project archiving never rewrites confirmed weekly plans or finalized history.
+- Archiving or completing a goal asks for confirmation and names the weeks whose plans will need a review (§9).
 - An Overdue indicator is shown only for Active, non-archived goals past their deadline and never changes status.
 - Goals cannot be deleted or moved between projects in the MVP.
 
@@ -117,6 +118,7 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 - Priorities can change at any time; saved plans change only after explicit user confirmation.
 - Unplanned contributions (to goals outside the plan) are permitted and included in total logged time.
 - Newly added goals must be Active in Active projects. Goals that become Completed or Archived after confirmation may remain in later versions with a warning.
+- A confirmed plan of the current or a future week that contains a Completed or Archived goal, or a goal of an archived project, is also marked **Needs Review**. A goal completed during the plan's own week does not mark that plan.
 - When five goals are already selected, the UI may offer replacement instead of adding a sixth.
 
 ### 9.1 Recommendation formula (Expected Attention)
@@ -214,6 +216,7 @@ Exact HEX colors, typography, spacing tokens and final component styling will be
 - Name and priority are required.
 - Completed goals can be reopened with history preserved.
 - Archiving blocks contributions without deleting history.
+- Archiving a project archives its goals after a confirmation; restoring it restores them.
 
 **Contributions**
 - Duration outside 1–1440 integer minutes is rejected.
@@ -228,6 +231,7 @@ Exact HEX colors, typography, spacing tokens and final component styling will be
 
 **Weekly Focus**
 - Confirmed plans contain 1–5 Goals with integer Planned Attention totaling no more than 100%; underallocation is permitted with Needs Review.
+- A current or future plan with an inactive goal is marked Needs Review, except for a goal completed during that week.
 - Original and Current plan versions remain distinguishable.
 - Carried-forward drafts are never confirmed automatically; ineligible carried goals must be resolved before first confirmation.
 
@@ -292,3 +296,4 @@ The core concept is settled; the remaining work is specification detail: exact d
 | 1.2 | 2026-11-09 | §2/§11: account deletion is the only exception to historical immutability | D6 |
 | 1.2 | 2026-11-10 | §4/§15: Continue with Google added (auto-link by verified email) | D18–D21 |
 | 1.2 | 2026-11-28 | §13: mobile gate width 360 → 320 px | D33 |
+| 1.2 | 2026-12-17 | §6, §9, §15: archiving a project archives its goals; Needs Review for a plan with an inactive goal; confirmations name the affected weeks | D43–D45 |

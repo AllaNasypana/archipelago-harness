@@ -36,7 +36,7 @@ Enable users to track a Goal's completion percentage manually, maintain an immut
 5. Saving the same percentage is disabled and does not create an Event.
 6. A Goal becomes Completed only through the separate **Mark as Completed** action with confirmation (owned by EPIC-03).
 7. A Completed Goal's progress is locked until **Reopen Goal**. Reopening preserves the current percentage and does not create a Progress Event.
-8. Archived Goals and Goals whose parent Project is archived are read-only for progress changes. Restore the relevant entity first; if both are archived, restore the Project before the Goal.
+8. Archived Goals and Goals whose parent Project is archived are read-only for progress changes. Restore the relevant entity first; if both are archived, restore the Project first, which also restores a Goal archived together with it (BRD D43).
 9. Progress is independent of Contributions. Creating, editing, or deleting Contributions never automatically modifies Goal progress or Progress Events.
 
 ### 2.2 Progress Event
@@ -148,7 +148,7 @@ Each successful change produces exactly one immutable Progress Event containing:
 ### PF-08 — Archived Restriction
 1. Open Goal Details for an archived Goal or a Goal under an archived Project.
 2. Progress is read-only.
-3. Restore the Project first if archived; then restore Goal if separately archived.
+3. Restore the Project first if archived, which also restores a Goal archived together with it; then restore Goal if separately archived.
 4. Eligible Active Goal can subsequently update progress.
 
 ### PF-09 — Update After Previous Week Finalization
@@ -244,7 +244,7 @@ All screens use `/goals/[id]` (mockup example `/goals/456`), a **light white/gra
 - Invalid numeric input must not move the slider outside 0–100.
 - After concurrency conflict, the user must reload current progress before attempting a new Save.
 - Finalized labels apply only to Events from finalized weeks.
-- If Goal and Project are both archived, restore Project before Goal.
+- If Goal and Project are both archived, restore Project first; a Goal archived on its own before it is then restored separately.
 - Restore Project is reached through the banner's link to the Project (as built by EPIC-03), not by a button on Goal Details (owner, 2026-12-12).
 
 ## 7. Cross-Epic Integration
@@ -339,3 +339,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: concurrency, pagination and finalized-week check tied to the project-wide conventions; mobile gate listed. No business rule changed | `api-patterns.md` §4, NFR-006 |
 | 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Update Progress dialog | BRD D33, D35, D36 (NFR-006) |
 | 2026-12-12: HTML mockups approved. Restore Project on Goal Details is the banner's link to the Project, not a button (§3.1, §6 row 11); PRG-AC-37 and §8 worded by ADR-012 (the conflict answer carries no state, the web re-reads); §8 recommendations no longer repeat or contradict ADR-012/013/014; §10 questions 2, 3, 5 closed. No business rule changed | owner (design session), design README → EPIC-05, ADR-006, ADR-012, ADR-013, ADR-019, ADR-020 |
+| 2026-12-17: Restore Project also restores a Goal archived together with it (§2, PF-08, §7) | BRD D43 |
