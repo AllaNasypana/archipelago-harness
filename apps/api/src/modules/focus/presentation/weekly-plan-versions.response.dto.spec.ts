@@ -16,6 +16,7 @@ const row = (patch: Partial<PlanGoalRow> = {}): PlanGoalRow => ({
     name: 'Health',
     archived: false,
   },
+  causesNeedsReview: false,
   ...patch,
 });
 const item = (patch: Partial<PlanVersionRead> = {}): PlanVersionRead => ({
@@ -27,6 +28,7 @@ const item = (patch: Partial<PlanVersionRead> = {}): PlanVersionRead => ({
   totalPlannedAttention: 40,
   unallocated: 60,
   needsReview: true,
+  needsReviewReasons: ['unallocated'],
   ...patch,
 });
 const read = (versions: PlanVersionRead[]): WeeklyPlanVersionsRead => ({
@@ -93,6 +95,7 @@ describe('WeeklyPlanVersionsResponseDto.from (US-06-10-api AC-1, AC-2)', () => {
       'current',
       'goals',
       'needsReview',
+      'needsReviewReasons',
       'number',
       'original',
       'totalPlannedAttention',
@@ -101,6 +104,7 @@ describe('WeeklyPlanVersionsResponseDto.from (US-06-10-api AC-1, AC-2)', () => {
     const goals = first.goals as Record<string, unknown>[];
     expect(Object.keys(goals[0]!).sort()).toEqual([
       'archived',
+      'causesNeedsReview',
       'completed',
       'goalId',
       'name',
@@ -130,6 +134,7 @@ describe('WeeklyPlanVersionsResponseDto.from (US-06-10-api AC-1, AC-2)', () => {
           totalPlannedAttention: 100,
           unallocated: 0,
           needsReview: false,
+          needsReviewReasons: [],
         }),
       ]),
     );
@@ -148,5 +153,23 @@ describe('WeeklyPlanVersionsResponseDto.from (US-06-10-api AC-1, AC-2)', () => {
       [false, true, false, 40],
       [false, false, true, 35],
     ]);
+  });
+
+  it('maps the reasons and the causing Goals of an item through (AC-1, AC-5)', () => {
+    const dto = WeeklyPlanVersionsResponseDto.from(
+      read([
+        item({
+          goals: [row({ archived: true, causesNeedsReview: true }), row()],
+          needsReviewReasons: ['unallocated', 'inactive_goals'],
+        }),
+      ]),
+    );
+
+    const first = plain(dto).items[0] as unknown as {
+      needsReviewReasons: string[];
+      goals: { causesNeedsReview: boolean }[];
+    };
+    expect(first.needsReviewReasons).toEqual(['unallocated', 'inactive_goals']);
+    expect(first.goals.map((g) => g.causesNeedsReview)).toEqual([true, false]);
   });
 });

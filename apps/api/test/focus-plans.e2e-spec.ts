@@ -17,6 +17,7 @@ const PLAN_KEYS = [
   'confirmedAt',
   'goals',
   'needsReview',
+  'needsReviewReasons',
   'originalVersion',
   'totalPlannedAttention',
   'unallocated',
@@ -24,6 +25,7 @@ const PLAN_KEYS = [
 ];
 const ROW_KEYS = [
   'archived',
+  'causesNeedsReview',
   'completed',
   'goalId',
   'name',
@@ -100,10 +102,12 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api, US-06-04-api)', ()
               name: 'Health',
               archived: false,
             },
+            causesNeedsReview: false,
           })),
           totalPlannedAttention: 90,
           unallocated: 10,
           needsReview: true,
+          needsReviewReasons: ['unallocated'],
         },
       });
       expect(Object.keys(response.body).sort()).toEqual(KEYS);
@@ -139,6 +143,7 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api, US-06-04-api)', ()
         totalPlannedAttention: 100,
         unallocated: 0,
         needsReview: false,
+        needsReviewReasons: [],
       });
     });
 

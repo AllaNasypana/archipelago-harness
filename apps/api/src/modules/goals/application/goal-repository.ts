@@ -200,6 +200,13 @@ export abstract class GoalRepository {
     }[]
   >;
 
+  /** Latest `completed` transition of each given Goal of the Workspace; none: no entry. */
+  abstract latestCompletionsOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; completedAt: Date }[]>;
+
   /** Active, non-archived Goals of the given Projects, keyset (priority, name, id); no lock. */
   abstract eligibleIn(
     query: {

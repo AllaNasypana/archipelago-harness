@@ -221,7 +221,15 @@ describe('A saved plan stays untouched by Project, Goal, progress and Contributi
     };
   };
 
-  const LIVE_FIELDS = ['name', 'completed', 'archived', 'project'];
+  const LIVE_FIELDS = [
+    'name',
+    'completed',
+    'archived',
+    'project',
+    'needsReview',
+    'needsReviewReasons',
+    'causesNeedsReview',
+  ];
   const goalsOf = (read: PlanRead): GoalEntry[] => [
     ...(read.plan?.goals ?? []),
     ...(read.items ?? []).flatMap((item) => item.goals),

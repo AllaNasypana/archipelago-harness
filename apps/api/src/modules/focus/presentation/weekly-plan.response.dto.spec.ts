@@ -16,6 +16,7 @@ const row = (patch: Partial<PlanGoalRow> = {}): PlanGoalRow => ({
     name: 'Health',
     archived: false,
   },
+  causesNeedsReview: false,
   ...patch,
 });
 const plain = (dto: object) =>
@@ -55,6 +56,7 @@ describe('WeeklyPlanResponseDto.from (US-06-03-api AC-1, AC-2, AC-3)', () => {
         totalPlannedAttention: 40,
         unallocated: 60,
         needsReview: true,
+        needsReviewReasons: ['unallocated'],
       }),
     );
 
@@ -75,11 +77,13 @@ describe('WeeklyPlanResponseDto.from (US-06-03-api AC-1, AC-2, AC-3)', () => {
             name: 'Health',
             archived: false,
           },
+          causesNeedsReview: false,
         },
       ],
       totalPlannedAttention: 40,
       unallocated: 60,
       needsReview: true,
+      needsReviewReasons: ['unallocated'],
     });
   });
 
@@ -92,6 +96,7 @@ describe('WeeklyPlanResponseDto.from (US-06-03-api AC-1, AC-2, AC-3)', () => {
         totalPlannedAttention: 100,
         unallocated: 0,
         needsReview: false,
+        needsReviewReasons: [],
       }),
     );
 
@@ -114,6 +119,7 @@ describe('WeeklyPlanResponseDto.from (US-06-03-api AC-1, AC-2, AC-3)', () => {
         totalPlannedAttention: 100,
         unallocated: 0,
         needsReview: false,
+        needsReviewReasons: [],
       }),
     );
 
@@ -129,5 +135,31 @@ describe('WeeklyPlanResponseDto.from (US-06-03-api AC-1, AC-2, AC-3)', () => {
       [false, true, false, 40],
       [false, false, true, 35],
     ]);
+  });
+
+  it('maps the reasons and the causing Goals through (AC-1, AC-5)', () => {
+    const dto = WeeklyPlanResponseDto.from(
+      read({
+        version: 1,
+        confirmedAt: CONFIRMED,
+        goals: [
+          row({ archived: true, causesNeedsReview: true }),
+          row({ causesNeedsReview: false }),
+        ],
+        totalPlannedAttention: 80,
+        unallocated: 20,
+        needsReview: true,
+        needsReviewReasons: ['unallocated', 'inactive_goals'],
+      }),
+    );
+
+    const { plan } = JSON.parse(JSON.stringify(dto)) as {
+      plan: {
+        needsReviewReasons: string[];
+        goals: { causesNeedsReview: boolean }[];
+      };
+    };
+    expect(plan.needsReviewReasons).toEqual(['unallocated', 'inactive_goals']);
+    expect(plan.goals.map((g) => g.causesNeedsReview)).toEqual([true, false]);
   });
 });

@@ -119,10 +119,12 @@ describe('PUT /api/v1/focus/plans/{week} (e2e, US-06-07-api)', () => {
             completed: false,
             archived: false,
             project: { id: user.projectId, name: 'Health', archived: false },
+            causesNeedsReview: false,
           })),
           totalPlannedAttention: 85,
           unallocated: 15,
           needsReview: true,
+          needsReviewReasons: ['unallocated'],
         },
       });
       expect(await planRowsOf(user.workspaceId)).toEqual({
@@ -406,21 +408,30 @@ describe('PUT /api/v1/focus/plans/{week} (e2e, US-06-07-api)', () => {
         completed: boolean;
         archived: boolean;
         project: { archived: boolean };
+        causesNeedsReview: boolean;
       }[];
       expect(goals[0]).toMatchObject({
         goalId: toComplete,
         plannedAttention: 20,
         completed: true,
+        causesNeedsReview: false,
       });
       expect(goals[1]).toMatchObject({
         goalId: toArchive,
         plannedAttention: 25,
         archived: true,
+        causesNeedsReview: true,
       });
       expect(goals[2]).toMatchObject({
         goalId: inArchivedProject,
         plannedAttention: 35,
         project: { archived: true },
+        causesNeedsReview: true,
+      });
+      expect(response.body.plan).toMatchObject({
+        totalPlannedAttention: 80,
+        needsReview: true,
+        needsReviewReasons: ['unallocated', 'inactive_goals'],
       });
     });
 

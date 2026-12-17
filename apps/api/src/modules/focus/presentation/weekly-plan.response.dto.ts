@@ -4,6 +4,7 @@ import type {
   PlanVersionRead,
   WeeklyPlanRead,
 } from '../application/weekly-plan-assembler.js';
+import type { NeedsReviewReason } from '../domain/needs-review.js';
 import {
   MAX_PLANNED_ATTENTION,
   MIN_PLANNED_ATTENTION,
@@ -43,6 +44,12 @@ export class WeeklyPlanGoalResponseDto {
 
   @ApiProperty({ type: () => WeeklyPlanProjectResponseDto })
   project!: WeeklyPlanProjectResponseDto;
+
+  @ApiProperty({
+    description:
+      'This Goal makes the plan need a review (BR-019, D44); false outside the Current version of a current or future week.',
+  })
+  causesNeedsReview!: boolean;
 }
 
 /** The Current version of a plan, Goals in plan order (BR-019, BR-020, D41). */
@@ -70,9 +77,18 @@ export class WeeklyPlanVersionResponseDto {
   unallocated!: number;
 
   @ApiProperty({
-    description: 'The total is below 100 (BR-019); derived, not stored.',
+    description:
+      'The plan needs a review: its total is below 100 or, in the current or a future week, it holds an inactive Goal (BR-019, D44); derived, not stored.',
   })
   needsReview!: boolean;
+
+  @ApiProperty({
+    enum: ['unallocated', 'inactive_goals'],
+    isArray: true,
+    description:
+      'Why the plan needs a review, in this order; empty when it does not.',
+  })
+  needsReviewReasons!: NeedsReviewReason[];
 }
 
 /** A week with its plan; `plan` is `null` for No Confirmed Plan (BR-020, D-06-13). */
@@ -111,6 +127,7 @@ export const SNAPSHOT_FIELDS = [
   'totalPlannedAttention',
   'unallocated',
   'needsReview',
+  'needsReviewReasons',
 ] as const;
 
 type Snapshot = Pick<PlanVersionRead, (typeof SNAPSHOT_FIELDS)[number]>;
@@ -124,6 +141,7 @@ export function snapshotOf(
     totalPlannedAttention: version.totalPlannedAttention,
     unallocated: version.unallocated,
     needsReview: version.needsReview,
+    needsReviewReasons: version.needsReviewReasons,
   };
 }
 
@@ -139,5 +157,6 @@ function rowOf(goal: PlanGoalRow): WeeklyPlanGoalResponseDto {
       name: goal.project.name,
       archived: goal.project.archived,
     },
+    causesNeedsReview: goal.causesNeedsReview,
   };
 }

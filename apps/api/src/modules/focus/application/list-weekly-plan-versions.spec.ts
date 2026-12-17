@@ -5,7 +5,7 @@ import type {
   GoalReferences,
   GoalSummary,
 } from '../../goals/contracts/index.js';
-import type { WeekCalendar } from '../../weeks/contracts/index.js';
+import type { WeekCalendar, WeekKind } from '../../weeks/contracts/index.js';
 import type { CallerWorkspace } from '../../workspaces/contracts/index.js';
 import { ListWeeklyPlanVersions } from './list-weekly-plan-versions.js';
 import { WeeklyPlanAssembler } from './weekly-plan-assembler.js';
@@ -17,6 +17,10 @@ import {
 } from './weekly-plan-repository.js';
 
 const WEEK = '2026-03-16';
+const utcDay = (date: string) => {
+  const start = new Date(`${date}T00:00:00.000Z`);
+  return { start, end: new Date(start.getTime() + 24 * 60 * 60 * 1000) };
+};
 const USER = 'user-1';
 const WORKSPACE = 'ws-1';
 const ZONE = 'Europe/Kyiv';
@@ -94,7 +98,12 @@ const goal = (goalId: string, plannedAttention: number): PlanGoal => ({
 });
 
 function setup(
-  options: { history?: StoredPlanHistory; summaries?: GoalSummary[] } = {},
+  options: {
+    history?: StoredPlanHistory;
+    summaries?: GoalSummary[];
+    kind?: WeekKind;
+    completions?: Record<string, Date>;
+  } = {},
 ) {
   const log: string[] = [];
   const txs: TransactionContext[] = [];
@@ -105,10 +114,22 @@ function setup(
     }),
   };
   const weeks = {
-    weekOf: vi.fn(
+    positionOf: vi.fn(
       (_workspaceId: string, date: string, tx: TransactionContext) => {
         txs.push(tx);
-        return Promise.resolve({ weekStart: date, timeZone: ZONE });
+        return Promise.resolve({
+          weekStart: date,
+          weekEnd: '2026-03-22',
+          timeZone: ZONE,
+          kind: options.kind ?? 'current',
+          currentWeekStart: WEEK,
+        });
+      },
+    ),
+    dayBounds: vi.fn(
+      (_workspaceId: string, date: string, tx: TransactionContext) => {
+        txs.push(tx);
+        return Promise.resolve(utcDay(date));
       },
     ),
   };
@@ -123,6 +144,15 @@ function setup(
       );
     }),
   };
+  const goalReferencesAll = {
+    ...goalReferences,
+    latestCompletionsOf: vi.fn((_ref: unknown, tx: TransactionContext) => {
+      txs.push(tx);
+      return Promise.resolve(
+        new Map(Object.entries(options.completions ?? {})),
+      );
+    }),
+  };
   const plans = new FakePlans();
   plans.stored = options.history ?? null;
   const useCase = new ListWeeklyPlanVersions(
@@ -131,7 +161,7 @@ function setup(
     plans,
     new WeeklyPlanAssembler(
       weeks as unknown as WeekCalendar,
-      goalReferences as unknown as GoalReferences,
+      goalReferencesAll as unknown as GoalReferences,
     ),
   );
   return {
@@ -139,7 +169,7 @@ function setup(
     txs,
     plans,
     weeks,
-    goalReferences,
+    goalReferences: goalReferencesAll,
     callerWorkspace,
     run: () => useCase.execute({ userId: USER, week: WEEK }),
   };
@@ -158,7 +188,11 @@ describe('ListWeeklyPlanVersions (US-06-10-api AC-1, AC-2, AC-3, AC-5)', () => {
     expect(plans.reads.map((read) => read.query)).toEqual([
       { workspaceId: WORKSPACE, weekStart: WEEK },
     ]);
-    expect(weeks.weekOf.mock.calls[0]!.slice(0, 2)).toEqual([WORKSPACE, WEEK]);
+    expect(weeks.positionOf).toHaveBeenCalledTimes(1);
+    expect(weeks.positionOf.mock.calls[0]!.slice(0, 2)).toEqual([
+      WORKSPACE,
+      WEEK,
+    ]);
     expect(new Set(txs).size).toBe(1);
     expect(plans.reads[0]!.tx).toBe(txs[0]);
   });
@@ -173,8 +207,9 @@ describe('ListWeeklyPlanVersions (US-06-10-api AC-1, AC-2, AC-3, AC-5)', () => {
       versions: [],
     });
 
-    expect(weeks.weekOf).toHaveBeenCalledTimes(1);
+    expect(weeks.positionOf).toHaveBeenCalledTimes(1);
     expect(goalReferences.summariesOf).not.toHaveBeenCalled();
+    expect(goalReferences.latestCompletionsOf).not.toHaveBeenCalled();
   });
 
   it('marks the only version both Original and Current (AC-1)', async () => {
@@ -272,6 +307,7 @@ describe('ListWeeklyPlanVersions (US-06-10-api AC-1, AC-2, AC-3, AC-5)', () => {
         completed: true,
         archived: false,
         project: { id: 'p-g-1', name: 'Project g-1', archived: false },
+        causesNeedsReview: false,
       },
       {
         goalId: 'g-2',
@@ -280,6 +316,7 @@ describe('ListWeeklyPlanVersions (US-06-10-api AC-1, AC-2, AC-3, AC-5)', () => {
         completed: false,
         archived: true,
         project: { id: 'p-x', name: 'Old', archived: true },
+        causesNeedsReview: false,
       },
     ]);
     expect(second!.goals.map((g) => [g.goalId, g.plannedAttention])).toEqual([
@@ -287,15 +324,16 @@ describe('ListWeeklyPlanVersions (US-06-10-api AC-1, AC-2, AC-3, AC-5)', () => {
       ['g-1', 45],
     ]);
     expect(second!.goals.map((g) => g.name)).toEqual(['Live g-2', 'Renamed']);
+    expect(second!.goals.map((g) => g.causesNeedsReview)).toEqual([true, true]);
   });
 
   it.each([
-    [[40, 30, 20], 90, 10, true],
-    [[100], 100, 0, false],
-    [[60, 40], 100, 0, false],
+    [[40, 30, 20], 90, 10, true, ['unallocated']],
+    [[100], 100, 0, false, []],
+    [[60, 40], 100, 0, false, []],
   ])(
-    'derives the totals of each version from its own allocations %j: total %i, unallocated %i, needsReview %s (AC-2)',
-    async (allocations, total, unallocated, needsReview) => {
+    'derives the totals of each version from its own allocations %j: total %i, unallocated %i, needsReview %s, reasons %j (AC-2)',
+    async (allocations, total, unallocated, needsReview, reasons) => {
       const { run } = setup({
         history: historyOf(
           [goal('g-1', 10)],
@@ -309,11 +347,13 @@ describe('ListWeeklyPlanVersions (US-06-10-api AC-1, AC-2, AC-3, AC-5)', () => {
         totalPlannedAttention: total,
         unallocated,
         needsReview,
+        needsReviewReasons: reasons,
       });
       expect(read.versions[1]).toMatchObject({
         totalPlannedAttention: 10,
         unallocated: 90,
         needsReview: true,
+        needsReviewReasons: ['unallocated'],
       });
     },
   );
@@ -327,5 +367,97 @@ describe('ListWeeklyPlanVersions (US-06-10-api AC-1, AC-2, AC-3, AC-5)', () => {
     );
 
     await expect(run()).rejects.toThrow('Goal g-1 is missing');
+  });
+
+  it('marks only the current item for an inactive Goal; an earlier item follows its total (AC-1, AC-3)', async () => {
+    const { run } = setup({
+      history: historyOf([goal('g-1', 100)], [goal('g-1', 100)]),
+      summaries: [summary('g-1', { archived: true })],
+    });
+
+    const read = await run();
+
+    const [current, earlier] = read.versions;
+    expect(current).toMatchObject({
+      current: true,
+      needsReview: true,
+      needsReviewReasons: ['inactive_goals'],
+    });
+    expect(current!.goals.map((g) => g.causesNeedsReview)).toEqual([true]);
+    expect(earlier).toMatchObject({
+      current: false,
+      needsReview: false,
+      needsReviewReasons: [],
+    });
+    expect(earlier!.goals.map((g) => g.causesNeedsReview)).toEqual([false]);
+  });
+
+  it('judges every item by its total only in a past week (AC-3)', async () => {
+    const { run, goalReferences, weeks } = setup({
+      history: historyOf([goal('g-1', 60)], [goal('g-1', 100)]),
+      kind: 'past',
+      summaries: [summary('g-1', { archived: true })],
+    });
+
+    const read = await run();
+
+    expect(read.versions.map((v) => v.needsReviewReasons)).toEqual([
+      [],
+      ['unallocated'],
+    ]);
+    expect(
+      read.versions.flatMap((v) => v.goals.map((g) => g.causesNeedsReview)),
+    ).toEqual([false, false]);
+    expect(goalReferences.latestCompletionsOf).not.toHaveBeenCalled();
+    expect(weeks.dayBounds).not.toHaveBeenCalled();
+  });
+
+  it('marks the current item of a future week (AC-1)', async () => {
+    const { run } = setup({
+      history: historyOf([goal('g-1', 100)]),
+      kind: 'future',
+      summaries: [
+        summary('g-1', { project: { id: 'p', name: 'P', archived: true } }),
+      ],
+    });
+
+    const read = await run();
+
+    expect(read.versions[0]).toMatchObject({
+      needsReviewReasons: ['inactive_goals'],
+    });
+  });
+
+  it('reads no completion and no day bound without a Completed Goal in the current version (AC-1)', async () => {
+    const { run, goalReferences, weeks } = setup({
+      history: historyOf([goal('g-2', 50)], [goal('g-1', 100)]),
+      summaries: [summary('g-2', { completed: true })],
+    });
+
+    await run();
+
+    expect(goalReferences.latestCompletionsOf).not.toHaveBeenCalled();
+    expect(weeks.dayBounds).not.toHaveBeenCalled();
+  });
+
+  it('exempts a Goal completed inside the week and names one completed before it (AC-2)', async () => {
+    const { run } = setup({
+      history: historyOf([goal('g-1', 50), goal('g-2', 50)]),
+      summaries: [
+        summary('g-1', { completed: true }),
+        summary('g-2', { completed: true }),
+      ],
+      completions: {
+        'g-1': new Date('2026-03-18T10:00:00.000Z'),
+        'g-2': new Date('2026-03-10T10:00:00.000Z'),
+      },
+    });
+
+    const read = await run();
+
+    expect(read.versions[0]!.goals.map((g) => g.causesNeedsReview)).toEqual([
+      false,
+      true,
+    ]);
   });
 });

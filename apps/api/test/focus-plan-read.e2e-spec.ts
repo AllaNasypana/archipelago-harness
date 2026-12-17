@@ -3,7 +3,8 @@ import request from 'supertest';
 import { createE2eApp } from './support/e2e-app.js';
 import { FakeClock } from './support/fake-clock.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
-import { insertGoal } from './support/goal-fixtures.js';
+import { insertGoal, insertGoalTransition } from './support/goal-fixtures.js';
+import { postGoalAction } from './support/goal-transition-e2e.js';
 import {
   cleanIdentity,
   closeIdentityDb,
@@ -167,6 +168,7 @@ describe('GET /api/v1/focus/plans/{week} (e2e, US-06-03-api)', () => {
         completed: false,
         archived: false,
         project,
+        causesNeedsReview: false,
       });
 
       const response = await read(user.token, W);
@@ -184,12 +186,14 @@ describe('GET /api/v1/focus/plans/{week} (e2e, US-06-03-api)', () => {
           totalPlannedAttention: 90,
           unallocated: 10,
           needsReview: true,
+          needsReviewReasons: ['unallocated'],
         },
       });
       expect(Object.keys(response.body.plan).sort()).toEqual([
         'confirmedAt',
         'goals',
         'needsReview',
+        'needsReviewReasons',
         'originalVersion',
         'totalPlannedAttention',
         'unallocated',
@@ -197,6 +201,7 @@ describe('GET /api/v1/focus/plans/{week} (e2e, US-06-03-api)', () => {
       ]);
       expect(Object.keys(response.body.plan.goals[0]).sort()).toEqual([
         'archived',
+        'causesNeedsReview',
         'completed',
         'goalId',
         'name',
@@ -225,6 +230,7 @@ describe('GET /api/v1/focus/plans/{week} (e2e, US-06-03-api)', () => {
         totalPlannedAttention: 100,
         unallocated: 0,
         needsReview: false,
+        needsReviewReasons: [],
       });
       expect(await planRowsOf(user.workspaceId)).toEqual(before);
     });
@@ -258,6 +264,7 @@ describe('GET /api/v1/focus/plans/{week} (e2e, US-06-03-api)', () => {
         totalPlannedAttention: 85,
         unallocated: 15,
         needsReview: true,
+        needsReviewReasons: ['unallocated'],
       });
       expect(
         response.body.plan.goals.map(
@@ -338,8 +345,189 @@ describe('GET /api/v1/focus/plans/{week} (e2e, US-06-03-api)', () => {
       expect(response.body.plan).toMatchObject({
         version: 1,
         totalPlannedAttention: 100,
+        needsReview: true,
+        needsReviewReasons: ['inactive_goals'],
       });
+      expect(
+        response.body.plan.goals.map(
+          (g: { causesNeedsReview: boolean }) => g.causesNeedsReview,
+        ),
+      ).toEqual([true, true, true]);
       expect(await planRowsOf(user.workspaceId)).toEqual(before);
+    });
+  });
+
+  describe('a plan with an inactive Goal (US-06-20-api AC-1, AC-2, AC-3, AC-5)', () => {
+    const goals = (a: string, b: string) => [
+      { goalId: a, plannedAttention: 60 },
+      { goalId: b, plannedAttention: 40 },
+    ];
+    const action = (
+      token: string,
+      goalId: string,
+      kind: 'archive' | 'complete',
+    ) => postGoalAction(app, token, goalId, kind);
+
+    it('marks the plan and the Goal after the Goal is archived through the API, with the total at 100 (AC-1)', async () => {
+      const user = await seeded(2);
+      const [a, b] = user.goalIds as [string, string];
+      await confirm(user.token, goals(a, b));
+      expect((await action(user.token, a, 'archive')).status).toBe(200);
+
+      const response = await read(user.token, W);
+
+      expect(response.status).toBe(200);
+      expect(response.body.plan).toMatchObject({
+        totalPlannedAttention: 100,
+        unallocated: 0,
+        needsReview: true,
+        needsReviewReasons: ['inactive_goals'],
+      });
+      expect(
+        response.body.plan.goals.map(
+          (g: { goalId: string; causesNeedsReview: boolean }) => [
+            g.goalId,
+            g.causesNeedsReview,
+          ],
+        ),
+      ).toEqual([
+        [a, true],
+        [b, false],
+      ]);
+    });
+
+    it('lists unallocated before inactive_goals when both reasons hold (AC-1)', async () => {
+      const user = await seeded(2);
+      const [a, b] = user.goalIds as [string, string];
+      await confirm(user.token, [
+        { goalId: a, plannedAttention: 50 },
+        { goalId: b, plannedAttention: 30 },
+      ]);
+      await action(user.token, b, 'archive');
+
+      const response = await read(user.token, W);
+
+      expect(response.body.plan).toMatchObject({
+        unallocated: 20,
+        needsReview: true,
+        needsReviewReasons: ['unallocated', 'inactive_goals'],
+      });
+    });
+
+    it('marks the plan of a Goal of an archived Project (AC-1)', async () => {
+      const user = await seeded(2);
+      const [a, b] = user.goalIds as [string, string];
+      await confirm(user.token, goals(a, b));
+      await db().query(
+        `UPDATE app.projects SET archived_at = now() WHERE id = $1`,
+        [user.projectId],
+      );
+
+      const response = await read(user.token, W);
+
+      expect(response.body.plan).toMatchObject({
+        needsReview: true,
+        needsReviewReasons: ['inactive_goals'],
+      });
+    });
+
+    it('does not mark a Goal completed through the API inside the week, also once it is archived (AC-2)', async () => {
+      const user = await seeded(2);
+      const [a, b] = user.goalIds as [string, string];
+      await confirm(user.token, goals(a, b));
+      await db().query(`UPDATE app.goals SET progress = 100 WHERE id = $1`, [
+        a,
+      ]);
+      expect((await action(user.token, a, 'complete')).status).toBe(200);
+
+      const completed = await read(user.token, W);
+      await db().query(
+        `UPDATE app.goals SET archived_at = now() WHERE id = $1`,
+        [a],
+      );
+      const archived = await read(user.token, W);
+
+      for (const response of [completed, archived]) {
+        expect(response.body.plan).toMatchObject({
+          needsReview: false,
+          needsReviewReasons: [],
+        });
+        expect(
+          response.body.plan.goals.map(
+            (g: { causesNeedsReview: boolean }) => g.causesNeedsReview,
+          ),
+        ).toEqual([false, false]);
+      }
+      expect(completed.body.plan.goals[0]).toMatchObject({ completed: true });
+    });
+
+    it('marks a Goal completed before the week began (AC-2)', async () => {
+      const user = await seeded(2);
+      const [a, b] = user.goalIds as [string, string];
+      await confirm(user.token, goals(a, b));
+      await db().query(
+        `UPDATE app.goals SET status = 'completed'::app.goal_status WHERE id = $1`,
+        [a],
+      );
+      await insertGoalTransition({
+        goalId: a,
+        workspaceId: user.workspaceId,
+        kind: 'completed',
+        occurredAt: new Date('2026-03-10T09:00:00.000Z'),
+      });
+
+      const response = await read(user.token, W);
+
+      expect(response.body.plan).toMatchObject({
+        needsReview: true,
+        needsReviewReasons: ['inactive_goals'],
+      });
+      expect(response.body.plan.goals[0]).toMatchObject({
+        goalId: a,
+        causesNeedsReview: true,
+      });
+    });
+
+    it('answers the total only for a past week, whatever the Goals (AC-3)', async () => {
+      const user = await seeded(2);
+      const [a, b] = user.goalIds as [string, string];
+      clock.set(new Date('2026-03-10T12:00:00.000Z'));
+      const created = await request(app.getHttpServer())
+        .post(`${PLANS}/2026-03-09`)
+        .set('Authorization', `Bearer ${user.token}`)
+        .send({ version: 0, goals: goals(a, b) });
+      clock.set(START);
+      expect(created.status).toBe(201);
+      await db().query(
+        `UPDATE app.goals SET archived_at = now() WHERE id = $1`,
+        [a],
+      );
+
+      const response = await read(user.token, '2026-03-09');
+
+      expect(response.status).toBe(200);
+      expect(response.body.plan).toMatchObject({
+        needsReview: false,
+        needsReviewReasons: [],
+      });
+      expect(
+        response.body.plan.goals.map(
+          (g: { causesNeedsReview: boolean }) => g.causesNeedsReview,
+        ),
+      ).toEqual([false, false]);
+    });
+
+    it('keeps the plan of another Workspace out of reach: plan null for the same Monday (AC-5)', async () => {
+      const owner = await seeded(2);
+      const other = await seeded(1);
+      const [a, b] = owner.goalIds as [string, string];
+      await confirm(owner.token, goals(a, b));
+      await action(owner.token, a, 'archive');
+
+      const response = await read(other.token, W);
+
+      expect(response.status).toBe(200);
+      expect(response.body.plan).toBeNull();
     });
   });
 

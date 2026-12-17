@@ -91,6 +91,7 @@ describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5; US-06-04-api AC-
       completed: false,
       archived: false,
       project: { id: projectId, name: 'Health', archived: false },
+      causesNeedsReview: false,
     });
     expect(confirmed).toEqual({
       weekStart: WEEK,
@@ -102,6 +103,7 @@ describe('ConfirmFirstPlan (int, US-06-02-api AC-1, AC-4, AC-5; US-06-04-api AC-
         totalPlannedAttention: 90,
         unallocated: 10,
         needsReview: true,
+        needsReviewReasons: ['unallocated'],
       },
     });
     expect(

@@ -97,6 +97,7 @@ describe('GetCarryForward (int, US-06-09-api AC-1..AC-4, AC-6)', () => {
       totalPlannedAttention: 85,
       unallocated: 15,
       needsReview: true,
+      needsReviewReasons: ['unallocated'],
     });
     expect(read.plan?.goals.map((g) => [g.goalId, g.plannedAttention])).toEqual(
       [
@@ -164,8 +165,13 @@ describe('GetCarryForward (int, US-06-09-api AC-1..AC-4, AC-6)', () => {
         completed: false,
         archived: false,
         project: { id: oldProject, name: 'Old', archived: true },
+        causesNeedsReview: false,
       },
     ]);
+    expect(read.plan).toMatchObject({
+      needsReview: false,
+      needsReviewReasons: [],
+    });
     expect(await planRowsOf(user.workspaceId)).toEqual(before);
   });
 

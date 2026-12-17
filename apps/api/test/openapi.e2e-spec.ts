@@ -1099,6 +1099,7 @@ describe('OpenAPI document (e2e, F15)', () => {
       'confirmedAt',
       'goals',
       'needsReview',
+      'needsReviewReasons',
       'originalVersion',
       'totalPlannedAttention',
       'unallocated',
@@ -1106,6 +1107,7 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
     expect(requiredOf('WeeklyPlanGoalResponseDto')).toEqual([
       'archived',
+      'causesNeedsReview',
       'completed',
       'goalId',
       'name',
@@ -1117,6 +1119,29 @@ describe('OpenAPI document (e2e, F15)', () => {
       'id',
       'name',
     ]);
+    const propertiesOf = (name: string) =>
+      (
+        document.components.schemas[name] as {
+          properties?: Record<
+            string,
+            { type?: string; items?: { enum?: string[] } }
+          >;
+        }
+      ).properties ?? {};
+    for (const name of [
+      'WeeklyPlanVersionResponseDto',
+      'WeeklyPlanVersionItemResponseDto',
+    ]) {
+      expect(propertiesOf(name)['needsReviewReasons']).toMatchObject({
+        type: 'array',
+        items: { enum: ['unallocated', 'inactive_goals'] },
+      });
+    }
+    expect(
+      propertiesOf('WeeklyPlanGoalResponseDto')['causesNeedsReview'],
+    ).toMatchObject({
+      type: 'boolean',
+    });
   });
 
   it('describes saving a changed plan: PUT with a week path parameter, a SaveWeeklyPlanRequestDto body with version 1 to 2147483647, 200 WeeklyPlanResponseDto and 400, 401, 403, 404, 409, 422 ApiError (US-06-07-api AC-1, AC-6)', () => {

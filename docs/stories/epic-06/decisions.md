@@ -1,9 +1,9 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 18
-updated_at: 2026-12-16T20:44:18Z
-produced_by: story-clarifier
+version: 22
+updated_at: 2026-12-17T12:27:08Z
+produced_by: backlog-sync
 ---
 
 # EPIC-06 — Decisions
@@ -306,8 +306,8 @@ questions the epic leaves open, asked at the clarification of the first story th
   review on 2026-12-16 at the DTO level only (no HTTP request sent); the code came from
   US-06-02-api and US-06-07-api, both DONE.
 - **Source:** owner, 2026-12-16 ("Нова api-сторі: POST і PUT /focus/plans/:week мають відхиляти
-    елементи goals, які є масивами ([[{…}]], [[]]), з 400 validation_failed і fieldErrors"), on the
-    orchestrator's proposal
+      елементи goals, які є масивами ([[{…}]], [[]]), з 400 validation_failed і fieldErrors"), on the
+      orchestrator's proposal
 - **Affects:** US-06-17-api
 
 ### D-06-23 — The `analytics` module owns the attention calculation
@@ -348,3 +348,79 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Extended:** the same holds after a successful `PUT /focus/plans/{week}` (Save Changes). Owner,
   2026-12-16 ("Re-read, as Confirm (Recommended)"), clarification of US-06-07-web Q2
 - **Affects:** US-06-02-web, US-06-07-web
+
+### D-06-26 — A save made offline fails at once and is never sent later
+
+- **Status:** DECIDED
+- **Decision:** A mutation started while the browser has no connection is not paused: it fails at
+  once like a network error, the form or dialog shows its own failure toast or message, keeps the
+  entered values (the draft stays), and nothing is sent when the connection returns; the user
+  repeats it (NFR-003 cont., ADR-016 §6). It holds for every `useMutation` of the web app, through
+  the shared query client defaults (`QUERY_DEFAULTS`). No offline-specific text. Reads are
+  unchanged (D-03-42).
+- **Source:** owner, 2026-12-17, backlog amend feedback ("Додати web-сторі: Save без інтернету …
+  запит одразу завершується помилкою, форма показує свій тост про невдале збереження, чернетка
+  лишається, нічого не надсилається повторно. Стосується всіх форм з useMutation")
+- **Affects:** US-00-36-web
+
+### D-06-27 — When the Goals of an already archived Project count as archived
+
+- **Status:** DECIDED
+- **Question:** The migration of US-06-22-api archives the Goals that are not archived under
+  Projects archived before BRD D43 "as if together with their Project". Which time does their
+  lifecycle history record: the Project's archive time (recommended: D43 says "as if together" and
+  "the Goal is archived for that period in the historical check of BR-014"), or the time of the
+  migration (BR-014 then keeps those past days open for Contributions)?
+- **Decision:** The archive time of the Project. The migration records each such Goal as archived at
+  the time its Project was archived, so BR-014 refuses Contribution dates wholly inside that period
+  after Restore, as for a Goal archived with its Project from now on.
+- **Source:** owner, 2026-12-17 ("приймаю твої поради - додай їх"), on the recommended
+  option, before US-06-22-api CLARIFICATION; BRD D43 (Q44)
+- **Affects:** US-06-22-api
+
+### D-06-28 — The refusal a Goal archived with its Project gets
+
+- **Status:** DECIDED
+- **Question:** Until D43 a Goal under an archived Project was not archived itself, and editing it,
+  completing or reopening it, its progress and its Contributions were refused with
+  `409 project_archived`. Now such a Goal is archived too. Does a refusal keep
+  `project_archived` (recommended: the delivered web messages and restore hints key on it, and
+  Restore Project is the way back), or answer `goal_archived`?
+- **Decision:** The refusal stays `409 project_archived` for a Goal of an archived Project, whether it
+  was archived together with the Project or before it. `409 goal_archived` stays the refusal for an
+  archived Goal of an Active Project.
+- **Source:** owner, 2026-12-17 ("приймаю твої поради - додай їх"), on the recommended
+  option, before US-06-22-api CLARIFICATION; BRD D43, BR-011; EPIC-03 §2.4 (D-03-07)
+- **Affects:** US-06-22-api (and, if the code changes, the delivered web stories that read it)
+
+### D-06-29 — Archive a Project with its Goals; review plans with inactive Goals (amendment v6)
+
+- **Status:** DECIDED
+- **Decision:** The owner's rule of 2026-12-17, written as BRD v1.10 D43–D45 (Q44–Q46): archiving a
+  Project archives its Goals that are not archived yet and Restore Project brings back exactly
+  those; the Current Plan of the current or a future week with an inactive Goal is marked Needs
+  Review, except a Goal completed during that week; the existing confirmations of Archive Project,
+  Archive Goal and Mark as Completed name the Goals and the weeks. Placement in this backlog:
+  US-06-20-api (the Needs Review rule, one function), US-06-21-api (the read of what an action
+  affects, on the `focus` side), US-06-22-api (the cascade in the workflow `project-archiving`,
+  `risk: high`, with the migration), US-06-23-api (a Goal archived with its Project is told
+  apart); US-06-20-web (`focus`), US-06-21-web and US-06-23-web (`goals`), US-06-22-web
+  (`projects`); US-06-24-ops corrects the runbook rows P-7, P-9 and those using G-Gamma.
+  Partly supersedes, for this epic, D-02-03 ("Restore rebuilds nothing" now restores the Goals
+  archived with the Project; plans are still not rebuilt) and the EPIC-03 statement that a Goal's
+  own archive flag is unchanged by its Project.
+- **Source:** owner, 2026-12-17, backlog amend feedback (translated: archive every Goal of an
+  archived Project that is not archived yet, warn first about the Goals and their future plans,
+  archive only after the confirmation) and the answers of the same conversation (restore exactly those Goals; current and future weeks, a Goal
+  completed in its own week excluded; one dialog); BRD v1.10 commit `2e2d008`
+- **Affects:** US-06-20-api…23-api, US-06-20-web…23-web, US-06-24-ops
+
+### D-06-30 — Reopening a Goal ends its own-week exception
+
+- **Status:** DECIDED
+- **Decision:** The exception of BR-019 (D44) for a Goal completed during the plan's own week holds
+  only while that completion stands. A Goal completed in the week, then reopened and afterwards
+  archived (itself or with its Project), is an archived Goal and marks the plan Needs Review. A Goal
+  archived without being reopened keeps the exception.
+- **Source:** owner, 2026-12-17, US-06-20-api clarification Q1: "Yes, mark it (Recommended)"
+- **Affects:** US-06-20-api, US-06-21-api, US-06-20-web, US-06-21-web, US-06-22-web

@@ -121,6 +121,20 @@ export class GoalReferences {
     return this.goals.idsOfProject(ref.projectId, ref.caller.workspaceId, tx);
   }
 
+  /** The latest `completed` transition of each Goal, no lock; a Goal with none is absent. */
+  async latestCompletionsOf(
+    ref: { goalIds: string[]; caller: Caller },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, Date>> {
+    if (ref.goalIds.length === 0) return new Map();
+    const rows = await this.goals.latestCompletionsOf(
+      ref.goalIds,
+      ref.caller.workspaceId,
+      tx,
+    );
+    return new Map(rows.map((row) => [row.goalId, row.completedAt]));
+  }
+
   /**
    * Name, archived and Completed flags and Project of each Goal, no lock; a missing or foreign ID
    * is a plain `Error`.

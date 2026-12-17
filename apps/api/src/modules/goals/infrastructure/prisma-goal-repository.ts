@@ -147,6 +147,25 @@ export class PrismaGoalRepository extends GoalRepository {
     }));
   }
 
+  async latestCompletionsOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; completedAt: Date }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { goal_id: string; completed_at: Date }[]
+    >`
+      SELECT goal_id::text AS goal_id, MAX(occurred_at) AS completed_at
+      FROM app.goal_transitions
+      WHERE goal_id = ANY(${goalIds}::uuid[]) AND workspace_id = ${workspaceId}::uuid
+        AND kind = 'completed'
+      GROUP BY goal_id`;
+    return rows.map((row) => ({
+      goalId: row.goal_id,
+      completedAt: row.completed_at,
+    }));
+  }
+
   async summariesOf(
     goalIds: string[],
     workspaceId: string,

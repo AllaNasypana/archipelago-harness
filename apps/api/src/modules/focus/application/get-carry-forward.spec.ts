@@ -130,12 +130,21 @@ describe('GetCarryForward (US-06-09-api AC-1, AC-2, AC-4, AC-5, AC-6)', () => {
         version: 2,
         confirmedAt: CONFIRMED,
         goals: [
-          expect.objectContaining({ goalId: 'g-3', plannedAttention: 40 }),
-          expect.objectContaining({ goalId: 'g-1', plannedAttention: 30 }),
+          expect.objectContaining({
+            goalId: 'g-3',
+            plannedAttention: 40,
+            causesNeedsReview: false,
+          }),
+          expect.objectContaining({
+            goalId: 'g-1',
+            plannedAttention: 30,
+            causesNeedsReview: false,
+          }),
         ],
         totalPlannedAttention: 70,
         unallocated: 30,
         needsReview: true,
+        needsReviewReasons: ['unallocated'],
       },
     });
     expect(goalReferences.summariesOf).toHaveBeenCalledTimes(1);

@@ -66,6 +66,7 @@ const READ: WeeklyPlanRead = {
     totalPlannedAttention: 90,
     unallocated: 10,
     needsReview: true,
+    needsReviewReasons: ['unallocated'],
   },
 };
 

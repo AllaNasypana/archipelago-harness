@@ -1,20 +1,21 @@
 ---
 artifact_type: epic_context
 epic: EPIC-06
-version: 4
-updated_at: 2026-12-16T12:14:43Z
+version: 6
+updated_at: 2026-12-17T11:53:36Z
 produced_by: backlog-sync
 ---
 
 # EPIC-06 — Epic context
 
-The verbatim passages outside the epic file that bind this epic's stories: the BRD rules of
+The verbatim passages outside the epic file that bind this epic's open stories: the BRD rules of
 Weekly Focus and of the Goal and Project states it reads, the cross-cutting rules, the decisions
-D40–D42, the `Decision` bullets of the Accepted ADRs the stories touch (ADR-021 is Proposed and
-not quoted), the design README Foundations and EPIC-06 section, the onboarding rules of EPIC-01,
-the Weekly Focus contracts of EPIC-02…05, EPIC-07 and EPIC-08, the carried-over decisions, and
-the sign-in and session redirect rules of US-00-35-web (D-06-21). The planning-state dates of
-US-06-18-api and US-06-19-web (D-06-24) rest on FR-032, BR-020, D40, ADR-014 and ADR-017 below.
+D40–D45, the `Decision` bullets of the Accepted ADRs the open stories touch (ADR-021 is Proposed
+and not quoted), the design README Foundations and EPIC-06 section, the onboarding rules of
+EPIC-01, the archive, restore and confirmation rules of EPIC-02…04 and the README that D43–D45
+changed (D-06-29), and the carried-over decisions. The offline failure of US-00-36-web (D-06-26)
+rests on NFR-003, FR-049, FR-050 and ADR-016 §6. Passages only `DONE` stories needed were dropped
+in v6; their `context.md` keeps them.
 The epic file itself is read whole by `CONTEXT`.
 
 ## Sources
@@ -45,6 +46,10 @@ The epic file itself is read whole by `CONTEXT`.
 > | No Confirmed Plan / No Weekly Plan | State: week has no confirmed version | No Actual Data | S6 D23; S7 D11 |
 > | No Actual Data | State: Tracked Time = 0; actual shares undefined (not 0%) | 0.0% Actual of one Goal | S6 D29; S7 D12 |
 
+#### Glossary — Needs Review
+
+> | Needs Review | Status of a confirmed plan that is valid but asks for the user's attention: its total Planned Attention is < 100%, or, in the current or a future week, it contains an inactive Goal (BR-019) | Ineligible carried Goal warning, which blocks the first confirmation | S6 D28; C6; Q45/D44 |
+
 #### §6 Week and Plan Version
 
 > - **Week** — identified by its local Monday (`YYYY-MM-DD`); timezone snapshotted per week; status: Current / Future / Past·Pending / Past·Finalized. Source S6 D32; S8 §4.
@@ -52,15 +57,25 @@ The epic file itself is read whole by `CONTEXT`.
 
 #### BR-009
 
-> - **Rule:** Active ⇄ Archived; no Delete. Archived Project is read-only; blocks new Goals, new/edited/deleted Contributions and Progress updates for its Goals; does not change Goal status/flags or Weekly Focus; restore is immediate and does not restore archived Goals.
+> - **Rule:** Active ⇄ Archived; no Delete. Archived Project is read-only; blocks new Goals, new/edited/deleted Contributions and Progress updates for its Goals; does not change Goal status, progress or Weekly Focus; restore is immediate.
+> - **Rule (cont., D43):** Archiving a Project also archives, in the same operation, every Goal of it that is not archived yet, Active or Completed. Restoring the Project restores exactly the Goals archived together with it; a Goal archived on its own before that stays archived.
+> - **Rule (cont., D45):** The confirmation states how many Goals will be archived with the Project and names the weeks whose plans will need a review (BR-019). Nothing is archived before the user confirms.
+
 
 #### BR-010
 
 > - **Rule:** Status (Active/Completed) and Archived are independent. **Mark as Completed** only for an Active, non-archived Goal at 100% with confirmation; reaching 100% never completes automatically. Completed locks progress and blocks new Contributions until **Reopen**, which keeps progress and creates no Progress Event. Completed Goals may still have metadata edited.
+> - **Rule (cont., D45):** The confirmations of Mark as Completed and of Archive name the weeks whose plans will need a review because of the action (BR-019). Mark as Completed also says, without a warning, when the Goal stays in the plan of the current week as completed. Nothing changes before the user confirms.
+
 
 #### BR-011
 
-> - **Rule:** A Goal under an archived Project cannot be edited, completed, reopened, restored, progressed or receive Contributions. If both are archived: Restore Project, then Restore Goal.
+> - **Rule:** A Goal under an archived Project cannot be edited, completed, reopened, restored, progressed or receive Contributions. A Goal archived together with its Project comes back with Restore Project (BR-009, D43). A Goal archived on its own before its Project: Restore Project, then Restore Goal.
+
+
+#### BR-014 (cont., D23)
+
+> - **Rule (cont., D23):** The historical check reads only the Goal's own state. The Project must be Active now; periods in which the Project was archived in the past are not checked and no Project archive history is kept for this rule. A Goal archived together with its Project (D43) is itself archived for that period, so after Restore a date that lies wholly inside the period is refused.
 
 #### BR-016
 
@@ -76,8 +91,10 @@ The epic file itself is read whole by `CONTEXT`.
 #### BR-019
 
 > - **Rule:** 1–5 unique Focus Goals; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save); total <100 is valid and marked **Needs Review** with the unallocated % shown.
+> - **Rule (cont., D44):** The Current Plan of the current or a future week is also marked **Needs Review** while it contains an inactive Goal: one that is archived, belongs to an archived Project, or is Completed. Exception: a Goal completed during the plan's own week does not mark the plan of that week, even if it is archived afterwards; the latest completion counts, in the timezone of that week. The plan names its reason or reasons and highlights the inactive Goals. The mark is derived when the plan is read: no plan version is written or changed, and the mark disappears when the Goal is removed from the plan, restored or reopened. Plans of past weeks and earlier versions in Version History are marked by their total only.
 > - **Example:** 40+30+20 = 90 → Needs Review, 10% unallocated.
-> - **Source:** S6 D6–D8, D28; S10 §9 (C3)
+> - **Example:** A Goal of the plans of this week and the next is completed on Wednesday → this week's plan shows it as Completed without Needs Review; the next week's plan is marked Needs Review, also after that week becomes the current one.
+
 
 #### BR-020
 
@@ -93,8 +110,8 @@ The epic file itself is read whole by `CONTEXT`.
 
 #### BR-022
 
-> - **Rule:** Newly added Goals must be Active in an Active Project; Goals already in a confirmed plan that later become Completed/Archived may be retained in later versions with a warning.
-> - **Source:** S6 D5, D30
+> - **Rule:** Newly added Goals must be Active in an Active Project; Goals already in a confirmed plan that later become Completed/Archived may be retained in later versions with a warning; the plan stays marked Needs Review under BR-019 (D44).
+
 
 #### BR-023
 
@@ -148,6 +165,14 @@ The epic file itself is read whole by `CONTEXT`.
 > - **Priority:** Must · **Phase:** EPIC-02
 > - **Acceptance criteria:** Only Active Projects; Priority change updates recommendations but not saved plan versions; archived-meanwhile update is rejected.
 
+#### FR-015
+
+> - **Priority:** Must · **Phase:** EPIC-02
+> - **Acceptance criteria:** Archive requires confirmation explaining effects; Cancel changes nothing; restore is immediate, without a confirmation or a success notification (FR-049); Goals keep their status and progress.
+>   - Given a Project with Goals that are not archived, when Archive is chosen, then the confirmation states how many Goals will be archived with it and, if any of them is in a plan that will need a review, names those weeks; on confirmation the Project and these Goals are archived together.
+>   - Given a Project is restored, then the Goals archived together with it are restored and the Goals archived before it stay archived.
+>   - Given the affected Goals and plans cannot be read, then Archive cannot be confirmed and the user can try again.
+
 #### FR-016
 
 > - **Priority:** Must · **Phase:** EPIC-03
@@ -159,18 +184,29 @@ The epic file itself is read whole by `CONTEXT`.
 > - **Priority:** Must · **Phase:** EPIC-03
 > - **Acceptance criteria:** Active or Completed Goal; Name/Description/Priority/Deadline only; Project read-only; no progress control on this page.
 
+#### FR-019
+
+> - **Priority:** Must · **Phase:** EPIC-03
+> - **Acceptance criteria:** Mark as Completed visible only at 100% for an eligible Active Goal and requires confirmation; Reopen keeps progress and creates no event.
+>   - Given the Goal is in a plan that will need a review after the completion, then the confirmation names those weeks; given it is in the plan of the current week, then the confirmation says that it stays there as completed (D45).
+>   - Given the affected plans cannot be read, then the completion cannot be confirmed and the user can try again.
+
 #### FR-020
 
 > - **Priority:** Must · **Phase:** EPIC-03
-> - **Acceptance criteria:** Archive Active or Completed Goal with confirmation; Goal stays in current Weekly Focus with an Archived warning; Restore blocked while Project archived.
+> - **Acceptance criteria:** Archive Active or Completed Goal with confirmation; Goal stays in its Weekly Focus plans with an Archived warning; Restore blocked while Project archived.
+>   - Given the Goal is in plans that will need a review after the archiving, then the confirmation names those weeks (D45).
+>   - Given the affected plans cannot be read, then Archive cannot be confirmed and the user can try again.
+
 
 #### FR-028
 
 > - **Priority:** Must · **Phase:** EPIC-06
 > - **Acceptance criteria:** Given 1–5 eligible Goals with valid allocations, when Confirm is pressed for a current/future week, then Original v1 = Current v1 is stored; total >100 disables confirmation; total <100 confirms as Needs Review.
+>   - Given a confirmed plan of the current or a future week contains an inactive Goal, then the plan is marked Needs Review with that reason and the Goal is highlighted, except for a Goal completed during that same week (BR-019, D44).
 >   - Given a week more than 4 weeks after the current week, then no plan can be created for it (D40).
 >   - Given two or more Focus Goals, then the user can change their order by dragging and from the keyboard (D41).
-> - **Related rules:** BR-019, BR-020, BR-022 · **Source:** S6 WF-01, WF-06–07, WF-AC-01–11
+
 
 #### FR-029
 
@@ -247,22 +283,6 @@ The epic file itself is read whole by `CONTEXT`.
 >   - Sign in, registration and the password forms are not changed: Enter submits them.
 > - **Related rules:** NFR-005 · **Source:** Q37/D36; Q38/D37
 
-#### FR-003 — return after re-authentication
-
->   - Given re-authentication after expiry, then the user returns to the previous internal, still-authorized URL, else `/dashboard`.
-
-#### FR-047 — where Google sign-in lands
-
->   - Given a known Google identity, then previous sessions are revoked and the user lands on `/dashboard` (or the safe return URL after Session Expired).
-
-#### NFR-001
-
-> - **Requirement:** The browser only ever holds an opaque HttpOnly Secure session cookie (plus a short-lived HttpOnly cookie during the Google flow); access/refresh tokens, Google codes and ID tokens never reach client code, storage or responses.
-
-#### Constraints — infrastructure
-
-> - **Infrastructure (Q8/D8, supersedes S11 §2 for MVP):** local Docker Compose (PostgreSQL + Mailpit); production on a single VPS with Docker Compose + Caddy; email via SMTP provider behind an email port; GitHub Actions CI. AWS (EC2/ECR/S3/SES/CloudWatch/SSM), Terraform and OIDC deferred to a future ADR.
-
 #### NFR-002
 
 > - **Requirement:** Every read and write is authorized server-side against the user's Workspace; guessing IDs grants nothing; UI visibility is not authorization.
@@ -315,6 +335,14 @@ The epic file itself is read whole by `CONTEXT`.
 > - **Decision:** D42 — Every onboarding step has Back; a step whose record is saved is shown as the edit form of that record, and saving it updates the record. Affects FR-007, EPIC-01 (ONB-03), EPIC-06 (the carried-over wizard stories), EPIC-02 and EPIC-03 (their edit forms are reused).
 
 
+#### D43
+
+> - **Decision:** D43 — Archiving a Project archives every Goal of it that is not archived yet, Active or Completed, in one operation; restoring it restores exactly those Goals. Goals of Projects archived before this rule are archived as if together with their Project. Supersedes "archiving does not cascade". Accepted consequence: the Goal is archived for that period in the historical check of BR-014. Affects BR-009, BR-011, BR-014, FR-015, EPIC-02, EPIC-03, EPIC-04.
+
+#### D45
+
+> - **Decision:** D45 — The existing confirmations of Archive Project, Archive Goal and Mark as Completed show the consequences that apply: the number of Goals archived with the Project and the weeks whose plans will need a review. A consequence that does not apply is not shown. When these data cannot be read, the action cannot be confirmed. The list is information: a plan changed elsewhere while the dialog is open does not block the action. Affects BR-009, BR-010, FR-015, FR-019, FR-020, EPIC-02, EPIC-03.
+
 ### docs/adr/ADR-001-web-testing.md
 
 #### Decision
@@ -333,48 +361,6 @@ The epic file itself is read whole by `CONTEXT`.
 >    - BFF route handlers: request mapping and error mapping, with the NestJS client mocked.
 > 3. **Playwright** for a few end-to-end journeys (sign in, add a Contribution, finalize a week).
 >    Added by the first story that delivers such a journey, not before.
-
-
-### docs/adr/ADR-002-google-sign-in.md
-
-#### Decision — the BFF callback
-
->    - `GET /api/auth/google/callback` — checks `state` against the flow cookie, deletes the
->      cookie, and sends `code`, `codeVerifier`, `nonce`, timezone and locale to NestJS (no redirect URI:
->      NestJS holds its own, §7). It then creates the BFF session from the returned credentials exactly like Login or
->      Register. A new account goes to `/welcome`, an existing one to `/dashboard` or the
->      revalidated `returnTo`. On any error it redirects to the start page with an error flag.
->      It never logs `code` or the query string.
-
-
-### docs/adr/ADR-004-shared-validation-vectors.md
-
-#### Decision
-
-> - Location: `packages/shared/src/validation-vectors/<rule-set>.ts`, re-exported only from the
->   subpath `@archipelago/shared/validation-vectors` (not from the main entry).
-> - Shape: `export const passwordVectors = { accept: [{ value, note }], reject: [{ value, note }] }`
->   — values and a one-line reason only; no error messages or codes (those differ per side).
->   An accept entry of a normalizing rule may also carry `stored`, the expected stored string; the
->   api and the web tests both assert it (D-02-09: `storedNameVectors`, `descriptionVectors`).
-> - Ownership: the **api** story that owns the rule writes the set (at `TEST_FIRST`, as a test
->   fixture with its hash in `tests.md`); the **web** story only imports it. A missing set is an api
->   contract gap (`stage-map.yaml` → `web_depends_on_api`).
-> - Each set names its rule ID (e.g. BR-002) in a comment.
-
-
-### docs/adr/ADR-005-id-strategy.md
-
-#### Decision
-
-> - Every `app` table's primary key is `id uuid` with default `uuidv7()`; in Prisma:
->   `id String @id @default(dbgenerated("uuidv7()")) @db.Uuid`.
-> - The database generates IDs; application code does not, unless a use case must know an ID before
->   insert — then it uses a UUIDv7 generator chosen in that story's plan.
-> - On the wire and in logs an ID is the canonical lowercase hyphenated string. Clients treat it as
->   opaque; no ordering or time semantics are promised.
-> - Foreign keys use the same `uuid` type. Natural keys (e.g. email) are unique constraints, never
->   primary keys.
 
 
 ### docs/adr/ADR-006-date-time-handling.md
@@ -416,14 +402,6 @@ The epic file itself is read whole by `CONTEXT`.
 > - **Mapping:** one global exception filter in `src/common/` renders `ApiError`. Domain errors are
 >   plain classes carrying a `code`; the presentation layer maps them to a status. Unknown errors
 >   become `500 internal_error` and are logged per ADR-007 with the error, never the request body.
-
-
-### docs/adr/ADR-010-session-generation.md
-
-#### Decision — BFF
-
-> - **BFF:** on `401 session_invalid` the BFF ends its local session (`GET /api/session/clear`,
->   web-patterns §11); NestJS never relies on the BFF to revoke anything.
 
 
 ### docs/adr/ADR-011-workspace-scoping.md
@@ -498,19 +476,6 @@ The epic file itself is read whole by `CONTEXT`.
 
 
 ### docs/adr/ADR-013-pagination.md
-
-#### Decision — response
-
-> - **Response.** One envelope for every list endpoint:
->
->   ```ts
->   type Page<T> = {
->     items: T[];
->     nextCursor: string | null; // null: no further rows
->   };
->   ```
->
->   An endpoint adds `totalCount` only when its epic shows a count (EPIC-05 "Showing X of Y").
 
 #### Decision — unpaged lists
 
@@ -597,6 +562,14 @@ The epic file itself is read whole by `CONTEXT`.
 > A repeated edit is handled by ADR-012. If the first attempt was applied, the repeat is
 > `409 stale_write`; the client re-reads the resource and sees the change. Nothing is applied twice.
 
+#### Decision §4 State transitions
+
+> - A transition whose target state is already reached is a **success**: `200` with the current
+>   resource, no change, no `version` increment, no outbox event or other side effect. This holds
+>   for Archive, Restore, Complete, Reopen and **Finalize** (EPIC-08 D23, WR-AC-30).
+> - A transition that is not allowed from the current state (Complete an archived Goal, a mutation
+>   in a finalized week) stays a `409` with the resource's own code.
+
 #### Decision §6 Web
 
 > ### 6. Web: no automatic retry
@@ -675,19 +648,9 @@ The epic file itself is read whole by `CONTEXT`.
 >   `{count}` with the formatted number. The key structure and `formatMessage` stay; a plural
 >   message is the one place where `en` and `uk` differ in shape, and the parity test checks that
 >   each locale has exactly the categories its rules produce. _(detail)_
-> - **Existing strings stay.** Texts that avoid a plural on purpose ("Goals: {count}", "{seconds}
->   с") are not rewritten by this ADR; a story changes one only when its copy changes.
-> - **Server and client.** A value is formatted where it is rendered. Because the locale tag and
->   the timezone are always explicit, the server and the browser are given the same input; a
->   Client Component that renders a date during hydration uses the same function. Where the two
->   runtimes could still differ (the ICU data of an old browser), the value is formatted in a
->   Server Component and passed down as text. _(detail)_
+
 > - **What the web still does not do.** It computes no week boundary, no "today" and no Overdue
 >   state: those come from the api (ADR-014). Formatting is display only.
-> - **Not covered now.** Relative time ("2 days ago"), lists, currencies and units have no use case
->   yet. The first story that needs one adds it to `features/i18n` on the same rules, without a new
->   ADR, unless it needs a dependency.
-
 
 ### docs/design/README.md
 
@@ -811,6 +774,14 @@ The epic file itself is read whole by `CONTEXT`.
 >   left-aligned (`max-w-6xl`, card `max-w-3xl`), with a back link to Projects above the title
 >   (Create was brought in line by US-02-06-web).
 
+#### EPIC-02 — Archive dialog
+
+> - **Archive dialog** (BRD D43, D45; owner, 2026-12-17): one dialog. Its list says how many Goals are
+>   archived with the Project and restored with it, and names the weeks whose plans will need a
+>   review; a line that does not apply is absent. The button opens the dialog at once; while the
+>   data load, Archive Project is `aria-disabled`; when they cannot be read, the dialog shows an
+>   error with Try again and the button stays `aria-disabled`.
+
 #### EPIC-03 — Create and Edit
 
 > - **Create and Edit.** One column in the form card, as the Project forms: Name, Project, Priority
@@ -819,6 +790,36 @@ The epic file itself is read whole by `CONTEXT`.
 >   Progress. Errors appear on submit and the button is not disabled. The Unsaved Changes dialog
 >   and Enter follow Foundations → Forms.
 
+#### EPIC-03 — Goals List, archived Project
+
+> - **A Goal of an archived Project** is archived with it (BRD D43), so it is in the Archived view,
+>   with "Archived" next to its Project, and has no Edit.
+
+#### EPIC-03 — Dialogs
+
+> - **Dialogs.** Mark as Completed and Archive are confirmation dialogs with the consequences as a
+>   list; a failure is shown inside the dialog. The list names the weeks whose plans will need a
+>   review; Mark as Completed says separately, without a warning, that the Goal stays in this week's
+>   plan as completed. A line that does not apply is absent; loading and a failed read are those of
+>   the Archive Project dialog (EPIC-02; BRD D44, D45). Archive never looks like Delete (§6.1 correction
+>   7). Reopen and Restore run at once, with no confirmation and no success notification: the
+>   changed status is the confirmation (BRD FR-049).
+
+#### EPIC-03 — Archived parent
+
+> - **Archived parent.** Every Goal of an archived Project is archived (BRD D43). Archived together
+>   with it: the banner "Project archived" names the Project, has the link "Go to the project" and
+>   says that restoring the project restores the goal too; no actions. Archived before its Project:
+>   the banner gives the order (Project first, then the Goal), and Restore Goal stays visible but
+>   disabled. The banner texts of the mockups of EPIC-03, EPIC-04 and EPIC-05 predate this rule.
+
+#### EPIC-04 — Restricted rows
+
+> - **Restricted rows.** A row of a finalized week has a "Finalized" badge under the Goal and no
+>   actions. A row of an archived Goal or Project has the badge and a **Restore Goal** / **Restore
+>   Project** button in the row (Project first when both are archived; it also restores a Goal archived
+>   together with it, BRD D43) that restores at once, with no confirmation; a failure is the error toast.
+
 #### EPIC-06 — reference
 
 > **Reference: the HTML mockups**, index [epic-06-weekly-focus/index.html](mockups/epic-06-weekly-focus/index.html).
@@ -826,15 +827,14 @@ The epic file itself is read whole by `CONTEXT`.
 
 #### EPIC-06 — screen table
 
-> | #             | File                                                                                            | Route                               | States                                                                                                                                                                                                                                                                                                                            |
-> | ------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-> | 01–07, 15, 16 | [01-plan-draft.html](mockups/epic-06-weekly-focus/01-plan-draft.html)                           | `/weekly-focus?week=<Monday>`       | Empty, Week calendar, Create Draft (no goals, filling, reorder from the keyboard, five goals), Allocation 100%, Needs Review, Overallocation, Invalid value, Carry Forward Draft (+ started from empty, after Cancel), Ineligible carried Goals, Future week (+ draft), Unsaved Changes, Saving, Save failed, Loading, Load error |
-> | 04, 08–10, 15 | [08-plan-confirmed.html](mockups/epic-06-weekly-focus/08-plan-confirmed.html)                   | `/weekly-focus?week=<Monday>`       | Original Plan Confirmed, Needs Review after confirmation, Edit (unchanged, changed, retained inactive Goal), Save New Version, Goal later completed, Conflict, Future week confirmed                                                                                                                                              |
-> | 11–14         | [11-history-comparison.html](mockups/epic-06-weekly-focus/11-history-comparison.html)           | `/weekly-focus?week=<Monday>&tab=…` | Version History, Read-only snapshot (v1, v2), Current vs Actual, Original vs Actual, Unplanned Attention (+ none), No Actual Data (current, future), Comparison and History without a plan, Past week (not finalized: Plan and Comparison; finalized; no confirmed plan)                                                          |
-> | UI-05         | [ui-05-welcome.html](mockups/epic-06-weekly-focus/ui-05-welcome.html)                           | `/welcome`                          | Welcome with Create First Project                                                                                                                                                                                                                                                                                                 |
-> | UI-15         | [ui-15-create-first-project.html](mockups/epic-06-weekly-focus/ui-15-create-first-project.html) | `/onboarding/project`               | Default, Validation, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                                                         |
-> | UI-16         | [ui-16-create-first-goal.html](mockups/epic-06-weekly-focus/ui-16-create-first-goal.html)       | `/onboarding/goal`                  | Default, Validation, Deadline calendar, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                                      |
-> | UI-17         | [ui-17-set-weekly-focus.html](mockups/epic-06-weekly-focus/ui-17-set-weekly-focus.html)         | `/onboarding/weekly-focus`          | Default, Allocation 100%, Needs Review, Invalid value, No goals, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                             |
+> | 01–07, 15, 16 | [01-plan-draft.html](mockups/epic-06-weekly-focus/01-plan-draft.html) | `/weekly-focus?week=<Monday>` | Empty, Week calendar, Create Draft (no goals, filling, reorder from the keyboard, five goals), Allocation 100%, Needs Review, Overallocation, Invalid value, Carry Forward Draft (+ started from empty, after Cancel), Ineligible carried Goals, Future week (+ draft), Unsaved Changes, Saving, Save failed, Loading, Load error |
+> | 04, 08–10, 15 | [08-plan-confirmed.html](mockups/epic-06-weekly-focus/08-plan-confirmed.html) | `/weekly-focus?week=<Monday>` | Original Plan Confirmed, Needs Review after confirmation, Edit (unchanged, changed, retained inactive Goal), Save New Version, Goal later completed, Conflict, Future week confirmed |
+> | 11–14 | [11-history-comparison.html](mockups/epic-06-weekly-focus/11-history-comparison.html) | `/weekly-focus?week=<Monday>&tab=…` | Version History, Read-only snapshot (v1, v2), Current vs Actual, Original vs Actual, Unplanned Attention (+ none), No Actual Data (current, future), Comparison and History without a plan, Past week (not finalized: Plan and Comparison; finalized; no confirmed plan) |
+> | UI-05 | [ui-05-welcome.html](mockups/epic-06-weekly-focus/ui-05-welcome.html) | `/welcome` | Welcome with Create First Project |
+> | UI-15 | [ui-15-create-first-project.html](mockups/epic-06-weekly-focus/ui-15-create-first-project.html) | `/onboarding/project` | Default, Validation, Saving, Save failed, Skip Setup with unsaved changes |
+> | UI-16 | [ui-16-create-first-goal.html](mockups/epic-06-weekly-focus/ui-16-create-first-goal.html) | `/onboarding/goal` | Default, Validation, Deadline calendar, Saving, Save failed, Skip Setup with unsaved changes |
+> | UI-17 | [ui-17-set-weekly-focus.html](mockups/epic-06-weekly-focus/ui-17-set-weekly-focus.html) | `/onboarding/weekly-focus` | Default, Allocation 100%, Needs Review, Invalid value, No goals, Saving, Save failed, Skip Setup with unsaved changes |
+
 
 #### EPIC-06 — sample dates, D40–D42
 
@@ -910,8 +910,18 @@ The epic file itself is read whole by `CONTEXT`.
 #### EPIC-06 — Confirmed view
 
 > - **Confirmed view.** The plan as read-only rows with the total, the version badge (Original ·
->   Current v1, or Current vN), Needs Review beside it below 100%, and Edit Plan as an `outline`
->   button in the heading row; no Expected column.
+>   Current v1, or Current vN), Needs Review beside it when the plan needs a review, and Edit Plan
+>   as an `outline` button in the heading row; no Expected column.
+
+
+#### EPIC-06 — Needs Review
+
+> - **Needs Review** (BRD BR-019, D44; owner, 2026-12-17). The badge has up to two reasons, each one
+>   line under the table: the share that is not allocated, and the inactive Goals ("Some goals are
+>   no longer active. Edit the plan to remove them, or restore or reopen them."). The row of each
+>   Goal that causes it is highlighted and keeps its state badge. A Goal completed during the plan's
+>   own week has only its Completed badge. While editing, a retained inactive Goal does not block
+>   Save Changes. A past week and an earlier version in History have the badge by their total only.
 
 #### EPIC-06 — No success notification
 
@@ -1022,61 +1032,83 @@ The epic file itself is read whole by `CONTEXT`.
 
 ### docs/epics/EPIC-02_Projects_Management.md
 
-#### PRJ-BR-017
+#### PRJ-BR-013, PRJ-BR-016…018
 
-> | PRJ-BR-017 | Goals belonging to an archived Project remain in the current Weekly Focus, marked Archived with a warning; plans are not automatically changed. |
+> | PRJ-BR-013 | Archiving a Project also archives every Goal of it that is not archived yet, Active or Completed, in the same operation; each Goal keeps its status and progress (BRD BR-009, D43). |
+
+> | PRJ-BR-016 | Archive requires a confirmation dialog explaining consequences for Goals, Contributions and Weekly Focus: the number of Goals archived with the Project and the weeks whose plans will need a review (BRD D45). |
+> | PRJ-BR-017 | Goals belonging to an archived Project remain in their weekly plans, marked as inactive with a warning; plans are not automatically changed, and those of the current and future weeks are marked Needs Review (BRD BR-019, D44). |
+> | PRJ-BR-018 | Restoring a Project makes it Active and restores exactly the Goals archived together with it; a Goal archived on its own before stays archived. Saved plans are not modified (BRD D43). |
+
 
 #### PRJ-BR-019, PRJ-BR-020
 
 > | PRJ-BR-019 | Changing Project Priority affects current attention recommendations, but does not rewrite saved Weekly Plan versions. |
 > | PRJ-BR-020 | Archiving/restoring does not delete Contributions, Progress Events or historical/finalized Weekly Reflections. |
 
-#### PRJ-AC-021
+#### PRJ-AC-023…028
 
-> - **PRJ-AC-021:** Priority changes update current recommendations without rewriting stored Weekly Plan versions.
-
-#### PRJ-AC-027, PRJ-AC-028
-
-> - **PRJ-AC-027:** Goals already in Weekly Focus remain in place and display Archived status/warning.
+> - **PRJ-AC-023:** Archive requires a confirmation dialog explaining impact on Goals, Contributions, Progress and Weekly Focus, with the number of Goals archived with the Project and the weeks whose plans will need a review; it cannot be confirmed while these data are unavailable.
+> - **PRJ-AC-024:** Canceling confirmation does not change the Project or its Goals.
+> - **PRJ-AC-025:** Archiving archives every Goal of the Project that is not archived yet, Active or Completed, in one atomic operation, and preserves Goal statuses and progress.
+> - **PRJ-AC-026:** While archived, the Project cannot accept new Goals, new Contributions or Goal Progress updates.
+> - **PRJ-AC-027:** Goals already in Weekly Focus remain in place and display Archived status/warning; plans of the current and future weeks follow the Needs Review rule of BRD BR-019.
 > - **PRJ-AC-028:** Archive does not delete or rewrite Contributions, Progress Events, saved Weekly Plans or finalized Reflections.
+
 
 #### PRJ-AC-032
 
-> - **PRJ-AC-032:** Restore does not change individual Goal states or automatically change Weekly Focus.
+> - **PRJ-AC-032:** Restore restores exactly the Goals archived together with the Project, leaves Goals archived before it archived, and does not change Goal status, progress or saved plans.
+
 
 #### PRJ-AC-034
 
 > - **PRJ-AC-034:** Restore does not rewrite finalized historical records.
 
-#### PRJ-AC-041
-
-> - **PRJ-AC-041:** Changes to current Project state do not retroactively modify finalized weeks or stored plan versions.
-
 #### §7 EPIC-06
 
-> ### EPIC-06 — Weekly Focus Planning
 > - Archiving a Project does not remove its Goals from an existing Weekly Focus or silently alter the current/saved plan.
-> - Such entries display Archived state and a warning.
+> - Such entries display Archived state and a warning; the plan needs a review under BRD BR-019.
 > - Priority changes may influence current attention recommendations, but Original Plan and other saved versions are not overwritten.
 > - Restoring a Project does not automatically rebuild Weekly Focus.
 
-#### §13 item 5 (historical Priority snapshots)
 
-> 5. Historical Priority snapshots/plan-version representation and cross-module contract details.
+#### §7 EPIC-03
 
+> - Project archive/restore cascades to the Goal archived flag (PRJ-BR-013, PRJ-BR-018) and must **not** change Goal status or progress. Both run in one transaction across the two modules, and each Goal change is recorded in the Goal lifecycle history (EPIC-03 §7).
 
 ### docs/epics/EPIC-03_Goals_Management.md
 
-#### §2.4 Weekly Focus
+#### §2.4 Project inheritance and Weekly Focus
 
+> - An archived parent Project prevents editing Goal metadata, adding Contributions, updating progress, completing, reopening, archiving or restoring the Goal while the parent remains archived (archiving: owner decision D-03-07, `409 project_archived`). The child's own status is unchanged; its archive flag is set with the Project (§2.3 item 9).
+> - The confirmation of Mark as Completed names the weeks whose plans will need a review, and says when the Goal stays in the plan of the current week as completed (BRD D45).
 > - A Completed Goal already in the current Weekly Focus stays there until the user manually saves a changed plan in Weekly Focus; completion does not automatically remove it. Weekly Reflection never changes plans (C13).
 > - An archived Goal already in Weekly Focus stays there with an Archived warning.
+> - A plan of the current or a future week with an inactive Goal needs a review, except for a Goal completed during that same week (BRD BR-019, D44).
 > - Goal Priority updates can affect current recommendations but must not rewrite saved Weekly Focus plan versions.
+> - Historical records remain immutable after the relevant week has been finalized.
+
+
+#### §2.3 items 9, 10
+
+> 9. Archiving a Project archives its Goals that are not archived yet; restoring the Project restores exactly those Goals, and not Goals that were independently archived before (BRD BR-009, D43).
+> 10. A Goal archived together with its Project comes back with **Restore Project**. A Goal archived on its own before its Project: **Restore Project → Restore Goal**.
 
 #### GOAL-AC-31, GOAL-AC-32
 
-> - **GOAL-AC-31:** Archive retains Goal in current Weekly Focus with Archived warning.
+> - **GOAL-AC-31:** Archive retains Goal in its current and future weekly plans with Archived warning; the plans need a review under BRD BR-019.
 > - **GOAL-AC-32:** Completed Goals remain in current Weekly Focus until a manual plan change in Weekly Focus (Reflection does not modify plans).
+
+
+#### GOAL-AC-23, GOAL-AC-28, GOAL-AC-35
+
+> - **GOAL-AC-23:** Mark as Completed is available only to an eligible Active Goal at 100% and requires confirmation, which names the weeks whose plans will need a review (BRD BR-019, D45).
+
+> - **GOAL-AC-28:** Archive requires confirmation with explicit Contributions/Progress/Weekly Focus consequences, naming the weeks whose plans will need a review (BRD BR-019, D45).
+
+> - **GOAL-AC-35:** Restoring Project restores the Goals archived together with it and never the Goals archived independently before.
+
 
 #### GOAL-AC-36
 
@@ -1085,58 +1117,18 @@ The epic file itself is read whole by `CONTEXT`.
 
 ### docs/epics/EPIC-04_Contributions_Management.md
 
-#### §7 EPIC-06
+#### §3 Restoring archived entities, CON-AC-27
 
-> ### EPIC-06 — Weekly Focus Planning
-> - Contributions feed Actual Attention calculations.
-> - Changing Contributions in open weeks updates current aggregates, not stored Original Plan or plan versions.
+> - If both are Archived: Restore Project, which also restores a Goal archived together with it (BRD BR-009, D43); a Goal archived on its own before its Project then needs Restore Goal.
 
-
-### docs/epics/EPIC-05_Progress_Tracking.md
-
-#### PRG-AC-34
-
-> - **PRG-AC-34:** Progress Updates do not alter Weekly Focus plans or Contributions.
-
-#### §7 EPIC-06
-
-> | EPIC-06 — Weekly Focus Planning | Progress may inform goal-completion analytics, but does not change focus selection, Expected Attention or saved Weekly Plan versions. |
+> - **CON-AC-27:** If both Project and Goal are Archived, Project must be restored first; a Goal archived together with it is restored with it (BRD D43).
 
 
 ### docs/epics/EPIC-07_Alignment_Dashboard.md
 
-#### §4 no confirmed snapshot
-
-> **Important:** When no confirmed snapshot exists, Focus/Unplanned are **undefined**, even if Contributions exist; do not label all time Unplanned by default. When a confirmed snapshot exists but trackedMinutes = 0, actual percentages are **No Actual Data**, not zero. When trackedMinutes > 0, a Focus Goal with zero minutes has actual = 0.0%.
-
-#### §4 snapshot-relative example
-
-> **Snapshot-relative example:** Original contains Goal A and Goal B; Current contains Goal A only. Goal B's contributed minutes remain in Tracked Time. Under Original they contribute to Focus; under Current they contribute to Unplanned. Thus toggling snapshots may change **Focus Attention**, **Unplanned Attention**, and corresponding insights, but never the raw recorded time.
-
 #### §4 rounding
 
 > **Rounding:** Focus and Unplanned summaries are computed directly from precise minute totals; they are complementary before rounding. Independently rounded Goal rows may not sum to the displayed total. Explain with a tooltip: “Percentages are rounded for display; totals are calculated from exact tracked minutes.” Do not distort a Goal's percentage to force the displayed rows to sum to 100.0%.
-
-#### §11 reuse of the EPIC-06 calculation
-
-> - Reuse the attention calculation contract introduced with EPIC-06 (EPIC-06 §8); the Dashboard read model adds summaries and insights on top of it and does not recompute the shares its own way.
-
-
-### docs/epics/EPIC-08_Weekly_Reflection.md
-
-#### §EPIC-06
-
-> ### EPIC-06 — Weekly Focus
->
-> - Original is the first confirmed version; Current is the latest confirmed version.
-> - Historical plans are already read-only for planning; Reflection does not permit retrospective plan creation or version changes.
-> - Goals present in historical plans remain eligible for review even if currently Completed or Archived.
-> - The fixed timezone per week is shared with Reflection.
-
-#### Finalized-state checks
-
-> - **Finalized-state checks already exist when this epic starts.** Contributions (EPIC-04), Progress Events (EPIC-05) and Weekly Plans (EPIC-06) are delivered earlier and check "week finalized" through the `weeks` module introduced for EPIC-04 (ADR-014). This epic adds the Reflection, its Draft and the finalization workflow (`workflows/week-finalization/`: Reflection and week state in one Unit of Work); the draft `revision` is the `version` of ADR-012; it does not retrofit checks into the other modules. Its review verifies each of those mutations against a really finalized week (§7.2, WR-AC-39, WR-AC-40).
-
 
 ### docs/stories/epic-01/decisions.md
 
@@ -1190,23 +1182,5 @@ The epic file itself is read whole by `CONTEXT`.
 > - **Decision:** EPIC-03 delivers the Goal's own record and its lifecycle history, and tests that
 >   Create, Edit, Archive, Restore, Complete and Reopen change only them. The rest is delivered and
 >   tested by the epics that own that data, once it exists:
->   - Contributions blocked for a Completed or Archived Goal and for a Goal of an Archived Project
->     (GOAL-AC-25, 29, BR-014) → EPIC-04; the Goal lifecycle history starts recording with
->     US-03-07-api (Archive, Restore) and US-03-08-api (Complete, Reopen); the contract method that
->     answers "was the Goal Active and not archived during part of this date" is added by the
->     EPIC-04 story that needs it (epic §7).
->   - Progress updates blocked for a Completed or Archived Goal, 100% never completing, Reopen
->     creating no Progress Event (GOAL-AC-22, 25, 26, 29) → EPIC-05.
+
 >   - Weekly Focus keeps Archived and Completed Goals with a warning (GOAL-AC-31, 32) → EPIC-06.
->   - Lifecycle actions never rewrite finalized Contributions, Progress Events, plan versions or
->     Reflections (GOAL-AC-36) → EPIC-04, 05, 06, 08.
-
-
-### docs/stories/epic-05/decisions.md
-
-#### D-05-04
-
-> - **Decision:** Proposed placement. PRG-AC-34 has two parts. "Progress updates do not alter
->   Contributions" is proven here (US-05-05-api). "Progress updates do not alter Weekly Focus plans"
->   (and EPIC-05 §7: no change of focus selection, Expected Attention or saved plan versions) needs
->   plans, which EPIC-06 creates; its backlog proves it.

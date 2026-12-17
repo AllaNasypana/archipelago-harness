@@ -1679,6 +1679,10 @@
           "archived": {
             "type": "boolean"
           },
+          "causesNeedsReview": {
+            "description": "This Goal makes the plan need a review (BR-019, D44); false outside the Current version of a current or future week.",
+            "type": "boolean"
+          },
           "completed": {
             "type": "boolean"
           },
@@ -1704,7 +1708,8 @@
           "name",
           "completed",
           "archived",
-          "project"
+          "project",
+          "causesNeedsReview"
         ],
         "type": "object"
       },
@@ -1773,8 +1778,19 @@
             "type": "array"
           },
           "needsReview": {
-            "description": "The total is below 100 (BR-019); derived, not stored.",
+            "description": "The plan needs a review: its total is below 100 or, in the current or a future week, it holds an inactive Goal (BR-019, D44); derived, not stored.",
             "type": "boolean"
+          },
+          "needsReviewReasons": {
+            "description": "Why the plan needs a review, in this order; empty when it does not.",
+            "items": {
+              "enum": [
+                "unallocated",
+                "inactive_goals"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "number": {
             "example": 1,
@@ -1800,6 +1816,7 @@
           "totalPlannedAttention",
           "unallocated",
           "needsReview",
+          "needsReviewReasons",
           "number",
           "original",
           "current"
@@ -1819,8 +1836,19 @@
             "type": "array"
           },
           "needsReview": {
-            "description": "The total is below 100 (BR-019); derived, not stored.",
+            "description": "The plan needs a review: its total is below 100 or, in the current or a future week, it holds an inactive Goal (BR-019, D44); derived, not stored.",
             "type": "boolean"
+          },
+          "needsReviewReasons": {
+            "description": "Why the plan needs a review, in this order; empty when it does not.",
+            "items": {
+              "enum": [
+                "unallocated",
+                "inactive_goals"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "originalVersion": {
             "description": "The Original Plan: version 1, never changed (BR-020).",
@@ -1847,7 +1875,8 @@
           "goals",
           "totalPlannedAttention",
           "unallocated",
-          "needsReview"
+          "needsReview",
+          "needsReviewReasons"
         ],
         "type": "object"
       },

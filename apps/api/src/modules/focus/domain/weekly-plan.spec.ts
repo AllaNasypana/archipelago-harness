@@ -21,19 +21,18 @@ describe('weekly plan bounds (BR-019, WF-AC-04, WF-AC-06, WF-AC-07)', () => {
 
 describe('planTotalsOf (AC-1, AC-3, WF-AC-09, WF-AC-10)', () => {
   it.each([
-    [[40, 30, 20], 90, 10, true],
-    [[100], 100, 0, false],
-    [[1], 1, 99, true],
-    [[20, 20, 20, 20, 20], 100, 0, false],
-    [[99, 1], 100, 0, false],
-    [[50, 49], 99, 1, true],
+    [[40, 30, 20], 90, 10],
+    [[100], 100, 0],
+    [[1], 1, 99],
+    [[20, 20, 20, 20, 20], 100, 0],
+    [[99, 1], 100, 0],
+    [[50, 49], 99, 1],
   ])(
-    'totals %j as %i, unallocated %i, Needs Review %s',
-    (allocations, total, unallocated, needsReview) => {
+    'totals %j as %i, unallocated %i, with no Needs Review key',
+    (allocations, total, unallocated) => {
       expect(planTotalsOf(allocations)).toEqual({
         totalPlannedAttention: total,
         unallocated,
-        needsReview,
       });
     },
   );

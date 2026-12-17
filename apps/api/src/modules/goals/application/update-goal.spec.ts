@@ -55,6 +55,10 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  latestCompletionsOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   eligibleIn() {
     return Promise.reject(new Error('unused'));
   }

@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { createE2eApp } from './support/e2e-app.js';
+import { postGoalAction } from './support/goal-transition-e2e.js';
 import { FakeClock } from './support/fake-clock.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
 import { cleanIdentity, closeIdentityDb } from './support/identity-fixtures.js';
@@ -14,6 +15,7 @@ const LATER = new Date('2026-03-18T12:05:00.500Z');
 const W = '2026-03-16';
 
 type Entry = { goalId: string; plannedAttention: number };
+type GoalRow = Entry & { causesNeedsReview: boolean };
 type Item = {
   number: number;
   confirmedAt: string;
@@ -23,6 +25,7 @@ type Item = {
   totalPlannedAttention: number;
   unallocated: number;
   needsReview: boolean;
+  needsReviewReasons: string[];
 };
 
 describe('GET /api/v1/focus/plans/{week}/versions (e2e, US-06-10-api)', () => {
@@ -132,6 +135,60 @@ describe('GET /api/v1/focus/plans/{week}/versions (e2e, US-06-10-api)', () => {
     ]);
   });
 
+  it('marks only the current item for a Goal archived through the API; the earlier item follows its total (AC-1, AC-3, AC-5)', async () => {
+    const { user, a, c } = await twoVersions();
+    expect((await postGoalAction(app, user.token, a, 'archive')).status).toBe(
+      200,
+    );
+
+    const response = await list(user.token);
+
+    const [current, earlier] = response.body.items as Item[];
+    expect(current).toMatchObject({
+      number: 2,
+      current: true,
+      needsReview: true,
+      needsReviewReasons: ['unallocated', 'inactive_goals'],
+    });
+    expect(
+      current!.goals.map((g) => [g.goalId, (g as GoalRow).causesNeedsReview]),
+    ).toEqual([
+      [a, true],
+      [c, false],
+    ]);
+    expect(earlier).toMatchObject({
+      number: 1,
+      current: false,
+      needsReview: true,
+      needsReviewReasons: ['unallocated'],
+    });
+    expect(earlier!.goals.map((g) => (g as GoalRow).causesNeedsReview)).toEqual(
+      [false, false, false],
+    );
+  });
+
+  it('answers the total only for every item of a past week (AC-3)', async () => {
+    const user = await seeded(2);
+    const [a, b] = user.goalIds as [string, string];
+    clock.set(new Date('2026-03-10T12:00:00.000Z'));
+    const created = await request(app.getHttpServer())
+      .post(`${PLANS}/2026-03-09`)
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ version: 0, goals: [entry(a, 60), entry(b, 40)] });
+    clock.set(START);
+    expect(created.status).toBe(201);
+    await postGoalAction(app, user.token, a, 'archive');
+
+    const response = await list(user.token, '2026-03-09');
+
+    const [item] = response.body.items as Item[];
+    expect(item).toMatchObject({ needsReview: false, needsReviewReasons: [] });
+    expect(item!.goals.map((g) => (g as GoalRow).causesNeedsReview)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
   it('puts a Goal removed in v2 last in v1 (AC-2, D-06-11)', async () => {
     const { user, b } = await twoVersions();
 
@@ -172,6 +229,7 @@ describe('GET /api/v1/focus/plans/{week}/versions (e2e, US-06-10-api)', () => {
       'current',
       'goals',
       'needsReview',
+      'needsReviewReasons',
       'number',
       'original',
       'totalPlannedAttention',
@@ -179,6 +237,7 @@ describe('GET /api/v1/focus/plans/{week}/versions (e2e, US-06-10-api)', () => {
     ]);
     expect(Object.keys(item.goals[0]!).sort()).toEqual([
       'archived',
+      'causesNeedsReview',
       'completed',
       'goalId',
       'name',

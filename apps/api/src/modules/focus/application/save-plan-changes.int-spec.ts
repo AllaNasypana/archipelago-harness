@@ -507,17 +507,25 @@ describe('SavePlanChanges (int, US-06-07-api AC-1..AC-7)', () => {
         completed: true,
         archived: false,
         project: { archived: false },
+        causesNeedsReview: false,
       });
       expect(rows[1]).toMatchObject({
         goalId: toArchive,
         plannedAttention: 25,
         archived: true,
         completed: false,
+        causesNeedsReview: true,
       });
       expect(rows[2]).toMatchObject({
         goalId: inArchivedProject,
         plannedAttention: 35,
         project: { archived: true },
+        causesNeedsReview: true,
+      });
+      expect(saved.plan).toMatchObject({
+        totalPlannedAttention: 80,
+        needsReview: true,
+        needsReviewReasons: ['unallocated', 'inactive_goals'],
       });
       expect(
         versionRows(await planRowsOf(user.workspaceId), 2).goals,

@@ -129,6 +129,7 @@ describe('ListWeeklyPlanVersions (int, US-06-10-api AC-1..AC-5)', () => {
       totalPlannedAttention: v.totalPlannedAttention,
       unallocated: v.unallocated,
       needsReview: v.needsReview,
+      needsReviewReasons: v.needsReviewReasons,
     }));
 
   it('lists v1, v2 and v3 newest first with flags, stored allocations, derived totals and the zone (AC-1, AC-2)', async () => {
@@ -183,6 +184,11 @@ describe('ListWeeklyPlanVersions (int, US-06-10-api AC-1..AC-5)', () => {
       [85, 15, true],
       [85, 15, true],
       [90, 10, true],
+    ]);
+    expect(read.versions.map((v) => v.needsReviewReasons)).toEqual([
+      ['unallocated'],
+      ['unallocated'],
+      ['unallocated'],
     ]);
   });
 
@@ -296,6 +302,17 @@ describe('ListWeeklyPlanVersions (int, US-06-10-api AC-1..AC-5)', () => {
     }
     expect(rowOf(1, b)).toMatchObject({ archived: true, plannedAttention: 20 });
     expect(rowOf(1, a).plannedAttention).toBe(20);
+    // Only the Current version of the current week names its causes (AC-3, AC-5).
+    expect(
+      [a, b, c, legacy].map((goalId) => rowOf(1, goalId).causesNeedsReview),
+    ).toEqual([false, false, false, false]);
+    expect(
+      [a, c, legacy].map((goalId) => rowOf(2, goalId).causesNeedsReview),
+    ).toEqual([true, false, true]);
+    expect(read.versions.map((v) => v.needsReviewReasons)).toEqual([
+      ['unallocated', 'inactive_goals'],
+      ['unallocated'],
+    ]);
     expect(rowOf(2, a).plannedAttention).toBe(25);
     expect(await planRowsOf(user.workspaceId)).toEqual(before);
   });

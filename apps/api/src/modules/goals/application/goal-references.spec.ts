@@ -920,3 +920,55 @@ describe('GoalReferences.prioritiesOf (US-06-05-api AC-2)', () => {
     ]);
   });
 });
+
+describe('GoalReferences.latestCompletionsOf (US-06-20-api AC-2, AC-5)', () => {
+  it('answers an empty map and reads nothing for no IDs (AC-5)', async () => {
+    const { references, log } = setupReferences();
+
+    await expect(
+      references.latestCompletionsOf({ goalIds: [], caller: CALLER }, TX),
+    ).resolves.toEqual(new Map());
+
+    expect(log).toEqual([]);
+  });
+
+  it('asks the repository with the caller Workspace in the caller transaction (AC-5)', async () => {
+    const { references, calls } = setupReferences({ completions: {} });
+
+    await references.latestCompletionsOf(
+      { goalIds: [GOAL_ID, 'g-2'], caller: CALLER },
+      TX,
+    );
+
+    expect(calls).toEqual([
+      {
+        method: 'repo.latestCompletionsOf',
+        args: [[GOAL_ID, 'g-2'], CALLER.workspaceId],
+        tx: TX,
+      },
+    ]);
+  });
+
+  it('answers the latest completion of each Goal that has one, and no entry for the others (AC-2)', async () => {
+    const at = new Date('2026-03-18T10:00:00.000Z');
+    const { references } = setupReferences({ completions: { [GOAL_ID]: at } });
+
+    const read = await references.latestCompletionsOf(
+      { goalIds: [GOAL_ID, 'g-2'], caller: CALLER },
+      TX,
+    );
+
+    expect([...read]).toEqual([[GOAL_ID, at]]);
+  });
+
+  it('takes no lock and reads no Project, day or history (AC-2)', async () => {
+    const { references, log } = setupReferences({ completions: {} });
+
+    await references.latestCompletionsOf(
+      { goalIds: [GOAL_ID], caller: CALLER },
+      TX,
+    );
+
+    expect(log).toEqual(['repo.latestCompletionsOf']);
+  });
+});

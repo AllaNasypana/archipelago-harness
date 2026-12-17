@@ -118,6 +118,7 @@ describe('GET /api/v1/focus/plans/{week}/carry-forward (e2e, US-06-09-api)', () 
               completed: false,
               archived: false,
               project,
+              causesNeedsReview: false,
             },
             {
               goalId: a,
@@ -126,6 +127,7 @@ describe('GET /api/v1/focus/plans/{week}/carry-forward (e2e, US-06-09-api)', () 
               completed: true,
               archived: false,
               project,
+              causesNeedsReview: true,
             },
             {
               goalId: b,
@@ -134,11 +136,13 @@ describe('GET /api/v1/focus/plans/{week}/carry-forward (e2e, US-06-09-api)', () 
               completed: false,
               archived: true,
               project,
+              causesNeedsReview: true,
             },
           ],
           totalPlannedAttention: 90,
           unallocated: 10,
           needsReview: true,
+          needsReviewReasons: ['unallocated', 'inactive_goals'],
         },
       });
       expect(Object.keys(response.body).sort()).toEqual([
@@ -150,6 +154,7 @@ describe('GET /api/v1/focus/plans/{week}/carry-forward (e2e, US-06-09-api)', () 
         'confirmedAt',
         'goals',
         'needsReview',
+        'needsReviewReasons',
         'originalVersion',
         'totalPlannedAttention',
         'unallocated',
@@ -192,6 +197,7 @@ describe('GET /api/v1/focus/plans/{week}/carry-forward (e2e, US-06-09-api)', () 
           completed: false,
           archived: false,
           project: { id: old, name: 'Old', archived: true },
+          causesNeedsReview: true,
         },
       ]);
     });

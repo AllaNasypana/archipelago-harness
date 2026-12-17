@@ -510,6 +510,10 @@ export type WeekResponseDto = {
 
 export type WeeklyPlanGoalResponseDto = {
     archived: boolean;
+    /**
+     * This Goal makes the plan need a review (BR-019, D44); false outside the Current version of a current or future week.
+     */
+    causesNeedsReview: boolean;
     completed: boolean;
     goalId: string;
     name: string;
@@ -537,9 +541,13 @@ export type WeeklyPlanVersionItemResponseDto = {
     current: boolean;
     goals: Array<WeeklyPlanGoalResponseDto>;
     /**
-     * The total is below 100 (BR-019); derived, not stored.
+     * The plan needs a review: its total is below 100 or, in the current or a future week, it holds an inactive Goal (BR-019, D44); derived, not stored.
      */
     needsReview: boolean;
+    /**
+     * Why the plan needs a review, in this order; empty when it does not.
+     */
+    needsReviewReasons: Array<'unallocated' | 'inactive_goals'>;
     number: number;
     /**
      * The Original Plan: version 1 (BR-020).
@@ -553,9 +561,13 @@ export type WeeklyPlanVersionResponseDto = {
     confirmedAt: string;
     goals: Array<WeeklyPlanGoalResponseDto>;
     /**
-     * The total is below 100 (BR-019); derived, not stored.
+     * The plan needs a review: its total is below 100 or, in the current or a future week, it holds an inactive Goal (BR-019, D44); derived, not stored.
      */
     needsReview: boolean;
+    /**
+     * Why the plan needs a review, in this order; empty when it does not.
+     */
+    needsReviewReasons: Array<'unallocated' | 'inactive_goals'>;
     /**
      * The Original Plan: version 1, never changed (BR-020).
      */

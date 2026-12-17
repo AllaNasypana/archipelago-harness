@@ -407,3 +407,151 @@ describe('PrismaGoalRepository.idsOfProject / summariesOf (int, US-04-05-api AC-
     expect(lockedInside).toBe(false);
   });
 });
+
+describe('PrismaGoalRepository.latestCompletionsOf (int, US-06-20-api AC-2, AC-5)', () => {
+  let app: GoalsTestApp;
+
+  beforeEach(async () => {
+    app = await compileGoalsTestModule();
+  });
+
+  afterEach(async () => {
+    await cleanIdentity();
+    await app?.moduleRef.close();
+  });
+
+  afterAll(closeIdentityDb);
+
+  async function workspaceWithProject(name = 'Health') {
+    const user = await createUserWithWorkspace();
+    const projectId = await insertProject({
+      workspaceId: user.workspaceId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 1,
+    });
+    return { ...user, projectId };
+  }
+
+  const goalIn = (
+    owner: { workspaceId: string; projectId: string },
+    name: string,
+  ) =>
+    insertGoal({
+      workspaceId: owner.workspaceId,
+      projectId: owner.projectId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 2,
+    });
+
+  const transition = (
+    owner: { workspaceId: string },
+    goalId: string,
+    kind: 'completed' | 'reopened' | 'archived' | 'restored',
+    occurredAt: string,
+  ) =>
+    insertGoalTransition({
+      goalId,
+      workspaceId: owner.workspaceId,
+      kind,
+      occurredAt: new Date(occurredAt),
+    });
+
+  const latest = (goalIds: string[], workspaceId: string) =>
+    app.unitOfWork.run((tx) =>
+      app.goals.latestCompletionsOf(goalIds, workspaceId, tx),
+    );
+
+  it('answers the latest of several completions of a Goal, whatever the write order (AC-2)', async () => {
+    const owner = await workspaceWithProject();
+    const run = await goalIn(owner, 'Run');
+    await transition(owner, run, 'completed', '2026-03-18T10:00:00.000Z');
+    await transition(owner, run, 'reopened', '2026-03-19T10:00:00.000Z');
+    await transition(owner, run, 'completed', '2026-03-24T10:00:00.000Z');
+    await transition(owner, run, 'completed', '2026-03-10T10:00:00.000Z');
+
+    await expect(latest([run], owner.workspaceId)).resolves.toEqual([
+      { goalId: run, completedAt: new Date('2026-03-24T10:00:00.000Z') },
+    ]);
+  });
+
+  it('ignores reopened, archived and restored transitions (AC-2)', async () => {
+    const owner = await workspaceWithProject();
+    const run = await goalIn(owner, 'Run');
+    await transition(owner, run, 'completed', '2026-03-10T10:00:00.000Z');
+    await transition(owner, run, 'reopened', '2026-03-20T10:00:00.000Z');
+    await transition(owner, run, 'archived', '2026-03-21T10:00:00.000Z');
+    await transition(owner, run, 'restored', '2026-03-22T10:00:00.000Z');
+
+    await expect(latest([run], owner.workspaceId)).resolves.toEqual([
+      { goalId: run, completedAt: new Date('2026-03-10T10:00:00.000Z') },
+    ]);
+  });
+
+  it('answers one entry per Goal with a completion and none for a Goal without one (AC-2)', async () => {
+    const owner = await workspaceWithProject();
+    const done = await goalIn(owner, 'Done');
+    const open = await goalIn(owner, 'Open');
+    const onlyReopened = await goalIn(owner, 'Reopened');
+    await transition(owner, done, 'completed', '2026-03-18T10:00:00.000Z');
+    await transition(
+      owner,
+      onlyReopened,
+      'reopened',
+      '2026-03-18T10:00:00.000Z',
+    );
+
+    await expect(
+      latest([done, open, onlyReopened], owner.workspaceId),
+    ).resolves.toEqual([
+      { goalId: done, completedAt: new Date('2026-03-18T10:00:00.000Z') },
+    ]);
+  });
+
+  it('drops a Goal of another Workspace and an unknown ID (AC-5)', async () => {
+    const owner = await workspaceWithProject();
+    const mine = await goalIn(owner, 'Run');
+    const other = await workspaceWithProject('Career');
+    const foreign = await goalIn(other, 'Learn');
+    await transition(owner, mine, 'completed', '2026-03-18T10:00:00.000Z');
+    await transition(other, foreign, 'completed', '2026-03-18T10:00:00.000Z');
+
+    const rows = await latest([mine, foreign, UNKNOWN_ID], owner.workspaceId);
+
+    expect(rows.map((row) => row.goalId)).toEqual([mine]);
+  });
+
+  it('answers [] for no Goal ID (AC-5)', async () => {
+    const owner = await workspaceWithProject();
+
+    await expect(latest([], owner.workspaceId)).resolves.toEqual([]);
+  });
+
+  it('takes no row lock (AC-2)', async () => {
+    const owner = await workspaceWithProject();
+    const run = await goalIn(owner, 'Run');
+    await transition(owner, run, 'completed', '2026-03-18T10:00:00.000Z');
+    let lockedInside = true;
+
+    await app.unitOfWork.run(async (tx) => {
+      await app.goals.latestCompletionsOf([run], owner.workspaceId, tx);
+      const other = await db().connect();
+      try {
+        await other.query('BEGIN');
+        await other.query(
+          'SELECT 1 FROM app.goals WHERE id = $1 FOR UPDATE NOWAIT',
+          [run],
+        );
+        lockedInside = false;
+      } catch (error) {
+        lockedInside = (error as { code?: string }).code === LOCK_NOT_AVAILABLE;
+      } finally {
+        await other.query('ROLLBACK');
+        other.release();
+      }
+    });
+
+    expect(lockedInside).toBe(false);
+  });
+});
