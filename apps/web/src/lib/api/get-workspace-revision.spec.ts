@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { getWorkspaceRevision } from './get-workspace-revision';
-import { getLiveAccessToken } from './live-access-token';
+import { getUnrenewedAccessToken } from './live-access-token';
 
-vi.mock('./live-access-token', () => ({ getLiveAccessToken: vi.fn() }));
+vi.mock('./live-access-token', () => ({ getUnrenewedAccessToken: vi.fn() }));
 
-const liveToken = vi.mocked(getLiveAccessToken);
+const liveToken = vi.mocked(getUnrenewedAccessToken);
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const unexpected = { ok: false, status: 500, error: { code: 'unexpected' } };
@@ -68,6 +68,13 @@ describe('getWorkspaceRevision (AC-6)', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
+
+  it('returns null without calling the api when the token is due for renewal (SES-02)', async () => {
+    liveToken.mockResolvedValue({ ok: true, data: null });
+
+    expect(await getWorkspaceRevision()).toEqual({ ok: true, data: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it.each([
     [401, 'session_invalid'],

@@ -18,27 +18,10 @@ const DAY = 86_400_000;
 const REVISION_PATH = '/api/v1/workspace/revision';
 const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-const renewed = {
-  accessToken: 'ACCESS-renewed',
-  accessTokenExpiresAt: new Date(Date.now() + 900_000).toISOString(),
-  refreshToken: 'REFRESH-renewed',
-  sessionExpiresAt: new Date(Date.now() + 30 * DAY).toISOString(),
-};
 
-type Reply = Response | Error;
-/** Routes the two NestJS calls of this handler: refresh and the Workspace revision. */
-function nest({
-  refresh = json(renewed),
-  revision = json({ revision: '42' }),
-}: {
-  refresh?: Reply;
-  revision?: Reply;
-}) {
-  fetchMock.mockImplementation(async (input) => {
-    const reply = new URL(String(input)).pathname === '/api/v1/auth/refresh' ? refresh : revision;
-    if (reply instanceof Error) throw reply;
-    return reply.clone();
-  });
+/** Answers the one NestJS call of this handler: the Workspace revision. */
+function nest({ revision = json({ revision: '42' }) }: { revision?: Response }) {
+  fetchMock.mockImplementation(async () => revision.clone());
 }
 const calls = (path: string) =>
   fetchMock.mock.calls.filter(([url]) => new URL(String(url)).pathname === path) as [
@@ -132,33 +115,24 @@ describe('GET /api/workspace/revision (integration, AC-6)', () => {
     expect(state.jar.setCalls).toEqual([]);
   });
 
-  it('renews a near-expiry access token, reads with the new one, updates the row and sets no cookie (AC-6)', async () => {
-    await seed(10_000);
-    nest({});
+  it.each([
+    ['near-expiry', 10_000],
+    ['expired', -60_000],
+  ])(
+    'answers 204 for a %s access token with no NestJS call, no renewal and no cookie (SES-02)',
+    async (_name, accessAheadMs) => {
+      await seed(accessAheadMs);
+      nest({});
 
-    const response = await GET();
+      const response = await GET();
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ revision: '42' });
-    expect(calls('/api/v1/auth/refresh')).toHaveLength(1);
-    const [, init] = calls(REVISION_PATH)[0] as [string, RequestInit];
-    expect(new Headers(init.headers).get('authorization')).toBe('Bearer ACCESS-renewed');
-    expect(await stored()).toEqual([
-      { access_token: 'ACCESS-renewed', refresh_token: 'REFRESH-renewed' },
-    ]);
-    expect(state.jar.setCalls).toEqual([]);
-  });
-
-  it('keeps the row and sets no cookie when the renewal is refused with session_expired (AC-6)', async () => {
-    await seed(10_000);
-    nest({ refresh: json({ code: 'session_expired' }, 401) });
-
-    const response = await GET();
-
-    expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ code: 'session_expired' });
-    expect(calls(REVISION_PATH)).toHaveLength(0);
-    expect(await count()).toBe(1);
-    expect(state.jar.setCalls).toEqual([]);
-  });
+      expect(response.status).toBe(204);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(await stored()).toEqual([
+        { access_token: 'ACCESS-secret', refresh_token: 'REFRESH-secret' },
+      ]);
+      expect(state.jar.setCalls).toEqual([]);
+    },
+  );
 });
