@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 22
-updated_at: 2026-12-17T12:27:08Z
+version: 23
+updated_at: 2026-12-17T17:13:20Z
 produced_by: backlog-sync
 ---
 
@@ -424,3 +424,14 @@ questions the epic leaves open, asked at the clarification of the first story th
   archived without being reopened keeps the exception.
 - **Source:** owner, 2026-12-17, US-06-20-api clarification Q1: "Yes, mark it (Recommended)"
 - **Affects:** US-06-20-api, US-06-21-api, US-06-20-web, US-06-21-web, US-06-22-web
+
+### D-06-31 — A confirmation names every week that will need a review for the Goal
+
+- **Status:** DECIDED
+- **Decision:** The confirmations of Archive Project, Archive Goal and Mark as Completed name every
+  current or future week whose Current Plan has an affected Goal as a cause of Needs Review after the
+  action, also when the Goal already was a cause before it (a Goal completed before the week, then
+  archived). The words "because of the action" (BR-010 cont., D45) do not narrow the list to the
+  newly marked weeks.
+- **Source:** owner, 2026-12-17, US-06-21-api clarification Q2: "All after the action (Recommended)"
+- **Affects:** US-06-21-api, US-06-21-web, US-06-22-web

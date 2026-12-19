@@ -34,6 +34,9 @@ import {
   WorkspaceResourceNotFoundError,
 } from '../../workspaces/contracts/index.js';
 import { ConfirmFirstPlan } from '../application/confirm-first-plan.js';
+import { GetGoalArchiveImpact } from '../application/get-goal-archive-impact.js';
+import { GetGoalCompletionImpact } from '../application/get-goal-completion-impact.js';
+import { GetProjectArchiveImpact } from '../application/get-project-archive-impact.js';
 import { GetCarryForward } from '../application/get-carry-forward.js';
 import { GetExpectedAttention } from '../application/get-expected-attention.js';
 import { GetWeekPlanningState } from '../application/get-week-planning-state.js';
@@ -49,6 +52,15 @@ import {
   WeekInPastError,
 } from '../domain/errors.js';
 import { ConfirmWeeklyPlanRequestDto } from './confirm-weekly-plan.request.dto.js';
+import {
+  GoalArchiveImpactResponseDto,
+  GoalCompletionImpactResponseDto,
+  ProjectArchiveImpactResponseDto,
+} from './impact.response.dto.js';
+import {
+  ImpactGoalParamsDto,
+  ImpactProjectParamsDto,
+} from './impact-params.dto.js';
 import { ExpectedAttentionQueryDto } from './expected-attention.query.dto.js';
 import { ExpectedAttentionResponseDto } from './expected-attention.response.dto.js';
 import { EligibleGoalPageResponseDto } from './eligible-goal.response.dto.js';
@@ -78,7 +90,121 @@ export class FocusController {
     private readonly savePlanChangesUseCase: SavePlanChanges,
     private readonly getCarryForwardUseCase: GetCarryForward,
     private readonly listWeeklyPlanVersionsUseCase: ListWeeklyPlanVersions,
+    private readonly getProjectArchiveImpactUseCase: GetProjectArchiveImpact,
+    private readonly getGoalArchiveImpactUseCase: GetGoalArchiveImpact,
+    private readonly getGoalCompletionImpactUseCase: GetGoalCompletionImpact,
   ) {}
+
+  @Get('impact/project-archive/:projectId')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getProjectArchiveImpact',
+    description:
+      'The Goals archiving a Project takes with it and the current or future weeks whose plan would need a review (BR-009 D43, D45, BR-019 D44). Information only.',
+  })
+  @ApiOkResponse({ type: ProjectArchiveImpactResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Project belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`project_not_found`.',
+  })
+  async getProjectArchiveImpact(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: ImpactProjectParamsDto,
+  ): Promise<ProjectArchiveImpactResponseDto> {
+    try {
+      return ProjectArchiveImpactResponseDto.from(
+        await this.getProjectArchiveImpactUseCase.execute({
+          userId: principal.userId,
+          projectId: params.projectId,
+        }),
+      );
+    } catch (error) {
+      throw toApiError(error, 'project_not_found');
+    }
+  }
+
+  @Get('impact/goal-archive/:goalId')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getGoalArchiveImpact',
+    description:
+      'The current or future weeks whose plan would need a review once the Goal is archived (BR-010 D45, D-06-31). Information only.',
+  })
+  @ApiOkResponse({ type: GoalArchiveImpactResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  async getGoalArchiveImpact(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: ImpactGoalParamsDto,
+  ): Promise<GoalArchiveImpactResponseDto> {
+    try {
+      return GoalArchiveImpactResponseDto.from(
+        await this.getGoalArchiveImpactUseCase.execute({
+          userId: principal.userId,
+          goalId: params.goalId,
+        }),
+      );
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  @Get('impact/goal-completion/:goalId')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getGoalCompletionImpact',
+    description:
+      'The future weeks whose plan would need a review once the Goal is completed, and whether the current week plan holds it (BR-010 D45, WF-AC-42). Information only.',
+  })
+  @ApiOkResponse({ type: GoalCompletionImpactResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  @ApiForbiddenResponse({
+    type: ApiErrorBody,
+    description:
+      '`forbidden`: the Goal belongs to another Workspace (ADR-011).',
+  })
+  @ApiNotFoundResponse({
+    type: ApiErrorBody,
+    description: '`goal_not_found`.',
+  })
+  async getGoalCompletionImpact(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: ImpactGoalParamsDto,
+  ): Promise<GoalCompletionImpactResponseDto> {
+    try {
+      return GoalCompletionImpactResponseDto.from(
+        await this.getGoalCompletionImpactUseCase.execute({
+          userId: principal.userId,
+          goalId: params.goalId,
+        }),
+      );
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
 
   @Get('planning-state')
   @UseGuards(SessionGuard)
@@ -335,9 +461,12 @@ export class FocusController {
   }
 }
 
-function toApiError(error: unknown): unknown {
+function toApiError(
+  error: unknown,
+  notFoundCode: 'goal_not_found' | 'project_not_found' = 'goal_not_found',
+): unknown {
   if (error instanceof WorkspaceResourceNotFoundError) {
-    return new ApiErrorException(404, 'goal_not_found');
+    return new ApiErrorException(404, notFoundCode);
   }
   if (error instanceof WorkspaceAccessDeniedError) {
     return new ApiErrorException(403, 'forbidden');

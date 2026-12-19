@@ -14,9 +14,13 @@ import {
 import { WeeksModule } from '../weeks/weeks.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
+import { AffectedWeeks } from './application/affected-weeks.js';
 import { ConfirmFirstPlan } from './application/confirm-first-plan.js';
 import { GetCarryForward } from './application/get-carry-forward.js';
 import { GetExpectedAttention } from './application/get-expected-attention.js';
+import { GetGoalArchiveImpact } from './application/get-goal-archive-impact.js';
+import { GetGoalCompletionImpact } from './application/get-goal-completion-impact.js';
+import { GetProjectArchiveImpact } from './application/get-project-archive-impact.js';
 import { GetWeekPlanningState } from './application/get-week-planning-state.js';
 import { GetWeeklyPlan } from './application/get-weekly-plan.js';
 import { ListEligibleGoals } from './application/list-eligible-goals.js';
@@ -89,6 +93,31 @@ import { FocusController } from './presentation/focus.controller.js';
       UnitOfWork,
       CallerWorkspace,
       GoalReferences,
+    ]),
+    provide(AffectedWeeks, [
+      WeekCalendar,
+      GoalReferences,
+      WeeklyPlanRepository,
+      PlanningRange,
+    ]),
+    provide(GetProjectArchiveImpact, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalReferences,
+      AffectedWeeks,
+    ]),
+    provide(GetGoalArchiveImpact, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalReferences,
+      AffectedWeeks,
+    ]),
+    provide(GetGoalCompletionImpact, [
+      UnitOfWork,
+      CallerWorkspace,
+      GoalReferences,
+      AffectedWeeks,
+      Clock,
     ]),
     provide(PlanBaselines, [WeeklyPlanRepository]),
     provide(PlanningRange, [WeekCalendar]),

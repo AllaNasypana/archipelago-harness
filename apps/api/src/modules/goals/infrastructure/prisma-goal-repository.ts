@@ -95,6 +95,18 @@ function goalKeyset(after: GoalCursor | null): Prisma.Sql {
 
 @Injectable()
 export class PrismaGoalRepository extends GoalRepository {
+  async unarchivedOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; completed: boolean }[]> {
+    return prismaClientOf(tx).$queryRaw<{ id: string; completed: boolean }[]>`
+      SELECT id::text AS id, status = 'completed' AS completed FROM app.goals
+      WHERE project_id = ${projectId}::uuid AND workspace_id = ${workspaceId}::uuid
+        AND archived_at IS NULL
+      ORDER BY id`;
+  }
+
   async idsOfProject(
     projectId: string,
     workspaceId: string,

@@ -9,6 +9,29 @@ import {
 } from '../application/weekly-plan-repository.js';
 
 export class PrismaWeeklyPlanRepository extends WeeklyPlanRepository {
+  async findCurrentContaining(
+    query: Parameters<WeeklyPlanRepository['findCurrentContaining']>[0],
+    tx: TransactionContext,
+  ): Promise<{ weekStart: string; goalIds: string[] }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { week_start: string; goal_ids: string[] }[]
+    >`
+      SELECT to_char(p.week_start, 'YYYY-MM-DD') AS week_start,
+        array_agg(g.goal_id::text ORDER BY g.goal_id) AS goal_ids
+      FROM app.weekly_plans p
+      JOIN app.weekly_plan_versions v ON v.plan_id = p.id AND v.number = p.version
+      JOIN app.weekly_plan_version_goals g ON g.version_id = v.id
+      WHERE p.workspace_id = ${query.workspaceId}::uuid
+        AND p.week_start BETWEEN ${query.fromWeekStart}::date AND ${query.toWeekStart}::date
+        AND g.goal_id = ANY(${query.goalIds}::uuid[])
+      GROUP BY p.week_start
+      ORDER BY p.week_start`;
+    return rows.map((row) => ({
+      weekStart: row.week_start,
+      goalIds: row.goal_ids,
+    }));
+  }
+
   /** One statement, so `version` and the versions are consistent; Goals in current plan order. */
   async findVersions(
     query: { workspaceId: string; weekStart: string },

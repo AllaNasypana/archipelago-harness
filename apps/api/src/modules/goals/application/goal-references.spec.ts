@@ -972,3 +972,74 @@ describe('GoalReferences.latestCompletionsOf (US-06-20-api AC-2, AC-5)', () => {
     expect(log).toEqual(['repo.latestCompletionsOf']);
   });
 });
+
+describe('GoalReferences.unarchivedOfProject (US-06-21-api AC-1, AC-4, AC-5)', () => {
+  const ask = (options: ReferencesOptions) => {
+    const setup = setupReferences(options);
+    return {
+      ...setup,
+      run: () =>
+        setup.references.unarchivedOfProject(
+          { projectId: PROJECT_ID, caller: CALLER },
+          TX,
+        ),
+    };
+  };
+
+  it('reads the Project state first, then the repository with the caller Workspace (AC-1, AC-5)', async () => {
+    const { run, log, calls } = ask({ unarchivedRows: [] });
+
+    await run();
+
+    expect(log).toEqual(['projects.stateOf', 'repo.unarchivedOfProject']);
+    expect(calls[0]).toEqual({
+      method: 'projects.stateOf',
+      args: [{ projectId: PROJECT_ID, caller: CALLER }],
+      tx: TX,
+    });
+    expect(calls[1]).toEqual({
+      method: 'repo.unarchivedOfProject',
+      args: [PROJECT_ID, CALLER.workspaceId],
+      tx: TX,
+    });
+  });
+
+  it('answers the Goals with their Completed flag as goalId and completed (AC-1)', async () => {
+    const { run } = ask({
+      unarchivedRows: [
+        { id: GOAL_ID, completed: false },
+        { id: 'g-2', completed: true },
+      ],
+    });
+
+    await expect(run()).resolves.toEqual([
+      { goalId: GOAL_ID, completed: false },
+      { goalId: 'g-2', completed: true },
+    ]);
+  });
+
+  it('answers [] for an archived Project without a repository call (AC-4)', async () => {
+    const { run, log } = ask({
+      projectArchived: true,
+      unarchivedRows: [{ id: GOAL_ID, completed: false }],
+    });
+
+    await expect(run()).resolves.toEqual([]);
+
+    expect(log).toEqual(['projects.stateOf']);
+  });
+
+  it.each([
+    ['not_found', WorkspaceResourceNotFoundError],
+    ['forbidden', WorkspaceAccessDeniedError],
+  ] as const)(
+    'lets the %s refusal of the Project through and reads no Goal (AC-5)',
+    async (stateRefusal, error) => {
+      const { run, log } = ask({ stateRefusal });
+
+      await expect(run()).rejects.toBeInstanceOf(error);
+
+      expect(log).toEqual(['projects.stateOf']);
+    },
+  );
+});

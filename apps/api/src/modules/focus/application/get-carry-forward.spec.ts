@@ -37,6 +37,10 @@ const planOf = (weekStart: string, version = 1): StoredPlan => ({
 });
 
 class FakePlans extends WeeklyPlanRepository {
+  findCurrentContaining() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly reads: {
     query: Parameters<WeeklyPlanRepository['findCurrent']>[0];
     tx: TransactionContext;

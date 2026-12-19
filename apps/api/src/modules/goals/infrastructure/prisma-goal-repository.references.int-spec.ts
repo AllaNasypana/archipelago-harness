@@ -555,3 +555,109 @@ describe('PrismaGoalRepository.latestCompletionsOf (int, US-06-20-api AC-2, AC-5
     expect(lockedInside).toBe(false);
   });
 });
+
+describe('PrismaGoalRepository.unarchivedOfProject (int, US-06-21-api AC-1, AC-5)', () => {
+  let app: GoalsTestApp;
+
+  beforeEach(async () => {
+    app = await compileGoalsTestModule();
+  });
+
+  afterEach(async () => {
+    await cleanIdentity();
+    await app?.moduleRef.close();
+  });
+
+  afterAll(closeIdentityDb);
+
+  async function workspaceWithProject(name = 'Health') {
+    const user = await createUserWithWorkspace();
+    const projectId = await insertProject({
+      workspaceId: user.workspaceId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 1,
+    });
+    return { ...user, projectId };
+  }
+
+  const goalIn = (
+    owner: { workspaceId: string; projectId: string },
+    name: string,
+    options: Partial<Parameters<typeof insertGoal>[0]> = {},
+  ) =>
+    insertGoal({
+      workspaceId: owner.workspaceId,
+      projectId: owner.projectId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 2,
+      ...options,
+    });
+
+  const unarchived = (projectId: string, workspaceId: string) =>
+    app.unitOfWork.run((tx) =>
+      app.goals.unarchivedOfProject(projectId, workspaceId, tx),
+    );
+
+  it('answers the Active and Completed Goals, omitting the archived ones, by ID (AC-1)', async () => {
+    const owner = await workspaceWithProject();
+    const active = await goalIn(owner, 'Run');
+    const done = await goalIn(owner, 'Swim', {
+      status: 'completed',
+      progress: 100,
+    });
+    await goalIn(owner, 'Old', { archived: true });
+    await goalIn(owner, 'Old done', {
+      archived: true,
+      status: 'completed',
+      progress: 100,
+    });
+
+    const rows = await unarchived(owner.projectId, owner.workspaceId);
+
+    expect(rows).toEqual(
+      [
+        { id: active, completed: false },
+        { id: done, completed: true },
+      ].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+  });
+
+  it('leaves out the Goals of another Project (AC-1)', async () => {
+    const owner = await workspaceWithProject();
+    const mine = await goalIn(owner, 'Run');
+    const sibling = await insertProject({
+      workspaceId: owner.workspaceId,
+      name: 'Career',
+      nameKey: 'career',
+      priority: 2,
+    });
+    await goalIn({ ...owner, projectId: sibling }, 'Learn');
+
+    const rows = await unarchived(owner.projectId, owner.workspaceId);
+
+    expect(rows).toEqual([{ id: mine, completed: false }]);
+  });
+
+  it('answers none for the Workspace that does not own the Project (AC-5)', async () => {
+    const owner = await workspaceWithProject();
+    await goalIn(owner, 'Run');
+    const other = await workspaceWithProject('Career');
+
+    await expect(
+      unarchived(owner.projectId, other.workspaceId),
+    ).resolves.toEqual([]);
+  });
+
+  it('answers none for an unknown Project and for a Project with no Goal (AC-1)', async () => {
+    const owner = await workspaceWithProject();
+
+    await expect(unarchived(UNKNOWN_ID, owner.workspaceId)).resolves.toEqual(
+      [],
+    );
+    await expect(
+      unarchived(owner.projectId, owner.workspaceId),
+    ).resolves.toEqual([]);
+  });
+});

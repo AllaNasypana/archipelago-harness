@@ -10,6 +10,11 @@ export type AccountResponseDto = {
     fullName: string;
 };
 
+export type AffectedWeekResponseDto = {
+    weekEnd: string;
+    weekStart: string;
+};
+
 export type ApiError = {
     code: string;
     fieldErrors?: {
@@ -177,6 +182,18 @@ export type ExpectedAttentionResponseDto = {
     items: Array<ExpectedAttentionItemResponseDto>;
 };
 
+export type GoalArchiveImpactResponseDto = {
+    weeks: Array<AffectedWeekResponseDto>;
+};
+
+export type GoalCompletionImpactResponseDto = {
+    /**
+     * The plan of the current week holds the Goal.
+     */
+    staysInCurrentWeek: boolean;
+    weeks: Array<AffectedWeekResponseDto>;
+};
+
 export type GoalCountsResponseDto = {
     items: Array<ProjectGoalCountResponseDto>;
 };
@@ -315,6 +332,11 @@ export type GoogleSignInResponseDto = {
 export type PlanGoalDto = {
     goalId: string;
     plannedAttention: number;
+};
+
+export type ProjectArchiveImpactResponseDto = {
+    goalCount: number;
+    weeks: Array<AffectedWeekResponseDto>;
 };
 
 export type ProjectGoalCountResponseDto = {
@@ -1150,6 +1172,105 @@ export type GetExpectedAttentionResponses = {
 };
 
 export type GetExpectedAttentionResponse = GetExpectedAttentionResponses[keyof GetExpectedAttentionResponses];
+
+export type GetGoalArchiveImpactData = {
+    body?: never;
+    path: {
+        goalId: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/impact/goal-archive/{goalId}';
+};
+
+export type GetGoalArchiveImpactErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetGoalArchiveImpactError = GetGoalArchiveImpactErrors[keyof GetGoalArchiveImpactErrors];
+
+export type GetGoalArchiveImpactResponses = {
+    200: GoalArchiveImpactResponseDto;
+};
+
+export type GetGoalArchiveImpactResponse = GetGoalArchiveImpactResponses[keyof GetGoalArchiveImpactResponses];
+
+export type GetGoalCompletionImpactData = {
+    body?: never;
+    path: {
+        goalId: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/impact/goal-completion/{goalId}';
+};
+
+export type GetGoalCompletionImpactErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetGoalCompletionImpactError = GetGoalCompletionImpactErrors[keyof GetGoalCompletionImpactErrors];
+
+export type GetGoalCompletionImpactResponses = {
+    200: GoalCompletionImpactResponseDto;
+};
+
+export type GetGoalCompletionImpactResponse = GetGoalCompletionImpactResponses[keyof GetGoalCompletionImpactResponses];
+
+export type GetProjectArchiveImpactData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/impact/project-archive/{projectId}';
+};
+
+export type GetProjectArchiveImpactErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Project belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `project_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetProjectArchiveImpactError = GetProjectArchiveImpactErrors[keyof GetProjectArchiveImpactErrors];
+
+export type GetProjectArchiveImpactResponses = {
+    200: ProjectArchiveImpactResponseDto;
+};
+
+export type GetProjectArchiveImpactResponse = GetProjectArchiveImpactResponses[keyof GetProjectArchiveImpactResponses];
 
 export type GetWeekPlanningStateData = {
     body?: never;

@@ -689,4 +689,112 @@ describe('PrismaWeeklyPlanRepository (int, US-06-02-api AC-1, AC-4; US-06-07-api
       expect((await planRowsOf(other.workspaceId)).plans).toEqual([]);
     });
   });
+
+  describe('findCurrentContaining (US-06-21-api AC-1, AC-2, AC-3, AC-5)', () => {
+    const FROM = '2026-03-16';
+    const TO = '2026-04-13';
+    const SECOND = new Date('2026-03-19T08:00:00.500Z');
+    const find = (
+      workspaceId: string,
+      goalIds: string[],
+      bounds: { fromWeekStart: string; toWeekStart: string } = {
+        fromWeekStart: FROM,
+        toWeekStart: TO,
+      },
+    ) =>
+      app.unitOfWork.run((tx) =>
+        repository.findCurrentContaining(
+          { workspaceId, goalIds, ...bounds },
+          tx,
+        ),
+      );
+    const plan = (goalId: string) => [{ goalId, plannedAttention: 50 }];
+
+    it('answers the weeks of the Current version only: a Goal removed in version 2 is absent, one added is present (AC-1)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals();
+      const [a, b, c] = goalIds as [string, string, string];
+      await confirm(workspaceId, [
+        { goalId: a, plannedAttention: 50 },
+        { goalId: b, plannedAttention: 50 },
+      ]);
+      await insertPlanVersion({
+        workspaceId,
+        weekStart: WEEK,
+        number: 2,
+        confirmedAt: SECOND,
+        goals: [
+          { goalId: b, plannedAttention: 50 },
+          { goalId: c, plannedAttention: 50 },
+        ],
+      });
+
+      await expect(find(workspaceId, [a])).resolves.toEqual([]);
+      await expect(find(workspaceId, [b])).resolves.toEqual([
+        { weekStart: WEEK, goalIds: [b] },
+      ]);
+      await expect(find(workspaceId, [c])).resolves.toEqual([
+        { weekStart: WEEK, goalIds: [c] },
+      ]);
+    });
+
+    it('answers only the asked Goals of each week, grouped by week as text (AC-1, AC-2)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals();
+      const [a, b, c] = goalIds as [string, string, string];
+      await confirm(workspaceId, [
+        { goalId: a, plannedAttention: 40 },
+        { goalId: b, plannedAttention: 30 },
+        { goalId: c, plannedAttention: 30 },
+      ]);
+
+      const read = await find(workspaceId, [a, c]);
+
+      expect(read).toHaveLength(1);
+      expect(read[0]!.weekStart).toBe(WEEK);
+      expect([...read[0]!.goalIds].sort()).toEqual([a, c]);
+      await expect(find(workspaceId, [b])).resolves.toEqual([
+        { weekStart: WEEK, goalIds: [b] },
+      ]);
+    });
+
+    it('takes both bounds inclusive, leaves the weeks outside them out and answers ascending (AC-1, AC-3)', async () => {
+      const { workspaceId, goalIds } = await workspaceWithGoals(1);
+      const a = goalIds[0]!;
+      for (const weekStart of [
+        '2026-04-13',
+        '2026-03-09',
+        '2026-04-20',
+        '2026-03-16',
+        '2026-03-30',
+      ]) {
+        await confirm(workspaceId, plan(a), weekStart);
+      }
+
+      const read = await find(workspaceId, [a]);
+
+      expect(read.map((week) => week.weekStart)).toEqual([
+        '2026-03-16',
+        '2026-03-30',
+        '2026-04-13',
+      ]);
+    });
+
+    it('ignores the plans of another Workspace and Goals it does not own, writing nothing (AC-5, ADR-011)', async () => {
+      const owner = await workspaceWithGoals(1);
+      const other = await workspaceWithGoals(1);
+      await confirm(owner.workspaceId, plan(owner.goalIds[0]!), '2026-03-16');
+      await confirm(other.workspaceId, plan(other.goalIds[0]!), '2026-03-23');
+      const before = await planRowsOf(owner.workspaceId);
+
+      await expect(
+        find(owner.workspaceId, [owner.goalIds[0]!, other.goalIds[0]!]),
+      ).resolves.toEqual([
+        { weekStart: '2026-03-16', goalIds: [owner.goalIds[0]!] },
+      ]);
+      await expect(
+        find(owner.workspaceId, [other.goalIds[0]!]),
+      ).resolves.toEqual([]);
+
+      expect(await planRowsOf(owner.workspaceId)).toEqual(before);
+    });
+  });
 });

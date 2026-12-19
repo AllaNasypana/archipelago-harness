@@ -463,3 +463,72 @@ describe('ProjectReferences.prioritiesOf (US-06-05-api AC-2)', () => {
     expect((error as Error).message).toContain(OTHER_ID);
   });
 });
+
+describe('ProjectReferences.stateOf (US-06-21-api AC-1, AC-4, AC-5)', () => {
+  type Found = { workspaceId: string; project: ProjectView } | null;
+
+  const project = (status: 'active' | 'archived'): ProjectView => ({
+    id: PROJECT_ID,
+    name: 'Health',
+    description: null,
+    priority: 'P1',
+    status,
+    version: 1,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  });
+
+  function stateSetup(found: Found) {
+    const projects = new FakeProjectRepository();
+    projects.found = found;
+    return { projects, references: new ProjectReferences(projects) };
+  }
+
+  const state = (references: ProjectReferences) =>
+    references.stateOf({ projectId: PROJECT_ID, caller }, tx);
+
+  it.each([
+    ['active', false],
+    ['archived', true],
+  ] as const)(
+    'answers only archived for an %s Project (AC-1, AC-4)',
+    async (status, archived) => {
+      const { references } = stateSetup({
+        workspaceId: 'ws-1',
+        project: project(status),
+      });
+
+      await expect(state(references)).resolves.toEqual({ archived });
+    },
+  );
+
+  it('reads by ID in the caller transaction and never takes the share lock (AC-5)', async () => {
+    const { projects, references } = stateSetup({
+      workspaceId: 'ws-1',
+      project: project('active'),
+    });
+
+    await state(references);
+
+    expect(projects.finds).toEqual([{ id: PROJECT_ID, tx }]);
+    expect(projects.shared).toEqual([]);
+  });
+
+  it('throws WorkspaceResourceNotFoundError for an unknown Project (AC-5)', async () => {
+    const { references } = stateSetup(null);
+
+    await expect(state(references)).rejects.toBeInstanceOf(
+      WorkspaceResourceNotFoundError,
+    );
+  });
+
+  it("throws WorkspaceAccessDeniedError for another Workspace's Project (AC-5)", async () => {
+    const { references } = stateSetup({
+      workspaceId: 'ws-other',
+      project: project('active'),
+    });
+
+    await expect(state(references)).rejects.toBeInstanceOf(
+      WorkspaceAccessDeniedError,
+    );
+  });
+});

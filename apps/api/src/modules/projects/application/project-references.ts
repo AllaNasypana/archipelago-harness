@@ -74,6 +74,26 @@ export class ProjectReferences {
     return { archived: found.archived };
   }
 
+  /** The Project's archive state, no lock; 404 unknown, 403 foreign (US-06-21-api). */
+  async stateOf(
+    ref: {
+      projectId: string;
+      caller: { userId: string; workspaceId: string };
+    },
+    tx: TransactionContext,
+  ): Promise<{ archived: boolean }> {
+    const found = await this.projects.findById(ref.projectId, tx);
+    assertWorkspaceResource({
+      resourceType: 'project',
+      resource: found && {
+        id: found.project.id,
+        ownerWorkspaceId: found.workspaceId,
+      },
+      caller: ref.caller,
+    });
+    return { archived: found!.project.status === 'archived' };
+  }
+
   /** The caller's Active Projects with their priority, no lock (US-06-03-api). */
   activeOf(
     ref: { caller: { userId: string; workspaceId: string } },

@@ -44,6 +44,10 @@ const summary = (
 });
 
 class FakePlans extends WeeklyPlanRepository {
+  findCurrentContaining() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly reads: {
     query: Parameters<WeeklyPlanRepository['findVersions']>[0];
     tx: TransactionContext;

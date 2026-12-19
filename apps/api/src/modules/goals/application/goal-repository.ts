@@ -178,6 +178,13 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<string[]>;
 
+  /** Goals of one Project not archived, any status, in the Workspace, by ID; no lock. */
+  abstract unarchivedOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; completed: boolean }[]>;
+
   /** Priority and Project of the Workspace's Goals, any state, no lock; others yield no row. */
   abstract prioritiesOf(
     goalIds: string[],

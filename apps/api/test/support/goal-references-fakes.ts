@@ -12,6 +12,10 @@ import {
 import type { Transition } from '../../src/modules/goals/domain/goal-activity.js';
 import type { ProjectReferences } from '../../src/modules/projects/contracts/index.js';
 import type { WeekCalendar } from '../../src/modules/weeks/contracts/index.js';
+import {
+  WorkspaceAccessDeniedError,
+  WorkspaceResourceNotFoundError,
+} from '../../src/modules/workspaces/contracts/index.js';
 
 export const GOAL_ID = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c22';
 export const PROJECT_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
@@ -40,6 +44,10 @@ export interface ReferencesOptions {
   vanishes?: boolean;
   /** Overrides the UTC day of the fake `dayBounds`. */
   bounds?: { start: Date; end: Date };
+  /** What the fake `unarchivedOfProject` answers. */
+  unarchivedRows?: { id: string; completed: boolean }[];
+  /** What the fake `ProjectReferences.stateOf` throws; it answers the archive state when absent. */
+  stateRefusal?: 'not_found' | 'forbidden';
   /** What the fake `idsOfProject` answers. */
   projectGoalIds?: string[];
   /** The Goal rows the fake `summariesOf` knows, by ID. */
@@ -133,6 +141,20 @@ class FakeGoalRepository extends GoalRepository {
 
   progressEventPageOf() {
     return Promise.reject(new Error('unused'));
+  }
+
+  unarchivedOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ) {
+    this.log.push('repo.unarchivedOfProject');
+    this.calls.push({
+      method: 'repo.unarchivedOfProject',
+      args: [projectId, workspaceId],
+      tx,
+    });
+    return Promise.resolve(this.options.unarchivedRows ?? []);
   }
 
   idsOfProject(projectId: string, workspaceId: string, tx: TransactionContext) {
@@ -233,6 +255,17 @@ export function setupReferences(options: ReferencesOptions = {}) {
     lockOfChild: (ref: unknown, tx: TransactionContext) => {
       log.push('lockOfChild');
       calls.push({ method: 'lockOfChild', args: [ref], tx });
+      return Promise.resolve({ archived: options.projectArchived ?? false });
+    },
+    stateOf: (ref: unknown, tx: TransactionContext) => {
+      log.push('projects.stateOf');
+      calls.push({ method: 'projects.stateOf', args: [ref], tx });
+      if (options.stateRefusal === 'not_found') {
+        return Promise.reject(new WorkspaceResourceNotFoundError('project'));
+      }
+      if (options.stateRefusal === 'forbidden') {
+        return Promise.reject(new WorkspaceAccessDeniedError());
+      }
       return Promise.resolve({ archived: options.projectArchived ?? false });
     },
     activeOf: (ref: unknown, tx: TransactionContext) => {

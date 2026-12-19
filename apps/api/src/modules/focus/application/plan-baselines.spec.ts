@@ -14,6 +14,10 @@ const goal = (goalId: string, plannedAttention: number): PlanGoal => ({
 });
 
 class FakePlans extends WeeklyPlanRepository {
+  findCurrentContaining() {
+    return Promise.reject(new Error('unused'));
+  }
+
   reads: { query: { workspaceId: string; weekStart: string }; tx: unknown }[] =
     [];
   stored: StoredPlanHistory | null = null;

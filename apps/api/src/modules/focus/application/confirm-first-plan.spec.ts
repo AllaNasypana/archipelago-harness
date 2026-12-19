@@ -62,6 +62,10 @@ const READ: WeeklyPlanRead = {
 };
 
 class FakePlans extends WeeklyPlanRepository {
+  findCurrentContaining() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly created: {
     plan: Parameters<WeeklyPlanRepository['createFirst']>[0];
     tx: TransactionContext;

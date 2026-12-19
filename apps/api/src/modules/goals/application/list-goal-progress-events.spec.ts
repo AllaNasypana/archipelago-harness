@@ -29,6 +29,10 @@ const eid = (n: number) =>
 const unused = () => Promise.reject(new Error('unused'));
 
 class FakeGoalRepository extends GoalRepository {
+  unarchivedOfProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
   prioritiesOf() {
     return Promise.reject(new Error('unused'));
   }

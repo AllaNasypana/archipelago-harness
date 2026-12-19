@@ -121,6 +121,21 @@ export class GoalReferences {
     return this.goals.idsOfProject(ref.projectId, ref.caller.workspaceId, tx);
   }
 
+  /** The Project's Goals not archived yet, no lock; `[]` for an archived Project (US-06-21-api). */
+  async unarchivedOfProject(
+    ref: { projectId: string; caller: Caller },
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; completed: boolean }[]> {
+    const { archived } = await this.projects.stateOf(ref, tx);
+    if (archived) return [];
+    const rows = await this.goals.unarchivedOfProject(
+      ref.projectId,
+      ref.caller.workspaceId,
+      tx,
+    );
+    return rows.map((row) => ({ goalId: row.id, completed: row.completed }));
+  }
+
   /** The latest `completed` transition of each Goal, no lock; a Goal with none is absent. */
   async latestCompletionsOf(
     ref: { goalIds: string[]; caller: Caller },

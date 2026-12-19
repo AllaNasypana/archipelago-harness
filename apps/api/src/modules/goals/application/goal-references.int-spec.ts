@@ -648,4 +648,64 @@ describe('GoalReferences on PostgreSQL (int, US-04-03-api AC-1..AC-5)', () => {
       ).resolves.toEqual([]);
     });
   });
+
+  describe('unarchivedOfProject (US-06-21-api AC-1, AC-4, AC-5)', () => {
+    const unarchived = (seeded: Seeded, projectId = seeded.projectId) =>
+      app.unitOfWork.run((tx) =>
+        app.goalReferences.unarchivedOfProject(
+          { projectId, caller: seeded.caller },
+          tx,
+        ),
+      );
+
+    it('answers the Active and Completed Goals of the Project, not the archived ones (AC-1)', async () => {
+      const seeded = await seed();
+      const completed = await insertGoal({
+        workspaceId: seeded.workspaceId,
+        projectId: seeded.projectId,
+        name: 'Swim',
+        nameKey: 'swim',
+        priority: 2,
+        status: 'completed',
+        progress: 100,
+      });
+      await insertGoal({
+        workspaceId: seeded.workspaceId,
+        projectId: seeded.projectId,
+        name: 'Old',
+        nameKey: 'old',
+        priority: 2,
+        archived: true,
+      });
+
+      const read = await unarchived(seeded);
+
+      expect(
+        [...read].sort((a, b) => a.goalId.localeCompare(b.goalId)),
+      ).toEqual(
+        [
+          { goalId: seeded.goalId, completed: false },
+          { goalId: completed, completed: true },
+        ].sort((a, b) => a.goalId.localeCompare(b.goalId)),
+      );
+    });
+
+    it('answers [] for an archived Project even though its Goals are not archived (AC-4)', async () => {
+      const seeded = await seed({ projectArchived: true });
+
+      await expect(unarchived(seeded)).resolves.toEqual([]);
+    });
+
+    it('answers 404 for an unknown Project and 403 for another Workspace (AC-5)', async () => {
+      const mine = await seed();
+      const foreign = await seed();
+
+      await expect(unarchived(mine, UNKNOWN_ID)).rejects.toBeInstanceOf(
+        WorkspaceResourceNotFoundError,
+      );
+      await expect(unarchived(mine, foreign.projectId)).rejects.toBeInstanceOf(
+        WorkspaceAccessDeniedError,
+      );
+    });
+  });
 });

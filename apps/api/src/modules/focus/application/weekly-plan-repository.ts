@@ -32,6 +32,17 @@ export abstract class WeeklyPlanRepository {
     tx: TransactionContext,
   ): Promise<StoredPlan | null>;
 
+  /** The weeks in the inclusive bounds whose Current version holds any of the Goals, ascending. */
+  abstract findCurrentContaining(
+    query: {
+      workspaceId: string;
+      goalIds: string[];
+      fromWeekStart: string;
+      toWeekStart: string;
+    },
+    tx: TransactionContext,
+  ): Promise<{ weekStart: string; goalIds: string[] }[]>;
+
   /** `null` when the week already has a plan. */
   abstract createFirst(
     plan: {

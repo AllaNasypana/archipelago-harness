@@ -83,6 +83,10 @@ const ORDER_ONLY: PlanGoal[] = [
 const UNCHANGED: PlanGoal[] = CURRENT_GOALS;
 
 class FakePlans extends WeeklyPlanRepository {
+  findCurrentContaining() {
+    return Promise.reject(new Error('unused'));
+  }
+
   /** `null` = the week has no plan. */
   locked: { planId: string; version: number } | null = {
     planId: PLAN,

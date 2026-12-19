@@ -1431,6 +1431,101 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
   });
 
+  it.each([
+    [
+      '/api/v1/focus/impact/project-archive/{projectId}',
+      'projectId',
+      'getProjectArchiveImpact',
+      'ProjectArchiveImpactResponseDto',
+    ],
+    [
+      '/api/v1/focus/impact/goal-archive/{goalId}',
+      'goalId',
+      'getGoalArchiveImpact',
+      'GoalArchiveImpactResponseDto',
+    ],
+    [
+      '/api/v1/focus/impact/goal-completion/{goalId}',
+      'goalId',
+      'getGoalCompletionImpact',
+      'GoalCompletionImpactResponseDto',
+    ],
+  ])(
+    'describes reading the impact %s: a required uuid path ID, 200 no-store, 400, 401, 403 and 404 ApiError (US-06-21-api AC-5)',
+    (path, param, operationId, schema) => {
+      const operation = document.paths[path]?.get as
+        | (Operation & {
+            operationId?: string;
+            parameters?: {
+              name: string;
+              in: string;
+              required?: boolean;
+              schema?: { type?: string; format?: string };
+            }[];
+          })
+        | undefined;
+
+      expect(operation?.operationId).toBe(operationId);
+      expect(operation?.parameters).toEqual([
+        expect.objectContaining({ name: param, in: 'path', required: true }),
+      ]);
+      expect(operation!.parameters![0]!.schema).toMatchObject({
+        type: 'string',
+        format: 'uuid',
+      });
+      expect(
+        operation?.responses['200']?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe(`#/components/schemas/${schema}`);
+      expect(operation?.responses['200']?.headers).toHaveProperty(
+        'Cache-Control',
+      );
+      for (const status of ['400', '401', '403', '404']) {
+        expect(
+          operation?.responses[status]?.content?.['application/json']?.schema
+            ?.$ref,
+        ).toBe('#/components/schemas/ApiError');
+      }
+    },
+  );
+
+  it('describes the impact answers: required properties and date-formatted weeks (US-06-21-api AC-1..AC-4)', () => {
+    const schemaOf = (name: string) =>
+      document.components.schemas[name] as
+        | {
+            required?: string[];
+            properties?: Record<string, { type?: string; format?: string }>;
+          }
+        | undefined;
+    const requiredOf = (name: string) =>
+      [...(schemaOf(name)?.required ?? [])].sort();
+
+    expect(requiredOf('ProjectArchiveImpactResponseDto')).toEqual([
+      'goalCount',
+      'weeks',
+    ]);
+    expect(requiredOf('GoalArchiveImpactResponseDto')).toEqual(['weeks']);
+    expect(requiredOf('GoalCompletionImpactResponseDto')).toEqual([
+      'staysInCurrentWeek',
+      'weeks',
+    ]);
+    expect(requiredOf('AffectedWeekResponseDto')).toEqual([
+      'weekEnd',
+      'weekStart',
+    ]);
+    expect(schemaOf('AffectedWeekResponseDto')?.properties).toMatchObject({
+      weekStart: { type: 'string', format: 'date' },
+      weekEnd: { type: 'string', format: 'date' },
+    });
+    expect(
+      schemaOf('ProjectArchiveImpactResponseDto')?.properties?.goalCount,
+    ).toMatchObject({ type: 'integer' });
+    expect(
+      schemaOf('GoalCompletionImpactResponseDto')?.properties
+        ?.staysInCurrentWeek,
+    ).toMatchObject({ type: 'boolean' });
+  });
+
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {
     const committed: unknown = JSON.parse(
       readFileSync(
