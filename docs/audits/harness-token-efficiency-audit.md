@@ -559,7 +559,7 @@ Consequences:
 - Trimming the content to an architectural index is now a smaller gain (24 KB, of which the two
   `focus` rows are about 9 KB). It also contradicts a written rule: `epic-reviewer/SKILL.md` →
   Promotion says "feature facts belong to the code and the module map". Changing that is the
-  owner's call (decision 2 below). The reviewer's Promote rule and the map are unchanged.
+  owner's call (decision 1 below). The reviewer's Promote rule and the map are unchanged.
 
 ### Implemented, one commit each
 
@@ -597,7 +597,7 @@ Consequences:
 The history has no event for a defect found after acceptance, and adding one to `history.jsonl`
 is not free: stage re-entry is decided from the last events of a story's scope. A cheaper source
 exists: fixes to accepted stories are commits. Of 8 application `fix(…)` commits so far, one
-names its story (`ffbb388`, US-05-16-web). Proposed convention (decision 3): a fix to an accepted
+names its story (`ffbb388`, US-05-16-web). Proposed convention (decision 2 below): a fix to an accepted
 story names the StoryId in its subject and adds one body line, `Missed-by: <stage>`; the report
 then counts them per story and stage. No new file, no manual step beyond the commit message.
 
