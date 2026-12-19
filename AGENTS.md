@@ -97,6 +97,7 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 | Purpose                                                             | Command                                                  |
 | ------------------------------------------------------------------- | -------------------------------------------------------- |
 | Lint / typecheck / unit tests / build                               | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
+| Tests of the harness scripts (`scripts/*.test.mjs`; CI runs it)     | `pnpm test:scripts`                                      |
 | Formatting of code and configs (CI runs it; `pnpm format` fixes)    | `pnpm format:check`                                      |
 | Local PostgreSQL + Mailpit                                          | `pnpm db:up` (`db:down`, `db:reset`)                     |
 | API integration tests (`*.int-spec.ts`, needs DB)                   | `pnpm --filter @archipelago/api test:int`                |
