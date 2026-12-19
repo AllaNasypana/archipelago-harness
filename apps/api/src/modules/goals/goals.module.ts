@@ -16,6 +16,7 @@ import { WeeksModule } from '../weeks/weeks.module.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ArchiveGoal } from './application/archive-goal.js';
 import { CompleteGoal } from './application/complete-goal.js';
+import { GoalArchiving } from './application/goal-archiving.js';
 import { CountGoalsByProject } from './application/count-goals-by-project.js';
 import { CreateGoal } from './application/create-goal.js';
 import { GetGoal } from './application/get-goal.js';
@@ -101,6 +102,7 @@ import { GoalsController } from './presentation/goals.controller.js';
       Clock,
     ]),
     provide(GoalReferences, [GoalRepository, ProjectReferences, WeekCalendar]),
+    provide(GoalArchiving, [GoalRepository]),
     provide(CountGoalsByProject, [UnitOfWork, CallerWorkspace, GoalRepository]),
     provide(ListGoalProgressEvents, [
       UnitOfWork,
@@ -116,6 +118,6 @@ import { GoalsController } from './presentation/goals.controller.js';
       ProjectReferences,
     ]),
   ],
-  exports: [GoalReferences],
+  exports: [GoalReferences, GoalArchiving],
 })
 export class GoalsModule {}

@@ -78,6 +78,14 @@ export interface ReferencesOptions {
 }
 
 class FakeGoalRepository extends GoalRepository {
+  archiveWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restoreWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
   constructor(
     private readonly log: string[],
     private readonly options: ReferencesOptions,

@@ -51,6 +51,14 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
 type Found = { workspaceId: string; goal: GoalView } | null;
 
 class FakeGoalRepository extends GoalRepository {
+  archiveWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restoreWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
   unarchivedOfProject() {
     return Promise.reject(new Error('unused'));
   }

@@ -23,6 +23,14 @@ const goalId = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 class FakeGoalRepository extends GoalRepository {
+  archiveWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restoreWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
   unarchivedOfProject() {
     return Promise.reject(new Error('unused'));
   }

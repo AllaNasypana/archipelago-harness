@@ -31,6 +31,14 @@ import {
 const PROJECT_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
 
 class FakeGoalRepository extends GoalRepository {
+  archiveWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restoreWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
   unarchivedOfProject() {
     return Promise.reject(new Error('unused'));
   }

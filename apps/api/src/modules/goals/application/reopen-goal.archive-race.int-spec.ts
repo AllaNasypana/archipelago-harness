@@ -1,3 +1,4 @@
+import { FakeClock } from '../../../../test/support/fake-clock.js';
 import {
   cleanIdentity,
   closeIdentityDb,
@@ -19,12 +20,16 @@ import { projectRowOf } from '../../../../test/support/project-fixtures.js';
 import { GoalProjectArchivedError } from '../domain/errors.js';
 
 const AT = new Date('2026-03-04T05:06:07.000Z');
+/** After `AT`, so the cascade's history row sorts after the racing action's. */
+const CASCADE_AT = new Date('2026-03-10T00:00:00.000Z');
 
 describe('Reopen Goal against a concurrent Archive Project (int, US-03-08-api AC-6, D-03-14)', () => {
   let app: GoalsTestApp;
+  let clock: FakeClock;
 
   beforeEach(async () => {
-    app = await compileGoalsTestModule();
+    clock = new FakeClock(CASCADE_AT);
+    app = await compileGoalsTestModule({ clock });
   });
 
   afterEach(async () => {
@@ -71,10 +76,60 @@ describe('Reopen Goal against a concurrent Archive Project (int, US-03-08-api AC
       status: 'archived',
     });
     expect((await projectRowOf(seeded.projectId))!.archived_at).not.toBeNull();
-    expect((await goalRowsOf(seeded.projectId))[0]!.status).toBe('active');
+    expect((await goalRowsOf(seeded.projectId))[0]).toMatchObject({
+      status: 'active',
+      archived_with_project: true,
+    });
+    expect((await goalRowsOf(seeded.projectId))[0]!.archived_at).toEqual(
+      CASCADE_AT,
+    );
     expect(
       (await goalTransitionsOf(seeded.goalId)).map((row) => row.kind),
-    ).toEqual(['reopened']);
+    ).toEqual(['reopened', 'archived']);
+  }, 20_000);
+
+  it('(c) clock after lock: the Archive Project reads its instant only after the reopen committed, so the Project and the cascade are later than the reopen', async () => {
+    const seeded = await seedStatusGoal('reopen');
+    const first = new Date('2026-03-04T05:06:07.000Z');
+    const second = new Date('2026-03-05T05:06:07.000Z');
+    clock.set(first);
+    let archiveProject: Promise<unknown> | undefined;
+    let settled = false;
+    let waiting = false;
+
+    await app.unitOfWork.run(async (tx) => {
+      await app.projectReferences.lockOfChild(
+        {
+          projectId: seeded.projectId,
+          caller: { userId: seeded.id, workspaceId: seeded.workspaceId },
+        },
+        tx,
+      );
+      await app.goals.reopen(seeded.goalId, clock.now(), tx);
+      archiveProject = app.archiveProject.execute({
+        userId: seeded.id,
+        projectId: seeded.projectId,
+      });
+      void archiveProject.then(
+        () => (settled = true),
+        () => (settled = true),
+      );
+      waiting = await waitsForLock(0, () => settled);
+      clock.set(second);
+    });
+
+    expect(waiting, 'the Archive Project must wait for the Goal lock').toBe(
+      true,
+    );
+    await expect(archiveProject).resolves.toMatchObject({
+      status: 'archived',
+    });
+    expect((await projectRowOf(seeded.projectId))!.archived_at).toEqual(second);
+    const transitions = await goalTransitionsOf(seeded.goalId);
+    expect(transitions.map((row) => [row.kind, row.occurred_at])).toEqual([
+      ['reopened', first],
+      ['archived', second],
+    ]);
   }, 20_000);
 
   it('(b) Archive Project first: the reopen waits for the uncommitted Archive, then fails with GoalProjectArchivedError; Goal and history unchanged', async () => {

@@ -97,7 +97,33 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<GoalView | null>;
 
-  /** Mirror of `archive`: clears `archived_at` where the Goal is archived; history kind `restored`. */
+  /**
+   * Archives every non-archived Goal of the Project in the Workspace at `at`: marks it archived
+   * with the Project, `version + 1`, one `archived` history row each; locks them in ascending ID.
+   * Returns the IDs changed, ascending.
+   */
+  abstract archiveWithProject(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<string[]>;
+
+  /**
+   * Mirror of `archiveWithProject`: only the Goals marked archived with the Project, clearing
+   * the mark; history kind `restored`.
+   */
+  abstract restoreWithProject(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<string[]>;
+
+  /**
+   * Mirror of `archive`: clears `archived_at` (and the Project mark) where the Goal is archived;
+   * history kind `restored`.
+   */
   abstract restore(
     id: string,
     at: Date,

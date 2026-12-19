@@ -7,6 +7,7 @@ export {
   type GoalRefusal,
   type GoalSummary,
 } from '../application/goal-references.js';
+export { GoalArchiving } from '../application/goal-archiving.js';
 export {
   GoalArchivedError,
   GoalCompletedError,

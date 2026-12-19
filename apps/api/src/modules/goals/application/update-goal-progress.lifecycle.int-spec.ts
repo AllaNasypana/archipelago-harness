@@ -180,7 +180,7 @@ describe('UpdateGoalProgress against locked Goals and weeks (int, US-05-03-api)'
   });
 
   describe('archiving the Project (AC-2)', () => {
-    it('changes neither status, archived state nor version of the Goal', async () => {
+    it('keeps the status of the Goal, archives it with the Project and raises its version once (US-06-22-api AC-1)', async () => {
       const seeded = await seed();
       const before = (await goalRowsOf(seeded.projectId))[0]!;
 
@@ -189,11 +189,13 @@ describe('UpdateGoalProgress against locked Goals and weeks (int, US-05-03-api)'
         projectId: seeded.projectId,
       });
 
-      expect((await goalRowsOf(seeded.projectId))[0]).toMatchObject({
+      const after = (await goalRowsOf(seeded.projectId))[0]!;
+      expect(after).toMatchObject({
         status: before.status,
-        archived_at: before.archived_at,
-        version: before.version,
+        progress: before.progress,
+        version: before.version + 1,
       });
+      expect(after.archived_at).not.toBeNull();
     });
 
     it('answers the Project, not the Goal, when both are archived (AC-2, AC-4)', async () => {
@@ -247,7 +249,7 @@ describe('UpdateGoalProgress against locked Goals and weeks (int, US-05-03-api)'
       await expectRefused(seeded, GoalArchivedError);
     });
 
-    it('updates with the unchanged version after Restore Project (b)', async () => {
+    it('updates with the version re-read after Restore Project, which raised it with the Project archive (b, US-06-22-api AC-2)', async () => {
       const seeded = await seed();
       await app.archiveProject.execute({
         userId: seeded.id,
@@ -258,9 +260,11 @@ describe('UpdateGoalProgress against locked Goals and weeks (int, US-05-03-api)'
         projectId: seeded.projectId,
       });
 
-      const result = await update(seeded, { version: 1 });
+      expect(await versionOf(seeded)).toBe(3);
+      await expectRefused(seeded, GoalStaleWriteError, { version: 1 });
+      const result = await update(seeded, { version: 3 });
 
-      expect(result).toMatchObject({ progress: 60, version: 2 });
+      expect(result).toMatchObject({ progress: 60, version: 4 });
     });
 
     it('updates with the re-read version after Restore Goal, and refuses the old one with GoalStaleWriteError (c)', async () => {

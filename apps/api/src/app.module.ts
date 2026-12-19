@@ -10,6 +10,7 @@ import { FocusModule } from './modules/focus/focus.module.js';
 import { GoalsModule } from './modules/goals/goals.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
 import { WeeksModule } from './modules/weeks/weeks.module.js';
+import { ProjectArchivingModule } from './workflows/project-archiving/project-archiving.module.js';
 import { RegistrationModule } from './workflows/registration/registration.module.js';
 
 @Module({
@@ -26,6 +27,7 @@ import { RegistrationModule } from './workflows/registration/registration.module
     ContributionsModule,
     AnalyticsModule,
     RegistrationModule,
+    ProjectArchivingModule,
   ],
 })
 export class AppModule {}

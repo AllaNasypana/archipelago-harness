@@ -120,7 +120,8 @@ describe('UpdateGoalProgress against a concurrent Archive or Complete (int, US-0
       await expect(other).resolves.toBeDefined();
       const [goal] = await goalRowsOf(seeded.projectId);
       expect(goal).toMatchObject({ progress: 60, status: 'active' });
-      expect(goal!.archived_at !== null).toBe(kind === 'archive-goal');
+      expect(goal!.archived_at !== null).toBe(kind !== 'complete-goal');
+      expect(goal!.archived_with_project).toBe(kind === 'archive-project');
       expect((await projectRowOf(seeded.projectId))!.archived_at !== null).toBe(
         kind === 'archive-project',
       );

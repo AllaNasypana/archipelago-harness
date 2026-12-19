@@ -58,6 +58,13 @@ class FakeProjectRepository extends ProjectRepository {
   failure: Error | null = null;
   row: Row = null;
 
+  findForUpdate(): Promise<{
+    workspaceId: string;
+    project: ProjectView;
+  } | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
   findForShare(id: string, context: TransactionContext): Promise<Row> {
     this.shared.push({ id, tx: context });
     if (this.failure) return Promise.reject(this.failure);

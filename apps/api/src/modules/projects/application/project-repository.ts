@@ -68,6 +68,12 @@ export abstract class ProjectRepository {
     tx: TransactionContext,
   ): Promise<ProjectView | null>;
 
+  /** `findById`'s shape under `FOR UPDATE` in the caller's transaction (Archive / Restore). */
+  abstract findForUpdate(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; project: ProjectView } | null>;
+
   /** By ID only, `FOR SHARE` in the caller's transaction (D-03-14); `null` when no row. */
   abstract findForShare(
     id: string,

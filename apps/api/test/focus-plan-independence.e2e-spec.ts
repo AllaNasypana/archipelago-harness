@@ -290,7 +290,7 @@ describe('A saved plan stays untouched by Project, Goal, progress and Contributi
       name: 'Project archive',
       ac: 'AC-1',
       run: (base) => projectAction(base, 'archive'),
-      live: { project: { archived: true } },
+      live: { archived: true, project: { archived: true } },
     },
     {
       name: 'Project restore',
@@ -302,6 +302,20 @@ describe('A saved plan stays untouched by Project, Goal, progress and Contributi
       },
       run: (base) => projectAction(base, 'restore'),
       live: { archived: true, project: { archived: false } },
+    },
+    {
+      name: 'Project restore, Goal archived with it',
+      ac: 'AC-1',
+      setup: async (base) => {
+        await ok(projectAction(base, 'archive'));
+        // US-06-22-api: the Project archive archived Goal A with it.
+        expect((await readOf(`${GOALS}/${base.goalA}`, base)).archived).toBe(
+          true,
+        );
+        return undefined;
+      },
+      run: (base) => projectAction(base, 'restore'),
+      live: { archived: false, project: { archived: false } },
     },
     {
       name: 'Project priority',

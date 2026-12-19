@@ -309,6 +309,63 @@ export class PrismaGoalRepository extends GoalRepository {
         ${event.occurredAt})`;
   }
 
+  archiveWithProject(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    return this.cascade(projectId, workspaceId, at, 'archived', tx);
+  }
+
+  restoreWithProject(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    return this.cascade(projectId, workspaceId, at, 'restored', tx);
+  }
+
+  /**
+   * The Goals are locked in ascending ID (the Project row is already held by the caller), written
+   * by one `UPDATE … RETURNING` and followed by one history `INSERT`; no row, no history.
+   */
+  private async cascade(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    kind: 'archived' | 'restored',
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    const client = prismaClientOf(tx);
+    const { set, guard } = {
+      archived: {
+        set: Prisma.sql`archived_at = ${at}, archived_with_project = true`,
+        guard: Prisma.sql`archived_at IS NULL`,
+      },
+      restored: {
+        set: Prisma.sql`archived_at = NULL, archived_with_project = false`,
+        guard: Prisma.sql`archived_with_project`,
+      },
+    }[kind];
+    const rows = await client.$queryRaw<{ id: string }[]>`
+      UPDATE app.goals SET ${set}, updated_at = now(), version = version + 1
+      WHERE id IN (
+        SELECT id FROM app.goals
+        WHERE project_id = ${projectId}::uuid AND workspace_id = ${workspaceId}::uuid AND ${guard}
+        ORDER BY id FOR UPDATE)
+      AND ${guard}
+      RETURNING id::text AS id`;
+    const ids = rows.map((row) => row.id).sort();
+    if (ids.length === 0) return ids;
+    await client.$executeRaw`
+      INSERT INTO app.goal_transitions (workspace_id, goal_id, kind, occurred_at)
+      SELECT ${workspaceId}::uuid, id, ${kind}::app.goal_transition_kind, ${at}
+      FROM unnest(${ids}::uuid[]) AS id`;
+    return ids;
+  }
+
   archive(
     id: string,
     at: Date,
@@ -355,7 +412,7 @@ export class PrismaGoalRepository extends GoalRepository {
         guard: Prisma.sql`archived_at IS NULL`,
       },
       restored: {
-        set: Prisma.sql`archived_at = NULL`,
+        set: Prisma.sql`archived_at = NULL, archived_with_project = false`,
         guard: Prisma.sql`archived_at IS NOT NULL`,
       },
       completed: {
