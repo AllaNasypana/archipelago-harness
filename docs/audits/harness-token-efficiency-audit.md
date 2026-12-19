@@ -616,3 +616,58 @@ human rejections. Baseline for stories started since 12-13: first spec review re
 api and 11 of 14 web specs; median cost $17.3. The contract change is judged on the spec
 rejection rate and on spec findings by class; it must not raise `test_gap` loop-backs from
 `IMPLEMENTATION` or `REVIEW`, which would mean test mapping only moved later.
+
+## 22. Close of the first optimization phase (2026-12-19)
+
+### Final decisions
+
+- **Module map:** content and full-read behaviour stay. The Promote rule in `story-reviewer` now
+  says what a row holds: ownership, the contracts and guarantees another module or a later story
+  relies on, dependencies, decision IDs and the story ID — not response fields, status-code orders
+  or test names. No retrospective rewrite.
+- **Escaped defects:** Git trailers on the fix commit (`Story:`, `Defect: escaped`, optional
+  `Missed-by:`; root `AGENTS.md` §8). Several stories and several stages are allowed, a missing
+  `Missed-by` is `unknown`, and only commits with `Defect: escaped` count, so maintenance and
+  product changes are left out. The report lists them and calls the count a proxy. No history
+  event, no gate, no classification of old commits.
+- **Report:** without a StoryId it also prints, per epic, the first `SPEC_REVIEW` and first
+  `REVIEW` results, `test_gap` loop-backs, human decisions per gate and `REWORK` (with those for
+  size), from `history.jsonl`.
+- **Older specs:** no change. No story is parked or in flight with a spec written before the
+  Tests table, accepted specs are not reviewed again, and `spec-reviewer` already raises a finding
+  on unchanged text of a re-entered spec only when it would make the story fail.
+- **Unchanged:** model routing, escalation, reviewers, gates, checks, context loading, the tool-log
+  hook, size limits.
+
+### Baseline per epic (from the report)
+
+| Epic | First SPEC_REVIEW rejected | First REVIEW rejected | `test_gap` loop-backs | Human rejections: spec / acceptance | REWORK (size) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| EPIC-04 | 13 of 42 | 16 of 42 | 8 | 3 of 48 / 10 of 52 | 4 (4) |
+| EPIC-05 | 18 of 24 | 11 of 24 | 6 | 6 of 32 / 3 of 27 | 1 (0) |
+| EPIC-06 so far | 20 of 22 | 14 of 22 | 7 | 3 of 26 / 4 of 26 | 1 (0) |
+
+### To watch in the next stories
+
+- First `SPEC_REVIEW` result, and the class of each blocking finding: a missing Tests row, a claim
+  about code, two sections that disagree.
+- `test_gap` loop-backs from `IMPLEMENTATION` and `REVIEW`: a rise means test mapping only moved
+  later.
+- `spec.md` size against 24,000 bytes and any size `REWORK`: look for a Tests table that repeats
+  the ACs before touching the limit.
+- Human rejections at the spec gate and at acceptance.
+- The first chained `record && resolve` in a real run: two JSON documents in order, the first one
+  authoritative, a gate still stopping the run, no stage begun or recorded twice.
+- Cost per accepted story and the first-run / repeat split, read by layer and risk, with the
+  model versions noted.
+
+### Reopen the investigation when
+
+- First spec reviews of the next 10 stories are still rejected in more than about half the cases:
+  the contract change did not reach the cause.
+- `test_gap` loop-backs or human acceptance rejections rise above the EPIC-06 rate.
+- Spec size `REWORK` appears more than once in an epic.
+- Median cost per accepted story does not fall below the EPIC-06 level over a whole epic of
+  comparable stories, or falls while a quality figure above gets worse.
+- A commit marked `Defect: escaped` names a stage more than twice.
+- The module map's content passes about 40 KB.
