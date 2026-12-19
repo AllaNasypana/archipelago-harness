@@ -82,8 +82,10 @@ pattern, a test level, a config rule), each as: `P<n>` — target topic file und
 most five lines — and the one-line entry for the index (`<layer>-patterns.md`) if the rule is
 new. A story that adds or changes a backend module, a module contract, a cross-module workflow
 or a web feature also lists the row of `docs/architecture/module-map.md` to add or change (the
-full row, status `delivered`). Not for promotion: how this feature works (that is its code), a rule an
-ADR or `AGENTS.md` already states, a one-off. Prefer editing an existing rule over adding one.
+full row, status `delivered`): what the module owns, the contracts and guarantees another module
+or a later story relies on, its dependencies and decision IDs, with the story ID — not response
+fields, status-code orders or test names, which the spec and the code hold. Not for promotion:
+how this feature works (that is its code), a rule an ADR or `AGENTS.md` already states, a one-off. Prefer editing an existing rule over adding one.
 "None" is the usual answer. A project-wide convention that needs an ADR goes under "For the
 human" as an ADR to propose. Approving the story applies these verbatim.
 
