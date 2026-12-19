@@ -6,11 +6,15 @@
 //   node scripts/harness-report.mjs [StoryId]      every group, then the totals
 //   node scripts/harness-report.mjs --totals       the totals only, every story
 //
+// Without a StoryId it ends with what the reviews and gates decided per epic (history.jsonl) and
+// the fix commits marked `Defect: escaped` (AGENTS.md §8).
+//
 // Tokens: one API message is written to a transcript once per content block, each line with the
 // same usage, so usage is counted once per message id. A subagent's tokens come from its own
 // transcript (<session>/subagents/agent-<id>.jsonl); the main session's are split between stages
 // by time. Dollars are API-equivalent at the list prices below: they compare stages and stories,
 // they are not what a subscription is charged, and they say nothing about its quota.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -148,6 +152,97 @@ export function usageRows(records, read = messagesOf) {
     }
   }
   return { rows, missing };
+}
+
+/**
+ * What the reviews and gates decided, per epic, from history.jsonl: the first SPEC_REVIEW and the
+ * first REVIEW of each story, later test_gap loop-backs, human decisions per gate, REWORK.
+ */
+export function qualityOf(events) {
+  const epics = new Map();
+  const firstSeen = new Set();
+  for (const event of events) {
+    if (!event.epic) continue;
+    if (!epics.has(event.epic))
+      epics.set(event.epic, { first: {}, gates: {}, testGap: 0, rework: 0, sizeRework: 0 });
+    const epic = epics.get(event.epic);
+    const stage = event.from_stage;
+    const reviewed = ['PASS', 'CHANGES_REQUIRED'].includes(event.verdict);
+    if (event.story && reviewed && ['SPEC_REVIEW', 'REVIEW'].includes(stage)) {
+      const once = `${event.story} ${stage}`;
+      if (!firstSeen.has(once)) {
+        firstSeen.add(once);
+        const count = (epic.first[stage] ??= { passed: 0, rejected: 0 });
+        count[event.verdict === 'PASS' ? 'passed' : 'rejected'] += 1;
+      }
+    }
+    if (event.verdict === 'CHANGES_REQUIRED' && event.loop_back_key === 'test_gap')
+      epic.testGap += 1;
+    if (['HUMAN_APPROVED', 'HUMAN_REJECTED'].includes(event.verdict)) {
+      const count = (epic.gates[stage] ??= { approved: 0, rejected: 0 });
+      count[event.verdict === 'HUMAN_APPROVED' ? 'approved' : 'rejected'] += 1;
+    }
+    if (event.verdict === 'REWORK') {
+      epic.rework += 1;
+      if ((event.issues ?? []).some((issue) => /bytes, the limit is/.test(issue)))
+        epic.sizeRework += 1;
+    }
+  }
+  return epics;
+}
+
+// One commit per record: hash, subject, then the Story, Defect and Missed-by trailers.
+const FIX_LOG =
+  '--format=%h%x1f%s%x1f%(trailers:key=Story,valueonly,separator=%x2C)%x1f%(trailers:key=Defect,valueonly,separator=%x2C)%x1f%(trailers:key=Missed-by,valueonly,separator=%x2C)%x1e';
+
+/**
+ * Commits that fix a defect found after a story was accepted (AGENTS.md §8): only those with the
+ * trailer `Defect: escaped`. A proxy: it counts fix commits, not defects.
+ */
+export function escapedFixes(log) {
+  const list = (value) =>
+    (value ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+  return log
+    .split('\x1e')
+    .map((record) => record.trim().split('\x1f'))
+    .filter((fields) => list(fields[3]).includes('escaped'))
+    .map(([hash, subject, stories, , missedBy]) => ({
+      hash,
+      subject,
+      stories: list(stories),
+      missedBy: list(missedBy).length ? list(missedBy) : ['unknown'],
+    }));
+}
+
+function printQuality() {
+  if (!existsSync(HISTORY)) return;
+  console.log('\n== Reviews and gates per epic (history.jsonl)');
+  const share = (count) =>
+    count ? `${count.rejected} of ${count.rejected + (count.passed ?? count.approved)}` : '—';
+  for (const [epic, facts] of [...qualityOf(lines(HISTORY))].sort())
+    console.log(
+      `   ${epic}: first SPEC_REVIEW rejected ${share(facts.first.SPEC_REVIEW)}, first REVIEW rejected ${share(facts.first.REVIEW)}; test_gap loop-backs ${facts.testGap}; human rejections: spec ${share(facts.gates.HUMAN_SPEC_APPROVAL)}, plan ${share(facts.gates.HUMAN_PLAN_APPROVAL)}, acceptance ${share(facts.gates.HUMAN_ACCEPTANCE)}; REWORK ${facts.rework} (${facts.sizeRework} for size)`,
+    );
+}
+
+function printEscaped() {
+  let log;
+  try {
+    log = execFileSync('git', ['log', FIX_LOG], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  } catch {
+    return; // not a Git checkout
+  }
+  const fixes = escapedFixes(log);
+  console.log(
+    `\n== Fixes after acceptance (commits with the trailer "Defect: escaped"; a proxy, not a defect count): ${fixes.length}`,
+  );
+  for (const fix of fixes)
+    console.log(
+      `   ${fix.hash} ${fix.stories.join(', ') || 'no Story trailer'} — missed by ${fix.missedBy.join(', ')} — ${fix.subject}`,
+    );
 }
 
 const tokensLine = (usage, cost) =>
@@ -313,6 +408,9 @@ function main() {
       rows,
     );
   printTotals(rows, missing);
+  if (only) return;
+  printQuality();
+  printEscaped();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

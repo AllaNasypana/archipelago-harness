@@ -4,7 +4,14 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { agentTranscript, costOf, messagesOf, usageRows } from './harness-report.mjs';
+import {
+  agentTranscript,
+  costOf,
+  escapedFixes,
+  messagesOf,
+  qualityOf,
+  usageRows,
+} from './harness-report.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'harness-report-'));
 const usage = (output, extra = {}) => ({
@@ -162,4 +169,71 @@ test('an unavailable main transcript is reported and its stages are left out', (
   ]);
   assert.deepEqual(rows, []);
   assert.deepEqual(missing, [join(dir, 'gone.jsonl')]);
+});
+
+test('first reviews, test gaps, gate decisions and size REWORK are counted per epic', () => {
+  const event = (story, from_stage, verdict, extra = {}) => ({
+    epic: 'EPIC-06',
+    story,
+    from_stage,
+    verdict,
+    ...extra,
+  });
+  const facts = qualityOf([
+    event('US-06-01-api', 'SPEC_REVIEW', 'CHANGES_REQUIRED', { loop_back_key: 'changes_required' }),
+    event('US-06-01-api', 'SPEC_REVIEW', 'PASS'),
+    event('US-06-02-api', 'SPEC_REVIEW', 'PASS'),
+    event('US-06-01-api', 'HUMAN_SPEC_APPROVAL', 'HUMAN_APPROVED'),
+    event('US-06-01-api', 'REVIEW', 'CHANGES_REQUIRED', { loop_back_key: 'test_gap' }),
+    event('US-06-01-api', 'IMPLEMENTATION', 'REWORK', {
+      issues: ['implementation.md is 9000 bytes, the limit is 8000: shorten it'],
+    }),
+    event('US-06-01-api', 'HUMAN_ACCEPTANCE', 'HUMAN_REJECTED'),
+    { epic: null, story: null, from_stage: null, verdict: 'EPIC_ACTIVATED' },
+  ]).get('EPIC-06');
+  assert.deepEqual(facts.first.SPEC_REVIEW, { passed: 1, rejected: 1 });
+  assert.deepEqual(facts.first.REVIEW, { passed: 0, rejected: 1 });
+  assert.equal(facts.testGap, 1);
+  assert.deepEqual(facts.gates.HUMAN_SPEC_APPROVAL, { approved: 1, rejected: 0 });
+  assert.deepEqual(facts.gates.HUMAN_ACCEPTANCE, { approved: 0, rejected: 1 });
+  assert.deepEqual([facts.rework, facts.sizeRework], [1, 1]);
+});
+
+test('only commits with the trailer Defect: escaped count, with several stories and stages', () => {
+  const commit = (...fields) => fields.join('\x1f');
+  const fixes = escapedFixes(
+    [
+      commit(
+        'aaa1111',
+        'fix(web): keep the poll from extending a session',
+        'US-05-16-web',
+        'escaped',
+        '',
+      ),
+      commit(
+        'bbb2222',
+        'fix(api): refuse a stale plan',
+        'US-06-07-api,US-06-02-api',
+        'escaped',
+        'REVIEW,TEST_FIRST',
+      ),
+      commit('ccc3333', 'fix(web): wrap a long value', '', '', ''),
+      commit('ddd4444', 'feat(api): a new rule (US-06-22-api)', 'US-06-22-api', '', ''),
+      '',
+    ].join('\x1e\n'),
+  );
+  assert.deepEqual(fixes, [
+    {
+      hash: 'aaa1111',
+      subject: 'fix(web): keep the poll from extending a session',
+      stories: ['US-05-16-web'],
+      missedBy: ['unknown'],
+    },
+    {
+      hash: 'bbb2222',
+      subject: 'fix(api): refuse a stale plan',
+      stories: ['US-06-07-api', 'US-06-02-api'],
+      missedBy: ['REVIEW', 'TEST_FIRST'],
+    },
+  ]);
 });

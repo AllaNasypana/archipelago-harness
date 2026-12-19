@@ -131,6 +131,8 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 
 **Promoting agreements.** A convention a story settles that later stories must follow (a pattern, a test level, a config rule) moves into a topic under `apps/<layer>/docs/patterns/` with its line in the index `apps/<layer>/docs/<layer>-patterns.md` (`infra/AGENTS.md` for ops), this file or an ADR at that story's `HUMAN_ACCEPTANCE`; story artifacts are working files, not the place future work looks for rules. Promote only what a story of another feature or module must follow: how one feature works belongs to its code and the module map.
 
+**Fixes after acceptance.** A commit that fixes a defect in a story already accepted — not a new requirement, a product change, a refactoring or maintenance — carries the trailers `Story: <StoryId>` (one line per story it repairs) and `Defect: escaped`. Add `Missed-by: <STAGE>` (several, comma-separated) only where the evidence names the stage; without it the fix counts as `unknown`. `node scripts/harness-report.mjs --totals` lists these commits, a proxy for escaped defects; nothing checks them and nothing blocks on them.
+
 1. Before making changes, read relevant `AGENTS.md` files, ADRs, task acceptance criteria, and existing implementations.
 2. If a decision is unapproved or requirements conflict, present options and request approval; do not invent architectural decisions.
 3. Before implementation, briefly identify scope, dependencies, risks, and checks; propose a plan for substantial changes.
