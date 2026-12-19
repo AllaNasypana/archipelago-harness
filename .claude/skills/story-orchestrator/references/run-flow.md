@@ -8,7 +8,9 @@ With `/so:next continue`, first `record continue`.
 ## Loop (`/so:run`)
 
 1. Run one step. Every step starts with a fresh `resolve`: the files are the only state, never
-   what an earlier step remembers.
+   what an earlier step remembers. The `record` that ends a step and the `resolve` that starts
+   the next may be one shell command, joined with `&&`: a refused `record` exits 1, so that
+   `resolve` does not run.
 2. Stop when the step stopped (no stage, a problem, a block, a gate), when the current branch is
    not the epic branch (a `problem`), at `CLARIFICATION` in Auto Mode, or at the step cap (say
    so; `/so:run` again continues).
