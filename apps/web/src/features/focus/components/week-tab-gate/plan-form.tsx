@@ -64,6 +64,7 @@ export function PlanForm(props: PlanFormProps) {
     fieldRef,
     onSubmit,
     handleCancel,
+    handleReload,
     expectedOf,
     shownRows,
     pickedId,
@@ -191,7 +192,7 @@ export function PlanForm(props: PlanFormProps) {
               variant="outline"
               size="sm"
               isLoading={edit.isRereading}
-              onClick={edit.onReload}
+              onClick={handleReload}
             >
               <RefreshCw aria-hidden="true" className="size-4" />
               {editText.reload}

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useRereadHold } from '@/hooks/use-reread-hold';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
@@ -9,12 +10,20 @@ import { focusPageTitle } from '@/lib/utils/focus-page-title';
 /** The Empty ↔ form switch of a plannable week and the re-read after the plan is stored. */
 export function useWeeklyPlanCreate() {
   const router = useRouter();
-  const [, startRefresh] = useRefreshTransition();
+  const { remarkSentinel } = useLeaveGuard();
+  const [isRefreshing, startRefresh] = useRefreshTransition();
   const [isOpen, setIsOpen] = useState(false);
   const createRef = useRef<HTMLButtonElement>(null);
   const isCancelled = useRef(false);
   const isStored = useRef(false);
   useRereadHold(isOpen);
+
+  /** A re-read that ends may have dropped the sentinel the open draft keeps (AC-5, AC-6). */
+  const wasRefreshing = useRef(false);
+  useEffect(() => {
+    if (wasRefreshing.current && !isRefreshing) remarkSentinel();
+    wasRefreshing.current = isRefreshing;
+  }, [isRefreshing, remarkSentinel]);
 
   /** Cancel puts the Create button back on the page, and the focus on it. */
   useEffect(() => {
@@ -51,5 +60,6 @@ export function useWeeklyPlanCreate() {
     },
     handleStored,
     refreshGoals,
+    discard: () => setIsOpen(false),
   };
 }

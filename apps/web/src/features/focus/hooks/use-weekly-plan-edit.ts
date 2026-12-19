@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useRereadHold } from '@/hooks/use-reread-hold';
 import { useStaleEdit } from '@/hooks/use-stale-edit';
@@ -21,6 +22,7 @@ export function useWeeklyPlanEdit(plan: PlanVersion, eligibleGoals: EligibleGoal
   const [session, setSession] = useState<EditSession | null>(null);
   const [held, setHeld] = useState(eligibleGoals);
   const [isRefreshing, startRefresh] = useRefreshTransition();
+  const { remarkSentinel } = useLeaveGuard();
   const stale = useStaleEdit(plan.version);
   const { onSubmitStart } = stale;
   const editRef = useRef<HTMLButtonElement>(null);
@@ -68,6 +70,14 @@ export function useWeeklyPlanEdit(plan: PlanVersion, eligibleGoals: EligibleGoal
     focusPageTitle();
   }, [isRefreshing, onSubmitStart]);
 
+  /** Any re-read that ends may have dropped the sentinel the open draft keeps (AC-5, AC-6). */
+  const isBusy = isRefreshing || stale.isRefreshing;
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !isBusy) remarkSentinel();
+    wasBusy.current = isBusy;
+  }, [isBusy, remarkSentinel]);
+
   function reread() {
     startRefresh(() => router.refresh());
   }
@@ -112,5 +122,6 @@ export function useWeeklyPlanEdit(plan: PlanVersion, eligibleGoals: EligibleGoal
     },
     /** The Goals the api refused: the page re-reads the eligible ones; the draft stays. */
     refreshGoals: reread,
+    discard: end,
   };
 }

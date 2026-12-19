@@ -651,7 +651,7 @@ describe('WeekTabGate edit block across weeks and re-reads (US-06-07-web AC-1, A
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.queryByRole('textbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(screen.getAllByText('load-error')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Edit Plan' })).toBeNull();
     await waitFor(() => expect(pageTitle()).toHaveFocus());

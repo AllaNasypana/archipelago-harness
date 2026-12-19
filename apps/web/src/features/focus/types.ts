@@ -94,6 +94,8 @@ export type PlanFormProps = {
   /** The api refused Goals: the page re-reads the eligible ones and the draft stays (AC-4). */
   onGoalsRefused: () => void;
   onCancel: () => void;
+  /** The user chose Discard Changes in the leave question: the form closes at once. */
+  onDiscard: () => void;
 } & ({ edit?: undefined; onConfirmed: () => void; onPlanExists: () => void } | { edit: PlanEdit });
 
 /** What the browser read of Expected Attention gives: the failure is a value (AC-5). */

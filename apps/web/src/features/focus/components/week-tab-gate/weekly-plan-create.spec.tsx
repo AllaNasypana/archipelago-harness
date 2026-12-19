@@ -206,9 +206,9 @@ describe('WeeklyPlanCreate Cancel (AC-6)', () => {
 
     await user.click(cancelButton());
 
+    expect(await screen.findByText('No weekly plan yet')).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.getByText('No weekly plan yet')).toBeVisible();
     expect(screen.queryByText('Draft · not saved')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
     await waitFor(() => expect(createButton()).toHaveFocus());
@@ -223,6 +223,7 @@ describe('WeeklyPlanCreate Cancel (AC-6)', () => {
     await user.click(createButton());
     await addGoal(user, 'Read books — Learning');
     await user.click(cancelButton());
+    await screen.findByText('No weekly plan yet');
 
     await user.click(createButton());
 

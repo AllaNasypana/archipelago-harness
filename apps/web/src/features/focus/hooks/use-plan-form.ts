@@ -5,8 +5,10 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { showErrorToast } from '@/components/ui/error-toast';
 import { formatMessage, useI18n } from '@/features/i18n';
 import { useErrorToast } from '@/hooks/use-error-toast';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { MAX_PLAN_GOALS, WEEK_REFUSAL_TEXT } from '../constants';
 import { postConfirmPlan } from '../requests/post-confirm-plan';
 import { putSavePlan } from '../requests/put-save-plan';
@@ -29,7 +31,7 @@ import type {
  * the save of the opened version (AC-1 to AC-6; US-06-07-web AC-1 to AC-6).
  */
 export function usePlanForm(props: PlanFormProps) {
-  const { week, eligibleGoals, onGoalsRefused, onCancel, edit } = props;
+  const { week, eligibleGoals, onGoalsRefused, onCancel, onDiscard, edit } = props;
   const { messages } = useI18n();
   const text = messages.focus.plan.form;
   const redirectIfEnded = useSessionEndedRedirect();
@@ -65,6 +67,8 @@ export function usePlanForm(props: PlanFormProps) {
   const planChange = edit ? planChangeOf(edit.current.goals, rows) : null;
   const isStale = edit?.isStale ?? false;
   const isSaveDisabled = allocation.isBlocked || planChange === 'unchanged' || isStale;
+  const { leave } = useLeaveGuard();
+  useUnsavedChangesGuard(edit ? planChange !== 'unchanged' : rows.length > 0, onDiscard);
 
   /** The form opens on Add a goal, or on Cancel when no Goal is offered. */
   useMountEffect(() => {
@@ -157,14 +161,17 @@ export function usePlanForm(props: PlanFormProps) {
       })),
     });
     if (outcome.kind === 'confirmed') {
+      await leave();
       if (!props.edit) props.onConfirmed();
     } else if (outcome.kind === 'saved') {
+      await leave();
       edit?.onSaved();
     } else if (outcome.kind === 'stale') {
       setIsSaving(false);
       edit?.onStale();
     } else if (outcome.kind === 'plan_exists') {
       showErrorToast({ tone: 'warning', title: text.planExists, description: text.planExistsText });
+      await leave();
       if (!props.edit) props.onPlanExists();
     } else if (outcome.kind === 'goals_refused') {
       const refused = new Map(outcome.goals.map(({ goalId, state }) => [goalId, state]));
@@ -194,11 +201,19 @@ export function usePlanForm(props: PlanFormProps) {
     }
   }
 
-  function handleCancel() {
-    if (!isSaving) onCancel();
+  async function handleCancel() {
+    if (isSaving) return;
+    await leave();
+    onCancel();
+  }
+
+  async function handleReload() {
+    await leave();
+    edit?.onReload();
   }
 
   return {
+    handleReload,
     rows,
     options,
     isAtMax,

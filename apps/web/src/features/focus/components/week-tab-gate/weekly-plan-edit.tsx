@@ -30,7 +30,7 @@ export function WeeklyPlanEdit({
 }: WeeklyPlanEditProps) {
   const { locale, messages } = useI18n();
   const { edit: editText, editForm } = messages.focus.plan;
-  const { opened, goals, editRef, edit, open, cancel, refreshGoals } = useWeeklyPlanEdit(
+  const { opened, goals, editRef, edit, open, cancel, discard, refreshGoals } = useWeeklyPlanEdit(
     plan,
     eligibleGoals,
   );
@@ -74,6 +74,7 @@ export function WeeklyPlanEdit({
         eligibleGoals={goals ?? []}
         onGoalsRefused={refreshGoals}
         onCancel={cancel}
+        onDiscard={discard}
         edit={edit}
       />
     </>

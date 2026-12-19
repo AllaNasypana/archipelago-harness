@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 23
-updated_at: 2026-12-17T17:13:20Z
+version: 24
+updated_at: 2026-12-19T22:38:35Z
 produced_by: backlog-sync
 ---
 
@@ -435,3 +435,14 @@ questions the epic leaves open, asked at the clarification of the first story th
   newly marked weeks.
 - **Source:** owner, 2026-12-17, US-06-21-api clarification Q2: "All after the action (Recommended)"
 - **Affects:** US-06-21-api, US-06-21-web, US-06-22-web
+
+
+### D-06-32 — The untouched carried draft is tested by Carry Forward
+
+- **Status:** DECIDED
+- **Decision:** US-06-08-web measures a changed plan form against the rows the form opened with
+  (Create: none; Edit: the opened version) and adds no input for pre-filled rows. US-06-09-web
+  (Carry Forward) passes the carried rows as that opening and delivers and tests that an untouched
+  carried draft asks nothing on leaving (FR-050; README → Carry Forward).
+- **Source:** owner, 2026-12-19, US-06-08-web clarification Q2: "yes, leave it to US-06-09-web"
+- **Affects:** US-06-08-web, US-06-09-web

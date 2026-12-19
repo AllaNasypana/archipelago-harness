@@ -73,6 +73,7 @@ function renderForm(locale: Locale = 'en', eligibleGoals: EligibleGoal[] = GOALS
     onPlanExists: vi.fn(),
     onGoalsRefused: vi.fn(),
     onCancel: vi.fn(),
+    onDiscard: vi.fn(),
   };
   const view = render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
@@ -538,7 +539,7 @@ describe('PlanForm save failed (AC-4)', () => {
       expect(confirmButton(locale)).not.toHaveAttribute('aria-busy');
       expect(cancelButton(locale)).not.toHaveAttribute('aria-disabled');
       await user.click(cancelButton(locale));
-      expect(onCancel).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
     },
   );
 
@@ -648,7 +649,7 @@ describe('PlanForm Cancel (AC-6)', () => {
 
     await user.click(cancelButton());
 
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(toast.getToasts()).toHaveLength(0);
   });
@@ -1209,7 +1210,7 @@ describe('PlanForm refused week (AC-5)', () => {
       expect(onConfirmed).not.toHaveBeenCalled();
       expect(fetchMock).toHaveBeenCalledTimes(1);
       await user.click(cancelButton(locale));
-      expect(onCancel).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
     },
   );
 });
@@ -1945,7 +1946,7 @@ describe('PlanForm reorder and a press on another control (US-06-06-web AC-1, AC
           'goal-3',
         ]);
       }
-      if (name === 'Cancel') expect(onCancel).toHaveBeenCalledTimes(1);
+      if (name === 'Cancel') await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
       const order =
         name === 'Remove'
           ? ['Read books', 'Run a marathon']
@@ -1980,7 +1981,7 @@ describe('PlanForm reorder and a press on another control (US-06-06-web AC-1, AC
           'goal-3',
         ]);
       }
-      if (name === 'Cancel') expect(onCancel).toHaveBeenCalledTimes(1);
+      if (name === 'Cancel') await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
       if (name === 'Remove') expect(rowNames()).toEqual(['Read books', 'Run a marathon']);
       await waitFor(() => expect(line).toHaveTextContent(''));
     },
@@ -2312,7 +2313,7 @@ describe('PlanForm edit mode start (US-06-07-web AC-1)', () => {
 
     await user.click(cancelButton());
 
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
   });

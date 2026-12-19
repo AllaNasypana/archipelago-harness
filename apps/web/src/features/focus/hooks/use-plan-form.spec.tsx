@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode, RefObject } from 'react';
 import { toast } from 'sonner';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import { flush, goOffline, goOnline, networkDown, resetOnline, writeCalls } from '@/test/offline';
 import { TestProviders } from '@/test/render-with-i18n';
 import { planGoal, planVersion } from '@/test/fixtures/weekly-plan';
@@ -35,11 +36,15 @@ function renderPlanForm(eligibleGoals: EligibleGoal[] = GOALS) {
     onPlanExists: vi.fn(),
     onGoalsRefused: vi.fn(),
     onCancel: vi.fn(),
+    onDiscard: vi.fn(),
   };
   const client = new QueryClient();
+  const Guard = guardWrapper(fakeLeaveGuard());
   const wrapper = ({ children }: { children: ReactNode }) => (
     <TestProviders>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <Guard>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </Guard>
     </TestProviders>
   );
   return { props, ...renderHook(() => usePlanForm(props), { wrapper }) };
@@ -415,9 +420,12 @@ describe('usePlanForm edit mode (US-06-07-web AC-1 to AC-6)', () => {
   function renderEdit(first: PlanEdit = edit(), eligible: EligibleGoal[] = GOALS) {
     const onGoalsRefused = vi.fn();
     const client = new QueryClient();
+    const Guard = guardWrapper(fakeLeaveGuard());
     const wrapper = ({ children }: { children: ReactNode }) => (
       <TestProviders>
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <Guard>
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        </Guard>
       </TestProviders>
     );
     const view = renderHook(
@@ -742,9 +750,12 @@ describe('usePlanForm while a save is pending (US-06-07-web AC-2)', () => {
       onReload: vi.fn(),
     };
     const client = new QueryClient();
+    const Guard = guardWrapper(fakeLeaveGuard());
     const wrapper = ({ children }: { children: ReactNode }) => (
       <TestProviders>
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <Guard>
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        </Guard>
       </TestProviders>
     );
     const props = {
@@ -752,6 +763,7 @@ describe('usePlanForm while a save is pending (US-06-07-web AC-2)', () => {
       eligibleGoals: GOALS,
       onGoalsRefused: vi.fn(),
       onCancel: vi.fn(),
+      onDiscard: vi.fn(),
       edit: current,
     } as unknown as PlanFormProps;
     const { result } = renderHook(() => usePlanForm(props), { wrapper });
@@ -782,9 +794,12 @@ describe('usePlanForm edit save while offline (US-00-36-web AC-1, AC-2, AC-3, AC
     };
     const onCancel = vi.fn();
     const client = new QueryClient({ defaultOptions: QUERY_DEFAULTS });
+    const Guard = guardWrapper(fakeLeaveGuard());
     const wrapper = ({ children }: { children: ReactNode }) => (
       <TestProviders>
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <Guard>
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        </Guard>
       </TestProviders>
     );
     const props = {
@@ -792,6 +807,7 @@ describe('usePlanForm edit save while offline (US-00-36-web AC-1, AC-2, AC-3, AC
       eligibleGoals: GOALS,
       onGoalsRefused: vi.fn(),
       onCancel,
+      onDiscard: vi.fn(),
       edit: current,
     } as unknown as PlanFormProps;
     return { current, onCancel, ...renderHook(() => usePlanForm(props), { wrapper }) };
@@ -821,7 +837,7 @@ describe('usePlanForm edit save while offline (US-00-36-web AC-1, AC-2, AC-3, AC
     expect(result.current.isSaving).toBe(false);
     expect(amounts(result)).toEqual(['50', '40']);
     expect(current.onSaved).not.toHaveBeenCalled();
-    act(() => result.current.handleCancel());
+    await act(async () => result.current.handleCancel());
     expect(onCancel).toHaveBeenCalledTimes(1);
     goOnline();
     await act(flush);
@@ -851,5 +867,176 @@ describe('usePlanForm edit save while offline (US-00-36-web AC-1, AC-2, AC-3, AC
 
     await waitFor(() => expect(current.onSaved).toHaveBeenCalledTimes(1));
     expect(writeCalls(fetchMock)).toHaveLength(1);
+  });
+});
+
+describe('usePlanForm leave guard (US-06-08-web AC-1 to AC-6)', () => {
+  /** A promise that stays pending until `finish`, as a history pop that is still going on. */
+  function slowLeave() {
+    let finish: () => void = () => {};
+    const leave = vi.fn(() => new Promise<void>((done) => (finish = done)));
+    return { leave, finish: () => act(async () => finish()) };
+  }
+  const edit = (patch: Partial<PlanEdit> = {}): PlanEdit => ({
+    current: planVersion({ version: 2 }),
+    isStale: false,
+    isRereading: false,
+    onSaved: vi.fn(),
+    onStale: vi.fn(),
+    onReload: vi.fn(),
+    ...patch,
+  });
+  function renderGuarded(current?: PlanEdit, leave?: () => Promise<void>) {
+    const guard = fakeLeaveGuard(leave ? { leave } : {});
+    const base = {
+      week: '2026-11-23',
+      eligibleGoals: GOALS,
+      onGoalsRefused: vi.fn(),
+      onCancel: vi.fn(),
+      onDiscard: vi.fn(),
+    };
+    const props = (current
+      ? { ...base, edit: current }
+      : { ...base, onConfirmed: vi.fn(), onPlanExists: vi.fn() }) as unknown as PlanFormProps & {
+      onConfirmed: () => void;
+      onPlanExists: () => void;
+    };
+    const client = new QueryClient();
+    const Guard = guardWrapper(guard);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TestProviders>
+        <Guard>
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        </Guard>
+      </TestProviders>
+    );
+    return { guard, props, ...renderHook(() => usePlanForm(props), { wrapper }) };
+  }
+  const submitPending = (hook: ReturnType<typeof renderGuarded>['result']) =>
+    act(async () => {
+      void hook.current.onSubmit({
+        preventDefault: vi.fn(),
+      } as unknown as FormEvent<HTMLFormElement>);
+    });
+
+  it('arms with onDiscard once a Create row exists and not before (AC-1, AC-3)', () => {
+    const { result, guard, props } = renderGuarded();
+    expect(guard.arm).not.toHaveBeenCalled();
+
+    act(() => result.current.add('goal-1'));
+
+    expect(guard.arm).toHaveBeenCalledTimes(1);
+    vi.mocked(guard.arm).mock.calls[0]?.[0]();
+    expect(props.onDiscard).toHaveBeenCalledTimes(1);
+  });
+
+  it('arms an Edit only once the draft differs from the opened version (AC-1, AC-3)', () => {
+    const { result, guard } = renderGuarded(edit());
+    expect(guard.arm).not.toHaveBeenCalled();
+
+    act(() => result.current.change('goal-1', '50'));
+    expect(guard.arm).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the guard go before it calls onCancel on a changed draft (AC-3)', async () => {
+    const { leave, finish } = slowLeave();
+    const { result, props } = renderGuarded(undefined, leave);
+    act(() => result.current.add('goal-1'));
+    leave.mockClear();
+
+    act(() => void result.current.handleCancel());
+
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(props.onCancel).not.toHaveBeenCalled();
+    await finish();
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let the guard go nor cancel while the save is pending (AC-3, AC-6)', async () => {
+    const { result, guard, props } = renderGuarded();
+    act(() => result.current.add('goal-1'));
+    act(() => result.current.change('goal-1', '100'));
+    fetchMock.mockImplementation(() => new Promise<Response>(() => {}));
+    await submitPending(result);
+    vi.mocked(guard.leave).mockClear();
+
+    await act(async () => result.current.handleCancel());
+
+    expect(guard.leave).not.toHaveBeenCalled();
+    expect(props.onCancel).not.toHaveBeenCalled();
+  });
+
+  async function awaitsLeave(
+    status: number,
+    body: unknown,
+    current: PlanEdit | undefined,
+    called: (props: ReturnType<typeof renderGuarded>['props']) => ReturnType<typeof vi.fn>,
+  ) {
+    const { leave, finish } = slowLeave();
+    const view = renderGuarded(current, leave);
+    if (current) act(() => view.result.current.change('goal-1', '50'));
+    else act(() => view.result.current.add('goal-1'));
+    if (!current) act(() => view.result.current.change('goal-1', '100'));
+    fetchMock.mockResolvedValue(bff(status, body));
+    leave.mockClear();
+
+    await submitPending(view.result);
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    const spy = called(view.props);
+    expect(spy).not.toHaveBeenCalled();
+    await finish();
+    expect(spy).toHaveBeenCalledTimes(1);
+  }
+
+  it('lets the guard go before onConfirmed after a 201 (AC-3)', async () => {
+    await awaitsLeave(201, undefined, undefined, (props) => vi.mocked(props.onConfirmed));
+  });
+
+  it('shows the toast, then lets the guard go before onPlanExists (AC-3)', async () => {
+    await awaitsLeave(409, { code: 'stale_write' }, undefined, (props) => {
+      expect(toast.getToasts()).toHaveLength(1);
+      return vi.mocked(props.onPlanExists);
+    });
+  });
+
+  it('lets the guard go before edit.onSaved after a 200 (AC-3)', async () => {
+    const current = edit();
+    await awaitsLeave(200, undefined, current, () => vi.mocked(current.onSaved));
+  });
+
+  it('Reload lets the guard go before edit.onReload (AC-5)', async () => {
+    const current = edit({ isStale: true });
+    const { leave, finish } = slowLeave();
+    const { result } = renderGuarded(current, leave);
+    leave.mockClear();
+
+    act(() => void result.current.handleReload());
+
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(current.onReload).not.toHaveBeenCalled();
+    await finish();
+    expect(current.onReload).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the guard on a stale_write, a refusal and a failure (AC-5, AC-6)', async () => {
+    const current = edit();
+    const { result, guard } = renderGuarded(current);
+    act(() => result.current.change('goal-1', '50'));
+    vi.mocked(guard.leave).mockClear();
+
+    for (const response of [
+      bff(409, { code: 'stale_write' }),
+      bff(422, { code: 'week_in_past' }),
+      bff(500),
+    ]) {
+      fetchMock.mockResolvedValue(response);
+      await submit(result);
+      act(() => {
+        toast.dismiss();
+      });
+    }
+
+    expect(guard.leave).not.toHaveBeenCalled();
+    expect(guard.disarm).not.toHaveBeenCalled();
   });
 });

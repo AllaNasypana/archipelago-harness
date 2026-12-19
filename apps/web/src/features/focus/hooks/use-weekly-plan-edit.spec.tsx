@@ -6,6 +6,7 @@ import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
 import { getRereadSnapshot } from '@/lib/utils/page-reread-store';
 import { planVersion } from '@/test/fixtures/weekly-plan';
+import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import { TestProviders } from '@/test/render-with-i18n';
 import { useWeeklyPlanEdit } from './use-weekly-plan-edit';
 
@@ -335,4 +336,73 @@ describe('useWeeklyPlanEdit an outcome after its form closed (US-06-07-web AC-5)
       expect(focusPageTitle).toHaveBeenCalledTimes(focusOf(end));
     },
   );
+});
+
+describe('useWeeklyPlanEdit leave guard (US-06-08-web AC-1, AC-5, AC-6)', () => {
+  function renderGuarded() {
+    const guard = fakeLeaveGuard();
+    const Guard = guardWrapper(guard);
+    const guarded = ({ children }: { children: ReactNode }) => (
+      <TestProviders>
+        <Guard>{children}</Guard>
+      </TestProviders>
+    );
+    const view = renderHook(
+      ({ live, eligible }: Live) =>
+        useWeeklyPlanEdit(live, eligible === undefined ? ELIGIBLE : eligible),
+      { wrapper: guarded, initialProps: { live: V2 } as Live },
+    );
+    return { guard, ...view };
+  }
+
+  it('puts the sentinel back once when the refused-Goals re-read ends, not while pending (AC-6)', async () => {
+    const finish = slowRefresh();
+    const { result, guard } = renderGuarded();
+    act(() => result.current.open());
+
+    act(() => result.current.refreshGoals());
+
+    expect(guard.remarkSentinel).not.toHaveBeenCalled();
+    await finish();
+    await waitFor(() => expect(guard.remarkSentinel).toHaveBeenCalledTimes(1));
+  });
+
+  it('puts the sentinel back once when the conflict re-read ends, not while pending (AC-5)', async () => {
+    const finish = slowRefresh();
+    const { result, guard } = renderGuarded();
+    act(() => result.current.open());
+
+    act(() => result.current.edit.onStale());
+
+    expect(guard.remarkSentinel).not.toHaveBeenCalled();
+    await finish();
+    await waitFor(() => expect(guard.remarkSentinel).toHaveBeenCalledTimes(1));
+  });
+
+  it('discard ends the session with no request and no focus move (AC-1)', () => {
+    const { result } = renderGuarded();
+    const button = document.body.appendChild(document.createElement('button'));
+    result.current.editRef.current = button;
+    act(() => result.current.open());
+
+    act(() => result.current.discard());
+
+    expect(result.current.isOpen).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(focusPageTitle).not.toHaveBeenCalled();
+    expect(button).not.toHaveFocus();
+    button.remove();
+  });
+
+  it('discard clears a raised conflict (AC-5)', () => {
+    slowRefresh();
+    const { result } = renderGuarded();
+    act(() => result.current.open());
+    act(() => result.current.edit.onStale());
+    expect(result.current.edit.isStale).toBe(true);
+
+    act(() => result.current.discard());
+
+    expect(result.current.edit.isStale).toBe(false);
+  });
 });

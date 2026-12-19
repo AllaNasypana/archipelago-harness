@@ -232,6 +232,7 @@ describe('WeeklyPlanEdit read and edit (US-06-07-web AC-1)', () => {
 
     await user.click(cancelButton());
 
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -250,6 +251,7 @@ describe('WeeklyPlanEdit read and edit (US-06-07-web AC-1)', () => {
     await user.click(editButton());
     await type(user, '50');
     await user.click(cancelButton());
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
 
     await user.click(editButton());
 
@@ -469,7 +471,7 @@ describe('WeeklyPlanEdit conflict (US-06-07-web AC-5)', () => {
     );
     await user.click(screen.getByRole('button', { name: L.en.reload }));
 
-    expect(screen.queryByRole('textbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Current v3')).toBeVisible();
     expect(screen.getByText('Read view v3')).toBeVisible();
@@ -486,7 +488,7 @@ describe('WeeklyPlanEdit conflict (US-06-07-web AC-5)', () => {
 
     await user.click(cancelButton());
 
-    expect(screen.queryByRole('textbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Read view v3')).toBeVisible();
     await waitFor(() => expect(editButton()).toHaveFocus());
@@ -568,7 +570,7 @@ describe('WeeklyPlanEdit when the eligible Goals could not be read (US-06-07-web
 
     await user.click(cancelButton());
 
-    expect(screen.queryByRole('textbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(screen.getAllByText('load-error')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: L.en.edit })).toBeNull();
     await waitFor(() => expect(pageTitle()).toHaveFocus());
