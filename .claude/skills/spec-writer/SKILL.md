@@ -54,6 +54,20 @@ Two or three sentences: what changes for whom.
 
 ## Design — api | web | ops (only the story's layer; sections below)
 
+## Tests
+
+| Case | Level | The test asserts |
+| AC-1 | e2e | `201` with the Goal; a later `GET` returns it |
+| AC-3: empty, 101 chars, another Workspace | unit, e2e | each is refused with its Errors row |
+
+One row per case the spec states — an AC, an Errors row, a UI state, a precedence — by its ID,
+never its text; cases with one assertion share a row. Level: unit, int, e2e, component, or
+`manual, deferred` (stage-contract → Manual checks). The assertion is what a test observes
+through a public interface; a statement no test can observe is a Design note, not a case. No
+test files, fixtures or lists of existing tests that change: PLANNING owns those and builds its
+AC → test matrix from these rows. An existing test that already covers a row is named by file
+and title. Ops: Design → Verification takes this section's place.
+
 ## Open points
 
 Non-blocking notes for planning. Anything blocking means BLOCKED, not a note.
@@ -124,6 +138,14 @@ A web spec never changes the api contract. A gap in it → `BLOCKED`: a backlog 
   (an exact match, both locales), a story you hand a check to has that check in scope. Name a
   test by file and title; write no line numbers and no counts ("37 callers") — they go stale
   and each wrong one is a blocking finding.
+- A statement about how existing code behaves that an AC or a Tests row rests on — the order of
+  guards, what a helper returns, a library default — names the file and symbol you read it in.
+  Behavior you did not read is an Open point, never a fact.
+- Before you return, read the spec once as its reviewer. `SPEC_REVIEW` sends back, without
+  asking the human: two sections that disagree (an AC against Errors, Tests or Open points); a
+  state or branch the Design introduces with no stated outcome (its text, focus target or
+  precedence); a file in the wrong role; a stated case without a Tests row; a claim about the
+  code that the code does not bear out.
 
 ## Result
 

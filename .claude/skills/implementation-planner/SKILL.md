@@ -102,6 +102,7 @@ decision that is architectural or project-wide needs an Accepted ADR — otherwi
 | AC | Test level | Test file | Cases (incl. boundaries) |
 | AC-1 | unit | apps/api/src/modules/goals/domain/goal.spec.ts | … |
 | AC-2 | e2e | apps/api/test/goals.e2e-spec.ts | … |
+Start from the spec's Tests table: each of its rows gets its test file here.
 One row per AC and test file; cases as a short list of names ("empty", "101 chars", "other
 Workspace → 403"), never the arrange/act/assert of a case. A check only a real browser or
 provider can make (api, web) is a row with level `manual, deferred` and its steps in one line:

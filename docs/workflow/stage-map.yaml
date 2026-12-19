@@ -323,7 +323,9 @@ story_stages:
       corrections, UI states (loading/empty/error/success), en/uk keys, BFF
       calls. ops: files and environments touched, steps, configuration and
       secret names (never values), failure and rollback, how each AC is
-      verified. States `risk` again and raises it when story_rules.risk applies.
+      verified. Then the Tests table: per stated case, the test level and what
+      the test asserts (no test files: PLANNING). States `risk` again and raises
+      it when story_rules.risk applies.
     loop_back:
       context_gap: CONTEXT # a rule that binds the story is missing from context.md
 
@@ -360,8 +362,8 @@ story_stages:
       Files to add or change with the intent and public signature of each (no
       function bodies), impact on existing code, how the plan follows each
       pattern topic that binds it, migration steps, and the AC -> test matrix
-      (test level and file per AC, existing tests whose expectation changes
-      marked `update`). Applies the code quality
+      (built from the spec's Tests table: test level and file per AC, existing
+      tests whose expectation changes marked `update`). Applies the code quality
       bar: no layers, abstractions or options the story does not need.
     loop_back:
       specification_gap: SPECIFICATION
