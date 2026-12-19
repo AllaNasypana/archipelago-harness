@@ -539,3 +539,80 @@ All 28 first-review rejections of specs started since 12-13 were read (about 75 
    be gated only if `implementation.md` must list each remaining line with its exception.
 4. **Hook:** keep more of each command (M6). The hook's header limits it to 60 characters on
    purpose, so this is a privacy choice.
+
+## 21. Second follow-up (2026-12-19)
+
+### Correction to finding F1
+
+The module map's size was mostly table padding, not content. Prettier aligns table cells to the
+widest one, so every row of the two large tables was padded to about 4.8 KB: **93 KB of the 117 KB
+were spaces**; the content is 24 KB. The "about 30 k tokens" and "$1.0–1.5 per story" estimates in
+§13 F1 assumed 4 bytes per token over the whole file and are too high; the real token weight of
+the padding was not measured (no run read the file alone in one request). The growth figures in
+§1 and §8 are bytes on disk and include the padding.
+
+Consequences:
+
+- The padding is removed and the file is in `.prettierignore`; content is byte-for-byte the same
+  after whitespace is normalised. This is lossless, so no row quoting, no `rules` → `reference`
+  move and no change to what reviewers see is needed to get it.
+- Trimming the content to an architectural index is now a smaller gain (24 KB, of which the two
+  `focus` rows are about 9 KB). It also contradicts a written rule: `epic-reviewer/SKILL.md` →
+  Promotion says "feature facts belong to the code and the module map". Changing that is the
+  owner's call (decision 2 below). The reviewer's Promote rule and the map are unchanged.
+
+### Implemented, one commit each
+
+| Commit | Change |
+| --- | --- |
+| `e17f08e` | Token report: once per API message, per stage and story; tests in `pnpm test:scripts` and CI; a note in the output that main-session attribution is approximate |
+| `c804bac` | `run-flow.md`: `record` and the next `resolve` may be one shell command |
+| `16df956` | One contract for spec tests: a Tests table in `spec.md` (case ID, level, assertion; cases with one assertion share a row), the same row in the reviewer's checklist, test files and affected existing tests left to PLANNING; the writer names where it read a claim about existing code and reads the spec once against the reviewer's blocking list |
+| this one and the next | Module map without padding; this section |
+
+### Remaining causes of spec rejection
+
+- **Claims about code (≈ 25%).** These are statements about behaviour (guard order, a library
+  default, what a helper returns), not about names, so a script cannot check them. The writer now
+  names the file and symbol behind each claim an AC or a Tests row rests on, and writes unread
+  behaviour as an Open point. Trivial statements need no citation.
+- **Undecided or inconsistent behaviour (≈ 30%).** None of the 28 rejections used
+  `clarification_gap` or `context_gap`: the product rules were there. The cause is the spec's own
+  consistency — an AC against the Errors table or an Open point, a branch the design introduces
+  with no outcome. The reviewer's list of what it sends back was not in the writer's Skill; it is
+  now, as one closing self-check. No new stage or agent.
+
+### Evaluated and not done
+
+- **Format check in the gate:** 1 of 152 blocking code-review findings. `REVIEW` already runs
+  `pnpm format:check`. Not worth a second execution.
+- **Stub-marker check:** 1 of 152; the implementor Skills already say "remove every stub listed in
+  `tests.md`". A grep would need a marker convention first. Left to the reviewer.
+- **Longer command logging:** the audit found check output is not a token cost, so the extra
+  telemetry would not change a decision. The 60-character limit stays.
+- **Model routing and escalation:** unchanged; experiments after the next epic's baseline.
+
+### Escaped defects
+
+The history has no event for a defect found after acceptance, and adding one to `history.jsonl`
+is not free: stage re-entry is decided from the last events of a story's scope. A cheaper source
+exists: fixes to accepted stories are commits. Of 8 application `fix(…)` commits so far, one
+names its story (`ffbb388`, US-05-16-web). Proposed convention (decision 3): a fix to an accepted
+story names the StoryId in its subject and adds one body line, `Missed-by: <stage>`; the report
+then counts them per story and stage. No new file, no manual step beyond the commit message.
+
+### Decisions still open
+
+1. Module map content and the Promote rule (see the correction above).
+2. The fix-commit convention for escaped defects.
+3. Whether `SPEC_REVIEW` should keep blocking on the list of existing tests when a spec written
+   before today has an ad-hoc Tests section with file names (none is in flight now).
+
+### Measuring the effect
+
+After each epic: `node scripts/harness-report.mjs --totals` for cost per accepted story and the
+first-run / repeat split, and `history.jsonl` for first-pass `SPEC_REVIEW` and `REVIEW` results and
+human rejections. Baseline for stories started since 12-13: first spec review rejected 15 of 16
+api and 11 of 14 web specs; median cost $17.3. The contract change is judged on the spec
+rejection rate and on spec findings by class; it must not raise `test_gap` loop-backs from
+`IMPLEMENTATION` or `REVIEW`, which would mean test mapping only moved later.
