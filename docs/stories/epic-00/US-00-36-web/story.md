@@ -7,7 +7,7 @@ risk: normal
 depends_on: null
 brd_refs: [NFR-003, FR-049, FR-050]
 epic_refs: [D-06-26]
-version: 1
+version: 2
 ---
 
 # US-00-36-web — Fail a save at once when the browser is offline
@@ -23,11 +23,13 @@ keep what I entered **so that** I know nothing was saved and decide myself when 
 - **AC-2** Given that failure, then the form or dialog stays open with the entered values, and
   leaving it or closing it behaves as for any changed form: Cancel without a question, any other
   way asks Stay on Page / Discard Changes. _(D-06-26; ADR-016 §6; FR-050)_
-- **AC-3** Given that failed attempt, when the connection returns, then no request is sent until I
-  submit again. _(D-06-26; NFR-003 cont., D30; ADR-016 §6)_
+- **AC-3** Given that failed attempt, when the connection returns, then no write request is sent
+  until I submit again; reads keep their defaults (D-03-42, D-05-18, D-05-24). _(D-06-26; NFR-003
+  cont., D30; ADR-016 §6)_
 - **AC-4** Given the browser has no connection, when I run any other action that changes data
   (Archive, Restore, Complete, Reopen, Delete, Log out, Resend verification), then it fails at
-  once with the failure message it already has, and nothing is sent when the connection returns.
+  once with the failure message it already has, and no write request is sent when the connection
+  returns.
   _(D-06-26; NFR-003 cont.; ADR-016 §6)_
 - **AC-5** Given a connection, then every save and action behaves as today, and reads keep their
   defaults: no automatic retry, no refetch on window focus. _(D-03-42)_
@@ -47,6 +49,6 @@ every request a hook calls does, and a request that does not is in scope. Out of
 (D-03-42 is unchanged), an offline indicator, a queue or a draft store. `risk: normal`: the sign-in,
 register and reset forms inherit the default, but no session, cookie or BFF token handling
 changes (`story_rules.risk.high_when`). The real-browser offline check (DevTools Offline, then
-online again, network panel shows no request) is a deferred manual row for the epic's
+online again, network panel shows no write request) is a deferred manual row for the epic's
 verification pass. Foundation story (the app-wide query client no open epic owns), tracked in the
 EPIC-06 backlog; no story depends on it.

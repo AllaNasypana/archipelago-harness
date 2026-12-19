@@ -3,6 +3,8 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { showErrorToast } from '@/components/ui/error-toast';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
+import { goOffline, goOnline, flush, resetOnline } from '@/test/offline';
 import {
   bff,
   chooseGoal,
@@ -445,4 +447,60 @@ describe('an ended session (US-04-04-web AC-5)', () => {
       expect(invalidated(harness)).toBe(false);
     },
   );
+});
+
+describe('a save while offline (US-00-36-web AC-1, AC-2, AC-3)', () => {
+  afterEach(resetOnline);
+
+  async function readyOffline() {
+    const harness = renderAddContribution({ defaultOptions: QUERY_DEFAULTS });
+    await openDialog(harness);
+    await fillValid(harness);
+    postFails(new TypeError('Failed to fetch'));
+    goOffline();
+    return harness;
+  }
+
+  it('fails at once inside the dialog, keeps the values and sends nothing when the connection returns (AC-1, AC-2, AC-3)', async () => {
+    const harness = await readyOffline();
+
+    await submit(harness);
+
+    const banner = await inDialog().findByRole('alert');
+    expect(banner).toHaveTextContent(TEXTS.saveFailed);
+    expect(postCalls(fetchMock)).toHaveLength(1);
+    expect(hoursField()).toHaveValue('1');
+    expect(goalField()).toHaveTextContent('Run');
+    await waitFor(() => expect(submitButton()).toHaveFocus());
+    expect(submitButton()).toBeEnabled();
+    noToast();
+    goOnline();
+    await act(flush);
+    expect(postCalls(fetchMock)).toHaveLength(1);
+  });
+
+  it('asks before any exit but Cancel, which leaves without a question (AC-2)', async () => {
+    const harness = await readyOffline();
+    await submit(harness);
+    await inDialog().findByRole('alert');
+
+    await harness.user.keyboard('{Escape}');
+    expect(await screen.findByRole('dialog', { name: 'Unsaved changes' })).toBeInTheDocument();
+    await harness.user.click(screen.getByRole('button', { name: 'Stay on Page' }));
+    await waitFor(() => expect(unsaved()).toBeNull());
+    await harness.user.click(inDialog().getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(unsaved()).toBeNull();
+  });
+
+  it('sends a second save when the user submits again (AC-1, AC-3)', async () => {
+    const harness = await readyOffline();
+    await submit(harness);
+    await inDialog().findByRole('alert');
+
+    await submit(harness);
+
+    await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(2));
+  });
 });

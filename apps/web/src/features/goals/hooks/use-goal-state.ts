@@ -159,6 +159,11 @@ export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalSt
           showToast({ tone: 'warning', title: text.goalChangedNotReopened });
         }
       }
+      // Offline, a re-read is a full page load: the failure stays on the page as it is.
+      if (outcome === 'unexpected' && !navigator.onLine) {
+        setBusyAction(null);
+        return;
+      }
       pending.current = { action, outcome };
       startRefresh(() => router.refresh());
     } finally {

@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
 import { toast } from 'sonner';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
+import { flush, goOffline, goOnline, networkDown, resetOnline, writeCalls } from '@/test/offline';
 import { TestProviders } from '@/test/render-with-i18n';
 import { planGoal, planVersion } from '@/test/fixtures/weekly-plan';
 import type { PlanEdit, PlanFormProps } from '../types';
@@ -765,5 +767,89 @@ describe('usePlanForm while a save is pending (US-06-07-web AC-2)', () => {
       ['goal-1', '50'],
       ['goal-2', '40'],
     ]);
+  });
+});
+
+describe('usePlanForm edit save while offline (US-00-36-web AC-1, AC-2, AC-3, AC-5)', () => {
+  function renderOffline() {
+    const current: PlanEdit = {
+      current: planVersion({ version: 2 }),
+      isStale: false,
+      isRereading: false,
+      onSaved: vi.fn(),
+      onStale: vi.fn(),
+      onReload: vi.fn(),
+    };
+    const onCancel = vi.fn();
+    const client = new QueryClient({ defaultOptions: QUERY_DEFAULTS });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TestProviders>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </TestProviders>
+    );
+    const props = {
+      week: '2026-11-23',
+      eligibleGoals: GOALS,
+      onGoalsRefused: vi.fn(),
+      onCancel,
+      edit: current,
+    } as unknown as PlanFormProps;
+    return { current, onCancel, ...renderHook(() => usePlanForm(props), { wrapper }) };
+  }
+  const press = (hook: ReturnType<typeof renderOffline>['result']) =>
+    act(() => {
+      void hook.current.onSubmit({
+        preventDefault: vi.fn(),
+      } as unknown as FormEvent<HTMLFormElement>);
+    });
+  const amounts = (hook: ReturnType<typeof renderOffline>['result']) =>
+    hook.current.rows.map((row) => row.plannedAttention);
+
+  afterEach(resetOnline);
+
+  it('fails the save at once with the save toast, keeps the values and sends nothing when the connection returns (AC-1, AC-2, AC-3)', async () => {
+    fetchMock.mockImplementation(networkDown);
+    const { result, current, onCancel } = renderOffline();
+    act(() => result.current.change('goal-1', '50'));
+    goOffline();
+
+    press(result);
+
+    await waitFor(() => expect(toast.getToasts()).toHaveLength(1));
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+    expect(writeCalls(fetchMock)[0]?.[1]?.method).toBe('PUT');
+    expect(result.current.isSaving).toBe(false);
+    expect(amounts(result)).toEqual(['50', '40']);
+    expect(current.onSaved).not.toHaveBeenCalled();
+    act(() => result.current.handleCancel());
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    goOnline();
+    await act(flush);
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+  });
+
+  it('sends a second PUT when the user submits again (AC-1, AC-3)', async () => {
+    fetchMock.mockImplementation(networkDown);
+    const { result } = renderOffline();
+    act(() => result.current.change('goal-1', '50'));
+    goOffline();
+    press(result);
+    await waitFor(() => expect(result.current.isSaving).toBe(false));
+    await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(1));
+
+    press(result);
+
+    await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
+  });
+
+  it('saves a changed edit once online under the shared defaults (AC-5)', async () => {
+    fetchMock.mockResolvedValue(bff(200));
+    const { result, current } = renderOffline();
+    act(() => result.current.change('goal-1', '50'));
+
+    press(result);
+
+    await waitFor(() => expect(current.onSaved).toHaveBeenCalledTimes(1));
+    expect(writeCalls(fetchMock)).toHaveLength(1);
   });
 });

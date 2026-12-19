@@ -116,6 +116,11 @@ export function useRestoreContributionState(): RestoreContributionValue {
     const result = await mutation.mutateAsync({ row, target });
     if (startedIn !== visit.current) return;
     if (result.kind === 'session_ended') return clearCall();
+    // Offline, a re-read is a full page load: the failure shows at once, on the page as it is.
+    if (result.kind === 'unexpected' && !navigator.onLine) {
+      showToast({ tone: 'destructive', title: messages.errors.unexpected });
+      return clearCall();
+    }
     outcome.current = result.kind;
     startRefresh(() => router.refresh());
   }
