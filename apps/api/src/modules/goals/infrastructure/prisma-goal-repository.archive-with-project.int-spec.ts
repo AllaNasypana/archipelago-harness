@@ -244,3 +244,132 @@ describe('PrismaGoalRepository.archiveWithProject / restoreWithProject (int, US-
     expect(await goalTransitionsOf(run)).toEqual([]);
   });
 });
+
+describe('PrismaGoalRepository maps archived_with_project (int, US-06-23-api)', () => {
+  let app: GoalsTestApp;
+
+  beforeEach(async () => {
+    app = await compileGoalsTestModule();
+  });
+
+  afterEach(async () => {
+    await cleanIdentity();
+    await app?.moduleRef.close();
+  });
+
+  afterAll(closeIdentityDb);
+
+  async function seed() {
+    const user = await createUserWithWorkspace();
+    const projectId = await insertProject({
+      workspaceId: user.workspaceId,
+      name: 'Health',
+      nameKey: 'health',
+      priority: 1,
+    });
+    const goal = (
+      name: string,
+      options: Partial<Parameters<typeof insertGoal>[0]>,
+    ) =>
+      insertGoal({
+        workspaceId: user.workspaceId,
+        projectId,
+        name,
+        nameKey: name.toLowerCase(),
+        priority: 2,
+        ...options,
+      });
+    return {
+      ...user,
+      projectId,
+      marked: await goal('Marked', {
+        archivedAt: EARLIER,
+        archivedWithProject: true,
+      }),
+      own: await goal('Own', { archivedAt: EARLIER }),
+      active: await goal('Active', {}),
+    };
+  }
+
+  it('findById answers true for a marked Goal and false for an own-archived and an Active one (AC-4)', async () => {
+    const seeded = await seed();
+
+    const found = await Promise.all(
+      [seeded.marked, seeded.own, seeded.active].map((id) =>
+        app.unitOfWork.run((tx) => app.goals.findById(id, tx)),
+      ),
+    );
+
+    expect(found.map((row) => row?.goal.archivedWithProject)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('list answers the mark of each item in the archived and all views (AC-4)', async () => {
+    const seeded = await seed();
+
+    const items = await app.unitOfWork.run((tx) =>
+      app.goals.list(
+        {
+          workspaceId: seeded.workspaceId,
+          view: 'all',
+          status: null,
+          projectId: null,
+          priority: null,
+          after: null,
+          take: 100,
+        },
+        tx,
+      ),
+    );
+
+    expect(
+      Object.fromEntries(
+        items.map((item) => [item.name, item.archivedWithProject]),
+      ),
+    ).toEqual({ Marked: true, Own: false, Active: false });
+  });
+
+  it('update RETURNING answers false for the Active Goal it edits (AC-4)', async () => {
+    const seeded = await seed();
+
+    const view = await app.unitOfWork.run((tx) =>
+      app.goals.update(
+        {
+          id: seeded.active,
+          version: 1,
+          name: 'Active 2',
+          nameKey: 'active 2',
+          description: null,
+          priority: 'P2',
+          deadline: null,
+        },
+        tx,
+      ),
+    );
+
+    expect(view).toMatchObject({ archived: false, archivedWithProject: false });
+  });
+
+  it('a transition RETURNING answers false after Archive of an Active Goal and after Restore of a marked one (AC-4)', async () => {
+    const seeded = await seed();
+
+    const archived = await app.unitOfWork.run((tx) =>
+      app.goals.archive(seeded.active, AT, tx),
+    );
+    const restored = await app.unitOfWork.run((tx) =>
+      app.goals.restore(seeded.marked, AT, tx),
+    );
+
+    expect(archived).toMatchObject({
+      archived: true,
+      archivedWithProject: false,
+    });
+    expect(restored).toMatchObject({
+      archived: false,
+      archivedWithProject: false,
+    });
+  });
+});

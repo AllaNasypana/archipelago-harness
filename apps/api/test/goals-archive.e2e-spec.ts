@@ -73,6 +73,7 @@ describe('POST /api/v1/goals/:id/archive (e2e, US-03-07-api)', () => {
           priority: 'P2',
           status: state.status,
           archived: true,
+          archivedWithProject: false,
           progress: state.progress,
           deadline: '2026-06-15',
           version: 2,
@@ -89,6 +90,9 @@ describe('POST /api/v1/goals/:id/archive (e2e, US-03-07-api)', () => {
         expect((await goalRowsOf(user.projectId))[0]!.archived_at).toEqual(
           START,
         );
+        expect(
+          (await goalRowsOf(user.projectId))[0]!.archived_with_project,
+        ).toBe(response.body.archivedWithProject);
       },
     );
 

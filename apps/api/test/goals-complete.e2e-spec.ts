@@ -81,6 +81,7 @@ describe('POST /api/v1/goals/:id/complete (e2e, US-03-08-api)', () => {
         status: 'completed',
         progress: 100,
         archived: false,
+        archivedWithProject: false,
         version: before!.version + 1,
         project: { id: user.projectId, name: 'Health', archived: false },
       });

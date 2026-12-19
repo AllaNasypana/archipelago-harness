@@ -102,6 +102,7 @@ describe('PrismaGoalRepository.setProgress / appendProgressEvent (int, US-05-02-
         priority: 'P2',
         status: 'active',
         archived: false,
+        archivedWithProject: false,
         progress: 60,
         deadline: '2026-06-15',
         version: 2,

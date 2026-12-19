@@ -89,6 +89,45 @@ describe('GET /api/v1/goals (e2e, US-03-04-api)', () => {
   const names = (body: { items: { name: string }[] }) =>
     body.items.map((item) => item.name);
 
+  describe('archived with the Project (US-06-23-api)', () => {
+    it('lists a Goal archived with its Project as true/true, one archived on its own as true/false and an Active one as false/false (AC-1, AC-2)', async () => {
+      const user = await caller();
+      await seed(user, 'Active');
+      const own = await seed(user, 'Own', { archived: true });
+      const marked = await seed(user, 'Marked', {
+        archived: true,
+        archivedWithProject: true,
+      });
+
+      const archived = await get(user.token, '?view=archived');
+      const all = await get(user.token, '?view=all');
+
+      const flags = (body: {
+        items: {
+          id: string;
+          archived: boolean;
+          archivedWithProject: boolean;
+        }[];
+      }) =>
+        Object.fromEntries(
+          body.items.map((item) => [
+            item.id,
+            [item.archived, item.archivedWithProject],
+          ]),
+        );
+      expect(archived.status).toBe(200);
+      expect(flags(archived.body)).toEqual({
+        [own]: [true, false],
+        [marked]: [true, true],
+      });
+      expect(Object.values(flags(all.body))).toHaveLength(3);
+      expect(flags(all.body)).toMatchObject({
+        [own]: [true, false],
+        [marked]: [true, true],
+      });
+    });
+  });
+
   describe('default view and shape (AC-1, AC-4)', () => {
     it('answers only non-archived Goals by default, in the GoalDetails shape with the nested Project (AC-1, AC-4)', async () => {
       const user = await caller();
@@ -111,6 +150,7 @@ describe('GET /api/v1/goals (e2e, US-03-04-api)', () => {
             priority: 'P2',
             status: 'active',
             archived: false,
+            archivedWithProject: false,
             progress: 0,
             deadline: '2026-06-15',
             version: 1,

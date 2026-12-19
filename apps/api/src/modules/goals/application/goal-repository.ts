@@ -50,6 +50,8 @@ export interface GoalView {
   priority: Priority;
   status: GoalStatus;
   archived: boolean;
+  /** Archived together with its Project (D43); `false` when not archived or archived on its own. */
+  archivedWithProject: boolean;
   progress: number;
   deadline: string | null;
   version: number;

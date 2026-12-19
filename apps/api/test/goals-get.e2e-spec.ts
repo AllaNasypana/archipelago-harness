@@ -99,6 +99,7 @@ describe('GET /api/v1/goals/:id (e2e, US-03-02-api)', () => {
         priority: 'P2',
         status: 'active',
         archived: false,
+        archivedWithProject: false,
         progress: 0,
         deadline: '2026-06-15',
         version: 1,
@@ -168,8 +169,40 @@ describe('GET /api/v1/goals/:id (e2e, US-03-02-api)', () => {
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({
         archived: true,
+        archivedWithProject: false,
         status: 'active',
         project: { archived: false },
+      });
+    });
+
+    it('answers a Goal that is not archived with archived false and archivedWithProject false (AC-2, US-06-23-api)', async () => {
+      const user = await caller();
+      const id = await seed(user);
+
+      const response = await get(user.token, id);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        archived: false,
+        archivedWithProject: false,
+      });
+    });
+
+    it('answers a Goal archived with its Project with archived true and archivedWithProject true (AC-1, US-06-23-api)', async () => {
+      const user = await caller({ withTimeZone: true });
+      const id = await seed(user);
+      const archive = await request(app.getHttpServer())
+        .post(`/api/v1/projects/${user.projectId}/archive`)
+        .set('Authorization', `Bearer ${user.token}`);
+      expect(archive.status).toBe(200);
+
+      const response = await get(user.token, id);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        archived: true,
+        archivedWithProject: true,
+        project: { archived: true },
       });
     });
 

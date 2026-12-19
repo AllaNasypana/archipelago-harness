@@ -679,6 +679,10 @@
           "archived": {
             "type": "boolean"
           },
+          "archivedWithProject": {
+            "description": "true only for a Goal archived together with its Project (restored by Restore Project); false for one archived on its own and for one not archived",
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -742,7 +746,8 @@
           "deadline",
           "version",
           "createdAt",
-          "project"
+          "project",
+          "archivedWithProject"
         ],
         "type": "object"
       },
@@ -866,6 +871,10 @@
           "archived": {
             "type": "boolean"
           },
+          "archivedWithProject": {
+            "description": "true only for a Goal archived together with its Project (restored by Restore Project); false for one archived on its own and for one not archived",
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -933,6 +942,7 @@
           "version",
           "createdAt",
           "project",
+          "archivedWithProject",
           "overdue"
         ],
         "type": "object"

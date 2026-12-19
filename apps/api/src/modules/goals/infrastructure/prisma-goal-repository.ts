@@ -52,6 +52,7 @@ interface GoalRow {
   priority: number;
   status: GoalView['status'];
   archived: boolean;
+  archived_with_project: boolean;
   progress: number;
   deadline: string | null;
   version: number;
@@ -67,6 +68,7 @@ function toGoalView(row: GoalRow): GoalView {
     priority: priorityFromColumn(Number(row.priority)),
     status: row.status,
     archived: row.archived,
+    archivedWithProject: row.archived_with_project,
     progress: Number(row.progress),
     deadline: row.deadline,
     version: Number(row.version),
@@ -76,7 +78,7 @@ function toGoalView(row: GoalRow): GoalView {
 
 const goalColumns = Prisma.sql`id::text AS id, workspace_id::text AS workspace_id,
   project_id::text AS project_id, name, description, priority, status::text AS status,
-  archived_at IS NOT NULL AS archived, progress, to_char(deadline, 'YYYY-MM-DD') AS deadline,
+  archived_at IS NOT NULL AS archived, archived_with_project, progress, to_char(deadline, 'YYYY-MM-DD') AS deadline,
   version, created_at`;
 
 /** ADR-013 keyset after (priority, name, id), ADR-018 `uk-x-icu` on every name comparison. */
@@ -222,7 +224,8 @@ export class PrismaGoalRepository extends GoalRepository {
     >`
       SELECT id::text AS id, workspace_id::text AS workspace_id, project_id::text AS project_id,
         name, description, priority, status::text AS status, archived_at IS NOT NULL AS archived,
-        progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at
+        archived_with_project, progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version,
+        created_at
       FROM app.goals WHERE id = ${id}::uuid`;
     const row = rows[0];
     return row
@@ -242,8 +245,8 @@ export class PrismaGoalRepository extends GoalRepository {
           ${goal.workspaceId}::uuid, ${goal.projectId}::uuid, ${goal.name}, ${goal.nameKey},
           ${goal.description}, ${priorityToColumn(goal.priority)}::smallint, ${goal.deadline}::date)
         RETURNING id::text AS id, project_id::text AS project_id, name, description, priority,
-          status::text AS status, archived_at IS NOT NULL AS archived, progress,
-          to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
+          status::text AS status, archived_at IS NOT NULL AS archived, archived_with_project,
+          progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
       return toGoalView(rows[0]!);
     } catch (error) {
       if (isGoalNameConflict(error)) throw new GoalNameTakenError();
@@ -264,8 +267,8 @@ export class PrismaGoalRepository extends GoalRepository {
           updated_at = now(), version = version + 1
         WHERE id = ${fields.id}::uuid AND version = ${fields.version} AND archived_at IS NULL
         RETURNING id::text AS id, project_id::text AS project_id, name, description, priority,
-          status::text AS status, archived_at IS NOT NULL AS archived, progress,
-          to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
+          status::text AS status, archived_at IS NOT NULL AS archived, archived_with_project,
+          progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
       return rows[0] ? toGoalView(rows[0]) : null;
     } catch (error) {
       if (isGoalNameConflict(error)) throw new GoalNameTakenError();
@@ -458,8 +461,8 @@ export class PrismaGoalRepository extends GoalRepository {
     const keyset = goalKeyset(query.after);
     const rows = await prismaClientOf(tx).$queryRaw<GoalRow[]>`
       SELECT id::text AS id, project_id::text AS project_id, name, description, priority,
-        status::text AS status, archived_at IS NOT NULL AS archived, progress,
-        to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at
+        status::text AS status, archived_at IS NOT NULL AS archived, archived_with_project,
+        progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at
       FROM app.goals
       WHERE workspace_id = ${query.workspaceId}::uuid ${view} ${status} ${project} ${priority} ${keyset}
       ORDER BY priority ASC, name COLLATE "uk-x-icu" ASC, id ASC

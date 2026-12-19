@@ -132,6 +132,7 @@ class FakeGoalRepository extends GoalRepository {
       priority: goal.priority,
       status: 'active',
       archived: false,
+      archivedWithProject: false,
       progress: 0,
       deadline: goal.deadline,
       version: 1,

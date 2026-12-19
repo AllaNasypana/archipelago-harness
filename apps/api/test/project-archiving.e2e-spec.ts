@@ -291,6 +291,87 @@ describe('Archive Project and Restore Project cascade to Goals (e2e, US-06-22-ap
     },
   );
 
+  const goalCall = (
+    method: 'get' | 'post',
+    token: string,
+    id: string,
+    action = '',
+  ) =>
+    request(app.getHttpServer())
+      [method](`/api/v1/goals/${id}${action}`)
+      .set('Authorization', `Bearer ${token}`);
+  const flagsOf = (response: { body: Record<string, unknown> }) => [
+    response.body['archived'],
+    response.body['archivedWithProject'],
+  ];
+
+  it('reads true/true for a Goal archived with the Project, true/false for one archived on its own before it, false/false once restored (US-06-23-api AC-1, AC-2, AC-3)', async () => {
+    const user = await seeded();
+    const own = await goalCall('post', user.token, user.jog, '/archive');
+    expect(flagsOf(own)).toEqual([true, false]);
+
+    await post(user.token, user.projectId, 'archive');
+
+    for (const [id, expected] of [
+      [user.run, [true, true]],
+      [user.swim, [true, true]],
+      [user.jog, [true, false]],
+      [user.alone, [true, false]],
+    ] as const) {
+      const read = await goalCall('get', user.token, id);
+      expect(flagsOf(read), id).toEqual(expected);
+    }
+
+    await post(user.token, user.projectId, 'restore');
+
+    for (const [id, expected] of [
+      [user.run, [false, false]],
+      [user.swim, [false, false]],
+      [user.jog, [true, false]],
+      [user.alone, [true, false]],
+    ] as const) {
+      const read = await goalCall('get', user.token, id);
+      expect(flagsOf(read), id).toEqual(expected);
+    }
+    const restored = await goalCall('post', user.token, user.alone, '/restore');
+    expect(restored.status).toBe(200);
+    expect(flagsOf(restored)).toEqual([false, false]);
+  });
+
+  it('answers a repeat Archive, Complete or Reopen of a Goal archived with the Project with 200, true/true and an unchanged row (US-06-23-api AC-1, AC-4)', async () => {
+    const user = await seeded();
+    await post(user.token, user.projectId, 'archive');
+    const before = await stateOf(user);
+
+    const calls = [
+      await goalCall('post', user.token, user.run, '/archive'),
+      await goalCall('post', user.token, user.swim, '/archive'),
+      await goalCall('post', user.token, user.swim, '/complete'),
+      await goalCall('post', user.token, user.run, '/reopen'),
+    ];
+
+    for (const call of calls) {
+      expect(call.status).toBe(200);
+      expect(flagsOf(call)).toEqual([true, true]);
+    }
+    expect(await stateOf(user)).toEqual(before);
+  });
+
+  it('answers an Edit of a Goal restored with its Project with false/false (US-06-23-api AC-4)', async () => {
+    const user = await seeded();
+    await post(user.token, user.projectId, 'archive');
+    await post(user.token, user.projectId, 'restore');
+    const version = (await rowOf(user, user.run)).version;
+
+    const edit = await request(app.getHttpServer())
+      .patch(`/api/v1/goals/${user.run}`)
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ name: 'Run', priority: 'P2', version });
+
+    expect(edit.status).toBe(200);
+    expect(flagsOf(edit)).toEqual([false, false]);
+  });
+
   it("answers 403 forbidden for another Workspace's Project with one warn line and leaves its Goals unchanged (AC-3)", async () => {
     const caller = await weekCaller(app);
     const owner = await seeded();

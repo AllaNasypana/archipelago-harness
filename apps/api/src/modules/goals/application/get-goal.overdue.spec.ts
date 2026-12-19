@@ -30,6 +30,7 @@ const goal = (deadline: string): GoalView => ({
   priority: 'P2',
   status: 'active',
   archived: false,
+  archivedWithProject: false,
   progress: 0,
   deadline,
   version: 1,

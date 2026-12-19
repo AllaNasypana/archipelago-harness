@@ -127,6 +127,7 @@ const view = (n: number, projectId = P1): GoalView => ({
   priority: 'P1',
   status: 'active',
   archived: false,
+  archivedWithProject: false,
   progress: 0,
   deadline: null,
   version: 1,

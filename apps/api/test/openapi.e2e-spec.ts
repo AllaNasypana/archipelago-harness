@@ -608,6 +608,30 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it('defines a required boolean archivedWithProject in GoalDetailsResponseDto and GoalReadResponseDto and none in GoalResponseDto (US-06-23-api AC-4)', () => {
+    const schemas = document.components.schemas as Record<
+      string,
+      {
+        properties?: Record<string, { type?: string; description?: string }>;
+        required?: string[];
+      }
+    >;
+
+    for (const name of ['GoalDetailsResponseDto', 'GoalReadResponseDto']) {
+      expect(
+        schemas[name]?.properties?.['archivedWithProject'],
+        name,
+      ).toMatchObject({ type: 'boolean', description: expect.any(String) });
+      expect(schemas[name]?.required, name).toContain('archivedWithProject');
+    }
+    expect(schemas['GoalResponseDto']?.properties).not.toHaveProperty(
+      'archivedWithProject',
+    );
+    expect(schemas['GoalResponseDto']?.required).not.toContain(
+      'archivedWithProject',
+    );
+  });
+
   it('keeps GoalDetailsResponseDto on the list items and on the five Goal mutations (US-03-12-api AC-5)', () => {
     const mutations = ['archive', 'restore', 'complete', 'reopen'].map(
       (action) => document.paths[`/api/v1/goals/{id}/${action}`]?.post,

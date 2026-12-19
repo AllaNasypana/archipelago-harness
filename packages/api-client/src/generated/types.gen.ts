@@ -200,6 +200,10 @@ export type GoalCountsResponseDto = {
 
 export type GoalDetailsResponseDto = {
     archived: boolean;
+    /**
+     * true only for a Goal archived together with its Project (restored by Restore Project); false for one archived on its own and for one not archived
+     */
+    archivedWithProject: boolean;
     createdAt: string;
     deadline: string | null;
     description: string | null;
@@ -258,6 +262,10 @@ export type GoalProjectDto = {
 
 export type GoalReadResponseDto = {
     archived: boolean;
+    /**
+     * true only for a Goal archived together with its Project (restored by Restore Project); false for one archived on its own and for one not archived
+     */
+    archivedWithProject: boolean;
     createdAt: string;
     deadline: string | null;
     description: string | null;

@@ -64,6 +64,7 @@ describe('POST /api/v1/goals/:id/restore (e2e, US-03-07-api)', () => {
         expect(response.body).toMatchObject({
           id,
           archived: false,
+          archivedWithProject: false,
           status: state.status,
           progress: state.progress,
           version: before!.version + 1,

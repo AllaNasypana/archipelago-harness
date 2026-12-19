@@ -49,6 +49,7 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
   priority: 'P2',
   status: 'active',
   archived: false,
+  archivedWithProject: false,
   progress: 40,
   deadline: '2026-06-15',
   version: 4,
