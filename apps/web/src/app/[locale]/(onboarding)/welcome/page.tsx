@@ -1,16 +1,20 @@
 import { Suspense } from 'react';
-import { ArrowRight, CalendarCheck, Target, TrendingUp } from 'lucide-react';
+import { CalendarCheck, Target, TrendingUp } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button-link';
 import { SessionGate, WelcomeFeature } from '@/features/auth';
 import { getMessages, resolveLocale } from '@/features/i18n';
+import { CreateFirstProjectLink } from '@/features/onboarding';
 
-type WelcomePageProps = { params: Promise<{ locale: string }> };
+type WelcomePageProps = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: WelcomePageProps) {
   return { title: getMessages(await resolveLocale(params)).auth.welcome.pageTitle };
 }
 
-export default async function WelcomePage({ params }: WelcomePageProps) {
+export default async function WelcomePage({ params, searchParams }: WelcomePageProps) {
   const locale = await resolveLocale(params);
   const { welcome } = getMessages(locale).auth;
 
@@ -38,10 +42,9 @@ export default async function WelcomePage({ params }: WelcomePageProps) {
         />
       </ul>
       <div className="mt-8 flex flex-col gap-3">
-        <ButtonLink href={`/${locale}/onboarding/project`}>
-          {welcome.createFirstProject}
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </ButtonLink>
+        <Suspense fallback={<span className="skeleton h-10 w-full" />}>
+          <CreateFirstProjectLink locale={locale} searchParams={searchParams} />
+        </Suspense>
         <ButtonLink href={`/${locale}/dashboard`} variant="outline">
           {welcome.skip}
         </ButtonLink>

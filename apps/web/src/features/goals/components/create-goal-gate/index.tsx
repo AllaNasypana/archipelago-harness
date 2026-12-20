@@ -6,7 +6,7 @@ import { resolveCreateGoalOrigin } from '../../utils/create-goal-origin';
 import { requireActiveProjects } from '../../utils/require-active-projects';
 import { requireToday } from '../../utils/require-today';
 import { CreateGoalForm } from '../create-goal-form';
-import { CreateGoalLoadError } from './create-goal-load-error';
+import { CreateGoalLoadError } from '../create-goal-load-error';
 import { CreateGoalNoProjects } from './create-goal-no-projects';
 
 type CreateGoalGateProps = {

@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type BaseSyntheticEvent }
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { useErrorToast } from '@/hooks/use-error-toast';
+import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
@@ -26,6 +27,7 @@ type UseCreateGoalFormOptions = {
   initialProjectId?: string;
   returnHref?: string;
   onCreated?: (goal: CreatedGoal) => void;
+  isNameFocusedOnOpen?: boolean;
 };
 
 export function useCreateGoalForm({
@@ -33,6 +35,7 @@ export function useCreateGoalForm({
   initialProjectId,
   returnHref,
   onCreated,
+  isNameFocusedOnOpen = false,
 }: UseCreateGoalFormOptions) {
   const { locale, messages } = useI18n();
   const router = useRouter();
@@ -79,6 +82,9 @@ export function useCreateGoalForm({
     ? undefined
     : projects.find(({ id }) => id === initialProjectId);
   const { setFocus } = form;
+  useMountEffect(() => {
+    if (isNameFocusedOnOpen) setFocus('name');
+  });
   /** `setError({ shouldFocus })` cannot focus the select before it mounts; this runs after the unlock render. */
   useEffect(() => {
     if (isInitialRefused) setFocus('projectId');

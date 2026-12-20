@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRetryLoad } from '@/hooks/use-retry-load';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import { CreateGoalLoadError } from './create-goal-load-error';
+import { CreateGoalLoadError } from './index';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/use-retry-load', () => ({ useRetryLoad: vi.fn() }));

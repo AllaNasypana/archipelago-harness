@@ -28,6 +28,10 @@ type UseEditProjectFormArgs = {
   isStale: boolean;
   onStale: () => void;
   onSubmitStart: () => void;
+  /** Takes over after a save (and an unchanged submit) instead of the replace to `returnHref`. */
+  onSaved?: () => void;
+  /** Where an archived-meanwhile refusal leaves to; the Project's Details by default. */
+  archivedHref?: string;
 };
 
 export function useEditProjectForm({
@@ -36,6 +40,8 @@ export function useEditProjectForm({
   isStale,
   onStale,
   onSubmitStart,
+  onSaved,
+  archivedHref,
 }: UseEditProjectFormArgs) {
   const { locale, messages } = useI18n();
   const router = useRouter();
@@ -130,17 +136,24 @@ export function useEditProjectForm({
     router.replace(href);
   }
 
+  async function finish() {
+    if (!onSaved) return leaveFor(returnHref);
+    hasLeft.current = true;
+    await leave();
+    onSaved();
+  }
+
   async function handleValid(values: UpdateProjectValues) {
     const outcome = await mutation.mutateAsync(values);
     if (!isVisible.current) return;
 
     switch (outcome.kind) {
       case 'updated':
-        await leaveFor(returnHref);
+        await finish();
         return;
       case 'archived':
         showErrorToast({ tone: 'warning', title: messages.projects.edit.archivedNotSaved });
-        await leaveFor(`/${locale}/projects/${project.id}`);
+        await leaveFor(archivedHref ?? `/${locale}/projects/${project.id}`);
         return;
       case 'stale':
         isSentinelDown.current = true;
@@ -176,7 +189,8 @@ export function useEditProjectForm({
     onSubmitStart();
     errorToast.clear();
     try {
-      await form.handleSubmit(handleValid)();
+      if (onSaved && !hasChanges) await finish();
+      else await form.handleSubmit(handleValid)();
     } finally {
       isLocked.current = false;
     }

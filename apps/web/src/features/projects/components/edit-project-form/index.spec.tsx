@@ -5,7 +5,7 @@ import { Activity } from 'react';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
-import { EditProjectForm } from './edit-project-form';
+import { EditProjectForm } from './index';
 import { BrandLink } from '@/components/layout/brand-link';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
 import { ShellProfileMenu } from '@/features/auth/components/shell-profile-menu';

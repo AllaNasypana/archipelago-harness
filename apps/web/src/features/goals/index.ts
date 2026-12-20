@@ -20,3 +20,5 @@ export { GoalListEmptyGate } from './components/goal-list-empty-gate';
 export { requireToday, requireTodayWeek } from './utils/require-today';
 export { requireAllProjects } from './utils/require-all-projects';
 export { requireGoal } from './utils/require-goal';
+export { requireActiveProjects } from './utils/require-active-projects';
+export { CreateGoalLoadError } from './components/create-goal-load-error';

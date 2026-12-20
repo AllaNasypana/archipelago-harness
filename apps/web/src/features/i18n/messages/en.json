@@ -984,6 +984,8 @@
   "onboarding": {
     "skipSetup": "Skip Setup",
     "back": "Back",
+    "continue": "Continue",
+    "saveAndContinue": "Save and Continue",
     "progress": {
       "label": "Setup steps",
       "steps": { "project": "Project", "goal": "Goal", "weeklyFocus": "Weekly Focus" },
@@ -994,7 +996,14 @@
       "pageTitle": "Create your first project · Archipelago",
       "heading": "Create your first project",
       "subtitle": "A project is a bigger area of your focus, like a professional, personal or learning initiative.",
-      "continue": "Continue"
+      "reviewPageTitle": "Review your first project · Archipelago",
+      "reviewHeading": "Review your first project",
+      "reviewSubtitle": "Your project is saved. Change anything you need, then continue."
+    },
+    "goal": {
+      "pageTitle": "Set your first goal · Archipelago",
+      "heading": "Set your first goal",
+      "subtitle": "A goal gives your project a clear direction and a measurable outcome."
     }
   }
 }

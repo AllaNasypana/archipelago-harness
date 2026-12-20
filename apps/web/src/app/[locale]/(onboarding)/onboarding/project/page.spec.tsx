@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { SessionGate } from '@/features/auth';
-import { FirstProjectStep, WizardProgress } from '@/features/onboarding';
+import { FirstProjectStepGate, WizardFormFallback, WizardProgress } from '@/features/onboarding';
 import FirstProjectPage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -10,25 +10,26 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@/features/auth', () => ({ SessionGate: () => null }));
-vi.mock('@/features/onboarding', () => ({
+vi.mock('@/features/onboarding', async () => ({
   WizardProgress: ({ step }: { step: number }) => <div data-testid="progress">{step}</div>,
-  FirstProjectStep: () => <div data-testid="step" />,
+  FirstProjectStepGate: () => <div data-testid="gate" />,
+  WizardFormFallback: () => <div data-testid="fallback" />,
+  firstProjectTitle: (await import('@/features/onboarding/utils/first-project-title'))
+    .firstProjectTitle,
 }));
 
-const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
+const create = { project: undefined };
+const props = (locale: string, searchParams: Promise<unknown> = Promise.resolve(create)) =>
+  ({ params: Promise.resolve({ locale }), searchParams }) as Parameters<typeof FirstProjectPage>[0];
 
-const TEXTS = {
+const TITLES = {
   en: {
-    title: 'Create your first project · Archipelago',
-    heading: 'Create your first project',
-    subtitle:
-      'A project is a bigger area of your focus, like a professional, personal or learning initiative.',
+    create: 'Create your first project · Archipelago',
+    review: 'Review your first project · Archipelago',
   },
   uk: {
-    title: 'Створіть свій перший проєкт · Archipelago',
-    heading: 'Створіть свій перший проєкт',
-    subtitle:
-      'Проєкт — це більша сфера вашого фокусу: професійна, особиста чи навчальна ініціатива.',
+    create: 'Створіть свій перший проєкт · Archipelago',
+    review: 'Перегляньте свій перший проєкт · Archipelago',
   },
 } as const;
 
@@ -41,55 +42,60 @@ function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactEleme
   return found;
 }
 
-describe.each(['en', 'uk'] as const)('first project step page in %s (US-06-13-web)', (locale) => {
-  const t = TEXTS[locale];
+describe.each(['en', 'uk'] as const)(
+  'first project step page in %s (US-06-14-web AC-4)',
+  (locale) => {
+    it('renders the indicator at step 1 and the gate, with no heading of its own (AC-4)', async () => {
+      render(await FirstProjectPage(props(locale)));
 
-  it('renders one h1 and the subtitle, then the indicator at step 1 and the step (AC-2, AC-6)', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      expect(screen.queryAllByRole('heading')).toHaveLength(0);
+      expect(screen.getByTestId('progress')).toHaveTextContent('1');
+      expect(screen.getByTestId('gate')).toBeInTheDocument();
+    });
 
-    render(await FirstProjectPage(params(locale)));
+    it('wraps the gate in Suspense with WizardFormFallback and SessionGate in its own (AC-4, AC-7)', async () => {
+      const elements = collect(await FirstProjectPage(props(locale)));
 
-    expect(screen.getAllByRole('heading')).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 1, name: t.heading })).toHaveClass('page-title');
-    expect(screen.getByText(t.subtitle)).toHaveClass('page-subtitle');
-    expect(screen.getByTestId('progress')).toHaveTextContent('1');
-    expect(screen.getByTestId('step')).toBeInTheDocument();
-    expect(fetchSpy).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
-  });
+      const boundaries = elements.filter((element) => element.type === Suspense);
+      expect(boundaries).toHaveLength(2);
+      const ofGate = boundaries.find((b) =>
+        collect(b.props.children).some((element) => element.type === FirstProjectStepGate),
+      );
+      expect((ofGate?.props.fallback as ReactElement).type).toBe(WizardFormFallback);
+      const gate = collect(ofGate?.props.children).find(
+        (element) => element.type === FirstProjectStepGate,
+      );
+      expect(gate?.props).toMatchObject({ locale });
+      const ofSession = boundaries.find((b) =>
+        collect(b.props.children).some((element) => element.type === SessionGate),
+      );
+      expect(ofSession?.props.fallback).toBeNull();
+      expect(elements.at(-1)?.type).toBe(SessionGate);
+      expect(elements.find((element) => element.type === WizardProgress)?.props).toEqual({
+        step: 1,
+      });
+    });
 
-  it('puts the indicator before the heading and the heading before the step (AC-2)', async () => {
-    render(await FirstProjectPage(params(locale)));
+    it('resolves while the query never settles: the page does not await it (AC-4)', async () => {
+      const settled = await Promise.race([
+        FirstProjectPage(props(locale, new Promise(() => {}))).then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50)),
+      ]);
 
-    const follows = (a: HTMLElement, b: HTMLElement) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
-    const heading = screen.getByRole('heading', { level: 1 });
-    expect(follows(screen.getByTestId('progress'), heading)).toBeTruthy();
-    expect(follows(heading, screen.getByTestId('step'))).toBeTruthy();
-  });
+      expect(settled).toBe(true);
+    });
 
-  it('wraps SessionGate with the locale in Suspense with a null fallback (AC-6)', async () => {
-    const elements = collect(await FirstProjectPage(params(locale)));
-
-    const boundaries = elements.filter((element) => element.type === Suspense);
-    expect(boundaries).toHaveLength(1);
-    expect(boundaries[0]?.props.fallback).toBeNull();
-    const gates = collect(boundaries[0]?.props.children).filter(
-      (element) => element.type === SessionGate,
-    );
-    expect(gates).toHaveLength(1);
-    expect(gates[0]?.props).toEqual({ locale });
-    expect(elements.find((element) => element.type === WizardProgress)?.props).toEqual({ step: 1 });
-    expect(elements.some((element) => element.type === FirstProjectStep)).toBe(true);
-  });
-
-  it('sets the tab title (AC-2)', async () => {
-    expect(await generateMetadata(params(locale))).toEqual({ title: t.title });
-  });
-});
+    it('titles the tab by the query: review for an id, create otherwise (AC-4)', async () => {
+      expect(await generateMetadata(props(locale, Promise.resolve({ project: 'p-1' })))).toEqual({
+        title: TITLES[locale].review,
+      });
+      expect(await generateMetadata(props(locale))).toEqual({ title: TITLES[locale].create });
+    });
+  },
+);
 
 describe('first project step page locale', () => {
-  it('calls notFound() for an unknown locale (AC-2)', async () => {
-    await expect(FirstProjectPage(params('fr'))).rejects.toThrow('NEXT_NOT_FOUND');
+  it('calls notFound() for an unknown locale (AC-4)', async () => {
+    await expect(FirstProjectPage(props('fr'))).rejects.toThrow('NEXT_NOT_FOUND');
   });
 });

@@ -3,6 +3,7 @@ import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'rea
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireAccount, SessionGate } from '@/features/auth';
+import { CreateFirstProjectLink } from '@/features/onboarding';
 import WelcomePage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -16,7 +17,23 @@ vi.mock('@/features/auth', async () => ({
   WelcomeFeature: (await import('@/features/auth/components/welcome-feature')).WelcomeFeature,
 }));
 
-const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
+vi.mock('@/features/onboarding', async () => {
+  const { ButtonLink } = await import('@/components/ui/button-link');
+  const { getMessages } = await import('@/features/i18n');
+  return {
+    CreateFirstProjectLink: ({ locale }: { locale: 'en' | 'uk' }) => (
+      <ButtonLink href={`/${locale}/onboarding/project`}>
+        {getMessages(locale).auth.welcome.createFirstProject}
+      </ButtonLink>
+    ),
+  };
+});
+
+const query = { project: 'p-1' };
+const params = (locale: string) => ({
+  params: Promise.resolve({ locale }),
+  searchParams: Promise.resolve(query),
+});
 const account = vi.mocked(requireAccount);
 
 const TEXTS = {
@@ -90,13 +107,34 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
     });
   });
 
-  it('puts Create First Project, a link to step 1, before Skip for Now (AC-1)', async () => {
+  it('puts Create First Project, from its own component, before Skip for Now (US-06-14-web AC-5)', async () => {
     await renderPage(locale);
 
     const create = screen.getByRole('link', { name: new RegExp(`^${t.create}`) });
     const skip = screen.getByRole('link', { name: t.skip });
-    expect(create).toHaveAttribute('href', `/${locale}/onboarding/project`);
     expect(create.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('wraps CreateFirstProjectLink in Suspense with a link-less skeleton, passing the locale and the query on (US-06-14-web AC-5)', async () => {
+    const elements = collect(await WelcomePage(params(locale)));
+
+    const boundary = elements.find(
+      (element) =>
+        element.type === Suspense &&
+        collect(element.props.children).some((child) => child.type === CreateFirstProjectLink),
+    );
+    expect(boundary).toBeDefined();
+    const fallback = boundary?.props.fallback as ReactElement<Props>;
+    expect(fallback.type).toBe('span');
+    expect(fallback.props).toMatchObject({ className: expect.stringContaining('skeleton') });
+    expect(collect(fallback).filter((element) => element.type === 'a')).toHaveLength(0);
+    const link = collect(boundary?.props.children).find(
+      (child) => child.type === CreateFirstProjectLink,
+    );
+    expect(link?.props).toMatchObject({ locale });
+    await expect((link?.props as { searchParams: Promise<unknown> }).searchParams).resolves.toEqual(
+      query,
+    );
   });
 
   it('has Skip for Now as a link to the dashboard of the same locale (AC-2, AC-4)', async () => {
@@ -172,7 +210,11 @@ describe('welcome page session gate', () => {
     async (locale) => {
       const elements = collect(await WelcomePage(params(locale)));
 
-      const boundaries = elements.filter((element) => element.type === Suspense);
+      const boundaries = elements.filter(
+        (element) =>
+          element.type === Suspense &&
+          collect(element.props.children).some((child) => child.type === SessionGate),
+      );
       expect(boundaries).toHaveLength(1);
       expect(boundaries[0]?.props.fallback).toBeNull();
       const gates = collect(boundaries[0]?.props.children).filter(

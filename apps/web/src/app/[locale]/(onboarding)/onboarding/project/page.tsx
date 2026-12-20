@@ -1,26 +1,32 @@
 import { Suspense } from 'react';
 import { SessionGate } from '@/features/auth';
 import { getMessages, resolveLocale } from '@/features/i18n';
-import { FirstProjectStep, WizardProgress } from '@/features/onboarding';
+import {
+  FirstProjectStepGate,
+  firstProjectTitle,
+  WizardFormFallback,
+  WizardProgress,
+} from '@/features/onboarding';
 
-type FirstProjectPageProps = { params: Promise<{ locale: string }> };
+type FirstProjectPageProps = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
-export async function generateMetadata({ params }: FirstProjectPageProps) {
-  return { title: getMessages(await resolveLocale(params)).onboarding.project.pageTitle };
+export async function generateMetadata({ params, searchParams }: FirstProjectPageProps) {
+  const locale = await resolveLocale(params);
+  return { title: firstProjectTitle(getMessages(locale), await searchParams) };
 }
 
-export default async function FirstProjectPage({ params }: FirstProjectPageProps) {
+export default async function FirstProjectPage({ params, searchParams }: FirstProjectPageProps) {
   const locale = await resolveLocale(params);
-  const { project } = getMessages(locale).onboarding;
 
   return (
     <>
       <WizardProgress step={1} />
-      <div>
-        <h1 className="page-title">{project.heading}</h1>
-        <p className="page-subtitle">{project.subtitle}</p>
-      </div>
-      <FirstProjectStep />
+      <Suspense fallback={<WizardFormFallback />}>
+        <FirstProjectStepGate locale={locale} searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={null}>
         <SessionGate locale={locale} />
       </Suspense>

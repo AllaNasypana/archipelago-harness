@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import type { Locale } from '@/features/i18n';
 import { TestProviders } from '@/test/render-with-i18n';
 import { WizardFrame } from '../wizard-frame';
-import { FirstProjectStep } from './index';
+import { FirstProjectStep } from './first-project-step';
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -122,7 +122,8 @@ describe.each(LOCALES)('FirstProjectStep in %s (US-06-13-web)', (locale) => {
       expect(push).not.toHaveBeenCalled();
     });
 
-    it('pushes step 2 with the new id once, with no replace and no toast (AC-3)', async () => {
+    it('marks its entry, then pushes step 2 with the new id once, with no replace and no toast (US-06-14-web AC-3)', async () => {
+      const replaceState = vi.spyOn(window.history, 'replaceState');
       fetchMock.mockResolvedValue(bff(201, { id: 'p-1', name: 'Health' }));
       const { user } = renderStep(locale);
       await fillValid(user);
@@ -132,6 +133,15 @@ describe.each(LOCALES)('FirstProjectStep in %s (US-06-13-web)', (locale) => {
       await waitFor(() =>
         expect(push).toHaveBeenCalledExactlyOnceWith(`/${locale}/onboarding/goal?project=p-1`),
       );
+      expect(replaceState).toHaveBeenCalledExactlyOnceWith(
+        { _N: true },
+        '',
+        `/${locale}/onboarding/project?project=p-1`,
+      );
+      expect(replaceState.mock.invocationCallOrder[0]).toBeLessThan(
+        push.mock.invocationCallOrder[0] as number,
+      );
+      replaceState.mockRestore();
       expect(replace).not.toHaveBeenCalled();
       expect(toast.getToasts()).toHaveLength(0);
       expect(fetchMock).toHaveBeenCalledTimes(1);

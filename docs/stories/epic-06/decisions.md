@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 27
-updated_at: 2026-12-20T17:05:47Z
+version: 28
+updated_at: 2026-12-20T18:29:15Z
 produced_by: backlog-sync
 ---
 
@@ -476,3 +476,26 @@ questions the epic leaves open, asked at the clarification of the first story th
   ConfirmFirstPlan і SavePlanChanges. Перевірки в DTO лишаються першою лінією; поведінка API і
   тексти помилок не змінюються")
 - **Affects:** US-06-25-api
+
+### D-06-35 — A wizard step that saves replaces its history entry before it moves on
+
+- **Status:** DECIDED
+- **Decision:** When a step of the onboarding wizard saves its record, it replaces its own history
+  entry with the URL that carries the saved id (step 1: `/onboarding/project?project=<id>`), then
+  pushes the next step. Browser Back from the next step therefore opens the reopened step with
+  the saved record, never an empty create form (FR-007 D42). The same holds for step 2 → step 3
+  with `goal=`.
+- **Source:** owner, 2026-12-20, clarification of US-06-14-web Q1 ("(a) Replace, then push
+  (Recommended)")
+- **Affects:** US-06-14-web, US-06-15-web
+
+### D-06-36 — An id in a wizard URL that cannot be used redirects to the Dashboard
+
+- **Status:** DECIDED
+- **Decision:** Extends D-06-05 (c) from a missing id to one that cannot be used: a wizard step
+  whose `project` (or `goal`) id is unknown, belongs to another Workspace, is malformed or names
+  an archived record redirects to the Dashboard. A read that fails (5xx, network) keeps the Load
+  error with Try again.
+- **Source:** owner, 2026-12-20, clarification of US-06-14-web Q3 ("(a) Redirect to Dashboard
+  (Recommended)")
+- **Affects:** US-06-14-web, US-06-15-web

@@ -6,6 +6,7 @@ export { ProjectListCreateAction } from './components/project-list-create-action
 export { ProjectStatusFilter } from './components/project-status-filter';
 export { ProjectStatusFilterFallback } from './components/project-status-filter-fallback';
 export { ProjectTableFallback } from './components/project-table-fallback';
+export { ProjectLoadError } from './components/project-load-error';
 export { EditProjectFallback } from './components/edit-project-fallback';
 export { EditProjectGate } from './components/edit-project-gate';
 export { ProjectList } from './components/project-list';

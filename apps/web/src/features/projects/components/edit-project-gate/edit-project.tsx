@@ -5,7 +5,7 @@ import { useI18n } from '@/features/i18n';
 import { useEditPage } from '@/hooks/use-edit-page';
 import type { Project } from '@/lib/api/get-project';
 import type { EditReturnTarget } from '../../types';
-import { EditProjectForm } from './edit-project-form';
+import { EditProjectForm } from '../edit-project-form';
 import { PageHeader } from '@/components/ui/page-header';
 
 type EditProjectProps = { project: Project; returnTo: EditReturnTarget };

@@ -3,10 +3,11 @@
 import { CreateProjectForm } from '@/features/projects/client';
 import { useI18n } from '@/features/i18n';
 import { useFirstProjectStep } from '../../hooks/use-first-project-step';
-import { WizardBackLink } from './wizard-back-link';
+import { welcomeHref } from '../../utils/wizard-hrefs';
+import { WizardBackLink } from '../wizard-back-link';
 
 export function FirstProjectStep() {
-  const { messages } = useI18n();
+  const { locale, messages } = useI18n();
   const { handleCreated } = useFirstProjectStep();
 
   return (
@@ -14,10 +15,10 @@ export function FirstProjectStep() {
       onCreated={handleCreated}
       isNameFocusedOnOpen
       submitLabels={{
-        submit: messages.onboarding.project.continue,
+        submit: messages.onboarding.continue,
         submitting: messages.projects.form.submitting,
       }}
-      backAction={<WizardBackLink />}
+      backAction={<WizardBackLink href={welcomeHref(locale)} />}
     />
   );
 }
