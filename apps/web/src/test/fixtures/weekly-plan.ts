@@ -1,6 +1,22 @@
 import type { PlanGoal, PlanVersion, WeeklyPlanRead } from '@/lib/api/get-weekly-plan';
 import type { PlanHistory, PlanHistoryItem } from '@/lib/api/list-weekly-plan-versions';
 
+/** The texts of the reason lines and of the row label (spec Strings), per locale. */
+export const REVIEW_TEXT = {
+  en: {
+    unallocated: (percent: string) => `${percent} of your attention is not allocated.`,
+    inactive:
+      'Some goals are no longer active. Edit the plan to remove them, or restore or reopen them.',
+    row: 'Needs review',
+  },
+  uk: {
+    unallocated: (percent: string) => `${percent} уваги не розподілено.`,
+    inactive:
+      'Деякі цілі більше не активні. Відредагуйте план, щоб вилучити їх, або відновіть чи знову відкрийте їх.',
+    row: 'Потребує перегляду',
+  },
+} as const;
+
 /** A Goal of a plan: active, in an active Project. */
 export function planGoal(overrides: Partial<PlanGoal> = {}): PlanGoal {
   return {
@@ -9,6 +25,7 @@ export function planGoal(overrides: Partial<PlanGoal> = {}): PlanGoal {
     plannedAttention: 60,
     completed: false,
     archived: false,
+    causesNeedsReview: false,
     project: { name: 'Learning', archived: false },
     ...overrides,
   };
@@ -23,6 +40,7 @@ export function planVersion(overrides: Partial<PlanVersion> = {}): PlanVersion {
     totalPlannedAttention: 100,
     unallocated: 0,
     needsReview: false,
+    needsReviewReasons: [],
     ...overrides,
   };
 }
@@ -34,7 +52,8 @@ export function weeklyPlan(overrides: Partial<WeeklyPlanRead> = {}): WeeklyPlanR
 
 /** A version of the history: Original and Current at once, two Goals, 100% allocated. */
 export function planHistoryItem(overrides: Partial<PlanHistoryItem> = {}): PlanHistoryItem {
-  const { goals, totalPlannedAttention, unallocated, needsReview } = planVersion();
+  const { goals, totalPlannedAttention, unallocated, needsReview, needsReviewReasons } =
+    planVersion();
   return {
     number: 1,
     confirmedAt: '2026-11-24T08:00:00Z',
@@ -44,6 +63,7 @@ export function planHistoryItem(overrides: Partial<PlanHistoryItem> = {}): PlanH
     totalPlannedAttention,
     unallocated,
     needsReview,
+    needsReviewReasons,
     ...overrides,
   };
 }

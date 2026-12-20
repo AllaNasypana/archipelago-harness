@@ -27,12 +27,14 @@ const plan = {
       plannedAttention: 30,
       completed: false,
       archived: false,
+      causesNeedsReview: false,
       project: { id: 'project-2', name: 'Work', archived: false },
     },
   ],
   totalPlannedAttention: 30,
   unallocated: 70,
   needsReview: true,
+  needsReviewReasons: ['unallocated'],
 };
 const body = { weekStart: WEEK, timeZone: 'Europe/Kyiv', plan };
 
@@ -111,12 +113,14 @@ describe('confirmWeeklyPlan (US-06-02-web AC-3, AC-4, AC-5)', () => {
               plannedAttention: 30,
               completed: false,
               archived: false,
+              causesNeedsReview: false,
               project: { name: 'Work', archived: false },
             },
           ],
           totalPlannedAttention: 30,
           unallocated: 70,
           needsReview: true,
+          needsReviewReasons: ['unallocated'],
         },
       },
     });
@@ -124,6 +128,7 @@ describe('confirmWeeklyPlan (US-06-02-web AC-3, AC-4, AC-5)', () => {
 
   it.each([
     ['a plan of null', { weekStart: WEEK, timeZone: 'UTC', plan: null }],
+    ['missing needsReviewReasons', { ...body, plan: { ...plan, needsReviewReasons: undefined } }],
     ['a missing plan', { weekStart: WEEK, timeZone: 'UTC' }],
     ['an empty timeZone', { ...body, timeZone: '' }],
     ['a version of 0', { ...body, plan: { ...plan, version: 0 } }],

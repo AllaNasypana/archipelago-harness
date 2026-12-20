@@ -2,7 +2,13 @@ import 'server-only';
 import type { ListWeeklyPlanVersionsData } from '@archipelago/api-client';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
-import { isRecord, toGoal, type PlanGoal } from './get-weekly-plan';
+import {
+  isRecord,
+  toGoal,
+  toReasons,
+  type NeedsReviewReason,
+  type PlanGoal,
+} from './get-weekly-plan';
 import { getLiveAccessToken } from './live-access-token';
 import type { Result } from './types';
 
@@ -18,6 +24,7 @@ export type PlanHistoryItem = {
   totalPlannedAttention: number;
   unallocated: number;
   needsReview: boolean;
+  needsReviewReasons: NeedsReviewReason[];
 };
 
 export type PlanHistory = { timeZone: string; items: PlanHistoryItem[] };
@@ -34,7 +41,9 @@ function toItem(value: unknown): PlanHistoryItem | null {
     needsReview,
   } = value;
   const goals = value.goals.map(toGoal);
+  const needsReviewReasons = toReasons(value.needsReviewReasons);
   if (
+    !needsReviewReasons ||
     !Number.isInteger(number) ||
     (number as number) < 1 ||
     typeof confirmedAt !== 'string' ||
@@ -56,6 +65,7 @@ function toItem(value: unknown): PlanHistoryItem | null {
     totalPlannedAttention: totalPlannedAttention as number,
     unallocated: unallocated as number,
     needsReview,
+    needsReviewReasons,
   };
 }
 

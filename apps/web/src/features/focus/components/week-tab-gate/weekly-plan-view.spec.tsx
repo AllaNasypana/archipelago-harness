@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import type { Locale } from '@/features/i18n';
-import { planGoal, planVersion, weeklyPlan } from '@/test/fixtures/weekly-plan';
+import { planGoal, planVersion, REVIEW_TEXT, weeklyPlan } from '@/test/fixtures/weekly-plan';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
 import { WeeklyPlanView } from './weekly-plan-view';
@@ -72,30 +72,46 @@ describe('WeeklyPlanView (US-06-03-web AC-1, AC-3)', () => {
   });
 
   it.each(['en', 'uk'] as const)(
-    'shows one warning line under the table when a row has a badge, in %s (AC-3)',
+    'shows neither the old hint nor the inactive line for archived and Completed rows the api does not mark, in %s (AC-4)',
     (locale) => {
       show(
         weeklyPlan({
           plan: planVersion({
             goals: [
-              planGoal({ archived: true }),
-              planGoal({ goalId: 'goal-2', name: 'Two', completed: true }),
+              planGoal({ archived: true, causesNeedsReview: false }),
+              planGoal({
+                goalId: 'goal-2',
+                name: 'Two',
+                completed: true,
+                causesNeedsReview: false,
+              }),
             ],
+            needsReviewReasons: [],
           }),
         }),
         locale,
       );
 
-      const hint = screen.getByText(HINT[locale]);
-      expect(hint).toBeVisible();
-      expect(screen.getAllByText(HINT[locale])).toHaveLength(1);
-      expect(hint.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.queryByText(HINT[locale])).toBeNull();
+      expect(screen.queryByText(REVIEW_TEXT[locale].inactive)).toBeNull();
+      expect(screen.getByText(locale === 'en' ? 'Archived' : 'Архівна')).toBeVisible();
+      expect(screen.getByText(locale === 'en' ? 'Completed' : 'Виконана')).toBeVisible();
     },
   );
 
-  it('shows no warning line when no row has a badge (AC-3)', () => {
-    show();
+  it('shows the inactive line and the highlight the read carries, never the old hint (AC-1, AC-4)', () => {
+    show(
+      weeklyPlan({
+        plan: planVersion({
+          goals: [planGoal({ archived: true, causesNeedsReview: true })],
+          needsReview: true,
+          needsReviewReasons: ['inactive_goals'],
+        }),
+      }),
+    );
 
+    expect(screen.getByText(REVIEW_TEXT.en.inactive)).toBeVisible();
     expect(screen.queryByText(HINT.en)).toBeNull();
+    expect(screen.getAllByRole('row')[1]).toHaveClass('bg-warning-soft');
   });
 });

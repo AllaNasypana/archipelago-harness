@@ -873,7 +873,11 @@
       },
       "total": "Total",
       "notAllocated": "Not allocated: {percent}",
-      "inactiveHint": "A goal of this plan is no longer active. It stays in the plan as it was confirmed.",
+      "reviewReasons": {
+        "unallocated": "{percent} of your attention is not allocated.",
+        "inactiveGoals": "Some goals are no longer active. Edit the plan to remove them, or restore or reopen them."
+      },
+      "rowNeedsReview": "Needs review",
       "edit": "Edit Plan",
       "empty": {
         "title": "No weekly plan yet",

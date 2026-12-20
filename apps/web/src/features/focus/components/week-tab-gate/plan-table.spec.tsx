@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { formatPercent, type Locale } from '@/features/i18n';
-import { planGoal, planHistoryItem, planVersion } from '@/test/fixtures/weekly-plan';
+import { planGoal, planHistoryItem, planVersion, REVIEW_TEXT } from '@/test/fixtures/weekly-plan';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
 import { PlanTable } from './plan-table';
@@ -29,12 +29,7 @@ describe('PlanTable as a snapshot (US-06-10-web AC-2)', () => {
     renderWithI18n(
       <>
         <h3 id="snapshot-title">Version 2 — read-only snapshot</h3>
-        <PlanTable
-          plan={planHistoryItem({ number: 2 })}
-          locale="en"
-          labelledBy="snapshot-title"
-          isSnapshot
-        />
+        <PlanTable plan={planHistoryItem({ number: 2 })} locale="en" labelledBy="snapshot-title" />
       </>,
     );
 
@@ -55,7 +50,6 @@ describe('PlanTable as a snapshot (US-06-10-web AC-2)', () => {
               needsReview: false,
             })}
             locale={locale}
-            isSnapshot
           />
         </>,
         locale,
@@ -71,11 +65,7 @@ describe('PlanTable as a snapshot (US-06-10-web AC-2)', () => {
     renderWithI18n(
       <>
         <h2 id={WEEK_TAB_TITLE_ID}>Weekly Plan</h2>
-        <PlanTable
-          plan={planHistoryItem({ unallocated: 0, needsReview: true })}
-          locale="en"
-          isSnapshot
-        />
+        <PlanTable plan={planHistoryItem({ unallocated: 0, needsReview: true })} locale="en" />
       </>,
     );
 
@@ -173,11 +163,11 @@ describe('PlanTable (US-06-03-web AC-1, AC-2, AC-3)', () => {
 
     const total = within(table).getAllByRole('row')[2];
     expect(flat(within(total).getByRole('cell').textContent ?? '')).toBe('77%');
-    expect(within(table).queryByText(/Not allocated/)).toBeNull();
+    expect(total).toHaveTextContent('Not allocated: 23%');
   });
 
   it.each(['en', 'uk'] as const)(
-    'shows "Not allocated" in the Total row only when needsReview, in %s (AC-2)',
+    'shows "Not allocated" in the Total row when unallocated is above 0, in %s (AC-2, AC-4)',
     (locale) => {
       const table = show(
         planVersion({ totalPlannedAttention: 60, unallocated: 40, needsReview: true }),
@@ -189,8 +179,14 @@ describe('PlanTable (US-06-03-web AC-1, AC-2, AC-3)', () => {
     },
   );
 
-  it('shows no "Not allocated" when needsReview is false even with an unallocated figure (AC-2)', () => {
+  it('shows "Not allocated" for an unallocated figure even when needsReview is false (AC-4)', () => {
     const table = show(planVersion({ unallocated: 5, needsReview: false }));
+
+    expect(within(table).getByText('Not allocated: 5%')).toBeVisible();
+  });
+
+  it('shows no "Not allocated" when unallocated is 0, even with needsReview (AC-4)', () => {
+    const table = show(planVersion({ unallocated: 0, needsReview: true }));
 
     expect(within(table).queryByText(/Not allocated/)).toBeNull();
   });
@@ -249,5 +245,135 @@ describe('PlanTable (US-06-03-web AC-1, AC-2, AC-3)', () => {
     const rows = within(table).getAllByRole('row');
     expect(flat(within(rows[1]).getByRole('cell').textContent ?? '')).toBe('55%');
     expect(flat(within(rows[2]).getByRole('cell').textContent ?? '')).toBe('55%');
+  });
+});
+
+const CAUSE = planGoal({
+  goalId: 'g-cause',
+  name: 'Old goal',
+  archived: true,
+  causesNeedsReview: true,
+});
+const OTHER = planGoal({ goalId: 'g-ok', name: 'Fresh goal', plannedAttention: 100 });
+
+describe('PlanTable Needs Review reasons (US-06-20-web AC-1, AC-2, AC-3)', () => {
+  it.each(['en', 'uk'] as const)(
+    'shows one inactive line, no unallocated line and no "Not allocated" for inactive_goals at 100% in %s (AC-1)',
+    (locale) => {
+      const table = show(
+        planVersion({
+          goals: [CAUSE, OTHER],
+          totalPlannedAttention: 100,
+          unallocated: 0,
+          needsReview: true,
+          needsReviewReasons: ['inactive_goals'],
+        }),
+        locale,
+      );
+
+      expect(screen.getAllByText(REVIEW_TEXT[locale].inactive)).toHaveLength(1);
+      expect(
+        screen.queryByText(REVIEW_TEXT[locale].unallocated(formatPercent(locale, 0))),
+      ).toBeNull();
+      expect(
+        screen.queryByText(/of your attention is not allocated|уваги не розподілено/),
+      ).toBeNull();
+      expect(within(table).queryByText(/Not allocated|Не розподілено/)).toBeNull();
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'highlights the row of a causing Goal, names it in its row header and keeps its state badge in %s (AC-1)',
+    (locale) => {
+      const table = show(
+        planVersion({
+          goals: [CAUSE, OTHER],
+          needsReview: true,
+          needsReviewReasons: ['inactive_goals'],
+        }),
+        locale,
+      );
+
+      const [, cause, other] = within(table).getAllByRole('row');
+      expect(cause).toHaveClass('bg-warning-soft');
+      expect(within(cause).getByRole('rowheader')).toHaveTextContent(REVIEW_TEXT[locale].row);
+      expect(within(cause).getByText(locale === 'en' ? 'Archived' : 'Архівна')).toBeVisible();
+      expect(other).not.toHaveClass('bg-warning-soft');
+      expect(within(other).getByRole('rowheader')).not.toHaveTextContent(REVIEW_TEXT[locale].row);
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'shows the unallocated line first, then the inactive line, and keeps "Not allocated" in %s (AC-2)',
+    (locale) => {
+      const table = show(
+        planVersion({
+          goals: [CAUSE, planGoal({ plannedAttention: 45 })],
+          totalPlannedAttention: 60,
+          unallocated: 40,
+          needsReview: true,
+          needsReviewReasons: ['unallocated', 'inactive_goals'],
+        }),
+        locale,
+      );
+
+      const first = screen.getByText(
+        flat(REVIEW_TEXT[locale].unallocated(formatPercent(locale, 40))),
+      );
+      const second = screen.getByText(REVIEW_TEXT[locale].inactive);
+      expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(table).getAllByRole('row')[3]).toHaveTextContent(
+        flat(`${NOT_ALLOCATED[locale]}${formatPercent(locale, 40)}`),
+      );
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'shows no line under the table for unallocated alone, only the Total figure, in %s (AC-2)',
+    (locale) => {
+      const table = show(
+        planVersion({
+          totalPlannedAttention: 60,
+          unallocated: 40,
+          needsReview: true,
+          needsReviewReasons: ['unallocated'],
+        }),
+        locale,
+      );
+
+      expect(screen.queryByText(REVIEW_TEXT[locale].inactive)).toBeNull();
+      expect(
+        screen.queryByText(flat(REVIEW_TEXT[locale].unallocated(formatPercent(locale, 40)))),
+      ).toBeNull();
+      expect(within(table).getAllByRole('row')[3]).toHaveTextContent(
+        flat(`${NOT_ALLOCATED[locale]}${formatPercent(locale, 40)}`),
+      );
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'shows only the Completed badge for a Goal completed in its week: no highlight, icon or line in %s (AC-3)',
+    (locale) => {
+      const table = show(
+        planVersion({ goals: [planGoal({ completed: true, causesNeedsReview: false })] }),
+        locale,
+      );
+
+      const row = within(table).getAllByRole('row')[1];
+      expect(within(row).getByText(locale === 'en' ? 'Completed' : 'Виконана')).toBeVisible();
+      expect(row).not.toHaveClass('bg-warning-soft');
+      expect(row.querySelector('.lucide-triangle-alert')).toBeNull();
+      expect(row).not.toHaveTextContent(REVIEW_TEXT[locale].row);
+      expect(screen.queryByText(REVIEW_TEXT[locale].inactive)).toBeNull();
+    },
+  );
+
+  it('shows no line for an inactive Goal the api does not mark (AC-4)', () => {
+    const table = show(
+      planVersion({ goals: [planGoal({ archived: true, causesNeedsReview: false })] }),
+    );
+
+    expect(screen.queryByText(REVIEW_TEXT.en.inactive)).toBeNull();
+    expect(within(table).getAllByRole('row')[1]).not.toHaveClass('bg-warning-soft');
   });
 });

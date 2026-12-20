@@ -50,12 +50,14 @@ const nestPlan = () => ({
         plannedAttention: 60,
         completed: false,
         archived: false,
+        causesNeedsReview: false,
         project: { id: 'p-1', name: 'Learning', archived: false },
       },
     ],
     totalPlannedAttention: 60,
     unallocated: 40,
     needsReview: true,
+    needsReviewReasons: ['unallocated'],
   },
 });
 

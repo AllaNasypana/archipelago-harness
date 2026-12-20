@@ -24,6 +24,7 @@ const mappedGoal = {
   plannedAttention: 60,
   completed: false,
   archived: false,
+  causesNeedsReview: true,
   project: { name: 'Learning', archived: false },
 };
 const item = (number: number, patch: object = {}) => ({
@@ -35,7 +36,7 @@ const item = (number: number, patch: object = {}) => ({
   totalPlannedAttention: 60,
   unallocated: 40,
   needsReview: true,
-  needsReviewReasons: ['not_fully_allocated'],
+  needsReviewReasons: ['unallocated', 'inactive_goals'],
   ...patch,
 });
 const mappedItem = (number: number) => ({
@@ -47,6 +48,7 @@ const mappedItem = (number: number) => ({
   totalPlannedAttention: 60,
   unallocated: 40,
   needsReview: true,
+  needsReviewReasons: ['unallocated', 'inactive_goals'],
 });
 const body = { weekStart: WEEK, timeZone: 'Europe/Kyiv', version: 2, items: [item(2), item(1)] };
 const withItem = (patch: object) => ({ ...body, items: [item(2, patch)] });
@@ -107,9 +109,7 @@ describe('listWeeklyPlanVersions (US-06-10-web AC-1, AC-2, AC-6)', () => {
       data: { timeZone: 'Europe/Kyiv', items: [mappedItem(2), mappedItem(1)] },
     });
     expect(result.ok && Object.keys(result.data)).toEqual(['timeZone', 'items']);
-    expect(result.ok && JSON.stringify(result.data)).not.toMatch(
-      /needsReviewReasons|causesNeedsReview|"version"/,
-    );
+    expect(result.ok && JSON.stringify(result.data)).not.toMatch(/"version"/);
   });
 
   it('keeps the order of the goals of a version as the api gives it (AC-2)', async () => {
@@ -182,6 +182,11 @@ describe('listWeeklyPlanVersions (US-06-10-web AC-1, AC-2, AC-6)', () => {
     ['a fractional total', withItem({ totalPlannedAttention: 99.5 })],
     ['a string unallocated', withItem({ unallocated: '40' })],
     ['a string needsReview', withItem({ needsReview: 'true' })],
+    ['missing needsReviewReasons', withItem({ needsReviewReasons: undefined })],
+    ['needsReviewReasons that is no array', withItem({ needsReviewReasons: 'unallocated' })],
+    ['an unknown reason', withItem({ needsReviewReasons: ['not_fully_allocated'] })],
+    ['a missing causesNeedsReview', withGoal({ causesNeedsReview: undefined })],
+    ['a string causesNeedsReview', withGoal({ causesNeedsReview: 'yes' })],
     ['goals that are no array', withItem({ goals: {} })],
     ['a null item', { ...body, items: [null] }],
     ['a goal without a name', withGoal({ name: undefined })],
@@ -249,5 +254,7 @@ describe('toHistory (US-06-10-web AC-1, AC-6)', () => {
     expect(toHistory(withItem({ number: 0 }))).toBeNull();
     expect(toHistory(withItem({ original: 'yes' }))).toBeNull();
     expect(toHistory(withGoal({ plannedAttention: 'x' }))).toBeNull();
+    expect(toHistory(withItem({ needsReviewReasons: ['other'] }))).toBeNull();
+    expect(toHistory(withGoal({ causesNeedsReview: 1 }))).toBeNull();
   });
 });

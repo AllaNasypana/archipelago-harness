@@ -102,7 +102,7 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['ring', 'success-soft', 3],
     ['ring', 'info-soft', 3],
     ['ring', 'warning-soft', 3],
-    // Badge-only warning text (US-03-12-web AC-5, D-03-35).
+    // Warning text of badges and row icons (US-03-12-web AC-5, D-03-35; US-06-20-web).
     ['warning-text', 'warning-soft', 4.5],
     // Interaction states (web-patterns §9a).
     ['primary-foreground', 'primary-hover', 4.5],

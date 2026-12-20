@@ -3,7 +3,7 @@ import { NeedsReviewBadge } from './needs-review-badge';
 
 type PlanVersionBadgesProps = { version: number; needsReview: boolean; locale: Locale };
 
-/** The version badge of the Current plan and, when its total is below 100, Needs Review. */
+/** The version badge of the Current plan and, when the api marks the plan, Needs Review. */
 export function PlanVersionBadges({ version, needsReview, locale }: PlanVersionBadgesProps) {
   const text = getMessages(locale).focus.plan;
 

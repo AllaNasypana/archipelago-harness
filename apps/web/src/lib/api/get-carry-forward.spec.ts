@@ -15,6 +15,7 @@ const goal = {
   plannedAttention: 60,
   completed: false,
   archived: false,
+  causesNeedsReview: true,
   project: { id: 'project-1', name: 'Learning', archived: false },
 };
 const plan = {
@@ -25,6 +26,7 @@ const plan = {
   totalPlannedAttention: 60,
   unallocated: 40,
   needsReview: true,
+  needsReviewReasons: ['unallocated', 'inactive_goals'],
 };
 const body = { weekStart: '2026-11-16', timeZone: 'Europe/Kyiv', plan };
 const mappedPlan = {
@@ -37,12 +39,14 @@ const mappedPlan = {
       plannedAttention: 60,
       completed: false,
       archived: false,
+      causesNeedsReview: true,
       project: { name: 'Learning', archived: false },
     },
   ],
   totalPlannedAttention: 60,
   unallocated: 40,
   needsReview: true,
+  needsReviewReasons: ['unallocated', 'inactive_goals'],
 };
 
 beforeEach(() => {
@@ -97,7 +101,12 @@ describe('getCarryForward (US-06-09-web AC-1, AC-6, AC-7)', () => {
 
     expect(result).toMatchObject({ ok: true, data: { weekStart: '2026-11-16' } });
     expect(result.ok && result.data.plan?.goals.map((g) => g.goalId)).toEqual(['goal-1', 'goal-2']);
-    expect(result.ok && result.data.plan).toMatchObject({ version: 2, needsReview: true });
+    expect(result.ok && result.data.plan).toMatchObject({
+      version: 2,
+      needsReview: true,
+      needsReviewReasons: ['unallocated', 'inactive_goals'],
+    });
+    expect(result.ok && result.data.plan?.goals[0].causesNeedsReview).toBe(true);
   });
 
   it('maps one plan exactly like the plan read does (AC-1)', async () => {
@@ -163,6 +172,11 @@ describe('getCarryForward (US-06-09-web AC-1, AC-6, AC-7)', () => {
     ['a missing timeZone', { weekStart: '2026-11-16', plan }],
     ['a version of 0', { ...body, plan: { ...plan, version: 0 } }],
     ['a string needsReview', { ...body, plan: { ...plan, needsReview: 'true' } }],
+    ['missing reasons', { ...body, plan: { ...plan, needsReviewReasons: undefined } }],
+    [
+      'a string causesNeedsReview',
+      { ...body, plan: { ...plan, goals: [{ ...goal, causesNeedsReview: 'yes' }] } },
+    ],
     ['goals that are no array', { ...body, plan: { ...plan, goals: {} } }],
     [
       'a goal without a name',

@@ -21,14 +21,7 @@ export function HistoryBody({ locale, view, history }: HistoryBodyProps) {
       rows={history.items.map((item) => ({
         item,
         confirmed: formatDateTime(locale, item.confirmedAt, history.timeZone),
-        snapshot: (
-          <PlanTable
-            plan={item}
-            locale={locale}
-            labelledBy={VERSION_SNAPSHOT_TITLE_ID}
-            isSnapshot
-          />
-        ),
+        snapshot: <PlanTable plan={item} locale={locale} labelledBy={VERSION_SNAPSHOT_TITLE_ID} />,
       }))}
     />
   );

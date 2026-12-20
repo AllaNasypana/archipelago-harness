@@ -3,8 +3,8 @@
  * Light theme only (no dark mode in MVP). Values follow the reference mockups in
  * docs/design/mockups/general/: white/gray surfaces, three oranges: --primary (text and fills,
  * AA-safe), --ring (focus ring of buttons and links) and --accent-bright (logo mark and field
- * focus border, decorative). --warning-text is the badge-only text color on --warning-soft
- * (4.5:1); --warning stays the fill and icon orange.
+ * focus border, decorative). --warning-text is the badge text and warning icon color on
+ * --warning-soft (4.5:1); --warning stays the fill and icon orange elsewhere.
  *
  * Names match shadcn/ui, so generated components pick them up unchanged.
  * Use the Tailwind utilities (bg-primary, text-muted-foreground, border-border, ...),
@@ -41,7 +41,8 @@
   --success-soft: #eaf7ee;
   --warning: #d97706;
   --warning-soft: #fef6e7;
-  --warning-text: #b45309; /* badge text only: 4.67:1 on --warning-soft; --warning is the fill/icon orange */
+  /* badge text, row icon: 4.67:1 on --warning-soft; --warning is the fill/icon orange */
+  --warning-text: #b45309;
   --info: #2563eb;
   --info-soft: #eef4ff;
 

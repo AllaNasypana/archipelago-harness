@@ -1,67 +1,79 @@
+import { cn } from '@/lib/utils/cn';
 import { formatMessage, formatPercent, getMessages, type Locale } from '@/features/i18n';
 import type { PlanVersion } from '@/lib/api/get-weekly-plan';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
 import { PlanGoalCell } from './plan-goal-cell';
+import { PlanReviewLines } from './plan-review-lines';
 import { TotalHeaderCell } from './total-header-cell';
 
 type PlanTableProps = {
-  plan: Pick<PlanVersion, 'goals' | 'totalPlannedAttention' | 'unallocated' | 'needsReview'>;
+  plan: Pick<PlanVersion, 'goals' | 'totalPlannedAttention' | 'unallocated' | 'needsReviewReasons'>;
   locale: Locale;
   labelledBy?: string;
-  isSnapshot?: boolean;
 };
 
 /** The Goals of the confirmed plan in the order given, with the total the api states. */
-export function PlanTable({
-  plan,
-  locale,
-  labelledBy = WEEK_TAB_TITLE_ID,
-  isSnapshot = false,
-}: PlanTableProps) {
+export function PlanTable({ plan, locale, labelledBy = WEEK_TAB_TITLE_ID }: PlanTableProps) {
   const text = getMessages(locale).focus.plan;
-  const hasUnallocated = isSnapshot ? plan.unallocated > 0 : plan.needsReview;
 
   return (
-    <div className="card data-table-card">
-      <table className="data-table" aria-labelledby={labelledBy}>
-        <thead>
-          <tr className="data-table-head">
-            <th scope="col" className="px-4 text-left">
-              {text.columns.goal}
-            </th>
-            <th scope="col" className="w-24 px-4 text-right sm:w-44">
-              <span className="sm:hidden">{text.columns.plannedShort}</span>
-              <span className="hidden sm:inline">{text.columns.planned}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {plan.goals.map((goal) => (
-            <tr key={goal.goalId} className="group data-table-row align-top">
-              <PlanGoalCell goal={goal} locale={locale} />
-              <td className="numeric px-4 py-3 text-right font-medium">
-                {formatPercent(locale, goal.plannedAttention)}
+    <>
+      <div className="card data-table-card">
+        <table className="data-table" aria-labelledby={labelledBy}>
+          <thead>
+            <tr className="data-table-head">
+              <th scope="col" className="px-4 text-left">
+                {text.columns.goal}
+              </th>
+              <th scope="col" className="w-24 px-4 text-right sm:w-44">
+                <span className="sm:hidden">{text.columns.plannedShort}</span>
+                <span className="hidden sm:inline">{text.columns.planned}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {plan.goals.map((goal) => (
+              <tr
+                key={goal.goalId}
+                className={cn(
+                  'group data-table-row align-top',
+                  goal.causesNeedsReview && 'bg-warning-soft hover:bg-warning-soft',
+                )}
+              >
+                <PlanGoalCell
+                  goal={goal}
+                  locale={locale}
+                  needsReviewLabel={goal.causesNeedsReview ? text.rowNeedsReview : undefined}
+                />
+                <td className="numeric px-4 py-3 text-right font-medium">
+                  {formatPercent(locale, goal.plannedAttention)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="bg-muted">
+              <TotalHeaderCell label={text.total}>
+                {plan.unallocated > 0 ? (
+                  <p className="data-table-figures font-normal">
+                    {formatMessage(text.notAllocated, {
+                      percent: formatPercent(locale, plan.unallocated),
+                    })}
+                  </p>
+                ) : null}
+              </TotalHeaderCell>
+              <td className="numeric px-4 py-3 text-right font-semibold">
+                {formatPercent(locale, plan.totalPlannedAttention)}
               </td>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="bg-muted">
-            <TotalHeaderCell label={text.total}>
-              {hasUnallocated ? (
-                <p className="data-table-figures font-normal">
-                  {formatMessage(text.notAllocated, {
-                    percent: formatPercent(locale, plan.unallocated),
-                  })}
-                </p>
-              ) : null}
-            </TotalHeaderCell>
-            <td className="numeric px-4 py-3 text-right font-semibold">
-              {formatPercent(locale, plan.totalPlannedAttention)}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+          </tfoot>
+        </table>
+      </div>
+      <PlanReviewLines
+        reasons={plan.needsReviewReasons}
+        unallocated={plan.unallocated}
+        locale={locale}
+      />
+    </>
   );
 }

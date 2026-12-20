@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatDateTime, formatPercent, getMessages, type Locale } from '@/features/i18n';
 import type { PlanHistoryItem } from '@/lib/api/list-weekly-plan-versions';
-import { planGoal, planHistoryItem } from '@/test/fixtures/weekly-plan';
+import { planGoal, planHistoryItem, REVIEW_TEXT } from '@/test/fixtures/weekly-plan';
 import { TestProviders } from '@/test/render-with-i18n';
 import { VERSION_SNAPSHOT_ID, VERSION_SNAPSHOT_TITLE_ID, WEEK_TAB_TITLE_ID } from '../../constants';
 import { PlanTable } from './plan-table';
@@ -63,9 +63,7 @@ function rowsOf(items: PlanHistoryItem[], locale: Locale, timeZone: string) {
   return items.map((item) => ({
     item,
     confirmed: formatDateTime(locale, item.confirmedAt, timeZone),
-    snapshot: (
-      <PlanTable plan={item} locale={locale} labelledBy={VERSION_SNAPSHOT_TITLE_ID} isSnapshot />
-    ),
+    snapshot: <PlanTable plan={item} locale={locale} labelledBy={VERSION_SNAPSHOT_TITLE_ID} />,
   }));
 }
 
@@ -330,5 +328,60 @@ describe('VersionHistory snapshot (US-06-10-web AC-2, AC-3)', () => {
     expect(
       screen.getByRole('heading', { level: 3, name: 'Version 2 — read-only snapshot' }),
     ).toBeVisible();
+  });
+});
+
+describe('VersionHistory Needs Review reasons (US-06-20-web AC-5)', () => {
+  const CURRENT = planHistoryItem({
+    number: 2,
+    original: false,
+    current: true,
+    needsReview: true,
+    needsReviewReasons: ['inactive_goals'],
+    goals: [
+      planGoal({ goalId: 'g-a', name: 'Apple', archived: true, causesNeedsReview: true }),
+      planGoal({ goalId: 'g-z', name: 'Zebra', plannedAttention: 100 }),
+    ],
+  });
+  const EARLIER = planHistoryItem({
+    number: 1,
+    original: true,
+    current: false,
+    needsReview: true,
+    totalPlannedAttention: 60,
+    unallocated: 40,
+    needsReviewReasons: ['unallocated'],
+    goals: [planGoal({ goalId: 'g-a', name: 'Apple', archived: true })],
+  });
+
+  it('keeps the list row to its badge and shows the lines and the highlight in the open snapshot (AC-5)', async () => {
+    const user = userEvent.setup();
+    const { rows } = show([CURRENT, EARLIER]);
+    expect(screen.queryByText(REVIEW_TEXT.en.inactive)).toBeNull();
+    expect(rows[1]).not.toHaveClass('bg-warning-soft');
+    expect(within(rows[1]).getAllByText('Needs Review')).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'View version 2' }));
+
+    expect(screen.getAllByText(REVIEW_TEXT.en.inactive)).toHaveLength(1);
+    const snapshot = screen.getByRole('table', { name: 'Version 2 — read-only snapshot' });
+    const [, cause, other] = within(snapshot).getAllByRole('row');
+    expect(cause).toHaveClass('bg-warning-soft');
+    expect(within(cause).getByRole('rowheader')).toHaveTextContent(REVIEW_TEXT.en.row);
+    expect(within(cause).getByText('Archived')).toBeVisible();
+    expect(other).not.toHaveClass('bg-warning-soft');
+    expect(within(rows[1]).queryByText(REVIEW_TEXT.en.row)).toBeNull();
+  });
+
+  it('shows neither the inactive line nor a highlight for a version with unallocated only (AC-5)', async () => {
+    const user = userEvent.setup();
+    show([CURRENT, EARLIER]);
+
+    await user.click(screen.getByRole('button', { name: 'View version 1' }));
+
+    const snapshot = screen.getByRole('table', { name: 'Version 1 — read-only snapshot' });
+    expect(screen.queryByText(REVIEW_TEXT.en.inactive)).toBeNull();
+    expect(within(snapshot).getAllByRole('row')[1]).not.toHaveClass('bg-warning-soft');
+    expect(snapshot).toHaveTextContent('Not allocated: 40%');
   });
 });

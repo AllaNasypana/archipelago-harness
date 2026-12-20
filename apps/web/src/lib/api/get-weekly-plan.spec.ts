@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { getLiveAccessToken } from './live-access-token';
-import { getWeeklyPlan } from './get-weekly-plan';
+import { getWeeklyPlan, toReasons } from './get-weekly-plan';
 
 vi.mock('./live-access-token', () => ({ getLiveAccessToken: vi.fn() }));
 
@@ -15,6 +15,7 @@ const goal = {
   plannedAttention: 60,
   completed: false,
   archived: false,
+  causesNeedsReview: true,
   project: { id: 'project-1', name: 'Learning', archived: false },
 };
 const plan = {
@@ -25,6 +26,7 @@ const plan = {
   totalPlannedAttention: 60,
   unallocated: 40,
   needsReview: true,
+  needsReviewReasons: ['unallocated', 'inactive_goals'],
 };
 const body = { weekStart: WEEK, timeZone: 'Europe/Kyiv', plan };
 const mappedPlan = {
@@ -37,12 +39,14 @@ const mappedPlan = {
       plannedAttention: 60,
       completed: false,
       archived: false,
+      causesNeedsReview: true,
       project: { name: 'Learning', archived: false },
     },
   ],
   totalPlannedAttention: 60,
   unallocated: 40,
   needsReview: true,
+  needsReviewReasons: ['unallocated', 'inactive_goals'],
 };
 const withPlan = (patch: object) => ({ ...body, plan: { ...plan, ...patch } });
 const withGoal = (patch: object) => ({
@@ -173,6 +177,11 @@ describe('getWeeklyPlan (US-06-03-web AC-1, AC-4, AC-6)', () => {
     ['a fractional total', withPlan({ totalPlannedAttention: 99.5 })],
     ['a string unallocated', withPlan({ unallocated: '40' })],
     ['a string needsReview', withPlan({ needsReview: 'true' })],
+    ['missing needsReviewReasons', withPlan({ needsReviewReasons: undefined })],
+    ['needsReviewReasons that is no array', withPlan({ needsReviewReasons: 'unallocated' })],
+    ['an unknown reason', withPlan({ needsReviewReasons: ['not_fully_allocated'] })],
+    ['a missing causesNeedsReview', withGoal({ causesNeedsReview: undefined })],
+    ['a string causesNeedsReview', withGoal({ causesNeedsReview: 'yes' })],
     ['goals that are no array', withPlan({ goals: {} })],
     ['a goal without goalId', withGoal({ goalId: undefined })],
     ['a goal without a name', withGoal({ name: undefined })],
@@ -224,4 +233,20 @@ describe('getWeeklyPlan (US-06-03-web AC-1, AC-4, AC-6)', () => {
     expect(console.log).not.toHaveBeenCalled();
     expect(console.error).not.toHaveBeenCalled();
   });
+});
+
+describe('toReasons (US-06-20-web AC-6)', () => {
+  it.each([[[]], [['unallocated']], [['unallocated', 'inactive_goals']], [['inactive_goals']]])(
+    'accepts %j as it is',
+    (value) => {
+      expect(toReasons(value)).toEqual(value);
+    },
+  );
+
+  it.each([[undefined], [null], ['unallocated'], [{}], [['other']], [['unallocated', 1]]])(
+    'answers null for %j',
+    (value) => {
+      expect(toReasons(value)).toBeNull();
+    },
+  );
 });

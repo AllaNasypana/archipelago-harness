@@ -16,6 +16,7 @@ import {
   planHistory,
   planHistoryItem,
   planVersion,
+  REVIEW_TEXT,
   weeklyPlan,
 } from '@/test/fixtures/weekly-plan';
 import type { CarriedPlan } from '../../types';
@@ -283,6 +284,26 @@ describe('WeekTabGate on Plan with a confirmed plan (US-06-03-web AC-1, AC-2, AC
     expect(screen.getByText('Not allocated: 40%')).toBeVisible();
   });
 
+  it('shows Needs Review, the inactive line and no "Not allocated" for inactive Goals at 100% (US-06-20-web AC-1)', async () => {
+    readPlan.mockResolvedValue(
+      weeklyPlan(
+        stateOf({
+          goals: [planGoal({ archived: true, causesNeedsReview: true })],
+          totalPlannedAttention: 100,
+          unallocated: 0,
+          needsReview: true,
+          needsReviewReasons: ['inactive_goals'],
+        }),
+      ),
+    );
+
+    await show('en', {});
+
+    expect(screen.getByText('Needs Review')).toBeVisible();
+    expect(screen.getByText(REVIEW_TEXT.en.inactive)).toBeVisible();
+    expect(screen.queryByText(/Not allocated/)).toBeNull();
+  });
+
   it('shows neither Needs Review nor Not allocated when needsReview is false (AC-2)', async () => {
     readPlan.mockResolvedValue(weeklyPlan(stateOf({ unallocated: 40, needsReview: true })));
     const { unmount } = await show('en', {});
@@ -305,13 +326,14 @@ describe('WeekTabGate on Plan with a confirmed plan (US-06-03-web AC-1, AC-2, AC
     expect(screen.queryByText(/Original · Current/)).toBeNull();
   });
 
-  it('shows the state badge and one warning line for an inactive Goal (AC-3)', async () => {
+  it('shows the state badge and no warning line for a Goal the api does not mark (US-06-20-web AC-3, AC-4)', async () => {
     readPlan.mockResolvedValue(weeklyPlan(stateOf({ goals: [planGoal({ completed: true })] })));
 
     await show('en', {});
 
     expect(screen.getByText('Completed')).toBeVisible();
-    expect(screen.getAllByText(/no longer active/)).toHaveLength(1);
+    expect(screen.queryByText(/no longer active/)).toBeNull();
+    expect(screen.queryByText(REVIEW_TEXT.en.row)).toBeNull();
   });
 });
 
