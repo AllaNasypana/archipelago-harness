@@ -27,10 +27,10 @@ export type PlanVersion = {
 
 export type WeeklyPlanRead = { timeZone: string; plan: PlanVersion | null };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function toGoal(value: unknown): PlanGoal | null {
+export function toGoal(value: unknown): PlanGoal | null {
   if (!isRecord(value) || !isRecord(value.project)) return null;
   const { goalId, name, plannedAttention, completed, archived, project } = value;
   if (

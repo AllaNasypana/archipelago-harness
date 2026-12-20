@@ -1,5 +1,5 @@
-import { TriangleAlert } from 'lucide-react';
 import { formatInteger, formatMessage, getMessages, type Locale } from '@/features/i18n';
+import { NeedsReviewBadge } from './needs-review-badge';
 
 type PlanVersionBadgesProps = { version: number; needsReview: boolean; locale: Locale };
 
@@ -14,12 +14,7 @@ export function PlanVersionBadges({ version, needsReview, locale }: PlanVersionB
           ? text.versionOriginal
           : formatMessage(text.versionCurrent, { version: formatInteger(locale, version) })}
       </span>
-      {needsReview ? (
-        <span className="badge badge-warning">
-          <TriangleAlert aria-hidden="true" className="size-3" />
-          {text.needsReview}
-        </span>
-      ) : null}
+      {needsReview ? <NeedsReviewBadge label={text.needsReview} /> : null}
     </>
   );
 }

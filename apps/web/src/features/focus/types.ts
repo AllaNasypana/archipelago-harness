@@ -1,10 +1,17 @@
 import type { useSensors } from '@dnd-kit/core';
-import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler } from 'react';
+import type {
+  FocusEventHandler,
+  KeyboardEventHandler,
+  MouseEventHandler,
+  ReactNode,
+  RefObject,
+} from 'react';
 import type { z } from 'zod';
 import type { ExpectedAttentionItem } from '@/lib/api/get-expected-attention';
 import type { PlanGoal, PlanVersion } from '@/lib/api/get-weekly-plan';
 import type { PlanningState } from '@/lib/api/get-week-planning-state';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
+import type { PlanHistoryItem } from '@/lib/api/list-weekly-plan-versions';
 import type { confirmPlanBodySchema } from './schemas/confirm-plan-body-schema';
 import type { weeklyFocusQuerySchema } from './schemas/weekly-focus-query-schema';
 
@@ -16,6 +23,16 @@ export type PlanGoalState = 'project-archived' | 'archived' | 'completed';
 
 /** The api's today beside the planning state of the URL's week. */
 export type WeekView = { today: string } & PlanningState;
+
+/** One row of the Version History: the version and its server-rendered snapshot. */
+export type VersionHistoryRow = { item: PlanHistoryItem; confirmed: string; snapshot: ReactNode };
+
+/** What the Version History disclosure gives its component. */
+export type UseVersionSnapshot = {
+  openNumber: number | null;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  toggle: (number: number) => void;
+};
 
 export type WeeklyFocusQuery = z.infer<typeof weeklyFocusQuerySchema>;
 

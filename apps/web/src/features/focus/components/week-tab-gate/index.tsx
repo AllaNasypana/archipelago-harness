@@ -1,6 +1,6 @@
 import { CalendarClock } from 'lucide-react';
 import { StateBlock } from '@/components/ui/state-block';
-import { getMessages } from '@/features/i18n';
+import { formatPlural, getMessages } from '@/features/i18n';
 import { buttonVariants } from '@/styles/button-variants';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
 import type { WeekGateProps } from '../../types';
@@ -8,11 +8,13 @@ import { readWeekQuery } from '../../utils/read-week-query';
 import { requireCarryForward } from '../../utils/require-carry-forward';
 import { requireWeekView } from '../../utils/require-week-view';
 import { requireEligibleGoals } from '../../utils/require-eligible-goals';
+import { requirePlanHistory } from '../../utils/require-plan-history';
 import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
 import { weekBadgeKind } from '../../utils/week-badge-kind';
 import { weeklyFocusHref } from '../../utils/weekly-focus-href';
 import { WeekLoadError } from '../week-load-error';
 import { WeekMarkedLink } from '../week-marked-link';
+import { HistoryBody } from './history-body';
 import { PlanVersionBadges } from './plan-version-badges';
 import { WeekTabHeading } from './week-tab-heading';
 import { WeeklyPlanCreate } from './weekly-plan-create';
@@ -24,7 +26,8 @@ import { WeeklyPlanView } from './weekly-plan-view';
 export async function WeekTabGate(props: WeekGateProps) {
   const { locale, week, tab } = await readWeekQuery(props);
   const view = await requireWeekView(locale, week, tab);
-  const text = getMessages(locale).focus.page;
+  const messages = getMessages(locale).focus;
+  const text = messages.page;
   const isBeyond = view !== null && tab === 'plan' && weekBadgeKind(view) === 'beyond';
   const readsPlan = view !== null && tab === 'plan' && !isBeyond;
   const read = readsPlan ? await requireWeeklyPlan(locale, view.weekStart) : null;
@@ -32,6 +35,8 @@ export async function WeekTabGate(props: WeekGateProps) {
   const canPlan = view !== null && view.plannable && !view.finalized;
   const isCreate = read !== null && !read.plan && canPlan;
   const isEdit = plan !== null && canPlan;
+  const history =
+    view !== null && tab === 'history' ? await requirePlanHistory(locale, view.weekStart) : null;
   const eligibleGoals = isCreate || isEdit ? await requireEligibleGoals(locale) : null;
   const carry = isCreate ? await requireCarryForward(locale, view.weekStart) : null;
   const title = text.sections[tab];
@@ -65,6 +70,13 @@ export async function WeekTabGate(props: WeekGateProps) {
       ) : (
         <WeekTabHeading
           title={title}
+          count={
+            history?.items.length ? (
+              <p className="numeric text-sm text-muted-foreground">
+                {formatPlural(locale, messages.history.count, history.items.length)}
+              </p>
+            ) : undefined
+          }
           badges={
             plan && !isEdit ? (
               <PlanVersionBadges
@@ -76,9 +88,13 @@ export async function WeekTabGate(props: WeekGateProps) {
           }
         />
       )}
-      {view === null || (readsPlan && read === null) || (isCreate && eligibleGoals === null) ? (
+      {view === null ||
+      (readsPlan && read === null) ||
+      (tab === 'history' && history === null) ||
+      (isCreate && eligibleGoals === null) ? (
         <WeekLoadError />
       ) : null}
+      {view && history ? <HistoryBody locale={locale} view={view} history={history} /> : null}
       {read?.plan && !isEdit ? <WeeklyPlanView read={read} locale={locale} /> : null}
       {read && !read.plan && !canPlan ? <WeeklyPlanEmpty locale={locale} /> : null}
       {isBeyond ? (

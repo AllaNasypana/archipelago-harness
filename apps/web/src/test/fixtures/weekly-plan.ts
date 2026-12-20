@@ -1,4 +1,5 @@
 import type { PlanGoal, PlanVersion, WeeklyPlanRead } from '@/lib/api/get-weekly-plan';
+import type { PlanHistory, PlanHistoryItem } from '@/lib/api/list-weekly-plan-versions';
 
 /** A Goal of a plan: active, in an active Project. */
 export function planGoal(overrides: Partial<PlanGoal> = {}): PlanGoal {
@@ -29,4 +30,25 @@ export function planVersion(overrides: Partial<PlanVersion> = {}): PlanVersion {
 /** The read of a week with a confirmed plan; pass `plan: null` for a week without one. */
 export function weeklyPlan(overrides: Partial<WeeklyPlanRead> = {}): WeeklyPlanRead {
   return { timeZone: 'UTC', plan: planVersion(), ...overrides };
+}
+
+/** A version of the history: Original and Current at once, two Goals, 100% allocated. */
+export function planHistoryItem(overrides: Partial<PlanHistoryItem> = {}): PlanHistoryItem {
+  const { goals, totalPlannedAttention, unallocated, needsReview } = planVersion();
+  return {
+    number: 1,
+    confirmedAt: '2026-11-24T08:00:00Z',
+    original: true,
+    current: true,
+    goals,
+    totalPlannedAttention,
+    unallocated,
+    needsReview,
+    ...overrides,
+  };
+}
+
+/** The read of a week's versions: one version; pass `items: []` for a week without a plan. */
+export function planHistory(overrides: Partial<PlanHistory> = {}): PlanHistory {
+  return { timeZone: 'UTC', items: [planHistoryItem()], ...overrides };
 }

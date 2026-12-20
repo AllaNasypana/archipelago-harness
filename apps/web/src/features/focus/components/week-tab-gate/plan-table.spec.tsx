@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { formatPercent, type Locale } from '@/features/i18n';
-import { planGoal, planVersion } from '@/test/fixtures/weekly-plan';
+import { planGoal, planHistoryItem, planVersion } from '@/test/fixtures/weekly-plan';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
 import { PlanTable } from './plan-table';
@@ -23,6 +23,67 @@ function show(plan = planVersion(), locale: Locale = 'en') {
   );
   return screen.getByRole('table', { name: TITLE[locale] });
 }
+
+describe('PlanTable as a snapshot (US-06-10-web AC-2)', () => {
+  it('is named by the heading id it is given and takes a version of the history (AC-2)', () => {
+    renderWithI18n(
+      <>
+        <h3 id="snapshot-title">Version 2 — read-only snapshot</h3>
+        <PlanTable
+          plan={planHistoryItem({ number: 2 })}
+          locale="en"
+          labelledBy="snapshot-title"
+          isSnapshot
+        />
+      </>,
+    );
+
+    const table = screen.getByRole('table', { name: 'Version 2 — read-only snapshot' });
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'shows "Not allocated" when unallocated is above 0, even without needsReview, in %s (AC-2)',
+    (locale) => {
+      renderWithI18n(
+        <>
+          <h2 id={WEEK_TAB_TITLE_ID}>{TITLE[locale]}</h2>
+          <PlanTable
+            plan={planHistoryItem({
+              totalPlannedAttention: 85,
+              unallocated: 15,
+              needsReview: false,
+            })}
+            locale={locale}
+            isSnapshot
+          />
+        </>,
+        locale,
+      );
+
+      const table = screen.getByRole('table', { name: TITLE[locale] });
+      const total = within(table).getAllByRole('row')[3];
+      expect(total).toHaveTextContent(flat(`${NOT_ALLOCATED[locale]}${formatPercent(locale, 15)}`));
+    },
+  );
+
+  it('shows no "Not allocated" when unallocated is 0, even with needsReview (AC-2)', () => {
+    renderWithI18n(
+      <>
+        <h2 id={WEEK_TAB_TITLE_ID}>Weekly Plan</h2>
+        <PlanTable
+          plan={planHistoryItem({ unallocated: 0, needsReview: true })}
+          locale="en"
+          isSnapshot
+        />
+      </>,
+    );
+
+    expect(
+      within(screen.getByRole('table', { name: 'Weekly Plan' })).queryByText(/Not allocated/),
+    ).toBeNull();
+  });
+});
 
 describe('PlanTable (US-06-03-web AC-1, AC-2, AC-3)', () => {
   it.each(['en', 'uk'] as const)(

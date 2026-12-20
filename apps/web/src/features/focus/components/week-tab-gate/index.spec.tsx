@@ -5,16 +5,24 @@ import type { ReactNode } from 'react';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { TestProviders } from '@/test/render-with-i18n';
 import { weekView } from '@/test/fixtures/week-view';
-import { planGoal, planVersion, weeklyPlan } from '@/test/fixtures/weekly-plan';
+import {
+  planGoal,
+  planHistory,
+  planHistoryItem,
+  planVersion,
+  weeklyPlan,
+} from '@/test/fixtures/weekly-plan';
 import type { CarriedPlan } from '../../types';
 import { requireCarryForward } from '../../utils/require-carry-forward';
 import { requireEligibleGoals } from '../../utils/require-eligible-goals';
+import { requirePlanHistory } from '../../utils/require-plan-history';
 import { requireWeekView } from '../../utils/require-week-view';
 import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
 import { WeekTabGate } from './index';
 
 vi.mock('../../utils/require-carry-forward', () => ({ requireCarryForward: vi.fn() }));
 vi.mock('../../utils/require-eligible-goals', () => ({ requireEligibleGoals: vi.fn() }));
+vi.mock('../../utils/require-plan-history', () => ({ requirePlanHistory: vi.fn() }));
 vi.mock('../../utils/require-week-view', () => ({ requireWeekView: vi.fn() }));
 vi.mock('../../utils/require-weekly-plan', () => ({ requireWeeklyPlan: vi.fn() }));
 vi.mock('../week-load-error', () => ({ WeekLoadError: () => <p>load-error</p> }));
@@ -26,6 +34,7 @@ vi.mock('next/navigation', () => ({
 const read = vi.mocked(requireWeekView);
 const readPlan = vi.mocked(requireWeeklyPlan);
 const readEligible = vi.mocked(requireEligibleGoals);
+const readHistory = vi.mocked(requirePlanHistory);
 const readCarry = vi.mocked(requireCarryForward);
 const ELIGIBLE = [
   { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
@@ -59,6 +68,7 @@ beforeEach(() => {
   read.mockReset().mockResolvedValue(weekView());
   readPlan.mockReset().mockResolvedValue({ timeZone: 'UTC', plan: null });
   readEligible.mockReset().mockResolvedValue(ELIGIBLE);
+  readHistory.mockReset().mockResolvedValue(planHistory());
   readCarry.mockReset().mockResolvedValue({ carried: null });
 });
 
@@ -467,6 +477,7 @@ describe('WeekTabGate when the plan cannot be read (US-06-03-web AC-6)', () => {
     expect(readPlan).toHaveBeenCalledOnce();
     cleanup();
 
+    readHistory.mockResolvedValue(planHistory({ items: [] }));
     await show('en', { tab });
 
     expect(readPlan).toHaveBeenCalledOnce();
@@ -774,5 +785,242 @@ describe('WeekTabGate reads the carry forward of a Create week (US-06-09-web AC-
     readCarry.mockRejectedValue(new Error('NEXT_REDIRECT'));
 
     await expect(show('en', {})).rejects.toThrow('NEXT_REDIRECT');
+  });
+});
+
+const V2 = planHistoryItem({
+  number: 2,
+  confirmedAt: '2026-11-26T10:30:00Z',
+  original: false,
+  current: true,
+  goals: [planGoal({ goalId: 'g-z', name: 'Zebra', plannedAttention: 100 })],
+});
+const V1 = planHistoryItem({ goals: [planGoal({ goalId: 'g-a', name: 'Apple' })] });
+const PAST_FINALIZED = { kind: 'past', finalized: true, plannable: false } as const;
+
+describe('WeekTabGate on History with versions (US-06-10-web AC-1, AC-2)', () => {
+  it('reads the versions of the locale and the week of the view, only on History (AC-1)', async () => {
+    read.mockResolvedValue(weekView({ weekStart: '2026-11-30', weekEnd: '2026-12-06' }));
+
+    await show('uk', { week: '2026-11-30', tab: 'history' });
+
+    expect(readHistory).toHaveBeenCalledExactlyOnceWith('uk', '2026-11-30');
+  });
+
+  it.each(['plan', 'comparison'] as const)(
+    'reads no versions on the %s tab (AC-1)',
+    async (tab) => {
+      await show('en', { tab });
+
+      expect(readHistory).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['en', 'Version History', [V2, V1], 'Version 2', 'Version 1'],
+    ['uk', 'Історія версій', [V2, V1], 'Версія 2', 'Версія 1'],
+  ] as const)(
+    'shows the table named by the one h2 with the versions newest first in %s (AC-1)',
+    async (locale, heading, items, first, second) => {
+      readHistory.mockResolvedValue(planHistory({ items: [...items] }));
+
+      const { container } = await show(locale, { tab: 'history' });
+
+      expect(container.querySelectorAll('h2')).toHaveLength(1);
+      const table = screen.getByRole('table', { name: heading });
+      const rows = within(table).getAllByRole('row');
+      expect(rows).toHaveLength(3);
+      expect(within(rows[1]).getByRole('rowheader')).toHaveTextContent(first);
+      expect(within(rows[2]).getByRole('rowheader')).toHaveTextContent(second);
+      expect(screen.queryByRole('button', { name: /Load More|Завантажити/ })).toBeNull();
+      expect(screen.queryByText('load-error')).toBeNull();
+    },
+  );
+
+  it.each([
+    ['en', 1, '1 version'],
+    ['en', 2, '2 versions'],
+    ['uk', 1, '1 версія'],
+    ['uk', 2, '2 версії'],
+    ['uk', 5, '5 версій'],
+  ] as const)(
+    'shows the count of versions beside the h2 in %s for %i (AC-1)',
+    async (locale, n, text) => {
+      readHistory.mockResolvedValue(
+        planHistory({
+          items: Array.from({ length: n }, (_, index) => planHistoryItem({ number: n - index })),
+        }),
+      );
+
+      await show(locale, { tab: 'history' });
+
+      const count = screen.getByText(text);
+      expect(count).toBeVisible();
+      expect(screen.getByRole('heading', { level: 2 })).not.toContainElement(count);
+    },
+  );
+
+  it('passes the zone of the read to the times (AC-1)', async () => {
+    readHistory.mockResolvedValue(planHistory({ timeZone: 'Pacific/Kiritimati', items: [V2] }));
+
+    const { container } = await show('en', { tab: 'history' });
+
+    expect(container.querySelector('time')?.textContent).toContain('Nov 27, 2026');
+  });
+
+  it('opens the server-rendered snapshot of a version, named by its heading (AC-2)', async () => {
+    const user = userEvent.setup();
+    readHistory.mockResolvedValue(planHistory({ items: [V2, V1] }));
+    await show('en', { tab: 'history' });
+
+    await user.click(screen.getByRole('button', { name: 'View version 1' }));
+
+    const snapshot = screen.getByRole('table', { name: 'Version 1 — read-only snapshot' });
+    expect(within(snapshot).getByRole('link', { name: 'Apple' })).toHaveAttribute(
+      'href',
+      '/en/goals/g-a',
+    );
+    expect(screen.queryByRole('link', { name: 'Zebra' })).toBeNull();
+  });
+
+  it('closes an open snapshot when the week changes (AC-2, AC-3)', async () => {
+    const user = userEvent.setup();
+    readHistory.mockResolvedValue(planHistory({ items: [V2, V1] }));
+    const client = new QueryClient();
+    const wrap = (element: ReactNode) => (
+      <TestProviders>
+        <QueryClientProvider client={client}>{element}</QueryClientProvider>
+      </TestProviders>
+    );
+    const view = render(wrap(await WeekTabGate(props('en', { tab: 'history' }))));
+    await user.click(screen.getByRole('button', { name: 'View version 1' }));
+    expect(screen.getByRole('heading', { level: 3 })).toBeVisible();
+
+    read.mockResolvedValue(weekView(FUTURE));
+    view.rerender(wrap(await WeekTabGate(props('en', { tab: 'history', week: '2026-11-30' }))));
+
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+    expect(screen.getByRole('button', { name: 'View version 1' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+});
+
+describe('WeekTabGate on History without a confirmed plan (US-06-10-web AC-4, AC-5)', () => {
+  beforeEach(() => {
+    readHistory.mockResolvedValue(planHistory({ items: [] }));
+  });
+
+  it.each([
+    ['en', 'the current week', {}, '2026-11-23', 'Go to Plan', '/en/weekly-focus?week=2026-11-23'],
+    [
+      'uk',
+      'a plannable future week',
+      FUTURE,
+      '2026-11-30',
+      'Перейти до плану',
+      '/uk/weekly-focus?week=2026-11-30',
+    ],
+    [
+      'en',
+      'a week beyond the range',
+      BEYOND,
+      '2027-01-11',
+      'Go to Plan',
+      '/en/weekly-focus?week=2027-01-11',
+    ],
+  ] as const)(
+    'shows the no-plan text with a link to the Plan tab of the week for %s, %s (AC-4)',
+    async (locale, _name, patch, week, link, href) => {
+      read.mockResolvedValue(weekView(patch));
+
+      const { container } = await show(locale, { week, tab: 'history' });
+
+      expect(
+        screen.getByText(locale === 'en' ? 'No confirmed plan' : 'Немає підтвердженого плану'),
+      ).toBeVisible();
+      expect(
+        screen.getByText(
+          locale === 'en'
+            ? 'Versions appear here after you confirm a weekly plan.'
+            : 'Версії зʼявляться тут після підтвердження тижневого плану.',
+        ),
+      ).toBeVisible();
+      expect(screen.getByRole('link', { name: link })).toHaveAttribute('href', href);
+      expect(screen.queryByRole('table')).toBeNull();
+      expect(container.querySelectorAll('h2')).toHaveLength(1);
+      expect(screen.queryByText(/^\d+ (versions?|версі[яїй])$/)).toBeNull();
+      expect(screen.queryByText('This week is not open for planning yet')).toBeNull();
+      expect(screen.queryByText('load-error')).toBeNull();
+    },
+  );
+
+  it.each([
+    [
+      'en',
+      'a past week',
+      PAST,
+      'No weekly plan was confirmed for this week, so there is nothing to show here.',
+    ],
+    [
+      'en',
+      'a finalized week',
+      PAST_FINALIZED,
+      'No weekly plan was confirmed for this week, so there is nothing to show here.',
+    ],
+    [
+      'uk',
+      'a past week',
+      PAST,
+      'Для цього тижня тижневий план не підтверджено, тож показати тут нічого.',
+    ],
+    [
+      'uk',
+      'a finalized week',
+      PAST_FINALIZED,
+      'Для цього тижня тижневий план не підтверджено, тож показати тут нічого.',
+    ],
+  ] as const)(
+    'shows the past text and no link in %s for %s (AC-5)',
+    async (locale, _name, patch, text) => {
+      read.mockResolvedValue(weekView(patch));
+
+      await show(locale, { week: '2026-11-09', tab: 'history' });
+
+      expect(screen.getByText(text)).toBeVisible();
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(screen.queryByRole('table')).toBeNull();
+      expect(screen.queryByText('load-error')).toBeNull();
+    },
+  );
+});
+
+describe('WeekTabGate on History when the read failed (US-06-10-web AC-6)', () => {
+  it('keeps the heading and shows the Load error when the versions could not be read (AC-6)', async () => {
+    readHistory.mockResolvedValue(null);
+
+    const { container } = await show('en', { tab: 'history' });
+
+    const card = container.querySelector('.card.section-card') as HTMLElement;
+    expect(screen.getByRole('heading', { level: 2, name: 'Version History' })).toBeVisible();
+    expect(within(card).getAllByText('load-error')).toHaveLength(1);
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Go to Plan' })).toBeNull();
+  });
+
+  it('reads no versions and shows the Load error when the week view failed (AC-6)', async () => {
+    read.mockResolvedValue(null);
+
+    await show('en', { tab: 'history' });
+
+    expect(readHistory).not.toHaveBeenCalled();
+    expect(screen.getAllByText('load-error')).toHaveLength(1);
+  });
+
+  it('lets the redirect of the versions read propagate (AC-6)', async () => {
+    readHistory.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(show('en', { tab: 'history' })).rejects.toThrow('NEXT_REDIRECT');
   });
 });

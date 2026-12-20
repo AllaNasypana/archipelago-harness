@@ -43,6 +43,27 @@ describe('WeekTabHeading (US-06-03-web AC-1, AC-5)', () => {
     expect(badge.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('shows the count beside the one h2, outside it, in a split row (US-06-10-web AC-1)', () => {
+    const { container } = renderWithI18n(
+      <WeekTabHeading title="Version History" count={<p>2 versions</p>} />,
+    );
+
+    const heading = screen.getByRole('heading', { level: 2, name: 'Version History' });
+    const count = screen.getByText('2 versions');
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(heading).not.toContainElement(count);
+    expect(heading.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector('.split-row')).toContainElement(count);
+    expect(container.querySelector('.split-row')).toContainElement(heading);
+  });
+
+  it('keeps the row as before without a count (US-06-10-web AC-1)', () => {
+    const { container } = renderWithI18n(<WeekTabHeading title="Weekly Plan" />);
+
+    expect(container.querySelector('.split-row')).toBeNull();
+    expect(container.querySelector('.section-heading-row')).toBeInTheDocument();
+  });
+
   it('shows only the h2 without badges and action (AC-1)', () => {
     const { container } = renderWithI18n(<WeekTabHeading title="Version History" />);
 

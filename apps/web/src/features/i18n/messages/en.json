@@ -824,6 +824,23 @@
         "retry": "Try again"
       }
     },
+    "history": {
+      "count": { "one": "{count} version", "other": "{count} versions" },
+      "goals": { "one": "{count} goal", "other": "{count} goals" },
+      "columns": { "version": "Version", "goals": "Goals" },
+      "version": "Version {number}",
+      "original": "Original",
+      "current": "Current",
+      "view": "View",
+      "hide": "Hide",
+      "versionName": "version {number}",
+      "snapshotTitle": "Version {number} — read-only snapshot",
+      "noPlan": {
+        "text": "Versions appear here after you confirm a weekly plan.",
+        "pastText": "No weekly plan was confirmed for this week, so there is nothing to show here.",
+        "goToPlan": "Go to Plan"
+      }
+    },
     "plan": {
       "versionOriginal": "Original · Current v1",
       "versionCurrent": "Current v{version}",

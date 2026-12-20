@@ -834,6 +834,33 @@
         "retry": "Спробувати ще раз"
       }
     },
+    "history": {
+      "count": {
+        "one": "{count} версія",
+        "few": "{count} версії",
+        "many": "{count} версій",
+        "other": "{count} версії"
+      },
+      "goals": {
+        "one": "{count} ціль",
+        "few": "{count} цілі",
+        "many": "{count} цілей",
+        "other": "{count} цілі"
+      },
+      "columns": { "version": "Версія", "goals": "Цілі" },
+      "version": "Версія {number}",
+      "original": "Початковий",
+      "current": "Поточний",
+      "view": "Показати",
+      "hide": "Сховати",
+      "versionName": "версію {number}",
+      "snapshotTitle": "Версія {number} — знімок лише для перегляду",
+      "noPlan": {
+        "text": "Версії зʼявляться тут після підтвердження тижневого плану.",
+        "pastText": "Для цього тижня тижневий план не підтверджено, тож показати тут нічого.",
+        "goToPlan": "Перейти до плану"
+      }
+    },
     "plan": {
       "versionOriginal": "Початковий · Поточний v1",
       "versionCurrent": "Поточний v{version}",

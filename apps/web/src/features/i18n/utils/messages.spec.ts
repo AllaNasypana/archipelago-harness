@@ -209,6 +209,63 @@ describe('message files', () => {
   });
 });
 
+describe('Version History strings (US-06-10-web AC-1, AC-4)', () => {
+  const read = (messages: object, key: string) =>
+    ('focus.history.' + key)
+      .split('.')
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+        messages,
+      );
+  const TEXT_KEYS = [
+    'columns.version',
+    'columns.goals',
+    'version',
+    'original',
+    'current',
+    'view',
+    'hide',
+    'versionName',
+    'snapshotTitle',
+    'noPlan.text',
+    'noPlan.pastText',
+    'noPlan.goToPlan',
+  ];
+
+  it.each(TEXT_KEYS)('focus.history.%s is real, non-empty text in en and in uk (AC-1)', (key) => {
+    for (const messages of [en, uk]) {
+      expect(read(messages, key)).toEqual(expect.any(String));
+      expect(read(messages, key)).not.toBe('');
+    }
+    expect(read(uk, key)).not.toBe(read(en, key));
+  });
+
+  it('keeps the {number} placeholder of the version strings in both locales (AC-1)', () => {
+    for (const key of ['version', 'versionName', 'snapshotTitle']) {
+      expect(read(en, key)).toContain('{number}');
+      expect(read(uk, key)).toContain('{number}');
+    }
+  });
+
+  it.each([
+    ['count', 'en', 1, '1 version'],
+    ['count', 'en', 2, '2 versions'],
+    ['count', 'uk', 1, '1 версія'],
+    ['count', 'uk', 2, '2 версії'],
+    ['count', 'uk', 5, '5 версій'],
+    ['goals', 'en', 1, '1 goal'],
+    ['goals', 'en', 3, '3 goals'],
+    ['goals', 'uk', 1, '1 ціль'],
+    ['goals', 'uk', 3, '3 цілі'],
+    ['goals', 'uk', 5, '5 цілей'],
+  ] as const)('focus.history.%s in %s for %i reads "%s" (AC-1)', (key, locale, count, text) => {
+    const message = read(getMessages(locale), key);
+
+    expect(isPluralMessage(message)).toBe(true);
+    expect(formatPlural(locale, message as never, count)).toBe(text);
+  });
+});
+
 describe('plural messages', () => {
   const pluralBase = {
     list: { goalsCount: { one: '{count} goal', other: '{count} goals' }, title: 'Goals' },

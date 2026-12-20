@@ -5,15 +5,26 @@ import { WEEK_TAB_TITLE_ID } from '../../constants';
 import { planGoalState } from '../../utils/plan-goal-state';
 import { GoalStateBadge } from './goal-state-badge';
 
-type PlanTableProps = { plan: PlanVersion; locale: Locale };
+type PlanTableProps = {
+  plan: Pick<PlanVersion, 'goals' | 'totalPlannedAttention' | 'unallocated' | 'needsReview'>;
+  locale: Locale;
+  labelledBy?: string;
+  isSnapshot?: boolean;
+};
 
 /** The Goals of the confirmed plan in the order given, with the total the api states. */
-export function PlanTable({ plan, locale }: PlanTableProps) {
+export function PlanTable({
+  plan,
+  locale,
+  labelledBy = WEEK_TAB_TITLE_ID,
+  isSnapshot = false,
+}: PlanTableProps) {
   const text = getMessages(locale).focus.plan;
+  const hasUnallocated = isSnapshot ? plan.unallocated > 0 : plan.needsReview;
 
   return (
     <div className="card data-table-card">
-      <table className="data-table" aria-labelledby={WEEK_TAB_TITLE_ID}>
+      <table className="data-table" aria-labelledby={labelledBy}>
         <thead>
           <tr className="data-table-head">
             <th scope="col" className="px-4 text-left">
@@ -53,7 +64,7 @@ export function PlanTable({ plan, locale }: PlanTableProps) {
           <tr className="bg-muted">
             <th scope="row" className="px-4 py-3 text-left font-semibold">
               {text.total}
-              {plan.needsReview ? (
+              {hasUnallocated ? (
                 <p className="data-table-figures font-normal">
                   {formatMessage(text.notAllocated, {
                     percent: formatPercent(locale, plan.unallocated),
