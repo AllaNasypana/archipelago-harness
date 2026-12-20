@@ -4,8 +4,8 @@ import { CircleCheck } from 'lucide-react';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ImpactError } from '@/components/ui/impact-error';
 import { useGoalImpact } from '../../hooks/use-goal-impact';
-import { GoalImpactError } from './goal-impact-error';
 import { GoalImpactLines } from './goal-impact-lines';
 import { formatMessage, formatPercent, useI18n } from '@/features/i18n';
 
@@ -77,15 +77,11 @@ export function CompleteGoalDialog({
       <ul className="consequence-list">
         <li>{formatMessage(text.progressLocked, { percent: formatPercent(locale, progress) })}</li>
         <li>{text.blocksWork}</li>
-        <GoalImpactLines
-          state={state}
-          lines={lines}
-          loadingText={messages.goals.details.impact.loading}
-        />
+        <GoalImpactLines state={state} lines={lines} />
         <li>{text.nothingDeleted}</li>
       </ul>
       {state === 'failed' ? (
-        <GoalImpactError isRetrying={isRetrying} onRetry={retry} retryRef={retryRef} />
+        <ImpactError isRetrying={isRetrying} onRetry={retry} retryRef={retryRef} />
       ) : null}
       {hasError ? <Banner tone="destructive" title={text.error} /> : null}
     </ConfirmDialog>

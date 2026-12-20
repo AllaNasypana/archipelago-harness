@@ -13,7 +13,7 @@ import {
   settleMark,
   subscribeRereadStore,
 } from '@/lib/utils/page-reread-store';
-import { markActiveQueries, type Phase } from './mark-active-queries';
+import { isPageRereadQuery, markActiveQueries, type Phase } from './mark-active-queries';
 import { nextBaseline, type RevisionState } from './revision-baseline';
 import { useRevisionPoll, type RevisionAnswer } from './use-revision-poll';
 
@@ -52,7 +52,7 @@ export function usePageReread(): void {
   function startReread(): boolean {
     if (phase.current !== 'idle') return false;
     markActiveQueries(queryClient);
-    void queryClient.invalidateQueries(undefined, { cancelRefetch: false });
+    void queryClient.invalidateQueries({ predicate: isPageRereadQuery }, { cancelRefetch: false });
     phase.current = 'due';
     refreshIfFree();
     return true;

@@ -1,18 +1,14 @@
-import { isDateShape } from '@/lib/utils/is-date-shape';
+import { parseAffectedWeeks } from '@/lib/utils/parse-affected-weeks';
 import type { GoalImpact, GoalImpactKind, GoalImpactOutcome } from '../types';
 
 function toImpact(body: unknown, kind: GoalImpactKind): GoalImpact | null {
   if (typeof body !== 'object' || body === null) return null;
   const { weeks, staysInCurrentWeek } = body as Record<string, unknown>;
-  if (!Array.isArray(weeks)) return null;
-  for (const week of weeks as unknown[]) {
-    if (typeof week !== 'object' || week === null) return null;
-    const { weekStart, weekEnd } = week as Record<string, unknown>;
-    if (!isDateShape(weekStart) || !isDateShape(weekEnd)) return null;
-  }
-  if (kind === 'archive') return { weeks: weeks as GoalImpact['weeks'], staysInCurrentWeek: false };
+  const parsed = parseAffectedWeeks(weeks);
+  if (!parsed) return null;
+  if (kind === 'archive') return { weeks: parsed, staysInCurrentWeek: false };
   if (typeof staysInCurrentWeek !== 'boolean') return null;
-  return { weeks: weeks as GoalImpact['weeks'], staysInCurrentWeek };
+  return { weeks: parsed, staysInCurrentWeek };
 }
 
 /**

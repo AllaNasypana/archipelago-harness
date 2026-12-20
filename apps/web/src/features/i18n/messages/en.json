@@ -4,6 +4,10 @@
     "appDescription": "Align invested time with your chosen priorities.",
     "loading": "Loading…",
     "loadMore": { "label": "Load more", "retry": "Try again" },
+    "impact": {
+      "loading": "Checking your weekly plans…",
+      "error": "Couldn't check your weekly plans."
+    },
     "finalized": "Finalized",
     "duration": {
       "hoursMinutes": "{hours} h {minutes} min",
@@ -339,9 +343,15 @@
       "archiveDialog": {
         "title": "Archive this project?",
         "intro": "“{name}” will be archived.",
-        "keepsStatuses": "Its goals keep their current statuses.",
+        "goals": {
+          "one": "Its {count} goal will be archived too. It keeps its status and is restored with the project.",
+          "other": "Its {count} goals will be archived too. They keep their statuses and are restored with the project."
+        },
         "blocksWork": "You can't create goals, add contributions or update progress until you restore it.",
-        "weeklyFocus": "Goals in your current Weekly Focus stay there, marked Archived.",
+        "weeks": {
+          "one": "Goals of this project are in your plan for {weeks}. They stay there, marked Archived, and this plan will need a review.",
+          "other": "Goals of this project are in your plans for {weeks}. They stay there, marked Archived, and these plans will need a review."
+        },
         "nothingDeleted": "Nothing is deleted. You can restore the project at any time.",
         "cancel": "Cancel",
         "confirm": "Archive Project",
@@ -546,10 +556,6 @@
       "goToProject": "Go to the project",
       "archive": "Archive",
       "restore": "Restore Goal",
-      "impact": {
-        "loading": "Checking your weekly plans…",
-        "error": "Couldn't check your weekly plans."
-      },
       "archiveDialog": {
         "title": "Archive this goal?",
         "intro": "“{name}” will be archived.",

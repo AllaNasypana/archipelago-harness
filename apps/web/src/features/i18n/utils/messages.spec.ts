@@ -451,24 +451,95 @@ describe('goal impact messages (US-06-21-web AC-1, AC-2, AC-3, AC-4)', () => {
   it.each([
     ['en', 'completeDialog.staysInCurrentWeek', 'It stays in the plan of this week as completed.'],
     ['uk', 'completeDialog.staysInCurrentWeek', 'Вона залишиться в плані цього тижня як виконана.'],
-    ['en', 'impact.loading', 'Checking your weekly plans…'],
-    ['uk', 'impact.loading', 'Перевіряємо ваші тижневі плани…'],
-    ['en', 'impact.error', "Couldn't check your weekly plans."],
-    ['uk', 'impact.error', 'Не вдалося перевірити ваші тижневі плани.'],
   ] as const)('has the %s text of %s (AC-2, AC-3, AC-4)', (locale, key, text) => {
     expect(at(locale === 'en' ? en : uk, `${WEEKS}.${key}`)).toBe(text);
   });
 
+  it.each([
+    ['en', 'impact.loading', 'Checking your weekly plans…'],
+    ['uk', 'impact.loading', 'Перевіряємо ваші тижневі плани…'],
+    ['en', 'impact.error', "Couldn't check your weekly plans."],
+    ['uk', 'impact.error', 'Не вдалося перевірити ваші тижневі плани.'],
+  ] as const)(
+    'has the %s text of common.%s, moved from the Goal details (US-06-22-web AC-3, AC-4)',
+    (locale, key, text) => {
+      const messages = locale === 'en' ? en : uk;
+
+      expect(at(messages, `common.${key}`)).toBe(text);
+      expect(at(messages, `${WEEKS}.impact`)).toBeUndefined();
+    },
+  );
+
   it.each(['en', 'uk'] as const)(
-    'drops the Weekly Focus bullet of the Goal dialogs but not the Project one in %s (AC-1, AC-2)',
+    'drops the Weekly Focus and keeps-statuses bullets of the Goal and Project dialogs in %s (AC-1, AC-2)',
     (locale) => {
       const messages = locale === 'en' ? en : uk;
 
       expect(at(messages, `${WEEKS}.archiveDialog.weeklyFocus`)).toBeUndefined();
       expect(at(messages, `${WEEKS}.completeDialog.weeklyFocus`)).toBeUndefined();
-      expect(at(messages, 'projects.details.archiveDialog.weeklyFocus')).toEqual(
-        expect.any(String),
-      );
+      expect(at(messages, 'projects.details.archiveDialog.weeklyFocus')).toBeUndefined();
+      expect(at(messages, 'projects.details.archiveDialog.keepsStatuses')).toBeUndefined();
     },
   );
+});
+
+describe('Archive Project dialog messages (US-06-22-web AC-1, AC-2)', () => {
+  const dialog = (messages: typeof en) =>
+    messages.projects.details.archiveDialog as Record<string, unknown>;
+
+  it('has the en plural of the Goals line, a {count} in each form (AC-1)', () => {
+    expect(dialog(en).goals).toEqual({
+      one: 'Its {count} goal will be archived too. It keeps its status and is restored with the project.',
+      other:
+        'Its {count} goals will be archived too. They keep their statuses and are restored with the project.',
+    });
+  });
+
+  it('has the uk plural of the Goals line in four categories, a {count} in each (AC-1)', () => {
+    const few =
+      'Його {count} цілі також буде архівовано. Вони збережуть свої статуси та відновляться разом із проєктом.';
+    const many =
+      'Його {count} цілей також буде архівовано. Вони збережуть свої статуси та відновляться разом із проєктом.';
+    expect(dialog(uk).goals).toEqual({
+      one: 'Його {count} ціль також буде архівовано. Вона збереже свій статус і відновиться разом із проєктом.',
+      few,
+      many,
+      other: many,
+    });
+  });
+
+  it('has the en plural of the weeks line with {weeks} and no {count} (AC-1)', () => {
+    expect(dialog(en).weeks).toEqual({
+      one: 'Goals of this project are in your plan for {weeks}. They stay there, marked Archived, and this plan will need a review.',
+      other:
+        'Goals of this project are in your plans for {weeks}. They stay there, marked Archived, and these plans will need a review.',
+    });
+  });
+
+  it('has the uk plural of the weeks line in four categories, with {weeks} and no {count} (AC-1)', () => {
+    const other =
+      'Цілі цього проєкту є у ваших планах на {weeks}. Вони залишаться там із позначкою «Архівна», а ці плани потребуватимуть перегляду.';
+    expect(dialog(uk).weeks).toEqual({
+      one: 'Цілі цього проєкту є у вашому плані на {weeks}. Вони залишаться там із позначкою «Архівна», а цей план потребуватиме перегляду.',
+      few: other,
+      many: other,
+      other,
+    });
+  });
+
+  it('keeps the other Archive Project texts (AC-1)', () => {
+    for (const messages of [en, uk]) {
+      for (const key of [
+        'title',
+        'intro',
+        'blocksWork',
+        'nothingDeleted',
+        'cancel',
+        'confirm',
+        'error',
+      ]) {
+        expect(dialog(messages)[key]).toEqual(expect.any(String));
+      }
+    }
+  });
 });

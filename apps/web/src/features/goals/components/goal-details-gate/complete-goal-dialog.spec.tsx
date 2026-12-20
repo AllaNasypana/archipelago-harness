@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { buttonVariants } from '@/styles/button-variants';
 import { formatPercent, type Locale } from '@/features/i18n';
+import { usePageReread } from '@/components/layout/page-reread-listener/use-page-reread';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import {
   completeWeeksLine,
@@ -15,6 +16,10 @@ import {
 import { TestProviders } from '@/test/render-with-i18n';
 import { CompleteGoalDialog } from './complete-goal-dialog';
 
+// Setup only: the revision poll answers nothing.
+vi.mock('@/components/layout/page-reread-listener/get-revision', () => ({
+  getRevision: vi.fn(() => new Promise(() => {})),
+}));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/en/goals/g-1',
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }),
@@ -66,10 +71,27 @@ const bullets = (locale: Locale, middle: string[]) => [
   TEXTS[locale].nothingDeleted,
 ];
 
-type Setup = { locale?: Locale; open?: boolean; isBusy?: boolean; hasError?: boolean };
-const tree = ({ locale = 'en', open = true, isBusy = false, hasError = false }: Setup) => (
+function Listener() {
+  usePageReread();
+  return null;
+}
+type Setup = {
+  locale?: Locale;
+  open?: boolean;
+  isBusy?: boolean;
+  hasError?: boolean;
+  listener?: boolean;
+};
+const tree = ({
+  locale = 'en',
+  open = true,
+  isBusy = false,
+  hasError = false,
+  listener = false,
+}: Setup) => (
   <QueryClientProvider client={client}>
     <TestProviders locale={locale}>
+      {listener ? <Listener /> : null}
       <CompleteGoalDialog
         goalId="g-1"
         name="Run a marathon"
@@ -438,5 +460,39 @@ describe('CompleteGoalDialog busy (AC-2, AC-8)', () => {
     await user.keyboard('{Escape}');
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('CompleteGoalDialog and the page re-read (US-06-22-web AC-7)', () => {
+  const refocus = async () => {
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+  };
+  const reads = () => fetchMock.mock.calls.length;
+
+  it('keeps the lines and an enabled confirm, with one read, when the page re-reads while ready (AC-7)', async () => {
+    answer = () => ok(IMPACT_WEEKS.slice(0, 2));
+    renderDialog({ listener: true });
+    await ready();
+
+    await refocus();
+
+    expect(reads()).toBe(1);
+    expect(items()).toEqual(bullets('en', [completeWeeksLine('en', 2)]));
+    expect(confirm()).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('keeps the alert, Try again and no read line, with one read, when the page re-reads while failed (AC-7)', async () => {
+    answer = () => status(500);
+    renderDialog({ listener: true });
+    await failed();
+
+    await refocus();
+
+    expect(reads()).toBe(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(IMPACT_ERROR.en);
+    expect(tryAgain()).toBeInTheDocument();
+    expect(items()).toEqual(bullets('en', []));
+    expect(confirm()).toHaveAttribute('aria-disabled', 'true');
   });
 });

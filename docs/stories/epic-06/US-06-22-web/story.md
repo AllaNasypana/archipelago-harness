@@ -6,8 +6,8 @@ title: Name the Goals and weeks in the Archive Project dialog
 risk: normal
 depends_on: US-06-22-api
 brd_refs: [BR-009, FR-015, FR-049, BR-032, NFR-005]
-epic_refs: [EPIC-02 PRJ-AC-023, EPIC-02 PRJ-AC-024, EPIC-02 PRJ-AC-025, EPIC-02 PRJ-AC-032, D-06-29]
-version: 1
+epic_refs: [EPIC-02 PRJ-AC-023, EPIC-02 PRJ-AC-024, EPIC-02 PRJ-AC-025, EPIC-02 PRJ-AC-032, D-06-29, D-06-33]
+version: 2
 ---
 
 # US-06-22-web — Name the Goals and weeks in the Archive Project dialog
@@ -34,4 +34,6 @@ Archive dialog. Weeks as date ranges (ADR-020); the count as a plural message. S
 `uk`.
 
 Notes: feature `projects`. The count and the weeks come from US-06-21-api (earlier in the order)
-through a BFF read; Archive and Restore keep their BFF routes.
+through a BFF read; Archive and Restore keep their BFF routes. The impact is read when the dialog
+opens and on Try again only; the page re-read leaves an open confirmation as it is, also in the
+Archive Goal and Mark as Completed dialogs (D-06-33).

@@ -13,6 +13,7 @@ import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { LeaveGuardContext, type LeaveGuard } from '@/providers/leave-guard-context';
 import { fakeLeaveGuard } from '@/test/fake-leave-guard';
 import { getRevision } from './get-revision';
+import { isPageRereadQuery } from './mark-active-queries';
 import { usePageReread } from './use-page-reread';
 
 const refresh = vi.fn();
@@ -103,7 +104,10 @@ describe('usePageReread triggers (AC-1)', () => {
       await settled();
 
       expect(invalidate).toHaveBeenCalledTimes(1);
-      expect(invalidate).toHaveBeenCalledWith(undefined, { cancelRefetch: false });
+      expect(invalidate).toHaveBeenCalledWith(
+        { predicate: isPageRereadQuery },
+        { cancelRefetch: false },
+      );
       expect(refresh).toHaveBeenCalledTimes(1);
     },
   );
@@ -519,7 +523,10 @@ describe('usePageReread revision poll (AC-1 to AC-5, AC-7)', () => {
     await poll('8');
 
     expect(invalidate).toHaveBeenCalledTimes(1);
-    expect(invalidate).toHaveBeenCalledWith(undefined, { cancelRefetch: false });
+    expect(invalidate).toHaveBeenCalledWith(
+      { predicate: isPageRereadQuery },
+      { cancelRefetch: false },
+    );
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -795,4 +802,47 @@ describe('usePageReread revision poll (AC-1 to AC-5, AC-7)', () => {
     expect(fetches()).toBe(2);
     expect(rereads()).toEqual({ invalidated: 0, refreshed: 0 });
   });
+});
+
+describe('usePageReread leaves a query that opts out (US-06-22-web AC-7)', () => {
+  const OUT = ['reread', 'opt-out'] as const;
+  const IN = ['reread', 'in'] as const;
+
+  async function twoQueries() {
+    const opted = vi.fn(async () => 'out-new');
+    const other = vi.fn(async () => 'in-new');
+    const specs = [
+      [OUT, opted, { pageReread: false }],
+      [IN, other, { pageReread: true }],
+    ] as const;
+    for (const [key, queryFn, meta] of specs) {
+      client.setQueryData(key, 'first', { updatedAt: 1000 });
+      const observer = new QueryObserver(client, {
+        queryKey: key,
+        queryFn,
+        staleTime: Infinity,
+        meta,
+      });
+      unsubscribes.push(observer.subscribe(() => {}));
+    }
+    await settled();
+    return { opted, other };
+  }
+
+  it.each(Object.keys(triggers) as Array<keyof typeof triggers>)(
+    'on %s leaves it unfetched and unmarked, and still invalidates and marks the others (AC-7)',
+    async (name) => {
+      const { opted, other } = await twoQueries();
+      mount();
+
+      trigger(name);
+      await settled();
+
+      expect(opted).not.toHaveBeenCalled();
+      expect(markOf(OUT)).toBeUndefined();
+      expect(other).toHaveBeenCalledTimes(1);
+      expect(markOf(IN)).toBeDefined();
+      expect(refresh).toHaveBeenCalledTimes(1);
+    },
+  );
 });

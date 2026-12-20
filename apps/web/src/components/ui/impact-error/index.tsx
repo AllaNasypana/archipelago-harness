@@ -1,23 +1,25 @@
+'use client';
+
 import { RefreshCw } from 'lucide-react';
 import type { RefObject } from 'react';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/features/i18n';
 
-type GoalImpactErrorProps = {
+type ImpactErrorProps = {
   isRetrying: boolean;
   onRetry: () => void;
   retryRef: RefObject<HTMLButtonElement | null>;
 };
 
-/** The read failed: the error with Try again, which keeps the focus while it runs. */
-export function GoalImpactError({ isRetrying, onRetry, retryRef }: GoalImpactErrorProps) {
+/** The error Banner of an impact read, with Try again, which keeps the focus while it runs. */
+export function ImpactError({ isRetrying, onRetry, retryRef }: ImpactErrorProps) {
   const { messages } = useI18n();
 
   return (
     <Banner
       tone="destructive"
-      title={messages.goals.details.impact.error}
+      title={messages.common.impact.error}
       action={
         <Button
           ref={retryRef}

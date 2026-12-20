@@ -1,6 +1,8 @@
 import type { RefObject } from 'react';
 import type { z } from 'zod';
+import type { AffectedWeek } from '@/lib/api/affected-weeks';
 import type { ProjectSummary } from '@/lib/api/get-project';
+import type { ImpactReadState } from '@/types/impact-read';
 import type { LoadMoreState } from '@/types/load-more';
 import type { CreatedProject } from '@/types/project';
 import type { CREATE_PROJECT_FIELDS, PROJECT_STATUS_FILTERS } from './constants';
@@ -38,6 +40,20 @@ export type UpdateProjectOutcome =
 
 /** Where Save, Cancel and the back link of the Edit page lead (AC-3). */
 export type EditReturnTarget = { href: string; toList: boolean };
+
+/** The Goals an Archive takes along and the Weeks whose plans will need a review. */
+export type ProjectArchiveImpact = { goalCount: number; weeks: AffectedWeek[] };
+
+/** What the Archive Project dialog reads: the state of the read and its two lines. */
+export type UseProjectArchiveImpact = {
+  state: ImpactReadState;
+  goalsLine: string | null;
+  weeksLine: string | null;
+  isRetrying: boolean;
+  retry: () => void;
+  retryRef: RefObject<HTMLButtonElement | null>;
+  cancelRef: RefObject<HTMLButtonElement | null>;
+};
 
 export type ProjectTransition = 'archive' | 'restore';
 export type ProjectTransitionOutcome =

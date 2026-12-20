@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import type { z } from 'zod';
 import type { AffectedWeek } from '@/lib/api/affected-weeks';
 import type { Goal } from '@/lib/api/get-goal';
+import type { ImpactReadOutcome, ImpactReadState } from '@/types/impact-read';
 import type { LoadMoreState } from '@/types/load-more';
 import type { PagedListPage } from '@/types/paged-list';
 import type { CreatedGoal } from '@/types/goal';
@@ -154,11 +155,10 @@ export type UpdateProgressFormInput = { progress: string; note: string };
 export type GoalImpactKind = 'archive' | 'completion';
 /** The Weeks whose plans will need a review, and whether a completed Goal stays in this week. */
 export type GoalImpact = { weeks: AffectedWeek[]; staysInCurrentWeek: boolean };
-export type GoalImpactOutcome =
-  { kind: 'impact'; impact: GoalImpact } | { kind: 'session_ended' } | { kind: 'failed' };
+export type GoalImpactOutcome = ImpactReadOutcome<GoalImpact>;
 export type UseGoalImpactArgs = { goalId: string; kind: GoalImpactKind; isOpen: boolean };
 export type UseGoalImpact = {
-  state: 'loading' | 'failed' | 'ready';
+  state: ImpactReadState;
   lines: string[];
   isRetrying: boolean;
   retry: () => void;

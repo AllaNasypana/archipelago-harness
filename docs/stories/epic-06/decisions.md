@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 24
-updated_at: 2026-12-19T22:38:35Z
+version: 25
+updated_at: 2026-12-20T13:26:19Z
 produced_by: backlog-sync
 ---
 
@@ -446,3 +446,15 @@ questions the epic leaves open, asked at the clarification of the first story th
   carried draft asks nothing on leaving (FR-050; README → Carry Forward).
 - **Source:** owner, 2026-12-19, US-06-08-web clarification Q2: "yes, leave it to US-06-09-web"
 - **Affects:** US-06-08-web, US-06-09-web
+
+### D-06-33 — The page re-read leaves the impact of an open confirmation
+
+- **Status:** DECIDED
+- **Decision:** A confirmation that names the weeks whose plans will need a review (Archive
+  Project, Archive Goal, Mark as Completed) reads its impact when the dialog opens and on Try
+  again only. The page re-read (focus, visibilitychange, online, pageshow, a Workspace revision
+  change) leaves its lines and its confirm button as they are (BRD D45: the list is information).
+  US-06-22-web delivers it in the shared read, so the Goal dialogs of US-06-21-web change the same
+  way.
+- **Source:** owner, 2026-12-20, US-06-22-web clarification Q3: "так, підтверджую Q3 як правило епіку D-06-33"
+- **Affects:** US-06-22-web, US-06-21-web
