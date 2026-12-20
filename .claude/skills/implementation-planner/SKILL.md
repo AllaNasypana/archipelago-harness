@@ -76,7 +76,11 @@ api; types → utils/schemas → actions → hooks → components → route → 
 
 ## Impact
 
-Existing code, contracts or tests affected; behavior that must not change.
+Existing code, contracts or tests affected; behavior that must not change. Then, only where the
+story has something to say (AGENTS.md §5.2 and the layer's section it names): the queries and
+requests a path makes and what they grow with, what one transaction or lock must hold, what
+happens to each write under a second request, a retry or a changed row, and what could regress.
+One line each; "nothing to note" for a story with none.
 
 ## Patterns
 
@@ -102,7 +106,10 @@ decision that is architectural or project-wide needs an Accepted ADR — otherwi
 | AC | Test level | Test file | Cases (incl. boundaries) |
 | AC-1 | unit | apps/api/src/modules/goals/domain/goal.spec.ts | … |
 | AC-2 | e2e | apps/api/test/goals.e2e-spec.ts | … |
-Start from the spec's Tests table: each of its rows gets its test file here.
+Start from the spec's Tests table: each of its rows gets its test file here. The spec's level is
+a proposal: change it when another level observes the case more cheaply or more truly, and say
+why in the row; the level in this matrix is the one TEST_FIRST and REVIEW hold to. One level per
+case; a second only for a different guarantee, named in the row (AGENTS.md §5.2 Tests).
 One row per AC and test file; cases as a short list of names ("empty", "101 chars", "other
 Workspace → 403"), never the arrange/act/assert of a case. A check only a real browser or
 provider can make (api, web) is a row with level `manual, deferred` and its steps in one line:
@@ -137,7 +144,7 @@ vectors on both sides (AGENTS.md §6, ADR-001), from the one location ADR-004 na
 
 ## Quality bar
 
-The plan is the cheapest place to stop over-engineering (AGENTS.md §5, `apps/web/AGENTS.md` "Web
+The plan is the cheapest place to stop over-engineering (AGENTS.md §5 and §5.2, `apps/web/AGENTS.md` "Web
 code principles"): no new layer, abstraction, option or shared module without a second real use;
 reuse before create; small files with one job. Stay within the story's layer and module or
 feature folder; anything wider is a finding, not a plan step.

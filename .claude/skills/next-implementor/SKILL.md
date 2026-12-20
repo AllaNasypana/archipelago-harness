@@ -67,7 +67,8 @@ A web story never changes NestJS code or the api contract; a contract gap → `B
 
 `apps/web/AGENTS.md` → "Web code principles" and "Styling", `web-patterns.md` §8 (file roles) and
 §9 (styles): they are in your `rules`, and REVIEW blocks on a line that breaks them. No
-abstraction without a second use.
+abstraction without a second use, no guard for a state that cannot occur (AGENTS.md §5.2);
+"Rendering and data flow" in the web code principles is what REVIEW checks under Data access.
 
 ## `implementation.md`
 

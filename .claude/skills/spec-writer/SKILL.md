@@ -61,7 +61,10 @@ Two or three sentences: what changes for whom.
 | AC-3: empty, 101 chars, another Workspace | unit, e2e | each is refused with its Errors row |
 
 One row per case the spec states — an AC, an Errors row, a UI state, a precedence — by its ID,
-never its text; cases with one assertion share a row. Level: unit, int, e2e, component, or
+never its text; cases with one assertion share a row. Level, in the planner's words: unit,
+integration, e2e, component, route handler — one per case, the lowest that can observe it, a
+second only for a different guarantee (AGENTS.md §5.2 Tests); PLANNING may change it with a
+reason — or
 `manual, deferred` (stage-contract → Manual checks). The assertion is what a test observes
 through a public interface; a statement no test can observe is a Design note, not a case. No
 test files, fixtures or lists of existing tests that change: PLANNING owns those and builds its

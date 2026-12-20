@@ -70,7 +70,10 @@ touch before changing it.
 
 Concise and idiomatic NestJS: constructor injection, small providers with one job, clear names
 over comments, no `any`, no `forwardRef()`, no new abstraction without a second use, no
-speculative options. Log by user ID, never tokens, passwords or emails.
+speculative options, no guard for a state that cannot occur (AGENTS.md §5.2). Queries,
+transactions and what each write does under a second request, a retry or a changed row follow
+`apps/api/AGENTS.md` → Data access and concurrency: REVIEW asks the same questions. Log by user
+ID, never tokens, passwords or emails.
 
 ## `implementation.md`
 

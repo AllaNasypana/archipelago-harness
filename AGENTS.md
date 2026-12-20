@@ -90,6 +90,15 @@ archipelago/
 - UI follows `docs/design/README.md`; mockups are visual references and the listed corrections win over them. Do not infer new features, limits or fields from mockups, placeholder directories or infrastructure.
 - A product decision that is missing or conflicting is raised to the owner, never decided in code.
 
+## 5.2. Quality Bar — One for Planning, Implementation and Review
+
+The stage that plans, the one that writes and the one that reviews weigh the same things, in proportion to the story's risk; "nothing to note" is a valid answer. Layer specifics: `apps/api/AGENTS.md` → Data access and concurrency, `apps/web/AGENTS.md` → Rendering and data flow.
+
+- **Simplicity.** The simplest code that meets the acceptance criteria. No branch, guard, option, parameter or layer for a state that cannot occur or a need the story does not have, and no second copy of a use case, helper or type that exists. There is no limit on lines, function length or the number of effects, props or parameters: judge whether a person follows the code, not its size. Never removed as needless: validation at a server boundary, an authorization or Workspace check, a domain invariant, a concurrency protection (lock, version check, unique constraint), a second line of defence an ADR or a pattern asks for.
+- **Performance.** Look at what grows with user data on a path a user waits for: the number of queries or requests, the size of a read, the time a lock is held, repeated rendering work. Fix what is wrong by construction; do not optimise on a guess, and do not require a benchmark.
+- **Tests.** Minimum sufficient behavioural coverage: each case is verified once, at the lowest level that can observe it; a second level only for a different guarantee (the rule in a unit test, its wiring or authorization over HTTP). An assertion must fail when the behaviour breaks: call order, constructor arity, class names or copied text are asserted only where they are the contract. Boundary and negative cases, the red run before the code and the trace from every acceptance criterion to a test stay.
+- **Severity by impact.** Blocking: wrong behaviour, an unmet acceptance criterion, a security, authorization or data-integrity defect, a race that loses or duplicates data, a broken architecture boundary, work that grows without bound with user data on a user path, a test that passes whether or not its behaviour holds. Non-blocking: a preference, an alternative design, a cheaper query with no stated need, a risk that depends on data the product does not have yet.
+
 ## 6. Testing Strategy
 
 Commands (repository root; Turborepo runs them per package, `--filter <package>` narrows):

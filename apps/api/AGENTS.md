@@ -49,6 +49,15 @@ apps/api/
 - NestJS `prisma/` manages only the `app` schema. The backend must not read or modify `bff` session tables.
 - Circular module imports, `forwardRef()` as a workaround for cycles, and direct access to other modules' repositories are prohibited.
 
+## Data access and concurrency
+
+Part of the quality bar (root §5.2); planned, implemented and reviewed alike.
+
+- **Queries.** A use case reads what it needs in a fixed number of queries: none per item of a list, none repeated for a value already read. A read whose result grows with user data is bounded (ADR-013) or selects only the columns it uses. A filter or order on a large table has an index, or the plan says why none is needed.
+- **Transactions.** A transaction holds the reads and writes that must be atomic, and nothing that can run before or after it; a row lock is taken as late and held as briefly as the invariant allows. Reads that must agree with each other are made in one transaction, not across two.
+- **Every write answers:** two requests run it at once; a retry repeats it (ADR-016); the row changed since it was read (ADR-012); the ID belongs to another Workspace (ADR-011); the state is one the UI never sends; it fails halfway. The answer is in the code — a constraint, a lock, a version check, one transaction — or the plan states why the case cannot occur.
+- **An invariant has one home in `domain/`.** A DTO check in front of it is a second line of defence, not its replacement: a use case called from a workflow or another module meets no DTO.
+
 ## Framework notes
 
 - **NestJS version.** This app's NestJS is likely newer than what you know. Check the documentation before using an API from memory: <https://docs.nestjs.com/llms.txt> indexes it, with a markdown page per chapter.
