@@ -4,11 +4,12 @@
 // writer of workflow-state.yaml and history.jsonl. Reference: docs/workflow/state-schema.md.
 //
 //   node scripts/harness.mjs resolve            what runs next, with what (read-only, JSON)
-//   node scripts/harness.mjs begin              snapshot the working tree before a stage
+//   node scripts/harness.mjs begin              snapshot the working tree before a stage; prints `run`
 //   node scripts/harness.mjs verify             check the current stage's outputs (read-only)
-//   node scripts/harness.mjs record stage --verdict PASS|CHANGES_REQUIRED|BLOCKED|NEEDS_HUMAN
+//   node scripts/harness.mjs record stage --run R --verdict PASS|CHANGES_REQUIRED|BLOCKED|NEEDS_HUMAN
 //        [--key K] [--issue "..."]... [--findings N] [--model M] [--note "..."]
-//        [--reuse] [--allow-path P]...
+//        [--allow-path P]...
+//   node scripts/harness.mjs record stage --verdict PASS --reuse
 //   node scripts/harness.mjs record approve [--comment "..."] [--by "..."]
 //   node scripts/harness.mjs record reject [TARGET] --comment "..." [--by "..."]
 //   node scripts/harness.mjs record stale | continue [--answer "<the human's words>"]
@@ -16,17 +17,19 @@
 //   node scripts/harness.mjs start <StoryId> [--out-of-order "<human confirmation>"]
 
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   appendFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
+  renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parse, stringify } from 'yaml';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).replace(/\n$/, '');
@@ -37,7 +40,9 @@ const exists = (p) => existsSync(at(p));
 const WF = 'docs/workflow';
 const STATE = `${WF}/workflow-state.yaml`;
 const HISTORY = `${WF}/history.jsonl`;
-const SNAPSHOT = 'node_modules/.cache/harness/snapshot.json';
+const CACHE = 'node_modules/.cache/harness';
+const SNAPSHOT = `${CACHE}/snapshot.json`;
+const JOURNAL = `${CACHE}/transition.json`;
 const STATE_HEADER =
   '# Execution state of the delivery workflow. Schema: docs/workflow/state-schema.md\n' +
   '# Writer: scripts/harness.mjs ONLY (called by story-orchestrator). Never edit by hand.\n';
@@ -71,12 +76,21 @@ const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const map = parse(read(`${WF}/stage-map.yaml`));
 const registry = parse(read(`${WF}/artifact-paths.yaml`));
 const loadState = () => parse(read(STATE));
+// A line that is not a whole record is never dropped: the event it held may be a transition.
 const loadHistory = () =>
   exists(HISTORY)
     ? read(HISTORY)
         .split('\n')
-        .filter((line) => line.trim())
-        .map((line) => JSON.parse(line))
+        .flatMap((line, index) => {
+          if (!line.trim()) return [];
+          try {
+            return [JSON.parse(line)];
+          } catch {
+            return refuse(
+              `${HISTORY} line ${index + 1} is not a whole JSON record (an interrupted write or a hand edit). Nothing was changed: restore the line (\`git diff -- ${HISTORY}\`), then run the command again`,
+            );
+          }
+        })
     : [];
 
 // A bare commit pin made of digits and one `e` (700953901e46) is a number to YAML: quote it first.
@@ -107,10 +121,63 @@ const hashOf = (path) =>
         .digest('hex')
     : 'deleted';
 
+// A whole file or none: written beside the snapshot, then renamed into place.
+function writeWhole(path, text) {
+  mkdirSync(at(CACHE), { recursive: true });
+  const draft = at(`${CACHE}/${basename(path)}.tmp`);
+  writeFileSync(draft, text);
+  renameSync(draft, at(path));
+}
+const historySize = () => (exists(HISTORY) ? statSync(at(HISTORY)).size : 0);
+// Test seam: stop at a persistence boundary, as a killed process would.
+const crashAt = (point) => {
+  if (process.env.HARNESS_CRASH_AT === point) process.exit(70);
+};
+
+// A transition is its events and the state after them. The journal holds both before either
+// file is touched, so a command interrupted here is finished by the next one (`recover`): the
+// state is never ahead of the history or behind it, and the same event is never written twice.
+function finish(journal) {
+  const events = Buffer.from(journal.events);
+  const written = historySize() - journal.size;
+  if (process.env.HARNESS_CRASH_AT === 'history-half') {
+    appendFileSync(at(HISTORY), events.subarray(0, events.length >> 1));
+    process.exit(70);
+  }
+  if (written < events.length) appendFileSync(at(HISTORY), events.subarray(written));
+  crashAt('history');
+  writeWhole(STATE, journal.state);
+  crashAt('state');
+  rmSync(at(JOURNAL));
+}
+
+// Finishes the transition an interrupted command left in the journal. Runs before every command.
+function recover() {
+  if (!exists(JOURNAL)) return null;
+  const journal = JSON.parse(read(JOURNAL));
+  const events = Buffer.from(journal.events);
+  const written = historySize() - journal.size;
+  const tail = written > 0 ? readFileSync(at(HISTORY)).subarray(journal.size) : Buffer.alloc(0);
+  if (written < 0 || written > events.length || !tail.equals(events.subarray(0, tail.length)))
+    refuse(
+      `an interrupted transition cannot be finished: ${HISTORY} is not what it left (${journal.size} bytes plus the start of its events). Nothing was changed: compare \`git diff -- ${HISTORY}\` with ${JOURNAL}, repair the file or delete the journal, then run the command again`,
+    );
+  finish(journal);
+  return 'finished the transition an interrupted command left half-written';
+}
+
 // The harness's own writes are not a stage's writes: keep them out of the next comparison.
 function saveState(state) {
   state.updated_at = now();
-  writeFileSync(at(STATE), STATE_HEADER + stringify(state, { lineWidth: 0 }));
+  const journal = {
+    size: historySize(),
+    events: pending.map((event) => `${JSON.stringify(event)}\n`).join(''),
+    state: STATE_HEADER + stringify(state, { lineWidth: 0 }),
+  };
+  pending.length = 0;
+  writeWhole(JOURNAL, JSON.stringify(journal));
+  crashAt('journal');
+  finish(journal);
   if (!exists(SNAPSHOT)) return;
   const snapshot = JSON.parse(read(SNAPSHOT));
   for (const path of [STATE, HISTORY, state.epic?.backlog].filter(Boolean))
@@ -125,6 +192,8 @@ function clean(text, max = 600) {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
 
+// Events of the transition in progress: written with the state, by `saveState`.
+const pending = [];
 function appendEvent(state, event, noteMax = 600) {
   const full = {
     timestamp: now(),
@@ -141,7 +210,7 @@ function appendEvent(state, event, noteMax = 600) {
     ...event,
   };
   full.note = clean(full.note, noteMax);
-  appendFileSync(at(HISTORY), `${JSON.stringify(full)}\n`);
+  pending.push(full);
   return full;
 }
 
@@ -670,26 +739,77 @@ function dirtyFiles() {
   return files;
 }
 
+// Opens a run of the current stage: the tree and HEAD as they are before the Skill works, under
+// a `run` id that the stage's `record` must name.
 function begin() {
   const state = loadState();
-  mkdirSync(dirname(at(SNAPSHOT)), { recursive: true });
   const def = stageDef(state.current_stage);
-  const own = def?.outputs && frontMatter(outputsOf(def, state)[0].path);
+  if (!def || !['automated_skill', 'interactive_skill'].includes(def.type))
+    refuse(`${state.current_stage ?? 'no stage'} is not a stage a Skill runs`);
+  const own = frontMatter(outputsOf(def, state)[0].path);
   const snapshot = {
+    run: randomBytes(4).toString('hex'),
     stage: state.current_stage,
     story: state.story?.id ?? null,
+    head: git('rev-parse', 'HEAD'),
     version: own?.version ?? null,
     files: dirtyFiles(),
   };
-  writeFileSync(at(SNAPSHOT), JSON.stringify(snapshot));
-  return { snapshot: snapshot.stage, dirty_files: Object.keys(snapshot.files).length };
+  writeWhole(SNAPSHOT, JSON.stringify(snapshot));
+  return {
+    run: snapshot.run,
+    snapshot: snapshot.stage,
+    dirty_files: Object.keys(snapshot.files).length,
+  };
 }
 
-function strayPaths(state, def, allowed) {
-  if (!exists(SNAPSHOT)) return { skipped: 'no snapshot: `begin` was not run' };
+// The run `begin` opened for the current stage and no event has recorded yet, or null.
+function openRun(state, history) {
+  if (!exists(SNAPSHOT)) return null;
   const snapshot = JSON.parse(read(SNAPSHOT));
-  if (snapshot.stage !== state.current_stage || snapshot.story !== (state.story?.id ?? null))
-    return { skipped: 'the snapshot belongs to another stage' };
+  const isCurrent =
+    snapshot.run &&
+    snapshot.stage === state.current_stage &&
+    snapshot.story === (state.story?.id ?? null) &&
+    !history.some((event) => event.run === snapshot.run);
+  return isCurrent ? snapshot : null;
+}
+
+// The run a `record stage` belongs to. A result of any other run — the same command sent twice,
+// an earlier attempt, a stage the story has left — is refused: it must not move the workflow.
+// Null (no path check) only for a reuse with nothing open and for a block raised before a run.
+function runFor(state, history, options) {
+  const open = openRun(state, history);
+  if (options.reuse) return open;
+  if (!options.run) {
+    if (options.verdict === 'BLOCKED' && !open) return null;
+    refuse(
+      open
+        ? 'name the run: --run <the `run` that `begin` printed for this stage>'
+        : `no run is open for ${state.current_stage}: ` +
+            '`begin` did not run before the Skill, so its write paths cannot be checked. Run ' +
+            'the stage again from `resolve` (`begin` first), or hold it: ' +
+            'record stage --verdict BLOCKED --issue "<why>"',
+    );
+  }
+  const next = 'nothing was written; `resolve` says what is next';
+  if (history.some((event) => event.run === options.run))
+    refuse(`run ${options.run} is already recorded: ${next}`);
+  if (open?.run !== options.run)
+    refuse(
+      `run ${options.run} is not the open run of ${state.current_stage} (another stage, story or attempt): ${next}`,
+    );
+  return open;
+}
+
+// What changed since `begin` outside the stage's write paths, and a HEAD that moved: a stage
+// never commits, and a commit would take its files out of the comparison.
+function strayPaths(state, def, allowed, snapshot) {
+  const [from, to] = [snapshot.head, git('rev-parse', 'HEAD')].map((sha) => sha?.slice(0, 12));
+  const moved =
+    from && from !== to
+      ? `HEAD moved from ${from} to ${to} during the stage: a stage never commits. Look at ${'`'}git log ${from}..HEAD${'`'}, then /so:next continue`
+      : null;
   const after = dirtyFiles();
   const changed = [...new Set([...Object.keys(snapshot.files), ...Object.keys(after)])].filter(
     (path) => snapshot.files[path] !== after[path],
@@ -702,7 +822,7 @@ function strayPaths(state, def, allowed) {
       (map.write_paths.never.some((pattern) => matches(pattern, path)) ||
         ![...own, ...layer].some((pattern) => matches(pattern, path))),
   );
-  return { stray };
+  return { stray, moved };
 }
 
 // Inputs of a story artifact that are the primary output of its own or a later stage. Such a pin makes
@@ -740,19 +860,11 @@ function gateLines() {
     : lines;
 }
 
-// The version the stage's own output had at `begin`, when that snapshot is of this stage.
-function versionBefore(state) {
-  if (!exists(SNAPSHOT)) return null;
-  const snapshot = JSON.parse(read(SNAPSHOT));
-  return snapshot.stage === state.current_stage && snapshot.story === (state.story?.id ?? null)
-    ? snapshot.version
-    : null;
-}
-
 // Checks the outputs of the current stage. `hard` problems block; `rework` problems (too
 // long, a quote that is not in its source, an input from a later stage) send the artifact back
-// to its owner.
-function verify(state, def, verdict, allowed = [], checkPaths = true, again = null) {
+// to its owner. `run` is the open run whose snapshot the write paths are compared with; without
+// one (a reuse, a block raised before a run) no stage ran, and `path_check` says so.
+function verify(state, def, verdict, allowed = [], run = null, again = null) {
   const hard = [];
   const rework = [];
   const skill = skillOf(def, state);
@@ -800,7 +912,7 @@ function verify(state, def, verdict, allowed = [], checkPaths = true, again = nu
             `${output.path}: stale as written — ${reason}: correct the pin under \`inputs\` or \`rules\``,
         ),
       );
-      const before = versionBefore(state);
+      const before = run?.version;
       if (
         ['CHANGES_REQUIRED', 'HUMAN_REJECTED'].includes(again?.verdict) &&
         Number.isInteger(before) &&
@@ -824,13 +936,13 @@ function verify(state, def, verdict, allowed = [], checkPaths = true, again = nu
       );
   });
   if (verdict === 'PASS' && def.writes === 'layer') rework.push(...gateLines());
-  let paths = {};
-  if (checkPaths) {
-    paths = strayPaths(state, def, allowed);
-    if (paths.stray?.length)
+  if (run) {
+    const paths = strayPaths(state, def, allowed, run);
+    if (paths.stray.length)
       hard.push(`changed outside the stage's write paths: ${paths.stray.join(', ')}`);
+    if (paths.moved) hard.push(paths.moved);
   }
-  return { hard, rework, path_check: paths.skipped ?? 'done' };
+  return { hard, rework, path_check: run ? 'done' : 'not run: no stage ran' };
 }
 
 // A stage that ran was given its inputs at their current versions, so a lower version left
@@ -937,6 +1049,7 @@ function recordStage(options) {
   let verdict = options.verdict;
   if (!['PASS', 'CHANGES_REQUIRED', 'BLOCKED', 'NEEDS_HUMAN'].includes(verdict))
     refuse('--verdict PASS|CHANGES_REQUIRED|BLOCKED|NEEDS_HUMAN');
+  const run = runFor(state, history, options);
   let issues = (options.issue ?? []).map((issue) => clean(issue, 300)).slice(0, 10);
   let key = options.key ?? null;
   // Before the checks: a version the script raises here is not a stale pin.
@@ -953,7 +1066,7 @@ function recordStage(options) {
     def,
     verdict,
     options['allow-path'] ?? [],
-    !options.reuse,
+    run,
     options.reuse ? null : reentry(state, history, def),
   );
   if (verdict === 'CHANGES_REQUIRED' && !(key in (def.loop_back ?? {}))) {
@@ -1008,6 +1121,7 @@ function recordStage(options) {
       : (options.note ?? (pinned.length ? `inputs pinned: ${pinned.join('; ')}` : null)),
     ...(looping || held ? { loop_back_key: key, issues } : {}),
     ...(held ? { envelope_verdict: options.verdict } : {}),
+    ...(run ? { run: run.run } : {}),
   });
   history.push(event);
 
@@ -1338,11 +1452,19 @@ function main() {
   const [command, ...rest] = process.argv.slice(2);
   const options = parseArgs(rest);
   const [sub, target] = options._;
+  const recovered = recover();
+  loadHistory(); // every command refuses a history it cannot read whole
+  const result = dispatch(command, sub, target, options);
+  return recovered ? { recovered, ...result } : result;
+}
+
+function dispatch(command, sub, target, options) {
   if (command === 'resolve') return resolve();
   if (command === 'begin') return begin();
   if (command === 'verify') {
     const state = loadState();
-    return verify(state, stageDef(state.current_stage), options.verdict ?? 'PASS');
+    const run = openRun(state, loadHistory());
+    return verify(state, stageDef(state.current_stage), options.verdict ?? 'PASS', [], run);
   }
   if (command === 'start') return start(sub, options);
   if (command === 'record') {

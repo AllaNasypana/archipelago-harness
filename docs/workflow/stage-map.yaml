@@ -105,7 +105,10 @@ limits:
 # Write paths. After every automated stage the harness compares the working
 # tree with the snapshot taken before it: a stage may change only its own
 # `outputs`, plus the `layer` paths where its stage says `writes: layer`.
-# Anything else is BLOCKED and shown to the human. After a `writes: layer`
+# Anything else is BLOCKED and shown to the human; so is a HEAD that moved
+# while the stage ran (a stage never commits). A result is recorded only for
+# the run its `begin` opened: without that snapshot there is no check, and the
+# script refuses the result instead of passing it. After a `writes: layer`
 # stage the harness also runs `scripts/pattern-check.mjs --gate`: a comment
 # line the story added past the Prettier print width, or a lint warning on a
 # line it added or changed, is REWORK for that stage.

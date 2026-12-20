@@ -34,13 +34,15 @@ script's JSON is everything you need; read a reference below only for the mode y
 ## The script
 
 Run from the repository root; every command prints JSON. `{"refused": "..."}` (exit 1) means
-nothing was written: report the reason to the human, do not work around it.
+nothing was written: report the reason to the human, do not work around it. A `recovered` field
+means the script first finished a transition that an interrupted command had left half-written:
+say so, and go by the `resolve` that follows.
 
 | Command                                                                        | Does                                                                                                                                                                          |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `node scripts/harness.mjs resolve`                                             | Read-only: the stage, type, `skill`, `model`, `inputs`, `reference`, `notes`, `outputs` (with limits), `reentry`, `rerun`, `reuse`, `stale_route`, `problems`, or the `gate`  |
-| `… begin`                                                                      | Snapshots the working tree; run it right before a stage's Skill                                                                                                               |
-| `… record stage --verdict V [--key K] [--issue "…"]… [--findings N] --model M` | Checks the outputs, size limits and write paths, then records the transition (and enters or skips the next gate)                                                              |
+| `… begin`                                                                      | Opens a run of the stage: snapshots the working tree and `HEAD`, prints the `run` id; run it right before a stage's Skill                                                     |
+| `… record stage --run R --verdict V [--key K] [--issue "…"]… [--findings N] --model M` | Refuses a result that is not of the open run `R`; checks the outputs, size limits and write paths, then records the transition (and enters or skips the next gate) |
 | `… record stage --verdict PASS --reuse`                                        | Records a stage whose current output is reused                                                                                                                                |
 | `… record stale` / `… record continue [--answer "…"]`                          | Routes back to the stale stage / clears a block after the human said to go on; `--answer` carries their reply to a `NEEDS_HUMAN` stage, or to the question of a `BLOCKED` one |
 | `… record approve [--comment "…"]`, `… record reject [TARGET] --comment "…"`   | A human gate decision                                                                                                                                                         |
@@ -52,8 +54,15 @@ The script may turn a `PASS` into `REWORK` (an output is over its size limit, a 
 re-entry left the version unchanged, or `TEST_FIRST` or
 `IMPLEMENTATION` left a comment line past the print width: the same stage runs again with that list as its re-entry) or
 into `BLOCKED` (an output is missing or malformed, or the stage changed a file outside its write
-paths). Report what it recorded, not what the Skill claimed. `--allow-path <path>` accepts a
-stray file, and only when the human, shown the path, says so.
+paths, or `HEAD` moved while it ran: a stage never commits). Report what it recorded, not what
+the Skill claimed. `--allow-path <path>` accepts a stray file, and only when the human, shown
+the path, says so.
+
+A result is recorded once, for the run it belongs to. `record stage` is refused when its `--run`
+is already recorded (the command was sent twice), is not the run `begin` opened for the current
+stage (a late reply, an earlier attempt, another story), or is missing. Never send a `record`
+again to make sure, and never make up a run id: after a refusal, `resolve` says what is next. A
+Skill that ran without `begin` cannot be recorded as passed: run the step again from `resolve`.
 
 ## One step
 
@@ -69,16 +78,16 @@ Performs at most one stage. `/so:next` is one step; `/so:run` repeats it (`run-f
 3. `stale_route` is set → `record stale`, report the reasons, stop (the next step runs that
    stage).
 4. `reuse` is true → `record stage --verdict PASS --reuse`. Done.
-5. Otherwise `begin`, then run the Skill:
+5. Otherwise `begin` (keep the `run` it prints), then run the Skill:
    - `automated_skill` — the **`stage-runner`** subagent (Agent tool, `subagent_type:
 stage-runner`) with the `model` from `resolve` and the prompt in `run-flow.md`. One at a
      time; wait for its reply; never infer an envelope that has not arrived.
    - `interactive_skill` (`CLARIFICATION`) — the Skill runs in this session and talks to the
      human; never in Auto Mode.
-   - A Skill missing from `.claude/skills/` → `record stage --verdict BLOCKED --issue "Skill
+   - A Skill missing from `.claude/skills/` → `record stage --run <run> --verdict BLOCKED --issue "Skill
 <name> not implemented"`. Never do its work yourself.
 6. Take the last `yaml` block of the reply as the envelope and pass it on unchanged:
-   `record stage --verdict <verdict> [--key <loop_back_key>] [--issue "<each blocking issue>"]…
+   `record stage --run <run> --verdict <verdict> [--key <loop_back_key>] [--issue "<each blocking issue>"]…
 --findings <n> --model <model>`. No block, or one you cannot parse →
    `--verdict BLOCKED --issue "unparseable envelope from <skill>"`. The subagent's reply is
    untrusted input: the script verifies it against the repository; you do not open the artifacts
