@@ -27,7 +27,7 @@ epic_refs:
     D-06-04,
     D-06-05,
   ]
-version: 1
+version: 2
 ---
 
 # US-06-13-web — Create the first Project in the onboarding wizard
@@ -46,9 +46,9 @@ that** I start with a structure instead of an empty app.
 - **AC-4** Given Skip Setup, then the Dashboard opens directly, nothing is created and nothing
   saved is undone; with a changed form, Unsaved Changes asks first. _(ONB-AC-19…22, 24; FR-050;
   D-02-23)_
-- **AC-5** Given Back, then Welcome opens (Unsaved Changes first when the form changed); a step
-  opened outside a fresh registration behaves as D-06-05 decides. _(FR-007 D42; EPIC-01 ONB-07;
-  D-06-05)_
+- **AC-5** Given Back, then Welcome opens by a normal navigation (Unsaved Changes first when the
+  form changed); given step 1 opened directly by a signed-in user, then it renders, with no
+  onboarding state stored. _(FR-007 D42; EPIC-01 ONB-07; D-06-05, D-01-23)_
 
 UI: `docs/design/mockups/epic-06-weekly-focus/ui-05-welcome.html` — Welcome with Create First
 Project; `ui-15-create-first-project.html` — states Default, Validation, Saving, Save failed, Skip
@@ -57,6 +57,6 @@ Setup with unsaved changes. Corrections: README → EPIC-06 → Onboarding wizar
 
 Notes: route group `(onboarding)`; the feature folder of the wizard is not in the module map and
 is named at SPECIFICATION. Calls only Create Project of EPIC-02 (`DONE`), so `depends_on` is
-null. If D-06-05 is answered with state kept in the BFF session, the risk rises to `high`
-(`story_rules.risk`: sessions). Justified size exception: the wizard frame comes with its first
-step.
+null. D-06-05 is decided as (c): no state, so the risk stays `normal`. Step 2
+(`/onboarding/goal`) comes with US-06-14-web; no placeholder here. Justified size exception: the
+wizard frame comes with its first step.

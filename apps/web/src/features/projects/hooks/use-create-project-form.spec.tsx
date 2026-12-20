@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
@@ -85,6 +85,38 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+});
+
+describe('useCreateProjectForm opt-in focus (US-06-13-web AC-2)', () => {
+  function Probe({ isNameFocusedOnOpen }: { isNameFocusedOnOpen?: boolean }) {
+    const { register } = useCreateProjectForm(undefined, isNameFocusedOnOpen);
+    return <input aria-label="name" {...register('name')} />;
+  }
+
+  function renderProbe(isNameFocusedOnOpen?: boolean) {
+    const Guard = guardWrapper(fakeLeaveGuard());
+    return render(
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <Guard>
+          <QueryClientProvider client={new QueryClient()}>
+            <Probe isNameFocusedOnOpen={isNameFocusedOnOpen} />
+          </QueryClientProvider>
+        </Guard>
+      </I18nProvider>,
+    );
+  }
+
+  it('focuses nothing on mount without the flag (AC-2)', () => {
+    const { getByLabelText } = renderProbe();
+
+    expect(getByLabelText('name')).not.toHaveFocus();
+  });
+
+  it('focuses Name on mount with the flag (AC-2)', async () => {
+    const { getByLabelText } = renderProbe(true);
+
+    await waitFor(() => expect(getByLabelText('name')).toHaveFocus());
+  });
 });
 
 describe('useCreateProjectForm start state and counter (AC-1)', () => {

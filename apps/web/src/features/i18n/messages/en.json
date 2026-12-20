@@ -219,6 +219,7 @@
           "description": "Stay aligned and make consistent progress."
         }
       },
+      "createFirstProject": "Create First Project",
       "skip": "Skip for Now"
     }
   },
@@ -978,6 +979,22 @@
         "conflict": "This plan was changed somewhere else and now has a newer version. Your changes were not saved.",
         "reload": "Reload Current Plan"
       }
+    }
+  },
+  "onboarding": {
+    "skipSetup": "Skip Setup",
+    "back": "Back",
+    "progress": {
+      "label": "Setup steps",
+      "steps": { "project": "Project", "goal": "Goal", "weeklyFocus": "Weekly Focus" },
+      "stepStatus": "(step {number} of 3, {status})",
+      "status": { "done": "completed", "current": "current step", "coming": "not started" }
+    },
+    "project": {
+      "pageTitle": "Create your first project · Archipelago",
+      "heading": "Create your first project",
+      "subtitle": "A project is a bigger area of your focus, like a professional, personal or learning initiative.",
+      "continue": "Continue"
     }
   }
 }

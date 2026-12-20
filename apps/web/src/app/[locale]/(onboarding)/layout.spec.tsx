@@ -7,27 +7,21 @@ vi.mock('@/features/auth', () => ({ SignedOutListener: () => null }));
 
 type Props = { children?: ReactNode; [key: string]: unknown };
 
-function findElement(node: ReactNode, type: unknown): ReactElement<Props> | undefined {
-  if (!isValidElement<Props>(node)) return undefined;
-  if (node.type === type) return node;
-  for (const child of [node.props.children].flat()) {
-    const found = findElement(child, type);
-    if (found) return found;
-  }
-  return undefined;
+function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
+  if (!isValidElement<Props>(node)) return found;
+  found.push(node);
+  for (const child of [node.props.children].flat()) collect(child, found);
+  return found;
 }
 
 describe('(onboarding) layout', () => {
-  it('composes AuthLayout around the listener and the children (AC-1, AC-6)', () => {
-    const child = <p>child</p>;
+  it('wraps no AuthLayout: each branch brings its own frame (AC-1, AC-2)', () => {
+    const tree = OnboardingLayout({
+      children: <p>child</p>,
+      params: Promise.resolve({ locale: 'en' }),
+    });
 
-    const tree = OnboardingLayout({ children: child, params: Promise.resolve({ locale: 'en' }) });
-
-    const layout = findElement(tree, AuthLayout);
-    expect(layout).toBeDefined();
-    const children = [layout?.props.children].flat() as ReactElement<Props>[];
-    expect(children.some((node) => node.type === SignedOutListener)).toBe(true);
-    expect(children).toContain(child);
+    expect(collect(tree).filter((node) => node.type === AuthLayout)).toHaveLength(0);
   });
 
   it('puts SignedOutListener before the page child (AC-6)', () => {
@@ -35,11 +29,9 @@ describe('(onboarding) layout', () => {
 
     const tree = OnboardingLayout({ children: child, params: Promise.resolve({ locale: 'en' }) });
 
-    const children = [
-      findElement(tree, AuthLayout)?.props.children,
-    ].flat() as ReactElement<Props>[];
-    const listener = children.findIndex((node) => node.type === SignedOutListener);
+    const nodes = collect(tree);
+    const listener = nodes.findIndex((node) => node.type === SignedOutListener);
     expect(listener).toBeGreaterThanOrEqual(0);
-    expect(children.indexOf(child)).toBeGreaterThan(listener);
+    expect(nodes.indexOf(child as ReactElement<Props>)).toBeGreaterThan(listener);
   });
 });

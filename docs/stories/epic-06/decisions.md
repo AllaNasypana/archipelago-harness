@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 26
-updated_at: 2026-12-20T16:31:00Z
+version: 27
+updated_at: 2026-12-20T17:05:47Z
 produced_by: backlog-sync
 ---
 
@@ -85,7 +85,7 @@ questions the epic leaves open, asked at the clarification of the first story th
 
 ### D-06-05 — A wizard step opened outside a fresh registration
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** The approved mockup note says "A step opened outside a fresh registration
   redirects to the Dashboard (ONB-07)". D-01-23 stores no onboarding state: Welcome is offered
   only by the redirect after registration, and a direct visit still renders it. How does a step
@@ -95,8 +95,12 @@ questions the epic leaves open, asked at the clarification of the first story th
   own links lead to the steps, and a direct visit renders the step (the README note is then
   changed by the owner); (c) a step without the ids of the earlier saved records in its URL
   redirects to the Dashboard, step 1 renders.
-- **Decision:**
-- **Source:**
+- **Decision:** Option (c). No onboarding state is stored (as D-01-23). Step 1
+  (`/onboarding/project`) renders on any visit by a signed-in user; steps 2 and 3 redirect to
+  the Dashboard when the id of the earlier saved record is missing from their URL. The README
+  note "A step opened outside a fresh registration redirects to the Dashboard (ONB-07)" is
+  corrected by the owner to this rule.
+- **Source:** owner, 2026-12-20, US-06-13-web clarification Q1: "(c) No state, ids required (Recommended)"
 - **Affects:** US-06-13-web, US-06-14-web, US-06-15-web
 
 ### D-06-06 — A `?week=` that is not a Monday

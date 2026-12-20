@@ -7,6 +7,7 @@ named by role. Subfolders are created only when they have a file.
 features/<feature>/
 ├── index.ts            # public API for app/ pages, layouts and components
 ├── server.ts           # server-safe public API (no components/, hooks/, 'use client'): the import path for proxy.ts, app/api route handlers and files reached from a server.ts
+├── client.ts           # client-safe public API for another feature's 'use client' files (only when index.ts also exports server gates)
 ├── types.ts            # the feature's types and interfaces
 ├── constants.ts        # the feature's constants
 ├── components/         # UI only (+ <Component>Props next to the component)
@@ -77,6 +78,7 @@ features/<feature>/
   - `src/components/component-folders.spec.ts` fails on a flat `.tsx`; a later area adds its
     `src/`-relative root to `GUARDED_ROOTS`.
 - A feature used by `proxy.ts` or `app/api` route handlers adds `server.ts`, re-exporting only server or pure code; `proxy.ts`, route handlers and any file reached from a `server.ts` import a feature through its `server.ts`; pages and components keep `index.ts`. `src/features/server-entries.spec.ts` fails if a `server.ts` reaches client code. Not marked `server-only` (pure code also bundled for the client). (US-00-06-web)
+- A feature whose `index.ts` also exports server-only components (gates) and whose client component another feature's `'use client'` file needs adds `client.ts`, re-exporting only client-safe components, never a gate; that client file imports the feature through `client.ts`, never `index.ts`. `next build` proves it reaches no `server-only` code. (US-06-13-web)
 - Tests sit next to the file they test (`utils/locale.spec.ts`, `components/locale-toggle/index.spec.tsx`).
 
 Example — `features/i18n`:

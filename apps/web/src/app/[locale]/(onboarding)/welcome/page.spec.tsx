@@ -31,6 +31,7 @@ const TEXTS = {
       ['Keep a weekly focus', 'Stay aligned and make consistent progress.'],
     ],
     skip: 'Skip for Now',
+    create: 'Create First Project',
   },
   uk: {
     title: 'Ласкаво просимо',
@@ -43,6 +44,7 @@ const TEXTS = {
       ['Тримайте тижневий фокус', 'Залишайтеся узгодженими та рухайтеся стабільно.'],
     ],
     skip: 'Пропустити поки що',
+    create: 'Створити перший проєкт',
   },
 } as const;
 const LOCALES = ['en', 'uk'] as const;
@@ -60,18 +62,18 @@ beforeEach(() => {
 describe.each(LOCALES)('welcome page in %s', (locale) => {
   const t = TEXTS[locale];
 
-  it('renders one h1, the subtitle, three feature rows and one link (AC-1)', async () => {
+  it('renders one h1, the subtitle, three feature rows and two links (AC-1)', async () => {
     const { container } = await renderPage(locale);
 
     expect(screen.getAllByRole('heading')).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: t.heading })).toHaveClass('page-title');
     expect(screen.getByText(t.subtitle)).toHaveClass('page-subtitle');
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
     expect(container.querySelectorAll('nav, aside')).toHaveLength(0);
   });
 
-  it('has no button and no "Go to Dashboard" text: Skip for Now is the only action (AC-1)', async () => {
+  it('has no button and no "Go to Dashboard" text: both actions are links (AC-1)', async () => {
     await renderPage(locale);
 
     expect(screen.queryAllByRole('button')).toHaveLength(0);
@@ -86,6 +88,15 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
       expect(within(items[index]).getByText(title)).toBeInTheDocument();
       expect(within(items[index]).getByText(description)).toBeInTheDocument();
     });
+  });
+
+  it('puts Create First Project, a link to step 1, before Skip for Now (AC-1)', async () => {
+    await renderPage(locale);
+
+    const create = screen.getByRole('link', { name: new RegExp(`^${t.create}`) });
+    const skip = screen.getByRole('link', { name: t.skip });
+    expect(create).toHaveAttribute('href', `/${locale}/onboarding/project`);
+    expect(create.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('has Skip for Now as a link to the dashboard of the same locale (AC-2, AC-4)', async () => {
@@ -124,7 +135,7 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
     expect(screen.getByRole('link', { name: t.skip })).toBeInTheDocument();
   });
 
-  it('hides decorative icons and keeps Skip the only focusable element with the focus ring (AC-6)', async () => {
+  it('hides decorative icons and keeps the two links the only focusable elements with the focus ring (AC-1, AC-6)', async () => {
     const { container } = await renderPage(locale);
 
     const icons = container.querySelectorAll('svg');
@@ -133,8 +144,8 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
     const focusable = container.querySelectorAll(
       'a[href], button, input, select, textarea, [tabindex]',
     );
-    expect(focusable).toHaveLength(1);
-    expect(focusable[0]).toHaveClass('focus-ring');
+    expect(focusable).toHaveLength(2);
+    focusable.forEach((element) => expect(element).toHaveClass('focus-ring'));
   });
 
   it('sets the tab title (AC-1, AC-6)', async () => {

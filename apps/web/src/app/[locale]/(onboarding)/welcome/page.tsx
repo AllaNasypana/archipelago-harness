@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { CalendarCheck, Target, TrendingUp } from 'lucide-react';
+import { ArrowRight, CalendarCheck, Target, TrendingUp } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button-link';
 import { SessionGate, WelcomeFeature } from '@/features/auth';
 import { getMessages, resolveLocale } from '@/features/i18n';
@@ -37,7 +37,11 @@ export default async function WelcomePage({ params }: WelcomePageProps) {
           description={welcome.features.focus.description}
         />
       </ul>
-      <div className="mt-8 flex justify-center">
+      <div className="mt-8 flex flex-col gap-3">
+        <ButtonLink href={`/${locale}/onboarding/project`}>
+          {welcome.createFirstProject}
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </ButtonLink>
         <ButtonLink href={`/${locale}/dashboard`} variant="outline">
           {welcome.skip}
         </ButtonLink>
