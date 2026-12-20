@@ -362,7 +362,7 @@ The journal and the run snapshot moved to `.harness/`, which already holds the t
 
 ### Overlapping commands — accepted, small
 
-Run identity did not cover two processes writing at once. A command now holds `.harness/lock`; a second waits up to ten seconds, then refuses; a lock left by a killed process is taken over. Tested with real simultaneous processes: two approvals pass the gate once, three copies of one `record` write one event, two commands finish one interrupted transition once. Known limit, left alone: two commands that both find a dead process's lock in the same instant can both take it; that needs a crash and a simultaneous start.
+Run identity did not cover two processes writing at once. A command now holds `.harness/lock`; a second waits up to ten seconds, then refuses; a lock left by a killed process is taken over. Tested with real simultaneous processes: two approvals pass the gate once, three copies of one `record` write one event, two commands finish one interrupted transition once. The stale-lock race this first left open is closed in section 24.
 
 ### First live run — consumers checked
 
@@ -414,4 +414,13 @@ Reopen the harness work when: a state or history repair is needed by hand; a ref
 1. Push: all commits ride with the EPIC-06 merge unless told otherwise.
 2. Questions 2–5 of section 20.
 3. Whether finding B becomes a story now or waits for the next change to the focus module.
+
+## 24. Closing notes (2026-12-20)
+
+- **Stale-lock race: closed.** A lock whose process is gone is now removed only under a second exclusive file, the lock is re-read there, and a command removes only its own lock on exit. A reused process id reads as running: the command refuses and names the files to delete. The regression test starts four commands on a dead process's lock with the window widened; it fails on the previous code (no approval recorded) and passes on this one. `pnpm test:scripts`: 49 tests pass.
+- **Recovery procedure: added.** None existed. `docs/workflow/state-schema.md` → Recovery: look, copy, find the last whole transition, repair the one thing the refusal names, check with `resolve`. Owner only; nothing is repaired on a guess.
+- **Plan limits (finding B): technical debt, not yet in a backlog.** The backlog is a versioned workflow artifact that `backlog-sync` writes; adding to it by hand or amending it now would interrupt EPIC-06. Route: at the EPIC-06 epic review, or with `/so:epic` amend when convenient, with the text "BR-019: enforce 1–5 Goals and the total of 100 in `focus/domain`, called by ConfirmFirstPlan and SavePlanChanges; the DTO checks stay as the first line".
+- **Focus after Remove (finding C): manual check kept.** US-06-16-ops (keyboard verification of Weekly Focus) is the place: add two Goals, Remove the last row by keyboard, then the remaining one; focus is on Add a goal both times. Name it at that story's clarification.
+- **Section 20, question by question:** 2 and 5 are answered by the owner (the spec gate is a product decision, its latency is not a concern; no length limit on a module-map row, watch it). 4 is deferred as a later experiment. 3 is the only one open.
+- **The harness is frozen** from here: no further rules, stages or checks without evidence from the next stories (section 23 → Measurement).
 
