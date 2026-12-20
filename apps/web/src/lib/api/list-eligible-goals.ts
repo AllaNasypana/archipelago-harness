@@ -7,7 +7,7 @@ import type { Result } from './types';
 
 const ELIGIBLE_GOALS_PATH = '/api/v1/focus/eligible-goals' satisfies ListEligibleGoalsData['url'];
 
-export type EligibleGoal = { goalId: string; name: string; projectName: string };
+export type EligibleGoal = { goalId: string; name: string; projectId: string; projectName: string };
 type Page = { items: EligibleGoal[]; nextCursor: string | null };
 
 function toItem(value: unknown): EligibleGoal | null {
@@ -15,8 +15,9 @@ function toItem(value: unknown): EligibleGoal | null {
   const { goalId, name, project } = value as Record<string, unknown>;
   if (typeof goalId !== 'string' || typeof name !== 'string') return null;
   if (typeof project !== 'object' || project === null) return null;
-  const { name: projectName } = project as Record<string, unknown>;
-  return typeof projectName === 'string' ? { goalId, name, projectName } : null;
+  const { id: projectId, name: projectName } = project as Record<string, unknown>;
+  if (typeof projectId !== 'string' || typeof projectName !== 'string') return null;
+  return { goalId, name, projectId, projectName };
 }
 
 function toPage(body: unknown): Page | null {

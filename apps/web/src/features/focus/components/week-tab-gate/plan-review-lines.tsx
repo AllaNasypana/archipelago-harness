@@ -11,7 +11,7 @@ export function PlanReviewLines({ reasons, unallocated, locale }: PlanReviewLine
 
   return reasons.map((reason) => (
     <p key={reason} className="hint-line">
-      <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+      <TriangleAlert aria-hidden="true" className="warning-icon" />
       {reason === 'unallocated'
         ? formatMessage(text.unallocated, { percent: formatPercent(locale, unallocated) })
         : text.inactiveGoals}

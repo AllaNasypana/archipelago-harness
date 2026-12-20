@@ -4,7 +4,7 @@ import { getMessages, type Locale } from '@/features/i18n';
 import { ProjectLoadError } from '@/features/projects';
 import type { WizardQuery } from '../../types';
 import { requireWizardProject } from '../../utils/require-wizard-project';
-import { wizardProjectParam } from '../../utils/wizard-project-param';
+import { wizardGoalParam, wizardProjectParam } from '../../utils/wizard-project-param';
 import { FirstProjectStep } from './first-project-step';
 import { ReviewProjectStep } from './review-project-step';
 
@@ -37,11 +37,17 @@ export async function FirstProjectStepGate({
       </>
     );
   }
+  const goal = wizardGoalParam(await searchParams);
+  const goalId = goal.kind === 'id' ? goal.id : undefined;
   const project = await requireWizardProject(locale, param.id);
   return (
     <>
       {header}
-      {project ? <ReviewProjectStep key={project.id} project={project} /> : <ProjectLoadError />}
+      {project ? (
+        <ReviewProjectStep key={project.id} project={project} goalId={goalId} />
+      ) : (
+        <ProjectLoadError />
+      )}
     </>
   );
 }

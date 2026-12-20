@@ -8,7 +8,7 @@ import { usePlanFormRow } from '../../hooks/use-plan-form-row';
 import type { ExpectedCell, PlanReorderHandlers, PlanRow } from '../../types';
 import { fieldStateOf } from '../../utils/plan-allocation';
 import { ExpectedUnavailable } from './expected-unavailable';
-import { GoalStateBadge } from './goal-state-badge';
+import { GoalStateBadge } from '../goal-state-badge';
 import { PlanReorderHandle } from './plan-reorder-handle';
 
 const CELL = 'px-2 py-3 sm:px-4';
@@ -94,7 +94,7 @@ export function PlanFormRow({
         </p>
         {warning ? (
           <p id={refusedId} className="hint-line mt-1">
-            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+            <TriangleAlert aria-hidden="true" className="warning-icon" />
             {warning}
           </p>
         ) : null}

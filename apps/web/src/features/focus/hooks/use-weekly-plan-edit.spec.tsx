@@ -19,7 +19,7 @@ vi.mock('@/lib/utils/focus-page-title', () => ({ focusPageTitle: vi.fn() }));
 const V2 = planVersion({ version: 2 });
 const V3 = planVersion({ version: 3 });
 const ELIGIBLE: EligibleGoal[] = [
-  { goalId: 'goal-3', name: 'Run a marathon', projectName: 'Health' },
+  { goalId: 'goal-3', name: 'Run a marathon', projectId: 'project-1', projectName: 'Health' },
 ];
 
 let mode: 'visible' | 'hidden' = 'visible';
@@ -219,7 +219,9 @@ describe('useWeeklyPlanEdit held Goals (US-06-07-web AC-6, AC-7)', () => {
     rerender({ live: V2, eligible: null });
     expect(result.current.goals).toEqual(ELIGIBLE);
 
-    const newer = [{ goalId: 'goal-4', name: 'Save money', projectName: 'Finance' }];
+    const newer = [
+      { goalId: 'goal-4', name: 'Save money', projectId: 'project-1', projectName: 'Finance' },
+    ];
     rerender({ live: V2, eligible: newer });
     expect(result.current.goals).toEqual(newer);
     rerender({ live: V2, eligible: null });

@@ -24,6 +24,22 @@ describe.each(['en', 'uk'] as const)(
       expect(welcomeHref(l, 'p-1')).toBe(`/${l}/welcome?project=p-1`);
     });
 
+    it('adds the goal to the step 1 and Welcome hrefs only when given (AC-7)', () => {
+      expect(projectStepHref(l, 'p-1', 'g-1')).toBe(
+        `/${l}/onboarding/project?project=p-1&goal=g-1`,
+      );
+      expect(welcomeHref(l, 'p-1', 'g-1')).toBe(`/${l}/welcome?project=p-1&goal=g-1`);
+      expect(projectStepHref(l, 'p-1', undefined)).toBe(`/${l}/onboarding/project?project=p-1`);
+      expect(welcomeHref(l, 'p-1', undefined)).toBe(`/${l}/welcome?project=p-1`);
+    });
+
+    it('encodes the goal of the step 1 and Welcome hrefs (AC-7)', () => {
+      expect(projectStepHref(l, 'p-1', 'g/1 &')).toBe(
+        `/${l}/onboarding/project?project=p-1&goal=g%2F1%20%26`,
+      );
+      expect(welcomeHref(l, 'p-1', 'g/1 &')).toBe(`/${l}/welcome?project=p-1&goal=g%2F1%20%26`);
+    });
+
     it('encodes an id with a slash, a space or an ampersand in every builder (AC-5)', () => {
       const encoded = 'a%2Fb%20c%26d';
 

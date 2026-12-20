@@ -44,7 +44,7 @@ export function PlanForm(props: PlanFormProps) {
   const { locale, messages } = useI18n();
   const text = messages.focus.plan.form;
   const editText = messages.focus.plan.editForm;
-  const { edit } = props;
+  const { edit, backAction, submitLabel, noGoalsLeftHint, titleId } = props;
   const {
     rows,
     options,
@@ -81,7 +81,11 @@ export function PlanForm(props: PlanFormProps) {
   } = usePlanForm(props);
   const selectId = useId();
   const dndId = useId();
-  const hint = isAtMax ? text.maxGoals : options.length === 0 ? text.noGoalsLeft : null;
+  const hint = isAtMax
+    ? text.maxGoals
+    : options.length === 0
+      ? (noGoalsLeftHint ?? text.noGoalsLeft)
+      : null;
 
   return (
     <form
@@ -107,7 +111,7 @@ export function PlanForm(props: PlanFormProps) {
               strategy={verticalListSortingStrategy}
             >
               <div className="card data-table-card">
-                <table className="data-table" aria-labelledby={WEEK_TAB_TITLE_ID}>
+                <table className="data-table" aria-labelledby={titleId ?? WEEK_TAB_TITLE_ID}>
                   <thead>
                     <tr className="data-table-head">
                       <th scope="col" className="w-11 pl-2">
@@ -208,16 +212,18 @@ export function PlanForm(props: PlanFormProps) {
             {planChange === 'unchanged' ? editText.unchanged : editText.orderOnly}
           </PlanFormHint>
         ) : null}
-        <Button
-          ref={cancelRef}
-          type="button"
-          variant="outline"
-          keepFocus
-          disabled={isSaving}
-          onClick={handleCancel}
-        >
-          {text.cancel}
-        </Button>
+        {backAction ?? (
+          <Button
+            ref={cancelRef}
+            type="button"
+            variant="outline"
+            keepFocus
+            disabled={isSaving}
+            onClick={handleCancel}
+          >
+            {text.cancel}
+          </Button>
+        )}
         <Button
           ref={saveRef}
           type="submit"
@@ -230,7 +236,7 @@ export function PlanForm(props: PlanFormProps) {
           ) : (
             <Check aria-hidden="true" className="size-4" />
           )}
-          {edit ? editText.save : text.confirm}
+          {submitLabel ?? (edit ? editText.save : text.confirm)}
         </Button>
       </div>
     </form>

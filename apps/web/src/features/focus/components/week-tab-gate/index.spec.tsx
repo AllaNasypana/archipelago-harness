@@ -47,8 +47,8 @@ const readHistory = vi.mocked(requirePlanHistory);
 const readCarry = vi.mocked(requireCarryForward);
 const readAttention = vi.mocked(requireWeekAttention);
 const ELIGIBLE = [
-  { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
-  { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work' },
+  { goalId: 'goal-1', name: 'Read books', projectId: 'project-1', projectName: 'Learning' },
+  { goalId: 'goal-2', name: 'Ship the app', projectId: 'project-1', projectName: 'Work' },
 ];
 const props = (locale: string, query: Record<string, string | string[] | undefined> = {}) => ({
   params: Promise.resolve({ locale }),
@@ -580,7 +580,10 @@ describe('WeekTabGate reads the eligible Goals for the edit of a plan (US-06-07-
 });
 
 describe('WeekTabGate edit block across weeks and re-reads (US-06-07-web AC-1, AC-6, AC-7)', () => {
-  const MORE = [...ELIGIBLE, { goalId: 'goal-3', name: 'Run a marathon', projectName: 'Health' }];
+  const MORE = [
+    ...ELIGIBLE,
+    { goalId: 'goal-3', name: 'Run a marathon', projectId: 'project-1', projectName: 'Health' },
+  ];
   const fetchMock = vi.fn<typeof fetch>();
   const bff = (status: number, body?: unknown) =>
     new Response(body === undefined ? null : JSON.stringify(body), { status });

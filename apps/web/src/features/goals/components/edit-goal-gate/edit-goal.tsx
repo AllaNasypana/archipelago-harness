@@ -6,7 +6,7 @@ import { useI18n } from '@/features/i18n';
 import { useEditPage } from '@/hooks/use-edit-page';
 import type { Goal } from '@/lib/api/get-goal';
 import type { EditGoalReturnTarget } from '../../types';
-import { EditGoalForm } from './edit-goal-form';
+import { EditGoalForm } from '../edit-goal-form';
 
 type EditGoalProps = { goal: Goal; today: string; returnTo: EditGoalReturnTarget };
 

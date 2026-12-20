@@ -1,3 +1,5 @@
+export { requireEligibleGoals } from './utils/require-eligible-goals';
+export { requireWeeklyPlan } from './utils/require-weekly-plan';
 export { WeekBadgeGate } from './components/week-badge-gate';
 export { WeekBannerGate } from './components/week-banner-gate';
 export { WeekControlFallback } from './components/week-control-fallback';

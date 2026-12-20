@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { renderWithI18n } from '@/test/render-with-i18n';
-import { GoalStateBadge } from './goal-state-badge';
+import { GoalStateBadge } from './index';
 
 describe('GoalStateBadge (US-06-03-web AC-3)', () => {
   it.each([

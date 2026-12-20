@@ -13,9 +13,11 @@ import { MAX_PLAN_GOALS, WEEK_REFUSAL_TEXT } from '../constants';
 import { postConfirmPlan } from '../requests/post-confirm-plan';
 import { putSavePlan } from '../requests/put-save-plan';
 import { plannedAttentionSchema } from '../schemas/planned-attention-schema';
+import { emptyRowOf } from '../utils/empty-row-of';
 import { carriedRowsOf } from '../utils/carried-rows-of';
 import { planAllocationOf } from '../utils/plan-allocation';
 import { planChangeOf } from '../utils/plan-change';
+import { isOpeningGoalOnly } from '../utils/is-opening-goal-only';
 import { planRowsOf } from '../utils/plan-rows-of';
 import { useExpectedAttention } from './use-expected-attention';
 import { usePlanReorder } from './use-plan-reorder';
@@ -32,14 +34,20 @@ import type {
  * the save of the opened version (AC-1 to AC-6; US-06-07-web AC-1 to AC-6).
  */
 export function usePlanForm(props: PlanFormProps) {
-  const { week, eligibleGoals, onGoalsRefused, onCancel, onDiscard, edit } = props;
+  const { week, eligibleGoals, onGoalsRefused, onCancel, onDiscard, edit, openingGoal } = props;
   const { messages } = useI18n();
   const text = messages.focus.plan.form;
   const redirectIfEnded = useSessionEndedRedirect();
   const errorToast = useErrorToast();
   const opening = props.edit ? undefined : props.opening;
   const [rows, setRows] = useState<PlanRow[]>(() =>
-    edit ? planRowsOf(edit.current.goals) : opening ? carriedRowsOf(opening) : [],
+    edit
+      ? planRowsOf(edit.current.goals)
+      : openingGoal
+        ? [emptyRowOf(openingGoal)]
+        : opening
+          ? carriedRowsOf(opening)
+          : [],
   );
   const [isSaving, setIsSaving] = useState(false);
   const isLocked = useRef(false);
@@ -74,18 +82,24 @@ export function usePlanForm(props: PlanFormProps) {
   const { leave } = useLeaveGuard();
   const isDirty = edit
     ? planChange !== 'unchanged'
-    : opening
-      ? planChangeOf(opening, rows) !== 'unchanged'
-      : rows.length > 0;
+    : openingGoal
+      ? !isOpeningGoalOnly(rows, openingGoal.goalId)
+      : opening
+        ? planChangeOf(opening, rows) !== 'unchanged'
+        : rows.length > 0;
   useUnsavedChangesGuard(isDirty, onDiscard);
   const onDirtyChange = props.edit ? undefined : props.onDirtyChange;
   useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
   /** A form that goes away holds nothing: the owner of the draft hears it. */
   useMountEffect(() => () => onDirtyChange?.(false));
 
-  /** The form opens on Add a goal, or on Cancel when no Goal is offered; not when the page did. */
+  /**
+   * The form opens on Add a goal, or on Cancel when no Goal is offered; not when the page did.
+   * The wizard's form opens on the field of its opening Goal.
+   */
   useMountEffect(() => {
-    if (props.edit || !props.isPageOpened) (triggerRef.current ?? cancelRef.current)?.focus();
+    if (openingGoal) fieldRefs.current.get(openingGoal.goalId)?.focus();
+    else if (props.edit || !props.isPageOpened) (triggerRef.current ?? cancelRef.current)?.focus();
   });
 
   function markSaving(value: boolean) {
@@ -120,7 +134,7 @@ export function usePlanForm(props: PlanFormProps) {
     if (!goal || isAtMax) return;
     pendingFocus.current = goalId;
     afterClose.current = rows.length + 1 < MAX_PLAN_GOALS ? goalId : null;
-    setRows((current) => [...current, { ...goal, plannedAttention: '', refusal: null }]);
+    setRows((current) => [...current, emptyRowOf(goal)]);
   }
 
   function remove(goalId: string) {
@@ -188,7 +202,11 @@ export function usePlanForm(props: PlanFormProps) {
       markSaving(false);
       edit?.onStale();
     } else if (outcome.kind === 'plan_exists') {
-      showErrorToast({ tone: 'warning', title: text.planExists, description: text.planExistsText });
+      showErrorToast({
+        tone: 'warning',
+        title: text.planExists,
+        description: props.planExistsText ?? text.planExistsText,
+      });
       await leave();
       if (!props.edit) props.onPlanExists();
     } else if (outcome.kind === 'goals_refused') {
@@ -222,7 +240,7 @@ export function usePlanForm(props: PlanFormProps) {
   async function handleCancel() {
     if (isSaving) return;
     await leave();
-    onCancel();
+    onCancel?.();
   }
 
   async function handleReload() {

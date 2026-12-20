@@ -141,16 +141,40 @@ export type Guard = { isDirty: boolean; isSaving: boolean };
 /** A re-read that replaced content: `isOffer` when Empty stays Empty and the offer went (AC-2). */
 export type Swap = { count: number; isOffer: boolean };
 
+/** The onboarding step's create form: one opening Goal, its own Back, labels and texts. */
+type WizardPlanProps = {
+  openingGoal: EligibleGoal;
+  /** In place of Cancel. */
+  backAction: ReactNode;
+  submitLabel: string;
+  noGoalsLeftHint: string;
+  /** The id that names the table. */
+  titleId: string;
+  /** The description of the warning toast when the week got a plan meanwhile. */
+  planExistsText: string;
+  onCancel?: undefined;
+};
+
+type PlainPlanProps = {
+  onCancel: () => void;
+  openingGoal?: undefined;
+  backAction?: undefined;
+  submitLabel?: undefined;
+  noGoalsLeftHint?: undefined;
+  titleId?: undefined;
+  planExistsText?: undefined;
+};
+
 export type PlanFormProps = {
   week: string;
   eligibleGoals: EligibleGoal[];
   /** The api refused Goals: the page re-reads the eligible ones and the draft stays (AC-4). */
   onGoalsRefused: () => void;
-  onCancel: () => void;
   /** The user chose Discard Changes in the leave question: the form closes at once. */
   onDiscard: () => void;
 } & (
-  | {
+  | ({ edit: PlanEdit } & PlainPlanProps)
+  | ({
       edit?: undefined;
       onConfirmed: () => void;
       onPlanExists: () => void;
@@ -162,8 +186,7 @@ export type PlanFormProps = {
       onSavingChange?: (isSaving: boolean) => void;
       /** The owner of the form learns when its rows differ from the opening (the leave guard). */
       onDirtyChange?: (isDirty: boolean) => void;
-    }
-  | { edit: PlanEdit }
+    } & (PlainPlanProps | WizardPlanProps))
 );
 
 /** What the browser read of Expected Attention gives: the failure is a value (AC-5). */

@@ -31,6 +31,21 @@ describe.each(['en', 'uk'] as const)(
       expect(link).toHaveAttribute('href', `/${locale}/onboarding/project`);
     });
 
+    it('carries the goal of the URL beside the project (US-06-15-web AC-7)', async () => {
+      const link = await renderLink(locale, { project: 'p-1', goal: 'g-1' });
+
+      expect(link).toHaveAttribute('href', `/${locale}/onboarding/project?project=p-1&goal=g-1`);
+    });
+
+    it.each([
+      ['an empty goal', { project: 'p-1', goal: '' }],
+      ['a repeated goal', { project: 'p-1', goal: ['a', 'b'] }],
+    ])('drops %s (US-06-15-web AC-7)', async (_name, query) => {
+      const link = await renderLink(locale, query);
+
+      expect(link).toHaveAttribute('href', `/${locale}/onboarding/project?project=p-1`);
+    });
+
     it('encodes an id that needs it (AC-5)', async () => {
       const link = await renderLink(locale, { project: 'a/b c&d' });
 

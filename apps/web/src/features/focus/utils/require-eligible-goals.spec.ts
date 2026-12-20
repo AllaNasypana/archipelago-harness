@@ -8,8 +8,8 @@ vi.mock('@/lib/api/list-eligible-goals', () => ({ listEligibleGoals: vi.fn() }))
 
 const read = vi.mocked(listEligibleGoals);
 const goals = [
-  { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
-  { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work' },
+  { goalId: 'goal-1', name: 'Read books', projectId: 'project-1', projectName: 'Learning' },
+  { goalId: 'goal-2', name: 'Ship the app', projectId: 'project-1', projectName: 'Work' },
 ];
 const failure = (status: number, code: string) => ({
   ok: false as const,

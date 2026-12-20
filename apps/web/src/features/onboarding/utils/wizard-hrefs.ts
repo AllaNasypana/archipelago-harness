@@ -7,8 +7,8 @@ const query = (...pairs: [string, string | undefined][]) => {
   return parts.length > 0 ? `?${parts.join('&')}` : '';
 };
 
-export const projectStepHref = (locale: Locale, id?: string) =>
-  `/${locale}/onboarding/project${query(['project', id])}`;
+export const projectStepHref = (locale: Locale, id?: string, goalId?: string) =>
+  `/${locale}/onboarding/project${query(['project', id], ['goal', goalId])}`;
 
 export const goalStepHref = (locale: Locale, projectId: string, goalId?: string) =>
   `/${locale}/onboarding/goal${query(['project', projectId], ['goal', goalId])}`;
@@ -16,5 +16,5 @@ export const goalStepHref = (locale: Locale, projectId: string, goalId?: string)
 export const weeklyFocusHref = (locale: Locale, projectId: string, goalId: string) =>
   `/${locale}/onboarding/weekly-focus${query(['project', projectId], ['goal', goalId])}`;
 
-export const welcomeHref = (locale: Locale, projectId?: string) =>
-  `/${locale}/welcome${query(['project', projectId])}`;
+export const welcomeHref = (locale: Locale, projectId?: string, goalId?: string) =>
+  `/${locale}/welcome${query(['project', projectId], ['goal', goalId])}`;

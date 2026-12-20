@@ -105,6 +105,22 @@ describe.each(['en', 'uk'] as const)('FirstProjectStepGate in %s (US-06-14-web)'
     expect(find(element, FirstProjectStep)).toHaveLength(0);
   });
 
+  it.each([
+    ['a goal id', { project: 'p-1', goal: 'g-1' }, 'g-1'],
+    ['an empty goal, dropped', { project: 'p-1', goal: '' }, undefined],
+    ['a repeated goal, dropped', { project: 'p-1', goal: ['g-1', 'g-2'] }, undefined],
+  ])(
+    'passes the goal of the URL to the review step for %s (US-06-15-web AC-7)',
+    async (_name, query, goalId) => {
+      const element = await gate(locale, query);
+
+      const [review] = find(element, ReviewProjectStep);
+      expect(review?.props).toMatchObject({ project });
+      expect((review?.props as { goalId?: string }).goalId).toBe(goalId);
+      expect(redirect).not.toHaveBeenCalled();
+    },
+  );
+
   it('renders the project Load error when the read fails (AC-7)', async () => {
     read.mockResolvedValue(null);
 

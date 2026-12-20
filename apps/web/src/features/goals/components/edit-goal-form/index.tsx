@@ -1,6 +1,7 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ButtonLink } from '@/components/ui/button-link';
 import { useI18n } from '@/features/i18n';
@@ -18,6 +19,12 @@ type EditGoalFormProps = {
   isStale: boolean;
   onStale: () => void;
   onSubmitStart: () => void;
+  /** Replaces Cancel. */
+  backAction?: ReactNode;
+  /** Labels the submit button; with them it carries the forward arrow, not the check. */
+  submitLabels?: { submit: string; submitting: string };
+  onSaved?: () => void;
+  archivedHref?: string;
 };
 
 export function EditGoalForm({
@@ -27,6 +34,10 @@ export function EditGoalForm({
   isStale,
   onStale,
   onSubmitStart,
+  backAction,
+  submitLabels,
+  onSaved,
+  archivedHref,
 }: EditGoalFormProps) {
   const { messages } = useI18n();
   const { form: texts, edit: editTexts } = messages.goals;
@@ -40,7 +51,17 @@ export function EditGoalForm({
     isLoading,
     onSubmit,
     handleCancel,
-  } = useEditGoalForm({ goal, returnHref, isStale, onStale, onSubmitStart });
+  } = useEditGoalForm({
+    goal,
+    returnHref,
+    isStale,
+    onStale,
+    onSubmitStart,
+    onSaved,
+    archivedHref,
+  });
+  const { submit, submitting } = submitLabels ?? editTexts;
+  const SubmitIcon = submitLabels ? ArrowRight : Check;
 
   return (
     <form
@@ -61,16 +82,18 @@ export function EditGoalForm({
         isDescriptionOverLimit={isDescriptionOverLimit}
       />
       <div className="form-actions">
-        <ButtonLink
-          href={returnHref}
-          variant="outline"
-          onClick={(event) => !isModifiedClick(event) && handleCancel(event)}
-        >
-          {texts.cancel}
-        </ButtonLink>
+        {backAction ?? (
+          <ButtonLink
+            href={returnHref}
+            variant="outline"
+            onClick={(event) => !isModifiedClick(event) && handleCancel(event)}
+          >
+            {texts.cancel}
+          </ButtonLink>
+        )}
         <Button type="submit" isLoading={isLoading}>
-          {isLoading ? editTexts.submitting : editTexts.submit}
-          <Check aria-hidden="true" className="size-4" />
+          {isLoading ? submitting : submit}
+          <SubmitIcon aria-hidden="true" className="size-4" />
         </Button>
       </div>
     </form>

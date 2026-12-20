@@ -8,11 +8,15 @@ import { useReviewProjectStep } from '../../hooks/use-review-project-step';
 import { welcomeHref } from '../../utils/wizard-hrefs';
 import { WizardBackLink } from '../wizard-back-link';
 
-export function ReviewProjectStep({ project }: { project: Project }) {
+/** `goalId` is the saved Goal of a step 2 that went back: every way forward keeps it. */
+export function ReviewProjectStep({ project, goalId }: { project: Project; goalId?: string }) {
   const { locale, messages } = useI18n();
-  const { isStale, onStale, onSubmitStart, focus, handleSaved } = useReviewProjectStep(project);
+  const { isStale, onStale, onSubmitStart, focus, handleSaved } = useReviewProjectStep(
+    project,
+    goalId,
+  );
   const { edit: text } = messages.projects;
-  const backHref = welcomeHref(locale, project.id);
+  const backHref = welcomeHref(locale, project.id, goalId);
 
   return (
     <>

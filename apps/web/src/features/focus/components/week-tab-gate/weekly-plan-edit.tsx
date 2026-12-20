@@ -7,7 +7,7 @@ import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { useWeeklyPlanEdit } from '../../hooks/use-weekly-plan-edit';
 import { WeekLoadError } from '../week-load-error';
 import { EditPlanButton } from './edit-plan-button';
-import { PlanForm } from './plan-form';
+import { PlanForm } from '../plan-form';
 import { WeekTabHeading } from './week-tab-heading';
 
 type WeeklyPlanEditProps = {

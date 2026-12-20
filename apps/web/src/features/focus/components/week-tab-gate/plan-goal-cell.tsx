@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { Locale } from '@/features/i18n';
 import type { PlanGoal } from '@/lib/api/get-weekly-plan';
 import { planGoalState } from '../../utils/plan-goal-state';
-import { GoalStateBadge } from './goal-state-badge';
+import { GoalStateBadge } from '../goal-state-badge';
 
 type PlanGoalCellProps = {
   goal: Pick<PlanGoal, 'goalId' | 'name' | 'project' | 'archived' | 'completed'>;

@@ -20,12 +20,12 @@ vi.mock('../requests/get-expected-attention', () => ({ getExpectedAttention: vi.
 const expectedRead = vi.mocked(getExpectedAttention);
 
 const GOALS: EligibleGoal[] = [
-  { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
-  { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work' },
-  { goalId: 'goal-3', name: 'Run a marathon', projectName: 'Health' },
-  { goalId: 'goal-4', name: 'Save money', projectName: 'Finance' },
-  { goalId: 'goal-5', name: 'Learn Ukrainian', projectName: 'Languages' },
-  { goalId: 'goal-6', name: 'Paint a wall', projectName: 'Home' },
+  { goalId: 'goal-1', name: 'Read books', projectId: 'project-1', projectName: 'Learning' },
+  { goalId: 'goal-2', name: 'Ship the app', projectId: 'project-1', projectName: 'Work' },
+  { goalId: 'goal-3', name: 'Run a marathon', projectId: 'project-1', projectName: 'Health' },
+  { goalId: 'goal-4', name: 'Save money', projectId: 'project-1', projectName: 'Finance' },
+  { goalId: 'goal-5', name: 'Learn Ukrainian', projectId: 'project-1', projectName: 'Languages' },
+  { goalId: 'goal-6', name: 'Paint a wall', projectId: 'project-1', projectName: 'Home' },
 ];
 
 function renderPlanForm(eligibleGoals: EligibleGoal[] = GOALS) {

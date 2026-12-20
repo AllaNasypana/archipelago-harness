@@ -137,6 +137,11 @@
     @apply flex items-start gap-2 text-sm text-muted-foreground;
   }
 
+  /* The leading warning icon of a .hint-line. */
+  .warning-icon {
+    @apply mt-0.5 size-4 shrink-0 text-warning;
+  }
+
   .readonly-field {
     @apply flex gap-2 rounded-md bg-muted px-3 py-2 text-sm;
   }

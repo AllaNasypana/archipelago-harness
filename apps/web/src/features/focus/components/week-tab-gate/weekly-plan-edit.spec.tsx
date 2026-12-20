@@ -24,10 +24,10 @@ vi.mock('../../requests/get-expected-attention', () => ({
 
 const WEEK = '2026-11-23';
 const ELIGIBLE: EligibleGoal[] = [
-  { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
-  { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work' },
-  { goalId: 'goal-3', name: 'Run a marathon', projectName: 'Health' },
-  { goalId: 'goal-4', name: 'Save money', projectName: 'Finance' },
+  { goalId: 'goal-1', name: 'Read books', projectId: 'project-1', projectName: 'Learning' },
+  { goalId: 'goal-2', name: 'Ship the app', projectId: 'project-1', projectName: 'Work' },
+  { goalId: 'goal-3', name: 'Run a marathon', projectId: 'project-1', projectName: 'Health' },
+  { goalId: 'goal-4', name: 'Save money', projectId: 'project-1', projectName: 'Finance' },
 ];
 const V2 = planVersion({
   version: 2,

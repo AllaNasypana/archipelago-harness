@@ -17,6 +17,7 @@ const mapped = (n: number) => ({
   goalId: `goal-${n}`,
   name: `Goal ${n}`,
   projectName: `Project ${n}`,
+  projectId: `project-${n}`,
 });
 const page = (items: unknown[], nextCursor: string | null) => ({ items, nextCursor });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -56,7 +57,7 @@ describe('listEligibleGoals (US-06-02-web AC-7)', () => {
     expect(timeout).toHaveBeenCalledWith(5000);
   });
 
-  it('returns goalId, name and the Project name of every item in API order (AC-7)', async () => {
+  it('returns goalId, name, the Project name and the Project id of every item in API order (US-06-15-web AC-1)', async () => {
     fetchMock.mockResolvedValue(json(page([item(2), item(1, { extra: 1 })], null)));
 
     expect(await listEligibleGoals()).toEqual({ ok: true, data: [mapped(2), mapped(1)] });
@@ -139,6 +140,11 @@ describe('listEligibleGoals (US-06-02-web AC-7)', () => {
     ['an item without a name', page([item(1, { name: undefined })], null)],
     ['an item without a project', page([item(1, { project: undefined })], null)],
     ['a project without a name', page([item(1, { project: { id: 'p' } })], null)],
+    ['a project without an id', page([item(1, { project: { name: 'P' } })], null)],
+    [
+      'a project whose id is not a string',
+      page([item(1, { project: { id: 7, name: 'P' } })], null),
+    ],
     ['an item that is not an object', page([item(1), 'x'], null)],
     ['a body without items', { nextCursor: null }],
     ['items that are not an array', { items: {}, nextCursor: null }],

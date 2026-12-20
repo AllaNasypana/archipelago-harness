@@ -35,7 +35,7 @@ const reloaded: Project = { ...stored, name: 'Renamed Elsewhere', priority: 'P1'
 /** What Next does on `router.refresh()`: new props for the same component. */
 const refreshBridge: { apply: (project: Project) => void } = { apply: () => {} };
 
-function Page({ locale }: { locale: Locale }) {
+function Page({ locale, goalId }: { locale: Locale; goalId?: string }) {
   const [project, setProject] = useState(stored);
   useEffect(() => {
     refreshBridge.apply = setProject;
@@ -44,7 +44,7 @@ function Page({ locale }: { locale: Locale }) {
     <TestProviders locale={locale}>
       <QueryClientProvider client={client}>
         <WizardFrame>
-          <ReviewProjectStep project={project} />
+          <ReviewProjectStep project={project} goalId={goalId} />
         </WizardFrame>
       </QueryClientProvider>
       <Toaster />
@@ -52,8 +52,8 @@ function Page({ locale }: { locale: Locale }) {
   );
 }
 let client = new QueryClient();
-const renderStep = (locale: Locale) => ({
-  ...render(<Page locale={locale} />),
+const renderStep = (locale: Locale, goalId?: string) => ({
+  ...render(<Page locale={locale} goalId={goalId} />),
   user: userEvent.setup(),
 });
 
@@ -264,3 +264,54 @@ describe.each(['en', 'uk'] as const)('ReviewProjectStep in %s (US-06-14-web)', (
     });
   });
 });
+
+describe.each(['en', 'uk'] as const)(
+  'ReviewProjectStep carrying the Goal in %s (US-06-15-web AC-7)',
+  (locale) => {
+    const t = TEXTS[locale];
+    const submit = () => screen.getByRole('button', { name: new RegExp(`^${t.submit}`) });
+    const entryHref = `/${locale}/onboarding/project?project=p-1&goal=g-1`;
+
+    it('links Back to Welcome with the project and the goal (AC-7)', () => {
+      renderStep(locale, 'g-1');
+
+      expect(screen.getByRole('link', { name: t.back })).toHaveAttribute(
+        'href',
+        `/${locale}/welcome?project=p-1&goal=g-1`,
+      );
+    });
+
+    it('marks the entry with the goal and pushes step 2 in edit mode on an untouched save (AC-7)', async () => {
+      const replaceState = vi.spyOn(window.history, 'replaceState');
+      const { user } = renderStep(locale, 'g-1');
+
+      await user.click(submit());
+
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledExactlyOnceWith(
+          `/${locale}/onboarding/goal?project=p-1&goal=g-1`,
+        ),
+      );
+      expect(replaceState).toHaveBeenCalledExactlyOnceWith({ _N: true }, '', entryHref);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('marks and pushes the same after a PATCH (AC-7)', async () => {
+      const replaceState = vi.spyOn(window.history, 'replaceState');
+      fetchMock.mockResolvedValue(bff(200, { id: 'p-1' }));
+      const { user } = renderStep(locale, 'g-1');
+      await user.clear(screen.getByRole('textbox', { name: t.name }));
+      await user.type(screen.getByRole('textbox', { name: t.name }), 'Health Plan X');
+
+      await user.click(submit());
+
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledExactlyOnceWith(
+          `/${locale}/onboarding/goal?project=p-1&goal=g-1`,
+        ),
+      );
+      expect(replaceState).toHaveBeenCalledExactlyOnceWith({ _N: true }, '', entryHref);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  },
+);

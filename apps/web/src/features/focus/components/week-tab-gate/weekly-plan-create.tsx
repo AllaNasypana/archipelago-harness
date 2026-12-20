@@ -9,7 +9,7 @@ import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { useWeeklyPlanCreate } from '../../hooks/use-weekly-plan-create';
 import type { CarryForward } from '../../types';
 import { WeekLoadError } from '../week-load-error';
-import { PlanForm } from './plan-form';
+import { PlanForm } from '../plan-form';
 import { WeekTabHeading } from './week-tab-heading';
 
 type WeeklyPlanCreateProps = {

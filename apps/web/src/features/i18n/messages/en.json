@@ -1003,7 +1003,19 @@
     "goal": {
       "pageTitle": "Set your first goal · Archipelago",
       "heading": "Set your first goal",
-      "subtitle": "A goal gives your project a clear direction and a measurable outcome."
+      "subtitle": "A goal gives your project a clear direction and a measurable outcome.",
+      "reviewPageTitle": "Review your first goal · Archipelago",
+      "reviewHeading": "Review your first goal",
+      "reviewSubtitle": "Your goal is saved. Change anything you need, then continue."
+    },
+    "weeklyFocus": {
+      "pageTitle": "Set your weekly focus · Archipelago",
+      "heading": "Set your weekly focus",
+      "subtitle": "Decide how much of your attention this goal gets this week.",
+      "week": "This week: {range}",
+      "confirm": "Confirm and Finish",
+      "noGoalsLeft": "This is your only goal so far. You can add more goals to the plan later in Weekly Focus.",
+      "planExistsText": "It was confirmed elsewhere, so your numbers weren't saved."
     }
   }
 }

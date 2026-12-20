@@ -28,8 +28,8 @@ vi.mock('../../requests/get-expected-attention', () => ({
 
 const WEEK = '2026-11-23';
 const GOALS: EligibleGoal[] = [
-  { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
-  { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work' },
+  { goalId: 'goal-1', name: 'Read books', projectId: 'project-1', projectName: 'Learning' },
+  { goalId: 'goal-2', name: 'Ship the app', projectId: 'project-1', projectName: 'Work' },
 ];
 const fetchMock = vi.fn<typeof fetch>();
 const locationReplace = vi.fn();
@@ -416,7 +416,12 @@ const CARRIED: CarriedPlan = {
     planGoal({ goalId: 'goal-1', name: 'Read books', plannedAttention: 60 }),
   ],
 };
-const MARATHON: EligibleGoal = { goalId: 'goal-3', name: 'Run a marathon', projectName: 'Health' };
+const MARATHON: EligibleGoal = {
+  goalId: 'goal-3',
+  name: 'Run a marathon',
+  projectId: 'project-1',
+  projectName: 'Health',
+};
 const THREE: EligibleGoal[] = [...GOALS, MARATHON];
 /** Read books is Completed; the marathon is of an archived Project. */
 const MIXED: CarriedPlan = {
