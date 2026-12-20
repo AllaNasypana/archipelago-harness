@@ -546,12 +546,19 @@
       "goToProject": "Go to the project",
       "archive": "Archive",
       "restore": "Restore Goal",
+      "impact": {
+        "loading": "Checking your weekly plans…",
+        "error": "Couldn't check your weekly plans."
+      },
       "archiveDialog": {
         "title": "Archive this goal?",
         "intro": "“{name}” will be archived.",
         "readOnly": "It becomes read-only and keeps its status and progress.",
         "blocksWork": "You can't add contributions or update progress until you restore it.",
-        "weeklyFocus": "If it is in your current Weekly Focus, it stays there, marked Archived.",
+        "weeks": {
+          "one": "It is in your plan for {weeks}. It stays there, marked Archived, and this plan will need a review.",
+          "other": "It is in your plans for {weeks}. It stays there, marked Archived, and these plans will need a review."
+        },
         "nothingDeleted": "Nothing is deleted. You can restore the goal at any time.",
         "cancel": "Cancel",
         "confirm": "Archive Goal",
@@ -566,7 +573,11 @@
         "intro": "“{name}” will be marked as completed.",
         "progressLocked": "Its progress stays at {percent} and is locked.",
         "blocksWork": "You can't add contributions or update progress until you reopen it.",
-        "weeklyFocus": "If it is in your current Weekly Focus, it stays there until you change the plan in Weekly Focus.",
+        "staysInCurrentWeek": "It stays in the plan of this week as completed.",
+        "weeks": {
+          "one": "It is in your plan for {weeks}, which will need a review.",
+          "other": "It is in your plans for {weeks}, which will need a review."
+        },
         "nothingDeleted": "Nothing is deleted. You can reopen the goal at any time.",
         "cancel": "Cancel",
         "confirm": "Mark as Completed",

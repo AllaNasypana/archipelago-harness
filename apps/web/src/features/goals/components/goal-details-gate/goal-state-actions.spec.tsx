@@ -6,6 +6,7 @@ import { buttonVariants } from '@/styles/button-variants';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { GOAL_BANNER_ID } from '../../constants';
 import { GoalStateActions } from './goal-state-actions';
 
@@ -13,6 +14,10 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
+/** The impact reads (US-06-21-web) are answered apart: `fetchMock` sees only the action calls. */
+const impactMock = vi.fn<(url: string) => Promise<Response>>();
+const impactOk = async () =>
+  new Response(JSON.stringify({ weeks: [], staysInCurrentWeek: false }), { status: 200 });
 type View = {
   archived: boolean;
   projectArchived: boolean;
@@ -96,6 +101,10 @@ const confirm = (locale: Locale = 'en') =>
   screen.getByRole('button', { name: new RegExp(`^${T(locale).confirm}`) });
 const cancel = (locale: Locale = 'en') => screen.getByRole('button', { name: T(locale).cancel });
 const heading = () => screen.getByRole('heading', { level: 1 });
+/** The open dialog's confirm (its last button) takes clicks: the impact read has ended well. */
+const lastButton = () =>
+  within(screen.getByRole('dialog')).getAllByRole('button').at(-1) as HTMLElement;
+const ready = () => waitFor(() => expect(lastButton()).not.toHaveAttribute('aria-disabled'));
 
 function holdRefresh() {
   let finish = () => {};
@@ -104,10 +113,15 @@ function holdRefresh() {
 }
 
 beforeEach(() => {
-  client = new QueryClient();
+  client = new QueryClient({ defaultOptions: QUERY_DEFAULTS });
   fetchMock.mockReset();
+  impactMock.mockReset().mockImplementation(impactOk);
   refresh.mockReset();
-  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input).startsWith('/api/focus/impact/')
+      ? impactMock(String(input))
+      : fetchMock(input, init),
+  );
 });
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -186,6 +200,8 @@ describe('GoalStateActions Archive dialog (AC-1, AC-2)', () => {
 
     await user.click(archiveButton());
 
+    await ready();
+
     expect(dialog()).toBeVisible();
     expect(cancel()).toHaveFocus();
     expect(confirm()).toHaveClass(...buttonVariants({ variant: 'default' }).split(' '));
@@ -199,6 +215,7 @@ describe('GoalStateActions Archive dialog (AC-1, AC-2)', () => {
   ])('closes on %s, sends nothing and returns focus to Archive (AC-2)', async (_name, close) => {
     const { user } = renderActions();
     await user.click(archiveButton());
+    await ready();
 
     await close(user);
 
@@ -211,6 +228,7 @@ describe('GoalStateActions Archive dialog (AC-1, AC-2)', () => {
   it('wraps Tab and Shift+Tab inside the dialog (pattern 12)', async () => {
     const { user } = renderActions();
     await user.click(archiveButton());
+    await ready();
     await waitFor(() => expect(cancel()).toHaveFocus());
 
     await user.tab();
@@ -246,6 +264,7 @@ describe('GoalStateActions Archive confirm (AC-2, AC-5)', () => {
     const end = holdRefresh();
     const { user, show } = renderActions();
     await user.click(archiveButton());
+    await ready();
 
     await user.click(confirm());
 
@@ -273,6 +292,7 @@ describe('GoalStateActions Archive confirm (AC-2, AC-5)', () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     const { user } = renderActions();
     await user.click(archiveButton());
+    await ready();
 
     await user.click(confirm());
     await user.click(confirm());
@@ -287,6 +307,7 @@ describe('GoalStateActions Archive confirm (AC-2, AC-5)', () => {
       const end = holdRefresh();
       const { user } = renderActions({ locale });
       await user.click(archiveButton(locale));
+      await ready();
 
       await user.click(confirm(locale));
       await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
@@ -305,6 +326,7 @@ describe('GoalStateActions Archive confirm (AC-2, AC-5)', () => {
     const end = holdRefresh();
     const { user, show } = renderActions();
     await user.click(archiveButton());
+    await ready();
 
     await user.click(confirm());
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
@@ -323,6 +345,7 @@ describe('GoalStateActions Archive confirm (AC-2, AC-5)', () => {
       const end = holdRefresh();
       const { user, show } = renderActions({ locale });
       await user.click(archiveButton(locale));
+      await ready();
 
       await user.click(confirm(locale));
       await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
@@ -531,6 +554,8 @@ describe('GoalStateActions Complete dialog (US-03-08-web AC-2, AC-3)', () => {
 
     await user.click(completeTrigger());
 
+    await ready();
+
     expect(completeDialog()).toBeVisible();
     expect(cancel()).toHaveFocus();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -545,6 +570,7 @@ describe('GoalStateActions Complete dialog (US-03-08-web AC-2, AC-3)', () => {
     async (_n, close) => {
       const { user } = renderActions({ view: COMPLETABLE });
       await user.click(completeTrigger());
+      await ready();
 
       await close(user);
 
@@ -558,6 +584,7 @@ describe('GoalStateActions Complete dialog (US-03-08-web AC-2, AC-3)', () => {
   it('wraps Tab and Shift+Tab inside the dialog (pattern 12, AC-2)', async () => {
     const { user } = renderActions({ view: COMPLETABLE });
     await user.click(completeTrigger());
+    await ready();
     await waitFor(() => expect(cancel()).toHaveFocus());
 
     await user.tab();
@@ -591,6 +618,8 @@ describe('GoalStateActions Complete dialog (US-03-08-web AC-2, AC-3)', () => {
 
     await user.click(completeTrigger('uk'));
 
+    await ready();
+
     expect(completeDialog('uk')).toBeVisible();
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/Run a marathon/);
   });
@@ -602,6 +631,7 @@ describe('GoalStateActions Complete confirm (US-03-08-web AC-3, AC-6, AC-7, AC-8
     const end = holdRefresh();
     const { user, show } = renderActions({ view: COMPLETABLE });
     await user.click(completeTrigger());
+    await ready();
 
     await user.click(completeConfirm());
 
@@ -629,6 +659,7 @@ describe('GoalStateActions Complete confirm (US-03-08-web AC-3, AC-6, AC-7, AC-8
     fetchMock.mockReturnValue(new Promise(() => {}));
     const { user } = renderActions({ view: COMPLETABLE });
     await user.click(completeTrigger());
+    await ready();
 
     await user.click(completeConfirm());
     await user.click(completeConfirm());
@@ -643,6 +674,7 @@ describe('GoalStateActions Complete confirm (US-03-08-web AC-3, AC-6, AC-7, AC-8
       const end = holdRefresh();
       const { user } = renderActions({ view: COMPLETABLE, locale });
       await user.click(completeTrigger(locale));
+      await ready();
 
       await user.click(completeConfirm(locale));
       await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
@@ -661,6 +693,7 @@ describe('GoalStateActions Complete confirm (US-03-08-web AC-3, AC-6, AC-7, AC-8
     const end = holdRefresh();
     const { user, show } = renderActions({ view: COMPLETABLE });
     await user.click(completeTrigger());
+    await ready();
 
     await user.click(completeConfirm());
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
@@ -686,6 +719,7 @@ describe('GoalStateActions Complete confirm (US-03-08-web AC-3, AC-6, AC-7, AC-8
       const end = holdRefresh();
       const { user, show } = renderActions({ view: COMPLETABLE, locale });
       await user.click(completeTrigger(locale));
+      await ready();
 
       await user.click(completeConfirm(locale));
       await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
@@ -779,10 +813,125 @@ describe('GoalStateActions Reopen (US-03-08-web AC-5, AC-6, AC-7, AC-8)', () => 
     fetchMock.mockReturnValue(new Promise(() => {}));
     const { user } = renderActions({ view: COMPLETED });
     await user.click(archiveButton());
+    await ready();
 
     await user.click(confirm());
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(screen.getByText(CT.en.reopen).closest('button')).not.toHaveAttribute('aria-busy');
+  });
+});
+
+type Kind = {
+  name: string;
+  view: View;
+  after: View;
+  trigger: (locale?: Locale) => HTMLElement;
+  path: string;
+  post: string;
+};
+const KINDS: Kind[] = [
+  {
+    name: 'Archive',
+    view: ACTIVE,
+    after: ARCHIVED,
+    trigger: archiveButton,
+    path: '/api/focus/impact/goal-archive/g-1',
+    post: '/api/goals/g-1/archive',
+  },
+  {
+    name: 'Mark as Completed',
+    view: COMPLETABLE,
+    after: COMPLETED,
+    trigger: completeTrigger,
+    path: '/api/focus/impact/goal-completion/g-1',
+    post: '/api/goals/g-1/complete',
+  },
+];
+
+describe('GoalStateActions impact read (US-06-21-web AC-3, AC-5, AC-6)', () => {
+  it.each(KINDS)(
+    'reads the weeks once on opening %s, then confirms with one POST and no second read (AC-6)',
+    async ({ view, after, trigger, path, post }) => {
+      fetchMock.mockResolvedValue(bff(200, { id: 'g-1' }));
+      const end = holdRefresh();
+      const { user, show } = renderActions({ view });
+      await user.click(trigger());
+      await ready();
+      expect(impactMock).toHaveBeenCalledExactlyOnceWith(path);
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      await user.click(lastButton());
+
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0]?.[0]).toBe(post);
+      expect((fetchMock.mock.calls[0]?.[1] as RequestInit).method).toBe('POST');
+      expect(impactMock).toHaveBeenCalledTimes(1);
+      show(after);
+      await end();
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(toast.getToasts()).toHaveLength(0);
+    },
+  );
+
+  it.each(KINDS)('reads again on a second opening of %s (AC-3)', async ({ view, trigger }) => {
+    const { user } = renderActions({ view });
+    await user.click(trigger());
+    await ready();
+    await user.click(cancel());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(trigger());
+    await ready();
+
+    expect(impactMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(
+    KINDS.flatMap((kind) =>
+      ['loading', 'failed'].flatMap((state) =>
+        ['Cancel', 'Esc', 'a click outside'].map(
+          (closer) => [kind.name, closer, state, kind] as const,
+        ),
+      ),
+    ),
+  )(
+    '%s: closes on %s while the read is %s, sends no POST and returns focus to the opening button (AC-5)',
+    async (_name, closer, state, kind) => {
+      if (state === 'loading') impactMock.mockReturnValue(new Promise(() => {}));
+      else impactMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+      const { user } = renderActions({ view: kind.view });
+      await user.click(kind.trigger());
+      if (state === 'failed') await screen.findByRole('alert');
+      else await waitFor(() => expect(impactMock).toHaveBeenCalledTimes(1));
+
+      if (closer === 'Cancel') await user.click(cancel());
+      else if (closer === 'Esc') await user.keyboard('{Escape}');
+      else await user.click(document.body);
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
+      expect(kind.trigger()).toHaveFocus();
+    },
+  );
+
+  it('keeps the dialog open with the action alert and no toast when the POST is not answered, while the action is still offered (AC-6)', async () => {
+    fetchMock.mockRejectedValue(new TypeError('network'));
+    const end = holdRefresh();
+    const { user } = renderActions();
+    await user.click(archiveButton());
+    await ready();
+
+    await user.click(confirm());
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    await end();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(T().error);
+    expect(dialog()).toBeVisible();
+    expect(toast.getToasts()).toHaveLength(0);
+    expect(impactMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

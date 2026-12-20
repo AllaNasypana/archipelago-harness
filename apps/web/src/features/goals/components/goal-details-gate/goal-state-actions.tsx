@@ -101,6 +101,7 @@ export function GoalStateActions({
         </Button>
       )}
       <ArchiveGoalDialog
+        goalId={id}
         name={name}
         open={dialog === 'archive'}
         isBusy={isBusy}
@@ -110,6 +111,7 @@ export function GoalStateActions({
         onCloseFocus={onCloseFocus}
       />
       <CompleteGoalDialog
+        goalId={id}
         name={name}
         progress={progress}
         open={dialog === 'complete'}

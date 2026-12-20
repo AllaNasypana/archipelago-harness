@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import type { z } from 'zod';
+import type { AffectedWeek } from '@/lib/api/affected-weeks';
 import type { Goal } from '@/lib/api/get-goal';
 import type { LoadMoreState } from '@/types/load-more';
 import type { PagedListPage } from '@/types/paged-list';
@@ -149,3 +150,18 @@ export type ProgressDialogStatus = 'open' | 'stale' | 'locked';
 /** Why the page is read again: after a stale answer, on Reload, or only to settle a failure. */
 export type ReReadKind = 'answer' | 'reload' | 'settle';
 export type UpdateProgressFormInput = { progress: string; note: string };
+/** Which Goal action a confirmation reads the affected Weeks for. */
+export type GoalImpactKind = 'archive' | 'completion';
+/** The Weeks whose plans will need a review, and whether a completed Goal stays in this week. */
+export type GoalImpact = { weeks: AffectedWeek[]; staysInCurrentWeek: boolean };
+export type GoalImpactOutcome =
+  { kind: 'impact'; impact: GoalImpact } | { kind: 'session_ended' } | { kind: 'failed' };
+export type UseGoalImpactArgs = { goalId: string; kind: GoalImpactKind; isOpen: boolean };
+export type UseGoalImpact = {
+  state: 'loading' | 'failed' | 'ready';
+  lines: string[];
+  isRetrying: boolean;
+  retry: () => void;
+  retryRef: RefObject<HTMLButtonElement | null>;
+  cancelRef: RefObject<HTMLButtonElement | null>;
+};

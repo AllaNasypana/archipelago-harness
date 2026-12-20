@@ -16,6 +16,7 @@ export {
   formatWeekdayShort,
 } from './utils/format-date';
 export { formatDuration } from './utils/format-duration';
+export { formatList } from './utils/format-list';
 export { formatMessage } from './utils/format-message';
 export {
   formatInteger,

@@ -357,8 +357,14 @@ describe('plural messages', () => {
   };
   const CATEGORIES = { en: ['one', 'other'], uk: ['few', 'many', 'one', 'other'] } as const;
 
+  /** A plural object either counts in every text or in none (US-06-21-web: weeks lines). */
+  const countsAgree = (message: Record<string, unknown>) => {
+    const holds = Object.values(message).map((text) => String(text).includes('{count}'));
+    return holds.every(Boolean) || !holds.some(Boolean);
+  };
+
   it.each(['en', 'uk'] as const)(
-    'every %s plural object has exactly its locale categories, each non-empty with {count} (AC-2)',
+    'every %s plural object has exactly its locale categories, each non-empty, all with {count} or none (AC-2, US-06-21-web)',
     (locale) => {
       const found = pluralObjects(locale === 'en' ? en : uk);
 
@@ -367,15 +373,102 @@ describe('plural messages', () => {
         expect(Object.keys(message).sort()).toEqual([...CATEGORIES[locale]]);
         for (const text of Object.values(message)) {
           expect(text).toEqual(expect.any(String));
-          expect(text).toContain('{count}');
+          expect(text).not.toBe('');
         }
+        expect(countsAgree(message)).toBe(true);
       }
     },
   );
+
+  it('fails a plural object that mixes texts with and without {count} (US-06-21-web)', () => {
+    expect(countsAgree({ one: '{count} goal', other: 'goals' })).toBe(false);
+    expect(countsAgree({ one: 'a goal', other: '{count} goals' })).toBe(false);
+    expect(countsAgree({ one: 'a goal', other: 'goals' })).toBe(true);
+    expect(countsAgree({ one: '{count} goal', other: '{count} goals' })).toBe(true);
+  });
 
   it('has the same plural keys in en and uk (AC-2)', () => {
     expect(pluralObjects(uk).map(([path]) => path)).toEqual(
       pluralObjects(en).map(([path]) => path),
     );
   });
+});
+
+describe('goal impact messages (US-06-21-web AC-1, AC-2, AC-3, AC-4)', () => {
+  const at = (tree: unknown, path: string): unknown =>
+    path
+      .split('.')
+      .reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], tree);
+  const WEEKS = 'goals.details';
+
+  it.each([
+    [
+      'en',
+      'archiveDialog.weeks',
+      {
+        one: 'It is in your plan for {weeks}. It stays there, marked Archived, and this plan will need a review.',
+        other:
+          'It is in your plans for {weeks}. It stays there, marked Archived, and these plans will need a review.',
+      },
+    ],
+    [
+      'en',
+      'completeDialog.weeks',
+      {
+        one: 'It is in your plan for {weeks}, which will need a review.',
+        other: 'It is in your plans for {weeks}, which will need a review.',
+      },
+    ],
+  ] as const)(
+    'has the %s plural %s with {weeks} and no {count} (AC-1, AC-2)',
+    (locale, key, expected) => {
+      expect(at(locale === 'en' ? en : uk, `${WEEKS}.${key}`)).toEqual(expected);
+    },
+  );
+
+  const UK_ARCHIVE_ONE =
+    'Вона є у вашому плані на {weeks}; вона залишиться там із позначкою «Архівна», а цей план потребуватиме перегляду.';
+  const UK_ARCHIVE_MANY =
+    'Вона є у ваших планах на {weeks}; вона залишиться там із позначкою «Архівна», а ці плани потребуватимуть перегляду.';
+  const UK_COMPLETE_ONE = 'Вона є у вашому плані на {weeks}, який потребуватиме перегляду.';
+  const UK_COMPLETE_MANY = 'Вона є у ваших планах на {weeks}, які потребуватимуть перегляду.';
+
+  it('has the uk plurals of the weeks lines in four categories (AC-1, AC-2)', () => {
+    expect(at(uk, `${WEEKS}.archiveDialog.weeks`)).toEqual({
+      one: UK_ARCHIVE_ONE,
+      few: UK_ARCHIVE_MANY,
+      many: UK_ARCHIVE_MANY,
+      other: UK_ARCHIVE_MANY,
+    });
+    expect(at(uk, `${WEEKS}.completeDialog.weeks`)).toEqual({
+      one: UK_COMPLETE_ONE,
+      few: UK_COMPLETE_MANY,
+      many: UK_COMPLETE_MANY,
+      other: UK_COMPLETE_MANY,
+    });
+  });
+
+  it.each([
+    ['en', 'completeDialog.staysInCurrentWeek', 'It stays in the plan of this week as completed.'],
+    ['uk', 'completeDialog.staysInCurrentWeek', 'Вона залишиться в плані цього тижня як виконана.'],
+    ['en', 'impact.loading', 'Checking your weekly plans…'],
+    ['uk', 'impact.loading', 'Перевіряємо ваші тижневі плани…'],
+    ['en', 'impact.error', "Couldn't check your weekly plans."],
+    ['uk', 'impact.error', 'Не вдалося перевірити ваші тижневі плани.'],
+  ] as const)('has the %s text of %s (AC-2, AC-3, AC-4)', (locale, key, text) => {
+    expect(at(locale === 'en' ? en : uk, `${WEEKS}.${key}`)).toBe(text);
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'drops the Weekly Focus bullet of the Goal dialogs but not the Project one in %s (AC-1, AC-2)',
+    (locale) => {
+      const messages = locale === 'en' ? en : uk;
+
+      expect(at(messages, `${WEEKS}.archiveDialog.weeklyFocus`)).toBeUndefined();
+      expect(at(messages, `${WEEKS}.completeDialog.weeklyFocus`)).toBeUndefined();
+      expect(at(messages, 'projects.details.archiveDialog.weeklyFocus')).toEqual(
+        expect.any(String),
+      );
+    },
+  );
 });
