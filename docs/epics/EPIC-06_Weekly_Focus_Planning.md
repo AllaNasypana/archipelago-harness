@@ -11,7 +11,7 @@
 
 Weekly Focus Planning enables users to select a small set of important Goals, explicitly allocate their planned attention, preserve the original intent of the week, revise plans without rewriting history, and compare planned attention with time actually recorded through Contributions.
 
-**In scope:** current/future-week plan creation, 1–5 Focus Goals, allocation and validation, carry-forward drafts, immutable plan versioning, read-only history, Expected Attention recommendations, Actual and Unplanned Attention, weekly navigation, lifecycle restrictions, and desktop UI states.
+**In scope:** current/future-week plan creation, at least 1 Focus Goal, allocation and validation, carry-forward drafts, immutable plan versioning, read-only history, Expected Attention recommendations, Actual and Unplanned Attention, weekly navigation, lifecycle restrictions, and desktop UI states.
 
 **Out of scope:** editing plans for past weeks, automatic week finalization, automatic plan confirmation, automatically adjusting plans from Contributions or Progress Events, and historical analytics beyond the current and previous week in the MVP. Weekly Reflection is owned by EPIC-08; the Alignment Dashboard is owned by EPIC-07.
 
@@ -72,7 +72,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 | Original Plan | First confirmed snapshot, version 1; never overwritten. |
 | Current Plan | Most recently confirmed snapshot for the week. |
 | Plan Version | Immutable, full snapshot of Focus Goal IDs, their allocation percentages, version number and server confirmation timestamp. |
-| Focus Goal | A Goal in a confirmed plan; maximum five and minimum one. |
+| Focus Goal | A Goal in a confirmed plan; minimum one, and at most 100, which follows from the total ≤100% (BRD BR-019, D46). |
 | Order of Focus Goals | Set by the user; the tie-break of Expected Attention and the order of every view. It belongs to the plan of the week, not to a Plan Version (BRD D41). |
 | Planned Attention | Explicit user-assigned percentage per Focus Goal. |
 | Expected Attention | Dynamic recommendation based on priority weighting; not an authoritative plan. |
@@ -89,7 +89,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 
 ### 4.1 Plan Creation and Validation
 
-- Allow selection of 1–5 unique Goals, each Active in an Active Project when newly selected.
+- Allow selection of at least 1 unique Goal (at most 100: each takes at least 1% of a total ≤100%), each Active in an Active Project when newly selected.
 - Provide integer percentage inputs, each 1–100 inclusive, and continuously display total allocation.
 - Reject fractional, missing, nonnumeric, zero, negative and >100 per-Goal values; reject totals above 100.
 - Total = 100%: valid fully allocated plan. Total < 100%: valid plan, show `100 - total` unallocated and `Needs Review` upon confirmation.
@@ -141,7 +141,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 
 ### WF-01 — Create First Weekly Plan
 1. Open current/future week with no confirmed plan.
-2. Select 1–5 eligible Goals and enter integer Planned Attention.
+2. Select at least 1 eligible Goal and enter integer Planned Attention.
 3. Review Expected recommendations and total allocation.
 4. Click **Confirm Weekly Plan**.
 5. Server validates and stores immutable Original v1; UI shows Confirmed and Current v1.
@@ -212,7 +212,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 - **WF-AC-01:** Weekly periods begin Monday 00:00 in the fixed weekly timezone.
 - **WF-AC-02:** Users can create plans for current and future weeks, at most 4 weeks ahead of the current week (BRD D40).
 - **WF-AC-03:** Past weeks cannot receive new plans.
-- **WF-AC-04:** A confirmed plan must contain 1–5 unique Focus Goals.
+- **WF-AC-04:** A confirmed plan must contain at least 1 unique Focus Goal; the total ≤100% allows at most 100, and there is no other limit on their number.
 - **WF-AC-05:** Newly selected Goals must be Active and belong to Active Projects.
 - **WF-AC-06:** Planned Attention is an integer from 1 to 100 for each Goal.
 - **WF-AC-07:** Total Planned Attention cannot exceed 100%.
@@ -335,7 +335,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 
 | Scenario | Expected behavior |
 |---|---|
-| 0 selected Goals | Cannot confirm; require 1–5. |
+| 0 selected Goals | Cannot confirm; require at least 1. |
 | 6+ selected Goals | Cannot confirm/save. |
 | Duplicate Goal selection | Prevent duplicates. |
 | Invalid percent (0, >100, decimal, missing, nonnumeric) | Inline error; cannot confirm/save. |
@@ -361,7 +361,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 
 - [ ] Week boundaries and DST changes use the week's fixed timezone; week query date is a Monday.
 - [ ] Current/future creation permitted; past creation and editing rejected by server.
-- [ ] Only 1–5 unique Focus Goals; integer 1–100% allocations; total <=100%.
+- [ ] At least 1 unique Focus Goal (at most 100); integer 1–100% allocations; total <=100%.
 - [ ] Underallocated plans confirm with persistent Needs Review; overallocation blocks.
 - [ ] First Confirm creates immutable Original v1; changed saves create successive immutable full snapshots.
 - [ ] Unchanged Save disabled; unsaved navigation guarded.
@@ -407,7 +407,7 @@ The EPIC-06 backlog also slices the optional onboarding wizard that EPIC-01 defe
 
 - the Welcome **Create First Project** button (ONB-AC-04, UI-AC-07);
 - one web story per step — Create First Project, Create First Goal, Set Weekly Focus — each reusing the create form of EPIC-02, EPIC-03 and this epic inside the wizard, with the shared progress indicator and Skip Setup (EPIC-01 ONB-AC-07…22, 24, UI-AC-08, UI-15…17);
-- the Weekly Focus form of this epic is built reusable for that step; the "up to 3" limit of the onboarding mockup is not a rule (EPIC-01 ONB-05) — the 1–5 range of §4.1 applies;
+- the Weekly Focus form of this epic is built reusable for that step; the "up to 3" limit of the onboarding mockup is not a rule (EPIC-01 ONB-05) — the rule of §4.1 applies (at least 1 Goal);
 - every step has **Back** (BRD D42, FR-007): to Welcome from the first step, and from a later step to the step before, which then shows the record this wizard saved as the edit form of EPIC-02 or EPIC-03 — saving updates that record and never creates a second one. This extends D-01-09 from the create forms to those edit forms;
 - the wizard is drawn in the HTML mockups of this epic (UI-05, UI-15…17), which replace the EPIC-01 PNG board for these screens.
 
@@ -431,3 +431,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
 | 2026-12-15: HTML mockups approved, PNG boards removed. Plans at most 4 weeks ahead (decision 2, §4.4, WF-AC-02); the Focus Goals can be reordered and the order is not part of a version (§3, §4.1, §4.3, WF-AC-15); Actual percentages follow BR-026 (§12); Plan / Comparison / History are tabs and the week control has a calendar (§7); Back in the onboarding wizard (Carried over from EPIC-01) | BRD D40, D41, D42 (Q41–Q43) |
 | 2026-12-17: Needs Review also for a current or future plan with an inactive Goal (decisions 33, 34, §3, §4.3, §9, WF-AC-41…43) | BRD D43–D45 (Q44–Q46) |
+| 2026-12-20: a plan has at least 1 Focus Goal and no limit of five; at most 100 follows from the total ≤100% (In scope, §3, §4.1, WF-01, WF-AC-04, §9, checklist, Carried over from EPIC-01) | BRD D46 (Q47) |

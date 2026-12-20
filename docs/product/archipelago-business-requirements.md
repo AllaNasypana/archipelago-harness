@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.10'
-updated: 2026-12-17
+version: '1.11'
+updated: 2026-12-20
 interview_language: uk
 ---
 
@@ -15,7 +15,7 @@ Archipelago is a personal-first web application that helps an individual align t
 
 Success criteria:
 
-- **SC-1** A user can confirm a weekly plan of 1–5 Goals with planned attention ≤100% (S6 §2.1; S10 §3).
+- **SC-1** A user can confirm a weekly plan of at least 1 Goal with planned attention ≤100% (S6 §2.1; S10 §3).
 - **SC-2** A user can log actual time, including work outside the weekly focus, and see it reflected in Actual Attention without page reload (S4; S7 §2 D4).
 - **SC-3** A user can compare Original Plan and Current Plan against the same weekly actuals (S7 §2 D6, D23).
 - **SC-4** A user can finalize any completed past week without being forced to write text (S8 D08, D28).
@@ -56,7 +56,7 @@ All 12 text sources were read in full; all 39 unique images were viewed (downsca
 | Goals: create, list/URL filters, edit metadata, complete, reopen, archive, restore (no delete, no move) | EPIC-03 | S3 |
 | Contributions: manual time entries, historical entry, edit/delete in open weeks | EPIC-04 | S4 |
 | Progress: manual absolute %, immutable Progress Events, history on Goal Details | EPIC-05 | S5 |
-| Weekly Focus: 1–5 Goals, planned attention, versions, carry-forward, recommendations, plan vs actual | EPIC-06 | S6 |
+| Weekly Focus: at least 1 Goal, planned attention, versions, carry-forward, recommendations, plan vs actual | EPIC-06 | S6 |
 | Alignment Dashboard: current/previous week, Original/Current vs Actual, rule-based insights | EPIC-07 | S7 |
 | Weekly Reflection: optional answers, autosave, manual irreversible finalization, pending weeks | EPIC-08 | S8 |
 | Settings & Localization: name, timezone, language, change password, email status, delete account | EPIC-09 (`docs/epics/EPIC-09_Settings_and_Localization.md`, written from §8.2; D27) | S1 §1, §9; S14; Q2/D2, Q5/D5, Q6/D6 |
@@ -113,7 +113,7 @@ All 12 text sources were read in full; all 39 unique images were viewed (downsca
 | Plan Version | Immutable full snapshot of Focus Goals + Planned Attention + version number + server timestamp | Draft | S6 §3 |
 | Original Plan | First confirmed version (v1) of a week | Current Plan | S6 D3 |
 | Current Plan | Latest confirmed version of a week | Original Plan | S6 §3 |
-| Focus Goal | Goal included in a confirmed plan version (1–5 per version) | Goal in general | S6 |
+| Focus Goal | Goal included in a confirmed plan version (at least 1 per version; at most 100, BR-019) | Goal in general | S6 |
 | Planned Attention | User-entered integer % (1–100) per Focus Goal | Expected Attention | S6 D6–D7 |
 | Expected Attention | Advisory recommendation computed from priorities (40% Project / 60% Goal), normalized over selected Focus Goals; never auto-fills | Planned Attention | S6 D10, D31 |
 | Actual Attention | A Goal's Contribution minutes ÷ all Contribution minutes in the week × 100 | Progress | S6 D26; S7 §4 |
@@ -240,11 +240,11 @@ erDiagram
 - **Source:** S6 D1, D32; S10 §12; S8 D25; Q2/D2; Q23a/D22
 
 ### BR-019 — Weekly plan composition
-- **Rule:** 1–5 unique Focus Goals; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save); total <100 is valid and marked **Needs Review** with the unallocated % shown.
+- **Rule:** At least 1 unique Focus Goal; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save), so the upper limit follows from the total: at most 100 Goals, and no other limit on their number (D46); total <100 is valid and marked **Needs Review** with the unallocated % shown.
 - **Rule (cont., D44):** The Current Plan of the current or a future week is also marked **Needs Review** while it contains an inactive Goal: one that is archived, belongs to an archived Project, or is Completed. Exception: a Goal completed during the plan's own week does not mark the plan of that week, even if it is archived afterwards; the latest completion counts, in the timezone of that week. The plan names its reason or reasons and highlights the inactive Goals. The mark is derived when the plan is read: no plan version is written or changed, and the mark disappears when the Goal is removed from the plan, restored or reopened. Plans of past weeks and earlier versions in Version History are marked by their total only.
 - **Example:** 40+30+20 = 90 → Needs Review, 10% unallocated.
 - **Example:** A Goal of the plans of this week and the next is completed on Wednesday → this week's plan shows it as Completed without Needs Review; the next week's plan is marked Needs Review, also after that week becomes the current one.
-- **Source:** S6 D6–D8, D28; S10 §9 (C3); Q45/D44
+- **Source:** S6 D6–D8, D28; S10 §9 (C3); Q45/D44; Q47/D46
 
 ### BR-020 — Plan timing and versioning
 - **Rule:** Plans only for current and future weeks; past weeks read-only even if not finalized; no retrospective Original Plan. First Confirm = Original v1 = Current v1; each substantive Save Changes = new immutable version (unchanged save disabled). Stale concurrent saves rejected.
@@ -366,7 +366,7 @@ erDiagram
 - **Acceptance criteria:**
   - Given any onboarding step, when Skip Setup is chosen, then the user lands on Dashboard and already-saved records remain.
   - Given onboarding is skipped entirely, then Dashboard shows the empty state with Create First Project.
-  - Weekly Focus step follows EPIC-06 (1–5 Goals); no "up to 3" limit.
+  - Weekly Focus step follows EPIC-06 (at least 1 Goal, BR-019); no "up to 3" limit.
   - Given the user leaves onboarding, then it is not offered again on later sign-ins.
   - Given a step whose record is already saved, when the user goes Back to it, then the step shows that record for editing and saving it updates the record; no second Project or Goal is created (D42).
 - **Source:** S1 ONB-01–06, ONB-AC-01–29; Q12/D11; Q43/D42
@@ -540,7 +540,7 @@ erDiagram
 
 #### FR-028 — Create and confirm weekly plan
 - **Priority:** Must · **Phase:** EPIC-06
-- **Acceptance criteria:** Given 1–5 eligible Goals with valid allocations, when Confirm is pressed for a current/future week, then Original v1 = Current v1 is stored; total >100 disables confirmation; total <100 confirms as Needs Review.
+- **Acceptance criteria:** Given at least 1 eligible Goal with valid allocations, when Confirm is pressed for a current/future week, then Original v1 = Current v1 is stored; total >100 disables confirmation; total <100 confirms as Needs Review.
   - Given a confirmed plan of the current or a future week contains an inactive Goal, then the plan is marked Needs Review with that reason and the Goal is highlighted, except for a Goal completed during that same week (BR-019, D44).
   - Given a week more than 4 weeks after the current week, then no plan can be created for it (D40).
   - Given two or more Focus Goals, then the user can change their order by dragging and from the keyboard (D41).
@@ -790,7 +790,7 @@ erDiagram
 
 ### C8 — Replacement offer when 5 Goals already selected
 - **Sources:** S10 §9 "if five goals already exist, the UI offers replacement"; S6 only blocks the 6th.
-- **Resolution:** keep as a UX hint (Could), no business rule change — A5.
+- **Resolution:** keep as a UX hint (Could), no business rule change — A5. Superseded on 2026-12-20 (Q47/D46): a plan has no limit of 5 Goals, so there is no replacement to offer.
 - **Business impact:** none.
 
 ### C9 — "Outside Focus" vs "Unplanned Attention"
@@ -860,7 +860,7 @@ erDiagram
 - `A3 (C12, superseded by D17):` ~~Canonical sidebar: Dashboard, Weekly Focus, Projects, Goals, Contributions, Reflection, Settings; no separate "Account" nav item.~~ Kept: label `Reflection` (`/reflection`), not "Reflections" or "Home".
 - `A9 (D17):` Content split between the two Workspace pages: **Account** = Full Name, email status/resend, Change Password, account deletion (FR-008 name part, FR-010, FR-011, FR-046); **Settings** = timezone and interface language (FR-008 timezone part, FR-009). Profile menu: Account Settings / Security / Email → sections of Account; Preferences → Settings.
 - `A4 (S13):` The language toggle shows "EN" / "УКР" (not "UK", which reads as United Kingdom); the locale code stays `uk`.
-- `A5 (C8):` "Offer replacement when 5 Goals selected" is a Could-level UX hint.
+- `A5 (C8, superseded by D46):` ~~"Offer replacement when 5 Goals selected" is a Could-level UX hint.~~
 - `A6 (C19):` Dashboard period navigation is limited to Current/Previous Week.
 - `A8 (Q6, D16):` Database backups are retained for 30 days, after which deleted accounts' data no longer exists anywhere.
 - `A7 (C20):` Notifications, help center, Activity feed, Dashboard "Your Projects/Next Steps" panels and Reflection "History" tab are out of MVP scope unless approved later.
@@ -1261,12 +1261,21 @@ All questions Q1–Q46 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Answer:** Recommended option accepted.
 - **Decision:** D45 — The existing confirmations of Archive Project, Archive Goal and Mark as Completed show the consequences that apply: the number of Goals archived with the Project and the weeks whose plans will need a review. A consequence that does not apply is not shown. When these data cannot be read, the action cannot be confirmed. The list is information: a plan changed elsewhere while the dialog is open does not block the action. Affects BR-009, BR-010, FR-015, FR-019, FR-020, EPIC-02, EPIC-03.
 
+### Q47 [rules] — Number of Goals in a weekly plan
+- **Status:** answered
+- **Round:** 12
+- **Question:** Does a weekly plan keep the limit of 5 Focus Goals?
+- **Recommended:** no limit of its own; state the bound that follows from the total, so that the server check and the test vectors have a source.
+- **Answer:** Recommended option accepted.
+- **Decision:** D46 — A weekly plan contains at least 1 unique Focus Goal. The limit of 5 is removed; the upper limit follows from the total ≤100 with at least 1 per Goal: at most 100 Goals. The server keeps checking it. Supersedes A5 (C8). Affects SC-1, BR-019, FR-007, FR-028, EPIC-06.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.11 | 2026-12-20 | Q47/D46: a weekly plan has at least 1 Focus Goal and no limit of 5; at most 100 follows from the total ≤100 (SC-1, §3, glossary, BR-019, FR-007, FR-028, C8, A5) |
 | 1.10 | 2026-12-17 | Archiving and plans. Q44/D43: archiving a Project archives its Goals and Restore brings them back (BR-009, BR-011, BR-014, FR-015). Q45/D44: Needs Review also for a plan of the current or a future week with an inactive Goal (BR-019, BR-022, FR-028, C6). Q46/D45: the confirmations name the affected Goals and weeks (BR-009, BR-010, FR-015, FR-019, FR-020) |
 | 1.9 | 2026-12-15 | Review of the EPIC-06 mockups. Q41/D40: plans at most 4 weeks ahead, no limit backwards (BR-020, FR-028, FR-032). Q42/D41: the Focus Goals can be reordered and the order is not part of a version (BR-020, FR-028, FR-030). Q43/D42: Back in the onboarding wizard opens the step before for editing (FR-007) |
 | 1.8 | 2026-12-15 | EPIC-05 D-05-16 (owner, 2026-12-14) supersedes D24: an existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (BR-014, §8.6 D24, FR-024, FR-025) |

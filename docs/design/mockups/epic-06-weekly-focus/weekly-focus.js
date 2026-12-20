@@ -33,7 +33,7 @@
     [WEEKS.beyond]: 'beyond',
   };
 
-  // Two more eligible Goals than EPIC-03 has, so that a plan can reach the limit of five.
+  // Two more eligible Goals than EPIC-03 has, so that a plan of several Goals can be drawn.
   const FOCUS_GOALS = [
     ...GOALS,
     {
@@ -325,8 +325,8 @@
       .filter((g) => !ineligible(g) && !ids.includes(g.id))
       .map((g) => [g.id, `${g.name} — ${projectOf(g).name}`]);
     const addGoal =
-      rows.length >= 5
-        ? `<p class="hint-line">${ui.icon('info', 'mt-0.5 size-4')}<span>${t('A weekly plan has at most 5 goals. Remove one to add another.', 'Тижневий план містить щонайбільше 5 цілей. Вилучіть одну, щоб додати іншу.')}</span></p>`
+      rows.length >= 100
+        ? `<p class="hint-line">${ui.icon('info', 'mt-0.5 size-4')}<span>${t('A weekly plan has at most 100 goals. Remove one to add another.', 'Тижневий план містить щонайбільше 100 цілей. Вилучіть одну, щоб додати іншу.')}</span></p>`
         : !options.length
           ? `<p class="hint-line">${ui.icon('info', 'mt-0.5 size-4')}<span>${form.noMoreHint ?? t('All your active goals are in the plan.', 'Усі ваші активні цілі вже в плані.')}</span></p>`
           : `<div class="flex w-full flex-col gap-1.5 sm:max-w-sm">
@@ -336,7 +336,7 @@
           </div>`;
 
     const status = !rows.length
-      ? `<p class="hint-line">${ui.icon('info', 'mt-0.5 size-4')}<span>${t('Choose 1–5 goals and give each a share of your attention, from 1% to 100%.', 'Оберіть 1–5 цілей і призначте кожній частку уваги від 1% до 100%.')}</span></p>`
+      ? `<p class="hint-line">${ui.icon('info', 'mt-0.5 size-4')}<span>${t('Choose one or more goals and give each a share of your attention, from 1% to 100%.', 'Оберіть одну чи кілька цілей і призначте кожній частку уваги від 1% до 100%.')}</span></p>`
       : over
         ? `<p role="alert" class="notice-line border-destructive bg-card text-destructive">${ui.icon('circle-alert', 'mt-0.5 size-4')}<span>${t(`The total is ${formatPercent(lang, total)}. Reduce it to 100% or less to ${kind === 'edit' ? 'save' : 'confirm'} the plan.`, `Разом ${formatPercent(lang, total)}. Зменште до 100% або менше, щоб ${kind === 'edit' ? 'зберегти' : 'підтвердити'} план.`)}</span></p>`
         : blocked.length
@@ -500,8 +500,8 @@
               icon: 'alarm-clock-check',
               title: t('No weekly plan yet', 'Тижневого плану ще немає'),
               text: t(
-                'Choose 1–5 goals for this week and decide how much of your attention each one gets.',
-                'Оберіть 1–5 цілей на цей тиждень і визначте, скільки уваги отримає кожна.',
+                'Choose one or more goals for this week and decide how much of your attention each one gets.',
+                'Оберіть одну чи кілька цілей на цей тиждень і визначте, скільки уваги отримає кожна.',
               ),
               action: `<div class="-mx-6 flex flex-col justify-center gap-3 whitespace-nowrap xs:mx-0 xs:flex-row"><a href="${query({ state: view.createTo ?? 'draft-empty' })}" role="button" class="${ui.button()}">${ui.icon('plus')}${tx.create}</a>${view.carryOffer ? `<a href="${query({ state: 'carried' })}" role="button" class="${ui.button('outline')}">${ui.icon('copy')}${t('Carry Forward Last Plan', 'Перенести останній план')}</a>` : ''}</div>`,
             })

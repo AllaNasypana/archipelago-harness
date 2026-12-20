@@ -23,7 +23,7 @@ Archipelago is a personal SaaS application for intentional allocation of attenti
 
 Primary audience: individuals balancing personal development, health, learning, relationships and independent projects. Secondary audience: independent professionals managing multiple professional and personal priorities.
 
-- Users can identify 1–5 important goals for a week and allocate up to 100% of planned attention (a plan below 100% is valid and marked Needs Review).
+- Users can identify the important goals of a week (at least one) and allocate up to 100% of planned attention (a plan below 100% is valid and marked Needs Review).
 - Users can log actual time, including work outside the weekly focus.
 - Users can compare initial and revised plans against the same weekly actuals.
 - Users can finalize an honest weekly reflection without being forced to write explanatory text.
@@ -52,7 +52,7 @@ Primary audience: individuals balancing personal development, health, learning, 
 | Contribution | Manually recorded amount of time invested toward a goal on an activity date. |
 | Progress Event | Immutable record of one change of a goal's progress, stamped with the server save time. |
 | Weekly Period | Monday 00:00 to next Monday 00:00 with a fixed IANA time-zone snapshot. |
-| Weekly Focus | Selection of 1–5 goals with Planned Attention percentages. |
+| Weekly Focus | Selection of one or more goals with Planned Attention percentages. |
 | Plan Version | Immutable confirmed version of weekly focus and allocations (v1 = Original Plan, latest = Current Plan). |
 | Weekly Reflection | Optional written reflections and explicit finalization of a completed week. |
 
@@ -111,7 +111,7 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 
 ## 9. Weekly Focus and Planned Attention
 
-- A confirmed weekly plan contains 1–5 eligible Goals, each assigned 1–100% integer Planned Attention. Total Planned Attention must not exceed 100%; a total below 100% is valid and marked **Needs Review**, with the unallocated share shown.
+- A confirmed weekly plan contains at least 1 eligible Goal, each assigned 1–100% integer Planned Attention. Total Planned Attention must not exceed 100%, so a plan holds at most 100 Goals; a total below 100% is valid and marked **Needs Review**, with the unallocated share shown.
 - Plans can be created only for the current and future weeks; past weeks are read-only even if not finalized, and no plan is ever created retrospectively.
 - The first confirmed version, regardless of when in the week it is confirmed, is **Original Plan**.
 - Subsequent confirmed revisions become **Current Plan** while preserving Original Plan and all versions. Saving without a substantive change is not possible.
@@ -119,7 +119,7 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 - Unplanned contributions (to goals outside the plan) are permitted and included in total logged time.
 - Newly added goals must be Active in Active projects. Goals that become Completed or Archived after confirmation may remain in later versions with a warning.
 - A confirmed plan of the current or a future week that contains a Completed or Archived goal, or a goal of an archived project, is also marked **Needs Review**. A goal completed during the plan's own week does not mark that plan.
-- When five goals are already selected, the UI may offer replacement instead of adding a sixth.
+- The number of goals has no limit of its own: the 100% total is the only upper bound (BRD D46).
 
 ### 9.1 Recommendation formula (Expected Attention)
 - PriorityWeight: P1 = 3, P2 = 2, P3 = 1.
@@ -195,7 +195,7 @@ Exact HEX colors, typography, spacing tokens and final component styling will be
 ## 14. Core User Journeys
 
 1. **Onboard:** register (signed in immediately), optionally create first project, goal and weekly focus — every step can be skipped.
-2. **Plan:** choose 1–5 goals, inspect weighted suggestions, enter shares, confirm weekly focus.
+2. **Plan:** choose one or more goals, inspect weighted suggestions, enter shares, confirm weekly focus.
 3. **Invest:** add contributions, including eligible backdated entries; update goal progress separately.
 4. **Monitor:** inspect actual time and compare against Original or Current Plan.
 5. **Reflect:** review a completed week, optionally write reflections, confirm irreversible finalization.
@@ -230,7 +230,7 @@ Exact HEX colors, typography, spacing tokens and final component styling will be
 - Deleting a contribution does not delete progress history.
 
 **Weekly Focus**
-- Confirmed plans contain 1–5 Goals with integer Planned Attention totaling no more than 100%; underallocation is permitted with Needs Review.
+- Confirmed plans contain at least 1 Goal with integer Planned Attention totaling no more than 100%; underallocation is permitted with Needs Review.
 - A current or future plan with an inactive goal is marked Needs Review, except for a goal completed during that week.
 - Original and Current plan versions remain distinguishable.
 - Carried-forward drafts are never confirmed automatically; ineligible carried goals must be resolved before first confirmation.
@@ -297,3 +297,4 @@ The core concept is settled; the remaining work is specification detail: exact d
 | 1.2 | 2026-11-10 | §4/§15: Continue with Google added (auto-link by verified email) | D18–D21 |
 | 1.2 | 2026-11-28 | §13: mobile gate width 360 → 320 px | D33 |
 | 1.2 | 2026-12-17 | §6, §9, §15: archiving a project archives its goals; Needs Review for a plan with an inactive goal; confirmations name the affected weeks | D43–D45 |
+| 1.2 | 2026-12-20 | §3, §4, §6, §9, §15: a weekly plan has at least one goal and no limit of five; at most 100 follows from the 100% total | D46 |
