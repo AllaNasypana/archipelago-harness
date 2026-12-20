@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 25
-updated_at: 2026-12-20T13:26:19Z
+version: 26
+updated_at: 2026-12-20T16:31:00Z
 produced_by: backlog-sync
 ---
 
@@ -458,3 +458,17 @@ questions the epic leaves open, asked at the clarification of the first story th
   way.
 - **Source:** owner, 2026-12-20, US-06-22-web clarification Q3: "так, підтверджую Q3 як правило епіку D-06-33"
 - **Affects:** US-06-22-web, US-06-21-web
+
+### D-06-34 — The plan limits of BR-019 have one home in `focus/domain`
+
+- **Status:** DECIDED
+- **Decision:** One api story, US-06-25-api: the limits of a plan (1–5 Goals, total Planned
+  Attention ≤ 100; BR-019) are checked by one function in `focus/domain`, called by
+  `ConfirmFirstPlan` and `SavePlanChanges`. The request DTO checks stay the first line
+  (D-06-10, D-06-22); the API behaviour and its error texts do not change. Follows
+  `apps/api/AGENTS.md` → Data access and concurrency ("An invariant has one home in `domain/`").
+- **Source:** owner, 2026-12-20 ("Додати api-сторі: BR-019 — ліміти плану (1–5 цілей, сума Planned
+  Attention не більше 100) мають перевірятися в focus/domain однією функцією, яку викликають
+  ConfirmFirstPlan і SavePlanChanges. Перевірки в DTO лишаються першою лінією; поведінка API і
+  тексти помилок не змінюються")
+- **Affects:** US-06-25-api

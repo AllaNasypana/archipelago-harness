@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-06
-version: 6
-updated_at: 2026-12-17T11:53:36Z
+version: 7
+updated_at: 2026-12-20T16:31:00Z
 produced_by: backlog-sync
 ---
 
@@ -13,8 +13,8 @@ Weekly Focus and of the Goal and Project states it reads, the cross-cutting rule
 D40–D45, the `Decision` bullets of the Accepted ADRs the open stories touch (ADR-021 is Proposed
 and not quoted), the design README Foundations and EPIC-06 section, the onboarding rules of
 EPIC-01, the archive, restore and confirmation rules of EPIC-02…04 and the README that D43–D45
-changed (D-06-29), and the carried-over decisions. The offline failure of US-00-36-web (D-06-26)
-rests on NFR-003, FR-049, FR-050 and ADR-016 §6. Passages only `DONE` stories needed were dropped
+changed (D-06-29), and the carried-over decisions. US-06-25-api (D-06-34) rests on BR-019
+and ADR-008. Passages only `DONE` stories needed were dropped
 in v6; their `context.md` keeps them.
 The epic file itself is read whole by `CONTEXT`.
 

@@ -1,6 +1,13 @@
 /** A `version` other than the Current one, or no plan: another write won (ADR-012, D-06-09). */
 export class StalePlanWriteError extends Error {}
 
+/** A plan's Goal count or total Planned Attention breaks BR-019 (D-06-34). */
+export class PlanLimitsBrokenError extends Error {
+  constructor(readonly reason: 'goal_count' | 'total_above_max') {
+    super('plan limits broken');
+  }
+}
+
 /** The week lies before the current one (D-06-14). */
 export class WeekInPastError extends Error {}
 

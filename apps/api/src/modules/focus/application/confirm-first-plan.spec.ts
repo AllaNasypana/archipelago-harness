@@ -18,6 +18,7 @@ import {
 } from '../../workspaces/contracts/index.js';
 import {
   PlanGoalsNotEligibleError,
+  PlanLimitsBrokenError,
   StalePlanWriteError,
   WeekBeyondPlanningRangeError,
   WeekInPastError,
@@ -480,4 +481,42 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5; US-06-04-api AC
 
     expect(plans.created).toHaveLength(1);
   });
+});
+
+describe('ConfirmFirstPlan without the request DTO (US-06-25-api AC-2)', () => {
+  it.each<[string, PlanGoal[], 'goal_count' | 'total_above_max']>([
+    ['no Goal', [], 'goal_count'],
+    [
+      'six Goals',
+      ['a', 'b', 'c', 'd', 'e', 'f'].map((goalId) => ({
+        goalId,
+        plannedAttention: 10,
+      })),
+      'goal_count',
+    ],
+    [
+      'a total of 101',
+      [
+        { goalId: 'g-a', plannedAttention: 51 },
+        { goalId: 'g-b', plannedAttention: 50 },
+      ],
+      'total_above_max',
+    ],
+  ])(
+    'rejects %s before any port is called (AC-2, BR-019, D-06-34)',
+    async (_name, broken, reason) => {
+      const { useCase, log } = setup();
+
+      const error = await useCase
+        .execute({ userId: USER, week: WEEK, goals: broken })
+        .then(
+          () => 'resolved',
+          (caught: unknown) => caught,
+        );
+
+      expect(error).toBeInstanceOf(PlanLimitsBrokenError);
+      expect((error as PlanLimitsBrokenError).reason).toBe(reason);
+      expect(log).toEqual([]);
+    },
+  );
 });

@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-06
-version: 6
+version: 7
 status: APPROVED
-updated_at: 2026-12-17T11:53:36Z
+updated_at: 2026-12-20T16:31:00Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-06_Weekly_Focus_Planning.md, commit: 2e2d0081cc75 }
@@ -38,11 +38,11 @@ inputs:
   - { path: docs/adr/ADR-019-list-reads.md, commit: 4acc679544fe }
   - { path: docs/adr/ADR-020-locale-aware-formatting.md, commit: d9920eda5a3f }
   - { path: docs/adr/ADR-021-browser-checks-for-web-stories.md, commit: a2e100d5f2e5 }
-  - { path: AGENTS.md, commit: d9920eda5a3f }
-  - { path: apps/api/AGENTS.md, commit: 6713c3d23d6b }
+  - { path: AGENTS.md, commit: 399f2b1e58f7 }
+  - { path: apps/api/AGENTS.md, commit: cb8c0554cdef }
   - { path: apps/api/docs/api-patterns.md, commit: d8ff700121af }
-  - { path: docs/architecture/module-map.md, commit: 2e2d0081cc75 }
-  - { path: apps/web/AGENTS.md, commit: f8554d983c04 }
+  - { path: docs/architecture/module-map.md, commit: 027f6087a3bf }
+  - { path: apps/web/AGENTS.md, commit: cb8c0554cdef }
   - { path: apps/web/docs/web-patterns.md, commit: ebd7a4510479 }
   - { path: infra/AGENTS.md, commit: 3a2a8e20eb52 }
   - { path: docs/stories/epic-01/decisions.md, version: 30 }
@@ -54,7 +54,7 @@ inputs:
 
 # EPIC-06 Weekly Focus Planning — Backlog
 
-39 stories (US-06-19-web replaces US-06-01-web, D-06-24), two of them foundation: 16 `api`, 21
+40 stories (US-06-19-web replaces US-06-01-web, D-06-24), two of them foundation: 17 `api`, 21
 `web`, 2 `ops`. 5 `risk: high`: confirm the first plan (US-06-02-api) and save a new version
 (US-06-07-api), each one transaction across `weeks`, `goals` and `focus`; the attention
 calculation (US-06-11-api), the one contract four modules feed and EPIC-07 and EPIC-08 reuse
@@ -75,7 +75,10 @@ D-06-26) adds one foundation story, US-00-36-web: a save or action started offli
 and is never sent later — see [Amendment (v5)](#amendment-v5). Amendment v6 (owner, 2026-12-17,
 D-06-29; BRD D43–D45) adds nine stories: archiving a Project archives its Goals and Restore brings
 them back, a current or future plan with an inactive Goal needs a review, and the confirmations
-name the Goals and weeks — see [Amendment (v6)](#amendment-v6).
+name the Goals and weeks — see [Amendment (v6)](#amendment-v6). Amendment v7 (owner, 2026-12-20,
+D-06-34) adds one api story, US-06-25-api: the plan limits of BR-019 are checked by one function in
+`focus/domain` that the confirm and the save call; the DTO stays the first line and no answer
+changes — see [Amendment (v7)](#amendment-v7).
 
 ## Stories
 
@@ -97,6 +100,7 @@ name the Goals and weeks — see [Amendment (v6)](#amendment-v6).
 | [US-06-21-api](US-06-21-api/story.md)            | api   | Name the Goals and weeks an archive or a completion affects                    | US-06-20-api | normal | BR-009, BR-010, BR-019, FR-015, FR-019, FR-020  | WF-AC-41, 42, PRJ-AC-023, GOAL-AC-23, 28                 | 4   | DONE     |
 | [US-06-22-api](US-06-22-api/story.md)            | api   | Archive a Project with its Goals and restore them together                     | US-06-12-api | high   | BR-009, BR-011, BR-014, FR-015, NFR-002, 003    | PRJ-AC-024, 025, 028, 032, 034, GOAL-AC-35, 36           | 5   | DONE     |
 | [US-06-23-api](US-06-23-api/story.md)            | api   | Tell a Goal archived with its Project from one archived on its own             | US-06-22-api | normal | BR-011, BR-009, NFR-002                         | GOAL-AC-34, 35                                           | 3   | DONE     |
+| [US-06-25-api](US-06-25-api/story.md)            | api   | Check the plan limits once in the focus domain                                 | US-06-17-api | normal | BR-019                                          | WF-AC-04, 07, 08, D-06-10, 34                            | 4   | DONE     |
 | [US-00-35-web](../epic-00/US-00-35-web/story.md) | web   | Redirect sign-in and session-clear to the application origin                   | —            | high   | FR-003, FR-047, NFR-001                         | D-06-21, EPIC-01 GOOG-AC-04, 08, SES-AC-09               | 4   | DONE     |
 | [US-06-01-web](US-06-01-web/story.md)            | web   | Open a week on Weekly Focus                                                    | US-06-01-api | normal | FR-032, BR-018, BR-020, BR-032, NFR-005, 006    | WF-AC-02, 27, 28, D-06-06                                | 5   | DROPPED  |
 | [US-06-19-web](US-06-19-web/story.md)            | web   | Open a week on Weekly Focus                                                    | US-06-18-api | normal | FR-032, BR-018, BR-020, BR-032, NFR-005, 006    | WF-AC-02, 27, 28, D-06-06, 24                            | 5   | DONE     |
@@ -146,6 +150,8 @@ replaced by US-06-19-web.
   the read that tells the two kinds of archived Goal apart (US-06-23-api); the four web stories and
   the runbook correction (US-06-24-ops) follow US-06-11-web, before the wizard and the pass, which
   stays last. US-06-22-web also calls US-06-21-api; US-06-24-ops needs US-06-22-api's migration.
+  Amendment v7: US-06-25-api follows the last DONE api story; it changes only `focus` domain and
+  use cases, and no story waits on it (D-06-34).
 - **`depends_on`** names the api story whose endpoint the web story calls, or the story it builds
   on. Others it uses, earlier in the order: US-06-01-api for every api write (planning state);
   US-06-03-api for US-06-02-web (eligible Goals) and US-06-09-api (Goal states); US-06-02-web for
@@ -183,11 +189,11 @@ replaced by US-06-19-web.
 | WF-AC-01 | US-06-01-api, US-06-11-api                                         | the week of its fixed timezone (ADR-014)                        |
 | WF-AC-02 | US-06-01-api, 02-api, 04-api, 18-api, US-06-19-web                 | D40: refused by the api, Next and calendar limited by the web   |
 | WF-AC-03 | US-06-04-api, US-06-03-web                                         |                                                                 |
-| WF-AC-04 | US-06-02-api, US-06-02-web                                         | five-Goal hint (BRD A5)                                         |
+| WF-AC-04 | US-06-02-api, 25-api, US-06-02-web                                 | five-Goal hint (BRD A5)                                         |
 | WF-AC-05 | US-06-03-api, 04-api, US-06-02-web, 04-web                         | Select lists eligible Goals only; api refuses                   |
 | WF-AC-06 | US-06-02-api, US-06-04-web                                         | shared vectors (ADR-004)                                        |
-| WF-AC-07 | US-06-02-api, US-06-04-web                                         |                                                                 |
-| WF-AC-08 | US-06-02-api, 07-api, US-06-04-web                                 | Confirm and Save `aria-disabled`                                |
+| WF-AC-07 | US-06-02-api, 25-api, US-06-04-web                                 |                                                                 |
+| WF-AC-08 | US-06-02-api, 07-api, 25-api, US-06-04-web                         | Confirm and Save `aria-disabled`                                |
 | WF-AC-09 | US-06-02-api, US-06-03-web, 04-web, US-06-20-api, 20-web           | Needs Review persists; a second reason (D44)                    |
 | WF-AC-10 | US-06-02-api, 03-api, US-06-03-web, 04-web                         |                                                                 |
 | WF-AC-11 | US-06-02-api, US-06-02-web                                         |                                                                 |
@@ -248,6 +254,7 @@ Requirements outside §6 that need a home:
 | D-06-22 nested arrays in `goals` refused (BR-019, D-06-10)         | US-06-17-api                                  | confirm and save DTOs                           |
 | D-06-24 neighbouring Mondays, last plannable Sunday (FR-032)       | US-06-18-api, US-06-19-web                    | the web only renders them                       |
 | D-06-26 offline save fails at once (NFR-003, ADR-016 §6)           | US-00-36-web                                  | live offline row deferred to the pass           |
+| D-06-34 BR-019 limits in `focus/domain`, one function (api AGENTS) | US-06-25-api                                  | DTO stays the first line; answers unchanged     |
 | D43 cascade: PRJ-AC-024, 025, 028, 032, GOAL-AC-35, FR-015, BR-009 | US-06-22-api, US-06-22-web                    | one transaction, workflow `project-archiving`   |
 | D43 migration of Projects already archived; BR-014 (cont., D23)    | US-06-22-api                                  | D-06-27 (the Project's archive time)            |
 | BR-011 D43: restore path of a Goal archived with its Project       | US-06-23-api, US-06-23-web                    | Contributions rows unchanged (README → EPIC-04) |
@@ -390,3 +397,41 @@ BRD v1.10 D43–D45 (commit `2e2d008`), recorded as D-06-29.
   ADR-004, ADR-005, ADR-013 → response, three ADR-020 bullets, PRJ-AC-021, 041, EPIC-02 §13.5,
   EPIC-04 §7, EPIC-05, EPIC-07 §4 and §11 passages except rounding, EPIC-08 and D-05-04, and
   shortens D-03-05; the screen table is quoted without its header.
+
+## Amendment (v7)
+
+Owner feedback of 2026-12-20 (amend): "Додати api-сторі: BR-019 — ліміти плану (1–5 цілей, сума
+Planned Attention не більше 100) мають перевірятися в focus/domain однією функцією, яку викликають
+ConfirmFirstPlan і SavePlanChanges. Перевірки в DTO лишаються першою лінією; поведінка API і тексти
+помилок не змінюються".
+
+- **Added (`PROPOSED`, `risk: normal`):** [US-06-25-api](US-06-25-api/story.md) — one
+  `focus/domain` function checks the count (1–5) and the total (≤ 100) of a plan's Goals; the
+  confirm and the save call it and refuse what breaks it, also when called without the DTO; every
+  HTTP answer, OpenAPI and the client stay as they are (`depends_on: US-06-17-api`, the last
+  change to the shared plan-write DTO). ID `US-06-25` checked unused in every backlog, in `docs/`
+  and in Git history.
+- **Why now:** `apps/api/AGENTS.md` → Data access and concurrency (commit `cb8c055`): "An invariant
+  has one home in `domain/`. A DTO check in front of it is a second line of defence". Checked in the
+  code: today only `WeeklyPlanGoalsRequestDto` enforces the limits; neither use case does.
+- **Scope:** the owner names the count and the total; distinct Goals and the 1–100 range of each
+  Planned Attention (also BR-019) are not added — a question for the story's CLARIFICATION.
+- **`DONE` stories whose tests grow:** US-06-02-api and US-06-07-api (unit tests of the use
+  cases); not edited. Their HTTP tests stay as they are (US-06-25-api AC-4).
+- **`READY` stories checked, none edited, none dropped:** US-06-15-web confirms through the same
+  endpoint, whose answers do not change; US-06-13-web, 14-web, US-06-16-ops and US-06-24-ops do not
+  touch plan writes.
+- **Drop on approval:** none.
+- **Decisions:** `decisions.md` v26 adds D-06-34 (DECIDED, owner).
+- **Rerun:** re-pinned, none changes a story, the order or the coverage:
+  - `AGENTS.md` (`399f2b1`): §5.2 quality bar and the `test:scripts` row — rules for the
+    stages, no product change.
+  - `apps/api/AGENTS.md` (`cb8c055`): Data access and concurrency — binds the open api work; its
+    last bullet is the reason for US-06-25-api.
+  - `apps/web/AGENTS.md` (`cb8c055`): folder layout of `ui/`, `layout/`, `providers/`,
+    `styles/` and Rendering and data flow — implementation rules for the open web stories; no AC
+    changes.
+  - `docs/architecture/module-map.md` (`027f608`): tables reformatted and delivery records of
+    US-06-20…23 — records delivered work.
+- **Epic context:** `epic-context.md` v7 names the amendment; BR-019 and ADR-008 → status,
+  validation, mapping, which the new story needs, were in v6.

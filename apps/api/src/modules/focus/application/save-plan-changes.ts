@@ -5,12 +5,14 @@ import type { WeekCalendar, WeekLock } from '../../weeks/contracts/index.js';
 import type { CallerWorkspace } from '../../workspaces/contracts/index.js';
 import {
   PlanGoalsNotEligibleError,
+  PlanLimitsBrokenError,
   StalePlanWriteError,
   WeekBeyondPlanningRangeError,
   WeekInPastError,
 } from '../domain/errors.js';
 import { planChangeOf, positionsAfter } from '../domain/plan-change.js';
 import { planningRefusalOf } from '../domain/planning-range.js';
+import { planLimitsRefusalOf } from '../domain/weekly-plan.js';
 import type { PlanningRange } from './planning-range.js';
 import type {
   WeeklyPlanAssembler,
@@ -38,13 +40,17 @@ export class SavePlanChanges {
     private readonly planningRange: PlanningRange,
   ) {}
 
-  execute(command: {
+  async execute(command: {
     userId: string;
     week: string;
     version: number;
     goals: PlanGoal[];
   }): Promise<WeeklyPlanRead> {
     const { userId, week, version, goals } = command;
+    const reason = planLimitsRefusalOf(
+      goals.map((goal) => goal.plannedAttention),
+    );
+    if (reason) throw new PlanLimitsBrokenError(reason);
     return this.unitOfWork.run(async (tx) => {
       const { workspaceId } = await this.callerWorkspace.of(userId, tx);
       const caller = { userId, workspaceId };
