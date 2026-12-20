@@ -21,7 +21,7 @@
 // no exception. Exit 1 when it prints any.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, dirname } from 'node:path';
 
 const SRC = 'apps/web/src';
 const git = (...args) =>
@@ -193,7 +193,9 @@ for (const linter of LINTERS) {
 for (const path of widthOnly ? [] : changed) {
   const added = addedLines(path);
   const local = path.slice(SRC.length + 1);
-  const name = basename(path).replace(/\.tsx?$/, '');
+  const file = basename(path).replace(/\.tsx?$/, '');
+  // A component lives in its folder's index.tsx (§8): the folder names it.
+  const name = file === 'index' ? basename(dirname(path)) : file;
   const feature = /^features\/([^/]+)\//.exec(local)?.[1];
   const isHook = /(^|\/)hooks\/use-[^/]+$/.test(local);
   const isComponent = path.endsWith('.tsx') && /(^|\/)components\//.test(local);
@@ -234,11 +236,11 @@ for (const path of widthOnly ? [] : changed) {
         report(line, '§8', `\`${hook}\` in a component: state and effects live in its hook`);
       if (isUtil && /\buse[A-Z]\w*\(/.test(text)) report(line, '§8', 'a React hook in a util');
       const deep = /from '@\/features\/([^/']+)\/([^']+)'/.exec(text);
-      if (deep && deep[1] !== feature && deep[2] !== 'server')
+      if (deep && deep[1] !== feature && !['server', 'client'].includes(deep[2]))
         report(
           line,
           '§8',
-          `import past the index of features/${deep[1]}: use its index.ts (or server.ts)`,
+          `import past the index of features/${deep[1]}: use its index.ts (or server.ts, client.ts)`,
         );
 
       if (!styled(path)) return;
