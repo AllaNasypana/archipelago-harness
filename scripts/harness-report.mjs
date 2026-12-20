@@ -23,13 +23,17 @@ const HISTORY = 'docs/workflow/history.jsonl';
 const PRODUCT = /^docs\/(product|epics|adr)\/|^docs\/design\/README\.md$|\/decisions\.md$/;
 const MAY_READ_PRODUCT = ['CONTEXT', 'BACKLOG_SYNC', 'EPIC_REVIEW'];
 // USD per million tokens: input, 5-minute cache write, 1-hour cache write, cache read, output.
-// Source: platform.claude.com/docs/en/about-claude/pricing, read 2026-12-19. A model that matches
-// no row is reported in tokens only.
+// Source: platform.claude.com/docs/en/about-claude/pricing, read 2026-12-19. A row is one model
+// version: versions of a family differ in price, so a version without a row is reported in
+// tokens only and named under the totals. Add its row from the pricing page.
 export const PRICES = [
-  [/fable|mythos/, { input: 8, write: 10, write_1h: 16, read: 0.2, output: 40 }],
-  [/opus/, { input: 4, write: 5, write_1h: 8, read: 0.2, output: 20 }],
-  [/sonnet/, { input: 2, write: 2.5, write_1h: 4, read: 0.1, output: 10 }],
+  [/(fable|mythos)-5-2/, { input: 8, write: 10, write_1h: 16, read: 0.2, output: 40 }],
+  [/opus-5-5/, { input: 4, write: 5, write_1h: 8, read: 0.2, output: 20 }],
+  [/sonnet-5-5/, { input: 2, write: 2.5, write_1h: 4, read: 0.1, output: 10 }],
+  [/haiku-5-5/, { input: 0.1, write: 0.125, write_1h: 0.2, read: 0.01, output: 0.5 }],
 ];
+// Haiku 5.5 is priced by the prompt length of each request: five times the row above past this.
+const HAIKU_LONG = { prompt: 100_000, times: 5 };
 const FIELDS = ['input', 'write', 'write_1h', 'read', 'output', 'requests'];
 
 const lines = (path) =>
@@ -57,7 +61,9 @@ export function messagesOf(path) {
     if (entry.type !== 'assistant' || !usage || message.model === '<synthetic>') continue;
     const write = usage.cache_creation_input_tokens ?? 0;
     const write1h = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+    const id = message.id ?? entry.uuid;
     const seen = {
+      id,
       at: Date.parse(entry.timestamp),
       model: message.model ?? 'unknown',
       input: usage.input_tokens ?? 0,
@@ -67,7 +73,6 @@ export function messagesOf(path) {
       output: usage.output_tokens ?? 0,
       requests: 1,
     };
-    const id = message.id ?? entry.uuid;
     // A streamed message repeats per content block; the last line has the final output count.
     if (!byId.has(id) || seen.output >= byId.get(id).output) byId.set(id, seen);
   }
@@ -78,7 +83,9 @@ export function costOf(model, usage) {
   const price = PRICES.find(([pattern]) => pattern.test(model))?.[1];
   if (!price) return null;
   const tokens = ['input', 'write', 'write_1h', 'read', 'output'];
-  return tokens.reduce((sum, field) => sum + usage[field] * price[field], 0) / 1e6;
+  const prompt = usage.input + usage.write + usage.write_1h + usage.read;
+  const times = /haiku-5-5/.test(model) && prompt > HAIKU_LONG.prompt ? HAIKU_LONG.times : 1;
+  return (tokens.reduce((sum, field) => sum + usage[field] * price[field], 0) * times) / 1e6;
 }
 
 const add = (sum, usage) => {
@@ -97,16 +104,26 @@ export function agentTranscript(records) {
 /**
  * Usage rows { story, stage, who, model, repeat, usage, cost } from the tool log: one per subagent
  * run and model, and one per main-session stage and model. `repeat` marks a run of a stage the story
- * already ran. `missing` lists the transcripts that were not found.
+ * already ran, also when that run left no transcript. A message that two transcripts hold is
+ * counted in the first. `missing` lists the transcripts that were not found.
  */
 export function usageRows(records, read = messagesOf) {
   const rows = [];
   const missing = [];
+  const counted = new Set();
   const push = (key, messages) => {
     const byModel = {};
-    for (const message of messages) add((byModel[message.model] ??= {}), message);
-    for (const [model, usage] of Object.entries(byModel))
-      rows.push({ ...key, model, usage, cost: costOf(model, usage) });
+    for (const message of messages) {
+      if (counted.has(message.id)) continue;
+      if (message.id) counted.add(message.id);
+      const sum = (byModel[message.model] ??= { usage: {}, cost: 0 });
+      add(sum.usage, message);
+      // Priced per request: a price can depend on the request's prompt length.
+      const cost = costOf(message.model, message);
+      sum.cost = cost == null || sum.cost == null ? null : sum.cost + cost;
+    }
+    for (const [model, { usage, cost }] of Object.entries(byModel))
+      rows.push({ ...key, model, usage, cost });
   };
 
   const agents = Map.groupBy(
@@ -118,12 +135,15 @@ export function usageRows(records, read = messagesOf) {
     const call = items.find((item) => item.event === 'PostToolUse') ?? items[0];
     const path = agentTranscript(items);
     const messages = read(path);
+    const run = `${call.story} ${call.stage}`;
     if (!messages) {
       // An id with no tool call is not a run (the hook also sees stops of helpers).
-      if (items.some((item) => item.event === 'PostToolUse')) missing.push(path);
+      if (items.some((item) => item.event === 'PostToolUse')) {
+        missing.push(path);
+        if (call.story && call.stage) ran.add(run);
+      }
       continue;
     }
-    const run = `${call.story} ${call.stage}`;
     const key = { story: call.story, stage: call.stage, who: `agent ${agent.slice(0, 8)}` };
     push({ ...key, agent, repeat: ran.has(run) }, messages);
     // Epic stages have no story: one epic's BACKLOG_SYNC is not a repeat of another's.
@@ -383,6 +403,11 @@ function printTotals(rows, missing) {
     ))
       console.log(`   ${key.padEnd(36)} ${tokensLine(group.usage, group.cost)}`);
   }
+  const unpriced = [...new Set(rows.filter((row) => row.cost == null).map((row) => row.model))];
+  if (unpriced.length)
+    console.log(
+      `\n!! no price row for ${unpriced.join(', ')}: sums that include it show n/a, tokens are counted`,
+    );
   if (missing.length)
     console.log(
       `\n!! ${missing.length} transcripts not found, their tokens are not counted: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ', …' : ''}`,

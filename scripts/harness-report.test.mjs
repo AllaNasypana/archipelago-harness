@@ -79,11 +79,66 @@ test('one-hour cache writes are priced apart from five-minute ones', () => {
   assert.equal(costOf('claude-opus-5-5', message), (2 * 4 + 400 * 5 + 600 * 8 + 5000 * 0.2) / 1e6);
 });
 
-test('a model without a price has no cost', () => {
-  assert.equal(
-    costOf('some-new-model', { input: 1, write: 1, write_1h: 0, read: 1, output: 1 }),
-    null,
+test('a model or a model version without a price row has no cost', () => {
+  const tokens = { input: 1e6, write: 0, write_1h: 0, read: 0, output: 0 };
+  for (const model of ['some-new-model', 'claude-opus-5', 'claude-fable-5-1', 'claude-sonnet-6'])
+    assert.equal(costOf(model, tokens), null, model);
+  assert.equal(costOf('claude-opus-5-5-20261101', tokens), 4);
+  assert.equal(costOf('claude-mythos-5-2', tokens), 8);
+});
+
+test('Haiku 5.5 costs five times as much for a request with a prompt over 100,000 tokens', () => {
+  const request = (read) => ({ input: 0, write: 0, write_1h: 0, read, output: 1e6 });
+  assert.equal(costOf('claude-haiku-5-5', request(100_000)), 0.5 + 0.001);
+  assert.equal(costOf('claude-haiku-5-5', request(200_000)), 2.5 + 0.01);
+});
+
+test('a message that two transcripts hold is counted once', () => {
+  const main = transcript('s3.jsonl', [
+    assistant('shared', 'claude-opus-5-5', usage(5), '2026-12-01T10:00:30.000Z'),
+    assistant('own', 'claude-opus-5-5', usage(2), '2026-12-01T10:00:40.000Z'),
+  ]);
+  transcript('s3/subagents/agent-copy.jsonl', [
+    assistant('shared', 'claude-opus-5-5', usage(5)),
+    assistant('sub', 'claude-opus-5-5', usage(3)),
+  ]);
+  const record = (agent) => ({
+    ts: '2026-12-01T10:00:00.000Z',
+    event: 'PostToolUse',
+    session: 's3',
+    agent,
+    stage: 'REVIEW',
+    story: 'US-01-01-api',
+    transcript: main,
+  });
+  const { rows } = usageRows([record(null), record('copy')]);
+  assert.deepEqual(
+    rows.map((row) => [row.who.split(' ')[0], row.usage.requests, row.usage.output]),
+    [
+      ['agent', 2, 8],
+      ['main', 1, 2],
+    ],
   );
+});
+
+test('a run after one whose transcript is gone is still a repeat', () => {
+  const main = transcript('s4.jsonl', [assistant('m', 'claude-fable-5-2', usage(1))]);
+  transcript('s4/subagents/agent-kept.jsonl', [assistant('k', 'claude-opus-5-5', usage(3))]);
+  const record = (ts, agent) => ({
+    ts,
+    event: 'PostToolUse',
+    session: 's4',
+    agent,
+    stage: 'REVIEW',
+    story: 'US-01-01-api',
+    transcript: main,
+  });
+  const { rows, missing } = usageRows([
+    record('2026-12-01T10:01:00.000Z', 'lost'),
+    record('2026-12-01T10:30:00.000Z', 'kept'),
+  ]);
+  assert.equal(rows.find((row) => row.agent === 'kept').repeat, true);
+  assert.equal(missing.length, 1);
 });
 
 test("a subagent's tool calls resolve to its own transcript", () => {
