@@ -21,6 +21,7 @@ const impactOk = async () =>
 type View = {
   archived: boolean;
   projectArchived: boolean;
+  archivedWithProject?: boolean;
   progress?: number;
   canComplete?: boolean;
   canReopen?: boolean;
@@ -29,6 +30,7 @@ const ACTIVE: View = { archived: false, projectArchived: false };
 const ARCHIVED: View = { archived: true, projectArchived: false };
 const BOTH: View = { archived: true, projectArchived: true };
 const PROJECT_ARCHIVED: View = { archived: false, projectArchived: true };
+const WITH_PROJECT: View = { archived: true, projectArchived: true, archivedWithProject: true };
 
 const bff = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
@@ -65,7 +67,7 @@ const tree = (view: View, locale: Locale) => (
         <h1 id="page-title" tabIndex={-1}>
           Run a marathon
         </h1>
-        {view.archived && view.projectArchived ? (
+        {view.archived && view.projectArchived && !view.archivedWithProject ? (
           <p id={GOAL_BANNER_ID}>Restore the project first, then restore the goal.</p>
         ) : null}
         <GoalStateActions
@@ -73,6 +75,7 @@ const tree = (view: View, locale: Locale) => (
           name="Run a marathon"
           archived={view.archived}
           projectArchived={view.projectArchived}
+          archivedWithProject={view.archivedWithProject ?? false}
           progress={view.progress ?? 50}
           canComplete={view.canComplete ?? false}
           canReopen={view.canReopen ?? false}
@@ -167,6 +170,17 @@ describe('GoalStateActions per state (AC-1, AC-3, AC-4)', () => {
 
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
+
+  it.each(['en', 'uk'] as const)(
+    'offers no action at all, not even Restore Goal, for a Goal archived with its Project in %s (AC-1)',
+    (locale) => {
+      renderActions({ view: WITH_PROJECT, locale });
+
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+      expect(screen.queryByRole('button', { name: new RegExp(T(locale).restore) })).toBeNull();
+      expect(dialog(locale)).toBeNull();
+    },
+  );
 
   it('shows Restore Goal disabled, focusable and described by the banner when both are archived (AC-4)', async () => {
     const { user } = renderActions({ view: BOTH });
@@ -933,5 +947,65 @@ describe('GoalStateActions impact read (US-06-21-web AC-3, AC-5, AC-6)', () => {
     expect(toast.getToasts()).toHaveLength(0);
     expect(impactMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** The toast's own dismiss button is not an action of the page. */
+const actionButtons = () =>
+  screen.queryAllByRole('button').filter((button) => !button.closest('[data-sonner-toaster]'));
+
+describe('GoalStateActions re-read lands on a Goal archived with its Project (AC-1)', () => {
+  it.each([
+    ['Archive', ACTIVE, archiveButton, T().archiveProjectArchived],
+    ['Mark as Completed', COMPLETABLE, completeTrigger, CT.en.completeProjectArchived],
+  ] as const)(
+    '%s answered 409 project_archived: closes the dialog, leaves no button, focuses the title and shows the toast (AC-1)',
+    async (_name, view, trigger, toastText) => {
+      fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+      const end = holdRefresh();
+      const { user, show } = renderActions({ view });
+      await user.click(trigger());
+      await ready();
+
+      await user.click(lastButton());
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+      show(WITH_PROJECT);
+      await end();
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(actionButtons()).toHaveLength(0);
+      expect(heading()).toHaveFocus();
+      expect(await screen.findByText(toastText)).toBeInTheDocument();
+    },
+  );
+
+  it('Reopen answered 409 project_archived: leaves no button, focuses the title and shows the toast (AC-1)', async () => {
+    fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+    const end = holdRefresh();
+    const { user, show } = renderActions({ view: COMPLETED });
+
+    await user.click(reopenButton());
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    show(WITH_PROJECT);
+    await end();
+
+    expect(await screen.findByText(CT.en.reopenProjectArchived)).toBeInTheDocument();
+    expect(actionButtons()).toHaveLength(0);
+    expect(heading()).toHaveFocus();
+  });
+
+  it('Restore answered 500: focuses the title because Restore Goal is gone, with the destructive toast (AC-1)', async () => {
+    fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+    const end = holdRefresh();
+    const { user, show } = renderActions({ view: ARCHIVED });
+
+    await user.click(restoreButton());
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    show(WITH_PROJECT);
+    await end();
+
+    expect(await screen.findByText(T().unexpected)).toBeInTheDocument();
+    expect(actionButtons()).toHaveLength(0);
+    expect(heading()).toHaveFocus();
   });
 });

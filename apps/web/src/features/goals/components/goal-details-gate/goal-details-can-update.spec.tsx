@@ -28,6 +28,7 @@ const active: GoalRead = {
   progress: 72,
   deadline: null,
   overdue: false,
+  archivedWithProject: false,
   version: 2,
   project: { id: 'p-7', name: 'Health Plan', archived: false },
 };

@@ -17,6 +17,7 @@ const goal = {
   progress: 72,
   deadline: '2026-11-23',
   overdue: false,
+  archivedWithProject: false,
   version: 4,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
@@ -104,12 +105,25 @@ describe('getGoal', () => {
     ['overdue is the string "true"', { overdue: 'true' }],
     ['overdue is 1', { overdue: 1 }],
     ['overdue is true and deadline is null', { overdue: true, deadline: null }],
+    ['archivedWithProject is missing', { archivedWithProject: undefined }],
+    ['archivedWithProject is null', { archivedWithProject: null }],
+    ['archivedWithProject is the string "true"', { archivedWithProject: 'true' }],
+    ['archivedWithProject is 1', { archivedWithProject: 1 }],
   ])(
     'returns unexpected, never a default false, for a 200 whose %s (AC-4)',
     async (_name, patch) => {
       reply({ ...apiBody, ...patch });
 
       expect(await getGoal(ID)).toMatchObject(unexpected);
+    },
+  );
+
+  it.each([true, false])(
+    'returns archivedWithProject %s as sent from a 200 (AC-4)',
+    async (archivedWithProject) => {
+      reply({ ...apiBody, archivedWithProject });
+
+      expect(await getGoal(ID)).toMatchObject({ ok: true, data: { archivedWithProject } });
     },
   );
 
@@ -245,5 +259,24 @@ describe('isGoalReadBody', () => {
     ['overdue true without a deadline', { overdue: true, deadline: null }, false],
   ])('judges a body with %s (AC-4)', (_name, patch, expected) => {
     expect(isGoalReadBody({ ...goal, ...patch })).toBe(expected);
+  });
+});
+
+describe('isGoalReadBody archivedWithProject (AC-4)', () => {
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('accepts %s', (_name, archivedWithProject) => {
+    expect(isGoalReadBody({ ...apiBody, archivedWithProject })).toBe(true);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['the string "true"', 'true'],
+    ['1', 1],
+    ['0', 0],
+  ])('rejects %s', (_name, archivedWithProject) => {
+    expect(isGoalReadBody({ ...apiBody, archivedWithProject })).toBe(false);
   });
 });

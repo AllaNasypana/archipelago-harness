@@ -1,12 +1,12 @@
 import { screen, within } from '@testing-library/react';
-import type { Goal } from '@/lib/api/get-goal';
+import type { GoalRead } from '@/lib/api/get-goal';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { GOAL_BANNER_ID } from '../../constants';
 import { GoalBanner } from './goal-banner';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-const goal: Goal = {
+const goal: GoalRead = {
   id: 'g-1',
   name: 'Run a marathon',
   description: null,
@@ -15,14 +15,17 @@ const goal: Goal = {
   archived: false,
   progress: 10,
   deadline: null,
+  overdue: false,
+  archivedWithProject: false,
   version: 1,
   project: { id: 'p-7', name: 'Health Plan', archived: false },
 };
-const withProject = (archived: boolean, project = true): Goal => ({
+const withProject = (archived: boolean, project = true): GoalRead => ({
   ...goal,
   archived,
   project: { ...goal.project, archived: project },
 });
+const archivedTogether: GoalRead = { ...withProject(true, true), archivedWithProject: true };
 const TEXTS = {
   en: {
     archivedTitle: 'This goal is archived',
@@ -32,6 +35,7 @@ const TEXTS = {
     projectText: 'This goal is read-only until the project is restored. Restore the project first.',
     bothTitle: 'This goal and its project are archived',
     bothText: 'Restore the project “Health Plan” first, then restore the goal.',
+    togetherText: 'This goal was archived with it. Restoring the project restores this goal too.',
     go: 'Go to the project',
   },
   uk: {
@@ -43,6 +47,7 @@ const TEXTS = {
       'Ця ціль доступна лише для перегляду, доки проєкт не відновлено. Спочатку відновіть проєкт.',
     bothTitle: 'Ця ціль і її проєкт в архіві',
     bothText: 'Спочатку відновіть проєкт «Health Plan», а потім — ціль.',
+    togetherText: 'Цю ціль архівовано разом із ним. Відновлення проєкту відновить і цю ціль.',
     go: 'Перейти до проєкту',
   },
 } as const;
@@ -106,6 +111,26 @@ describe('GoalBanner', () => {
     },
   );
 
+  it.each(['en', 'uk'] as const)(
+    'names the Project, says restoring it restores the Goal too and links to it for a Goal archived with its Project in %s (AC-1)',
+    (locale) => {
+      renderWithI18n(<GoalBanner locale={locale} goal={archivedTogether} />, locale);
+
+      const banner = within(screen.getByRole('alert'));
+      expect(
+        banner.getByRole('heading', { level: 2, name: TEXTS[locale].projectTitle }),
+      ).toBeVisible();
+      expect(banner.getByText(TEXTS[locale].togetherText)).toBeVisible();
+      expect(banner.getByRole('link', { name: TEXTS[locale].go })).toHaveAttribute(
+        'href',
+        `/${locale}/projects/p-7`,
+      );
+      expect(screen.queryByRole('status')).toBeNull();
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+      expect(screen.queryByText(TEXTS[locale].bothText)).toBeNull();
+    },
+  );
+
   it('hides the link icon from assistive technology and offers no button (AC-3)', () => {
     renderWithI18n(<GoalBanner locale="en" goal={withProject(false, true)} />);
 
@@ -120,7 +145,7 @@ describe('GoalBanner', () => {
     expect(screen.getByRole('alert')).toHaveAttribute('id', GOAL_BANNER_ID);
     both.unmount();
 
-    for (const goal of [withProject(true, false), withProject(false, true)]) {
+    for (const goal of [withProject(true, false), withProject(false, true), archivedTogether]) {
       const view = renderWithI18n(<GoalBanner locale="en" goal={goal} />);
       expect(document.getElementById(GOAL_BANNER_ID)).toBeNull();
       view.unmount();

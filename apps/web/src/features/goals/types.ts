@@ -12,7 +12,8 @@ import type { createGoalSchema } from './schemas/create-goal-schema';
 import type { updateGoalSchema } from './schemas/update-goal-schema';
 
 /** Which archive Banner a Goal shows (README → Archived parent). */
-export type BannerKind = 'archived' | 'project-archived' | 'both-archived';
+export type BannerKind =
+  'archived' | 'project-archived' | 'both-archived' | 'archived-with-project';
 
 export type CreateGoalField = (typeof CREATE_GOAL_FIELDS)[number];
 
@@ -75,6 +76,14 @@ export type GoalTransitionOutcome =
   | { kind: 'goal_changed' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
+/** What Goal Details offers: `hasRestore` is false for a Goal archived with its Project. */
+export type UseGoalStateArgs = {
+  id: string;
+  archived: boolean;
+  hasRestore: boolean;
+  canComplete: boolean;
+  canReopen: boolean;
+};
 /** What the re-read that follows a call has to judge. */
 export type PendingGoalCall = {
   action: GoalTransition;

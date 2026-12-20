@@ -33,7 +33,12 @@ const done = () => fetchMock.mockResolvedValue(bff(200, { id: 'g-1' }));
 const fails = () => fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
 const projectArchived = () => fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
 
-type Props = { archived: boolean; canComplete: boolean; canReopen: boolean };
+type Props = {
+  archived: boolean;
+  canComplete: boolean;
+  canReopen: boolean;
+  hasRestore?: boolean;
+};
 function renderState(initial: Partial<Props> = {}, defaultOptions?: DefaultOptions) {
   const client = new QueryClient({ defaultOptions });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
@@ -47,10 +52,14 @@ function renderState(initial: Partial<Props> = {}, defaultOptions?: DefaultOptio
     </I18nProvider>
   );
   let props: Props = { archived: false, canComplete: false, canReopen: false, ...initial };
-  const hook = renderHook((current: Props) => useGoalState({ id: 'g-1', ...current }), {
-    wrapper,
-    initialProps: props,
-  });
+  const hook = renderHook(
+    (current: Props) =>
+      useGoalState({ id: 'g-1', ...current, hasRestore: current.hasRestore ?? current.archived }),
+    {
+      wrapper,
+      initialProps: props,
+    },
+  );
   /** Re-renders with what the re-read page now offers. */
   const show = (patch: Partial<Props>) => {
     props = { ...props, ...patch };
@@ -453,6 +462,34 @@ describe('useGoalState Restore (AC-3, AC-5)', () => {
     await run(hook, 'restore');
 
     expect(dismissMock).toHaveBeenCalledWith('toast-1');
+  });
+});
+
+describe('useGoalState Restore gone from the re-read page (AC-1)', () => {
+  it('focuses the title after a failure when the Goal stays archived but Restore Goal is no longer offered', async () => {
+    fails();
+    const end = holdRefresh();
+    const hook = renderState({ archived: true });
+
+    await run(hook, 'restore');
+    await waitForRefresh();
+    expect(title).not.toHaveFocus();
+    await end(hook, { archived: true, hasRestore: false });
+
+    expect(title).toHaveFocus();
+    expect(showMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the focus where it is after a failure while Restore Goal is still offered', async () => {
+    fails();
+    const end = holdRefresh();
+    const hook = renderState({ archived: true });
+
+    await run(hook, 'restore');
+    await waitForRefresh();
+    await end(hook, { archived: true, hasRestore: true });
+
+    expect(title).not.toHaveFocus();
   });
 });
 

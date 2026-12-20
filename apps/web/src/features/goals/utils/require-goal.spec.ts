@@ -26,6 +26,7 @@ const goal = {
   progress: 100,
   deadline: null,
   overdue: false,
+  archivedWithProject: false,
   version: 1,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 } as const;

@@ -484,6 +484,31 @@ describe('GoalTable semantics (AC-2)', () => {
   });
 });
 
+describe('GoalTable archived Goal of an archived Project (US-06-23-web AC-3)', () => {
+  const together: Goal = {
+    ...goals[0]!,
+    id: 'g-arch',
+    name: 'Shelved Goal',
+    archived: true,
+    project: { id: 'p-2', name: 'Old Plan', archived: true },
+  };
+
+  it.each([
+    ['en', 'Archived'],
+    ['uk', 'Архівний'],
+  ] as const)(
+    'shows the %s Archived badge beside the Project in the Archived view and offers no Edit (AC-3)',
+    (locale, text) => {
+      render(locale, [together], { view: 'archived' });
+
+      const row = bodyRows()[0]!;
+      expect(within(cells(row)[0]!).getByText(text)).toHaveClass('badge', 'badge-neutral');
+      expect(within(row).queryByRole('link', { name: /^(Edit|Редагувати) / })).toBeNull();
+      expect(screen.queryAllByRole('link', { name: /^(Edit|Редагувати) / })).toHaveLength(0);
+    },
+  );
+});
+
 describe('GoalTable archived badge (US-03-05-web AC-5)', () => {
   const archivedGoal: Goal = {
     ...goals[0]!,

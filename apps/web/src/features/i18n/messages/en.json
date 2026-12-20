@@ -550,6 +550,7 @@
       "archivedTitle": "This goal is archived",
       "archivedText": "It is read-only: you can't edit it, add contributions or update its progress. Restore it to make changes.",
       "projectArchivedTitle": "The project “{project}” is archived",
+      "archivedWithProjectText": "This goal was archived with it. Restoring the project restores this goal too.",
       "projectArchivedText": "This goal is read-only until the project is restored. Restore the project first.",
       "bothArchivedTitle": "This goal and its project are archived",
       "bothArchivedText": "Restore the project “{project}” first, then restore the goal.",
