@@ -120,8 +120,9 @@ fixes it; no expectation changes). A line the story added or changed that
 breaks a pattern topic is blocking (`implementation_issues`) — for example `web-patterns.md` §8
 "File roles" (logic in a UI file or page, a type outside `types.ts` other than
 `<Component>Props`, an import past a feature's `index.ts`) or §9 "Styles" (a copied class set, a
-raw hex value, `style={{}}`). So is a finding whose fix is mechanical and stays
-inside the diff — a comment to rewrap or delete, a constant, type or helper to move to the file
+raw hex value, `style={{}}`). So is a finding whose fix is mechanical, stays
+inside the diff and is what a binding rule asks for (an `AGENTS.md`, a pattern topic, lint, the
+spec) — a comment to rewrap or delete, a constant, type or helper to move to the file
 its role names, repeated markup or a repeated block to fold into one, a dependency version to
 align: the owner sends these back at `HUMAN_ACCEPTANCE` anyway, and a loop from here is cheaper
 than one from the gate. Such a mechanical fix is `implementation_issues` in a test file too
@@ -135,6 +136,8 @@ on a user path, a test that passes whether or not its behavior holds. A cheaper 
 stated need or a risk that depends on data the product does not have yet is non-blocking. Never
 ask for a benchmark, and never ask to remove a validation, an authorization or Workspace check,
 a domain invariant or a concurrency protection as needless code.
+A rename, an optional refactoring or another way to write code that is correct and breaks no
+rule is non-blocking, however small its fix: it does not buy a loop.
 Other readability findings are blocking only when they would make the
 code hard to change. Non-blocking is what needs a judgement or a decision (a naming preference,
 a design alternative, a follow-up for a later story) — it goes to the human with the options.

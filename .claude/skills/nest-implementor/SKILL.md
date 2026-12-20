@@ -63,8 +63,10 @@ touch before changing it.
     REVIEW also runs `test:int` and `test:e2e` whole (over two minutes together). Run the
     spec files the story added or changed and those of every module it touched
     (`pnpm --filter @archipelago/api test:int <path>`, `test:e2e <path>`); run both suites whole
-    when the story changes the Prisma schema, a migration, `workflows/` or a helper or fixture
-    that other modules' tests use.
+    when the story changes something other modules run through — the Prisma schema or a
+    migration, a module's `contracts/`, `workflows/`, `common/`, authentication, guards or
+    Workspace scoping, the Unit of Work or the outbox, shared validation vectors, a test helper
+    or fixture — and whenever you cannot say which modules a change reaches.
 
 ## Code bar
 
