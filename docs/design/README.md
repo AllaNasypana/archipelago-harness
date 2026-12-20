@@ -602,7 +602,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
   the chosen Goals with a drag handle, Expected and a Planned Attention text field ("%" suffix,
   numeric keyboard); a Goal is added with the shared Select, which lists only eligible Goals not
   yet in the plan; Remove is an icon button. At 100 Goals (BR-019, D46), or when no eligible Goal is left,
-  the Select gives way to a hint. Below `sm` a row stacks: handle, Goal and Remove on the first
+  the Select gives way to a hint. The lines under the Select — the counter of selected Goals and
+  that hint — do not name the upper limit (D-06-38). Below `sm` a row stacks: handle, Goal and Remove on the first
   line, the field with its label under the Goal.
 - **Reordering.** The handle is a button named "Reorder: <goal>". Pointer and touch drag it;
   from the keyboard Space or Enter picks the row up, the arrow keys move it, Space or Enter

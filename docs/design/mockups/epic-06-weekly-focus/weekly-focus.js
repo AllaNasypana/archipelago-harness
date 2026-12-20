@@ -326,13 +326,13 @@
       .map((g) => [g.id, `${g.name} — ${projectOf(g).name}`]);
     const addGoal =
       rows.length >= 100
-        ? `<p class="hint-line">${ui.icon('info', 'mt-0.5 size-4')}<span>${t('A weekly plan has at most 100 goals. Remove one to add another.', 'Тижневий план містить щонайбільше 100 цілей. Вилучіть одну, щоб додати іншу.')}</span></p>`
+        ? `<p class="hint-line">${ui.icon('info', 'mt-0.5 size-4')}<span>${t('This plan cannot take more goals. Remove one to add another.', 'До цього плану більше не можна додати цілей. Вилучіть одну, щоб додати іншу.')}</span></p>`
         : !options.length
           ? `<p class="hint-line">${ui.icon('info', 'mt-0.5 size-4')}<span>${form.noMoreHint ?? t('All your active goals are in the plan.', 'Усі ваші активні цілі вже в плані.')}</span></p>`
           : `<div class="flex w-full flex-col gap-1.5 sm:max-w-sm">
             <label for="add-goal" class="text-sm font-medium">${t('Add a goal', 'Додати ціль')}</label>
             ${select({ id: 'add-goal', options, placeholder: t('Choose an active goal', 'Оберіть активну ціль') })}
-            <p class="text-xs text-muted-foreground">${t(`${rows.length} of 5 goals selected. Only active goals of active projects are listed.`, `Обрано ${rows.length} з 5 цілей. У списку лише активні цілі активних проєктів.`)}</p>
+            <p class="text-xs text-muted-foreground">${t(`Goals selected: ${rows.length}. Only active goals of active projects are listed.`, `Обрано цілей: ${rows.length}. У списку лише активні цілі активних проєктів.`)}</p>
           </div>`;
 
     const status = !rows.length
