@@ -155,34 +155,66 @@ function finish(journal) {
 }
 
 // One command at a time: two processes must not interleave a transition or its recovery. The
-// lock names its process, so one left by a killed command is taken over.
-function lock() {
-  mkdirSync(at(DIR), { recursive: true });
-  const until = Date.now() + Number(process.env.HARNESS_LOCK_WAIT ?? 10_000);
-  for (;;) {
-    try {
-      writeFileSync(at(LOCK), String(process.pid), { flag: 'wx' });
-      break;
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-    }
-    const owner = exists(LOCK) ? Number(read(LOCK)) : null;
-    if (owner && !isRunning(owner)) rmSync(at(LOCK), { force: true });
-    else if (Date.now() > until)
-      refuse(
-        `another harness command is running (process ${owner}): nothing was written. Run the command again when it has ended`,
-      );
-    else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+// lock is created exclusively and names its process. A lock whose process is gone is removed
+// only under a second exclusive file, so two commands cannot each judge it stale and one remove
+// the lock the other has just taken. A process id that the system gave to another program reads
+// as running: the command then refuses and says what to delete, which is the safe side.
+const RECLAIM = `${LOCK}.reclaim`;
+const lockToken = `${process.pid} ${now()}`;
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function createOnce(path) {
+  try {
+    writeFileSync(at(path), lockToken, { flag: 'wx' });
+    return true;
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    return false;
   }
-  process.on('exit', () => rmSync(at(LOCK), { force: true }));
 }
-function isRunning(pid) {
+const holderOf = (path) => {
+  try {
+    return read(path);
+  } catch {
+    return '';
+  }
+};
+function isRunning(holder) {
+  const pid = Number(holder.split(' ')[0]);
+  if (!pid) return true; // being written: not ours to judge
   try {
     process.kill(pid, 0);
     return true;
   } catch (error) {
     return error.code === 'EPERM';
   }
+}
+function reclaim() {
+  if (!createOnce(RECLAIM)) return;
+  try {
+    // Read again: the lock seen as stale may already be another command's fresh one.
+    if (isRunning(holderOf(LOCK))) return;
+    pause(Number(process.env.HARNESS_RECLAIM_PAUSE ?? 0)); // test seam: widens the window
+    rmSync(at(LOCK), { force: true });
+  } finally {
+    rmSync(at(RECLAIM), { force: true });
+  }
+}
+function lock() {
+  mkdirSync(at(DIR), { recursive: true });
+  const until = Date.now() + Number(process.env.HARNESS_LOCK_WAIT ?? 10_000);
+  while (!createOnce(LOCK)) {
+    const holder = holderOf(LOCK);
+    if (Date.now() > until)
+      refuse(
+        `another harness command is running (it holds ${LOCK}; process and start: ${holder || 'unknown'}): nothing was written. Run the command again when it has ended. If no harness command is running (${'`'}ps -p <process>${'`'} shows none, or another program), the owner deletes ${LOCK} and ${RECLAIM}`,
+      );
+    if (holder && !isRunning(holder)) reclaim();
+    pause(25);
+  }
+  // Only our own lock: never one that another command took after ours was removed.
+  process.on('exit', () => {
+    if (holderOf(LOCK) === lockToken) rmSync(at(LOCK), { force: true });
+  });
 }
 
 // The state says how many events the history held when it was written. A difference means a

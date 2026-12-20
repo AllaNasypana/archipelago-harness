@@ -450,13 +450,16 @@ test('IMPLEMENTATION is sent back for a file-role line, unless the report names 
 });
 
 /** The same command started `count` times at once: each one's JSON. */
-const together = (dir, args, count = 2) =>
+const together = (dir, args, count = 2, env = {}) =>
   Promise.all(
     Array.from(
       { length: count },
       () =>
         new Promise((done) => {
-          const child = spawn(process.execPath, [HARNESS, ...args], { cwd: dir, env: ENV });
+          const child = spawn(process.execPath, [HARNESS, ...args], {
+            cwd: dir,
+            env: { ...ENV, ...env },
+          });
           let out = '';
           child.stdout.on('data', (chunk) => (out += chunk));
           child.on('close', () => done(JSON.parse(out)));
@@ -575,4 +578,23 @@ test('after an interruption the finished output is recorded by reuse, with its p
   const result = harness(dir, ['record', 'stage', '--verdict', 'PASS', '--reuse']);
   assert.deepEqual([result.to, result.path_check], ['SPEC_REVIEW', 'done']);
   assert.ok(events(dir).at(-1).run);
+});
+
+test('commands that find the lock of a dead process together do not both take it', async () => {
+  const dir = storyAt('HUMAN_SPEC_APPROVAL');
+  put(dir, '.harness/lock', `${spawnSync(process.execPath, ['-e', '']).pid} 2026-12-20T10:00:00Z`);
+  // Each one pauses between judging the lock stale and removing it: the window of the race.
+  const results = await together(dir, ['record', 'approve'], 4, { HARNESS_RECLAIM_PAUSE: '150' });
+  assert.equal(results.filter((result) => result.to === 'PLANNING').length, 1);
+  assert.equal(events(dir).filter((event) => event.verdict === 'HUMAN_APPROVED').length, 1);
+  assert.equal(harness(dir, ['resolve']).stage, 'PLANNING');
+  assert.ok(!existsSync(join(dir, '.harness/lock.reclaim')));
+});
+
+test('a lock whose process id now belongs to a running program is not taken', () => {
+  const dir = storyAt('SPECIFICATION');
+  put(dir, '.harness/lock', `${process.pid} 2026-12-20T10:00:00Z`);
+  const result = harness(dir, ['resolve'], { HARNESS_LOCK_WAIT: '100' });
+  assert.match(result.refused, /the owner deletes \.harness\/lock/);
+  assert.equal(text(dir, '.harness/lock'), `${process.pid} 2026-12-20T10:00:00Z`);
 });

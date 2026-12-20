@@ -32,10 +32,13 @@ events the history held when it was written (`history_events`): when the two dif
 of an interrupted transition was deleted, or one file was edited or restored alone — every
 command refuses and says which lines are in question; only the owner repairs that.
 
-**One command at a time.** A command holds `.harness/lock` while it runs. A second one waits up
-to ten seconds, then refuses; a lock left by a killed command is taken over. Two approvals or two
-copies of a `record` sent together therefore run one after the other, and the second is refused
-by the state the first left.
+**One command at a time.** A command holds `.harness/lock`, created exclusively, while it runs.
+A second one waits up to ten seconds, then refuses. A lock whose process is gone is removed
+under a second exclusive file (`.harness/lock.reclaim`), so two commands cannot both take it; a
+command removes only its own lock when it ends. Two approvals or two copies of a `record` sent
+together therefore run one after the other, and the second is refused by the state the first
+left. A process id that the system has given to another program reads as running: the command
+refuses, and the owner deletes the lock (below).
 
 **One result per run.** `begin` gives each run of a stage an id; the event that records it carries
 the id as `run`. `record stage` refuses an id that an event already has, an id that is not the
@@ -49,6 +52,33 @@ Story statuses live in the epic's `backlog.md` (`artifact-paths.yaml`), not here
 short: identifiers, statuses, counts and paths. Findings and reasoning belong in artifacts.
 
 ---
+
+## Recovery (the owner, by hand)
+
+The script repairs what it can prove: a transition whose journal is whole. It refuses the rest
+and changes nothing; an agent never repairs these files (`AGENTS.md` §8). When a command
+answers `refused` for one of the reasons below:
+
+1. **Read the refusal and look.** `git diff -- docs/workflow` shows what changed since the last
+   commit; `ls .harness` shows a journal (`transition.json`) or a lock.
+2. **Copy first.** Copy `workflow-state.yaml`, `history.jsonl` and `.harness/` outside the
+   repository before any edit.
+3. **Find the last whole transition.** `history_events: N` in the state is the number of history
+   lines the state was written after: line N is the last event the state knows.
+4. **Repair the one thing named.**
+   - _State written after N events, history holds more:_ the extra lines are a transition whose
+     state was never written. Delete them from `history.jsonl`; the workflow is back before that
+     transition and the command can be repeated.
+   - _Events missing, or a line that is not whole JSON:_ restore the line or the file from the
+     copy, `git diff` or `git checkout -- docs/workflow/history.jsonl` (with the state file,
+     when that returns both to the last commit).
+   - _An interrupted transition cannot be finished:_ the history changed after the interruption.
+     Restore it to what the refusal describes, or delete `.harness/transition.json` and treat it
+     as the first case.
+   - _Another harness command is running, and none is:_ delete `.harness/lock` and
+     `.harness/lock.reclaim`.
+5. **Check before going on.** `node scripts/harness.mjs resolve` must answer without `refused`
+   and name the stage you expect; then `/so:status`.
 
 ## `workflow-state.yaml`
 
