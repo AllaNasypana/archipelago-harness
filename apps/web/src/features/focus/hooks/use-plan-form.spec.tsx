@@ -1040,3 +1040,163 @@ describe('usePlanForm leave guard (US-06-08-web AC-1 to AC-6)', () => {
     expect(guard.disarm).not.toHaveBeenCalled();
   });
 });
+
+describe('usePlanForm opened on a carried plan (US-06-09-web AC-1, AC-2, AC-5)', () => {
+  const OPENING = [
+    planGoal({ goalId: 'goal-2', name: 'Ship the app', plannedAttention: 40 }),
+    planGoal({ goalId: 'goal-1', plannedAttention: 60, completed: true }),
+  ];
+  function renderOpened(overrides: Partial<PlanFormProps> = {}) {
+    const onSavingChange = vi.fn();
+    const onDirtyChange = vi.fn();
+    const guard = fakeLeaveGuard();
+    const props: PlanFormProps = {
+      week: '2026-11-23',
+      eligibleGoals: GOALS,
+      onConfirmed: vi.fn(),
+      onPlanExists: vi.fn(),
+      onGoalsRefused: vi.fn(),
+      onCancel: vi.fn(),
+      onDiscard: vi.fn(),
+      opening: OPENING,
+      isPageOpened: true,
+      onSavingChange,
+      onDirtyChange,
+      ...overrides,
+    } as PlanFormProps;
+    const Guard = guardWrapper(guard);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TestProviders>
+        <Guard>
+          <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+        </Guard>
+      </TestProviders>
+    );
+    return {
+      guard,
+      onSavingChange,
+      onDirtyChange,
+      ...renderHook(() => usePlanForm(props), { wrapper }),
+    };
+  }
+
+  it('seeds the rows from the opening in order, with the refusal of an inactive Goal (AC-1, AC-2)', () => {
+    const { result } = renderOpened();
+
+    expect(result.current.rows).toEqual([
+      {
+        goalId: 'goal-2',
+        name: 'Ship the app',
+        projectName: 'Learning',
+        plannedAttention: '40',
+        refusal: null,
+      },
+      {
+        goalId: 'goal-1',
+        name: 'Read books',
+        projectName: 'Learning',
+        plannedAttention: '60',
+        refusal: 'completed',
+      },
+    ]);
+    expect(result.current.allocation.isBlocked).toBe(true);
+  });
+
+  it('has no Edit change in a create form: planChange stays null (AC-1)', () => {
+    const { result } = renderOpened();
+
+    expect(result.current.planChange).toBeNull();
+    expect(result.current.isSaveDisabled).toBe(true);
+  });
+
+  it('arms the leave guard on no change of the opening and arms it on a value, an add, a remove and an order (AC-5)', () => {
+    const { result, guard } = renderOpened();
+    expect(guard.arm).not.toHaveBeenCalled();
+
+    act(() => result.current.change('goal-2', '45'));
+    expect(guard.arm).toHaveBeenCalledTimes(1);
+    act(() => result.current.change('goal-2', '40'));
+    expect(guard.disarm).toHaveBeenCalled();
+    guard.arm = vi.fn();
+
+    act(() => result.current.reorder(['goal-1', 'goal-2']));
+    expect(guard.arm).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a Goal added', (r: ReturnType<typeof renderOpened>['result']) => r.current.add('goal-3')],
+    [
+      'a Goal removed',
+      (r: ReturnType<typeof renderOpened>['result']) => r.current.remove('goal-1'),
+    ],
+  ])('arms the leave guard for %s (AC-5)', (name, change) => {
+    const { result, guard } = renderOpened();
+
+    act(() => change(result));
+
+    expect(result.current.rows).toHaveLength(name === 'a Goal added' ? 3 : 1);
+    expect(guard.arm).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells its owner the saving state: true when Confirm starts, false when it fails (AC-3)', async () => {
+    fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
+    const { result, onSavingChange } = renderOpened();
+    act(() => result.current.remove('goal-1'));
+
+    await submit(result);
+
+    expect(onSavingChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('posts version 0 with the remaining carried rows in order (AC-1)', async () => {
+    fetchMock.mockResolvedValue(bff(201));
+    const { result } = renderOpened();
+    act(() => result.current.remove('goal-1'));
+
+    await submit(result);
+
+    const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+    expect(body).toEqual({ version: 0, goals: [{ goalId: 'goal-2', plannedAttention: 40 }] });
+  });
+
+  it('reports dirty to its owner: true on a change of the opening, false once undone (AC-5)', () => {
+    const { result, onDirtyChange } = renderOpened();
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+
+    act(() => result.current.change('goal-2', '45'));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+
+    act(() => result.current.change('goal-2', '40'));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('reports dirty for the order alone, a Goal added and a Goal removed (AC-5)', () => {
+    const { result, onDirtyChange } = renderOpened();
+
+    act(() => result.current.reorder(['goal-1', 'goal-2']));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    act(() => result.current.reorder(['goal-2', 'goal-1']));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+    act(() => result.current.remove('goal-1'));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('reports dirty of a form without an opening once it has a row (AC-5)', () => {
+    const { result, onDirtyChange } = renderOpened({ opening: undefined });
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+
+    act(() => result.current.add('goal-3'));
+
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('reports not dirty when the form goes away, so a closed form holds nothing (AC-5)', () => {
+    const { result, onDirtyChange, unmount } = renderOpened();
+    act(() => result.current.change('goal-2', '45'));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+
+    unmount();
+
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  });
+});

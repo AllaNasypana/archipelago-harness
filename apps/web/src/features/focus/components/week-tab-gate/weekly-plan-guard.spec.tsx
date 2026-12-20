@@ -9,6 +9,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import type { PlanVersion } from '@/lib/api/get-weekly-plan';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
+import type { CarriedPlan } from '../../types';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import { planGoal, planVersion } from '@/test/fixtures/weekly-plan';
 import { WeekMarkedLink } from '../week-marked-link';
@@ -101,7 +102,12 @@ function EditPage() {
 const renderCreate = () =>
   render(
     <Page>
-      <WeeklyPlanCreate title="Weekly Plan" week={WEEK} eligibleGoals={GOALS} />
+      <WeeklyPlanCreate
+        title="Weekly Plan"
+        week={WEEK}
+        eligibleGoals={GOALS}
+        carry={{ carried: null }}
+      />
     </Page>,
   );
 const renderEdit = () => render(<EditPage />);
@@ -456,3 +462,150 @@ describe('The conflict state (AC-5)', () => {
     expect(unloadPrevented()).toBe(false);
   });
 });
+
+const CARRIED: CarriedPlan = {
+  weekStart: '2026-11-16',
+  weekEnd: '2026-11-22',
+  version: 2,
+  goals: [
+    planGoal({ goalId: 'goal-2', name: 'Ship the app', plannedAttention: 40 }),
+    planGoal({ goalId: 'goal-1', name: 'Read books', plannedAttention: 60 }),
+  ],
+};
+const renderCarried = () =>
+  render(
+    <Page>
+      <WeeklyPlanCreate
+        title="Weekly Plan"
+        week={WEEK}
+        eligibleGoals={GOALS}
+        carry={{ carried: CARRIED }}
+      />
+    </Page>,
+  );
+const startEmpty = () => screen.getByRole('button', { name: 'Start from Empty Plan' });
+
+describe('The carried draft asks only when its rows changed (US-06-09-web AC-5)', () => {
+  it('asks nothing on a link and leaves when the draft is untouched (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderCarried();
+    expect(banner()).toBeVisible();
+
+    await user.click(link());
+
+    noDialog();
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it('lets the browser unload and Back through, with no prevented unload, when untouched (AC-5)', () => {
+    renderCarried();
+
+    expect(banner()).toBeVisible();
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it.each([
+    [
+      'a changed value',
+      async (user: User) => {
+        await user.clear(field('Read books'));
+        await user.type(field('Read books'), '55');
+      },
+    ],
+    [
+      'a Goal added',
+      async (user: User) => {
+        await addGoal(user, 'Run a marathon — Health');
+      },
+    ],
+    [
+      'a Goal removed',
+      async (user: User) => {
+        await user.click(screen.getByRole('button', { name: 'Remove: Read books' }));
+      },
+    ],
+    [
+      'the order alone',
+      async (user: User) => {
+        act(() => {
+          screen.getByRole('button', { name: 'Reorder: Read books' }).focus();
+        });
+        await user.keyboard(' {ArrowUp} ');
+      },
+    ],
+  ])('asks on a link after %s; Stay keeps the draft (AC-5)', async (_name, change) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderCarried();
+    await change(user);
+
+    await user.click(link());
+    await user.click(await stay());
+
+    noDialog();
+    expect(push).not.toHaveBeenCalled();
+    expect(banner()).toBeVisible();
+    expect(unloadPrevented()).toBe(true);
+  });
+
+  it('does not ask again once a changed value is typed back to the carried one (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderCarried();
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '55');
+    await user.clear(field('Read books'));
+    await user.type(field('Read books'), '60');
+
+    await user.click(link());
+
+    noDialog();
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it('asks nothing after Start from Empty Plan, until a row is added (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderCarried();
+    await user.click(startEmpty());
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+
+    await user.click(link());
+
+    noDialog();
+    expect(unloadPrevented()).toBe(false);
+  });
+
+  it('asks once a row is added after Start from Empty Plan (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderCarried();
+    await user.click(startEmpty());
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    await addGoal(user, 'Read books — Learning');
+
+    await user.click(link());
+
+    await user.click(await stay());
+    noDialog();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('Discard Changes after an edit leaves and shows the Empty state with Carry Forward Last Plan (AC-5)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderCarried();
+    await user.type(field('Read books'), '5');
+
+    await user.click(link());
+    await user.click(await discard());
+
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1), LONG);
+    expect(screen.getByRole('button', { name: 'Carry Forward Last Plan' })).toBeVisible();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+});
+/** The carried banner: the one status region with a heading (the form's lines have none). */
+function queryBanner() {
+  return screen.queryAllByRole('status').find((node) => node.querySelector('h2')) ?? null;
+}
+function banner() {
+  const node = queryBanner();
+  if (!node) throw new Error('no carried banner');
+  return node;
+}

@@ -6,11 +6,14 @@ import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { TestProviders } from '@/test/render-with-i18n';
 import { weekView } from '@/test/fixtures/week-view';
 import { planGoal, planVersion, weeklyPlan } from '@/test/fixtures/weekly-plan';
+import type { CarriedPlan } from '../../types';
+import { requireCarryForward } from '../../utils/require-carry-forward';
 import { requireEligibleGoals } from '../../utils/require-eligible-goals';
 import { requireWeekView } from '../../utils/require-week-view';
 import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
 import { WeekTabGate } from './index';
 
+vi.mock('../../utils/require-carry-forward', () => ({ requireCarryForward: vi.fn() }));
 vi.mock('../../utils/require-eligible-goals', () => ({ requireEligibleGoals: vi.fn() }));
 vi.mock('../../utils/require-week-view', () => ({ requireWeekView: vi.fn() }));
 vi.mock('../../utils/require-weekly-plan', () => ({ requireWeeklyPlan: vi.fn() }));
@@ -23,6 +26,7 @@ vi.mock('next/navigation', () => ({
 const read = vi.mocked(requireWeekView);
 const readPlan = vi.mocked(requireWeeklyPlan);
 const readEligible = vi.mocked(requireEligibleGoals);
+const readCarry = vi.mocked(requireCarryForward);
 const ELIGIBLE = [
   { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
   { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work' },
@@ -55,6 +59,7 @@ beforeEach(() => {
   read.mockReset().mockResolvedValue(weekView());
   readPlan.mockReset().mockResolvedValue({ timeZone: 'UTC', plan: null });
   readEligible.mockReset().mockResolvedValue(ELIGIBLE);
+  readCarry.mockReset().mockResolvedValue({ carried: null });
 });
 
 describe('WeekTabGate (US-06-19-web AC-5, AC-6, AC-7)', () => {
@@ -655,5 +660,119 @@ describe('WeekTabGate edit block across weeks and re-reads (US-06-07-web AC-1, A
     expect(screen.getAllByText('load-error')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Edit Plan' })).toBeNull();
     await waitFor(() => expect(pageTitle()).toHaveFocus());
+  });
+});
+
+const CARRIED: CarriedPlan = {
+  weekStart: '2026-11-16',
+  weekEnd: '2026-11-22',
+  version: 2,
+  goals: [
+    planGoal({ goalId: 'goal-2', name: 'Ship the app', plannedAttention: 40 }),
+    planGoal({ goalId: 'goal-1', name: 'Read books', plannedAttention: 60 }),
+  ],
+};
+const planned = (goal: string) =>
+  screen.getByRole('textbox', { name: `Planned Attention: ${goal}` });
+
+describe('WeekTabGate reads the carry forward of a Create week (US-06-09-web AC-1, AC-6, AC-7)', () => {
+  it('reads it once with the locale and the week, and opens the carried draft in the card (AC-1)', async () => {
+    readCarry.mockResolvedValue({ carried: CARRIED });
+
+    const { container } = await show('en', {});
+
+    expect(readCarry).toHaveBeenCalledExactlyOnceWith('en', '2026-11-23');
+    expect(screen.getByRole('heading', { level: 2, name: 'Weekly Plan' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 2, name: /^Carried forward from/ })).toBeVisible();
+    expect(container.querySelectorAll('h2')).toHaveLength(2);
+    expect(screen.getByText('Draft · not saved')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Start from Empty Plan' })).toBeEnabled();
+    expect(planned('Ship the app')).toHaveValue('40');
+    expect(planned('Read books')).toHaveValue('60');
+    expect(screen.queryByText('No weekly plan yet')).toBeNull();
+    expect(screen.queryByText('load-error')).toBeNull();
+  });
+
+  it('shows the carried draft in Ukrainian (AC-1)', async () => {
+    readCarry.mockResolvedValue({ carried: CARRIED });
+
+    await show('uk', {});
+
+    expect(readCarry).toHaveBeenCalledExactlyOnceWith('uk', '2026-11-23');
+    expect(screen.getByRole('button', { name: 'Почати з порожнього плану' })).toBeVisible();
+    expect(screen.getByText('Чернетка · не збережено')).toBeVisible();
+  });
+
+  it('shows the Empty state with Create only and no banner when nothing is carried (AC-6)', async () => {
+    const { container } = await show('en', {});
+
+    expect(screen.getByRole('button', { name: 'Create Weekly Plan' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Carry Forward Last Plan' })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+  });
+
+  it.each([
+    ['a plan read that failed', {}, null],
+    ['a past week', PAST, { timeZone: 'UTC', plan: null }],
+    ['a finalized week', { finalized: true }, { timeZone: 'UTC', plan: null }],
+    ['a week with a confirmed plan (Edit)', {}, weeklyPlan()],
+    ['a past week with a plan', PAST, weeklyPlan()],
+  ] as const)('reads no carry for %s (AC-1)', async (_name, patch, planRead) => {
+    read.mockResolvedValue(weekView(patch));
+    readPlan.mockResolvedValue(planRead);
+
+    await show('en', {});
+
+    expect(readCarry).not.toHaveBeenCalled();
+  });
+
+  it('reads none on a beyond week, when the week view failed, or on the other tabs (AC-1)', async () => {
+    read.mockResolvedValue(weekView(BEYOND));
+    await show('en', { week: '2027-01-11' });
+    expect(readCarry).not.toHaveBeenCalled();
+    cleanup();
+
+    read.mockResolvedValue(null);
+    await show('en', {});
+    expect(readCarry).not.toHaveBeenCalled();
+    cleanup();
+
+    read.mockResolvedValue(weekView());
+    for (const tab of ['comparison', 'history'] as const) {
+      await show('en', { tab });
+      cleanup();
+    }
+    expect(readCarry).not.toHaveBeenCalled();
+  });
+
+  it('shows the heading and one Load error, no Empty state, no button, no form when the carry read failed (AC-7)', async () => {
+    readCarry.mockResolvedValue(null);
+
+    const { container } = await show('en', {});
+
+    const card = container.querySelector('.card.section-card') as HTMLElement;
+    expect(screen.getByRole('heading', { level: 2, name: 'Weekly Plan' })).toBeVisible();
+    expect(within(card).getAllByText('load-error')).toHaveLength(1);
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByText('No weekly plan yet')).toBeNull();
+  });
+
+  it('shows one Load error when both the eligible and the carry read failed (AC-7)', async () => {
+    readEligible.mockResolvedValue(null);
+    readCarry.mockResolvedValue(null);
+
+    await show('en', {});
+
+    expect(screen.getAllByText('load-error')).toHaveLength(1);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('lets the redirect of the carry read propagate (AC-7)', async () => {
+    readCarry.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(show('en', {})).rejects.toThrow('NEXT_REDIRECT');
   });
 });

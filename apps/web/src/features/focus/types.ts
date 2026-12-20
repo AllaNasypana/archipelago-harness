@@ -2,7 +2,7 @@ import type { useSensors } from '@dnd-kit/core';
 import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler } from 'react';
 import type { z } from 'zod';
 import type { ExpectedAttentionItem } from '@/lib/api/get-expected-attention';
-import type { PlanVersion } from '@/lib/api/get-weekly-plan';
+import type { PlanGoal, PlanVersion } from '@/lib/api/get-weekly-plan';
 import type { PlanningState } from '@/lib/api/get-week-planning-state';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import type { confirmPlanBodySchema } from './schemas/confirm-plan-body-schema';
@@ -88,6 +88,28 @@ export type PlanEdit = {
 /** One Edit: the version it opened on. A new object per `open()`, so an old one is told apart. */
 export type EditSession = { plan: PlanVersion };
 
+/** The plan of the preceding week the Create form opens on, with its week range (US-06-09-web). */
+export type CarriedPlan = {
+  weekStart: string;
+  weekEnd: string;
+  version: number;
+  goals: PlanGoal[];
+};
+export type CarryForward = { carried: CarriedPlan | null };
+/** What a plannable week shows: Empty, the Create form or the carried draft (AC-1, AC-3). */
+export type CreateBlock =
+  | { kind: 'failed' }
+  | { kind: 'empty' }
+  | { kind: 'create' }
+  | { kind: 'carried'; baseline: CarriedPlan; isPageOpened: boolean };
+
+/** What the create block holds: what it shows and the latest successful carry read. */
+export type RereadState = { block: CreateBlock; latest: CarryForward | null };
+/** Whether the open form of the create block has changes or a Confirm in flight (AC-2, AC-5). */
+export type Guard = { isDirty: boolean; isSaving: boolean };
+/** A re-read that replaced content: `isOffer` when Empty stays Empty and the offer went (AC-2). */
+export type Swap = { count: number; isOffer: boolean };
+
 export type PlanFormProps = {
   week: string;
   eligibleGoals: EligibleGoal[];
@@ -96,7 +118,22 @@ export type PlanFormProps = {
   onCancel: () => void;
   /** The user chose Discard Changes in the leave question: the form closes at once. */
   onDiscard: () => void;
-} & ({ edit?: undefined; onConfirmed: () => void; onPlanExists: () => void } | { edit: PlanEdit });
+} & (
+  | {
+      edit?: undefined;
+      onConfirmed: () => void;
+      onPlanExists: () => void;
+      /** The carried Goals the rows start with; the leave guard compares with them. */
+      opening?: PlanGoal[];
+      /** The page opened the form, not a click: the focus stays where it is. */
+      isPageOpened?: boolean;
+      /** The owner of the form learns when a Confirm starts and ends. */
+      onSavingChange?: (isSaving: boolean) => void;
+      /** The owner of the form learns when its rows differ from the opening (the leave guard). */
+      onDirtyChange?: (isDirty: boolean) => void;
+    }
+  | { edit: PlanEdit }
+);
 
 /** What the browser read of Expected Attention gives: the failure is a value (AC-5). */
 export type ExpectedAttentionOutcome =

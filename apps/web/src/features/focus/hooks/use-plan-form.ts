@@ -13,6 +13,7 @@ import { MAX_PLAN_GOALS, WEEK_REFUSAL_TEXT } from '../constants';
 import { postConfirmPlan } from '../requests/post-confirm-plan';
 import { putSavePlan } from '../requests/put-save-plan';
 import { plannedAttentionSchema } from '../schemas/planned-attention-schema';
+import { carriedRowsOf } from '../utils/carried-rows-of';
 import { planAllocationOf } from '../utils/plan-allocation';
 import { planChangeOf } from '../utils/plan-change';
 import { planRowsOf } from '../utils/plan-rows-of';
@@ -36,7 +37,10 @@ export function usePlanForm(props: PlanFormProps) {
   const text = messages.focus.plan.form;
   const redirectIfEnded = useSessionEndedRedirect();
   const errorToast = useErrorToast();
-  const [rows, setRows] = useState<PlanRow[]>(() => (edit ? planRowsOf(edit.current.goals) : []));
+  const opening = props.edit ? undefined : props.opening;
+  const [rows, setRows] = useState<PlanRow[]>(() =>
+    edit ? planRowsOf(edit.current.goals) : opening ? carriedRowsOf(opening) : [],
+  );
   const [isSaving, setIsSaving] = useState(false);
   const isLocked = useRef(false);
   const wasStale = useRef(false);
@@ -68,12 +72,26 @@ export function usePlanForm(props: PlanFormProps) {
   const isStale = edit?.isStale ?? false;
   const isSaveDisabled = allocation.isBlocked || planChange === 'unchanged' || isStale;
   const { leave } = useLeaveGuard();
-  useUnsavedChangesGuard(edit ? planChange !== 'unchanged' : rows.length > 0, onDiscard);
+  const isDirty = edit
+    ? planChange !== 'unchanged'
+    : opening
+      ? planChangeOf(opening, rows) !== 'unchanged'
+      : rows.length > 0;
+  useUnsavedChangesGuard(isDirty, onDiscard);
+  const onDirtyChange = props.edit ? undefined : props.onDirtyChange;
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
+  /** A form that goes away holds nothing: the owner of the draft hears it. */
+  useMountEffect(() => () => onDirtyChange?.(false));
 
-  /** The form opens on Add a goal, or on Cancel when no Goal is offered. */
+  /** The form opens on Add a goal, or on Cancel when no Goal is offered; not when the page did. */
   useMountEffect(() => {
-    (triggerRef.current ?? cancelRef.current)?.focus();
+    if (props.edit || !props.isPageOpened) (triggerRef.current ?? cancelRef.current)?.focus();
   });
+
+  function markSaving(value: boolean) {
+    setIsSaving(value);
+    if (!props.edit) props.onSavingChange?.(value);
+  }
 
   /**
    * A conflict puts the focus on Save Changes, which never loses it; when the conflict ends with
@@ -151,7 +169,7 @@ export function usePlanForm(props: PlanFormProps) {
     if (isLocked.current || isSaveDisabled) return;
     isLocked.current = true;
     if (document.activeElement === triggerRef.current) saveRef.current?.focus();
-    setIsSaving(true);
+    markSaving(true);
     errorToast.clear();
     const outcome = await mutation.mutateAsync({
       version: edit ? edit.current.version : 0,
@@ -167,7 +185,7 @@ export function usePlanForm(props: PlanFormProps) {
       await leave();
       edit?.onSaved();
     } else if (outcome.kind === 'stale') {
-      setIsSaving(false);
+      markSaving(false);
       edit?.onStale();
     } else if (outcome.kind === 'plan_exists') {
       showErrorToast({ tone: 'warning', title: text.planExists, description: text.planExistsText });
@@ -180,7 +198,7 @@ export function usePlanForm(props: PlanFormProps) {
         current.map((row) => ({ ...row, refusal: refused.get(row.goalId) ?? row.refusal })),
       );
       isLocked.current = false;
-      setIsSaving(false);
+      markSaving(false);
       onGoalsRefused();
     } else if (outcome.kind === 'week_refused') {
       errorToast.show({
@@ -189,7 +207,7 @@ export function usePlanForm(props: PlanFormProps) {
         description: text.weekRefused[WEEK_REFUSAL_TEXT[outcome.reason]],
       });
       isLocked.current = false;
-      setIsSaving(false);
+      markSaving(false);
     } else if (outcome.kind === 'failed') {
       errorToast.show({
         tone: 'destructive',
@@ -197,7 +215,7 @@ export function usePlanForm(props: PlanFormProps) {
         description: text.saveFailedText,
       });
       isLocked.current = false;
-      setIsSaving(false);
+      markSaving(false);
     }
   }
 

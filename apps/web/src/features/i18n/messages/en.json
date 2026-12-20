@@ -842,7 +842,13 @@
       "empty": {
         "title": "No weekly plan yet",
         "text": "Choose 1–5 goals for this week and decide how much of your attention each one gets.",
-        "create": "Create Weekly Plan"
+        "create": "Create Weekly Plan",
+        "carryForward": "Carry Forward Last Plan"
+      },
+      "carried": {
+        "title": "Carried forward from {week} (v{version})",
+        "text": "The goals and numbers of your last plan are filled in. Nothing is saved until you confirm the plan.",
+        "startEmpty": "Start from Empty Plan"
       },
       "noPlan": {
         "title": "No confirmed plan",

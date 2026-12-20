@@ -80,6 +80,7 @@ export function PlanForm(props: PlanFormProps) {
     nameOf,
   } = usePlanForm(props);
   const selectId = useId();
+  const dndId = useId();
   const hint = isAtMax ? text.maxGoals : options.length === 0 ? text.noGoalsLeft : null;
 
   return (
@@ -94,6 +95,7 @@ export function PlanForm(props: PlanFormProps) {
       {rows.length > 0 ? (
         <>
           <DndContext
+            id={dndId}
             sensors={sensors}
             collisionDetection={closestCenter}
             onDragStart={handleDragStart}

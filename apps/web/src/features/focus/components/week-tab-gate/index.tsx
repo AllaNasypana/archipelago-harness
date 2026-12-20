@@ -5,6 +5,7 @@ import { buttonVariants } from '@/styles/button-variants';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
 import type { WeekGateProps } from '../../types';
 import { readWeekQuery } from '../../utils/read-week-query';
+import { requireCarryForward } from '../../utils/require-carry-forward';
 import { requireWeekView } from '../../utils/require-week-view';
 import { requireEligibleGoals } from '../../utils/require-eligible-goals';
 import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
@@ -32,6 +33,7 @@ export async function WeekTabGate(props: WeekGateProps) {
   const isCreate = read !== null && !read.plan && canPlan;
   const isEdit = plan !== null && canPlan;
   const eligibleGoals = isCreate || isEdit ? await requireEligibleGoals(locale) : null;
+  const carry = isCreate ? await requireCarryForward(locale, view.weekStart) : null;
   const title = text.sections[tab];
 
   return (
@@ -42,6 +44,7 @@ export async function WeekTabGate(props: WeekGateProps) {
           title={title}
           week={view.weekStart}
           eligibleGoals={eligibleGoals}
+          carry={carry}
         />
       ) : isEdit && read ? (
         <WeeklyPlanEdit
