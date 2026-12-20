@@ -4,6 +4,12 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { TestProviders } from '@/test/render-with-i18n';
+import {
+  attentionGoal,
+  attentionPlannedGoal,
+  versionAttention,
+  weekAttention,
+} from '@/test/fixtures/week-attention';
 import { weekView } from '@/test/fixtures/week-view';
 import {
   planGoal,
@@ -16,6 +22,7 @@ import type { CarriedPlan } from '../../types';
 import { requireCarryForward } from '../../utils/require-carry-forward';
 import { requireEligibleGoals } from '../../utils/require-eligible-goals';
 import { requirePlanHistory } from '../../utils/require-plan-history';
+import { requireWeekAttention } from '../../utils/require-week-attention';
 import { requireWeekView } from '../../utils/require-week-view';
 import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
 import { WeekTabGate } from './index';
@@ -23,6 +30,7 @@ import { WeekTabGate } from './index';
 vi.mock('../../utils/require-carry-forward', () => ({ requireCarryForward: vi.fn() }));
 vi.mock('../../utils/require-eligible-goals', () => ({ requireEligibleGoals: vi.fn() }));
 vi.mock('../../utils/require-plan-history', () => ({ requirePlanHistory: vi.fn() }));
+vi.mock('../../utils/require-week-attention', () => ({ requireWeekAttention: vi.fn() }));
 vi.mock('../../utils/require-week-view', () => ({ requireWeekView: vi.fn() }));
 vi.mock('../../utils/require-weekly-plan', () => ({ requireWeeklyPlan: vi.fn() }));
 vi.mock('../week-load-error', () => ({ WeekLoadError: () => <p>load-error</p> }));
@@ -36,6 +44,7 @@ const readPlan = vi.mocked(requireWeeklyPlan);
 const readEligible = vi.mocked(requireEligibleGoals);
 const readHistory = vi.mocked(requirePlanHistory);
 const readCarry = vi.mocked(requireCarryForward);
+const readAttention = vi.mocked(requireWeekAttention);
 const ELIGIBLE = [
   { goalId: 'goal-1', name: 'Read books', projectName: 'Learning' },
   { goalId: 'goal-2', name: 'Ship the app', projectName: 'Work' },
@@ -70,6 +79,9 @@ beforeEach(() => {
   readEligible.mockReset().mockResolvedValue(ELIGIBLE);
   readHistory.mockReset().mockResolvedValue(planHistory());
   readCarry.mockReset().mockResolvedValue({ carried: null });
+  readAttention
+    .mockReset()
+    .mockResolvedValue(weekAttention({ trackedMinutes: 0, original: null, current: null }));
 });
 
 describe('WeekTabGate (US-06-19-web AC-5, AC-6, AC-7)', () => {
@@ -1022,5 +1034,287 @@ describe('WeekTabGate on History when the read failed (US-06-10-web AC-6)', () =
     readHistory.mockRejectedValue(new Error('NEXT_REDIRECT'));
 
     await expect(show('en', { tab: 'history' })).rejects.toThrow('NEXT_REDIRECT');
+  });
+});
+
+const OUTSIDE = attentionGoal({ goalId: 'goal-9', name: 'Walk the dog', minutes: 20, actual: 20 });
+const ATT_V2 = versionAttention({
+  version: 2,
+  unplannedMinutes: 20,
+  unplanned: 20,
+  goals: [attentionPlannedGoal({ goalId: 'g-z', name: 'Zebra', minutes: 80, actual: 80 })],
+  unplannedGoals: [OUTSIDE],
+});
+const ATT_V1 = versionAttention({
+  version: 1,
+  unplannedMinutes: 0,
+  unplanned: 0,
+  goals: [attentionPlannedGoal({ goalId: 'g-a', name: 'Apple', minutes: 100, actual: 100 })],
+  unplannedGoals: [],
+});
+const TWO_VERSIONS = weekAttention({ original: ATT_V1, current: ATT_V2 });
+const NO_PLAN = weekAttention({ original: null, current: null });
+const LINK_TEXT = 'Confirm a weekly plan to compare it with the time you record.';
+const PAST_TEXT = 'No weekly plan was confirmed for this week, so there is nothing to show here.';
+
+describe('WeekTabGate reads the attention only on Comparison (US-06-11-web AC-1, AC-6)', () => {
+  it('reads it once with the locale and the week of the view on Comparison (AC-1)', async () => {
+    read.mockResolvedValue(weekView({ weekStart: '2026-11-30', weekEnd: '2026-12-06' }));
+
+    await show('uk', { week: '2026-11-30', tab: 'comparison' });
+
+    expect(readAttention).toHaveBeenCalledExactlyOnceWith('uk', '2026-11-30');
+  });
+
+  it('reads it on a week beyond the range too (AC-1)', async () => {
+    read.mockResolvedValue(weekView(BEYOND));
+
+    await show('en', { week: '2027-01-11', tab: 'comparison' });
+
+    expect(readAttention).toHaveBeenCalledExactlyOnceWith('en', '2027-01-11');
+  });
+
+  it.each(['plan', 'history'] as const)('reads none on the %s tab (AC-1)', async (tab) => {
+    await show('en', { tab });
+
+    expect(readAttention).not.toHaveBeenCalled();
+  });
+
+  it('reads none and shows the Load error when the week view failed (AC-6)', async () => {
+    read.mockResolvedValue(null);
+
+    await show('en', { tab: 'comparison' });
+
+    expect(readAttention).not.toHaveBeenCalled();
+    expect(screen.getAllByText('load-error')).toHaveLength(1);
+  });
+
+  it('lets the redirect of the attention read propagate (AC-6)', async () => {
+    readAttention.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    await expect(show('en', { tab: 'comparison' })).rejects.toThrow('NEXT_REDIRECT');
+  });
+});
+
+describe('WeekTabGate on Comparison with a plan and time (US-06-11-web AC-1, AC-2)', () => {
+  it.each([
+    ['en', 'Planned vs Actual', 'Planned (v2)', 'Unplanned Attention'],
+    ['uk', 'Заплановано й фактично', 'Заплановано (v2)', 'Незапланована увага'],
+  ] as const)(
+    'shows the one h2 and the table of the Current version with its Unplanned row in %s (AC-1)',
+    async (locale, heading, planned, unplanned) => {
+      readAttention.mockResolvedValue(TWO_VERSIONS);
+
+      const { container } = await show(locale, { tab: 'comparison' });
+
+      expect(container.querySelectorAll('h2')).toHaveLength(1);
+      const table = screen.getByRole('table', { name: heading });
+      expect(within(table).getByRole('columnheader', { name: planned })).toBeVisible();
+      expect(within(table).getByRole('link', { name: 'Zebra' })).toBeVisible();
+      expect(within(table).queryByRole('link', { name: 'Apple' })).toBeNull();
+      expect(within(table).getByRole('rowheader', { name: new RegExp(unplanned) })).toBeVisible();
+      expect(within(table).getByRole('link', { name: 'Walk the dog' })).toBeVisible();
+      expect(screen.queryByText('load-error')).toBeNull();
+    },
+  );
+
+  it('shows the Original table on a press of its pill and the Current one again on the other (AC-2)', async () => {
+    readAttention.mockResolvedValue(TWO_VERSIONS);
+    await show('en', { tab: 'comparison' });
+    const user = userEvent.setup();
+    expect(screen.getByRole('group', { name: 'Plan version to compare' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Current v2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Original v1' }));
+
+    const table = screen.getByRole('table', { name: 'Planned vs Actual' });
+    expect(within(table).getByRole('columnheader', { name: 'Planned (v1)' })).toBeVisible();
+    expect(within(table).getByRole('link', { name: 'Apple' })).toBeVisible();
+    expect(within(table).queryByRole('link', { name: 'Zebra' })).toBeNull();
+    expect(screen.getByText('All recorded time went to the goals of this plan.')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Current v2' }));
+    expect(screen.getByRole('link', { name: 'Zebra' })).toBeVisible();
+  });
+
+  it('shows no pills when Original and Current are the same version (AC-2)', async () => {
+    readAttention.mockResolvedValue(weekAttention());
+
+    await show('en', { tab: 'comparison' });
+
+    expect(screen.getByRole('table', { name: 'Planned vs Actual' })).toBeVisible();
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Current|Original) v/ })).toBeNull();
+  });
+
+  it.each([
+    ['a past week', PAST, '2026-11-09'],
+    ['a past and finalized week', { ...PAST, finalized: true }, '2026-11-09'],
+  ] as const)('shows the same table for %s (AC-1)', async (_name, patch, week) => {
+    read.mockResolvedValue(weekView(patch));
+    readAttention.mockResolvedValue(TWO_VERSIONS);
+
+    const { container } = await show('en', { week, tab: 'comparison' });
+
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(screen.getByRole('table', { name: 'Planned vs Actual' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Original v1' })).toBeVisible();
+    expect(screen.queryByText('load-error')).toBeNull();
+  });
+});
+
+describe('WeekTabGate on Comparison without actual data (US-06-11-web AC-5)', () => {
+  const NO_TIME = weekAttention({
+    trackedMinutes: 0,
+    original: versionAttention({ version: 1, unplanned: null, goals: [] }),
+    current: versionAttention({ version: 2, unplanned: null, goals: [] }),
+  });
+  const TITLE = 'No actual data';
+  const TEXT =
+    'No time is recorded for this week yet, so there is nothing to compare with the plan.';
+
+  it('keeps the heading and the pills and shows the block instead of the table (AC-5)', async () => {
+    readAttention.mockResolvedValue(NO_TIME);
+
+    const { container } = await show('en', { tab: 'comparison' });
+
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: 'Plan version to compare' })).toBeVisible();
+    expect(screen.getByText(TITLE)).toBeVisible();
+    expect(screen.getByText(TEXT)).toBeVisible();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(container.textContent).not.toMatch(/%/);
+  });
+
+  it('shows the block under the Original pill too (AC-5)', async () => {
+    readAttention.mockResolvedValue(NO_TIME);
+    await show('en', { tab: 'comparison' });
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Original v1' }));
+
+    expect(screen.getByText(TITLE)).toBeVisible();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it.each([
+    ['en', 'Go to Contributions', '/en/contributions'],
+    ['uk', 'Перейти до Внесків', '/uk/contributions'],
+  ] as const)(
+    'links Contributions on the current week in %s (AC-5)',
+    async (locale, link, href) => {
+      readAttention.mockResolvedValue(weekAttention({ ...NO_TIME, original: NO_TIME.current }));
+
+      await show(locale, { tab: 'comparison' });
+
+      expect(screen.getByRole('link', { name: link })).toHaveAttribute('href', href);
+    },
+  );
+
+  it.each([
+    ['a plannable future week', FUTURE, '2026-11-30'],
+    ['a past week', PAST, '2026-11-09'],
+    ['a finalized week', { ...PAST, finalized: true }, '2026-11-09'],
+  ] as const)('shows the block and no link for %s (AC-5)', async (_name, patch, week) => {
+    read.mockResolvedValue(weekView(patch));
+    readAttention.mockResolvedValue(NO_TIME);
+
+    await show('en', { week, tab: 'comparison' });
+
+    expect(screen.getByText(TITLE)).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Go to Contributions' })).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+});
+
+describe('WeekTabGate on Comparison without a confirmed plan (US-06-11-web AC-6)', () => {
+  it.each([
+    ['en', 'the current week', {}, '2026-11-23', 'Go to Plan', '/en/weekly-focus?week=2026-11-23'],
+    [
+      'uk',
+      'a plannable future week',
+      FUTURE,
+      '2026-11-30',
+      'Перейти до плану',
+      '/uk/weekly-focus?week=2026-11-30',
+    ],
+    [
+      'en',
+      'a week beyond the range',
+      BEYOND,
+      '2027-01-11',
+      'Go to Plan',
+      '/en/weekly-focus?week=2027-01-11',
+    ],
+  ] as const)(
+    'shows the no-plan block with a link to the Plan tab of the week in %s for %s (AC-6)',
+    async (locale, _name, patch, week, link, href) => {
+      read.mockResolvedValue(weekView(patch));
+      readAttention.mockResolvedValue({ ...NO_PLAN, trackedMinutes: 90 });
+
+      const { container } = await show(locale, { week, tab: 'comparison' });
+
+      expect(container.querySelectorAll('h2')).toHaveLength(1);
+      expect(
+        screen.getByText(locale === 'en' ? 'No confirmed plan' : 'Немає підтвердженого плану'),
+      ).toBeVisible();
+      expect(screen.getByRole('link', { name: link })).toHaveAttribute('href', href);
+      if (locale === 'en') expect(screen.getByText(LINK_TEXT)).toBeVisible();
+      expect(container.querySelector('svg.lucide-chart-no-axes-column')).toBeInTheDocument();
+      expect(screen.queryByRole('table')).toBeNull();
+      expect(screen.queryByRole('group')).toBeNull();
+      expect(container.textContent).not.toMatch(/100%|100\.0%|Unplanned/);
+    },
+  );
+
+  it.each([
+    ['a past week', PAST],
+    ['a finalized week', { ...PAST, finalized: true }],
+  ] as const)('shows the past text and no link for %s (AC-6)', async (_name, patch) => {
+    read.mockResolvedValue(weekView(patch));
+    readAttention.mockResolvedValue({ ...NO_PLAN, trackedMinutes: 90 });
+
+    await show('en', { week: '2026-11-09', tab: 'comparison' });
+
+    expect(screen.getByText(PAST_TEXT)).toBeVisible();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('shows the no-plan block, not No Actual Data, when there is no plan and no time (AC-6)', async () => {
+    readAttention.mockResolvedValue(NO_PLAN);
+
+    await show('en', { tab: 'comparison' });
+
+    expect(screen.getByText('No confirmed plan')).toBeVisible();
+    expect(screen.queryByText('No actual data')).toBeNull();
+  });
+
+  it('keeps the History no-plan block as it is (AC-6)', async () => {
+    readHistory.mockResolvedValue(planHistory({ items: [] }));
+
+    await show('en', { tab: 'history' });
+
+    expect(screen.getByText('Versions appear here after you confirm a weekly plan.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Go to Plan' })).toBeVisible();
+  });
+});
+
+describe('WeekTabGate on Comparison when the read failed (US-06-11-web AC-6)', () => {
+  it('keeps the one h2 and shows the Load error with no pills and no table (AC-6)', async () => {
+    readAttention.mockResolvedValue(null);
+
+    const { container } = await show('en', { tab: 'comparison' });
+
+    const card = container.querySelector('.card.section-card') as HTMLElement;
+    expect(screen.getByRole('heading', { level: 2, name: 'Planned vs Actual' })).toBeVisible();
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(within(card).getAllByText('load-error')).toHaveLength(1);
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByText('No confirmed plan')).toBeNull();
   });
 });

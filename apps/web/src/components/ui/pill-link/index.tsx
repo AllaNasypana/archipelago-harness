@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/utils/cn';
 import { isModifiedClick } from '@/lib/utils/is-modified-click';
+import { pillVariants } from '@/styles/pill-variants';
 
 type PillLinkProps = {
   href: string;
@@ -25,12 +25,7 @@ export function PillLink({ href, selected, onNavigate, children, ...rest }: Pill
         if (!isModifiedClick(event)) onNavigate?.();
       }}
       aria-current={selected ? 'page' : undefined}
-      className={cn(
-        'focus-ring inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors',
-        selected
-          ? 'border-primary bg-primary-soft font-medium text-primary'
-          : 'border-input bg-card text-foreground hover:bg-muted active:bg-pressed',
-      )}
+      className={pillVariants({ selected })}
       {...rest}
     >
       {children}

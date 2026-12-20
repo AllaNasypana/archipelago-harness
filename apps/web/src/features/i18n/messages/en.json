@@ -824,6 +824,25 @@
         "retry": "Try again"
       }
     },
+    "comparison": {
+      "versionGroup": "Plan version to compare",
+      "original": "Original v{version}",
+      "description": "Actual attention is each goal's share of all the time recorded this week in Contributions, compared with version {number} of the plan.",
+      "plannedColumn": "Planned (v{number})",
+      "actualColumn": "Actual",
+      "plannedLine": "Planned: {percent}",
+      "unplanned": "Unplanned Attention",
+      "notPlanned": "Not planned",
+      "allPlanned": "All recorded time went to the goals of this plan.",
+      "noActual": {
+        "title": "No actual data",
+        "text": "No time is recorded for this week yet, so there is nothing to compare with the plan."
+      },
+      "goToContributions": "Go to Contributions",
+      "noPlanText": "Confirm a weekly plan to compare it with the time you record.",
+      "aboutRounding": "About rounding",
+      "rounding": "Percentages are rounded for display; totals are calculated from exact tracked minutes."
+    },
     "history": {
       "count": { "one": "{count} version", "other": "{count} versions" },
       "goals": { "one": "{count} goal", "other": "{count} goals" },

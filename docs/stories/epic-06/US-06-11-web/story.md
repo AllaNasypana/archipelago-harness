@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-06-11-api
 brd_refs: [FR-033, BR-024, BR-025, BR-026, NFR-005, NFR-006]
 epic_refs: [WF-AC-36, WF-AC-37, WF-AC-38, WF-AC-40]
-version: 1
+version: 2
 ---
 
 # US-06-11-web — Compare the plan with Actual Attention
@@ -16,13 +16,15 @@ version: 1
 **so that** I see where my attention went, inside and outside my focus.
 
 - **AC-1** Given a confirmed plan and Contributions, then the Comparison tab shows one table for
-  the compared version — Current by default, Original by a pill — with each Focus Goal's Planned
-  and Actual, and Unplanned Attention always as a row that lists the outside Goals with their share
-  and time. _(WF-AC-38, 40; FR-033; README → EPIC-06 → Comparison)_
+  the compared version — Current by default, Original by a pill, the pills being toggle buttons
+  (`aria-pressed`) in a group named "Plan version to compare" — with each Focus Goal's Planned and
+  Actual, Unplanned Attention always as a row that lists the outside Goals with their share and
+  time, and a Total whose Planned is the sum of the version's stored Planned percents and whose
+  Actual is 100.0%. _(WF-AC-38, 40; FR-033; README → EPIC-06 → Comparison)_
 - **AC-2** Given Actual, then each share is shown with one decimal from exact minutes, no row is
   adjusted to reach 100.0%, a share that is not zero and rounds to 0.0% reads "<0.1%", Planned
   stays a whole percent, and an info button beside the Total opens the shared Tooltip with the
-  rounding explanation. _(WF-AC-37; BR-026; epic §12; README → Actual percentages)_
+  rounding explanation on hover, keyboard focus and tap. _(WF-AC-37; BR-026; epic §12; README → Actual percentages)_
 - **AC-3** Given no Contributions in the week (current or future), then No Actual Data is shown,
   never 0%; a planned Goal shows 0.0% only when time was tracked. _(WF-AC-36; BR-025)_
 - **AC-4** Given no confirmed plan, then the tab shows an empty block, never "100% Unplanned".

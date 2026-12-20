@@ -9,11 +9,13 @@ import { requireCarryForward } from '../../utils/require-carry-forward';
 import { requireWeekView } from '../../utils/require-week-view';
 import { requireEligibleGoals } from '../../utils/require-eligible-goals';
 import { requirePlanHistory } from '../../utils/require-plan-history';
+import { requireWeekAttention } from '../../utils/require-week-attention';
 import { requireWeeklyPlan } from '../../utils/require-weekly-plan';
 import { weekBadgeKind } from '../../utils/week-badge-kind';
 import { weeklyFocusHref } from '../../utils/weekly-focus-href';
 import { WeekLoadError } from '../week-load-error';
 import { WeekMarkedLink } from '../week-marked-link';
+import { ComparisonBody } from './comparison-body';
 import { HistoryBody } from './history-body';
 import { PlanVersionBadges } from './plan-version-badges';
 import { WeekTabHeading } from './week-tab-heading';
@@ -37,6 +39,10 @@ export async function WeekTabGate(props: WeekGateProps) {
   const isEdit = plan !== null && canPlan;
   const history =
     view !== null && tab === 'history' ? await requirePlanHistory(locale, view.weekStart) : null;
+  const attention =
+    view !== null && tab === 'comparison'
+      ? await requireWeekAttention(locale, view.weekStart)
+      : null;
   const eligibleGoals = isCreate || isEdit ? await requireEligibleGoals(locale) : null;
   const carry = isCreate ? await requireCarryForward(locale, view.weekStart) : null;
   const title = text.sections[tab];
@@ -67,6 +73,8 @@ export async function WeekTabGate(props: WeekGateProps) {
           }
           view={<WeeklyPlanView read={read} locale={locale} />}
         />
+      ) : view && attention ? (
+        <ComparisonBody locale={locale} view={view} attention={attention} title={title} />
       ) : (
         <WeekTabHeading
           title={title}
@@ -91,6 +99,7 @@ export async function WeekTabGate(props: WeekGateProps) {
       {view === null ||
       (readsPlan && read === null) ||
       (tab === 'history' && history === null) ||
+      (tab === 'comparison' && attention === null) ||
       (isCreate && eligibleGoals === null) ? (
         <WeekLoadError />
       ) : null}

@@ -3,6 +3,7 @@ import type {
   FocusEventHandler,
   KeyboardEventHandler,
   MouseEventHandler,
+  PointerEventHandler,
   ReactNode,
   RefObject,
 } from 'react';
@@ -32,6 +33,19 @@ export type UseVersionSnapshot = {
   openNumber: number | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
   toggle: (number: number) => void;
+};
+
+/** One compared version of the Comparison tab: its number and its server-rendered body. */
+export type ComparedVersion = { number: number; body: ReactNode };
+
+/** The Current or Original choice of the Comparison tab. */
+export type UseComparedVersion = { isOriginal: boolean; select: (isOriginal: boolean) => void };
+
+/** The controlled state of a Tooltip that also opens and closes on a tap or a click. */
+export type UseTapTooltip = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  triggerProps: { onPointerDown: PointerEventHandler; onClick: MouseEventHandler };
 };
 
 export type WeeklyFocusQuery = z.infer<typeof weeklyFocusQuerySchema>;

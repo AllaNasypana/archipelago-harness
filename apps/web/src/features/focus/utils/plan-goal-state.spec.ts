@@ -1,3 +1,4 @@
+import { attentionGoal } from '@/test/fixtures/week-attention';
 import { planGoal } from '@/test/fixtures/weekly-plan';
 import { planGoalState } from './plan-goal-state';
 
@@ -22,5 +23,14 @@ describe('planGoalState (US-06-03-web AC-3)', () => {
     ],
   ] as const)('answers for %s (AC-3)', (_name, patch, expected) => {
     expect(planGoalState(planGoal(patch))).toBe(expected);
+  });
+
+  it.each([
+    ['an active Goal in an active Project', {}, null],
+    ['a Goal of an archived Project', { project: inProject(true) }, 'project-archived'],
+    ['an archived and completed Goal', { archived: true, completed: true }, 'archived'],
+    ['a completed Goal', { completed: true }, 'completed'],
+  ] as const)('answers for an attention Goal: %s (US-06-11-web AC-1)', (_name, patch, expected) => {
+    expect(planGoalState(attentionGoal(patch))).toBe(expected);
   });
 });

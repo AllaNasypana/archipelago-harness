@@ -1,4 +1,4 @@
-import { formatInteger, formatPercent, formatSignedPercent } from './format-number';
+import { formatInteger, formatPercent, formatShare, formatSignedPercent } from './format-number';
 
 const plain = (text: string) => text.replace(/\s/g, '');
 
@@ -45,5 +45,30 @@ describe('formatSignedPercent (US-05-04-web AC-1, C3)', () => {
 
   it('gives a zero change no sign (AC-1)', () => {
     expect(formatSignedPercent('en', 0)).not.toMatch(/[+\-\u2212]/);
+  });
+});
+
+describe('formatShare (US-06-11-web AC-3)', () => {
+  it.each([
+    [100 / 3, '33.3%', '33,3%'],
+    [0, '0.0%', '0,0%'],
+    [0.049, '<0.1%', '<0,1%'],
+    [0.001, '<0.1%', '<0,1%'],
+    [0.05, '0.1%', '0,1%'],
+    [0.1, '0.1%', '0,1%'],
+    [99.96, '100.0%', '100,0%'],
+    [100, '100.0%', '100,0%'],
+    [12.34, '12.3%', '12,3%'],
+  ])('formats %d as %s in en and %s in uk, one decimal (AC-3)', (value, en, uk) => {
+    expect(formatShare('en', value)).toBe(en);
+    expect(formatShare('uk', value)).toBe(uk);
+  });
+
+  it('returns no no-break space or narrow no-break space (AC-3, pattern 10)', () => {
+    for (const locale of ['en', 'uk'] as const) {
+      for (const value of [0, 0.049, 33.3, 100]) {
+        expect(formatShare(locale, value)).not.toMatch(/[\xa0\u{202f}]/u);
+      }
+    }
   });
 });

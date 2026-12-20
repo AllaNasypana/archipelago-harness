@@ -1,9 +1,8 @@
-import Link from 'next/link';
 import { formatMessage, formatPercent, getMessages, type Locale } from '@/features/i18n';
 import type { PlanVersion } from '@/lib/api/get-weekly-plan';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
-import { planGoalState } from '../../utils/plan-goal-state';
-import { GoalStateBadge } from './goal-state-badge';
+import { PlanGoalCell } from './plan-goal-cell';
+import { TotalHeaderCell } from './total-header-cell';
 
 type PlanTableProps = {
   plan: Pick<PlanVersion, 'goals' | 'totalPlannedAttention' | 'unallocated' | 'needsReview'>;
@@ -37,33 +36,18 @@ export function PlanTable({
           </tr>
         </thead>
         <tbody>
-          {plan.goals.map((goal) => {
-            const state = planGoalState(goal);
-            return (
-              <tr key={goal.goalId} className="group data-table-row align-top">
-                <th scope="row" className="px-4 py-3 text-left font-normal">
-                  <span className="data-table-tags">
-                    <Link
-                      href={`/${locale}/goals/${goal.goalId}`}
-                      className="link wrap-anywhere font-medium"
-                    >
-                      {goal.name}
-                    </Link>
-                    {state ? <GoalStateBadge state={state} /> : null}
-                  </span>
-                  <p className="data-table-meta wrap-anywhere">{goal.project.name}</p>
-                </th>
-                <td className="numeric px-4 py-3 text-right font-medium">
-                  {formatPercent(locale, goal.plannedAttention)}
-                </td>
-              </tr>
-            );
-          })}
+          {plan.goals.map((goal) => (
+            <tr key={goal.goalId} className="group data-table-row align-top">
+              <PlanGoalCell goal={goal} locale={locale} />
+              <td className="numeric px-4 py-3 text-right font-medium">
+                {formatPercent(locale, goal.plannedAttention)}
+              </td>
+            </tr>
+          ))}
         </tbody>
         <tfoot>
           <tr className="bg-muted">
-            <th scope="row" className="px-4 py-3 text-left font-semibold">
-              {text.total}
+            <TotalHeaderCell label={text.total}>
               {hasUnallocated ? (
                 <p className="data-table-figures font-normal">
                   {formatMessage(text.notAllocated, {
@@ -71,7 +55,7 @@ export function PlanTable({
                   })}
                 </p>
               ) : null}
-            </th>
+            </TotalHeaderCell>
             <td className="numeric px-4 py-3 text-right font-semibold">
               {formatPercent(locale, plan.totalPlannedAttention)}
             </td>

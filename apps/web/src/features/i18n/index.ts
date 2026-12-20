@@ -17,7 +17,12 @@ export {
 } from './utils/format-date';
 export { formatDuration } from './utils/format-duration';
 export { formatMessage } from './utils/format-message';
-export { formatInteger, formatPercent, formatSignedPercent } from './utils/format-number';
+export {
+  formatInteger,
+  formatPercent,
+  formatShare,
+  formatSignedPercent,
+} from './utils/format-number';
 export { formatPlural } from './utils/format-plural';
 export { isLocale, localeFromCookie, localeFromPathname, swapLocale } from './utils/locale';
 export { errorText } from './utils/error-text';
