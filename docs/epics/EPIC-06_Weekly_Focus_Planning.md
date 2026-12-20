@@ -336,7 +336,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 | Scenario | Expected behavior |
 |---|---|
 | 0 selected Goals | Cannot confirm; require at least 1. |
-| 6+ selected Goals | Cannot confirm/save. |
+| More than 100 selected Goals | Cannot be reached with valid values: each Goal takes at least 1% of a total ≤100%; the server refuses such a plan. |
 | Duplicate Goal selection | Prevent duplicates. |
 | Invalid percent (0, >100, decimal, missing, nonnumeric) | Inline error; cannot confirm/save. |
 | Total >100% | Overallocation error; action disabled. |
