@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-06
-version: 7
-updated_at: 2026-12-20T16:31:00Z
+version: 8
+updated_at: 2026-12-20T20:45:40Z
 produced_by: backlog-sync
 ---
 
@@ -10,12 +10,12 @@ produced_by: backlog-sync
 
 The verbatim passages outside the epic file that bind this epic's open stories: the BRD rules of
 Weekly Focus and of the Goal and Project states it reads, the cross-cutting rules, the decisions
-D40–D45, the `Decision` bullets of the Accepted ADRs the open stories touch (ADR-021 is Proposed
+D40–D46, the `Decision` bullets of the Accepted ADRs the open stories touch (ADR-021 is Proposed
 and not quoted), the design README Foundations and EPIC-06 section, the onboarding rules of
 EPIC-01, the archive, restore and confirmation rules of EPIC-02…04 and the README that D43–D45
-changed (D-06-29), and the carried-over decisions. US-06-25-api (D-06-34) rests on BR-019
-and ADR-008. Passages only `DONE` stories needed were dropped
-in v6; their `context.md` keeps them.
+changed (D-06-29), and the carried-over decisions. US-06-26-api and US-06-26-web (D-06-37) rest on BR-019 as D46
+changed it, ADR-004 and ADR-008. Passages only `DONE` stories needed were dropped in v6 and v8
+(ADR-012, ADR-014 → ownership); their `context.md` keeps them.
 The epic file itself is read whole by `CONTEXT`.
 
 ## Sources
@@ -31,7 +31,7 @@ The epic file itself is read whole by `CONTEXT`.
 > | Plan Version | Immutable full snapshot of Focus Goals + Planned Attention + version number + server timestamp | Draft | S6 §3 |
 > | Original Plan | First confirmed version (v1) of a week | Current Plan | S6 D3 |
 > | Current Plan | Latest confirmed version of a week | Original Plan | S6 §3 |
-> | Focus Goal | Goal included in a confirmed plan version (1–5 per version) | Goal in general | S6 |
+> | Focus Goal | Goal included in a confirmed plan version (at least 1 per version; at most 100, BR-019) | Goal in general | S6 |
 > | Planned Attention | User-entered integer % (1–100) per Focus Goal | Expected Attention | S6 D6–D7 |
 > | Expected Attention | Advisory recommendation computed from priorities (40% Project / 60% Goal), normalized over selected Focus Goals; never auto-fills | Planned Attention | S6 D10, D31 |
 > | Actual Attention | A Goal's Contribution minutes ÷ all Contribution minutes in the week × 100 | Progress | S6 D26; S7 §4 |
@@ -90,7 +90,7 @@ The epic file itself is read whole by `CONTEXT`.
 
 #### BR-019
 
-> - **Rule:** 1–5 unique Focus Goals; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save); total <100 is valid and marked **Needs Review** with the unallocated % shown.
+> - **Rule:** At least 1 unique Focus Goal; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save), so the upper limit follows from the total: at most 100 Goals, and no other limit on their number (D46); total <100 is valid and marked **Needs Review** with the unallocated % shown.
 > - **Rule (cont., D44):** The Current Plan of the current or a future week is also marked **Needs Review** while it contains an inactive Goal: one that is archived, belongs to an archived Project, or is Completed. Exception: a Goal completed during the plan's own week does not mark the plan of that week, even if it is archived afterwards; the latest completion counts, in the timezone of that week. The plan names its reason or reasons and highlights the inactive Goals. The mark is derived when the plan is read: no plan version is written or changed, and the mark disappears when the Goal is removed from the plan, restored or reopened. Plans of past weeks and earlier versions in Version History are marked by their total only.
 > - **Example:** 40+30+20 = 90 → Needs Review, 10% unallocated.
 > - **Example:** A Goal of the plans of this week and the next is completed on Wednesday → this week's plan shows it as Completed without Needs Review; the next week's plan is marked Needs Review, also after that week becomes the current one.
@@ -149,7 +149,7 @@ The epic file itself is read whole by `CONTEXT`.
 > - **Acceptance criteria:**
 >   - Given any onboarding step, when Skip Setup is chosen, then the user lands on Dashboard and already-saved records remain.
 >   - Given onboarding is skipped entirely, then Dashboard shows the empty state with Create First Project.
->   - Weekly Focus step follows EPIC-06 (1–5 Goals); no "up to 3" limit.
+>   - Weekly Focus step follows EPIC-06 (at least 1 Goal, BR-019); no "up to 3" limit.
 >   - Given the user leaves onboarding, then it is not offered again on later sign-ins.
 >   - Given a step whose record is already saved, when the user goes Back to it, then the step shows that record for editing and saving it updates the record; no second Project or Goal is created (D42).
 > - **Source:** S1 ONB-01–06, ONB-AC-01–29; Q12/D11; Q43/D42
@@ -202,7 +202,7 @@ The epic file itself is read whole by `CONTEXT`.
 #### FR-028
 
 > - **Priority:** Must · **Phase:** EPIC-06
-> - **Acceptance criteria:** Given 1–5 eligible Goals with valid allocations, when Confirm is pressed for a current/future week, then Original v1 = Current v1 is stored; total >100 disables confirmation; total <100 confirms as Needs Review.
+> - **Acceptance criteria:** Given at least 1 eligible Goal with valid allocations, when Confirm is pressed for a current/future week, then Original v1 = Current v1 is stored; total >100 disables confirmation; total <100 confirms as Needs Review.
 >   - Given a confirmed plan of the current or a future week contains an inactive Goal, then the plan is marked Needs Review with that reason and the Goal is highlighted, except for a Goal completed during that same week (BR-019, D44).
 >   - Given a week more than 4 weeks after the current week, then no plan can be created for it (D40).
 >   - Given two or more Focus Goals, then the user can change their order by dragging and from the keyboard (D41).
@@ -318,10 +318,6 @@ The epic file itself is read whole by `CONTEXT`.
 
 > - **Requirement:** Light theme only; white/gray surfaces with orange accent; compact Grafana-inspired hierarchy; orange is not an error color.
 
-#### A5
-
-> - `A5 (C8):` "Offer replacement when 5 Goals selected" is a Could-level UX hint.
-
 #### D40
 
 > - **Decision:** D40 — A plan can be created or changed for the current week and at most 4 weeks after it; past weeks open without a limit. Affects BR-020, FR-028, FR-032, EPIC-06.
@@ -343,6 +339,10 @@ The epic file itself is read whole by `CONTEXT`.
 
 > - **Decision:** D45 — The existing confirmations of Archive Project, Archive Goal and Mark as Completed show the consequences that apply: the number of Goals archived with the Project and the weeks whose plans will need a review. A consequence that does not apply is not shown. When these data cannot be read, the action cannot be confirmed. The list is information: a plan changed elsewhere while the dialog is open does not block the action. Affects BR-009, BR-010, FR-015, FR-019, FR-020, EPIC-02, EPIC-03.
 
+#### D46
+
+> - **Decision:** D46 — A weekly plan contains at least 1 unique Focus Goal. The limit of 5 is removed; the upper limit follows from the total ≤100 with at least 1 per Goal: at most 100 Goals. The server keeps checking it. Supersedes A5 (C8). Affects SC-1, BR-019, FR-007, FR-028, EPIC-06.
+
 ### docs/adr/ADR-001-web-testing.md
 
 #### Decision
@@ -362,6 +362,21 @@ The epic file itself is read whole by `CONTEXT`.
 > 3. **Playwright** for a few end-to-end journeys (sign in, add a Contribution, finalize a week).
 >    Added by the first story that delivers such a journey, not before.
 
+
+### docs/adr/ADR-004-shared-validation-vectors.md
+
+#### Decision
+
+> - Location: `packages/shared/src/validation-vectors/<rule-set>.ts`, re-exported only from the
+>   subpath `@archipelago/shared/validation-vectors` (not from the main entry).
+> - Shape: `export const passwordVectors = { accept: [{ value, note }], reject: [{ value, note }] }`
+>   — values and a one-line reason only; no error messages or codes (those differ per side).
+>   An accept entry of a normalizing rule may also carry `stored`, the expected stored string; the
+>   api and the web tests both assert it (D-02-09: `storedNameVectors`, `descriptionVectors`).
+> - Ownership: the **api** story that owns the rule writes the set (at `TEST_FIRST`, as a test
+>   fixture with its hash in `tests.md`); the **web** story only imports it. A missing set is an api
+>   contract gap (`stage-map.yaml` → `web_depends_on_api`).
+> - Each set names its rule ID (e.g. BR-002) in a comment.
 
 ### docs/adr/ADR-006-date-time-handling.md
 
@@ -438,43 +453,6 @@ The epic file itself is read whole by `CONTEXT`.
 >   result.
 
 
-### docs/adr/ADR-012-optimistic-concurrency.md
-
-#### Decision
-
-> - **Column.** A resource the user edits and that an epic protects against stale writes has
->   `version integer NOT NULL DEFAULT 1`. In MVP: Project, Goal, Contribution (added by the owner
->   on 2026-12-07: Edit Contribution carries `version`; Delete does not), the Weekly Plan of a
->   week, the Reflection draft of a week. A Goal has one `version` for its metadata, status, archive flag and
->   progress.
-> - **Read.** Every response DTO of such a resource includes `version`.
-> - **Write.** A request that changes field values (edit a Project or Goal, update progress, save a
->   plan, autosave a draft) carries the `version` the client read (required integer ≥ 1). The
->   adapter writes with a conditional statement in the use case's transaction —
->   `UPDATE … SET …, version = version + 1 WHERE id = $1 AND version = $2` — and zero rows means the
->   write is stale (api-patterns §1, conditional write). A Weekly Plan save that only reorders its
->   Goals, or changes nothing, compares `version` under a `FOR UPDATE` lock of the plan row but does
->   not increment it; only a change of Goals or Planned Attention stores a new version (D-06-16;
->   noted 2026-12-15, project owner).
-> - **Refusal.** A stale write is `409 stale_write` in the ADR-008 format, with no `fieldErrors`
->   and no copy of the current state. The client reads the resource again and shows the conflict.
->   Where an epic requires the conflict to show the current value (EPIC-05 PRG-AC-37) the web
->   layer satisfies it by that re-read; the save stays blocked until it completes.
-> - **One name.** The field is `version` on the wire for every resource. Epic terms map to it:
->   EPIC-06 `expectedCurrentVersion` is the plan's version number (the latest confirmed version, `0`
->   when none exists), EPIC-08 `revision` is the draft's `version`.
-> - **State transitions without a payload** (archive, restore, complete, reopen) do not take
->   `version`. Their conditional write checks the state they start from (`WHERE … AND archived_at IS
-> NULL`) and increments `version`. A transition whose target state is already reached is a
->   success with the current resource and no change; one that is not allowed from the current state
->   is a `409` with the resource's own code, named in that story's spec (ADR-016 §4; amended
->   2026-11-25).
-> - **Uniqueness** races (two creates of the same name) are not this mechanism: the unique index
->   decides, and the loser gets the resource's `409 …_name_taken` code.
-> - **Web.** A `409 stale_write` never auto-retries. The hook invalidates the resource's query, the
->   form or dialog shows the conflict state the epic defines, and a new save uses the new `version`.
-
-
 ### docs/adr/ADR-013-pagination.md
 
 #### Decision — unpaged lists
@@ -490,60 +468,6 @@ The epic file itself is read whole by `CONTEXT`.
 
 
 ### docs/adr/ADR-014-weeks-module.md
-
-#### Decision — ownership, timezone, contract, lock
-
-> ### Ownership
->
-> `apps/api/src/modules/weeks/` owns three things and nothing else: the timezone that applies to
-> each week, the identity and boundaries of a week, and whether a week is finalized. It depends on
-> no other domain module. `contributions`, `goals` (progress), `focus`, `analytics` and
-> `reflections` depend on its `contracts/`; it never imports them.
->
-> ### Timezone per week
->
-> - The module stores the Workspace's timezone history: `(workspace_id, time_zone,
->   effective_from_week)` where `effective_from_week` is a local Monday (`date`, ADR-006).
-> - Registration writes the first entry, effective from the registration week (REG-05, A2). The
->   registration workflow calls the `weeks` contract in its Unit of Work. The EPIC-04 story that
->   introduces the module backfills one entry per existing Workspace from `users.time_zone`.
-> - A profile timezone change (FR-008, EPIC-09) writes an entry effective from the **next** week's
->   Monday, replacing an entry already scheduled for that week. Past and current weeks are not
->   touched.
-> - The timezone of week `W` is the entry with the greatest `effective_from_week` ≤ `W`. This is
->   D22 without a scheduled job: a week that has started can no longer be affected by a change, a
->   future week follows the latest change made before it starts, and a week with no record of any
->   kind still has a defined timezone.
-> - "Today" for a Workspace is the current instant (`Clock`) in the timezone of the week that
->   contains it.
->
-> ### Contract
->
-> Other modules use only these operations, inside their own transaction:
->
-> | Operation                                   | Use                                                                                  |
-> | ------------------------------------------- | ------------------------------------------------------------------------------------ |
-> | the week of a local date                    | Contribution date → week; `?week=YYYY-MM-DD` validation (must be a Monday)           |
-> | the week containing an instant              | Progress Event timestamp → week; "current week"; "today"                             |
-> | the boundaries of a week as instants        | Queries over `timestamptz` columns (history, Start/End progress)                     |
-> | assert that the given weeks are open        | Every mutation of week-owned data; takes the lock described below                    |
-> | mark a week finalized                       | Only the finalization workflow of EPIC-08                                            |
-> | the status of weeks (current, past, finalized) | Read models: Dashboard, Reflection overview, per-Event Finalized marker           |
->
-> ### Finalized state and the lock
->
-> - A week has a row `(workspace_id, week_start)` with `finalized_at` (null while open). The row is
->   created on first use.
-> - A mutation of week-owned data calls "assert open" for every week it touches (both weeks of a
->   cross-week Contribution edit) before changing anything. The call ensures the row exists and
->   takes a shared row lock on it; a finalized week raises the module's error, which the caller
->   maps to its own `409` code (EPIC-04 "Week finalized").
-> - Finalization takes an exclusive lock on the same row, so it waits for running mutations and
->   later mutations see the finalized state. Neither side can slip between check and write.
-> - Lock order, to avoid deadlocks: week rows first, in ascending `week_start`, then the module's
->   own rows. This extends api-patterns §1.
-> - Until EPIC-08 ships nothing sets `finalized_at`, but every mutation written from EPIC-04 on
->   already calls the contract.
 
 #### Decision — web
 
@@ -827,7 +751,7 @@ The epic file itself is read whole by `CONTEXT`.
 
 #### EPIC-06 — screen table
 
-> | 01–07, 15, 16 | [01-plan-draft.html](mockups/epic-06-weekly-focus/01-plan-draft.html) | `/weekly-focus?week=<Monday>` | Empty, Week calendar, Create Draft (no goals, filling, reorder from the keyboard, five goals), Allocation 100%, Needs Review, Overallocation, Invalid value, Carry Forward Draft (+ started from empty, after Cancel), Ineligible carried Goals, Future week (+ draft), Unsaved Changes, Saving, Save failed, Loading, Load error |
+> | 01–07, 15, 16 | [01-plan-draft.html](mockups/epic-06-weekly-focus/01-plan-draft.html)                           | `/weekly-focus?week=<Monday>`       | Empty, Week calendar, Create Draft (no goals, filling, reorder from the keyboard, several goals), Allocation 100%, Needs Review, Overallocation, Invalid value, Carry Forward Draft (+ started from empty, after Cancel), Ineligible carried Goals, Future week (+ draft), Unsaved Changes, Saving, Save failed, Loading, Load error |
 > | 04, 08–10, 15 | [08-plan-confirmed.html](mockups/epic-06-weekly-focus/08-plan-confirmed.html) | `/weekly-focus?week=<Monday>` | Original Plan Confirmed, Needs Review after confirmation, Edit (unchanged, changed, retained inactive Goal), Save New Version, Goal later completed, Conflict, Future week confirmed |
 > | 11–14 | [11-history-comparison.html](mockups/epic-06-weekly-focus/11-history-comparison.html) | `/weekly-focus?week=<Monday>&tab=…` | Version History, Read-only snapshot (v1, v2), Current vs Actual, Original vs Actual, Unplanned Attention (+ none), No Actual Data (current, future), Comparison and History without a plan, Past week (not finalized: Plan and Comparison; finalized; no confirmed plan) |
 > | UI-05 | [ui-05-welcome.html](mockups/epic-06-weekly-focus/ui-05-welcome.html) | `/welcome` | Welcome with Create First Project |
@@ -874,7 +798,7 @@ The epic file itself is read whole by `CONTEXT`.
 > - **Plan form** (Create, Carry Forward Draft, Edit, onboarding step 3 — one form): a table of
 >   the chosen Goals with a drag handle, Expected and a Planned Attention text field ("%" suffix,
 >   numeric keyboard); a Goal is added with the shared Select, which lists only eligible Goals not
->   yet in the plan; Remove is an icon button. At five Goals, or when no eligible Goal is left,
+>   yet in the plan; Remove is an icon button. At 100 Goals (BR-019, D46), or when no eligible Goal is left,
 >   the Select gives way to a hint. Below `sm` a row stacks: handle, Goal and Remove on the first
 >   line, the field with its label under the Goal.
 

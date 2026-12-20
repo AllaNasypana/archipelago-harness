@@ -197,6 +197,26 @@ export class PrismaProjectRepository extends ProjectRepository {
       : null;
   }
 
+  /** `ORDER BY id` under `FOR SHARE` locks the rows in ascending ID (D-06-14). */
+  async findManyForShare(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; archived: boolean }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; workspace_id: string; archived: boolean }[]
+    >`
+      SELECT id::text AS id, workspace_id::text AS workspace_id, archived_at IS NOT NULL AS archived
+      FROM app.projects
+      WHERE id = ANY(${ids}::uuid[])
+      ORDER BY id
+      FOR SHARE`;
+    return rows.map((row) => ({
+      id: row.id,
+      workspaceId: row.workspace_id,
+      archived: row.archived,
+    }));
+  }
+
   /** `findById`'s shape under `FOR UPDATE`; waits for every `FOR SHARE` holder (R3). */
   async findForUpdate(
     id: string,

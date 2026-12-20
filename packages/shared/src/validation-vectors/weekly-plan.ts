@@ -1,4 +1,4 @@
-// BR-019, WF-AC-04, WF-AC-06, WF-AC-07, epic §4.1, D-06-10: a weekly plan has 1 to 5 distinct
+// BR-019, WF-AC-04, WF-AC-06, WF-AC-07, epic §4.1, D-06-10: a weekly plan has 1 to 100 distinct
 // Goals, each with a whole Planned Attention of 1 to 100, and the allocations total at most 100.
 // `goals` holds placeholder keys (a test maps each key to one UUID); `total` holds the allocations
 // in order. Only values are in the sets: a JSON string, `null`, an absent value, a non-UUID, the
@@ -33,17 +33,20 @@ const plannedAttention: NumberVectorSet = {
   ],
 };
 
+const keys = (count: number) => Array.from({ length: count }, (_, i) => `g${i + 1}`);
+
 const goals: ListVectorSet<string> = {
   accept: [
     { value: ['a'], note: 'one Goal, the lower bound' },
     { value: ['a', 'b'], note: 'two distinct Goals' },
-    { value: ['a', 'b', 'c', 'd', 'e'], note: 'five Goals, the upper bound' },
+    { value: keys(6), note: 'six Goals, one over the former limit of five' },
+    { value: keys(100), note: 'one hundred Goals, the upper bound' },
   ],
   reject: [
     { value: [], note: 'no Goal' },
     { value: ['a', 'a'], note: 'the same Goal twice in a row' },
     { value: ['a', 'b', 'a'], note: 'the same Goal twice, apart' },
-    { value: ['a', 'b', 'c', 'd', 'e', 'f'], note: 'six Goals, one over' },
+    { value: keys(101), note: 'one hundred and one Goals, one over' },
   ],
 };
 

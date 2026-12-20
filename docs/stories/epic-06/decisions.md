@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 28
-updated_at: 2026-12-20T18:29:15Z
+version: 30
+updated_at: 2026-12-20T21:00:57Z
 produced_by: backlog-sync
 ---
 
@@ -499,3 +499,30 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Source:** owner, 2026-12-20, clarification of US-06-14-web Q3 ("(a) Redirect to Dashboard
   (Recommended)")
 - **Affects:** US-06-14-web, US-06-15-web
+
+### D-06-37 — A plan has at least 1 Goal and at most 100, by its total
+
+- **Status:** DECIDED
+- **Decision:** BR-019 as changed by BRD D46 (v1.11, Q47): a weekly plan has at least 1 distinct
+  Focus Goal; the limit of 5 is removed and the upper limit follows from the total ≤ 100 with at
+  least 1 per Goal: at most 100. The server keeps checking it; the shared vectors have a sharp
+  bound (100 accepted, 101 refused). Delivered by US-06-26-api (domain constant, the plan-write
+  and Expected Attention DTOs, OpenAPI, vectors) and US-06-26-web (plan form limit and hint, BFF
+  Expected Attention query, `en`/`uk` texts); no `DONE` story is reopened, US-06-16-ops verifies
+  the rule in real browsers. D46 replaces the "1–5" of D-06-34; its one-function rule stands.
+- **Source:** owner, 2026-12-20 ("щонайменше 1 унікальна Focus Goal; верхня межа випливає з
+  суми ≤100, тобто не більше 100"; "серверна перевірка лишається, вектори мають чітку межу")
+- **Affects:** US-06-26-api, US-06-26-web, US-06-16-ops
+
+### D-06-38 — The hints under the Goal Select do not name the upper limit
+
+- **Status:** DECIDED
+- **Decision:** The information lines under the Select that adds a Goal to the plan form do not
+  state the upper limit of Goals: no "of 5", "of 100" or "at most 100". This covers the counter
+  line (`form.addGoalHint`) and the hint that replaces the Select when no further Goal can be
+  added (`form.maxGoals`). The server limit of D-06-37 is unchanged. It replaces "the hint shown
+  at the limit names 100" of US-06-26-web AC-4 and the limit texts of the mockup script; the exact
+  `en`/`uk` wording is settled at the CLARIFICATION of US-06-26-web.
+- **Source:** owner, US-06-26-api CLARIFICATION, 2026-12-20 ("заміни інформаційні бокси під
+  селектом для вибору цілец так щоб там не був вказаний верхній ліміт")
+- **Affects:** US-06-26-web, US-06-16-ops

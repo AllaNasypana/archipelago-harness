@@ -49,10 +49,10 @@ export class ConfirmFirstPlan {
     return this.unitOfWork.run(async (tx) => {
       const { workspaceId } = await this.callerWorkspace.of(userId, tx);
       const caller = { userId, workspaceId };
-      const refs = [];
-      for (const { goalId } of goals) {
-        refs.push(await this.goalReferences.refOf({ goalId, caller }, tx));
-      }
+      const refs = await this.goalReferences.refsOf(
+        { goalIds: goals.map((goal) => goal.goalId), caller },
+        tx,
+      );
       const { currentWeekStart } = await this.weekCalendar.positionOf(
         workspaceId,
         week,

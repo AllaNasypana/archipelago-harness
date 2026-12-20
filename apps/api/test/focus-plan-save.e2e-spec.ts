@@ -148,6 +148,31 @@ describe('PUT /api/v1/focus/plans/{week} (e2e, US-06-07-api)', () => {
       });
     });
 
+    it('saves a new version of 100 Goals at Planned Attention 1 in request order (US-06-26-api AC-2)', async () => {
+      const user = await seeded(100);
+      const all = [...user.goalIds].reverse();
+      expect((await confirm(user.token, W, [entry(all[0]!, 100)])).status).toBe(
+        201,
+      );
+
+      const response = await put(
+        user.token,
+        W,
+        1,
+        all.map((goalId) => entry(goalId, 1)),
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.plan.version).toBe(2);
+      expect(
+        response.body.plan.goals.map((goal: { goalId: string }) => goal.goalId),
+      ).toEqual(all);
+      const rows = await planRowsOf(user.workspaceId);
+      expect(rows.versionGoals.filter((row) => row.number === 2)).toHaveLength(
+        100,
+      );
+    });
+
     it('saves the plan of the last plannable week: confirm on 2026-04-13, then PUT at version 1 stores v2 (AC-1, AC-6)', async () => {
       const user = await confirmed(LAST_PLANNABLE);
       const v1 = await planRowsOf(user.workspaceId);

@@ -230,7 +230,7 @@
             "items": {
               "$ref": "#/components/schemas/PlanGoalDto"
             },
-            "maxItems": 5,
+            "maxItems": 100,
             "minItems": 1,
             "type": "array"
           },
@@ -1338,7 +1338,7 @@
             "items": {
               "$ref": "#/components/schemas/PlanGoalDto"
             },
-            "maxItems": 5,
+            "maxItems": 100,
             "minItems": 1,
             "type": "array"
           },
@@ -3310,7 +3310,7 @@
                 "format": "uuid",
                 "type": "string"
               },
-              "maxItems": 5,
+              "maxItems": 100,
               "minItems": 1,
               "type": "array"
             }

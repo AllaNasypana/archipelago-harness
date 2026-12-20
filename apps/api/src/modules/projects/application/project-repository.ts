@@ -80,6 +80,15 @@ export abstract class ProjectRepository {
     tx: TransactionContext,
   ): Promise<{ id: string; workspaceId: string; archived: boolean } | null>;
 
+  /**
+   * The given Projects ascending by ID, `FOR SHARE` in the caller's transaction; an unknown ID
+   * yields no row.
+   */
+  abstract findManyForShare(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; archived: boolean }[]>;
+
   /** Id, name and archived state of the given Projects of one Workspace; no lock. Other IDs yield no row. */
   abstract findSummaries(
     ids: string[],

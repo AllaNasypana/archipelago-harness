@@ -552,6 +552,41 @@ export class PrismaGoalRepository extends GoalRepository {
       : null;
   }
 
+  async findRefsByIds(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; projectId: string }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; workspace_id: string; project_id: string }[]
+    >`
+      SELECT id::text AS id, workspace_id::text AS workspace_id, project_id::text AS project_id
+      FROM app.goals WHERE id = ANY(${ids}::uuid[])`;
+    return rows.map((row) => ({
+      id: row.id,
+      workspaceId: row.workspace_id,
+      projectId: row.project_id,
+    }));
+  }
+
+  /** `ORDER BY id` under `FOR SHARE` locks the rows in ascending ID (D-06-14). */
+  async findManyForShare(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<(GoalLockView & { id: string })[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; status: GoalStatus; archived: boolean; created_at: Date }[]
+    >`
+      SELECT id::text AS id, status::text AS status, archived_at IS NOT NULL AS archived,
+        created_at
+      FROM app.goals WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR SHARE`;
+    return rows.map((row) => ({
+      id: row.id,
+      status: row.status,
+      archived: row.archived,
+      createdAt: row.created_at,
+    }));
+  }
+
   async transitionsOf(
     id: string,
     tx: TransactionContext,

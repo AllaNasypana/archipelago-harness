@@ -36,6 +36,10 @@ class FakeProjectRepository extends ProjectRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  findManyForShare() {
+    return Promise.reject(new Error('unused'));
+  }
+
   findForShare(): Promise<{
     id: string;
     workspaceId: string;

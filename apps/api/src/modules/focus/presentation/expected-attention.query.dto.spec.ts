@@ -12,7 +12,7 @@ const ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
 const ids = (count: number) =>
   Array.from(
     { length: count },
-    (_, index) => `0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c${10 + index}`,
+    (_, index) => `0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a${String(1000 + index)}`,
   );
 
 async function fieldErrorsOf(
@@ -47,7 +47,7 @@ describe('ExpectedAttentionQueryDto (US-06-05-api AC-4)', () => {
     expect(dto.goalId).toEqual([ID]);
   });
 
-  it.each([2, 5])(
+  it.each([2, 5, 100])(
     'accepts %i distinct UUIDs and keeps their order (AC-4)',
     async (count) => {
       const goalId = ids(count).reverse();
@@ -78,7 +78,7 @@ describe('ExpectedAttentionQueryDto (US-06-05-api AC-4)', () => {
   it.each([
     ['no goalId key', {}, 'is_array'],
     ['an empty list', { goalId: [] }, 'array_min_size'],
-    ['6 UUIDs', { goalId: ids(6) }, 'array_max_size'],
+    ['101 UUIDs', { goalId: ids(101) }, 'array_max_size'],
     ['a repeated UUID', { goalId: [ID, ID] }, 'array_unique'],
     ['a malformed UUID', { goalId: 'not-a-uuid' }, 'is_uuid'],
     ['a malformed UUID among valid ones', { goalId: [ID, 'x'] }, 'is_uuid'],

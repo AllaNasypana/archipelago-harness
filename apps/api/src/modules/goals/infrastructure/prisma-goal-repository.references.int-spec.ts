@@ -661,3 +661,158 @@ describe('PrismaGoalRepository.unarchivedOfProject (int, US-06-21-api AC-1, AC-5
     ).resolves.toEqual([]);
   });
 });
+
+describe('PrismaGoalRepository.findRefsByIds / findManyForShare (int, US-06-26-api AC-3)', () => {
+  let app: GoalsTestApp;
+
+  beforeEach(async () => {
+    app = await compileGoalsTestModule();
+  });
+
+  afterEach(async () => {
+    await cleanIdentity();
+    await app?.moduleRef.close();
+  });
+
+  afterAll(closeIdentityDb);
+
+  async function workspaceWithProject(name = 'Health') {
+    const user = await createUserWithWorkspace();
+    const projectId = await insertProject({
+      workspaceId: user.workspaceId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 1,
+    });
+    return { ...user, projectId };
+  }
+
+  const goalIn = (
+    owner: { workspaceId: string; projectId: string },
+    name: string,
+    options: Partial<Parameters<typeof insertGoal>[0]> = {},
+  ) =>
+    insertGoal({
+      workspaceId: owner.workspaceId,
+      projectId: owner.projectId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 2,
+      createdAt: CREATED,
+      ...options,
+    });
+
+  /** Whether another session cannot take the Goal row for update right now. */
+  async function lockedAgainstUpdate(id: string): Promise<boolean> {
+    const other = await db().connect();
+    try {
+      await other.query('BEGIN');
+      await other.query(
+        'SELECT 1 FROM app.goals WHERE id = $1 FOR UPDATE NOWAIT',
+        [id],
+      );
+      return false;
+    } catch (error) {
+      if ((error as { code?: string }).code === LOCK_NOT_AVAILABLE) return true;
+      throw error;
+    } finally {
+      await other.query('ROLLBACK');
+      other.release();
+    }
+  }
+
+  const refs = (ids: string[]) =>
+    app.unitOfWork.run((tx) => app.goals.findRefsByIds(ids, tx));
+
+  it('findRefsByIds answers the owner Workspace and Project of each Goal, whoever owns it (AC-3)', async () => {
+    const mine = await workspaceWithProject();
+    const other = await workspaceWithProject('Career');
+    const run = await goalIn(mine, 'Run');
+    const learn = await goalIn(other, 'Learn');
+
+    const rows = await refs([run, learn]);
+
+    expect([...rows].sort((a, b) => a.id.localeCompare(b.id))).toEqual(
+      [
+        { id: run, workspaceId: mine.workspaceId, projectId: mine.projectId },
+        {
+          id: learn,
+          workspaceId: other.workspaceId,
+          projectId: other.projectId,
+        },
+      ].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+  });
+
+  it('findRefsByIds leaves out an unknown ID (AC-3)', async () => {
+    const mine = await workspaceWithProject();
+    const run = await goalIn(mine, 'Run');
+
+    const rows = await refs([UNKNOWN_ID, run]);
+
+    expect(rows.map((row) => row.id)).toEqual([run]);
+  });
+
+  it('findRefsByIds takes no row lock (AC-3)', async () => {
+    const mine = await workspaceWithProject();
+    const run = await goalIn(mine, 'Run');
+    let locked = true;
+
+    await app.unitOfWork.run(async (tx) => {
+      await app.goals.findRefsByIds([run], tx);
+      locked = await lockedAgainstUpdate(run);
+    });
+
+    expect(locked).toBe(false);
+  });
+
+  it('findManyForShare answers the Goals ascending by ID, whatever the order asked, with status, archived and created_at (AC-3)', async () => {
+    const mine = await workspaceWithProject();
+    const ids = [
+      await goalIn(mine, 'Run'),
+      await goalIn(mine, 'Swim', { status: 'completed', progress: 100 }),
+      await goalIn(mine, 'Walk', { archived: true }),
+    ];
+    const sorted = [...ids].sort();
+
+    const rows = await app.unitOfWork.run((tx) =>
+      app.goals.findManyForShare([...sorted].reverse(), tx),
+    );
+
+    expect(rows.map((row) => row.id)).toEqual(sorted);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    expect(byId.get(ids[0]!)).toEqual({
+      id: ids[0],
+      status: 'active',
+      archived: false,
+      createdAt: CREATED,
+    });
+    expect(byId.get(ids[1]!)).toMatchObject({ status: 'completed' });
+    expect(byId.get(ids[2]!)).toMatchObject({ archived: true });
+  });
+
+  it('findManyForShare leaves out an unknown ID (AC-3)', async () => {
+    const mine = await workspaceWithProject();
+    const run = await goalIn(mine, 'Run');
+
+    const rows = await app.unitOfWork.run((tx) =>
+      app.goals.findManyForShare([UNKNOWN_ID, run], tx),
+    );
+
+    expect(rows.map((row) => row.id)).toEqual([run]);
+  });
+
+  it('findManyForShare holds every row until the transaction ends (AC-3)', async () => {
+    const mine = await workspaceWithProject();
+    const ids = [await goalIn(mine, 'Run'), await goalIn(mine, 'Swim')];
+    const heldInside: boolean[] = [];
+
+    await app.unitOfWork.run(async (tx) => {
+      await app.goals.findManyForShare(ids, tx);
+      for (const id of ids) heldInside.push(await lockedAgainstUpdate(id));
+    });
+
+    expect(heldInside).toEqual([true, true]);
+    expect(await lockedAgainstUpdate(ids[0]!)).toBe(false);
+  });
+});

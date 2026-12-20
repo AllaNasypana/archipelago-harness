@@ -69,40 +69,66 @@ export class GoalReferences {
   }
 
   /**
-   * A plan write (BR-019): locks the distinct Projects in ascending ID, then the Goals in ascending
-   * ID, `FOR SHARE`, for references `refOf` answered. Returns the first refusal of each Goal that
-   * is archived, Completed or of an archived Project (BR-021, BR-022); throws no lifecycle
-   * error and checks no date.
+   * A plan write (BR-019): locks the distinct Projects, then the Goals, each in one statement in
+   * ascending ID, `FOR SHARE`, for references `refsOf` answered. Returns the first refusal of each
+   * Goal that is archived, Completed or of an archived Project (BR-021, BR-022); throws no
+   * lifecycle error and checks no date.
    */
   async lockForPlan(
     ref: { goals: GoalRef[]; caller: Caller },
     tx: TransactionContext,
   ): Promise<ReadonlyMap<string, GoalRefusal>> {
     const { goals, caller } = ref;
-    const projectIds = [...new Set(goals.map((goal) => goal.projectId))].sort();
-    const archivedProjects = new Set<string>();
-    for (const projectId of projectIds) {
-      const project = await this.projects.lockOfChild(
-        { projectId, caller },
-        tx,
-      );
-      if (project.archived) archivedProjects.add(projectId);
-    }
+    const projectIds = [...new Set(goals.map((goal) => goal.projectId))];
+    const lockedProjects = await this.projects.lockOfChildren(
+      { projectIds, caller },
+      tx,
+    );
     const projectOf = new Map(
       goals.map((goal) => [goal.goalId, goal.projectId]),
     );
     const refused = new Map<string, GoalRefusal>();
-    const goalIds = [...new Set(goals.map((goal) => goal.goalId))].sort();
+    const goalIds = [...new Set(goals.map((goal) => goal.goalId))];
+    const locked = new Map(
+      (await this.goals.findManyForShare(goalIds, tx)).map((row) => [
+        row.id,
+        row,
+      ]),
+    );
     for (const goalId of goalIds) {
-      const goal = await this.goals.findForShare(goalId, tx);
+      const goal = locked.get(goalId);
       if (!goal) throw new Error(`Goal ${goalId} is missing`);
       const refusal = refusalOf(
-        archivedProjects.has(projectOf.get(goalId)!),
+        lockedProjects.get(projectOf.get(goalId)!)!.archived,
         goal,
       );
       if (refusal) refused.set(goalId, refusal);
     }
     return refused;
+  }
+
+  /**
+   * Many stored or planned Goals in one read, no lock, request order: the first unknown (`404`) or
+   * foreign (`403`) Goal in request order is the answer.
+   */
+  async refsOf(
+    ref: { goalIds: string[]; caller: Caller },
+    tx: TransactionContext,
+  ): Promise<GoalRef[]> {
+    if (ref.goalIds.length === 0) return [];
+    const rows = await this.goals.findRefsByIds(ref.goalIds, tx);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ref.goalIds.map((goalId) => {
+      const found = byId.get(goalId);
+      assertWorkspaceResource({
+        resourceType: 'goal',
+        resource: found
+          ? { id: goalId, ownerWorkspaceId: found.workspaceId }
+          : null,
+        caller: ref.caller,
+      });
+      return { goalId, projectId: found!.projectId };
+    });
   }
 
   /** A stored or planned Goal: no lock, no lifecycle or week check, only the Workspace scope. */

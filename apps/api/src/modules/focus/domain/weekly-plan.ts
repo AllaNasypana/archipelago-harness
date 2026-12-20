@@ -1,6 +1,9 @@
-/** BR-019: a plan holds 1 to 5 Goals, each 1 to 100 Planned Attention, 100 in total at most. */
+/**
+ * BR-019: a plan holds 1 to 100 Goals; each has 1 to 100 Planned Attention, at most 100 in total
+ * (D46).
+ */
 export const MIN_FOCUS_GOALS = 1;
-export const MAX_FOCUS_GOALS = 5;
+export const MAX_FOCUS_GOALS = 100;
 export const MIN_PLANNED_ATTENTION = 1;
 export const MAX_PLANNED_ATTENTION = 100;
 export const MAX_TOTAL_PLANNED_ATTENTION = 100;

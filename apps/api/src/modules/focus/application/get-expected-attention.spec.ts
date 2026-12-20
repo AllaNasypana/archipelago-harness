@@ -22,7 +22,7 @@ const PRIORITIES: Record<string, GoalPriorities> = {
   [C]: { projectPriority: 'P3', goalPriority: 'P2' },
 };
 
-function setup(options: { refusals?: Record<string, Error> } = {}) {
+function setup(options: { refusal?: Error } = {}) {
   const log: string[] = [];
   const txs: TransactionContext[] = [];
   const callerWorkspace = {
@@ -33,14 +33,15 @@ function setup(options: { refusals?: Record<string, Error> } = {}) {
     }),
   };
   const goalReferences = {
-    refOf: vi.fn(
-      (ref: { goalId: string; caller: unknown }, tx: TransactionContext) => {
-        log.push(`refOf ${ref.goalId}`);
+    refsOf: vi.fn(
+      (ref: { goalIds: string[]; caller: unknown }, tx: TransactionContext) => {
+        log.push('refsOf');
         txs.push(tx);
-        const refusal = options.refusals?.[ref.goalId];
-        return refusal
-          ? Promise.reject(refusal)
-          : Promise.resolve({ goalId: ref.goalId, projectId: 'p' });
+        return options.refusal
+          ? Promise.reject(options.refusal)
+          : Promise.resolve(
+              ref.goalIds.map((goalId) => ({ goalId, projectId: 'p' })),
+            );
       },
     ),
     prioritiesOf: vi.fn(
@@ -96,7 +97,7 @@ describe('GetExpectedAttention (US-06-05-api AC-1, AC-5)', () => {
     ]);
   });
 
-  it('resolves the Workspace of the caller, then each Goal in order, then the priorities, in one transaction (AC-5)', async () => {
+  it('resolves the Workspace of the caller, then all Goals in one read, then the priorities, in one transaction (AC-5)', async () => {
     const { run, log, txs, callerWorkspace, goalReferences } = setup();
 
     await run([B, A, C]);
@@ -104,18 +105,16 @@ describe('GetExpectedAttention (US-06-05-api AC-1, AC-5)', () => {
     expect(log).toEqual([
       'uow.begin',
       'caller',
-      `refOf ${B}`,
-      `refOf ${A}`,
-      `refOf ${C}`,
+      'refsOf',
       'prioritiesOf',
       'uow.commit',
     ]);
     expect(callerWorkspace.of).toHaveBeenCalledWith(USER, expect.anything());
-    expect(goalReferences.refOf.mock.calls.map(([ref]) => ref)).toEqual([
-      { goalId: B, caller },
-      { goalId: A, caller },
-      { goalId: C, caller },
-    ]);
+    expect(goalReferences.refsOf).toHaveBeenCalledTimes(1);
+    expect(goalReferences.refsOf.mock.calls[0]![0]).toEqual({
+      goalIds: [B, A, C],
+      caller,
+    });
     expect(goalReferences.prioritiesOf).toHaveBeenCalledTimes(1);
     expect(goalReferences.prioritiesOf.mock.calls[0]![0]).toEqual({
       goalIds: [B, A, C],
@@ -130,24 +129,12 @@ describe('GetExpectedAttention (US-06-05-api AC-1, AC-5)', () => {
   ])(
     'stops at %s, reads no priority and answers nothing (AC-5)',
     async (_name, refusal) => {
-      const { run, log, goalReferences } = setup({
-        refusals: { [B]: refusal },
-      });
+      const { run, log, goalReferences } = setup({ refusal });
 
       await expect(run([A, B, C])).rejects.toBe(refusal);
 
       expect(goalReferences.prioritiesOf).not.toHaveBeenCalled();
-      expect(log).not.toContain(`refOf ${C}`);
-      expect(log).toEqual(['uow.begin', 'caller', `refOf ${A}`, `refOf ${B}`]);
+      expect(log).toEqual(['uow.begin', 'caller', 'refsOf']);
     },
   );
-
-  it('lets the first refused Goal in request order decide (AC-5)', async () => {
-    const notFound = new WorkspaceResourceNotFoundError('goal');
-    const denied = new WorkspaceAccessDeniedError();
-    const { run } = setup({ refusals: { [A]: denied, [B]: notFound } });
-
-    await expect(run([B, A])).rejects.toBe(notFound);
-    await expect(run([A, B])).rejects.toBe(denied);
-  });
 });

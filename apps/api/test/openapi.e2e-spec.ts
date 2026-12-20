@@ -1221,6 +1221,20 @@ describe('OpenAPI document (e2e, F15)', () => {
     });
   });
 
+  it.each(['ConfirmWeeklyPlanRequestDto', 'SaveWeeklyPlanRequestDto'])(
+    'states 1 to 100 Goals in the body of %s (US-06-26-api AC-5, BR-019)',
+    (name) => {
+      const schema = document.components.schemas[name] as {
+        properties?: Record<string, { minItems?: number; maxItems?: number }>;
+      };
+
+      expect(schema.properties?.['goals']).toMatchObject({
+        minItems: 1,
+        maxItems: 100,
+      });
+    },
+  );
+
   it('describes the plan of a week as nullable and referring to the version schema (US-06-03-api AC-1, F3)', () => {
     const plan = (
       document.components.schemas['WeeklyPlanResponseDto'] as {
@@ -1399,7 +1413,7 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
   });
 
-  it('describes reading the Expected Attention: a required goalId array of 1 to 5 UUIDs in repeated form, 200 no-store, 400, 401, 403 and 404 ApiError (US-06-05-api AC-4, AC-5, AC-6)', () => {
+  it('describes reading the Expected Attention: a required goalId array of 1 to 100 UUIDs in repeated form, 200 no-store, 400, 401, 403 and 404 ApiError (US-06-05-api AC-4, AC-5, AC-6)', () => {
     const operation = document.paths['/api/v1/focus/expected-attention']
       ?.get as
       | (Operation & {
@@ -1427,7 +1441,7 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(goalId.schema).toMatchObject({
       type: 'array',
       minItems: 1,
-      maxItems: 5,
+      maxItems: 100,
       items: { type: 'string', format: 'uuid' },
     });
     expect(goalId.explode).not.toBe(false);

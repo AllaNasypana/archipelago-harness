@@ -1,12 +1,12 @@
 ---
 artifact_type: backlog
 epic: EPIC-06
-version: 7
+version: 9
 status: APPROVED
-updated_at: 2026-12-20T16:31:00Z
+updated_at: 2026-12-20T20:50:12Z
 produced_by: backlog-sync
 inputs:
-  - { path: docs/epics/EPIC-06_Weekly_Focus_Planning.md, commit: 2e2d0081cc75 }
+  - { path: docs/epics/EPIC-06_Weekly_Focus_Planning.md, commit: 47877ffecd0b }
   - { path: docs/epics/EPIC-01_Authentication_and_User_Onboarding.md, commit: 5055a55519c8 }
   - { path: docs/epics/EPIC-02_Projects_Management.md, commit: 2e2d0081cc75 }
   - { path: docs/epics/EPIC-03_Goals_Management.md, commit: 2e2d0081cc75 }
@@ -14,9 +14,9 @@ inputs:
   - { path: docs/epics/EPIC-05_Progress_Tracking.md, commit: 2e2d0081cc75 }
   - { path: docs/epics/EPIC-07_Alignment_Dashboard.md, commit: 2e2d0081cc75 }
   - { path: docs/epics/EPIC-08_Weekly_Reflection.md, commit: 5055a55519c8 }
-  - { path: docs/product/archipelago-business-requirements.md, commit: 2e2d0081cc75 }
-  - { path: docs/product/Archipelago_PRD_v1.2.md, commit: 2e2d0081cc75 }
-  - { path: docs/design/README.md, commit: 2e2d0081cc75 }
+  - { path: docs/product/archipelago-business-requirements.md, commit: 9061999841ec }
+  - { path: docs/product/Archipelago_PRD_v1.2.md, commit: 9061999841ec }
+  - { path: docs/design/README.md, commit: 9061999841ec }
   - { path: docs/adr/ADR-001-web-testing.md, commit: db980bbea522 }
   - { path: docs/adr/ADR-002-google-sign-in.md, commit: e7e72ecfe7d7 }
   - { path: docs/adr/ADR-003-react-compiler.md, commit: db980bbea522 }
@@ -41,9 +41,9 @@ inputs:
   - { path: AGENTS.md, commit: 399f2b1e58f7 }
   - { path: apps/api/AGENTS.md, commit: cb8c0554cdef }
   - { path: apps/api/docs/api-patterns.md, commit: d8ff700121af }
-  - { path: docs/architecture/module-map.md, commit: 027f6087a3bf }
+  - { path: docs/architecture/module-map.md, commit: a86ea4797ac7 }
   - { path: apps/web/AGENTS.md, commit: cb8c0554cdef }
-  - { path: apps/web/docs/web-patterns.md, commit: ebd7a4510479 }
+  - { path: apps/web/docs/web-patterns.md, commit: 103ee8ea68fd }
   - { path: infra/AGENTS.md, commit: 3a2a8e20eb52 }
   - { path: docs/stories/epic-01/decisions.md, version: 30 }
   - { path: docs/stories/epic-02/decisions.md, version: 24 }
@@ -54,7 +54,7 @@ inputs:
 
 # EPIC-06 Weekly Focus Planning — Backlog
 
-40 stories (US-06-19-web replaces US-06-01-web, D-06-24), two of them foundation: 17 `api`, 21
+42 stories (US-06-19-web replaces US-06-01-web, D-06-24), two of them foundation: 18 `api`, 22
 `web`, 2 `ops`. 5 `risk: high`: confirm the first plan (US-06-02-api) and save a new version
 (US-06-07-api), each one transaction across `weeks`, `goals` and `focus`; the attention
 calculation (US-06-11-api), the one contract four modules feed and EPIC-07 and EPIC-08 reuse
@@ -78,7 +78,9 @@ them back, a current or future plan with an inactive Goal needs a review, and th
 name the Goals and weeks — see [Amendment (v6)](#amendment-v6). Amendment v7 (owner, 2026-12-20,
 D-06-34) adds one api story, US-06-25-api: the plan limits of BR-019 are checked by one function in
 `focus/domain` that the confirm and the save call; the DTO stays the first line and no answer
-changes — see [Amendment (v7)](#amendment-v7).
+changes — see [Amendment (v7)](#amendment-v7). Amendment v8 (owner, 2026-12-20, D-06-37; BRD D46)
+adds US-06-26-api and US-06-26-web: a plan has at least 1 Goal and at most 100, by its total; the
+limit of five is gone — see [Amendment (v8)](#amendment-v8).
 
 ## Stories
 
@@ -101,6 +103,7 @@ changes — see [Amendment (v7)](#amendment-v7).
 | [US-06-22-api](US-06-22-api/story.md)            | api   | Archive a Project with its Goals and restore them together                     | US-06-12-api | high   | BR-009, BR-011, BR-014, FR-015, NFR-002, 003    | PRJ-AC-024, 025, 028, 032, 034, GOAL-AC-35, 36           | 5   | DONE     |
 | [US-06-23-api](US-06-23-api/story.md)            | api   | Tell a Goal archived with its Project from one archived on its own             | US-06-22-api | normal | BR-011, BR-009, NFR-002                         | GOAL-AC-34, 35                                           | 3   | DONE     |
 | [US-06-25-api](US-06-25-api/story.md)            | api   | Check the plan limits once in the focus domain                                 | US-06-17-api | normal | BR-019                                          | WF-AC-04, 07, 08, D-06-10, 34                            | 4   | DONE     |
+| [US-06-26-api](US-06-26-api/story.md)            | api   | Accept a plan of up to 100 Goals                                               | US-06-25-api | normal | BR-019, FR-028, FR-030, FR-031                  | WF-AC-04, 07, 33, D-06-10, 15, 34, 37                    | 5   | DONE     |
 | [US-00-35-web](../epic-00/US-00-35-web/story.md) | web   | Redirect sign-in and session-clear to the application origin                   | —            | high   | FR-003, FR-047, NFR-001                         | D-06-21, EPIC-01 GOOG-AC-04, 08, SES-AC-09               | 4   | DONE     |
 | [US-06-01-web](US-06-01-web/story.md)            | web   | Open a week on Weekly Focus                                                    | US-06-01-api | normal | FR-032, BR-018, BR-020, BR-032, NFR-005, 006    | WF-AC-02, 27, 28, D-06-06                                | 5   | DROPPED  |
 | [US-06-19-web](US-06-19-web/story.md)            | web   | Open a week on Weekly Focus                                                    | US-06-18-api | normal | FR-032, BR-018, BR-020, BR-032, NFR-005, 006    | WF-AC-02, 27, 28, D-06-06, 24                            | 5   | DONE     |
@@ -123,6 +126,7 @@ changes — see [Amendment (v7)](#amendment-v7).
 | [US-06-13-web](US-06-13-web/story.md)            | web   | Create the first Project in the onboarding wizard                              | —            | normal | FR-007, FR-012, FR-045, FR-050, NFR-005         | ONB-AC-04, 07…10, 18…22, 24, UI-AC-07, 08, D-06-05       | 5   | DONE     |
 | [US-06-14-web](US-06-14-web/story.md)            | web   | Create the first Goal in the onboarding wizard                                 | US-06-13-web | normal | FR-007, FR-014, FR-016, FR-050, NFR-005         | ONB-AC-10…14, 18, 19, 21, 24                             | 4   | DONE     |
 | [US-06-15-web](US-06-15-web/story.md)            | web   | Set the first Weekly Focus in the onboarding wizard                            | US-06-02-api | normal | FR-007, FR-018, FR-028, BR-019, FR-050, NFR-005 | ONB-AC-15…21                                             | 4   | DONE     |
+| [US-06-26-web](US-06-26-web/story.md)            | web   | Let the plan form take more than five Goals                                    | US-06-26-api | normal | BR-019, FR-028, FR-030, FR-031, BR-032, NFR-005 | WF-AC-04, 33, D-06-15, 37                                | 4   | READY    |
 | [US-06-16-ops](US-06-16-ops/story.md)            | ops   | Verify Weekly Focus and the onboarding wizard by keyboard and at 320 px        | US-06-15-web | normal | NFR-005, NFR-006, FR-050, FR-051, BR-032        | D-06-01                                                  | 5   | READY    |
 
 US-06-01-web is `DROPPED` (2026-12-16): contract gap found at its CLARIFICATION (Q1, C1; D-06-24);
@@ -151,7 +155,10 @@ replaced by US-06-19-web.
   the runbook correction (US-06-24-ops) follow US-06-11-web, before the wizard and the pass, which
   stays last. US-06-22-web also calls US-06-21-api; US-06-24-ops needs US-06-22-api's migration.
   Amendment v7: US-06-25-api follows the last DONE api story; it changes only `focus` domain and
-  use cases, and no story waits on it (D-06-34).
+  use cases, and no story waits on it (D-06-34). Amendment v8 (D-06-37): US-06-26-api follows
+  US-06-25-api, the last change to the plan limits; US-06-26-web follows the last web story
+  (US-06-15-web) and comes before US-06-16-ops, which starts only after US-06-26-web is `DONE`:
+  its `tests.md` is an input of the pass, though `depends_on` (US-06-15-web) does not enforce it.
 - **`depends_on`** names the api story whose endpoint the web story calls, or the story it builds
   on. Others it uses, earlier in the order: US-06-01-api for every api write (planning state);
   US-06-03-api for US-06-02-web (eligible Goals) and US-06-09-api (Goal states); US-06-02-web for
@@ -189,7 +196,7 @@ replaced by US-06-19-web.
 | WF-AC-01 | US-06-01-api, US-06-11-api                                         | the week of its fixed timezone (ADR-014)                        |
 | WF-AC-02 | US-06-01-api, 02-api, 04-api, 18-api, US-06-19-web                 | D40: refused by the api, Next and calendar limited by the web   |
 | WF-AC-03 | US-06-04-api, US-06-03-web                                         |                                                                 |
-| WF-AC-04 | US-06-02-api, 25-api, US-06-02-web                                 | five-Goal hint (BRD A5)                                         |
+| WF-AC-04 | US-06-02-api, 25-api, 26-api, US-06-02-web, 26-web                 | at least 1, at most 100 by the total (D46, D-06-37)             |
 | WF-AC-05 | US-06-03-api, 04-api, US-06-02-web, 04-web                         | Select lists eligible Goals only; api refuses                   |
 | WF-AC-06 | US-06-02-api, US-06-04-web                                         | shared vectors (ADR-004)                                        |
 | WF-AC-07 | US-06-02-api, 25-api, US-06-04-web                                 |                                                                 |
@@ -232,35 +239,36 @@ replaced by US-06-19-web.
 
 Requirements outside §6 that need a home:
 
-| Requirement                                                        | Covered by                                    | Note                                            |
-| ------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------- |
-| §7 states 01, 08, 14, 15 (empty, confirmed, past, future)          | US-06-19-web, US-06-03-web, US-06-02-web      |                                                 |
-| §7 states 02–05 (draft, 100%, Needs Review, overallocation)        | US-06-02-web, 04-web, 05-web                  |                                                 |
-| §7 states 06, 07 (Carry Forward, ineligible carried)               | US-06-09-web                                  |                                                 |
-| §7 states 09, 10 (Edit, saved new version)                         | US-06-07-web                                  | no success toast (FR-049; README)               |
-| §7 states 11–13 (History, comparison, Unplanned)                   | US-06-10-web, US-06-11-web                    |                                                 |
-| §7 state 16 (Unsaved Changes)                                      | US-06-08-web                                  |                                                 |
-| §7 Navigation: URL, refresh, Back/Forward, tabs, week calendar     | US-06-18-api, US-06-19-web                    | README → Tabs, Week control                     |
-| §4.1 reorder (BRD D41)                                             | US-06-02-api, 07-api, US-06-06-web, 07-web    |                                                 |
-| §9 edge cases                                                      | the stories of each row above                 | concurrent save: US-06-02-api, 07-api, 07-web   |
-| §12 / BR-026 one decimal, "<0.1%", tooltip                         | US-06-11-web                                  |                                                 |
-| §8 one owner of the attention calculation; DoD 6 (EPIC-07)         | US-06-11-api                                  | owning module: Open questions                   |
-| FR-049 no success notification                                     | US-06-02-web, US-06-07-web                    |                                                 |
-| FR-050 Unsaved Changes; FR-051 Enter                               | US-06-08-web, US-06-04-web, 13…15-web, 16-ops |                                                 |
-| NFR-005 keyboard, tables, dialogs, reorder                         | every web story; US-06-16-ops                 |                                                 |
-| NFR-006 / 320 px                                                   | US-06-06-web, 11-web, US-06-16-ops            | manual rows in the pass                         |
-| Localization gate (BR-032, FR-044)                                 | every web story                               | `en` + `uk` in the same change                  |
-| D-06-21 redirects on the application origin (FR-003, FR-047)       | US-00-35-web                                  | live behind-proxy row deferred to the pass      |
-| D-06-22 nested arrays in `goals` refused (BR-019, D-06-10)         | US-06-17-api                                  | confirm and save DTOs                           |
-| D-06-24 neighbouring Mondays, last plannable Sunday (FR-032)       | US-06-18-api, US-06-19-web                    | the web only renders them                       |
-| D-06-26 offline save fails at once (NFR-003, ADR-016 §6)           | US-00-36-web                                  | live offline row deferred to the pass           |
-| D-06-34 BR-019 limits in `focus/domain`, one function (api AGENTS) | US-06-25-api                                  | DTO stays the first line; answers unchanged     |
-| D43 cascade: PRJ-AC-024, 025, 028, 032, GOAL-AC-35, FR-015, BR-009 | US-06-22-api, US-06-22-web                    | one transaction, workflow `project-archiving`   |
-| D43 migration of Projects already archived; BR-014 (cont., D23)    | US-06-22-api                                  | D-06-27 (the Project's archive time)            |
-| BR-011 D43: restore path of a Goal archived with its Project       | US-06-23-api, US-06-23-web                    | Contributions rows unchanged (README → EPIC-04) |
-| D45 confirmations: PRJ-AC-023, GOAL-AC-23, 28, FR-015, 019, 020    | US-06-21-api, US-06-21-web, 22-web            | one dialog each, data read first                |
-| PRJ-AC-027, GOAL-AC-31 plans need a review (D44)                   | US-06-20-api, US-06-20-web                    |                                                 |
-| EPIC-04 CON-AC-27; runbook rows P-7, P-9, G-Gamma (D43)            | US-06-24-ops                                  | delivered rows already restore Project first    |
+| Requirement                                                        | Covered by                                    | Note                                                        |
+| ------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------------------- |
+| §7 states 01, 08, 14, 15 (empty, confirmed, past, future)          | US-06-19-web, US-06-03-web, US-06-02-web      |                                                             |
+| §7 states 02–05 (draft, 100%, Needs Review, overallocation)        | US-06-02-web, 04-web, 05-web                  |                                                             |
+| §7 states 06, 07 (Carry Forward, ineligible carried)               | US-06-09-web                                  |                                                             |
+| §7 states 09, 10 (Edit, saved new version)                         | US-06-07-web                                  | no success toast (FR-049; README)                           |
+| §7 states 11–13 (History, comparison, Unplanned)                   | US-06-10-web, US-06-11-web                    |                                                             |
+| §7 state 16 (Unsaved Changes)                                      | US-06-08-web                                  |                                                             |
+| §7 Navigation: URL, refresh, Back/Forward, tabs, week calendar     | US-06-18-api, US-06-19-web                    | README → Tabs, Week control                                 |
+| §4.1 reorder (BRD D41)                                             | US-06-02-api, 07-api, US-06-06-web, 07-web    |                                                             |
+| §9 edge cases                                                      | the stories of each row above                 | concurrent save: US-06-02-api, 07-api, 07-web               |
+| §12 / BR-026 one decimal, "<0.1%", tooltip                         | US-06-11-web                                  |                                                             |
+| §8 one owner of the attention calculation; DoD 6 (EPIC-07)         | US-06-11-api                                  | owning module: Open questions                               |
+| FR-049 no success notification                                     | US-06-02-web, US-06-07-web                    |                                                             |
+| FR-050 Unsaved Changes; FR-051 Enter                               | US-06-08-web, US-06-04-web, 13…15-web, 16-ops |                                                             |
+| NFR-005 keyboard, tables, dialogs, reorder                         | every web story; US-06-16-ops                 |                                                             |
+| NFR-006 / 320 px                                                   | US-06-06-web, 11-web, US-06-16-ops            | manual rows in the pass                                     |
+| Localization gate (BR-032, FR-044)                                 | every web story                               | `en` + `uk` in the same change                              |
+| D-06-21 redirects on the application origin (FR-003, FR-047)       | US-00-35-web                                  | live behind-proxy row deferred to the pass                  |
+| D-06-22 nested arrays in `goals` refused (BR-019, D-06-10)         | US-06-17-api                                  | confirm and save DTOs                                       |
+| D-06-24 neighbouring Mondays, last plannable Sunday (FR-032)       | US-06-18-api, US-06-19-web                    | the web only renders them                                   |
+| D-06-26 offline save fails at once (NFR-003, ADR-016 §6)           | US-00-36-web                                  | live offline row deferred to the pass                       |
+| D-06-34 BR-019 limits in `focus/domain`, one function (api AGENTS) | US-06-25-api                                  | DTO stays the first line; answers unchanged                 |
+| D-06-37 / BRD D46: no limit of five; 100 accepted, 101 refused     | US-06-26-api, US-06-26-web, US-06-16-ops      | server check and shared vectors stay; live rows in the pass |
+| D43 cascade: PRJ-AC-024, 025, 028, 032, GOAL-AC-35, FR-015, BR-009 | US-06-22-api, US-06-22-web                    | one transaction, workflow `project-archiving`               |
+| D43 migration of Projects already archived; BR-014 (cont., D23)    | US-06-22-api                                  | D-06-27 (the Project's archive time)                        |
+| BR-011 D43: restore path of a Goal archived with its Project       | US-06-23-api, US-06-23-web                    | Contributions rows unchanged (README → EPIC-04)             |
+| D45 confirmations: PRJ-AC-023, GOAL-AC-23, 28, FR-015, 019, 020    | US-06-21-api, US-06-21-web, 22-web            | one dialog each, data read first                            |
+| PRJ-AC-027, GOAL-AC-31 plans need a review (D44)                   | US-06-20-api, US-06-20-web                    |                                                             |
+| EPIC-04 CON-AC-27; runbook rows P-7, P-9, G-Gamma (D43)            | US-06-24-ops                                  | delivered rows already restore Project first                |
 
 ### Carried over
 
@@ -283,6 +291,9 @@ reused by EPIC-07 and EPIC-08 as their epics already state.
 ## Open questions
 
 Nothing blocks slicing.
+
+- **Mockup text (D46):** `mockups/epic-06-weekly-focus/weekly-focus.js` still renders "of 5 goals
+  selected"; README → EPIC-06 → Plan form wins (US-06-26-web).
 
 - **OPEN product decisions** (asked at the clarification of the first story named):
   D-06-05 — a wizard step opened outside a fresh registration (US-06-13-web). D-06-06,
@@ -435,3 +446,51 @@ ConfirmFirstPlan і SavePlanChanges. Перевірки в DTO лишаютьс�
     US-06-20…23 — records delivered work.
 - **Epic context:** `epic-context.md` v7 names the amendment; BR-019 and ADR-008 → status,
   validation, mapping, which the new story needs, were in v6.
+
+## Amendment (v8)
+
+Owner feedback of 2026-12-20 (amend): BR-019 changed (BRD v1.11, Q47/D46, commit `9061999`) —
+"щонайменше 1 унікальна Focus Goal; верхня межа випливає з суми ≤100, тобто не більше 100"; the
+limit of 5 is removed; the server check stays and the vectors have a sharp bound (100 accepted,
+101 refused). Stories before US-06-16-ops: api (domain `MAX_FOCUS_GOALS`, both DTOs, OpenAPI
+`maxItems`, shared vectors) and web (plan form limit and hint, BFF Expected Attention query, `en`/`uk`
+texts). No `DONE` story is reopened; US-06-16-ops verifies the new rule.
+
+- **Added (`PROPOSED`, `risk: normal`):** [US-06-26-api](US-06-26-api/story.md) (`focus`;
+  `depends_on: US-06-25-api`) and [US-06-26-web](US-06-26-web/story.md) (`focus`;
+  `depends_on: US-06-26-api`). IDs `US-06-26` checked unused in every backlog, in `docs/` and in
+  Git history.
+- **Facts checked in the code:** one constant, `MAX_FOCUS_GOALS = 5` in
+  `focus/domain/weekly-plan.ts`, feeds `planLimitsRefusalOf`, the plan-write DTO and the Expected
+  Attention query DTO (`maxItems: 5` three times in `openapi.json`); no database constraint caps
+  the Goals of a plan, so no migration and no `risk: high`. The web limit is `MAX_PLAN_GOALS = 5`
+  (`features/focus/constants.ts`), read by `use-plan-form.ts` and the BFF
+  `parse-expected-attention-query.ts`; four `en`/`uk` keys say 1–5 or 5. The web runs the `total`
+  and `plannedAttention` vectors, filling each `total` entry through the form, so the count
+  bound goes into `goals` only and `total` keeps its entries: the web stays green between the two
+  stories.
+- **`DONE` stories whose tests change, not edited:** US-06-02, 05, 07, 17, 25-api (US-06-26-api
+  Notes); the plan form, empty-week and BFF query tests of the web (US-06-26-web Notes).
+- **`READY` stories checked, none edited, none dropped:**
+  - US-06-16-ops — no conflict: its AC-1 takes every deferred row of the web stories, so the
+    deferred check of US-06-26-web (more than five Goals at 320 px, the Select after the fifth Goal)
+    reaches it; its AC-3 "plan form with five Goals" stays a valid 320 px case. It starts only after
+    US-06-26-web is `DONE` (Order).
+  - US-06-24-ops — not affected (runbook rows of archived parents).
+- **Drop on approval:** none.
+- **Decisions:** `decisions.md` v29 adds D-06-37 (DECIDED, owner); D46 replaces the "1–5" of
+  D-06-34, whose one-function rule stands.
+- **Rerun:** re-pinned; none changes a story, the order or the coverage beyond this amendment:
+  - the epic, BRD, PRD and design README (`9061999`): D46 itself (WF-AC-04, BR-019, FR-007,
+    FR-028, README → Plan form, A5 superseded); the WF-AC-04 coverage note "five-Goal hint (BRD
+    A5)" is replaced. The mockup leftover is under Open questions.
+  - the epic again (`47877ff`): §9 row "6+ selected Goals" became "More than 100 selected Goals"
+    (not reachable with valid values; the server refuses such a plan), the D46 wording the stories
+    already follow — US-06-26-api refuses 101 Goals; no story, AC or order changes.
+  - `docs/architecture/module-map.md` (`a86ea47`): delivery records of US-06-13…15-web.
+  - `apps/web/docs/web-patterns.md` (`103ee8e`): §8 File roles allows `client.ts` imports and names
+    a component folder by `index.tsx` — binds US-06-26-web as every web story; no AC changes.
+- **Epic context:** `epic-context.md` v8 re-copies the passages D46 changed (BR-019, FR-007, FR-028,
+  the glossary, README → EPIC-06 screen table and Plan form), replaces A5 by D46 and adds ADR-004 →
+  Decision for the vectors. To stay within 80,000 bytes it drops passages only `DONE` stories
+  needed: ADR-014 → ownership, timezone, contract, lock and ADR-012 → Decision.

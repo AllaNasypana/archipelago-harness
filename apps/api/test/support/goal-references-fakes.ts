@@ -44,6 +44,8 @@ export interface ReferencesOptions {
   vanishes?: boolean;
   /** Overrides the UTC day of the fake `dayBounds`. */
   bounds?: { start: Date; end: Date };
+  /** The owner and Project the fake `findRefsByIds` answers per Goal ID; `null` = unknown ID. */
+  refsById?: Record<string, { workspaceId: string; projectId: string } | null>;
   /** What the fake `unarchivedOfProject` answers. */
   unarchivedRows?: { id: string; completed: boolean }[];
   /** What the fake `ProjectReferences.stateOf` throws; it answers the archive state when absent. */
@@ -131,6 +133,43 @@ class FakeGoalRepository extends GoalRepository {
       ...this.options.goal,
       ...this.options.goalById?.[id],
     } as GoalLockView);
+  }
+
+  findRefsByIds(ids: string[], tx: TransactionContext) {
+    this.log.push('repo.findRefsByIds');
+    this.calls.push({ method: 'repo.findRefsByIds', args: [ids], tx });
+    return Promise.resolve(
+      ids.flatMap((id) => {
+        const ref = this.options.refsById?.[id];
+        if (ref === null) return [];
+        return [
+          {
+            id,
+            workspaceId: ref?.workspaceId ?? CALLER.workspaceId,
+            projectId: ref?.projectId ?? PROJECT_ID,
+          },
+        ];
+      }),
+    );
+  }
+
+  findManyForShare(ids: string[], tx: TransactionContext) {
+    this.log.push('repo.findManyForShare');
+    this.calls.push({ method: 'repo.findManyForShare', args: [ids], tx });
+    if (this.options.vanishes) return Promise.resolve([]);
+    return Promise.resolve(
+      [...ids].sort().map(
+        (id) =>
+          ({
+            id,
+            status: 'active',
+            archived: false,
+            createdAt: CREATED_AT,
+            ...this.options.goal,
+            ...this.options.goalById?.[id],
+          }) as GoalLockView & { id: string },
+      ),
+    );
   }
 
   setProgress() {
@@ -264,6 +303,19 @@ export function setupReferences(options: ReferencesOptions = {}) {
       log.push('lockOfChild');
       calls.push({ method: 'lockOfChild', args: [ref], tx });
       return Promise.resolve({ archived: options.projectArchived ?? false });
+    },
+    lockOfChildren: (ref: unknown, tx: TransactionContext) => {
+      log.push('lockOfChildren');
+      calls.push({ method: 'lockOfChildren', args: [ref], tx });
+      const wanted = (ref as { projectIds: string[] }).projectIds;
+      return Promise.resolve(
+        new Map(
+          wanted.map((id) => [
+            id,
+            { archived: options.projectArchived ?? false },
+          ]),
+        ),
+      );
     },
     stateOf: (ref: unknown, tx: TransactionContext) => {
       log.push('projects.stateOf');

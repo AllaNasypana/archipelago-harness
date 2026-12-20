@@ -15,7 +15,7 @@ const validate = (body: unknown) =>
 
 /** One UUID per placeholder position, so a vector key maps to one Goal. */
 const uuidOf = (index: number): string =>
-  `1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c${String(index).padStart(2, '0')}`;
+  `1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a${String(index).padStart(4, '0')}`;
 /** An explicit `undefined` stays `undefined` (a default parameter would replace it). */
 const goalOf = (index: number, ...rest: unknown[]) => ({
   goalId: uuidOf(index),
@@ -153,7 +153,7 @@ describe('ConfirmWeeklyPlanRequestDto (US-06-02-api AC-2)', () => {
       [[], 'array_min_size'],
       [['a', 'a'], 'array_unique'],
       [['a', 'b', 'a'], 'array_unique'],
-      [['a', 'b', 'c', 'd', 'e', 'f'], 'array_max_size'],
+      [Array.from({ length: 101 }, (_, i) => `g${i}`), 'array_max_size'],
     ])('reports %j as %s', async (keys, code) => {
       const fieldErrors = await fieldErrorsOf(bodyOf(goalsOfKeys(keys)));
 

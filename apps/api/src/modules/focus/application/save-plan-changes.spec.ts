@@ -162,7 +162,8 @@ function setup(
     goals?: PlanGoal[];
     version?: number;
     week?: string;
-    refOfFails?: { goalId: string; error: Error };
+    /** What the fake `refsOf` rejects with: the first unknown or foreign Goal. */
+    refsOfFails?: Error;
     assertOpenFails?: unknown;
     refusals?: [string, GoalRefusal][];
   } = {},
@@ -180,16 +181,13 @@ function setup(
     }),
   };
   const goalReferences = {
-    refOf: vi.fn(
-      (ref: { goalId: string; caller: unknown }, tx: TransactionContext) => {
-        seen('refOf', tx);
-        if (options.refOfFails?.goalId === ref.goalId) {
-          return Promise.reject(options.refOfFails.error);
-        }
-        return Promise.resolve({
-          goalId: ref.goalId,
-          projectId: `p-${ref.goalId}`,
-        });
+    refsOf: vi.fn(
+      (ref: { goalIds: string[]; caller: unknown }, tx: TransactionContext) => {
+        seen('refsOf', tx);
+        if (options.refsOfFails) return Promise.reject(options.refsOfFails);
+        return Promise.resolve(
+          ref.goalIds.map((goalId) => ({ goalId, projectId: `p-${goalId}` })),
+        );
       },
     ),
     lockForPlan: vi.fn((_ref: unknown, tx: TransactionContext) => {
@@ -277,9 +275,7 @@ describe('SavePlanChanges (US-06-07-api AC-1..AC-5, AC-7)', () => {
     expect(log).toEqual([
       'uow.begin',
       'workspace',
-      'refOf',
-      'refOf',
-      'refOf',
+      'refsOf',
       'positionOf',
       'assertOpen',
       'lockForSave',
@@ -308,9 +304,11 @@ describe('SavePlanChanges (US-06-07-api AC-1..AC-5, AC-7)', () => {
 
     await run();
 
-    expect(goalReferences.refOf.mock.calls.map((call) => call[0])).toEqual(
-      SUBSTANTIVE.map((goal) => ({ goalId: goal.goalId, caller })),
-    );
+    expect(goalReferences.refsOf).toHaveBeenCalledTimes(1);
+    expect(goalReferences.refsOf.mock.calls[0]![0]).toEqual({
+      goalIds: SUBSTANTIVE.map((goal) => goal.goalId),
+      caller,
+    });
     expect(weekLock.assertOpen.mock.calls[0]!.slice(0, 2)).toEqual([
       WORKSPACE,
       [WEEK],
@@ -321,7 +319,7 @@ describe('SavePlanChanges (US-06-07-api AC-1..AC-5, AC-7)', () => {
     });
   });
 
-  it('locks the references `refOf` answered, in request order, for the caller (AC-1, AC-5)', async () => {
+  it('locks the references `refsOf` answered, in request order, for the caller (AC-1, AC-5)', async () => {
     const { run, goalReferences } = setup();
 
     await run();
@@ -397,9 +395,7 @@ describe('SavePlanChanges (US-06-07-api AC-1..AC-5, AC-7)', () => {
     expect(log).toEqual([
       'uow.begin',
       'workspace',
-      'refOf',
-      'refOf',
-      'refOf',
+      'refsOf',
       'positionOf',
       'assertOpen',
       'lockForSave',
@@ -611,25 +607,25 @@ describe('SavePlanChanges (US-06-07-api AC-1..AC-5, AC-7)', () => {
     expect(planningRange.from).toHaveBeenCalledWith(CURRENT);
   });
 
-  it('stops at the first failing refOf: no position, week lock or plan lock follows (AC-7)', async () => {
+  it('stops at the first failing refsOf: no position, week lock or plan lock follows (AC-7)', async () => {
     const error = new WorkspaceAccessDeniedError();
     const { run, log, goalReferences, plans } = setup({
-      refOfFails: { goalId: 'g-c', error },
+      refsOfFails: error,
     });
 
     await expect(run()).rejects.toBe(error);
 
-    expect(goalReferences.refOf).toHaveBeenCalledTimes(2);
+    expect(goalReferences.refsOf).toHaveBeenCalledTimes(1);
     expect(log).not.toContain('positionOf');
     expect(log).not.toContain('assertOpen');
     expect(plans.locks).toEqual([]);
   });
 
-  it('lets a refOf refusal win over a past week (AC-7)', async () => {
+  it('lets a refsOf refusal win over a past week (AC-7)', async () => {
     const error = new WorkspaceAccessDeniedError();
     const { run, weekLock } = setup({
       week: '2026-03-09',
-      refOfFails: { goalId: 'g-a', error },
+      refsOfFails: error,
     });
 
     await expect(run()).rejects.toBe(error);
@@ -672,10 +668,10 @@ describe('SavePlanChanges without the request DTO (US-06-25-api AC-3)', () => {
   it.each<[string, PlanGoal[], 'goal_count' | 'total_above_max']>([
     ['no Goal', [], 'goal_count'],
     [
-      'six Goals',
-      ['a', 'b', 'c', 'd', 'e', 'f'].map((goalId) => ({
-        goalId,
-        plannedAttention: 10,
+      '101 Goals',
+      Array.from({ length: 101 }, (_, i) => ({
+        goalId: `g-${i}`,
+        plannedAttention: 1,
       })),
       'goal_count',
     ],

@@ -255,9 +255,6 @@ describe('GET /api/v1/focus/expected-attention (e2e, US-06-05-api)', () => {
   });
 
   describe('an invalid goalId (AC-4)', () => {
-    const IDS = (count: number) =>
-      Array.from({ length: count }, () => randomUUID());
-
     it('answers 400 validation_failed on `goalId` with is_array for no goalId key', async () => {
       const user = await seeded([[1, 1]]);
 
@@ -269,15 +266,21 @@ describe('GET /api/v1/focus/expected-attention (e2e, US-06-05-api)', () => {
       expect(response.body.fieldErrors.goalId).toContain('is_array');
     });
 
-    it('answers 400 with array_max_size for 6 Goals', async () => {
-      const user = await seeded([[1, 1]]);
+    it('answers 200 with 100 items in request order for 100 Goals (US-06-26-api AC-4)', async () => {
+      const user = await seeded(Array.from({ length: 100 }, () => [1, 1]));
+      const requested = [...user.goalIds].reverse();
 
-      const response = await read(user.token, IDS(6));
+      const response = await read(user.token, requested);
 
-      expect(response.status).toBe(400);
-      expect(response.body.code).toBe('validation_failed');
-      expect(Object.keys(response.body.fieldErrors)).toEqual(['goalId']);
-      expect(response.body.fieldErrors.goalId).toContain('array_max_size');
+      expect(response.status).toBe(200);
+      expect(
+        response.body.items.map((item: { goalId: string }) => item.goalId),
+      ).toEqual(requested);
+      expect(
+        response.body.items.every(
+          (item: { expectedAttention: number }) => item.expectedAttention === 1,
+        ),
+      ).toBe(true);
     });
 
     it('answers 400 with array_unique for a repeated Goal in another letter case', async () => {

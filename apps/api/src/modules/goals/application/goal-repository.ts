@@ -199,6 +199,21 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<GoalLockView | null>;
 
+  /**
+   * Id, Workspace and Project of each given Goal, no Workspace filter, no lock; an unknown ID
+   * yields no row.
+   */
+  abstract findRefsByIds(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; projectId: string }[]>;
+
+  /** The given Goals ascending by ID, `FOR SHARE` until `tx` ends; an unknown ID yields no row. */
+  abstract findManyForShare(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<(GoalLockView & { id: string })[]>;
+
   /** Goal IDs of one Project in the Workspace: any archive state or status, no lock. */
   abstract idsOfProject(
     projectId: string,

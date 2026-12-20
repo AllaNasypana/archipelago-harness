@@ -116,7 +116,8 @@ class FakePlans extends WeeklyPlanRepository {
 
 function setup(
   options: {
-    refOfFails?: { goalId: string; error: Error };
+    /** What the fake `refsOf` rejects with: the first unknown or foreign Goal. */
+    refsOfFails?: Error;
     assertOpenFails?: unknown;
     week?: string;
     /** What the fake `lockForPlan` answers: Goal ID → refusal. */
@@ -136,16 +137,16 @@ function setup(
     }),
   };
   const goalReferences = {
-    refOf: vi.fn(
-      (ref: { goalId: string; caller: unknown }, tx: TransactionContext) => {
-        seen('refOf', tx);
-        if (options.refOfFails?.goalId === ref.goalId) {
-          return Promise.reject(options.refOfFails.error);
-        }
-        return Promise.resolve({
-          goalId: ref.goalId,
-          projectId: projectOf(ref.goalId),
-        });
+    refsOf: vi.fn(
+      (ref: { goalIds: string[]; caller: unknown }, tx: TransactionContext) => {
+        seen('refsOf', tx);
+        if (options.refsOfFails) return Promise.reject(options.refsOfFails);
+        return Promise.resolve(
+          ref.goalIds.map((goalId) => ({
+            goalId,
+            projectId: projectOf(goalId),
+          })),
+        );
       },
     ),
     lockForPlan: vi.fn((_ref: unknown, tx: TransactionContext) => {
@@ -226,9 +227,7 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5; US-06-04-api AC
     expect(log).toEqual([
       'uow.begin',
       'workspace',
-      'refOf',
-      'refOf',
-      'refOf',
+      'refsOf',
       'positionOf',
       'assertOpen',
       'lockForPlan',
@@ -253,9 +252,11 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5; US-06-04-api AC
 
     await run();
 
-    expect(goalReferences.refOf.mock.calls.map((call) => call[0])).toEqual(
-      goals.map((goal) => ({ goalId: goal.goalId, caller })),
-    );
+    expect(goalReferences.refsOf).toHaveBeenCalledTimes(1);
+    expect(goalReferences.refsOf.mock.calls[0]![0]).toEqual({
+      goalIds: goals.map((goal) => goal.goalId),
+      caller,
+    });
   });
 
   it('opens the week for the caller Workspace before any lock of its own (AC-1, BR-029)', async () => {
@@ -270,7 +271,7 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5; US-06-04-api AC
     ]);
   });
 
-  it('locks the references `refOf` answered, in request order, for the caller (AC-1, C3)', async () => {
+  it('locks the references `refsOf` answered, in request order, for the caller (AC-1, C3)', async () => {
     const { run, goalReferences } = setup();
 
     await run();
@@ -351,15 +352,15 @@ describe('ConfirmFirstPlan (US-06-02-api AC-1, AC-3, AC-4, AC-5; US-06-04-api AC
     ['an unknown Goal', new WorkspaceResourceNotFoundError('goal')],
     ['a foreign Goal', new WorkspaceAccessDeniedError()],
   ])(
-    'stops at the first failing refOf for %s: nothing is locked or written (AC-5)',
+    'stops at the first failing refsOf for %s: nothing is locked or written (AC-5)',
     async (_name, error) => {
       const { run, log, goalReferences, plans } = setup({
-        refOfFails: { goalId: 'g-a', error },
+        refsOfFails: error,
       });
 
       await expect(run()).rejects.toBe(error);
 
-      expect(goalReferences.refOf).toHaveBeenCalledTimes(2);
+      expect(goalReferences.refsOf).toHaveBeenCalledTimes(1);
       expect(log).not.toContain('positionOf');
       expect(log).not.toContain('assertOpen');
       expect(log).not.toContain('lockForPlan');
@@ -487,10 +488,10 @@ describe('ConfirmFirstPlan without the request DTO (US-06-25-api AC-2)', () => {
   it.each<[string, PlanGoal[], 'goal_count' | 'total_above_max']>([
     ['no Goal', [], 'goal_count'],
     [
-      'six Goals',
-      ['a', 'b', 'c', 'd', 'e', 'f'].map((goalId) => ({
-        goalId,
-        plannedAttention: 10,
+      '101 Goals',
+      Array.from({ length: 101 }, (_, i) => ({
+        goalId: `g-${i}`,
+        plannedAttention: 1,
       })),
       'goal_count',
     ],

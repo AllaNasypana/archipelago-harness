@@ -74,6 +74,32 @@ export class ProjectReferences {
     return { archived: found.archived };
   }
 
+  /**
+   * `lockOfChild` for many Projects: one statement holds them `FOR SHARE` in ascending ID; a
+   * missing one is a plain `Error`, a foreign one `403`.
+   */
+  async lockOfChildren(
+    ref: {
+      projectIds: string[];
+      caller: { userId: string; workspaceId: string };
+    },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, { archived: boolean }>> {
+    if (ref.projectIds.length === 0) return new Map();
+    const rows = await this.projects.findManyForShare(ref.projectIds, tx);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    for (const id of ref.projectIds) {
+      const found = byId.get(id);
+      if (!found) throw new Error(`Project ${id} is missing`);
+      assertWorkspaceResource({
+        resourceType: 'project',
+        resource: { id, ownerWorkspaceId: found.workspaceId },
+        caller: ref.caller,
+      });
+    }
+    return new Map(rows.map((row) => [row.id, { archived: row.archived }]));
+  }
+
   /** The Project's archive state, no lock; 404 unknown, 403 foreign (US-06-21-api). */
   async stateOf(
     ref: {

@@ -22,9 +22,7 @@ export class GetExpectedAttention {
     return this.unitOfWork.run(async (tx) => {
       const { workspaceId } = await this.callerWorkspace.of(userId, tx);
       const caller = { userId, workspaceId };
-      for (const goalId of goalIds) {
-        await this.goalReferences.refOf({ goalId, caller }, tx);
-      }
+      await this.goalReferences.refsOf({ goalIds, caller }, tx);
       const priorities = await this.goalReferences.prioritiesOf(
         { goalIds, caller },
         tx,

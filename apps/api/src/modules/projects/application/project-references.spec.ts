@@ -54,6 +54,14 @@ class FakeProjectRepository extends ProjectRepository {
     return Promise.resolve(this.active);
   }
 
+  readonly manyShared: { ids: string[]; tx: TransactionContext }[] = [];
+  manyRows: { id: string; workspaceId: string; archived: boolean }[] = [];
+
+  findManyForShare(ids: string[], context: TransactionContext) {
+    this.manyShared.push({ ids, tx: context });
+    return Promise.resolve(this.manyRows);
+  }
+
   readonly shared: { id: string; tx: TransactionContext }[] = [];
   failure: Error | null = null;
   row: Row = null;
@@ -537,5 +545,68 @@ describe('ProjectReferences.stateOf (US-06-21-api AC-1, AC-4, AC-5)', () => {
     await expect(state(references)).rejects.toBeInstanceOf(
       WorkspaceAccessDeniedError,
     );
+  });
+});
+
+describe('ProjectReferences.lockOfChildren (US-06-26-api AC-3)', () => {
+  const ids = Array.from(
+    { length: 100 },
+    (_, i) => `p${String(i).padStart(3, '0')}`,
+  );
+  const rowsOf = (list: string[], archived = false) =>
+    list.map((id) => ({ id, workspaceId: 'ws-1', archived }));
+
+  it('locks 100 Projects with one repository call and answers each archive state (AC-3)', async () => {
+    const { projects, references } = setup(null);
+    projects.manyRows = rowsOf(ids).map((row, i) => ({
+      ...row,
+      archived: i === 7,
+    }));
+
+    const states = await references.lockOfChildren(
+      { projectIds: ids, caller },
+      tx,
+    );
+
+    expect(projects.manyShared).toEqual([{ ids, tx }]);
+    expect(states.size).toBe(100);
+    expect(states.get(ids[7]!)).toEqual({ archived: true });
+    expect(states.get(ids[8]!)).toEqual({ archived: false });
+  });
+
+  it('reads nothing for no Project (AC-3)', async () => {
+    const { projects, references } = setup(null);
+
+    const states = await references.lockOfChildren(
+      { projectIds: [], caller },
+      tx,
+    );
+
+    expect(states.size).toBe(0);
+    expect(projects.manyShared).toEqual([]);
+  });
+
+  it('throws a plain Error for a missing Project (AC-3)', async () => {
+    const { projects, references } = setup(null);
+    projects.manyRows = rowsOf([ids[0]!]);
+
+    const error: unknown = await references
+      .lockOfChildren({ projectIds: [ids[0]!, ids[1]!], caller }, tx)
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(WorkspaceResourceNotFoundError);
+    expect((error as Error).message).toBe(`Project ${ids[1]!} is missing`);
+  });
+
+  it("throws WorkspaceAccessDeniedError for another Workspace's Project (AC-3)", async () => {
+    const { projects, references } = setup(null);
+    projects.manyRows = [
+      { id: ids[0]!, workspaceId: 'ws-other', archived: false },
+    ];
+
+    await expect(
+      references.lockOfChildren({ projectIds: [ids[0]!], caller }, tx),
+    ).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
   });
 });

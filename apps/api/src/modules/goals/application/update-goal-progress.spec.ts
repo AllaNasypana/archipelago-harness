@@ -153,6 +153,14 @@ class FakeGoalRepository extends GoalRepository {
   countByProject() {
     return Promise.reject(new Error('unused'));
   }
+  findRefsByIds() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findManyForShare() {
+    return Promise.reject(new Error('unused'));
+  }
+
   findForShare() {
     return Promise.reject(new Error('unused'));
   }

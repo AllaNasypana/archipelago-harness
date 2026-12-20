@@ -628,18 +628,20 @@ describe('GoalReferences.lockForPlan (US-06-02-api AC-1, C3; US-06-04-api AC-1, 
     };
   };
 
-  it('locks the distinct Projects in ascending ID, then the Goals in ascending ID (AC-1, C3)', async () => {
+  it('locks the distinct Projects, then the Goals, one statement each (AC-1, C3, US-06-26-api AC-3)', async () => {
     const { run, calls } = lockForPlan();
 
     await run();
 
-    expect(calls.map((call) => [call.method, call.args])).toEqual([
-      ['lockOfChild', [{ projectId: P1, caller: CALLER }]],
-      ['lockOfChild', [{ projectId: P2, caller: CALLER }]],
-      ['findForShare', [G1]],
-      ['findForShare', [G2]],
-      ['findForShare', [G3]],
+    // One statement each; the repository sorts the IDs, so only the set is the contract.
+    expect(calls.map((call) => call.method)).toEqual([
+      'lockOfChildren',
+      'repo.findManyForShare',
     ]);
+    const [projectRef] = calls[0]!.args as [{ projectIds: string[] }];
+    expect([...projectRef.projectIds].sort()).toEqual([P1, P2]);
+    expect(calls[0]!.args[0]).toMatchObject({ caller: CALLER });
+    expect([...(calls[1]!.args[0] as string[])].sort()).toEqual([G1, G2, G3]);
   });
 
   it('passes the caller transaction to every call (AC-1)', async () => {
@@ -647,7 +649,7 @@ describe('GoalReferences.lockForPlan (US-06-02-api AC-1, C3; US-06-04-api AC-1, 
 
     await run();
 
-    expect(calls).toHaveLength(5);
+    expect(calls).toHaveLength(2);
     expect(calls.map((call) => call.tx)).toEqual(calls.map(() => TX));
   });
 
@@ -732,6 +734,115 @@ describe('GoalReferences.lockForPlan (US-06-02-api AC-1, C3; US-06-04-api AC-1, 
 
     expect(caught).toBeInstanceOf(Error);
     expect((caught as Error).message).toMatch(/missing/);
+  });
+});
+
+describe('GoalReferences.lockForPlan with 100 Goals (US-06-26-api AC-3)', () => {
+  const idOf = (prefix: string, i: number) =>
+    `${prefix}-8a6f-4c52-9b1a-2f7f2d0a${String(i).padStart(4, '0')}`;
+  const goals = Array.from({ length: 100 }, (_, i) => ({
+    goalId: idOf('1c2d3e4f', i),
+    projectId: idOf('0b1d6a52', i),
+  }));
+
+  it('locks 100 Goals of 100 Projects with one statement per kind, Projects first (AC-3)', async () => {
+    const { references, calls } = setupReferences({
+      goalById: { [goals[42]!.goalId]: { archived: true } },
+    });
+
+    const refusals = await references.lockForPlan(
+      { goals: [...goals].reverse(), caller: CALLER },
+      TX,
+    );
+
+    expect(calls.map((call) => call.method)).toEqual([
+      'lockOfChildren',
+      'repo.findManyForShare',
+    ]);
+    const projectIds = (calls[0]!.args[0] as { projectIds: string[] })
+      .projectIds;
+    expect([...projectIds].sort()).toEqual(goals.map((g) => g.projectId));
+    expect([...(calls[1]!.args[0] as string[])].sort()).toEqual(
+      goals.map((g) => g.goalId),
+    );
+    expect([...refusals]).toEqual([[goals[42]!.goalId, 'goal_archived']]);
+  });
+});
+
+describe('GoalReferences.refsOf (US-06-26-api AC-3, AC-4)', () => {
+  const ids = Array.from(
+    { length: 100 },
+    (_, i) => `1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a${String(i).padStart(4, '0')}`,
+  );
+  const UNKNOWN = ids[1]!;
+  const FOREIGN = ids[2]!;
+  const options: ReferencesOptions = {
+    refsById: {
+      [UNKNOWN]: null,
+      [FOREIGN]: { workspaceId: 'ws-other', projectId: PROJECT_ID },
+      [ids[0]!]: { workspaceId: CALLER.workspaceId, projectId: P2 },
+    },
+  };
+
+  it('reads 100 Goals with one repository read, answers them in request order, no lock (AC-3)', async () => {
+    const { references, log, calls } = setupReferences();
+    const requested = [...ids].reverse();
+
+    const refs = await references.refsOf(
+      { goalIds: requested, caller: CALLER },
+      TX,
+    );
+
+    expect(log).toEqual(['repo.findRefsByIds']);
+    expect(calls[0]!.args).toEqual([requested]);
+    expect(calls[0]!.tx).toBe(TX);
+    expect(refs.map((ref) => ref.goalId)).toEqual(requested);
+    expect(refs.every((ref) => ref.projectId === PROJECT_ID)).toBe(true);
+  });
+
+  it('answers the Project of each Goal (AC-3)', async () => {
+    const { references } = setupReferences(options);
+
+    const refs = await references.refsOf(
+      { goalIds: [ids[0]!, ids[5]!], caller: CALLER },
+      TX,
+    );
+
+    expect(refs).toEqual([
+      { goalId: ids[0], projectId: P2 },
+      { goalId: ids[5], projectId: PROJECT_ID },
+    ]);
+  });
+
+  it('reads nothing for no Goal (AC-3)', async () => {
+    const { references, log } = setupReferences();
+
+    await expect(
+      references.refsOf({ goalIds: [], caller: CALLER }, TX),
+    ).resolves.toEqual([]);
+    expect(log).toEqual([]);
+  });
+
+  it('answers 404 when the unknown Goal comes before the foreign one (AC-3, AC-4)', async () => {
+    const { references } = setupReferences(options);
+
+    await expect(
+      references.refsOf(
+        { goalIds: [ids[0]!, UNKNOWN, FOREIGN], caller: CALLER },
+        TX,
+      ),
+    ).rejects.toBeInstanceOf(WorkspaceResourceNotFoundError);
+  });
+
+  it('answers 403 when the foreign Goal comes before the unknown one (AC-3, AC-4)', async () => {
+    const { references } = setupReferences(options);
+
+    await expect(
+      references.refsOf(
+        { goalIds: [ids[0]!, FOREIGN, UNKNOWN], caller: CALLER },
+        TX,
+      ),
+    ).rejects.toBeInstanceOf(WorkspaceAccessDeniedError);
   });
 });
 

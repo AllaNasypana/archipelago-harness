@@ -131,6 +131,26 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api, US-06-04-api)', ()
       });
     });
 
+    it('stores a plan of 100 Goals at Planned Attention 1 in request order (US-06-26-api AC-2)', async () => {
+      const user = await seeded(100);
+      const goals = [...user.goalIds]
+        .reverse()
+        .map((goalId) => ({ goalId, plannedAttention: 1 }));
+
+      const response = await confirm(user.token, W, plan(goals));
+
+      expect(response.status).toBe(201);
+      expect(
+        response.body.plan.goals.map((goal: { goalId: string }) => goal.goalId),
+      ).toEqual(goals.map((goal) => goal.goalId));
+      expect(response.body.plan.totalPlannedAttention).toBe(100);
+      const rows = await planRowsOf(user.workspaceId);
+      expect(rows.versionGoals).toHaveLength(100);
+      expect(rows.positions.map((row) => row.goal_id)).toEqual(
+        goals.map((goal) => goal.goalId),
+      );
+    });
+
     it('answers a total of 100 with unallocated 0 and no Needs Review (AC-3)', async () => {
       const user = await seeded(1);
       const goals = [{ goalId: user.goalIds[0]!, plannedAttention: 100 }];
@@ -172,8 +192,8 @@ describe('POST /api/v1/focus/plans/{week} (e2e, US-06-02-api, US-06-04-api)', ()
     it.each<[string, unknown, string, string]>([
       ['no Goal', plan([]), 'goals', 'array_min_size'],
       [
-        'six Goals',
-        plan([1, 1, 1, 1, 1, 1].map(goalOf)),
+        '101 Goals',
+        plan(Array.from({ length: 101 }, () => goalOf(1))),
         'goals',
         'array_max_size',
       ],
