@@ -430,3 +430,19 @@ test('record && resolve: two documents when the record is written, one when it i
   const [record, resolve] = written.stdout.split(/^(?=\{$)/m).map((part) => JSON.parse(part));
   assert.deepEqual([record.recorded, resolve.stage], ['PASS', 'SPEC_REVIEW']);
 });
+
+test('IMPLEMENTATION is sent back for a file-role line, unless the report names its exception', () => {
+  const dir = storyAt('IMPLEMENTATION');
+  const hook = 'apps/web/src/features/plans/hooks/use-plan.ts';
+  put(dir, hook, 'export type PlanArgs = { id: string };\nexport function usePlan() {}\n');
+  const sent = run(dir);
+  assert.equal(sent.recorded, 'REWORK');
+  assert.match(
+    harness(dir, ['resolve']).reentry.blocking_issues[0],
+    /use-plan\.ts:1 {2}§8 {2}type `PlanArgs` belongs in types\.ts/,
+  );
+  const kept = run(dir, {
+    body: '\n## Notes for review\n\n- `use-plan.ts` §8: the exception the topic states\n',
+  });
+  assert.equal(kept.to, 'REVIEW');
+});

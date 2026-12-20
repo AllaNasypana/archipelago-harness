@@ -111,7 +111,11 @@ limits:
 # script refuses the result instead of passing it. After a `writes: layer`
 # stage the harness also runs `scripts/pattern-check.mjs --gate`: a comment
 # line the story added past the Prettier print width, or a lint warning on a
-# line it added or changed, is REWORK for that stage.
+# line it added or changed, is REWORK for that stage. After IMPLEMENTATION it
+# runs the whole check: a line of a web story that breaks the mechanical part
+# of §8 (file roles) or §9 (styles) is REWORK too, unless implementation.md →
+# Notes for review names the file with the exception its topic states, which
+# REVIEW then judges.
 # -----------------------------------------------------------------------------
 write_paths:
   never: [docs/workflow/**, .claude/**, scripts/**, AGENTS.md, apps/*/AGENTS.md, infra/AGENTS.md]

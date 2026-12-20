@@ -148,6 +148,9 @@ then `--no-ff` into `dev` and push at epic acceptance. Only the orchestrator tou
 | Epic context    | `BACKLOG_SYNC` writes `epic-context.md`; `CONTEXT` selects from it instead of reading the BRD, PRD, ADRs and design README whole (2026-12-12)                         |
 | Lint gate       | `pattern-check.mjs --gate`: a lint finding on a line a story added is `REWORK` for `TEST_FIRST` / `IMPLEMENTATION`, like a wide comment (2026-12-12)                  |
 | Re-entry checks | The script sends back a stale pin or an unraised version (`REWORK`), names why a stage reruns, and gives an answer its question (2026-12-14)                          |
+| Run identity    | `begin` opens a run; `record stage --run` refuses a result sent twice or from another attempt, stage or story; no snapshot, no pass (2026-12-20)                      |
+| Whole writes    | A transition goes through a journal: an interrupted command is finished by the next one; a torn history line stops every command (2026-12-20)                         |
+| Pattern gate    | After a web `IMPLEMENTATION` the script sends back a §8 / §9 line whose exception `implementation.md` does not name; `REVIEW` judges the named ones (2026-12-20)      |
 | Spec findings   | `SPEC_REVIEW`: a finding fixed inside the spec without a human decision is blocking, as in `REVIEW` (2026-12-11)                                                      |
 | Loop keys       | `IMPLEMENTATION` may return `specification_gap`; a rejection's re-entry names the review its finding IDs refer to (2026-12-10)                                        |
 | Context         | `CONTEXT` checks a table of cross-cutting BRD rules (forms, dialogs, 320 px) against every story (2026-12-10)                                                         |

@@ -843,10 +843,22 @@ function laterInputs(state, def, data) {
 // Comment lines the story added past the print width (Prettier never rewraps a comment) and lint
 // findings on the lines it added or changed (lint exits 0 with warnings). REVIEW blocks on one,
 // so the stage that wrote it fixes it here, for one cheap run instead of a review loop.
-function gateLines() {
+//
+// IMPLEMENTATION also gets the mechanical §8 and §9 lines of the web pattern topics. A topic may
+// state an exception, which only a reviewer can judge: a line stays when `implementation.md` →
+// Notes for review names its file, and REVIEW decides whether the exception holds.
+function gateLines(state, def) {
+  const report =
+    def.outputs?.[0] === 'implementation_report' ? artifactPath(def.outputs[0], state) : null;
+  const excused =
+    (report &&
+      exists(report) &&
+      /\n## Notes for review\n([\s\S]*?)(?=\n## |$)/.exec(read(report))?.[1]) ||
+    '';
+  const mode = report ? [] : ['--gate'];
   let output = '';
   try {
-    execFileSync(process.execPath, [at('scripts/pattern-check.mjs'), '--gate'], {
+    execFileSync(process.execPath, [at('scripts/pattern-check.mjs'), ...mode], {
       cwd: ROOT,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -854,12 +866,19 @@ function gateLines() {
   } catch (error) {
     output = String(error.stdout ?? '');
   }
-  const lines = output.split('\n').filter((line) => /\s{2}(?:width|lint)\s{2}/.test(line));
+  const lines = output
+    .split('\n')
+    .filter(
+      (line) =>
+        /\s{2}(?:width|lint)\s{2}/.test(line) ||
+        (/\s{2}§\d+\s{2}/.test(line) && !excused.includes(basename(line.split(':')[0]))),
+    );
   return lines.length > 8
-    ? [...lines.slice(0, 8), `…and ${lines.length - 8} more: node scripts/pattern-check.mjs --gate`]
+    ? [...lines.slice(0, 8), `…and ${lines.length - 8} more: node scripts/pattern-check.mjs`]
     : lines;
 }
 
+// The version the stage's own output had at `begin`, when that snapshot is of this stage.
 // Checks the outputs of the current stage. `hard` problems block; `rework` problems (too
 // long, a quote that is not in its source, an input from a later stage) send the artifact back
 // to its owner. `run` is the open run whose snapshot the write paths are compared with; without
@@ -935,7 +954,7 @@ function verify(state, def, verdict, allowed = [], run = null, again = null) {
         `${output.path} is ${size} bytes, the limit is ${output.limit}: shorten it (stage-contract.md → Size)`,
       );
   });
-  if (verdict === 'PASS' && def.writes === 'layer') rework.push(...gateLines());
+  if (verdict === 'PASS' && def.writes === 'layer') rework.push(...gateLines(state, def));
   if (run) {
     const paths = strayPaths(state, def, allowed, run);
     if (paths.stray.length)

@@ -59,8 +59,12 @@ touch before changing it.
    `node scripts/pattern-check.mjs --width` from the repository root and rewrap every comment
    line it prints. Fix what you find; what the plan or spec makes unavoidable is `plan_gap`.
 10. Finish with `pnpm turbo run lint typecheck test --filter=@archipelago/api` (through
-    Turborepo, so REVIEW replays an unchanged result from the cache) and `test:e2e` when
-    relevant, after your last edit.
+    Turborepo, so REVIEW replays an unchanged result from the cache), after your last edit.
+    REVIEW also runs `test:int` and `test:e2e` whole (over two minutes together). Run the
+    spec files the story added or changed and those of every module it touched
+    (`pnpm --filter @archipelago/api test:int <path>`, `test:e2e <path>`); run both suites whole
+    when the story changes the Prisma schema, a migration, `workflows/` or a helper or fixture
+    that other modules' tests use.
 
 ## Code bar
 
