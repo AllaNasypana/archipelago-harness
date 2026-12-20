@@ -40,9 +40,12 @@ const exists = (p) => existsSync(at(p));
 const WF = 'docs/workflow';
 const STATE = `${WF}/workflow-state.yaml`;
 const HISTORY = `${WF}/history.jsonl`;
-const CACHE = 'node_modules/.cache/harness';
-const SNAPSHOT = `${CACHE}/snapshot.json`;
-const JOURNAL = `${CACHE}/transition.json`;
+// The harness's own working files, Git-ignored. Not under node_modules: a reinstall or a cache
+// cleanup must not lose an open run or an unfinished transition.
+const DIR = '.harness';
+const SNAPSHOT = `${DIR}/snapshot.json`;
+const JOURNAL = `${DIR}/transition.json`;
+const LOCK = `${DIR}/lock`;
 const STATE_HEADER =
   '# Execution state of the delivery workflow. Schema: docs/workflow/state-schema.md\n' +
   '# Writer: scripts/harness.mjs ONLY (called by story-orchestrator). Never edit by hand.\n';
@@ -123,8 +126,8 @@ const hashOf = (path) =>
 
 // A whole file or none: written beside the snapshot, then renamed into place.
 function writeWhole(path, text) {
-  mkdirSync(at(CACHE), { recursive: true });
-  const draft = at(`${CACHE}/${basename(path)}.tmp`);
+  mkdirSync(at(DIR), { recursive: true });
+  const draft = at(`${DIR}/${basename(path)}.tmp`);
   writeFileSync(draft, text);
   renameSync(draft, at(path));
 }
@@ -151,6 +154,52 @@ function finish(journal) {
   rmSync(at(JOURNAL));
 }
 
+// One command at a time: two processes must not interleave a transition or its recovery. The
+// lock names its process, so one left by a killed command is taken over.
+function lock() {
+  mkdirSync(at(DIR), { recursive: true });
+  const until = Date.now() + Number(process.env.HARNESS_LOCK_WAIT ?? 10_000);
+  for (;;) {
+    try {
+      writeFileSync(at(LOCK), String(process.pid), { flag: 'wx' });
+      break;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+    const owner = exists(LOCK) ? Number(read(LOCK)) : null;
+    if (owner && !isRunning(owner)) rmSync(at(LOCK), { force: true });
+    else if (Date.now() > until)
+      refuse(
+        `another harness command is running (process ${owner}): nothing was written. Run the command again when it has ended`,
+      );
+    else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  }
+  process.on('exit', () => rmSync(at(LOCK), { force: true }));
+}
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
+// The state says how many events the history held when it was written. A difference means a
+// transition was interrupted and its journal is gone, or one file was changed without the other:
+// nothing can be recorded on top of that, and only the owner can say which file is right.
+function mustAgree(state, history) {
+  const [written, held] = [state.history_events, history.length];
+  if (written == null || written === held) return;
+  const repair =
+    held > written
+      ? `the last ${held - written} line(s) of ${HISTORY} are a transition whose state was not written; without them the workflow is back before it`
+      : `${written - held} event(s) are missing from ${HISTORY}`;
+  refuse(
+    `${STATE} was written after ${written} history events and ${HISTORY} holds ${held}: an interrupted transition lost its journal (${JOURNAL}), or one of the two files was edited or restored alone. Nothing was changed, and this needs the owner: ${repair}. ${'`'}git diff -- ${WF}${'`'} shows both files`,
+  );
+}
+
 // Finishes the transition an interrupted command left in the journal. Runs before every command.
 function recover() {
   if (!exists(JOURNAL)) return null;
@@ -169,6 +218,7 @@ function recover() {
 // The harness's own writes are not a stage's writes: keep them out of the next comparison.
 function saveState(state) {
   state.updated_at = now();
+  state.history_events = loadHistory().length + pending.length;
   const journal = {
     size: historySize(),
     events: pending.map((event) => `${JSON.stringify(event)}\n`).join(''),
@@ -747,19 +797,23 @@ function begin() {
   if (!def || !['automated_skill', 'interactive_skill'].includes(def.type))
     refuse(`${state.current_stage ?? 'no stage'} is not a stage a Skill runs`);
   const own = frontMatter(outputsOf(def, state)[0].path);
+  // A run that was opened and never recorded (an interrupted Skill) may have written files: the
+  // new run is compared with the tree as it was before that one.
+  const before = openRun(state, loadHistory());
   const snapshot = {
     run: randomBytes(4).toString('hex'),
     stage: state.current_stage,
     story: state.story?.id ?? null,
-    head: git('rev-parse', 'HEAD'),
-    version: own?.version ?? null,
-    files: dirtyFiles(),
+    head: before?.head ?? git('rev-parse', 'HEAD'),
+    version: before ? before.version : (own?.version ?? null),
+    files: before?.files ?? dirtyFiles(),
   };
   writeWhole(SNAPSHOT, JSON.stringify(snapshot));
   return {
     run: snapshot.run,
     snapshot: snapshot.stage,
     dirty_files: Object.keys(snapshot.files).length,
+    ...(before ? { continues: before.run } : {}),
   };
 }
 
@@ -1471,8 +1525,10 @@ function main() {
   const [command, ...rest] = process.argv.slice(2);
   const options = parseArgs(rest);
   const [sub, target] = options._;
+  lock();
   const recovered = recover();
-  loadHistory(); // every command refuses a history it cannot read whole
+  // Every command refuses a history it cannot read whole or that the state does not match.
+  mustAgree(loadState(), loadHistory());
   const result = dispatch(command, sub, target, options);
   return recovered ? { recovered, ...result } : result;
 }

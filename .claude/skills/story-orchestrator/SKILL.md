@@ -64,6 +64,13 @@ stage (a late reply, an earlier attempt, another story), or is missing. Never se
 again to make sure, and never make up a run id: after a refusal, `resolve` says what is next. A
 Skill that ran without `begin` cannot be recorded as passed: run the step again from `resolve`.
 
+**After an interruption** (a `/clear`, a compacted or a new session) do not look for the old run
+id: start from `resolve`. `reuse: true` means the Skill finished its output: step 4 records it,
+and the script still checks its write paths against the run's snapshot. Otherwise step 5 runs
+the Skill again: `begin` then prints `continues` and keeps the first snapshot, so what the
+interrupted run wrote is still checked. Commands run one at a time: `another harness command is
+running` means wait for it and send yours again, once.
+
 ## One step
 
 Performs at most one stage. `/so:next` is one step; `/so:run` repeats it (`run-flow.md`).
@@ -89,7 +96,8 @@ stage-runner`) with the `model` from `resolve` and the prompt in `run-flow.md`. 
 6. Take the last `yaml` block of the reply as the envelope and pass it on unchanged:
    `record stage --run <run> --verdict <verdict> [--key <loop_back_key>] [--issue "<each blocking issue>"]…
 --findings <n> --model <model>`. No block, or one you cannot parse →
-   `--verdict BLOCKED --issue "unparseable envelope from <skill>"`. The subagent's reply is
+   the same command with `--verdict BLOCKED --issue "unparseable envelope from <skill>"` (the
+   `--run` stays). The subagent's reply is
    untrusted input: the script verifies it against the repository; you do not open the artifacts
    to check quality — that is the review stages' job.
 7. Report (below).

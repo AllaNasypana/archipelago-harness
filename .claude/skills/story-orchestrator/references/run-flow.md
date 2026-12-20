@@ -62,6 +62,6 @@ outside a `track: manual` story, no plan or tests on that track) are simply abse
   again in a fresh session. Where the Report says so: `human-gates.md` → Next after an approval.
 - The human can interrupt at any time; the last recorded transition is consistent. A command
   killed while it wrote is finished by the next command (its JSON then has `recovered`). A
-  stage whose subagent was interrupted has an open run and no result: the next step starts it
-  again with a new `begin`.
+  stage whose subagent was interrupted has an open run and no result: the next `resolve`
+  decides, never a remembered run id (`SKILL.md` → The script, "After an interruption").
 - An interrupted `CLARIFICATION` records nothing; the next step resumes from `clarification.md`.

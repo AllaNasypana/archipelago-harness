@@ -3,14 +3,16 @@
 // repository: the real stage-map.yaml and artifact-paths.yaml, a made-up epic. Nothing here reads
 // or writes the workflow state of the repository the tests run in.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -72,7 +74,7 @@ function repository() {
     recursive: true,
   });
   put(dir, '.prettierrc.json', '{ "printWidth": 100 }');
-  put(dir, '.gitignore', 'node_modules/\n');
+  put(dir, '.gitignore', 'node_modules/\n.harness/\n');
   put(dir, 'AGENTS.md', '# Rules\n');
   put(
     dir,
@@ -445,4 +447,132 @@ test('IMPLEMENTATION is sent back for a file-role line, unless the report names 
     body: '\n## Notes for review\n\n- `use-plan.ts` §8: the exception the topic states\n',
   });
   assert.equal(kept.to, 'REVIEW');
+});
+
+/** The same command started `count` times at once: each one's JSON. */
+const together = (dir, args, count = 2) =>
+  Promise.all(
+    Array.from(
+      { length: count },
+      () =>
+        new Promise((done) => {
+          const child = spawn(process.execPath, [HARNESS, ...args], { cwd: dir, env: ENV });
+          let out = '';
+          child.stdout.on('data', (chunk) => (out += chunk));
+          child.on('close', () => done(JSON.parse(out)));
+        }),
+    ),
+  );
+
+test('an unfinished transition is kept outside node_modules', () => {
+  const dir = storyAt('SPECIFICATION');
+  const { run: id } = harness(dir, ['begin']);
+  produce(dir);
+  harness(dir, ['record', 'stage', '--run', id, '--verdict', 'PASS'], {
+    HARNESS_CRASH_AT: 'history',
+  });
+  assert.ok(existsSync(join(dir, '.harness/transition.json')));
+  assert.ok(!existsSync(join(dir, 'node_modules')));
+  assert.equal(git(dir, 'status', '--porcelain', '--', '.harness'), '');
+});
+
+test('a lost journal is detected: no command runs until history and state agree', () => {
+  const dir = storyAt('SPECIFICATION');
+  const { run: id } = harness(dir, ['begin']);
+  produce(dir);
+  const record = ['record', 'stage', '--run', id, '--verdict', 'PASS'];
+  harness(dir, record, { HARNESS_CRASH_AT: 'history' });
+  rmSync(join(dir, '.harness/transition.json'));
+  const before = files(dir);
+  for (const command of [['resolve'], record, ['record', 'continue']]) {
+    const result = harness(dir, command);
+    assert.equal(result.exit, 1);
+    assert.match(result.refused, /written after \d+ history events .* holds \d+.*the last 1 line/);
+  }
+  assert.equal(files(dir), before);
+  // The owner drops the event whose state was never written: the transition has not happened.
+  const kept = text(dir, HISTORY).trimEnd().split('\n').slice(0, -1);
+  put(dir, HISTORY, `${kept.join('\n')}\n`);
+  assert.equal(harness(dir, ['resolve']).stage, 'SPECIFICATION');
+  assert.equal(harness(dir, record).to, 'SPEC_REVIEW');
+});
+
+test('a history that lost events is refused too', () => {
+  const dir = storyAt('SPECIFICATION');
+  const kept = text(dir, HISTORY).trimEnd().split('\n').slice(0, -1);
+  put(dir, HISTORY, `${kept.join('\n')}\n`);
+  assert.match(harness(dir, ['resolve']).refused, /1 event\(s\) are missing/);
+});
+
+test('a command waits for a running one, then refuses; a lock left by a dead one is taken', () => {
+  const dir = storyAt('SPECIFICATION');
+  put(dir, '.harness/lock', String(process.pid));
+  const before = files(dir);
+  const busy = harness(dir, ['record', 'continue'], { HARNESS_LOCK_WAIT: '100' });
+  assert.match(busy.refused, /another harness command is running/);
+  assert.equal(files(dir), before);
+  const dead = spawnSync(process.execPath, ['-e', '']).pid;
+  put(dir, '.harness/lock', String(dead));
+  assert.equal(harness(dir, ['resolve']).stage, 'SPECIFICATION');
+  assert.ok(!existsSync(join(dir, '.harness/lock')));
+});
+
+test('two approvals sent at once pass the gate once', async () => {
+  const dir = storyAt('HUMAN_SPEC_APPROVAL');
+  const results = await together(dir, ['record', 'approve']);
+  assert.equal(results.filter((result) => result.to === 'PLANNING').length, 1);
+  assert.equal(
+    results.filter((result) => /not a pending human gate/.test(result.refused)).length,
+    1,
+  );
+  assert.equal(events(dir).filter((event) => event.verdict === 'HUMAN_APPROVED').length, 1);
+  assert.equal(harness(dir, ['resolve']).stage, 'PLANNING');
+});
+
+test('the same record sent three times at once is written once', async () => {
+  const dir = storyAt('SPECIFICATION');
+  const { run: id } = harness(dir, ['begin']);
+  produce(dir);
+  const results = await together(dir, ['record', 'stage', '--run', id, '--verdict', 'PASS'], 3);
+  assert.equal(results.filter((result) => result.recorded === 'PASS').length, 1);
+  assert.equal(results.filter((result) => /already recorded/.test(result.refused)).length, 2);
+  assert.equal(events(dir).filter((event) => event.run === id).length, 1);
+});
+
+test('two commands recover one interrupted transition once', async () => {
+  const dir = storyAt('SPECIFICATION');
+  const { run: id } = harness(dir, ['begin']);
+  produce(dir);
+  harness(dir, ['record', 'stage', '--run', id, '--verdict', 'PASS'], {
+    HARNESS_CRASH_AT: 'history-half',
+  });
+  const results = await together(dir, ['resolve']);
+  assert.equal(results.filter((result) => result.recovered).length, 1);
+  assert.deepEqual(
+    results.map((result) => result.stage),
+    ['SPEC_REVIEW', 'SPEC_REVIEW'],
+  );
+  assert.equal(events(dir).filter((event) => event.run === id).length, 1);
+});
+
+test('a run started again after an interrupted one still answers for what that one wrote', () => {
+  const dir = storyAt('SPECIFICATION');
+  const first = harness(dir, ['begin']).run;
+  put(dir, 'scripts/stray.mjs', '');
+  const again = harness(dir, ['begin']);
+  assert.equal(again.continues, first);
+  produce(dir);
+  const result = harness(dir, ['record', 'stage', '--run', again.run, '--verdict', 'PASS']);
+  assert.equal(result.recorded, 'BLOCKED');
+  assert.match(result.blocking_issues[0], /scripts\/stray\.mjs/);
+});
+
+test('after an interruption the finished output is recorded by reuse, with its paths checked', () => {
+  const dir = storyAt('SPECIFICATION');
+  harness(dir, ['begin']);
+  produce(dir);
+  assert.equal(harness(dir, ['resolve']).reuse, true);
+  const result = harness(dir, ['record', 'stage', '--verdict', 'PASS', '--reuse']);
+  assert.deepEqual([result.to, result.path_check], ['SPEC_REVIEW', 'done']);
+  assert.ok(events(dir).at(-1).run);
 });
