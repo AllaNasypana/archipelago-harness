@@ -900,7 +900,7 @@
       "edit": "Edit Plan",
       "empty": {
         "title": "No weekly plan yet",
-        "text": "Choose 1–5 goals for this week and decide how much of your attention each one gets.",
+        "text": "Choose one or more goals for this week and decide how much of your attention each one gets.",
         "create": "Create Weekly Plan",
         "carryForward": "Carry Forward Last Plan"
       },
@@ -917,9 +917,9 @@
         "draftBadge": "Draft · not saved",
         "addGoal": "Add a goal",
         "addGoalPlaceholder": "Choose an active goal",
-        "addGoalHint": "{count} of 5 goals selected. Only active goals of active projects are listed.",
+        "addGoalHint": "Goals selected: {count}. Only active goals of active projects are listed.",
         "goalOption": "{goal} — {project}",
-        "maxGoals": "A weekly plan has at most 5 goals. Remove one to add another.",
+        "maxGoals": "This plan cannot take more goals. Remove one to add another.",
         "noGoalsLeft": "All your active goals are in the plan.",
         "planned": "Planned",
         "plannedFor": "Planned Attention: {goal}",
@@ -944,7 +944,7 @@
         "totalLabel": "Total:",
         "refusedGoal": "No longer active. Remove it or replace it to confirm the plan.",
         "status": {
-          "noGoals": "Choose 1–5 goals and give each a share of your attention, from {min} to {max}.",
+          "noGoals": "Choose one or more goals and give each a share of your attention, from {min} to {max}.",
           "over": "The total is {percent}. Reduce it to {max} or less to confirm the plan.",
           "refused": {
             "one": "{count} goal can no longer be planned. Remove or replace it to confirm the plan.",

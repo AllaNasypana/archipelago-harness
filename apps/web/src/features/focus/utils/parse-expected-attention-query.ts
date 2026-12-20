@@ -1,7 +1,7 @@
 import type { BffError } from '@/types/bff-error';
 import { MAX_PLAN_GOALS } from '../constants';
 
-/** The Goal IDs of the query in order, 1 to 5 of them; the api checks their shape (D-06-15). */
+/** The Goal IDs of the query in order, 1 to 100 of them; the api checks their shape (D-06-15). */
 export function parseExpectedAttentionQuery(
   params: URLSearchParams,
 ): { ok: true; goalIds: string[] } | { ok: false; error: BffError } {

@@ -43,7 +43,7 @@ const L = {
     badge: 'Draft · not saved',
     emptyTitle: 'No weekly plan yet',
     emptyText:
-      'Choose 1–5 goals for this week and decide how much of your attention each one gets.',
+      'Choose one or more goals for this week and decide how much of your attention each one gets.',
     create: 'Create Weekly Plan',
     addGoal: /^Add a goal/,
     noGoalsLeft: 'All your active goals are in the plan.',
@@ -55,7 +55,8 @@ const L = {
     title: 'Тижневий план',
     badge: 'Чернетка · не збережено',
     emptyTitle: 'Тижневого плану ще немає',
-    emptyText: 'Оберіть 1–5 цілей на цей тиждень і визначте, скільки уваги отримає кожна.',
+    emptyText:
+      'Оберіть одну чи кілька цілей на цей тиждень і визначте, скільки уваги отримає кожна.',
     create: 'Створити тижневий план',
     addGoal: /^Додати ціль/,
     noGoalsLeft: 'Усі ваші активні цілі вже в плані.',

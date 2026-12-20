@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
+import { weeklyPlanVectors } from '@archipelago/shared/validation-vectors';
 import { NextRequest } from 'next/server';
 import { deleteSessionByHash, findSessionByHash } from '@/lib/db/session-repository';
 import { fakeCookies } from '@/test/fake-cookies';
@@ -53,6 +54,9 @@ let nest: Reply;
 const get = (query = '') =>
   GET(new NextRequest(`${APP_ORIGIN}/api/focus/expected-attention${query}`));
 const goals = (...ids: string[]) => ids.map((id) => `goalId=${id}`).join('&');
+const MOST = Math.max(...weeklyPlanVectors.goals.accept.map(({ value }) => value.length));
+const OVER = Math.max(...weeklyPlanVectors.goals.reject.map(({ value }) => value.length));
+const idsOf = (count: number) => Array.from({ length: count }, (_, index) => `g${index}`);
 const nestUrl = () => new URL((fetchMock.mock.calls[0] as [string])[0]);
 
 beforeEach(() => {
@@ -86,18 +90,22 @@ describe('GET /api/focus/expected-attention forwarding (US-06-05-web AC-7)', () 
     expect(nestUrl().searchParams.getAll('goalId')).toEqual([B, A]);
   });
 
-  it('forwards five goalIds and ignores every other key (AC-7)', async () => {
-    await get(`?${goals('1', '2', '3', '4', '5')}&limit=2&week=2026-11-23&workspaceId=z`);
+  it('forwards the most goalIds in order, once, and ignores every other key (AC-3)', async () => {
+    const ids = idsOf(MOST);
 
-    expect(nestUrl().searchParams.getAll('goalId')).toEqual(['1', '2', '3', '4', '5']);
-    expect([...nestUrl().searchParams.keys()]).toEqual(Array(5).fill('goalId'));
+    await get(`?${goals(...ids)}&limit=2&week=2026-11-23&workspaceId=z`);
+
+    expect(MOST).toBe(100);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(nestUrl().searchParams.getAll('goalId')).toEqual(ids);
+    expect([...nestUrl().searchParams.keys()]).toEqual(Array(MOST).fill('goalId'));
   });
 
   it.each([
     ['no goalId', ''],
     ['only other keys', '?week=2026-11-23'],
-    ['six goalIds', `?${goals('1', '2', '3', '4', '5', '6')}`],
-  ])('answers 400 validation_failed for %s, never calling NestJS (AC-7)', async (_name, query) => {
+    ['one over the most goalIds', `?${goals(...idsOf(OVER))}`],
+  ])('answers 400 validation_failed for %s, never calling NestJS (AC-3)', async (_name, query) => {
     const response = await get(query);
 
     expect(response.status).toBe(400);

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { FormEvent, ReactNode, RefObject } from 'react';
+import { weeklyPlanVectors } from '@archipelago/shared/validation-vectors';
 import { toast } from 'sonner';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
@@ -27,6 +28,14 @@ const GOALS: EligibleGoal[] = [
   { goalId: 'goal-5', name: 'Learn Ukrainian', projectId: 'project-1', projectName: 'Languages' },
   { goalId: 'goal-6', name: 'Paint a wall', projectId: 'project-1', projectName: 'Home' },
 ];
+
+const MANY: EligibleGoal[] = Array.from({ length: 101 }, (_, index) => ({
+  goalId: `many-${index}`,
+  name: `Goal ${index}`,
+  projectId: 'project-1',
+  projectName: 'Work',
+}));
+const ACCEPTED_COUNTS = weeklyPlanVectors.goals.accept.map(({ value }) => value.length);
 
 function renderPlanForm(eligibleGoals: EligibleGoal[] = GOALS) {
   const props: PlanFormProps = {
@@ -136,19 +145,26 @@ describe('usePlanForm rows (US-06-02-web AC-1, AC-2)', () => {
     expect(ids(result.current.rows)).toEqual(['goal-1']);
   });
 
-  it('is at the maximum at five rows and adds no sixth (AC-2)', () => {
-    const { result } = renderPlanForm();
-    for (const id of ['goal-1', 'goal-2', 'goal-3', 'goal-4']) {
-      act(() => result.current.add(id));
-    }
+  it.each(ACCEPTED_COUNTS)('keeps every add up to %i rows (AC-1)', (count) => {
+    const { result } = renderPlanForm(MANY);
+
+    for (const goal of MANY.slice(0, count)) act(() => result.current.add(goal.goalId));
+
+    expect(result.current.rows).toHaveLength(count);
+    expect(result.current.isAtMax).toBe(count === 100);
+  });
+
+  it('adds no 101st row and is below the maximum again after a Remove (AC-1)', () => {
+    const { result } = renderPlanForm(MANY);
+    for (const goal of MANY.slice(0, 99)) act(() => result.current.add(goal.goalId));
     expect(result.current.isAtMax).toBe(false);
 
-    act(() => result.current.add('goal-5'));
+    act(() => result.current.add('many-99'));
     expect(result.current.isAtMax).toBe(true);
-    act(() => result.current.add('goal-6'));
+    act(() => result.current.add('many-100'));
 
-    expect(ids(result.current.rows)).toHaveLength(5);
-    act(() => result.current.remove('goal-3'));
+    expect(result.current.rows).toHaveLength(100);
+    act(() => result.current.remove('many-50'));
     expect(result.current.isAtMax).toBe(false);
   });
 

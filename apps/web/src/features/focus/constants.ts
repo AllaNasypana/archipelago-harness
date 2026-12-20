@@ -25,9 +25,10 @@ export const VERSION_SNAPSHOT_ID = 'version-snapshot';
 export const VERSION_SNAPSHOT_TITLE_ID = 'version-snapshot-title';
 
 /**
- * The most Goals a weekly plan takes in the form (BR-019, WF-AC-04); the api stays authoritative.
+ * The most Goals a weekly plan takes in the form: at least 1% each of a total ≤ 100 (BR-019, D46);
+ * the api stays authoritative.
  */
-export const MAX_PLAN_GOALS = 5;
+export const MAX_PLAN_GOALS = 100;
 
 /** The bounds of one Planned value in percent (BR-019); the api stays authoritative. */
 export const MIN_PLANNED_ATTENTION = 1;

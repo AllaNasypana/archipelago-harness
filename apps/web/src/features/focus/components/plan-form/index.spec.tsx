@@ -35,8 +35,8 @@ const L = {
     addGoal: /^Add a goal/,
     placeholder: 'Choose an active goal',
     hint: (count: number) =>
-      `${count} of 5 goals selected. Only active goals of active projects are listed.`,
-    maxGoals: 'A weekly plan has at most 5 goals. Remove one to add another.',
+      `Goals selected: ${count}. Only active goals of active projects are listed.`,
+    maxGoals: 'This plan cannot take more goals. Remove one to add another.',
     noGoalsLeft: 'All your active goals are in the plan.',
     planned: (goal: string) => `Planned Attention: ${goal}`,
     remove: (goal: string) => `Remove: ${goal}`,
@@ -51,8 +51,8 @@ const L = {
     addGoal: /^Додати ціль/,
     placeholder: 'Оберіть активну ціль',
     hint: (count: number) =>
-      `Обрано ${count} з 5 цілей. У списку лише активні цілі активних проєктів.`,
-    maxGoals: 'Тижневий план містить щонайбільше 5 цілей. Вилучіть одну, щоб додати іншу.',
+      `Обрано цілей: ${count}. У списку лише активні цілі активних проєктів.`,
+    maxGoals: 'До цього плану більше не можна додати цілей. Вилучіть одну, щоб додати іншу.',
     noGoalsLeft: 'Усі ваші активні цілі вже в плані.',
     planned: (goal: string) => `Запланована увага: ${goal}`,
     remove: (goal: string) => `Вилучити: ${goal}`,
@@ -283,42 +283,84 @@ describe('PlanForm start state (US-06-02-web AC-1)', () => {
   );
 });
 
-describe('PlanForm limits (AC-2)', () => {
+/** `count` eligible Goals with names that are not a prefix of one another. */
+const manyGoals = (count: number, prefix = 'Pick'): EligibleGoal[] =>
+  Array.from({ length: count }, (_, index) => ({
+    goalId: `${prefix}-${index}`,
+    name: `${prefix} ${index}.`,
+    projectId: 'project-1',
+    projectName: 'Work',
+  }));
+const rowsOfPlan = (count: number) =>
+  planVersion({
+    goals: Array.from({ length: count }, (_, index) =>
+      planGoal({ goalId: `row-${index}`, name: `Row ${index}.`, plannedAttention: 1 }),
+    ),
+    totalPlannedAttention: count,
+    unallocated: 100 - count,
+    needsReview: true,
+  });
+
+describe('PlanForm limits (AC-1)', () => {
   it.each(['en', 'uk'] as const)(
-    'replaces Add a goal by the "at most 5" hint at five rows in %s (AC-2)',
+    'still offers the Select and the counter after the sixth Goal in %s (AC-1)',
     async (locale) => {
       const user = userEvent.setup({ pointerEventsCheck: 0 });
-      renderForm(locale);
-      for (const goal of [GOAL_1, GOAL_2, GOAL_3, GOAL_4, GOAL_5]) {
-        await user.click(trigger(locale));
-        const listbox = await screen.findByRole('listbox');
-        await user.click(
-          within(listbox).getByRole('option', { name: `${goal.name} — ${goal.projectName}` }),
-        );
-      }
+      const goals = manyGoals(8);
+      renderForm(locale, goals);
+      for (const goal of goals.slice(0, 5)) await choose(user, goal, locale);
+      expect(screen.queryAllByRole('combobox', { hidden: true })).not.toHaveLength(0);
 
-      expect(screen.getByText(L[locale].maxGoals)).toBeVisible();
-      expect(screen.queryByRole('combobox', { hidden: true })).toBeNull();
-      expect(screen.queryByText(L[locale].hint(5))).toBeNull();
+      await choose(user, goals[5] as EligibleGoal, locale);
+
+      expect(trigger(locale)).toBeInTheDocument();
+      expect(screen.getByText(L[locale].hint(6))).toBeVisible();
+      expect(screen.queryByText(L[locale].maxGoals)).toBeNull();
     },
   );
 
-  it('offers Add a goal again after a Remove at five rows (AC-2)', async () => {
-    const user = userEvent.setup({ pointerEventsCheck: 0 });
-    renderForm();
-    await addGoals(user, GOAL_1, GOAL_2, GOAL_3, GOAL_4, GOAL_5);
+  it.each(['en', 'uk'] as const)(
+    'replaces Add a goal by the limit hint at the 100th Goal and focuses its field in %s (AC-1)',
+    async (locale) => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      const extra = manyGoals(2, 'Extra');
+      renderEditForm(locale, editOf({ current: rowsOfPlan(99) }), extra);
+      expect(screen.getByText(L[locale].hint(99))).toBeVisible();
 
-    await user.click(removeButton('Save money'));
+      await choose(user, extra[0] as EligibleGoal, locale);
+
+      expect(screen.getByText(L[locale].maxGoals)).toBeVisible();
+      expect(screen.queryByRole('combobox', { hidden: true })).toBeNull();
+      expect(screen.queryByText(L[locale].hint(100))).toBeNull();
+      await waitFor(() => expect(field('Extra 0.', locale)).toHaveFocus());
+    },
+  );
+
+  it('offers Add a goal again after a Remove at 100 rows (AC-1)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderEditForm('en', editOf({ current: rowsOfPlan(100) }), manyGoals(1, 'Extra'));
+    expect(screen.getByText(L.en.maxGoals)).toBeVisible();
+
+    await user.click(removeButton('Row 99.'));
 
     expect(screen.queryByText(L.en.maxGoals)).toBeNull();
     expect(trigger()).toBeInTheDocument();
-    await user.click(trigger());
-    await screen.findByRole('listbox');
-    expect(optionNames()).toEqual(['Save money — Finance', 'Paint a wall — Home']);
+    expect(screen.getByText(L.en.hint(99))).toBeVisible();
   });
 
   it.each(['en', 'uk'] as const)(
-    'replaces Add a goal by the "all goals are in the plan" hint when none is left in %s (AC-2)',
+    'shows the limit hint, not the none-left hint, at 100 rows with no Goal left in %s (AC-1)',
+    (locale) => {
+      renderEditForm(locale, editOf({ current: rowsOfPlan(100) }), []);
+
+      expect(screen.getByText(L[locale].maxGoals)).toBeVisible();
+      expect(screen.queryByText(L[locale].noGoalsLeft)).toBeNull();
+      expect(screen.queryByRole('combobox', { hidden: true })).toBeNull();
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'replaces Add a goal by the "all goals are in the plan" hint when none is left in %s (AC-1)',
     async (locale) => {
       const user = userEvent.setup({ pointerEventsCheck: 0 });
       renderForm(locale, [GOAL_1, GOAL_2]);
@@ -370,6 +412,41 @@ describe('PlanForm confirm (AC-3)', () => {
         { goalId: 'goal-2', plannedAttention: 50 },
         { goalId: 'goal-1', plannedAttention: 25 },
       ],
+    });
+  });
+
+  it('posts six Goals in row order and reads their Expected in that order (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const order = [GOAL_3, GOAL_1, GOAL_2, GOAL_6, GOAL_5, GOAL_4];
+    const shares = {
+      'goal-3': 5,
+      'goal-1': 10,
+      'goal-2': 15,
+      'goal-6': 20,
+      'goal-5': 25,
+      'goal-4': 25,
+    };
+    expectedRead.mockImplementation(answerFrom(shares));
+    const { onConfirmed } = renderForm();
+    for (const goal of order.slice(0, 5)) await choose(user, goal);
+    expect(screen.queryAllByRole('combobox', { hidden: true })).not.toHaveLength(0);
+    await choose(user, order[5] as EligibleGoal);
+    for (const goal of order) await user.type(field(goal.name), '10');
+
+    await waitFor(() => expect(expectedRead).toHaveBeenLastCalledWith(order.map((g) => g.goalId)));
+    for (const goal of order) {
+      const share = shares[goal.goalId as keyof typeof shares];
+      await waitFor(() =>
+        expect(within(expectedCell(goal.name)).getByText(pct('en', share))).toBeInTheDocument(),
+      );
+    }
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sentBody()).toEqual({
+      version: 0,
+      goals: order.map((goal) => ({ goalId: goal.goalId, plannedAttention: 10 })),
     });
   });
 
@@ -660,7 +737,7 @@ const T = {
     range: 'Enter a whole number from 1 to 100.',
     total: 'Total:',
     refusedGoal: 'No longer active. Remove it or replace it to confirm the plan.',
-    noGoals: 'Choose 1–5 goals and give each a share of your attention, from 1% to 100%.',
+    noGoals: 'Choose one or more goals and give each a share of your attention, from 1% to 100%.',
     over: (total: string) =>
       `The total is ${total}. Reduce it to 100% or less to confirm the plan.`,
     refused: (count: number) =>
@@ -684,7 +761,7 @@ const T = {
     range: 'Введіть ціле число від 1 до 100.',
     total: 'Усього:',
     refusedGoal: 'Більше не активна. Вилучіть або замініть її, щоб підтвердити план.',
-    noGoals: 'Оберіть 1–5 цілей і призначте кожній частку уваги від 1% до 100%.',
+    noGoals: 'Оберіть одну чи кілька цілей і призначте кожній частку уваги від 1% до 100%.',
     over: (total: string) => `Разом ${total}. Зменште до 100% або менше, щоб підтвердити план.`,
     refused: (count: number) =>
       `${count} ${count === 1 ? 'ціль' : count < 5 ? 'цілі' : 'цілей'} більше не можна планувати. Вилучіть або замініть, щоб підтвердити план.`,
@@ -1245,10 +1322,10 @@ describe('PlanForm Enter in a Planned field (AC-6)', () => {
 
   it('moves from the last Planned field to an aria-disabled Confirm when no Add a goal is shown (AC-6)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
-    renderForm();
-    await addGoals(user, GOAL_1, GOAL_2, GOAL_3, GOAL_4, GOAL_5);
+    renderForm('en', [GOAL_1, GOAL_2]);
+    await addGoals(user, GOAL_1, GOAL_2);
 
-    await user.click(field('Learn Ukrainian'));
+    await user.click(field('Ship the app'));
     await user.keyboard('{Enter}');
 
     expect(confirmButton()).toHaveAttribute('aria-disabled', 'true');
@@ -2389,6 +2466,37 @@ describe('PlanForm edit mode save (US-06-07-web AC-2, AC-6)', () => {
     expect(toast.getToasts()).toHaveLength(0);
   });
 
+  it('sends the opened version and six Goals in row order, then calls onSaved (AC-2)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    fetchMock.mockResolvedValue(bff(200));
+    const edit = editOf();
+    renderEditForm('en', edit);
+    for (const goal of [GOAL_3, GOAL_4, GOAL_5]) await choose(user, goal);
+    expect(screen.queryAllByRole('combobox', { hidden: true })).not.toHaveLength(0);
+    await choose(user, GOAL_6);
+    for (const name of ['Read books', 'Ship the app']) {
+      await user.clear(field(name));
+      await user.type(field(name), '10');
+    }
+    for (const goal of [GOAL_3, GOAL_4, GOAL_5, GOAL_6]) await user.type(field(goal.name), '20');
+
+    await user.click(saveButton());
+
+    await waitFor(() => expect(edit.onSaved).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sentBody()).toEqual({
+      version: 2,
+      goals: [
+        { goalId: 'goal-1', plannedAttention: 10 },
+        { goalId: 'goal-2', plannedAttention: 10 },
+        { goalId: 'goal-3', plannedAttention: 20 },
+        { goalId: 'goal-4', plannedAttention: 20 },
+        { goalId: 'goal-5', plannedAttention: 20 },
+        { goalId: 'goal-6', plannedAttention: 20 },
+      ],
+    });
+  });
+
   it('submits on Ctrl+Enter from a field once a number differs (AC-2)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     fetchMock.mockResolvedValue(bff(200));
@@ -2717,6 +2825,26 @@ describe('PlanForm freezes the draft while a save is pending (US-06-07-web AC-2)
 
       await waitFor(() => expect(submit()).toHaveAttribute('aria-busy', 'true'));
       expect(submit()).toHaveFocus();
+    },
+  );
+});
+
+describe('PlanForm texts name no limit of five (AC-4)', () => {
+  const FIVE = /1–5|at most 5|щонайбільше 5|(^|\s)(of|з) 5(?!\d)/;
+  const strings = (node: unknown): string[] =>
+    typeof node === 'string'
+      ? [node]
+      : node !== null && typeof node === 'object'
+        ? Object.values(node).flatMap(strings)
+        : [];
+
+  it.each(['en', 'uk'] as const)(
+    'has no "1–5", "of 5" or "at most 5" under focus.plan in %s (AC-4)',
+    (locale) => {
+      const texts = strings(getMessages(locale).focus.plan);
+
+      expect(texts.length).toBeGreaterThan(50);
+      expect(texts.filter((text) => FIVE.test(text))).toEqual([]);
     },
   );
 });

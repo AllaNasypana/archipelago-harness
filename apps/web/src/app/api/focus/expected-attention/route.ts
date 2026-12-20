@@ -4,7 +4,7 @@ import { bffErrorResponse, unexpectedFailure } from '@/lib/api/errors';
 import { getExpectedAttention } from '@/lib/api/get-expected-attention';
 
 /**
- * The Expected Attention of 1 to 5 Goals in order. A GET: it never ends the session or touches a
+ * The Expected Attention of 1 to 100 Goals in order. A GET: it never ends the session or touches a
  * cookie. Only `goalId` is read; other keys are ignored.
  */
 export async function GET(request: NextRequest): Promise<Response> {
