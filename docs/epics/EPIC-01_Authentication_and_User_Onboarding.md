@@ -4,7 +4,7 @@
 **Mockups:** [`docs/design/mockups/epic-01-auth/`](../design/mockups/epic-01-auth/) — index with sources and corrections: [design/README.md](../design/README.md#epic-01--authentication--onboarding)  
 **Status:** Business rules and desktop UI/UX approved; technical contracts proposed where explicitly noted. Sign in with Google (§3.8) approved 2026-11-10 (D18–D21); mockups `epic-01-auth/google-sign-in-screens.png` with corrections in the design README; its technical flow is [ADR-002](../adr/ADR-002-google-sign-in.md) (Accepted 2026-11-23)  
 **Delivery:** Delivered and merged into `dev` on 2026-11-24 — see [Delivery status](#delivery-status-2026-11-24). Follow-up work: [EPIC-10](EPIC-10_Authentication_Hardening.md)  
-**Language:** English. Default product UI language: English; English (en) and Ukrainian (uk) are mandatory in the first MVP release. Every UI string has its `en` and `uk` key from the start (BRD C15; `AGENTS.md` §1).  
+**Language:** English. Default product UI language: English; English (en) and Ukrainian (uk) are mandatory in the first MVP release. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); BRD C15 requires both languages at the first release, and the Ukrainian text is reviewed in EPIC-11 (REL-10…13).  
 **Scope:** MVP  
 **Related epics:** EPIC-02 Projects, EPIC-03 Goals, EPIC-06 Weekly Focus, EPIC-09 Settings & Localization (BRD §8.2: FR-008–FR-011, FR-046; epic document since 2026-11-25, D27), EPIC-10 Authentication Hardening (follow-ups of this epic)
 
@@ -38,7 +38,7 @@ Provide secure account creation and login (email/password or Google), session li
 - Email verification with resend, Dashboard reminder, email status on the Account page (A9), and email template.
 - Forgot Password / Reset Password with one-time links and global session revocation.
 - Optional Welcome → first Project → first Goal → Weekly Focus onboarding.
-- Approved desktop states with English-first UI copy and localization-ready message architecture; Ukrainian translation may be implemented after core epics but must be complete before the first MVP release.
+- Approved desktop states with English-first UI copy and localization-ready message architecture; every string has its `en` and `uk` key from the start (`AGENTS.md` §1), and the Ukrainian text is reviewed in EPIC-11 (REL-10…13) before the first MVP release.
 
 ### Excluded from MVP
 - Social login providers other than Google; unlinking or managing connected accounts; linking a Google account whose email differs from the account email.
@@ -82,7 +82,7 @@ Provide secure account creation and login (email/password or Google), session li
 
 **SES-01.** One active authenticated session per user. A new successful Login revokes all previous active sessions, including sessions on other devices or browsers.
 
-**SES-02.** Absolute session maximum: **30 days from creation**. Idle timeout: **7 days of inactivity**. Credential rotation must not extend the absolute session deadline. The exact definition of qualifying activity and idle-clock updates remains a technical contract to finalize.
+**SES-02.** Absolute session maximum: **30 days from creation**. Idle timeout: **7 days of inactivity**. Credential rotation must not extend the absolute session deadline. ~~The exact definition of qualifying activity and idle-clock updates remains a technical contract to finalize~~ — resolved during delivery: D-01-24, D-01-25 ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md); §9, item 2).
 
 **SES-03.** Logout revokes the current session, applies across tabs in that browser, and redirects to Login with **“You have been signed out”**.
 
@@ -124,7 +124,7 @@ Provide secure account creation and login (email/password or Google), session li
 
 **ONB-02.** All onboarding steps are optional. **Skip Setup** from *any* step navigates immediately to Dashboard, not the next step. Successfully persisted Project, Goal, and Weekly Focus data remain intact; unfinished forms are not considered saved.
 
-**ONB-03.** Guided sequence: Welcome → Create First Project → Create First Goal → Set Weekly Focus → Dashboard. Each completed creation is an independent committed operation, not a single multi-step transaction.
+**ONB-03.** Guided sequence: Welcome → Create First Project → Create First Goal → Set Weekly Focus → Dashboard. Each completed creation is an independent committed operation, not a single multi-step transaction. Every step has **Back** (BRD D42, FR-007): to Welcome from the first step, and from a later step to the step before, which then shows the record this wizard saved as its edit form — saving updates that record and never creates a second one. The wizard was delivered with EPIC-06, whose section "Carried over from EPIC-01" and mockups describe it.
 
 **ONB-04.** Project form: required Name and Priority (P1–P3); optional Description. Goal form: required Name, Project, Priority (P1–P3); optional Description and Deadline. Follow the authoritative EPIC-02/03 validation rules.
 
@@ -206,7 +206,8 @@ Provide secure account creation and login (email/password or Google), session li
 2. Project creation commits Project; user can continue or Skip Setup.
 3. Goal creation commits Goal associated with selected Project; user can continue or Skip Setup.
 4. Weekly Focus can be saved according to EPIC-06; Finish or Skip Setup opens Dashboard.
-5. Dashboard reflects only successfully saved records; users can create missing entities later in normal app sections.
+5. Back from a step returns to the step before (to Welcome from the first); a step whose record is saved shows that record for editing, and saving it updates the record and creates no second one (BRD D42; EPIC-06, Carried over from EPIC-01).
+6. Dashboard reflects only successfully saved records; users can create missing entities later in normal app sections.
 
 ### UF-08 — Continue with Google
 1. Visitor selects Continue with Google on Registration, Login or Session Expired; the browser timezone, locale and (for recovery) return URL are captured.
@@ -332,7 +333,7 @@ Provide secure account creation and login (email/password or Google), session li
 - **UI-AC-02:** Password fields default to hidden.
 - **UI-AC-03:** Inline validation messages appear by relevant fields.
 - **UI-AC-04:** Submit buttons show loading and prevent duplicate submission.
-- **UI-AC-05:** All user-facing messages are externalized from the start; English is the default and both English and Ukrainian translations are required by the first MVP release (the Ukrainian pass may be delivered during MVP hardening). Language toggle labels: "EN" / "УКР" (locale code `uk`) (C15, A4).
+- **UI-AC-05:** All user-facing messages are externalized from the start; English is the default and both English and Ukrainian translations are required by the first MVP release (every key has its `en` and `uk` value from the start, `AGENTS.md` §1; the Ukrainian text is reviewed in EPIC-11, REL-10…13). Language toggle labels: "EN" / "УКР" (locale code `uk`) (C15, A4).
 - **UI-AC-06:** Auth pages **and Welcome/onboarding** use a centered layout without the authenticated sidebar; the root Welcome mockup showing the sidebar and a "Go to Dashboard" button is superseded (C11).
 - **UI-AC-07:** Welcome offers Create First Project and Skip for Now.
 - **UI-AC-08:** Onboarding screens use shared progress indicator and Skip Setup.
@@ -387,7 +388,7 @@ For reliable revocation, avoid relying only on cross-tab events or asynchronous 
 ## 7. Security and privacy requirements
 
 1. **Transport and cookies:** HTTPS; session cookie `Secure`, `HttpOnly`, appropriate `SameSite`, path/domain scope, and unpredictable opaque identifier. Protect state-changing BFF routes against CSRF using appropriate same-origin and token/origin controls.
-2. **Password storage:** approved adaptive password hashing (e.g., Argon2id) with secure parameters; never store plaintext passwords or send them to analytics/logs. Exact algorithm/parameters require technical approval.
+2. **Password storage:** approved adaptive password hashing (e.g., Argon2id) with secure parameters; never store plaintext passwords or send them to analytics/logs. ~~Exact algorithm/parameters require technical approval~~ — resolved: ADR-009 (Accepted 2026-11-13).
 3. **Token storage:** store only hashes of email-verification/password-reset tokens; use cryptographically secure random values, one-time atomic consumption, strict expiry, and constant-time comparison where applicable.
 4. **Enumeration policy:** generic Login and Forgot Password responses; duplicate-registration disclosure is an explicit approved exception. Already-verified email response must not expose unknown account status.
 5. **Abuse controls:** server-side rate limiting, progressive Login slowdown, resend cooldowns, IP/account-aware protections, safe retry guidance; avoid permanent lockout.
@@ -420,9 +421,9 @@ For reliable revocation, avoid relying only on cross-tab events or asynchronous 
 | UI-12 | Dashboard Unverified Banner | Visible, dismissed for current session | Remains absent until session ends; Account status persists |
 | UI-13 | Account Email Status | Unverified, verified, resend cooldown/loading/error | Server-side resend protection |
 | UI-14 | Verification Email | Transactional email template, CTA, 24-hour expiry, fallback URL | Safe link and security note |
-| UI-15 | Create First Project | Default, validation, saving, saved, Skip Setup | Required Name/Priority P1–P3; optional Description |
-| UI-16 | Create First Goal | Default, validation, saving, saved, Skip Setup | Required Name/Project/Priority P1–P3; optional Description/Deadline |
-| UI-17 | Set Weekly Focus | Select/configure, saving, finish, Skip Setup | EPIC-06 owns rules; no unapproved “up to 3” constraint |
+| UI-15 | Create First Project | Default, validation, saving, saved, Skip Setup, Back; reopened by Back as the edit form of the saved Project | Required Name/Priority P1–P3; optional Description. Back: BRD D42; drawn in the EPIC-06 mockups |
+| UI-16 | Create First Goal | Default, validation, saving, saved, Skip Setup, Back; reopened by Back as the edit form of the saved Goal | Required Name/Project/Priority P1–P3; optional Description/Deadline. Back: BRD D42; drawn in the EPIC-06 mockups |
+| UI-17 | Set Weekly Focus | Select/configure, saving, finish, Skip Setup, Back | EPIC-06 owns rules; no unapproved “up to 3” constraint. Back: BRD D42; the step is not reopened after Confirm (design README → EPIC-06) |
 | UI-18 | Dashboard after onboarding | Empty, Project only, Project+Goal, persisted Weekly Focus | Actual saved data only; no fabricated 33% or overall Project Progress |
 | UI-19 | Google sign-in states | Redirecting (button loading, page disabled), returning/signing in, cancelled or failed (GOOG-07 message on the starting page) | Button follows Google branding guidelines; `google-sign-in-screens.png` |
 | UI-20 | Account for a Google-only user (EPIC-09) | “Signed in with Google” status, no Change Password, Delete Account with Google re-authentication | GOOG-08; `google-sign-in-screens.png` (timezone row belongs to the Settings page, A9) |
@@ -458,7 +459,7 @@ For reliable revocation, avoid relying only on cross-tab events or asynchronous 
 - Outbox email dispatch, cooldowns, token expiry/one-time use, and failure handling tested.
 - Google sign-in tested for new, known, linked (Verified and Unverified target) and failed/cancelled flows, with no Google tokens in the browser or logs.
 - Onboarding skip from every step tested; persisted entities survive skip and Dashboard displays only real data.
-- Desktop screens match approved mockup inventory and refinements; English-default UI copy, accessibility, and localization-ready message structure verified; both en/uk translations are a first-MVP release gate. Ukrainian translation may be implemented after core epics but must be complete before the first MVP release.
+- Desktop screens match approved mockup inventory and refinements; English-default UI copy, accessibility, and localization-ready message structure verified; both en/uk translations are a first-MVP release gate: the keys exist from the start (`AGENTS.md` §1) and the Ukrainian text is reviewed in EPIC-11 (REL-10…13).
 - Open technical decisions above resolved and recorded before claiming implementation readiness.
 
 ---
@@ -472,7 +473,7 @@ Responsive web, no native app. Login (including Continue with Google) must be fu
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Core feature development may precede the Ukrainian translation pass, but the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish the review of the Ukrainian text within each feature epic.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -491,3 +492,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-10: BRD consistency pass — app shell per D17 (A3 superseded); email status on Account page (A9); EPIC-09 page split; mobile release gate | D17, A9, D9 |
 | 2026-11-25: Delivery status added; ADR-002 and §6.3 / §9 marked resolved; follow-ups moved to EPIC-10. No business rule changed | epic-review v4, ADR-002/008/009/010 |
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
+| 2026-12-21: Back in the onboarding wizard carried into ONB-03, UF-07 and UI-15…17 (the wizard is described by EPIC-06); `en` and `uk` keys exist from the start and the Ukrainian text is reviewed in EPIC-11 (header, §2, UI-AC-05, §10, localization gate); stale open markers of SES-02 and §7 item 2 replaced by pointers. No business rule changed | BRD D42 (FR-007), C15; `AGENTS.md` §1; EPIC-11 REL-10…13; D-01-24, D-01-25, ADR-009 |

@@ -59,7 +59,7 @@ Projects represent the user's major areas of importance and group related Goals.
 | PRJ-BR-025 | Leaving Create or Edit Project with unsaved changes asks **Stay on Page** / **Discard Changes**; Cancel leaves without a question (BRD FR-050). |
 | PRJ-BR-026 | Projects List shows its first 50 Projects and a **Load More** control that adds the next 50 (ADR-013). Rows are never loaded on scroll and the list is not virtualized. A filter change, a refresh or a shared link starts from the first 50. |
 
-**Priority representation:** P1–P3 are the approved UI labels; integer persistence follows the architecture baseline. Mapping and API representations are to be defined in implementation contracts.
+**Priority representation:** P1–P3 are the approved UI labels; integer persistence follows the architecture baseline. ~~Mapping and API representations are to be defined in implementation contracts~~ — resolved (D-02-06, [`docs/stories/epic-02/decisions.md`](../stories/epic-02/decisions.md)): the API carries `"P1"`, `"P2"`, `"P3"`; storage is a small integer 1–3 (P1 = 1, highest).
 
 ## 3. Project lifecycle and operation matrix
 
@@ -319,18 +319,18 @@ These paths are **proposals**, not approved implementation contracts. The public
 - UI includes approved design states and responsive/accessibility behavior consistent with Archipelago design standards.
 - Cross-epic tests verify no mutation of saved Weekly Plans, finalized Reflections or historical Contributions/Progress Events.
 - OpenAPI contracts and generated clients are updated after endpoint approval.
-- English is the default UI language; both English (en) and Ukrainian (uk) must be supported in the first MVP release. Implement localization-ready UI from the start; Ukrainian translation may be completed after core epics during MVP hardening, before launch.
+- English is the default UI language; both English (en) and Ukrainian (uk) must be supported in the first MVP release. Implement localization-ready UI from the start; every string has its `en` and `uk` key from the start (`AGENTS.md` §1), and the Ukrainian text is reviewed in EPIC-11 (REL-10…13) before launch.
 - No Project Delete action or endpoint is exposed.
 
 ## 13. Open implementation decisions (not approved business rules)
 
 1. ~~Archived Project names reserved?~~ — resolved: yes (PRJ-BR-009, D10).
 2. ~~Exact Unicode case-folding/normalization semantics and database constraint implementation~~ — resolved: ADR-015 (BRD D29).
-3. Exact NestJS REST endpoints, request/response DTOs, pagination and filter parameter names.
+3. ~~Exact NestJS REST endpoints, request/response DTOs, pagination and filter parameter names~~ — resolved: the Project response shape is D-02-10, the list filter parameter `status` is D-02-15, pagination is ADR-013; the endpoints are the generated OpenAPI contract.
 4. ~~Error codes, optimistic concurrency handling and idempotency policy for mutations~~ — resolved: ADR-008, ADR-012, ADR-016. A repeated Archive or Restore of a Project already in that state succeeds without change (BRD D30).
-5. Historical Priority snapshots/plan-version representation and cross-module contract details.
+5. ~~Historical Priority snapshots/plan-version representation and cross-module contract details~~ — resolved (EPIC-06 D-06-03): a plan version stores Goal IDs and allocations and no priority, so a priority change moves Expected Attention only.
 6. ~~Default filter on `/projects`~~ — resolved: Active (PRJ-BR-004, D14).
-7. Specific handling of archive operations racing with in-flight Contribution/Progress requests.
+7. ~~Specific handling of archive operations racing with in-flight Contribution/Progress requests~~ — resolved in the epics that own the data (D-02-02): a mutation locks its parent Project row for sharing, so it either commits before the archive or is refused `409 project_archived`. Goals: D-03-14; Progress: D-05-01 item 3 (US-05-03-api); Contributions: US-04-03-api (EPIC-04 backlog, carried decision D-02-02 — it has no decision ID of its own).
 
 ---
 
@@ -353,7 +353,7 @@ Responsive web, no native app. No screen of this epic has horizontal page scroll
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Core feature development may precede the Ukrainian translation pass, but the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -368,3 +368,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: mobile gate and PRJ-AC-009 width 360 → 320 px | BRD D33 (NFR-006) |
 | 2026-12-05: Projects List loads 50 rows, then Load More (PRJ-BR-026, PRJ-AC-046); delivered in EPIC-03 by US-03-17-web | Owner decision D-03-39; ADR-013, ADR-019 |
 | 2026-12-17: archiving a Project archives its Goals and Restore brings them back (§1, PRJ-BR-013, 016…018, §3, UF-04, UF-06, PRJ-AC-023…027, 032, §7, §11); the dialog names the Goals and the weeks whose plans will need a review | BRD D43–D45 |
+| 2026-12-21: stale open markers replaced by pointers to the decisions that closed them (§2 priority representation, §13.3, §13.5, §13.7). No business rule changed | D-02-06, D-02-10, D-02-15, ADR-013, D-06-03, D-02-02, D-03-14, D-05-01 |

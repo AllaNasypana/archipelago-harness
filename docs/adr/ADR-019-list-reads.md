@@ -50,10 +50,10 @@ row. Without a rule the Goals List would reopen the Projects decision.
 - **Epic wording.** "TanStack Query keys include the filters" in an epic binds a list only when
   this ADR makes it a TanStack list. For a gate list the same intent — no stale or wrongly
   shared result — is met by reading on every request with the filters of the URL.
-- _(detail)_ **Still open for the first TanStack list** (the Contributions List story): how a
-  BFF `GET` read reports an ended session without changing session state in a `GET` handler
-  (web-patterns §11 vs §7), and the retry setting of read queries. Both are asked at that
-  story's clarification and written into the patterns at its acceptance.
+- _(detail)_ **Settled with the first TanStack list** (US-03-16-web; noted 2026-12-21, these two
+  details were open when the ADR was accepted): how a BFF `GET` read reports an ended session
+  without changing session state in a `GET` handler — web-patterns §7 (D-03-41); the retry
+  setting of read queries — web-patterns §5 (D-03-42).
 - _(detail)_ **Outgrowing a gate.** If an unpaged list gets a page size in its epic (ADR-013), it
   moves to TanStack Query in that story.
 
@@ -66,10 +66,10 @@ Until each story is accepted its list stays a gate list, as built.
 
 - **Still a server gate:** the Goals section of Project Details, the Project select of Create
   Goal and the Project filter options of the Goals List (every row, changed only by navigation).
-- **The two open details** above (an ended session in a BFF `GET` read, the retry setting of
-  read queries) now block US-03-16-web, the first TanStack list, instead of the Contributions
-  List story. They are asked at its clarification and written into the patterns at its
-  acceptance; US-03-17-web, EPIC-04 and EPIC-05 reuse the result.
+- **The two details** above (an ended session in a BFF `GET` read, the retry setting of read
+  queries) blocked US-03-16-web, the first TanStack list, instead of the Contributions List
+  story. They were settled there (D-03-41, D-03-42; web-patterns §7 and §5; noted 2026-12-21);
+  US-03-17-web, EPIC-04 and EPIC-05 reuse the result.
 - Where the Decision and the Consequences name Projects and Goals as gate lists, read them with
   this amendment.
 
@@ -80,4 +80,5 @@ Until each story is accepted its list stays a gate list, as built.
   accepted with this decision.
 - EPIC-03 §3.1 and its dependency note are reworded to this ADR; EPIC-04 CON-AC-39 stands as
   written.
-- The two open details block only the first TanStack list, not the Goals List.
+- The two details blocked only the first TanStack list, not the Goals List; both are settled
+  (D-03-41, D-03-42).

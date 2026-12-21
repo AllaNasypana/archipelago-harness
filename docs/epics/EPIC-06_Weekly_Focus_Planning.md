@@ -109,13 +109,13 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 
 - A current/future week's confirmed plan can be edited. Changes to Focus Goal membership or allocation produce a new immutable full snapshot on Save Changes.
 - Preserve the Original v1 snapshot and all subsequent versions. The newest confirmed version becomes Current.
-- If no substantive changes are present, Save Changes is disabled and no version is written.
-- A new order of the Focus Goals is not a substantive change (BRD D41): saved alone, it updates the order of the plan and writes no version; every version is shown in the current order of the plan.
+- Save Changes is enabled by a substantive valid change or by a new order of the Focus Goals; with neither it is disabled and nothing is written.
+- A new order of the Focus Goals is not a substantive change (BRD D41): it enables Save Changes, and saved alone it updates the order of the plan and writes no version (a hint says so, `docs/design/README.md` → EPIC-06); every version is shown in the current order of the plan.
 - Previously confirmed Goals that later become Completed/Archived may be retained in new versions with a warning; do not allow users to newly add an ineligible Goal.
 - While such a Goal makes the plan need a review (decision 33), show Needs Review with its reason and highlight the Goal. A plan can have both reasons. The mark disappears when the Goal is removed, restored or reopened; no version is written. Past weeks and earlier versions in Version History are marked by their total only.
 - Display read-only Version History with accurate version numbers and server timestamps. A selected historical version shows its own exact allocations, not live recalculated values.
 - Unsaved edits are UI-only. Attempting to navigate away, switch weeks, or otherwise discard an edited draft prompts **Stay on Page** / **Discard Changes**.
-- Prevent stale concurrent saves from overwriting another confirmed version; server should enforce an expected current version and reject conflicting writes. Exact conflict UX is an implementation recommendation rather than an approved separate UI state.
+- Prevent stale concurrent saves from overwriting another confirmed version; server should enforce an expected current version and reject conflicting writes. ~~Exact conflict UX is an implementation recommendation rather than an approved separate UI state~~ — resolved: a write carries `version` and a stale one is `409 stale_write` (D-06-09, D-06-16, D-06-17); the page shows one warning with Reload Current Plan (`docs/design/README.md` → EPIC-06 → Conflict).
 
 ### 4.4 Week Lifecycle
 
@@ -172,7 +172,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 ### WF-06 — Confirm Underallocated Plan
 1. Enter valid allocations totaling less than 100%.
 2. Show unallocated amount and **Needs Review** indication.
-3. Allow confirmation and persist a plan with Needs Review status.
+3. Allow confirmation; the confirmed plan reads Needs Review (derived from its total on reading, never stored — §3).
 
 ### WF-07 — Reject Overallocation
 1. Enter allocations totaling more than 100%.
@@ -228,7 +228,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 - **WF-AC-12:** Each subsequent changed Save Changes creates a full immutable snapshot.
 - **WF-AC-13:** Original Plan remains unchanged after later edits.
 - **WF-AC-14:** Current Plan is the latest confirmed version.
-- **WF-AC-15:** Save Changes is disabled if there are no substantive changes. A new order of the Focus Goals alone is saved without a new version (BRD D41).
+- **WF-AC-15:** Save Changes is disabled when there is neither a substantive change nor a new order of the Focus Goals. A new order alone enables Save Changes and is saved without a new version (BRD D41).
 - **WF-AC-16:** Unsaved Draft changes are held in UI state only.
 - **WF-AC-17:** Attempted navigation with unsaved changes triggers a warning.
 - **WF-AC-18:** Version History shows version number, server timestamp, and read-only snapshot.
@@ -278,7 +278,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 | 07 | Weekly Focus | `/weekly-focus?week=2026-11-16` | Ineligible Carried Goals | Warning per ineligible Goal; Confirm disabled until removal/replacement; selector must show **Nov 16–22, 2026**. |
 | 08 | Weekly Focus | `/weekly-focus?week=2026-11-09` | Original Plan Confirmed | Original v1 and Current v1 labels; Edit Plan and Version History. |
 | 09 | Weekly Focus | `/weekly-focus?week=2026-11-09` | Edit Current Plan | Save Changes disabled unless a substantive, valid change exists. |
-| 10 | Weekly Focus | `/weekly-focus?week=2026-11-09` | Save New Version Success | Confirmation feedback; Current v2, Original v1 unchanged. |
+| 10 | Weekly Focus | `/weekly-focus?week=2026-11-09` | Save New Version Success | No notification (BRD FR-049): the confirmation is the page itself, with the focus on the page title (`docs/design/README.md` → EPIC-06); Current v2, Original v1 unchanged. |
 | 11 | Weekly Focus | `/weekly-focus?week=2026-11-09` | Version History / Read-only Snapshot | Accurate versions, timestamps, and frozen allocations. |
 | 12 | Weekly Focus | `/weekly-focus?week=2026-11-09` | Original vs Current vs Actual | Distinct Original/Current allocations and Contribution-derived Actual; include Unplanned Attention. |
 | 13 | Weekly Focus | `/weekly-focus?week=2026-11-09` | Unplanned Attention | Outside-Focus work shown separately, included in Actual denominator. |
@@ -326,7 +326,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 - Use optimistic concurrency (`expectedCurrentVersion`) and transactional validation to prevent simultaneous saves from silently overwriting a version.
 - Validate eligibility against current Goal/Project status at save time, distinguishing retained prior members from newly added members.
 - Keep all business rules authoritative in NestJS; Next.js BFF remains thin and holds no business authority.
-- Define and test priority score mapping, rounding, timezone conversion, and snapshot serialization before implementation.
+- Test priority score mapping, rounding, timezone conversion, and snapshot serialization. The mapping and the rounding are approved, not open (BRD D3, §3).
 - Use URL query params as week-selection state and invalidate/re-fetch comparison queries when relevant Contributions change.
 - **One owner of the attention calculation.** Actual, Focus and Unplanned Attention (§4.5) are shown on Weekly Focus, the Dashboard (EPIC-07 §4) and Reflection (EPIC-08 §5.1, "do not implement a competing formula"). This epic is delivered first, so its api story puts the calculation behind one application contract that EPIC-07 and EPIC-08 reuse; the owning module (the `analytics` module is the candidate) is named in that story's specification.
 - **Week contract.** Week identity, the per-week timezone and the finalized state come from the `weeks` module introduced for EPIC-04 (ADR-014); this epic does not define a second notion of a week. `expectedCurrentVersion` (§4.3) is the `version` of ADR-012: a stale save is `409 stale_write`.
@@ -340,7 +340,7 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 | Duplicate Goal selection | Prevent duplicates. |
 | Invalid percent (0, >100, decimal, missing, nonnumeric) | Inline error; cannot confirm/save. |
 | Total >100% | Overallocation error; action disabled. |
-| Total <100% | Show unallocated share; allow confirmation; persist Needs Review. |
+| Total <100% | Show unallocated share; allow confirmation; the plan reads Needs Review (derived on reading, never stored). |
 | No previous confirmed plan | Empty draft, no carry-forward from older weeks. |
 | Carried Goal now inactive | Keep visible with warning; require removal/replacement before first confirmation. |
 | Confirmed Goal later inactive | Keep in later versions with warning; the plan needs a review (decision 33); block newly adding inactive Goals. |
@@ -390,9 +390,9 @@ Weekly Focus Planning enables users to select a small set of important Goals, ex
 
 - ~~Numeric weight mapping and rounding of Expected Attention~~ — resolved (D3, §3).
 - ~~Percentage rounding/display precision for Actual Attention and how to show small values while preserving accurate totals~~ — **resolved 2026-12-15 (owner):** BRD BR-026 applies here as on the Dashboard and in Reflection — exact minutes, one decimal, no row adjusted to reach 100.0%, a tooltip for rounding differences; a share that is not zero and rounds to 0.0% reads "<0.1%".
-- The exact persistence schema, API route naming, concurrency error message, and retry flow.
-- Whether the historical snapshot also stores display labels in addition to stable Goal IDs.
-- Detailed mobile/responsive layouts and accessibility interaction specifics.
+- ~~The exact persistence schema, API route naming, concurrency error message, and retry flow~~ — resolved ([`docs/stories/epic-06/decisions.md`](../stories/epic-06/decisions.md)): a plan write carries `version` (D-06-09); the order lives in plan-level rows (D-06-11); an order-only save checks `version` without incrementing it (D-06-16); a stale `version` is refused first, `409 stale_write` (D-06-17); a later save is `PUT /focus/plans/{week}` (D-06-18); after a conflict the page offers Reload Current Plan (`docs/design/README.md` → EPIC-06 → Conflict).
+- ~~Whether the historical snapshot also stores display labels in addition to stable Goal IDs~~ — resolved (D-06-03): a version stores Goal IDs and allocations only; Goal names are read live (`docs/design/README.md` → EPIC-06 → History).
+- ~~Detailed mobile/responsive layouts and accessibility interaction specifics~~ — resolved: `docs/design/README.md` → EPIC-06 (approved HTML mockups and their corrections, 2026-12-15).
 - ~~When a week's timezone is fixed~~ — **resolved 2026-11-25 (BRD BR-018, D22):** a week's timezone is fixed when the week starts (Monday 00:00). A plan confirmed for a future week is keyed by that week's Monday date and follows the profile timezone until the week starts; a week without any record has the timezone in effect when it started. Mechanism: ADR-014.
 
 These decisions must be resolved consistently during engineering design; none should silently override the approved product rules above.
@@ -418,7 +418,7 @@ Responsive web, no native app. No screen of this epic has horizontal page scroll
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Core feature development may precede the Ukrainian translation pass, but the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -432,3 +432,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-15: HTML mockups approved, PNG boards removed. Plans at most 4 weeks ahead (decision 2, §4.4, WF-AC-02); the Focus Goals can be reordered and the order is not part of a version (§3, §4.1, §4.3, WF-AC-15); Actual percentages follow BR-026 (§12); Plan / Comparison / History are tabs and the week control has a calendar (§7); Back in the onboarding wizard (Carried over from EPIC-01) | BRD D40, D41, D42 (Q41–Q43) |
 | 2026-12-17: Needs Review also for a current or future plan with an inactive Goal (decisions 33, 34, §3, §4.3, §9, WF-AC-41…43) | BRD D43–D45 (Q44–Q46) |
 | 2026-12-20: a plan has at least 1 Focus Goal and no limit of five; at most 100 follows from the total ≤100% (In scope, §3, §4.1, WF-01, WF-AC-04, §9, checklist, Carried over from EPIC-01) | BRD D46 (Q47) |
+| 2026-12-21: an order-only change enables Save Changes and writes no version (§4.3, WF-AC-15); Needs Review is derived, not persisted (WF-06, §9 edge cases); state 10 shows no notification (§7); open markers of §4.3, §8 and §12 replaced by pointers to the decisions. No business rule changed | BRD D41, D3, FR-049; design README → EPIC-06; D-06-03, D-06-09, D-06-11, D-06-16, D-06-17, D-06-18 |

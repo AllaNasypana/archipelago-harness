@@ -40,7 +40,7 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 | Name | Required; trim leading/trailing whitespace; 2–100 characters after trim. |
 | Description | Optional; maximum 1,000 characters. |
 | Priority | Required: P1, P2 or P3; **no preselected default** in Create Goal. |
-| Deadline | Optional calendar date; today or later (profile timezone) when set or changed. |
+| Deadline | Optional calendar date; today or later when set or changed; "today" is the date in the timezone of the current week (§2.5). |
 | Status | `Active` or `Completed`. |
 | Archived | Independent archive flag, separate from status. |
 | Progress | Percentage 0–100; initially 0%. |
@@ -88,9 +88,9 @@ Goals represent concrete outcomes within Projects. Users can create, browse, edi
 
 ### 2.5 Deadline and Overdue
 
-- Deadline is optional; a new or changed Deadline is not before today (profile timezone). An unchanged Deadline that has since passed stays on edit.
+- Deadline is optional; a new or changed Deadline is not before today. "Today" here and for Overdue is the date in the timezone of the current week (the profile timezone, except after a timezone change, which applies from the next week — BRD BR-013, BR-018, D47; ADR-014). An unchanged Deadline that has since passed stays on edit.
 - A past deadline may produce an **Overdue** indicator, but never automatically changes Goal status.
-- The Overdue indicator is shown only for Active, non-archived Goals whose Deadline is before today in the profile timezone; Completed and Archived Goals never show it (D13).
+- The Overdue indicator is shown only for Active, non-archived Goals whose Deadline is before today in the timezone of the current week; Completed and Archived Goals never show it (D13).
 
 ## 3. Navigation and URL Contract
 
@@ -126,7 +126,7 @@ Example combined filter: `/goals?view=active&status=active&projectId=123&priorit
 - The list is read with TanStack Query (ADR-019: a paged list); the normalized filter state of the URL is part of the query key, so no stale or incorrectly shared result is shown.
 - Default Goals List sorting is **Priority P1 → P2 → P3**, then **Name A–Z** within each priority.
 
-**Approved default (D14):** when `view` is absent the list behaves as `view=active`. **Implementation detail to define:** whether an invalid value is ignored or removed from the URL. These choices must be consistent across UI, API and tests; they are not separate approved product rules.
+**Approved default (D14):** when `view` is absent the list behaves as `view=active`. ~~Implementation detail to define: whether an invalid value is ignored or removed from the URL~~ — resolved (D-03-20): the api answers an invalid filter value with `400 validation_failed`; the web normalizes the page URL, always sends a known value and shows the default for an unknown one.
 
 ### 3.2 Navigation Outcomes
 
@@ -312,7 +312,7 @@ Every mockup must visibly include **URL, Screen Name and UI State**. Sample Proj
 - **Fresh data after mutations:** Goal Details is read on the server (ADR-019) and shows the saved state after every mutation; views read with TanStack Query, the Goals List among them (§3.1), invalidate their affected queries.
 - **Cross-module coordination:** honor the established modular-monolith contracts and preserve historical data; do not directly mutate other modules' historical records during Goal transitions.
 - **Goal lifecycle history (contract for EPIC-04):** Contribution eligibility needs to know whether a Goal was Active and not Archived during part of a past date (BRD BR-014, EPIC-04 §3). The Goals module therefore keeps the time of every Complete, Reopen, Archive and Restore transition and answers that question through its `contracts/`; other modules never read Goal tables. Recording starts with the first transition story of this epic, so no history is missing when EPIC-04 arrives. The storage design is an engineering choice.
-- **Overdue and "today":** the Overdue indicator (§2.5) compares the Deadline with today in the profile timezone. "Today" comes from the `weeks` module contract (ADR-014), which owns timezone arithmetic; the story that shows Overdue depends on the first slice of that module, so the backlog orders it accordingly. Workspace scoping, `version` and the list envelope follow ADR-011, ADR-012 and ADR-013.
+- **Overdue and "today":** the Overdue indicator (§2.5) compares the Deadline with today in the timezone of the current week (BRD D47). "Today" comes from the `weeks` module contract (ADR-014), which owns timezone arithmetic; the story that shows Overdue depends on the first slice of that module, so the backlog orders it accordingly. Workspace scoping, `version` and the list envelope follow ADR-011, ADR-012 and ADR-013.
 
 This document intentionally does **not** prescribe endpoint names, database indexes, domain event names or the exact internal Progress Event implementation; those are engineering design decisions unless separately approved.
 
@@ -339,11 +339,11 @@ This document intentionally does **not** prescribe endpoint names, database inde
 
 These do not override the approved rules:
 
-1. ~~Canonical `/goals` behavior when `view` is omitted~~ — resolved: `view=active` (D14); invalid-query normalization policy remains an implementation detail.
+1. ~~Canonical `/goals` behavior when `view` is omitted~~ — resolved: `view=active` (D14); invalid filter values — resolved: D-03-20 (§3.1).
 2. ~~Overdue for Completed/Archived~~ — resolved: suppressed (D13).
-3. Define precise API routes, payload schemas, persistence constraints and domain-event contracts.
-4. Finalize the presentation of Contributions, Progress Events and Activity in EPIC-04/05.
-5. Finalize the exact Progress update control and audit/event behavior in EPIC-05.
+3. ~~Define precise API routes, payload schemas, persistence constraints and domain-event contracts~~ — resolved during delivery: the Goal response, details and list item shapes are D-03-15, D-03-17 and D-03-22 ([`docs/stories/epic-03/decisions.md`](../stories/epic-03/decisions.md)); routes and payloads are the generated OpenAPI contract.
+4. ~~Finalize the presentation of Contributions, Progress Events and Activity in EPIC-04/05~~ — closed: the Contributions and Progress History sections of Goal Details were delivered by EPIC-04 and EPIC-05 on the D-03-17 details shape; an Activity feed is out of scope (A7).
+5. ~~Finalize the exact Progress update control and audit/event behavior in EPIC-05~~ — closed: delivered by EPIC-05 (Update Progress dialog, immutable Progress Events).
 
 ## 10. Definition of Done — EPIC-03
 
@@ -379,7 +379,7 @@ Responsive web, no native app. No screen of this epic has horizontal page scroll
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Core feature development may precede the Ukrainian translation pass, but the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -398,3 +398,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-05: Goals List loads 50 rows, then Load More, and is read with TanStack Query (§3.1, GOAL-AC-45, dependencies); delivered by US-03-16-web | Owner decision D-03-39; ADR-013, ADR-019 |
 | 2026-12-07: an archived parent Project also blocks archiving its Goals (§2.4); the "until US-03-16-web" note removed (§3.1) | Owner decision D-03-07 |
 | 2026-12-17: archiving a Project archives its Goals and Restore brings them back (§2.3, §2.4, GF-08, GOAL-AC-35); confirmations name the weeks whose plans will need a review (GF-05, GF-07, GOAL-AC-23, 28, 31) | BRD D43–D45 |
+| 2026-12-21: "today" for the Deadline and Overdue is worded by the timezone of the current week, not the profile timezone (§2.1, §2.5, §7); stale open markers of §3.1 and §9 replaced by pointers to the decisions that closed them. No behaviour changed | BRD D47 (BR-013, ADR-014); D-03-15, D-03-17, D-03-20, D-03-22 |

@@ -68,8 +68,9 @@ boundary: an external identity provider now takes part in sign-in. AGENTS.md req
   `google-auth-library` were not chosen (AGENTS.md §5: add dependencies only on demonstrated
   need).
 - **Redirect URI (C6):** NestJS configuration, never taken from the request (§2, §7).
-- **Still open:** flow state (encrypted cookie only, or a cookie that points to a `bff` schema
-  record) is decided in US-01-11-web; endpoint names and DTOs are finalized in OpenAPI.
+- **Settled since (noted 2026-12-21):** the flow state is a single-use `bff.google_auth_flow`
+  row behind the `__Host-google-flow` cookie (US-01-11-web; web-patterns §11); the endpoint
+  names and DTOs are in OpenAPI.
 
 ## Alternatives rejected
 

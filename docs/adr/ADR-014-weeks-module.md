@@ -1,6 +1,7 @@
 # ADR-014 — The `weeks` module: week identity, timezone and finalized state
 
-- **Status:** Accepted (2026-11-25, project owner)
+- **Status:** Accepted (2026-11-25, project owner). Amended 2026-12-21 (owner, BRD D48): the
+  current week and "today" after a timezone change, see Amendment
 - **Deciders:** project owner
 - **Related:** AGENTS.md §3.6, §3.7, §3.9, §3.12; `apps/api/AGENTS.md` (Structure);
   `apps/api/docs/api-patterns.md` §1, §4; BRD BR-013, BR-015, BR-017, BR-018, BR-028, BR-029,
@@ -40,7 +41,8 @@ follows the current profile timezone until then.
 
 `apps/api/src/modules/weeks/` owns three things and nothing else: the timezone that applies to
 each week, the identity and boundaries of a week, and whether a week is finalized. It depends on
-no other domain module. `contributions`, `goals` (progress), `focus`, `analytics` and
+no other domain module _(noted 2026-12-21: except the `identity` and `workspaces` contracts, which
+its protected reads import, US-04-02-api C1; `docs/architecture/module-map.md`)_. `contributions`, `goals` (progress), `focus`, `analytics` and
 `reflections` depend on its `contracts/`; it never imports them.
 
 ### Timezone per week
@@ -99,6 +101,33 @@ through the `weeks` contract (AGENTS.md §3.9). `reflections` does not write wee
 The browser and the BFF never compute week boundaries or "today". They send local dates
 (`YYYY-MM-DD`) and receive the week and its status from the API read models.
 
+## Amendment (2026-12-21, owner, BRD D48)
+
+The Decision stands. The owner confirmed how the current week and "today" behave after a profile
+timezone change, as the stories had settled it (D-03-33, D-04-14, D-04-17, D-05-07, D-05-08 in
+`docs/stories/epic-03…05/decisions.md`) and as `weeks` already implements it. No code changes.
+
+- **Which entry owns an instant (D-03-33).** The entry whose `effective_from_week` Monday 00:00,
+  taken in the entry's **own** timezone, is the latest such start ≤ the instant. A new entry
+  therefore takes over at Monday 00:00 in the **new** timezone.
+- **The current week and "today" (BRD D47, D48; D-04-14).** The current week is the latest week
+  that has started: the local Monday of the current instant in the timezone of the entry that
+  owns it. "Today" is the date in that timezone, so the date does not go back at the switch. This
+  is what "the week that contains it" means under Timezone per week.
+- **The weeks around the switch.** After a move east the new timezone's Monday comes first, so
+  the week in which the change was made is shorter by the difference. After a move west the old
+  timezone keeps the instants up to the new timezone's Monday; they already belong to the week
+  of that Monday, with the old timezone (D-05-07), so that week is longer by the difference. Past
+  weeks are unchanged.
+- **Fixed and owning timezone.** The timezone of week `W` is still the entry with the greatest
+  `effective_from_week` ≤ `W`. The timezone that owns an instant differs from it only inside the
+  gap of a move west (D-05-07).
+- **A week before the first entry (D-04-17)** takes the timezone of the Workspace's earliest
+  entry.
+- **Writing an entry (D-05-08).** The story that writes a timezone entry (EPIC-09) never writes
+  one whose start, Monday 00:00 in the new timezone, has already passed, so no recorded Progress
+  Event changes its week.
+
 ## Consequences
 
 - Timezone arithmetic lives in one module. The date library ADR-006 left open is
@@ -107,7 +136,8 @@ The browser and the BFF never compute week boundaries or "today". They send loca
   "today" earlier, either depends on a first slice of this module or is ordered after it — the
   backlog decides.
 - The registration workflow gains one contract call; EPIC-01 behaviour does not change.
-- `apps/api/AGENTS.md` lists `weeks/` and `workflows/week-finalization/`; api-patterns §4 drops
+- `apps/api/AGENTS.md` lists `weeks/` and `workflows/week-finalization/` _(noted 2026-12-21: that
+  list is now `docs/architecture/module-map.md`, which holds both)_; api-patterns §4 drops
   "week" and gains the lock-order rule when the module is accepted.
 - The timezone history is keyed by Workspace because all week data is Workspace-scoped
   (ADR-011) and a Workspace has one member in MVP. Shared workspaces need a decision on whose

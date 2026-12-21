@@ -34,7 +34,9 @@ and the BFF and the web hooks would handle four variants.
   progress.
 - **Read.** Every response DTO of such a resource includes `version`.
 - **Write.** A request that changes field values (edit a Project or Goal, update progress, save a
-  plan, autosave a draft) carries the `version` the client read (required integer ≥ 1). The
+  plan, autosave a draft) carries the `version` the client read (required integer ≥ 1; _noted 2026-12-21:_ `0` on the
+  first create of a resource keyed by a natural key, the Weekly Plan — One name below,
+  api-patterns §1). The
   adapter writes with a conditional statement in the use case's transaction —
   `UPDATE … SET …, version = version + 1 WHERE id = $1 AND version = $2` — and zero rows means the
   write is stale (api-patterns §1, conditional write). A Weekly Plan save that only reorders its

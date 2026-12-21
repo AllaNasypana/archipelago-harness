@@ -25,8 +25,8 @@ in its own `<Suspense>`. Next.js docs: `02-guides/instant-navigation.md`,
 - That `instant = false` also switches off the build-time static-shell check for every route
   under `(protected)` (`instant.md` → Disabling static shell validation). A page there that
   awaits before its frame fails no build: the dev overlay warning and the review are the check.
-- `(onboarding)` (Welcome now, the EPIC-06 steps later) wraps pages in `AuthLayout` (no sidebar)
-  and exports no `instant`. The proxy treats its paths as protected (they are in neither
+- `(onboarding)` has no sidebar: Welcome wraps its page in `AuthLayout`, the wizard steps under
+  `onboarding/` in `WizardFrame` (EPIC-06, module map). It exports no `instant`. The proxy treats its paths as protected (they are in neither
   `PUBLIC_PATHS` nor `AUTH_PATHS`), so a signed-in user is not bounced to Dashboard.
   (US-01-02-web, US-00-07-web)
 - A section read in its own nested `<Suspense>` inside a gate's output starts its read from the

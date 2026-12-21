@@ -57,7 +57,8 @@ plural message is written. Without that each story would choose its own.
   duration ("2 h 30 min") is a message with two numbers, not a number format.
 - **Plurals.** A message that depends on a count is an object under its usual key, with the CLDR
   categories as keys: `en` has `one` and `other`; `uk` has `one`, `few`, `many` and `other`.
-  `formatPlural(messages, count, locale)` picks the category with `Intl.PluralRules` and fills
+  `formatPlural(locale, message, count)` _(argument order corrected 2026-12-21 to the delivered
+  function, web-patterns §10)_ picks the category with `Intl.PluralRules` and fills
   `{count}` with the formatted number. The key structure and `formatMessage` stay; a plural
   message is the one place where `en` and `uk` differ in shape, and the parity test checks that
   each locale has exactly the categories its rules produce. _(detail)_

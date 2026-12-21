@@ -303,12 +303,12 @@ All screens use `/goals/[id]` (mockup example `/goals/456`), a **light white/gra
 
 These are engineering details to resolve during implementation; they do not override the approved business rules:
 
-1. Exact REST endpoint naming and OpenAPI request/response contracts.
+1. ~~Exact REST endpoint naming and OpenAPI request/response contracts~~ — resolved during delivery: the stories of D-05-01 ([`docs/stories/epic-05/decisions.md`](../stories/epic-05/decisions.md)); the contract is the generated OpenAPI.
 2. ~~Optimistic concurrency representation (`version`, ETag, or equivalent)~~ — resolved: the Goal's `version` and `409 stale_write`, after which the dialog re-reads the current value (ADR-012).
 3. ~~Cursor encoding, total-count availability, and loading-state handling for History~~ — resolved: a cursor list with Load More and `totalCount` (ADR-013), read with TanStack Query apart from the Goal (ADR-019); loading and error states as drawn in the approved mockups (design README → EPIC-05).
-4. Server error codes and user-facing wording for lifecycle/finalization/conflict cases (format: ADR-008).
+4. ~~Server error codes and user-facing wording for lifecycle/finalization/conflict cases~~ — resolved: the refusals of Update Progress and their order are the story of D-05-01 item 3; `409 goal_completed` in the Edit and Delete Contribution orders is D-05-26 (format: ADR-008).
 5. ~~Event timestamp precision and timezone formatting conventions~~ — resolved: a UTC instant with milliseconds (ADR-006), shown as "a date with time" in the timezone of the Event's week (ADR-020, ADR-014).
-6. Indexing and transaction/isolation strategy for high-concurrency writes and weekly finalization.
+6. ~~Indexing and transaction/isolation strategy for high-concurrency writes and weekly finalization~~ — resolved for the write (D-05-01 item 2): one transaction with the `weeks` lock on the week of the Event, the lock of the parent Project, the Goal's conditional write on `version` and the Event insert. Finalize racing a progress change is proven with the Finalize action in EPIC-08.
 
 The week of an Event and its Finalized marker come from the `weeks` contract (ADR-014). Update Progress is a local-state dialog, not an intercepted route (§3.2; `apps/web/docs/patterns/03-url-dialogs.md`).
 
@@ -318,7 +318,7 @@ EPIC-05 is implementation-complete when all **40 Acceptance Criteria** pass, all
 
 ---
 
-**Specification status:** Final product specification; Discovery and Desktop Design Approved. Engineering implementation remains pending.
+**Specification status:** Final product specification; Discovery and Desktop Design Approved. ~~Engineering implementation remains pending~~ — delivered and merged into `dev` on 2026-12-15 ([`docs/stories/epic-05/epic-review.md`](../stories/epic-05/epic-review.md)).
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
 
@@ -327,7 +327,7 @@ Responsive web, no native app. No screen of this epic has horizontal page scroll
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Core feature development may precede the Ukrainian translation pass, but the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -340,3 +340,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: mobile gate width 360 → 320 px; unsaved changes and Enter in the Update Progress dialog | BRD D33, D35, D36 (NFR-006) |
 | 2026-12-12: HTML mockups approved. Restore Project on Goal Details is the banner's link to the Project, not a button (§3.1, §6 row 11); PRG-AC-37 and §8 worded by ADR-012 (the conflict answer carries no state, the web re-reads); §8 recommendations no longer repeat or contradict ADR-012/013/014; §10 questions 2, 3, 5 closed. No business rule changed | owner (design session), design README → EPIC-05, ADR-006, ADR-012, ADR-013, ADR-019, ADR-020 |
 | 2026-12-17: Restore Project also restores a Goal archived together with it (§2, PF-08, §7) | BRD D43 |
+| 2026-12-21: §10 questions 1, 4, 6 closed with pointers to the decisions; the specification status no longer says implementation is pending (delivered 2026-12-15). No business rule changed | D-05-01, D-05-26 |

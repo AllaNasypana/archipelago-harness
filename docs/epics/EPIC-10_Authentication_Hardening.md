@@ -2,7 +2,7 @@
 
 **Product:** Archipelago  
 **Mockups:** none — this epic adds no screen  
-**Status:** **Proposed (2026-11-25)** — written from the review of the delivered EPIC-01. The product questions of §6 were answered by the owner on 2026-11-25 (BRD D25, D26, D28); the epic as a whole is approved at its backlog gate (`/so:epic`)  
+**Status:** **Proposed (2026-11-25)** — written from the review of the delivered EPIC-01. The product questions of §6 were answered by the owner on 2026-11-25 (BRD D25, D26, D28) and 2026-12-21 (BRD D54, D63, D64); the epic as a whole is approved at its backlog gate (`/so:epic`)  
 **Language:** English  
 **Scope:** MVP, before the first production deploy  
 **Related epics:** EPIC-01 Authentication and User Onboarding (origin), EPIC-02 Projects (receives D-01-35, D-01-37), EPIC-09 Settings & Localization, EPIC-11 Release Readiness (builds the production infrastructure this epic states requirements for)  
@@ -36,12 +36,12 @@ Outcome: the authentication delivered by EPIC-01 can be deployed to production w
 - Work EPIC-01 already handed to another epic: the server-only auth entry and Suspense session reads (D-01-35, D-01-37 → EPIC-02), the onboarding steps (D-01-01 → EPIC-06), the Dashboard after onboarding (D-01-02 → EPIC-07), the Account page parts (GOOG-08, UI-20 → EPIC-09).
 - New authentication features: MFA, Remember Me, other social providers, connected-account management (BRD §3.2).
 - The production infrastructure itself (images, Compose file, Caddy configuration, backups): this epic records what EPIC-01 requires of it; EPIC-11 builds it.
-- The notification email for a password changed on the Account page (FR-010): the page is EPIC-09's, and so is that email (FR-048).
+- The notification email for a password changed on the Account page (FR-010): the page is EPIC-09's, and so is sending that email (FR-048, EPIC-09 SET-18). The "Your password was changed" template is one for both epics (HARD-10).
 - Rewriting history for the commit findings F3 and F8, which the owner accepted at the epic gate.
 
 ## 3. Findings and requirements
 
-Each requirement names its source and the current state, checked on `dev` @ `33d8300` on 2026-11-25. Layer: `api`, `web`, or `ops` (CI, runbook, manual check — see §8).
+Each requirement names its source and the current state, checked on `dev` @ `33d8300` on 2026-11-25; a _Now_ statement that later work changed says so with its date. Layer: `api`, `web`, or `ops` (CI, runbook, manual check — see §8).
 
 ### 3.1 Security hardening
 
@@ -63,7 +63,7 @@ _Requirement:_ each application answers an unauthenticated liveness check, and a
 **HARD-04 — Rate limit on the Google sign-in start** · `web` (and `api` if the limit is kept there)  
 _Source:_ EPIC-01 GOOG-06 ("Rate limiting also applies to the Google callback"), §7.5; epic review v4, accepted residual risk "Google `start` is unthrottled".  
 _Now:_ `GET /api/auth/google/start` is not limited, and every call stores a `bff.google_auth_flow` row and a flow cookie.  
-_Requirement:_ starting the Google flow is limited per client, with the same client identity as the other limits (D-01-16). A refused start returns the user to the starting page with the GOOG-07 message or the rate-limit guidance; it stores no flow row.
+_Requirement:_ starting the Google flow is limited per client, with the same client identity as the other limits (D-01-16). The limit uses the existing `GOOGLE_SIGN_IN_*` values: 10 free starts per client, then a wait from 30 s up to 900 s. A refused start returns the user to the sign-in page with the same rate-limit message as the other limits, not the generic GOOG-07 message; it stores no flow row (BRD D63).
 
 **HARD-10 — Security notification emails** · `api`  
 _Source:_ BRD FR-048 (D25); EPIC-01 RESET-03, GOOG-03, GOOG-04.  
@@ -71,7 +71,9 @@ _Now:_ EPIC-01 sends only the verification and the reset email. A password chang
 _Requirement:_
 - After a password is set or changed through a reset link, the account email receives "Your password was changed".
 - After a Google identity is linked to an existing account, the account email receives "Google sign-in was added to your account"; when the link removed the password (GOOG-04) the email says so and names Forgot Password as the way to set one.
-- Each email is an outbox event written in the transaction of the change and delivered after commit (AGENTS.md §3.10), with the payload rule of D-01-12 (IDs and locale only) and the language rule of D-01-04; `en` and `uk` texts exist from the start (BR-032).
+- Each email is an outbox event written in the transaction of the change and delivered after commit (AGENTS.md §3.10), with the payload rule of D-01-12 (IDs and locale only); `en` and `uk` texts exist from the start (BR-032).
+- Language (BRD D54, FR-048): the language saved on the account when there is one; otherwise the interface language of the request that caused the change. It replaces the rule of D-01-04 for these emails and is one rule for this epic and EPIC-09 (SET-11), whichever is delivered first; until EPIC-09 saves a language on accounts, only the second half applies.
+- "Your password was changed" is also sent by EPIC-09 SET-18 for a change on the Account page: whichever of EPIC-09 and EPIC-10 is delivered first creates the template, and the other reuses it.
 - The email contains no token and no link that signs in or changes the account; it tells the user what to do if the change was not theirs (reset the password; contact is out of scope until a support channel exists).
 - A new Google registration, an ordinary sign-in and a sign-in that replaces another session send nothing. A failed delivery never undoes or blocks the change.
 
@@ -87,26 +89,26 @@ _Source:_ epic review F10, F12, F13.
 _Requirement:_
 - `apps/web/prisma.config.ts` line 1 no longer says the app reads `DATABASE_URL` through `@nestjs/config` (F10).
 - `field-focus` uses `outline-hidden` instead of `outline-none`, so a focused field stays visible in forced-colors mode, with no layout change (F12; `web-patterns.md` §9a Focus).
-- `theme.spec.ts` asserts `muted-foreground` on `card` at 4.5:1, the ratio the inactive locale toggle needs as text (F13).
+- `theme.spec.ts` asserts `muted-foreground` on `card` at 4.5:1, the ratio the inactive locale toggle needs as text (F13). _As of 2026-12-21:_ the assertion exists (`apps/web/src/styles/theme.spec.ts`, added with US-02-01-web), so F13 and HARD-AC-12 are already met; the story only confirms it.
 
 ### 3.3 Delivery pipeline
 
 **HARD-07 — Integration and e2e tests in CI** · `ops`  
 _Source:_ AGENTS.md §6 ("integration and e2e tests run locally"); epic review "Not verified by any run".  
-_Now:_ `.github/workflows/ci.yml` runs format, lint, typecheck, unit tests and build. The 290 api integration, 310 api e2e and 252 web integration tests — the ones that prove transactions, session lifecycle, authorization, the outbox and the OpenAPI drift check — run only on a developer machine. The first CI run on `dev` (2026-11-24, EPIC-01 merge) was green for the steps it has.  
+_Now:_ `.github/workflows/ci.yml` runs format, lint, typecheck, unit tests and build. The 290 api integration, 310 api e2e and 252 web integration tests (counts of 2026-11-25, after EPIC-01; EPIC-02…06 added more) — the ones that prove transactions, session lifecycle, authorization, the outbox and the OpenAPI drift check — run only on a developer machine. The first CI run on `dev` (2026-11-24, EPIC-01 merge) was green for the steps it has.  
 _Requirement:_ CI runs `test:int` for both applications and `test:e2e` for the API against a PostgreSQL service of the pinned version, with the `app`/`bff` schemas and roles created as locally (`infra/docker/initdb`), on every pull request and on pushes to `dev` and `main`. A failure blocks the merge. AGENTS.md §6 is updated to say so.
 
 ### 3.4 Production prerequisites from EPIC-01
 
 **HARD-08 — Production runbook for authentication** · `ops`  
 _Source:_ D-01-36 (no receiving epic), epic review F6, F7, "For the human" 3; D-01-16; EPIC-01 §9.8.  
-_Now:_ `docs/runbooks/` holds only `.gitkeep`.  
+_Now:_ `docs/runbooks/` holds no production runbook. (On 2026-11-25 it held only `.gitkeep`; as of 2026-12-21 it holds the manual-verification runbooks `keyboard-verification.md` and `cross-tab-reread-verification.md`.)  
 _Requirement:_ `docs/runbooks/` contains a production runbook whose pre-deploy checklist covers at least:
 1. The reverse-proxy access log omits the query string of `/api/auth/google/callback` (Google `code` and `state`; D-01-36, NFR-004).
 2. The client IP the BFF forwards as `X-Client-Ip` is trustworthy (D-01-16). The BFF takes the rightmost `X-Forwarded-For` entry (`apps/web/src/lib/api/client-ip.ts`), which is correct only while exactly one trusted proxy sits in front of it: the web port is reachable only through Caddy, and no second proxy or CDN is added without changing that rule. Otherwise a client can choose its own limit bucket, or every user shares one.
 3. A recorded review of the 9 `app` and 3 `bff` migrations of EPIC-01 before the first deploy that includes them (AGENTS.md §7; F7).
 4. A production value for every key of `apps/api/.env.example` and `apps/web/.env.example`, with the secrets generated per environment (`THROTTLE_KEY_SECRET` and the others) and kept out of the repository.
-5. The SMTP provider and sender domain (BRD §13), and a delivered verification and reset email.
+5. The SMTP provider and sender domain (BRD §13), and a delivered verification and reset email. The provider and the sender domain are an open owner decision, due before this epic starts (§8).
 6. The Google OAuth client with the exact redirect URI of each environment (EPIC-01 §9.8).
 7. Which layer sets each header of HARD-01, and the health endpoints of HARD-03 wired into the Compose health checks.
 
@@ -114,18 +116,18 @@ _Requirement:_ `docs/runbooks/` contains a production runbook whose pre-deploy c
 _Source:_ epic review "Not verified by any run".  
 _Requirement:_ each check below is run on a production-like build (`next start`), in `en` and `uk`, and its result is recorded with evidence in the story's `implementation.md` (`infra/AGENTS.md`, Manual verification); a failed check becomes a story of this epic or of the named owner:
 1. Hover, pressed, focus and forced-colors states of buttons, links and fields; header height with the 40 px controls.
-2. Every EPIC-01 screen at 320 px width without horizontal page scroll (NFR-006).
+2. Every EPIC-01 screen at 320 px width without horizontal page scroll (NFR-006). Done by US-00-16-web (EPIC-03 foundation, AC-1): this epic records that result and does not repeat the pass.
 3. A real Google round trip: new account, known account, link to a Verified and to an Unverified account, cancel.
 4. After verifying the email, the Unverified banner disappears on the verifying tab's next navigation and in another open tab.
 5. Back-forward cache: a page restored after sign-out shows no protected content.
-6. Delivery of both emails through the real SMTP provider (with HARD-08.5).
-7. Keyboard only, in the current Chrome, Safari and Firefox (BRD NFR-005, D39): every EPIC-01 screen is completed without a pointer — the forms of HARD-11, the mobile navigation drawer, the header menus. Safari is checked with "Press Tab to highlight each item on a webpage" off and on.
+6. Delivery of both emails through the real SMTP provider (with HARD-08.5). It cannot run until the owner has chosen the provider and the sender domain (§8).
+7. Keyboard only, in the current Chrome, Safari and Firefox (BRD NFR-005, D39): every EPIC-01 screen is completed without a pointer — the forms of HARD-11 and the mobile navigation drawer. The header menus are not part of this check: they were rebuilt by US-00-13-web and verified by US-00-18-ops (`docs/runbooks/keyboard-verification.md`, rows M). Safari is checked with "Press Tab to highlight each item on a webpage" off and on.
 
 ### 3.5 Keyboard accessibility of the EPIC-01 screens
 
 **HARD-11 — Keyboard pass of the authentication screens** · `web`  
 _Source:_ BRD NFR-005 (D39), FR-051; WCAG 2.2 — 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11, 1.3.5, 3.3.8.  
-_Now:_ the forms and the navigation drawer were built keyboard-operable story by story, with no single criterion and no check outside Chrome. The header menus are not part of this requirement: the profile menu is rebuilt with the languages menu by a foundation story of EPIC-03 (BRD D38).  
+_Now:_ the forms and the navigation drawer were built keyboard-operable story by story, with no single criterion and no check outside Chrome. The header menus are not part of this requirement or of HARD-09 item 7: the profile menu is rebuilt with the languages menu by a foundation story of EPIC-03 (BRD D38; delivered as US-00-13-web).  
 _Requirement:_
 - Sign in, registration, Forgot Password, Reset Password and Check Your Inbox: the Tab order follows the visual order, including Show/Hide of a password field and the links under the form; Enter submits (FR-051 leaves these forms unchanged); after a failed submit the focus is on the first field with an error.
 - Every field of these forms carries the `autocomplete` value of its purpose (WCAG 1.3.5), and a password field accepts paste and a password manager (WCAG 3.3.8).
@@ -142,9 +144,9 @@ _Requirement:_
 - **HARD-AC-05:** Cleanup never deletes an open session, an unused unexpired token, an undelivered or retrying outbox event, or the data the resend and reset cooldowns read; a cleanup failure never fails the user's request.
 - **HARD-AC-06:** The API and the web each answer liveness without a session; readiness fails while that application's database schema is unreachable and recovers when it returns.
 - **HARD-AC-07:** A health answer exposes no version, configuration, host or error detail, and is written to no log with a secret.
-- **HARD-AC-08:** Starting the Google flow above the limit is refused per client, stores no flow row, and shows the user a retryable message on the starting page; a start under the limit behaves as before.
+- **HARD-AC-08:** Starting the Google flow above the limit is refused per client, stores no flow row, and returns the user to the sign-in page with the rate-limit message of the other limits, not the generic GOOG-07 message; the limit follows the `GOOGLE_SIGN_IN_*` values (10 free starts, a wait from 30 s up to 900 s); a start under the limit behaves as before (BRD D63).
 
-- **HARD-AC-17:** Completing a password reset sends "Your password was changed" to the account email, in the language of the request, after the change is committed; the reset itself succeeds when delivery fails.
+- **HARD-AC-17:** Completing a password reset sends "Your password was changed" to the account email — in the language saved on the account when there is one, otherwise in the interface language of the request (BRD D54) — after the change is committed; the reset itself succeeds when delivery fails.
 - **HARD-AC-18:** Linking Google to an existing Verified account sends "Google sign-in was added to your account"; linking to an Unverified account (GOOG-04) sends the variant that says the password was removed.
 - **HARD-AC-19:** A new Google registration, a sign-in with a known Google identity and an email/password sign-in send no notification email.
 - **HARD-AC-20:** A notification email and its outbox payload contain no token, password, session identifier or sign-in link, and both `en` and `uk` texts exist.
@@ -159,7 +161,7 @@ _Requirement:_
 - **HARD-AC-13:** A pull request whose change breaks an api integration, api e2e or web integration test cannot merge: CI runs them against PostgreSQL and fails.
 - **HARD-AC-14:** CI uses the same PostgreSQL version, schemas and roles as `infra/docker`, and no secret or production value.
 - **HARD-AC-15:** `docs/runbooks/` contains the authentication runbook with the seven checklist items of HARD-08, each with how to verify it.
-- **HARD-AC-16:** Every check of HARD-09 has a recorded result (pass, or the story that fixes it) before this epic is accepted.
+- **HARD-AC-16:** Every check of HARD-09 has a recorded result (pass, or the story that fixes it) before this epic is accepted. Item 6 needs the real SMTP provider (§8); item 2's result is that of US-00-16-web.
 
 ### Keyboard accessibility
 - **HARD-AC-21:** Each authentication form is completed and submitted with the keyboard alone, in visual Tab order; a failed submit puts the focus on the first field with an error; every field has its `autocomplete` value and the password fields accept paste.
@@ -180,7 +182,9 @@ _Requirement:_
 | PD-2 | Keep the composition rule of PWD-01, or move to a length-based rule with a breached-password check (NIST SP 800-63B)? | **Keep PWD-01.** BR-002 is unchanged. | BRD Appendix A, round 6 |
 | PD-3 | How long are expired sessions, used tokens and delivered outbox events kept? | **30 days.** | BRD NFR-011, D26 → HARD-02 |
 | PD-4 | Do the header logo and name link to the Dashboard (epic review F11, commit `363a001`)? | **Yes, recorded.** | BRD FR-045, D28; `docs/design/README.md` (App shell) |
-| PD-5 | Should authentication events be kept as a user-visible or operator-visible audit trail? | **Not asked in this round; stays post-MVP** until the owner decides otherwise. Structured logs (ADR-007) remain the only record. | — |
+| PD-5 | Should authentication events be kept as a user-visible or operator-visible audit trail? | **Post-MVP** (owner, 2026-12-21; not asked on 2026-11-25). Structured logs (ADR-007) are the only record in MVP. | BRD D64 |
+| PD-6 | What does a refused Google sign-in start show, and which limit applies (HARD-04)? | **The sign-in page with the same rate-limit message as the other limits; the existing `GOOGLE_SIGN_IN_*` values** (owner, 2026-12-21). | BRD D63 → HARD-04, HARD-AC-08 |
+| PD-7 | In which language are the security notification emails written (HARD-10)? | **The language saved on the account when there is one; otherwise the interface language of the request** (owner, 2026-12-21). One rule with EPIC-09 SET-11. | BRD D54, FR-048 → HARD-10, HARD-AC-17 |
 
 REG-02 (the registration form says an email is already registered) is an approved, documented exception to non-enumeration and is not reopened here; registration is rate-limited per client.
 
@@ -195,9 +199,10 @@ REG-02 (the registration form says an email is already registered) is an approve
 
 ## 8. Delivery notes
 
-- **Order.** HARD-07 pays back most when done first, before EPIC-02 adds more database-backed tests. HARD-05 and HARD-06 are small and independent. HARD-01…04, HARD-08 and HARD-09 are due before the first production deploy, not before EPIC-02.
+- **Order.** HARD-07 pays back most when done first (written on 2026-11-25, "before EPIC-02 adds more database-backed tests"; EPIC-02…06 have since added them, which makes it more valuable, not less). HARD-05 and HARD-06 are small and independent. HARD-01…04, HARD-08 and HARD-09 are due before the first production deploy, not before EPIC-02.
 - **Layers.** HARD-07, HARD-08 and HARD-09 are `ops` stories (`docs/workflow/stage-map.yaml` → `story_rules.layers.ops`; rules in `infra/AGENTS.md`): a workflow file, a runbook, recorded manual checks. HARD-08 item 7 and the Compose health checks depend on the HARD-01 and HARD-03 stories.
 - **Risk.** HARD-02 adds deletes on session and token tables, HARD-04 touches the sign-in boundary, HARD-10 adds outbox events to the reset and Google-link transactions, and HARD-07 changes CI: all are `risk: high` by the story rules.
+- **Open owner decision.** The SMTP provider and the sender domain are not chosen (BRD §13, §14; EPIC-11 §8 item 2). Owner: the product owner. Deadline: before EPIC-10 starts, because HARD-08 item 5, HARD-09 item 6 and HARD-AC-16 cannot be met without them.
 - **Promotion.** The header split, the cleanup pattern and the health endpoint convention move to `web-patterns.md` / `api-patterns.md` at their stories' acceptance, so EPIC-02…09 reuse them.
 
 ## 9. Related gaps this epic does not close
@@ -210,7 +215,7 @@ Found in the same review; both now have an owner (BRD D27, 2026-11-25).
 ## 10. Definition of Done
 
 - HARD-AC-01…22 are covered by an automated test or by a recorded manual result where the criterion says so.
-- PD-1…PD-4 are answered and recorded in the BRD (§6); PD-5 stays post-MVP.
+- PD-1…PD-7 are answered and recorded in the BRD (§6); the audit trail of PD-5 is post-MVP (BRD D64).
 - Conventions settled here are promoted to the pattern documents, AGENTS.md §6 describes the new CI, and the runbook exists.
 - No EPIC-01 acceptance criterion regresses: the full EPIC-01 test suites pass in CI.
 
@@ -226,3 +231,4 @@ Any user-facing text this epic adds (a rate-limit message, the notification emai
 | 2026-11-25: owner's answers applied — HARD-10 and HARD-AC-17…20 added (security notification emails), retention set to 30 days, PWD-01 kept, header logo link recorded; `ops` layer and EPIC-09 / EPIC-11 referenced | BRD FR-048, NFR-011, FR-045, D25–D28 |
 | 2026-11-28: EPIC-01 screens checked at 320 px, not 360 | BRD D33 (NFR-006) |
 | 2026-11-29: HARD-11, HARD-09 item 7 and HARD-AC-21…22 added (keyboard accessibility of the EPIC-01 screens; Chrome, Safari, Firefox) | BRD D39 (NFR-005) |
+| 2026-12-21: HARD-04 and HARD-AC-08 — the refused start and the limit values; HARD-10 and HARD-AC-17 — one language rule and one "Your password was changed" template with EPIC-09; PD-5 answered, PD-6 and PD-7 recorded. SMTP provider stated as an open owner decision due before the epic starts (HARD-08 item 5, HARD-09 item 6, HARD-AC-16, §8). HARD-09 item 7 no longer lists the header menus; item 2 points to US-00-16-web. _Now_ statements of HARD-06 (F13), HARD-07, HARD-08 and the §8 order note marked with their dates | owner, 2026-12-21: BRD D54, D63, D64; FR-048; US-00-13-web, US-00-16-web, US-00-18-ops; `theme.spec.ts`, `docs/runbooks/` |

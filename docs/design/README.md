@@ -661,7 +661,7 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
 
 ## EPIC-07 — Alignment Dashboard
 
-Spec: [EPIC-07](../epics/EPIC-07_Alignment_Dashboard.md) §9 (screen inventory 01–16). **Sets 2/4 (05–08) and 3/4 (09–12) have no valid
+Spec: [EPIC-07](../epics/EPIC-07_Alignment_Dashboard.md) §8 (screen inventory 01–16). **Sets 2/4 (05–08) and 3/4 (09–12) have no valid
 mockup.** Decision (2026-11-09): states 05–12 are built from the EPIC-07 text only. The two single-screen
 mockups below are content references for the Default/Empty states.
 
@@ -683,11 +683,11 @@ Attention is corrected in the spec.
 | File                                                                                         | Source                                        | States                                                                                                                                                                                            |
 | -------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [weekly-reflection-set-1.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-1.png) | `Archipelago Weekly Reflection Dashboard.png` | 1–4 — corrections: (a) the sample week Nov 9–15 is the _current_ week, which cannot be in Reflection (D01) — read it as a past week; (b) state 03 Unplanned Attention Δ must be `—`, not "+12 pp" |
-| [weekly-reflection-set-2.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-2.png) | `Archipelago Weekly Reflection States.png`    | 5–8 — state 5: Finalize must be disabled while edits are unsaved (D19, §5)                                                                                                                        |
+| [weekly-reflection-set-2.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-2.png) | `Archipelago Weekly Reflection States.png`    | 5–8 — state 5: Finalize must be disabled while edits are unsaved (D20, §6)                                                                                                                        |
 | [weekly-reflection-set-3.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-3.png) | `Weekly Reflection Finalization Flow.png`     | 9–12 — state 12 says "finalized on Nov 8" for the week Nov 2–8; only completed weeks can be finalized, so the date must be ≥ Nov 9                                                                |
 | [weekly-reflection-set-4.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-4.png) | `Archipelago Weekly Reflection Mockups.png`   | 13–16 (old app shell — content only)                                                                                                                                                              |
 
 **Not used:**
 
-- `Archipelago Weekly Reflection UI States.png` (current version, an alternative 5–8) — answers marked required with a 500-char limit, a Save Changes/Cancel form instead of autosave, and Finalize enabled while saving or after a failed save; this contradicts D08, D18, D19 and §5.
+- `Archipelago Weekly Reflection UI States.png` (current version, an alternative 5–8) — answers marked required with a 500-char limit, a Save Changes/Cancel form instead of autosave, and Finalize enabled while saving or after a failed save; this contradicts D08, D17, D18, D20 and §6.
 - `Archipelago Weekly Reflection Mockups(1).png` (old 9–12) — replaced by the Finalization Flow set with the correct app shell.

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2026-11-13)
 - **Deciders:** project owner
-- **Related:** AGENTS.md §5 (conventions not decided); `apps/api/docs/api-patterns.md` §4;
+- **Related:** AGENTS.md §5 (project-wide conventions; open when this ADR was written); `apps/api/docs/api-patterns.md` §4;
   `apps/web/docs/web-patterns.md` §7 (BFF → browser contract); BRD BR-005 (no account
   enumeration); EPIC-01 backlog Open questions (first needed by US-01-01-api)
 

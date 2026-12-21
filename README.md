@@ -1,9 +1,10 @@
 # Archipelago
 
 Personal-first web app for aligning invested time with chosen priorities through the loop
-**Choose Focus → Invest Time → Reflect → Adjust**. Users organise Projects and Goals, pick 1–5
-Focus Goals per week, log time as Contributions, track progress separately, compare plan vs.
-actual, and close each week with a reflection and irreversible finalization.
+**Choose Focus → Invest Time → Reflect → Adjust**. Users organise Projects and Goals, pick the
+Focus Goals of each week (up to 100, sharing 100% of planned attention), log time as
+Contributions, track progress separately, compare plan vs. actual, and close each week with a
+reflection and irreversible finalization.
 
 The repository is also the reference project for an artifact-driven agentic SDLC: every change is
 traced to approved requirements. Agents must read [`AGENTS.md`](AGENTS.md) first.
@@ -27,15 +28,17 @@ Where this file and `AGENTS.md` disagree, `AGENTS.md` wins and this file has a b
 | Modules, workflows and web features: what exists, what is planned  | [`docs/architecture/module-map.md`](docs/architecture/module-map.md)                                                         |
 | Delivery workflow (stages, gates, artifacts)                       | [`docs/workflow/stages.md`](docs/workflow/stages.md)                                                                         |
 | Story artifacts per epic (backlog, decisions, specs, reviews)      | [`docs/stories/`](docs/stories/)                                                                                             |
-| Runbooks                                                           | `docs/runbooks/` (empty until EPIC-10 and EPIC-11)                                                                           |
+| Runbooks                                                           | [`docs/runbooks/`](docs/runbooks/): manual verification passes; operations runbooks come with EPIC-10 and EPIC-11            |
 
 Precedence when documents disagree: BRD → epic → PRD (`AGENTS.md` §5.1); `AGENTS.md` holds no product rules.
 
 ## Status
 
-EPIC-01 (authentication and onboarding) and EPIC-02 (Projects) are delivered. EPIC-03…11 are
-specified and not started. The project-wide conventions they need are decided (`AGENTS.md` §5),
-except locale-aware date, number and plural formatting in the web app.
+EPIC-01 (authentication and onboarding), EPIC-02 (Projects), EPIC-03 (Goals), EPIC-04
+(Contributions) and EPIC-05 (progress tracking) are delivered. EPIC-06 (Weekly Focus planning) is
+implemented and in its epic review. EPIC-07…11 are specified and not started. The project-wide
+conventions are decided (`AGENTS.md` §5), locale-aware date, number and plural formatting in the
+web app included (ADR-020).
 
 ## Tech stack
 
@@ -162,6 +165,7 @@ The same commands agents use (`AGENTS.md` §6).
 | `pnpm typecheck`                                  | Type-check everything (web runs `next typegen` first)          |
 | `pnpm lint`                                       | ESLint (web) and oxlint (api)                                  |
 | `pnpm test`                                       | Unit tests in both apps (Vitest; no database)                  |
+| `pnpm test:scripts`                               | Tests of the harness scripts (`scripts/*.test.mjs`)            |
 | `pnpm --filter @archipelago/api test:int`         | API integration tests (needs `pnpm db:up`)                     |
 | `pnpm --filter @archipelago/web test:int`         | Web integration tests (needs `pnpm db:up` and `apps/web/.env`) |
 | `pnpm --filter @archipelago/api test:e2e`         | API end-to-end tests (needs `pnpm db:up`)                      |
@@ -175,8 +179,9 @@ The same commands agents use (`AGENTS.md` §6).
 
 Run a script in one workspace with `pnpm --filter @archipelago/api <script>` (or `@archipelago/web`).
 
-CI runs format check, lint, typecheck, unit tests and build on every pull request and on pushes to
-`dev` and `main`. Integration and e2e tests run locally for now; EPIC-10 moves them into CI.
+CI runs format check, lint, typecheck, unit tests, the harness script tests and build on every pull
+request and on pushes to `dev` and `main`. Integration and e2e tests run locally for now; EPIC-10
+moves them into CI.
 
 ## How work is delivered
 

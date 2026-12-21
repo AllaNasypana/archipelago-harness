@@ -1,7 +1,7 @@
 # ARCHIPELAGO — Product Description & Business Requirements
 
-**Product Requirements Document (PRD) · Version 1.2 · 9 November 2026**
-**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v0.4). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
+**Product Requirements Document (PRD) · Version 1.2 · 9 November 2026 · last revised 21 December 2026**
+**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.12). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
 
 ## 1. Executive Summary
 
@@ -59,20 +59,20 @@ Primary audience: individuals balancing personal development, health, learning, 
 ## 6. Project and Goal Requirements
 
 ### 6.1 Project
-- Required on creation: name (2–100 characters, unique per workspace, case-insensitive, archived names stay reserved) and priority (P1, P2 or P3, no default). Description is optional (≤1,000).
-- Priority changes are recorded and do not silently update confirmed weekly plans.
+- Required on creation: name (2–100 characters, unique per workspace by the comparison of BRD BR-007: ignoring letter case, surrounding and repeated spaces, Unicode composition and the apostrophe variant; archived names stay reserved) and priority (P1, P2 or P3, no default). Description is optional (≤1,000).
+- Priority changes update recommendations and do not silently update confirmed weekly plans (BRD FR-014).
 - Archiving hides a project from active views and archives its goals that are not archived yet, without changing goal statuses, progress or historical records. The confirmation states how many goals are archived with it and which weeks' plans will need a review.
 - While a project is archived, it is read-only: creating goals, creating/editing/deleting contributions and changing goal progress are blocked.
 - Restoring a project also restores the goals archived together with it; goals archived on their own before stay archived.
 - Projects cannot be deleted in the MVP.
 
 ### 6.2 Goal lifecycle
-- Required on creation: project, name (unique within the project) and priority; description and deadline are optional. The project cannot be changed later.
+- Required on creation: project, name (unique within the project, compared as project names are) and priority; description and deadline are optional. A deadline that is set or changed is not before today; an unchanged past deadline stays (BRD BR-008). The project cannot be changed later.
 - Initial state: Active, progress 0%, not archived.
 - Status is Active or Completed; Archived is a separate independent flag.
 - Completion requires 100% progress and an explicit user confirmation. Reaching 100% alone never completes a Goal.
 - Completed goals can be reopened; completion history and progress are preserved; reopening creates no Progress Event.
-- Reopening does not automatically restore weekly focus membership.
+- Completing a goal does not remove it from a confirmed weekly plan, and reopening changes no plan (BRD BR-019, BR-022).
 - Archived goals are hidden from active views and block new contributions until restored; a goal under an archived project can be restored only after the project.
 - Goal or project archiving never rewrites confirmed weekly plans or finalized history.
 - Archiving or completing a goal asks for confirmation and names the weeks whose plans will need a review (§9).
@@ -87,10 +87,10 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 | ID | Rule |
 |---|---|
 | CT-01 | Duration is an integer from 1 through 1,440 minutes, inclusive (entered as Hours 0–24 and Minutes 0–59). |
-| CT-02 | Activity date must be today or earlier in the profile timezone; future activity dates are rejected. |
+| CT-02 | Activity date must be today or earlier, where today is the date in the timezone of the current week (BRD BR-013, D47); future activity dates are rejected. |
 | CT-03 | Multiple contributions for the same goal and day are permitted. |
 | CT-04 | Note is optional (≤500 characters); time is entered manually. |
-| CT-05 | Create, edit and delete are permitted only for unfinalized weeks and while the goal and its project are not archived. |
+| CT-05 | Create, edit and delete are permitted only for unfinalized weeks and while the goal and its project are not archived. A contribution of a Completed goal can be neither edited nor deleted until the goal is reopened (BRD BR-014). |
 | CT-06 | Moving a contribution across weeks requires both source and destination weeks to be unfinalized. |
 | CT-07 | Changing activity date triggers revalidation of goal eligibility and date constraints. |
 | CT-08 | A daily total above 24 hours produces a nonblocking warning. |
@@ -112,9 +112,9 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 ## 9. Weekly Focus and Planned Attention
 
 - A confirmed weekly plan contains at least 1 eligible Goal, each assigned 1–100% integer Planned Attention. Total Planned Attention must not exceed 100%, so a plan holds at most 100 Goals; a total below 100% is valid and marked **Needs Review**, with the unallocated share shown.
-- Plans can be created only for the current and future weeks; past weeks are read-only even if not finalized, and no plan is ever created retrospectively.
+- Plans can be created or changed only for the current week and at most the 4 weeks after it (BRD BR-020, D40); past weeks are read-only even if not finalized, and no plan is ever created retrospectively.
 - The first confirmed version, regardless of when in the week it is confirmed, is **Original Plan**.
-- Subsequent confirmed revisions become **Current Plan** while preserving Original Plan and all versions. Saving without a substantive change is not possible.
+- Subsequent confirmed revisions become **Current Plan** while preserving Original Plan and all versions. A substantive change is a change of the goals or of a Planned Attention; a new order of the goals alone is saved without a new version (BRD D41). Saving with no change is not possible.
 - Priorities can change at any time; saved plans change only after explicit user confirmation.
 - Unplanned contributions (to goals outside the plan) are permitted and included in total logged time.
 - Newly added goals must be Active in Active projects. Goals that become Completed or Archived after confirmation may remain in later versions with a warning.
@@ -146,7 +146,7 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 - Goals removed from a later plan remain visible in comparisons to Original Plan.
 - When no time is logged, actual shares are undefined (**No Actual Data**), not 0%.
 - When no confirmed plan exists, Focus/Unplanned and expected-versus-actual comparison are unavailable (never "100% Unplanned").
-- Rule-based insights only (max 4: Missing Activity → Underallocated Plan → Unplanned Attention → deviations ≥ 10.0 pp). Do not assign a single productivity or alignment score in MVP.
+- Rule-based insights only (max 4: Missing Activity → Underallocated Plan → Unplanned Attention → deviations ≥ 10.0 pp, by absolute deviation descending, then Goal ID ascending — BRD D55). Do not assign a single productivity or alignment score in MVP.
 - The dashboard supports the current and previous week; older unfinalized weeks remain accessible through Pending Reflections.
 
 ## 11. Weekly Reflection and Finalization
@@ -164,9 +164,9 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 
 - Each weekly period uses Monday–Sunday boundaries in its stored IANA time zone.
 - The profile time zone is auto-detected from the browser at registration (UTC if unavailable) and can be changed in Settings.
-- Changes to the profile time zone apply from the next calendar week and do not recalculate historical weeks.
+- Changes to the profile time zone apply from the next calendar week (the new time zone takes over at Monday 00:00 in the new time zone) and do not recalculate historical weeks; until then "today" is the date in the time zone of the current week (BRD BR-018, D47, D48).
 - Contribution eligibility and week membership use the applicable weekly time-zone boundaries.
-- English (en) and Ukrainian (uk) localization are both required for the first MVP release. English is the default interface language. Ukrainian localization may be implemented after core epics during MVP hardening, but must be completed before launch.
+- English (en) and Ukrainian (uk) localization are both required for the first MVP release. English is the default interface language. Every interface string has its English and Ukrainian text from the start, and the Ukrainian text is reviewed before launch (BRD BR-032).
 - Users can switch between English and Ukrainian; the choice is saved on the account. Toggle labels: EN / УКР.
 - User-facing copy must be localization-ready from initial implementation. Navigation, forms, validation, errors, analytics, Weekly Focus and Reflection UI must be available in both languages at the first MVP release.
 - User-authored project and goal names, contribution notes and reflection answers are not automatically translated.
@@ -256,7 +256,7 @@ Exact HEX colors, typography, spacing tokens and final component styling will be
 - Preserve atomicity and consistency for finalization, plan versions, progress updates and contribution modifications.
 - Provide understandable errors and safe retry behavior without leaking private information.
 - Support keyboard access, visible focus, legible contrast and accessible data visualizations.
-- Performance (initial targets for ≤100 users): p95 API latency < 300 ms; Dashboard first meaningful render < 2 s; logging a contribution < 10 s for a returning user.
+- Performance (initial targets for ≤100 users): p95 API latency < 300 ms; Dashboard first meaningful render < 2 s; logging a contribution < 10 s for a returning user; measured on the data profile of BRD NFR-010 (D67).
 - Availability is best-effort (no SLA); daily database backups retained for 30 days.
 - Preserve immutable historical plan versions, events and finalized snapshots.
 - Maintain diagnostics without exposing passwords, tokens or private reflection text in logs.
@@ -264,10 +264,10 @@ Exact HEX colors, typography, spacing tokens and final component styling will be
 
 ## 17. Release Sequence
 
-1. **Foundation:** identity, personal workspace, settings, projects and goals.
+1. **Foundation:** identity, personal workspace, projects and goals.
 2. **Time and progress:** manual contributions, progress events and lifecycle.
 3. **Weekly planning:** focus, attention recommendations, carry forward and versions.
-4. **Reflection and alignment:** dashboard, comparisons, pending reflections and finalization.
+4. **Reflection and alignment:** dashboard, comparisons, pending reflections and finalization; then settings (name, timezone, language, password change, account deletion — BRD §8.2, EPIC-09).
 5. **Release hardening:** complete Ukrainian localization (English default), bilingual QA, accessibility, mobile gate, edge-case testing, security and responsive polish before first MVP launch.
 
 ## 18. Approval and Next Deliverables
@@ -298,3 +298,4 @@ The core concept is settled; the remaining work is specification detail: exact d
 | 1.2 | 2026-11-28 | §13: mobile gate width 360 → 320 px | D33 |
 | 1.2 | 2026-12-17 | §6, §9, §15: archiving a project archives its goals; Needs Review for a plan with an inactive goal; confirmations name the affected weeks | D43–D45 |
 | 1.2 | 2026-12-20 | §3, §4, §6, §9, §15: a weekly plan has at least one goal and no limit of five; at most 100 follows from the 100% total | D46 |
+| 1.2 | 2026-12-21 | Header follows BRD v1.12. §6: name comparison (BR-007), priority changes are no longer said to be "recorded" (FR-014), deadline not before today (BR-008), completion keeps a goal in its plans (BR-019, BR-022). CT-02: today by the current week's timezone; CT-05: a contribution of a Completed goal is not edited or deleted. §9: 4-week horizon, reordering writes no version. §10: insight tie-break. §12: week start after a timezone change. §16: measurement profile. §17: settings moved from step 1 to after step 4 (EPIC-09) | D47, D48, D55, D67; D29, D40, D41, D46, D-05-16 |

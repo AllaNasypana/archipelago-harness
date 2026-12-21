@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.11'
-updated: 2026-12-20
+version: '1.12'
+updated: 2026-12-21
 interview_language: uk
 ---
 
@@ -11,7 +11,7 @@ interview_language: uk
 
 ## 1. Purpose and vision
 
-Archipelago is a personal-first web application that helps an individual align the time they actually invest with the priorities they chose, through the loop **Choose Focus → Invest Time → Reflect → Adjust**. A user organises Projects (areas of importance) and Goals (outcomes), chooses 1–5 Focus Goals for a week with planned attention shares, logs time manually as Contributions, tracks Goal progress independently of time, compares plan vs. actual on a dashboard, and closes each week with an optional written reflection and an irreversible finalization. It is explicitly **not** a task manager, automatic time tracker, or productivity-scoring tool (S10 §1–2). The product is also the **reference domain for an artifact-driven agentic SDLC harness** (derived from `ai/customer-portal`), so requirements must be precise enough to drive story → spec → design → plan → tests → code.
+Archipelago is a personal-first web application that helps an individual align the time they actually invest with the priorities they chose, through the loop **Choose Focus → Invest Time → Reflect → Adjust**. A user organises Projects (areas of importance) and Goals (outcomes), chooses one or more Focus Goals for a week (at most 100, BR-019) with planned attention shares, logs time manually as Contributions, tracks Goal progress independently of time, compares plan vs. actual on a dashboard, and closes each week with an optional written reflection and an irreversible finalization. It is explicitly **not** a task manager, automatic time tracker, or productivity-scoring tool (S10 §1–2). The product is also the **reference domain for an artifact-driven agentic SDLC harness** (derived from `ai/customer-portal`), so requirements must be precise enough to drive story → spec → design → plan → tests → code.
 
 Success criteria:
 
@@ -81,6 +81,7 @@ All 12 text sources were read in full; all 39 unique images were viewed (downsca
 - Avatar upload (initials only) — Q5/D5.
 - Data export — Could, post-MVP — Q6/D6.
 - Admin role / admin UI / administration module — Q7/D7.
+- Audit trail of authentication events — post-MVP; structured logs are the only record in MVP — Q65/D64.
 - AWS/Terraform production baseline — deferred to a future ADR — Q8/D8.
 
 ## 4. Actors and roles
@@ -139,12 +140,12 @@ erDiagram
   GOAL ||--o{ PROGRESS_EVENT : "has history"
   WORKSPACE ||--o{ WEEK : "has (fixed TZ per week)"
   WEEK ||--o{ PLAN_VERSION : "v1 = Original, latest = Current"
-  PLAN_VERSION ||--|{ FOCUS_ALLOCATION : "1..5"
+  PLAN_VERSION ||--|{ FOCUS_ALLOCATION : "1..100"
   FOCUS_ALLOCATION }o--|| GOAL : references
   WEEK ||--o| REFLECTION : "draft → finalized"
 ```
 
-- **User / Workspace** — created atomically together with OWNER Membership at registration (email or Google); a User has an optional password and at most one linked Google identity (BR-033); never deleted in MVP (deletion: Q6). Source S1 REG-03.
+- **User / Workspace** — created atomically together with OWNER Membership at registration (email or Google); a User has an optional password and at most one linked Google identity (BR-033); deleted only by self-service account deletion (FR-046, Q6/D6). Source S1 REG-03.
 - **Project** — create, edit (Active only), archive (confirm), restore (no confirm); no delete. Archiving also archives its Goals, and restoring restores the Goals archived with it (BR-009). Source S2 §3; Q44/D43.
 - **Goal** — belongs to one Project forever; Active → Completed (only at 100% + confirmation) → Active (Reopen); Archived flag independent; restore requires Active parent Project. Source S3 §2.
 - **Contribution** — Goal fixed at creation; Date/Duration/Note editable only while week open and Goal/Project not archived; hard-deleted with confirmation; never touches Progress. Source S4.
@@ -183,17 +184,17 @@ erDiagram
 ### BR-007 — Project fields and uniqueness
 - **Rule:** Name required, trimmed, 2–100 chars; unique per Workspace ignoring case and surrounding whitespace (concurrency-safe); Description optional ≤1,000; Priority P1/P2/P3 required with no preselection.
 - **Example:** `Health` then ` health ` → second rejected.
-- **Rule (cont., D29):** Repeated spaces inside a name are stored as one space (`Health  Plan` → `Health Plan`); the 2–100 length is counted on the stored name. Names that differ only by letter case or by the apostrophe character (`'`, `’`, `ʼ`) are the same name.
+- **Rule (cont., D29):** Repeated spaces inside a name are stored as one space (`Health  Plan` → `Health Plan`); the 2–100 length is counted on the stored name. Names that differ only by letter case, by Unicode composition (compared in NFC) or by the apostrophe character (`'`, `’`, `ʼ`) are the same name.
 - **Rule (cont.):** Names of archived Projects stay reserved.
 - **Source:** S2 PRJ-BR-008–011; Q11/D10
 
 ### BR-008 — Goal fields and uniqueness
-- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional, not before today (profile timezone) when it is set or changed; an unchanged past Deadline stays on edit; initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project. The stored form and the comparison of names follow BR-007 (D29).
-- **Source:** S3 §2.1; Q11/D10
+- **Rule:** Project required and immutable; Name 2–100 trimmed, unique per Project (case-insensitive); Description ≤1,000; Priority required, no default; Deadline optional, not before today (the date in the timezone of the current week, BR-013; D47) when it is set or changed; an unchanged past Deadline stays on edit; initial state Active, not archived, 0%. Names of archived Goals stay reserved within their Project. The stored form and the comparison of names follow BR-007 (D29).
+- **Source:** S3 §2.1; Q11/D10; Q48/D47
 
 ### BR-009 — Project lifecycle
 - **Rule:** Active ⇄ Archived; no Delete. Archived Project is read-only; blocks new Goals, new/edited/deleted Contributions and Progress updates for its Goals; does not change Goal status, progress or Weekly Focus; restore is immediate.
-- **Rule (cont., D43):** Archiving a Project also archives, in the same operation, every Goal of it that is not archived yet, Active or Completed. Restoring the Project restores exactly the Goals archived together with it; a Goal archived on its own before that stays archived.
+- **Rule (cont., D43):** Archiving a Project also archives, in the same operation, every Goal of it that is not archived yet, Active or Completed. Restoring the Project restores exactly the Goals archived together with it; a Goal archived on its own before that stays archived. Goals of Projects archived before this rule are archived as if together with their Project.
 - **Rule (cont., D45):** The confirmation states how many Goals will be archived with the Project and names the weeks whose plans will need a review (BR-019). Nothing is archived before the user confirms.
 - **Source:** S2 §2–3; S4 §3; S5 §2.1.8; Q44/D43, Q46/D45
 
@@ -213,7 +214,7 @@ erDiagram
 
 ### BR-013 — Contribution date
 - **Rule:** Not in the future; defaults to Today in the timezone of the current week (the profile timezone, except after a timezone change, which applies from the next week — BR-018); "not in the future" is judged by the same Today; week membership uses that week's fixed timezone.
-- **Source:** S4 §4
+- **Source:** S4 §4; Q48/D47
 
 ### BR-014 — Contribution eligibility (create/edit)
 - **Rule:** Current Goal Active (not Completed, not Archived) and current Project Active; target week unfinalized; for dates on/after Goal creation the Goal must have been Active and not archived during part of that date; for dates before Goal creation the historical check is waived (approved exception).
@@ -237,7 +238,8 @@ erDiagram
 - **Rule:** Week = [Monday 00:00, next Monday 00:00) in the week's snapshotted IANA timezone; profile timezone change applies from the next calendar week and never re-buckets history. Week ID = local Monday date.
 - **Rule (cont.):** The profile timezone is auto-detected from the browser at registration (fallback UTC) and editable in Settings.
 - **Rule (cont., D22):** A week's timezone is fixed when the week starts (its Monday 00:00). Until then a future week follows the profile timezone, also when a plan for it is already confirmed; the plan stays attached to the same Monday date. A week without any record has the timezone that was in effect when it started.
-- **Source:** S6 D1, D32; S10 §12; S8 D25; Q2/D2; Q23a/D22
+- **Rule (cont., D48):** After a timezone change the current week is the latest week that has started, and "today" is the date in its timezone, so the date never goes back. The new timezone takes over at Monday 00:00 in the new timezone, and every instant around the change belongs to exactly one week (D-03-33, D-05-07): after a move east the week of the change is some hours shorter; after a move west the hours up to the new timezone's Monday already belong to the week of that Monday, read in the old timezone, so the week after the change is some hours longer. Past weeks are unchanged.
+- **Source:** S6 D1, D32; S10 §12; S8 D25; Q2/D2; Q23a/D22; Q49/D48
 
 ### BR-019 — Weekly plan composition
 - **Rule:** At least 1 unique Focus Goal; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save), so the upper limit follows from the total: at most 100 Goals, and no other limit on their number (D46); total <100 is valid and marked **Needs Review** with the unallocated % shown.
@@ -278,16 +280,17 @@ erDiagram
 - **Source:** S7 D15, D30
 
 ### BR-027 — Deviation and insights
-- **Rule:** Deviation = Actual − Planned (pp). Insights are deterministic, rule-based, max 4, ordered: Missing Activity → Underallocated Plan → Unplanned Attention → deviations with |Δ| ≥ 10.0 pp (unrounded) by descending magnitude; deterministic tie-break (recommended Goal ID ascending — technical). No synthetic Alignment Score; no AI.
+- **Rule:** Deviation = Actual − Planned (pp). Insights are deterministic, rule-based, max 4, ordered: Missing Activity → Underallocated Plan → Unplanned Attention → deviations with |Δ| ≥ 10.0 pp (unrounded) by descending absolute deviation, ties by Goal ID ascending (D55). No synthetic Alignment Score; no AI.
 - **Example:** Planned 50%, Actual 40% → −10.0 pp → qualifies.
-- **Source:** S7 D7–D8, D25–D27, D31, §5 Insights Rules
+- **Source:** S7 D7–D8, D25–D27, D31, §5 Insights Rules; Q56/D55
 
 ### BR-028 — Reflection eligibility
 - **Rule:** Only weeks whose calendar end has passed; all past weeks from the user's first week of use; any order; never automatic; pending weeks never block current work.
-- **Source:** S8 D01, D03–D04, D28. "First week of use": A2
+- **Rule (cont., D61):** Contributions dated before the first week of use (BR-014 accepts such dates) stay outside Reflection: they exist and are listed, and their weeks are never reviewed or finalized.
+- **Source:** S8 D01, D03–D04, D28. "First week of use": A2; Q62/D61
 
 ### BR-029 — Finalization effects
-- **Rule:** Manual, confirmed, atomic, idempotent, irreversible. Locks the week's Contributions, Progress Events, Original/Current plan versions and Reflection answers. The only exception to immutability is self-service account deletion (FR-046), which removes all of the user's data. Allowed without a plan and/or without Contributions. Any relevant data change after confirmation invalidates it and requires re-review.
+- **Rule:** Manual, confirmed, atomic, idempotent, irreversible. Locks the week's Contributions, Progress Events, Original/Current plan versions and Reflection answers. The only exception to immutability is self-service account deletion (FR-046), which removes all of the user's data. Allowed without a plan and/or without Contributions. A change of the data under review — the week's Contributions, its historical Progress or plan state, the Reflection draft revision or the week status — made after the user confirmed and before the finalization is committed invalidates that confirmation and requires re-review (EPIC-08 D32, §7.2, WR-AC-44).
 - **Source:** S8 D09–D12, D21–D24, D27, D32; Q6/D6
 
 ### BR-030 — Historical weekly progress
@@ -299,7 +302,7 @@ erDiagram
 - **Source:** S8 D07–D08, D17–D20, D31
 
 ### BR-032 — Localization
-- **Rule:** UI available in English (default) and Ukrainian at first MVP launch; Ukrainian may be implemented after core epics but before launch; all strings externalized from the start; user-authored content never auto-translated; localization never changes calculations or stored values.
+- **Rule:** UI available in English (default) and Ukrainian at first MVP launch; all strings externalized from the start, each with its `en` and `uk` key (`AGENTS.md` §1), and the Ukrainian text is reviewed before launch (EPIC-11 REL-10…13, D68); user-authored content never auto-translated; localization never changes calculations or stored values.
 - **Source:** S9; S10 §12
 
 ### BR-033 — Google sign-in and account linking
@@ -361,7 +364,7 @@ erDiagram
 - **Related rules:** BR-002, BR-004, BR-005 · **Source:** S1 RESET-01–04, RESET-AC-01–11
 
 #### FR-007 — Optional guided onboarding
-- **Priority:** Should · **Phase:** EPIC-01
+- **Priority:** Should · **Phase:** EPIC-01 (Welcome, Skip for Now); EPIC-06 (the wizard steps); EPIC-07 (the Dashboard after onboarding)
 - **Description:** Welcome → Create First Project → Create First Goal → Set Weekly Focus → Dashboard; every step skippable.
 - **Acceptance criteria:**
   - Given any onboarding step, when Skip Setup is chosen, then the user lands on Dashboard and already-saved records remain.
@@ -379,9 +382,10 @@ erDiagram
   - Given a known Google identity, then previous sessions are revoked and the user lands on `/dashboard` (or the safe return URL after Session Expired).
   - Given a verified Google email that matches an existing account, then Google is linked and the user is signed in; an Unverified target loses its password and sessions first.
   - Given the user cancels, Google fails or the email is not verified at Google, then nothing is created or linked and the starting page shows "Couldn't sign in with Google. Try again or use your email."
+  - Given the rate limit refuses the start of a Google sign-in (NFR-008), then the user returns to the sign-in page with the same rate-limit message as the other limits, not the message above (D63).
   - Given Login, Registration or Session Expired, then Continue with Google is shown at the top, above an "or" divider and the email form.
   - Given Registration, then the line "By continuing with Google, you agree to the Terms of Service and Privacy Policy" is shown directly under the Google button, above the divider.
-- **Related rules:** BR-001, BR-003, BR-033 · **Source:** S1 §3.8, GOOG-AC-01–12; Q20–Q23
+- **Related rules:** BR-001, BR-003, BR-033 · **Source:** S1 §3.8, GOOG-AC-01–12; Q20–Q23; Q64/D63
 
 #### FR-048 — Security notification emails
 - **Priority:** Must · **Phase:** EPIC-10 (password changed by reset, Google linked); EPIC-09 (password changed on the Account page)
@@ -390,27 +394,31 @@ erDiagram
   - Given a password is set or changed through a reset link (FR-006), then an email "Your password was changed" is sent to the account email.
   - Given a Google identity is linked to an existing account (FR-047), then an email "Google sign-in was added to your account" is sent; when the link removed the account's password (Unverified target, D18), the email says so and points to Forgot Password.
   - Given the password is changed on the Account page (FR-010), then the same "Your password was changed" email is sent.
-  - Given any of these emails, then it contains no password, token or link that signs the user in or changes the account; it is written in `en` or `uk` — the interface language of the request that caused the change, and the language saved on the account once FR-009 stores one — and sent after the change is committed.
+  - Given any of these emails, then it contains no password, token or link that signs the user in or changes the account; it is written in `en` or `uk` — the language saved on the account when there is one (FR-009), otherwise the interface language of the request that caused the change (D54) — and sent after the change is committed.
   - Given a sign-in that replaces a session on another device, a new Google registration or an ordinary sign-in, then no notification email is sent.
-- **Related rules:** BR-003, BR-005, BR-032, BR-033 · **Source:** Q26/D25
+- **Related rules:** BR-003, BR-005, BR-032, BR-033 · **Source:** Q26/D25; Q55/D54
 
 ### 8.2 Settings and localization (EPIC-09 — these requirements are the source of `docs/epics/EPIC-09_Settings_and_Localization.md`, D27)
 
 #### FR-008 — Profile and timezone
 - **Priority:** Must · **Phase:** EPIC-09
-- **Description:** View/edit Full Name and Timezone; timezone drives week boundaries and "today".
+- **Description:** View/edit Full Name and Timezone; timezone drives week boundaries and "today" (the date in the timezone of the current week, BR-013).
 - **Acceptance criteria:**
   - Given a new registration, then the timezone is pre-set from the browser (UTC if unavailable).
   - Given a timezone change, when saved, then it applies from the next calendar week; past and current weeks keep their timezone.
+  - Given a saved timezone change, then the new timezone takes over at Monday 00:00 in the new timezone, the week of the change is some hours shorter after a move east and the week after it some hours longer after a move west, and "today" stays the date in the timezone of the current week (BR-018, D48).
+  - Given a timezone change that does not apply yet, then Settings shows the Monday from which the new timezone applies and that timezone; choosing the previous timezone again cancels it (a later change replaces an earlier one), and there is no separate Cancel action (D49).
+  - Given the timezone field, then it offers every IANA timezone the platform knows — the same set the server validates against — with search, and each option reads like "(UTC+02:00) Europe/Kyiv" with the current offset (D50).
   - Given Full Name outside BR-006 limits, then an inline error appears.
-- **Related rules:** BR-006, BR-018 · **Source:** S10 §12; S14; Q2/D2, Q5/D5
+- **Related rules:** BR-006, BR-013, BR-018 · **Source:** S10 §12; S14; Q2/D2, Q5/D5; Q49–Q51/D48–D50
 
 #### FR-009 — Switch interface language
-- **Priority:** Must · **Phase:** EPIC-09 / hardening
+- **Priority:** Must · **Phase:** EPIC-09
 - **Acceptance criteria:**
   - Given the language toggle in the header or Settings, when changed, then all UI text switches without data changes; user content is not translated.
   - Given the user signs in on another device, then the saved language preference is applied.
-- **Source:** S9; S10 §12; S13; Q5/D5
+  - Given an account with no saved language (created before EPIC-09), when it first signs in after EPIC-09, then the current interface language is saved on it (D53).
+- **Source:** S9; S10 §12; S13; Q5/D5; Q54/D53
 
 #### FR-010 — Change password
 - **Priority:** Must · **Phase:** EPIC-09
@@ -421,7 +429,7 @@ erDiagram
 - **Source:** S1 §2; Q5/D5; Q22/D20
 
 #### FR-011 — Email verification status and resend on the Account page
-- **Priority:** Must · **Phase:** EPIC-09
+- **Priority:** Must · **Phase:** EPIC-01 (delivered on `/account`, D-01-06); kept by EPIC-09 (SET-12, SET-13)
 - **Acceptance criteria:** The Account page (A9) always shows Verified/Unverified; resend follows BR-004 cooldown. Accounts registered or linked with Google show Verified and "Signed in with Google".
 - **Source:** S1 EV-05, EV-AC-09, UI-13
 
@@ -429,11 +437,13 @@ erDiagram
 - **Priority:** Must · **Phase:** EPIC-09
 - **Description:** A user can permanently delete their account and all their data.
 - **Acceptance criteria:**
-  - Given the user re-enters their password and explicitly confirms, when Delete Account is submitted, then the User, Workspace and all Projects, Goals, Contributions, Progress Events, plans and Reflections are permanently deleted and all sessions are revoked.
+  - Given the user re-enters their password and explicitly confirms, when Delete Account is submitted, then the User, Workspace and all Projects, Goals, Contributions, Progress Events, plans and Reflections are permanently deleted and all sessions are revoked; the account's pending outbox messages are deleted with it, so no queued email is sent afterwards (EPIC-09 SET-20).
+  - Given deletion succeeded, then the browser lands on Login with the confirmation "Your account was deleted"; there is no separate page for it (D51).
   - Given deletion succeeded, then the same email can register again as a new account.
   - Given a wrong password or cancelled confirmation, then nothing is deleted.
   - Given a Google-only account, then a fresh Google sign-in (at most 5 minutes old) replaces password re-entry; a cancelled or stale re-authentication deletes nothing.
-- **Source:** Q6/D6; Q23/D21
+  - Given an Unverified account, then it can delete itself with its password (D52).
+- **Source:** Q6/D6; Q23/D21; Q52/D51, Q53/D52
 
 ### 8.3 Projects (EPIC-02)
 
@@ -495,8 +505,8 @@ erDiagram
 
 #### FR-021 — Overdue indicator
 - **Priority:** Could · **Phase:** EPIC-03
-- **Acceptance criteria:** Given an Active, non-archived Goal with Deadline before today, then "Overdue" is shown without changing status; Completed or Archived Goals never show it.
-- **Source:** S3 §2.5; Q14/D13
+- **Acceptance criteria:** Given an Active, non-archived Goal with Deadline before today (the date in the timezone of the current week, BR-013; D47), then "Overdue" is shown without changing status; Completed or Archived Goals never show it.
+- **Source:** S3 §2.5; Q14/D13; Q48/D47
 
 ### 8.5 Contributions (EPIC-04)
 
@@ -556,8 +566,8 @@ erDiagram
 
 #### FR-030 — Revise plan and view version history
 - **Priority:** Must · **Phase:** EPIC-06
-- **Acceptance criteria:** Save Changes enabled only on substantive valid change → vN+1; Version History shows number, server timestamp, read-only snapshot; unsaved navigation prompts Stay/Discard.
-  - Given only the order of the Focus Goals was changed, when Save Changes is pressed, then the new order is kept and no version is created (D41).
+- **Acceptance criteria:** Save Changes is enabled only on a valid change: a substantive one (BR-020) → vN+1, a new order alone → no version (below); Version History shows number, server timestamp, read-only snapshot; unsaved navigation prompts Stay/Discard.
+  - Given only the order of the Focus Goals was changed, then Save Changes is enabled and a hint says that no version will be created; when it is pressed, the new order is kept and no version is created (D41; `docs/design/README.md` → EPIC-06, "Where the order lives").
 - **Source:** S6 WF-04–05, WF-10, WF-AC-12–20
 
 #### FR-031 — Expected Attention recommendations
@@ -601,24 +611,30 @@ erDiagram
 - **Acceptance criteria:**
   - Given a Goal with Planned 50% and Actual 40.0%, then a deviation insight "−10.0 pp" appears; at 9.99 pp it does not.
   - Given more than four applicable insights, then only four are shown in the order Missing Activity → Underallocated → Unplanned → deviations.
-- **Related rules:** BR-027 · **Source:** S7 AD-AC-35–42, 45–46
+  - Given two deviation insights, then the one with the larger absolute deviation comes first, and of two equal ones the Goal with the smaller ID (D55).
+- **Related rules:** BR-027 · **Source:** S7 AD-AC-35–42, 45–46; Q56/D55
 
 #### FR-038 — Empty and historical dashboard states
 - **Priority:** Must · **Phase:** EPIC-07
 - **Acceptance criteria:** Distinct states for No Weekly Plan, No Actual Data, Empty, Previous·Not Finalized, Previous·Finalized; Add Contribution only when an eligible Goal exists.
-- **Source:** S7 §5 table, AD-AC-25–34
+  - Given Add Contribution is chosen on the Dashboard, then `/contributions` opens with the Add Contribution dialog open; the Dashboard has no dialog of its own (D57).
+  - Given a Workspace with a Project and no Goal, then the empty state names the Project (when there is one) or the number of Projects and offers Create First Goal; there is no Projects panel (A7) (D58).
+- **Source:** S7 §5 table, AD-AC-25–34; S1 ONB-AC-26; Q58/D57, Q59/D58
 
 #### FR-039 — Auto-refresh with transient "Updated" notice
 - **Priority:** Should · **Phase:** EPIC-07
-- **Acceptance criteria:** Given a Contribution or plan is saved, when the Dashboard is shown, then values are recalculated and a transient "Updated" notice appears; a plain reload never shows it.
-- **Source:** S7 D4, §5, AD-AC-47
+- **Acceptance criteria:** Given the user saved a Contribution, a plan or progress, when they return to the Dashboard in the same browser session and the values were recalculated, then a transient "Updated" notice appears and dismisses itself after a few seconds; the first open and a reload never show it (D56).
+- **Source:** S7 D4, §5, AD-AC-47; Q57/D56
 
 ### 8.9 Weekly Reflection (EPIC-08)
 
 #### FR-040 — Reflection overview and pending weeks
 - **Priority:** Must · **Phase:** EPIC-08
 - **Acceptance criteria:** `/reflection` lists past weeks with Pending/Finalized; `?week=YYYY-MM-DD` opens a week; Dashboard "Review Week" preserves week context.
-- **Related rules:** BR-028 · **Source:** S8 WR-01–02, WR-14, WR-AC-01–07
+  - Given past weeks exist, then the overview lists all of them newest first, each with Pending Reflection or Finalized, and loads more as the other lists do (ADR-013) (D62).
+  - Given no past week exists yet (every account in its first week), then an empty state gives the date the first week ends and says that its reflection appears then; it offers no action (D59).
+  - Given a `week` value that is the current week, a future week, a week before the first week of use, a date that is not a Monday or not a date at all, then the overview is shown and the parameter is dropped from the URL; a non-Monday date is not rounded to its Monday (D60).
+- **Related rules:** BR-028 · **Source:** S8 WR-01–02, WR-14, WR-AC-01–07; Q60/D59, Q61/D60, Q63/D62
 
 #### FR-041 — Weekly review (attention + progress)
 - **Priority:** Must · **Phase:** EPIC-08
@@ -642,8 +658,8 @@ erDiagram
 
 #### FR-044 — Bilingual UI (en/uk)
 - **Priority:** Must · **Phase:** all epics; release gate
-- **Acceptance criteria:** Before first launch, navigation, forms, validation, errors, analytics, Weekly Focus and Reflection are complete in en and uk; en default; layouts don't clip in either language.
-- **Related rules:** BR-032 · **Source:** S9; S10 §12–13; label wording: A4
+- **Acceptance criteria:** Before first launch, navigation, forms, validation, errors, analytics, Weekly Focus and Reflection are complete in en and uk; en default; layouts don't clip in either language. The Ukrainian texts are reviewed by the product owner (D68).
+- **Related rules:** BR-032 · **Source:** S9; S10 §12–13; label wording: A4; Q69/D68
 
 #### FR-045 — Global navigation
 - **Priority:** Must · **Phase:** cross-cutting
@@ -704,7 +720,8 @@ erDiagram
 
 ### NFR-004 — Privacy in diagnostics
 - **Requirement:** Passwords, tokens (including Google codes and ID tokens), session IDs and reflection text never appear in logs or analytics.
-- **Source:** S10 §16; S11 §7
+- **Requirement (cont., D66):** The logs of the BFF use the same structured format and the same never-logged list as those of the api (ADR-007).
+- **Source:** S10 §16; S11 §7; Q67/D66
 
 ### NFR-005 — Accessibility
 - **Requirement:** WCAG 2.2 AA target; keyboard operation, visible focus, status not conveyed by color alone, accessible charts/tables.
@@ -714,7 +731,8 @@ erDiagram
   - Dialogs: while a dialog is open the focus stays inside it and the page behind it cannot be reached; when it closes, the focus returns to the control that opened it, or to the page title when that control no longer exists.
   - Tables: a data table is a semantic table with a name, column headers and a row header (the name of the row's item); its links and actions are reached with Tab. Cells are not navigated with arrow keys.
   - Browsers: keyboard operation is verified in the current versions of Chrome, Safari and Firefox.
-- **Source:** S10 §13; Q39/D38; Q40/D39
+  - How it is verified (D65, ADR-021): stories started after the foundation story of ADR-021 verify it with browser checks in Playwright (Chromium, Firefox, WebKit), run locally and not in CI; the WebKit pass replaces the manual check of each story, and the manual pass in real Safari (`docs/runbooks/keyboard-verification.md`) is made once per epic, before the epic is accepted. Pages delivered before that story are not backfilled.
+- **Source:** S10 §13; Q39/D38; Q40/D39; Q66/D65
 
 ### NFR-006 — Devices
 - **Requirement:** Responsive web. Login, Add Contribution, Dashboard and Reflection fully usable at 320 px width; no screen has horizontal page scroll at 320 px.
@@ -726,7 +744,8 @@ erDiagram
 
 ### NFR-008 — Abuse protection
 - **Requirement:** Server-side rate limiting and progressive slowdown on login, verification resend and reset; no permanent lockout.
-- **Source:** S1 LOGIN-04, §7.5
+- **Requirement (cont., D63):** The start of a Google sign-in is limited as well (10 free starts per client, then a wait from 30 s up to 900 s); a refused start shows the same rate-limit message as the other limits (FR-047).
+- **Source:** S1 LOGIN-04, §7.5; Q64/D63
 
 ### NFR-009 — Scale
 - **Requirement:** Designed for ~20–100 users in the initial release.
@@ -734,7 +753,9 @@ erDiagram
 
 ### NFR-010 — Performance and availability targets
 - **Requirement:** p95 API latency < 300 ms at 100 users; Dashboard first meaningful render < 2 s; Add Contribution completable in < 10 s by a returning user; availability best-effort; daily DB backup kept 30 days.
-- **Source:** Q17/D16
+- **Requirement (cont., D67):** The latency and render targets are measured on a fixed data profile: 100 accounts, each with 10 Projects, 50 Goals and 52 weeks of history with 20 Contributions a week. "First meaningful render" of the Dashboard is measured as Largest Contentful Paint.
+- **Requirement (cont., D68):** The external health check alerts the owner by email. Where the backups are stored off the host is open (Q72).
+- **Source:** Q17/D16; Q68/D67; Q69/D68
 
 ### NFR-011 — Data retention, export and deletion
 - **Requirement:** User data is kept until the user deletes the account (FR-046); deletion is permanent in the live database; backups containing deleted data expire per the backup retention policy (A8). Export is post-MVP.
@@ -746,6 +767,7 @@ erDiagram
 - **Stack (S11 §2):** pnpm + Turborepo monorepo, TypeScript strict; Next.js App Router + React + Tailwind + shadcn/ui + TanStack Query (+ Zustand only for UI state) + React Hook Form + Zod; NestJS modular monolith, REST `/api/v1`, OpenAPI, Prisma, PostgreSQL, `class-validator`.
 - **Architecture (S11 §3; S1 §6):** Next.js is a thin BFF; NestJS is the sole authority for auth, authorization and business rules; separate PostgreSQL schemas `app` / `bff` with separate credentials; OpenAPI-generated client is server-only; transactional outbox for email; DDD-lite modules without cycles or `forwardRef()`.
 - **Infrastructure (Q8/D8, supersedes S11 §2 for MVP):** local Docker Compose (PostgreSQL + Mailpit); production on a single VPS with Docker Compose + Caddy; email via SMTP provider behind an email port; GitHub Actions CI. AWS (EC2/ECR/S3/SES/CloudWatch/SSM), Terraform and OIDC deferred to a future ADR.
+- **Operations of the first release (Q69/D68):** no staging environment — the deploy, restore and rollback rehearsals run on the production host before launch; production images are built on the host from the release tag, with no image registry and no image build in CI. Open: the hosting provider, the SMTP provider and the off-host backup storage (§14, Q70–Q72).
 - **No admin surface (Q7/D7):** no `app/admin/` routes or `administration` module in MVP.
 - **Documentation language:** English; agent conversation language: Ukrainian (S11; skill convention).
 - **Localization:** en default + uk mandatory at first launch (S9).
@@ -871,18 +893,30 @@ erDiagram
 | Risk / dependency | Impact | Mitigation / owner |
 |---|---|---|
 | EPIC-09 Settings & Localization spec is missing but referenced by EPIC-01 and needed for timezone/language | Week boundaries and language switching undefined | Resolved: FR-008–011, FR-046 (D2, D5, D6) |
-| PRD v1.1 not formally approved; AGENTS.md carries stale PRD rules | Agents may implement backdating or exact-100% rules | Resolved: corrected PRD v1.2 + AGENTS.md in `docs/output/` (D4) |
-| Referenced ADR-011/015/016 and `docs/architecture/` do not exist | Agents cannot verify architectural decisions | Resolved: ADR-001…019 in `docs/adr/`, `docs/architecture/module-map.md` |
-| Terms of Service / Privacy Policy documents required by registration consent don't exist | Registration can't link to real content | Deferred — owner: user (placeholder pages acceptable for dev) |
-| SMTP provider needed in production for verification/reset | Auth emails not delivered | Q8/D8 — Mailpit locally; choose provider before deploy |
-| Account hard delete vs. outbox/backups | Deleted data may linger in backups or queued emails | A8; purge pending outbox messages on deletion |
+| PRD v1.1 not formally approved; AGENTS.md carries stale PRD rules | Agents may implement backdating or exact-100% rules | Resolved: corrected PRD v1.2 in `docs/product/` and the root `AGENTS.md` (D4) |
+| Referenced ADR-011/015/016 and `docs/architecture/` do not exist | Agents cannot verify architectural decisions | Resolved: ADR-001…021 in `docs/adr/`, `docs/architecture/module-map.md` |
+| Terms of Service / Privacy Policy documents required by registration consent don't exist | Registration can't link to real content | Release condition (D68): the owner writes the real texts in en and uk, EPIC-11 REL-25 publishes them; placeholder pages until then |
+| SMTP provider needed in production for verification/reset | Auth emails not delivered | Open (Q71) — owner: user; the provider and the sender domain are chosen before EPIC-10 starts (HARD-09 item 6 needs them); Mailpit locally (Q8/D8) |
+| Account hard delete vs. outbox/backups | Deleted data may linger in backups or queued emails | A8; FR-046 deletes the account's pending outbox messages (EPIC-09 SET-20) |
+| Hosting provider, VPS size, domain and DNS are not chosen | Production cannot be built or rehearsed | Open (Q70) — owner: user; before EPIC-11 starts |
+| Off-host backup storage, and who can read it, is not chosen | Backups (NFR-010) are lost with the host | Open (Q72) — owner: user; before EPIC-11 starts |
 | Harness skills in `start/docs/.claude/skills` are Spring Boot/IntelliJ-specific | Downstream automation won't fit the stack | Resolved: the harness skills in `.claude/skills/` are written for this stack |
 | Google OAuth client (Google Cloud project, consent screen, redirect URIs per environment) must exist | Continue with Google unavailable | Owner: user; before US-01-11 implementation |
 | Google outage or changed OIDC behavior | Users who only have Google cannot sign in | Forgot Password sets a password (D20); email sign-in stays available |
 
 ## 14. Open and deferred questions
 
-All questions Q1–Q46 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision, Q32–Q37 the 2026-11-28 ones, Q38–Q40 the 2026-11-29 ones, Q41–Q43 the 2026-12-15 ones, Q44–Q46 the 2026-12-17 ones). No question is open. Deferred: Terms of Service / Privacy Policy content (owner: user; does not block requirements). See Appendix A and §13.
+Questions Q1–Q69 are answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revision, Q32–Q37 the 2026-11-28 ones, Q38–Q40 the 2026-11-29 ones, Q41–Q43 the 2026-12-15 ones, Q44–Q46 the 2026-12-17 ones, Q47 the 2026-12-20 one, Q48–Q69 the documentation review of 2026-12-21).
+
+Open by the owner's choice (2026-12-21); none of them blocks a requirement of this document:
+
+| Question | Open item | Owner | Deadline |
+|---|---|---|---|
+| Q70 | Hosting provider, VPS size, domain and DNS | user | before EPIC-11 starts |
+| Q71 | SMTP provider and sender domain | user | before EPIC-10 starts (HARD-09 item 6 needs it) |
+| Q72 | Off-host backup storage and who can read it | user | before EPIC-11 starts |
+
+Terms of Service / Privacy Policy: the real texts in en and uk are a release condition (D68) — the owner writes them and EPIC-11 REL-25 publishes them; placeholder pages serve until then. See Appendix A and §13.
 
 ## Appendix A. Interview log
 
@@ -1002,7 +1036,7 @@ All questions Q1–Q46 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Question:** S3 §9.2 leaves Overdue presentation for Completed/Archived Goals open.
 - **Recommended:** hide for Completed and Archived.
 - **Answer:** Accepted.
-- **Decision:** D13 — "Overdue" is shown only for Active, non-archived Goals whose Deadline is before today (profile timezone). Affects FR-021.
+- **Decision:** D13 — "Overdue" is shown only for Active, non-archived Goals whose Deadline is before today (profile timezone). Affects FR-021. "Profile timezone" is superseded by D47 (2026-12-21): today is the date in the timezone of the current week.
 
 ### Q15 [workflow] — Default list filters
 - **Status:** answered
@@ -1018,7 +1052,7 @@ All questions Q1–Q46 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Question:** S4 §13.1; mockup shows "Last 7 days".
 - **Recommended:** current week; 25 rows per page.
 - **Answer:** Accepted.
-- **Decision:** D15 — `/contributions` without date parameters shows the current week (Mon–Sun, profile timezone); 25 rows per page. Affects FR-023.
+- **Decision:** D15 — `/contributions` without date parameters shows the current week (Mon–Sun, profile timezone); 25 rows per page. Affects FR-023. "Profile timezone" is superseded by D47 (2026-12-21): the current week is the latest week that has started, in its own timezone (BR-018).
 
 ### Q17 [nfr] — Quantitative targets
 - **Status:** answered
@@ -1212,7 +1246,7 @@ All questions Q1–Q46 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Question:** What does NFR-005 require of forms, tables and dialogs, and in which browsers is it checked?
 - **Recommended:** semantic tables without arrow-key cell navigation; dialogs keep the focus inside and return it on close; a manual pass in Chrome, Safari and Firefox now, automated browser tests considered at EPIC-11.
 - **Answer:** Recommended options accepted. The changes to the screens of EPIC-01 go to EPIC-10, those of EPIC-02 to the start of EPIC-03.
-- **Decision:** D39 — NFR-005 lists the keyboard rules for forms, menus, dialogs and tables and names Chrome, Safari and Firefox. Affects EPIC-10 (HARD-11, HARD-09), EPIC-03 (foundation stories), EPIC-11 (accessibility gate), every later epic.
+- **Decision:** D39 — NFR-005 lists the keyboard rules for forms, menus, dialogs and tables and names Chrome, Safari and Firefox. Affects EPIC-10 (HARD-11, HARD-09), EPIC-03 (foundation stories), EPIC-11 (accessibility gate), every later epic. The recommendation's "automated browser tests considered at EPIC-11" is superseded by D65 (2026-12-21): ADR-021 is accepted.
 
 ### Q41 [rules] — How far ahead a week can be planned
 - **Status:** answered
@@ -1269,16 +1303,198 @@ All questions Q1–Q46 answered (Q10 unused; Q23a–Q31 are the 2026-11-25 revis
 - **Answer:** Recommended option accepted.
 - **Decision:** D46 — A weekly plan contains at least 1 unique Focus Goal. The limit of 5 is removed; the upper limit follows from the total ≤100 with at least 1 per Goal: at most 100 Goals. The server keeps checking it. Supersedes A5 (C8). Affects SC-1, BR-019, FR-007, FR-028, EPIC-06.
 
+### Q48 [rules] — One "today"
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** BR-008, D13, D15, EPIC-03 and PRD CT-02 say "today (profile timezone)"; BR-013, ADR-014 and the delivered code use the date in the timezone of the current week. Which one is "today"?
+- **Why it matters:** two readings of "today" give two answers between a timezone change and the end of that week.
+- **Answer:** One "today": the date in the timezone of the current week.
+- **Decision:** D47 — "Today" everywhere (the Goal Deadline "not before today", Overdue, the default and the limit of a Contribution date, the `/contributions` default) is the date in the timezone of the current week, as BR-013, ADR-014 and the delivered code already have it (D-04-14, D-04-18). It differs from the profile timezone only between a timezone change and the end of that week. No code changes. Affects BR-008, BR-013, FR-021, D13, D15, EPIC-03, PRD CT-02.
+
+### Q49 [rules] — Week boundary after a timezone change
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** A timezone change applies from the next week (BR-018). Where does the current week end, and what is "today" until then?
+- **Answer:** The rule suggested in EPIC-09 §10 item 6 and D-04-14 is confirmed.
+- **Decision:** D48 — The current week is the latest week that has started, and "today" is the date in its timezone, so the date never goes back. The new timezone takes over at Monday 00:00 in the new timezone, and every instant around the change belongs to exactly one week (D-03-33, D-05-07): after a move east the week of the change is some hours shorter; after a move west the hours up to the new timezone's Monday already belong to the week of that Monday, read in the old timezone, so the week after the change is some hours longer. Past weeks are unchanged. (Worded on 2026-12-21 as the delivered `weeks` module and the ADR-014 amendment have it; the interview said "the current week is longer after a move west", which D-05-07 does not give.) The story that writes the timezone entry never writes one whose start has already passed (D-05-08). To be written into ADR-014. Affects BR-018, FR-008, EPIC-09 (SET-05, SET-AC-05), ADR-014.
+
+### Q50 [ux] — A pending timezone change
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** What does Settings show between a timezone change and the Monday it applies from, and can the change be cancelled?
+- **Answer:** Show the Monday and the new timezone; cancel by choosing the previous timezone again.
+- **Decision:** D49 — Settings shows the Monday from which the new timezone applies and that timezone. The change is cancelled by choosing the previous timezone again (a later change replaces an earlier one, EPIC-09 SET-05); there is no separate Cancel action. Affects FR-008, EPIC-09.
+
+### Q51 [ux] — Timezone picker
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** Which timezones does the picker offer, and how does a row read?
+- **Answer:** All IANA timezones, with search and the current offset.
+- **Decision:** D50 — All IANA timezones the platform knows (the same set the server validates against, EPIC-09 SET-07), with search; each row reads like "(UTC+02:00) Europe/Kyiv" with the current offset. Affects FR-008, EPIC-09.
+
+### Q52 [ux] — Where the browser lands after account deletion
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** FR-046 revokes all sessions; which page does the user see after a successful deletion?
+- **Answer:** Login with a confirmation message.
+- **Decision:** D51 — After account deletion the browser lands on Login with a confirmation message ("Your account was deleted"); no new page. Affects FR-046, EPIC-09.
+
+### Q53 [rules] — Deleting an Unverified account
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** FR-046 does not say whether an Unverified account can delete itself.
+- **Answer:** Yes, with its password.
+- **Decision:** D52 — An Unverified account can delete itself with its password. Affects FR-046, EPIC-09.
+
+### Q54 [rules] — Language of an account created before EPIC-09
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** FR-009 saves the language on the account; accounts created before EPIC-09 have none. Which language do they get?
+- **Answer:** The current interface language, saved at the first sign-in.
+- **Decision:** D53 — The first sign-in after EPIC-09 saves the current interface language on an account that has none. Affects FR-009, EPIC-09.
+
+### Q55 [rules] — Language of security emails
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** FR-048 names both the interface language of the request and the language saved on the account; EPIC-09 (SET-11) and EPIC-10 (HARD-10, HARD-AC-17) word it differently. Which language is used?
+- **Answer:** The saved language first, the language of the request otherwise.
+- **Decision:** D54 — The language saved on the account when there is one; otherwise the interface language of the request that caused the change. One rule for EPIC-09 (SET-11) and EPIC-10 (HARD-10, HARD-AC-17), whichever is delivered first. Affects FR-048, EPIC-09, EPIC-10.
+
+### Q56 [rules] — Tie-break of deviation insights
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** BR-027 gave the tie-break of deviation insights only as a recommendation ("Goal ID ascending — technical").
+- **Answer:** Approved.
+- **Decision:** D55 — The insight tie-break is approved, no longer a recommendation: absolute deviation descending, then Goal ID ascending. Affects BR-027, FR-037, EPIC-07, PRD §10.
+
+### Q57 [ux] — When the Dashboard shows "Updated"
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** FR-039 shows a transient "Updated" notice "when the Dashboard is shown" after a save; when exactly, and how long?
+- **Answer:** On the return to the Dashboard after a save in the same browser session; it dismisses itself.
+- **Decision:** D56 — The "Updated" notice is shown when the user returns to the Dashboard after saving a Contribution, a plan or progress in the same browser session and the values were recalculated. Not on the first open and not on a reload. It dismisses itself after a few seconds. Affects FR-039, EPIC-07.
+
+### Q58 [ux] — Add Contribution on the Dashboard
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** Does Add Contribution on the Dashboard open a dialog there?
+- **Answer:** No; it opens the dialog on `/contributions`.
+- **Decision:** D57 — Add Contribution on the Dashboard navigates to `/contributions` with the Add Contribution dialog open. No dialog on the Dashboard. Affects FR-038, FR-022, EPIC-07.
+
+### Q59 [ux] — Dashboard with a Project and no Goal
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** EPIC-01 ONB-AC-26 (carried to EPIC-07) asks for a Dashboard state for a Workspace with a Project and no Goal; what does it show?
+- **Answer:** The empty state names the Project or their number and offers Create First Goal.
+- **Decision:** D58 — Dashboard with a Project and no Goal: the empty state (EPIC-07 screen 06) names the Project (when there is one) or the number of Projects and offers Create First Goal. No Projects panel (A7 stays). Affects FR-038, FR-007, EPIC-07.
+
+### Q60 [ux] — Reflection with no past week
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** Every account in its first week has no past week; what does `/reflection` show?
+- **Answer:** An empty state with the date the first week ends.
+- **Decision:** D59 — Reflection with no past week: an empty state that gives the date the first week ends and says its reflection appears then. No action. Affects FR-040, EPIC-08.
+
+### Q61 [rules] — Invalid `/reflection?week=` value
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** What happens for the current week, a future week, a week before the first week, a date that is not a Monday, or anything unparsable?
+- **Answer:** The api refuses it as the lists do; the web shows the overview.
+- **Decision:** D60 — An invalid `/reflection?week=` value: the api answers 400 `validation_failed` as the lists do (D-03-20, D-04-25); the web normalizes the URL, drops the parameter and shows the overview. A non-Monday date is invalid; it is not rounded to its Monday. Affects FR-040, EPIC-08.
+
+### Q62 [rules] — Contributions dated before the first week of use
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** BR-014 accepts a Contribution dated before the user's first week, and BR-028 starts Reflection at the first week of use. Are those earlier weeks reviewed?
+- **Answer:** No; they stay outside Reflection.
+- **Decision:** D61 — Contributions dated before the first week of use stay outside Reflection: they exist and are listed, their weeks are never reviewed or finalized. EPIC-08 D03 is unchanged; Create keeps accepting such dates. Affects BR-028, EPIC-08.
+
+### Q63 [ux] — Order of the Reflection overview
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** In which order does `/reflection` list the weeks, and how many?
+- **Answer:** All past weeks, newest first.
+- **Decision:** D62 — The Reflection overview lists all past weeks newest first, each with Pending Reflection or Finalized, loading more by ADR-013. Affects FR-040, EPIC-08.
+
+### Q64 [nfr] — A refused Google sign-in start (EPIC-10 HARD-04)
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** What does the user see when the rate limit refuses the start of a Google sign-in, and which limit applies?
+- **Answer:** The rate-limit message of the other limits; the existing values.
+- **Decision:** D63 — A refused Google sign-in start returns to the sign-in page with the same rate-limit message as the other limits (not the generic GOOG-07 message); the limit uses the existing `GOOGLE_SIGN_IN_*` values (10 free starts per client, wait from 30 s up to 900 s). Affects FR-047, NFR-008, EPIC-10 (HARD-04).
+
+### Q65 [scope] — Audit trail of authentication events (EPIC-10 PD-5)
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** Does MVP keep an audit trail of authentication events?
+- **Answer:** No; post-MVP.
+- **Decision:** D64 — An audit trail of authentication events is post-MVP; structured logs (ADR-007) are the only record in MVP. Affects §3.2, EPIC-10 (PD-5).
+
+### Q66 [nfr] — Browser checks for web stories (ADR-021)
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** D39 left automated browser tests to be "considered at EPIC-11"; ADR-021 proposes them now and asks three questions (what replaces the manual check, where the checks run, what the first story delivers).
+- **Answer:** ADR-021 is accepted with option A.
+- **Decision:** D65 — ADR-021 is Accepted (option A, Playwright with Chromium, Firefox, WebKit). A WebKit pass replaces the manual check of each story, and `docs/runbooks/keyboard-verification.md` stays for real Safari once per epic, before the epic is accepted; the checks run locally only, not in CI; the foundation story delivers the tool and one sample check, and only stories started after it write browser checks (delivered pages are not backfilled). Replaces "automated browser tests are considered at EPIC-11" (D39, the decisions of EPIC-03). Affects NFR-005, ADR-021, ADR-001, EPIC-11.
+
+### Q67 [nfr] — Log format of the BFF
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** ADR-007 fixes the log format of the api and leaves the BFF format "decided when the BFF first logs".
+- **Answer:** The same format and the same never-logged list.
+- **Decision:** D66 — BFF logs use the same structured format and the same never-logged list as the api (ADR-007). Recorded as an amendment of ADR-007; no code change now. Affects NFR-004, ADR-007.
+
+### Q68 [nfr] — How the performance targets are measured
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** NFR-010 and EPIC-11 REL-19 name targets "at 100 users" without the data behind them, and "first meaningful render" without a metric.
+- **Answer:** A fixed data profile; Largest Contentful Paint.
+- **Decision:** D67 — NFR-010 / EPIC-11 REL-19 are measured on a fixed data profile: 100 accounts, each with 10 Projects, 50 Goals and 52 weeks of history with 20 Contributions a week; "first meaningful render" of the Dashboard is measured as Largest Contentful Paint. Affects NFR-010, EPIC-11 (REL-19).
+
+### Q69 [constraints] — Operations of the first release (EPIC-11)
+- **Status:** answered
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** EPIC-11 §8 items 4–8: the alert channel, a staging environment, who reviews the Ukrainian texts, the legal pages, an image registry.
+- **Answer:** Decided as below.
+- **Decision:** D68 — The external health check alerts the owner by email; there is no staging environment, and the deploy, restore and rollback rehearsals run on the production host before launch; the Ukrainian interface texts (REL-11) are reviewed by the product owner; real Terms of Service and Privacy Policy texts in en and uk are a release condition (the owner writes them, REL-25 publishes them); production images are built on the host from the release tag, with no registry and no image build in CI (so no new ADR). Affects §10, §13, §14, FR-044, EPIC-11.
+
+### Q70 [constraints] — Hosting provider, VPS size, domain and DNS
+- **Status:** open
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** Which provider hosts the production VPS, of which size, and under which domain and DNS (D8, EPIC-11 §8 item 1)?
+- **Owner:** user (project owner)
+- **Deadline:** before EPIC-11 starts
+- **Answer:** Left open by the owner's choice on 2026-12-21; not decided here.
+
+### Q71 [constraints] — SMTP provider and sender domain
+- **Status:** open
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** Which SMTP provider and sender domain deliver the production email (D8, §13)?
+- **Owner:** user (project owner)
+- **Deadline:** before EPIC-10 starts (HARD-09 item 6 needs it)
+- **Answer:** Left open by the owner's choice on 2026-12-21; not decided here.
+
+### Q72 [constraints] — Off-host backup storage
+- **Status:** open
+- **Round:** 13 (documentation review, 2026-12-21)
+- **Question:** Where are the daily backups (NFR-010) stored off the host, and who can read them?
+- **Owner:** user (project owner)
+- **Deadline:** before EPIC-11 starts
+- **Answer:** Left open by the owner's choice on 2026-12-21; not decided here.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.12 | 2026-12-21 | Documentation review. Q48–Q69/D47–D68 recorded; Q70–Q72 open with owner and deadline (hosting, SMTP provider, backup storage). One "today" (BR-008, BR-013, FR-021, D13, D15); the week after a timezone change, the pending change and the picker (BR-018, FR-008); language of an older account and of security emails (FR-009, FR-048); account deletion: landing page, Unverified account, pending outbox messages (FR-046); insight tie-break approved (BR-027, FR-037); Dashboard "Updated", Add Contribution and the Project-without-Goal state (FR-038, FR-039); Reflection overview, empty state, invalid `week`, weeks before the first week of use (BR-028, FR-040); Google sign-in limit (FR-047, NFR-008); no audit trail in MVP (§3.2); browser checks by ADR-021 (NFR-005, D39); BFF logs (NFR-004); measurement profile and alerting (NFR-010); operations of the first release (§10); Ukrainian review (FR-044); §13 and §14 rewritten for the open items and the Terms / Privacy release condition |
+| 1.12 | 2026-12-21 | Corrections without a new decision: BR-032 says every string has its `en` and `uk` key from the start (`AGENTS.md` §1); §1 and the §6 diagram no longer say 1–5 Focus Goals (D46); §6 User is deleted by FR-046 (D6); BR-007 names Unicode composition (D29); BR-009 carries the D43 sentence on Projects archived before the rule; BR-029 names the confirmation and the changes that invalidate it (EPIC-08 D32); FR-030: an order-only change enables Save Changes (D41, design README); phases of FR-007, FR-009 and FR-011; §13: PRD location, ADR range; the 1.8 row below cited "§8.6 D24" for Appendix A Q25/D24 |
 | 1.11 | 2026-12-20 | Q47/D46: a weekly plan has at least 1 Focus Goal and no limit of 5; at most 100 follows from the total ≤100 (SC-1, §3, glossary, BR-019, FR-007, FR-028, C8, A5) |
 | 1.10 | 2026-12-17 | Archiving and plans. Q44/D43: archiving a Project archives its Goals and Restore brings them back (BR-009, BR-011, BR-014, FR-015). Q45/D44: Needs Review also for a plan of the current or a future week with an inactive Goal (BR-019, BR-022, FR-028, C6). Q46/D45: the confirmations name the affected Goals and weeks (BR-009, BR-010, FR-015, FR-019, FR-020) |
 | 1.9 | 2026-12-15 | Review of the EPIC-06 mockups. Q41/D40: plans at most 4 weeks ahead, no limit backwards (BR-020, FR-028, FR-032). Q42/D41: the Focus Goals can be reordered and the order is not part of a version (BR-020, FR-028, FR-030). Q43/D42: Back in the onboarding wizard opens the step before for editing (FR-007) |
-| 1.8 | 2026-12-15 | EPIC-05 D-05-16 (owner, 2026-12-14) supersedes D24: an existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (BR-014, §8.6 D24, FR-024, FR-025) |
+| 1.8 | 2026-12-15 | EPIC-05 D-05-16 (owner, 2026-12-14) supersedes D24: an existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (BR-014, Appendix A Q25/D24, FR-024, FR-025) |
+| 1.7 | 2026-12-08 | BR-008: a Goal Deadline is not before today when it is set or changed; an unchanged past Deadline stays on edit (owner, 2026-12-08, D-04-18; EPIC-03 GOAL-AC-06; commit 20d137a). Row added on 2026-12-21: the change had none |
 | 1.7 | 2026-12-08 | Wording only, no behaviour changed: BR-013 "Today" is the date in the timezone of the current week, as BR-018 (D22), FR-008 and ADR-014 already say; it differs from the profile timezone only between a timezone change and the end of that week |
 | 1.6 | 2026-11-29 | Q38/D37: Enter in the last single-line field goes to the submit button (FR-051). Q39/D38: arrow-key navigation in the header menus (FR-045). Q40/D39: keyboard rules for forms, menus, dialogs and tables, verified in Chrome, Safari and Firefox (NFR-005) |
 | 1.5 | 2026-11-28 | Q34/D33: design supported from 320 px (NFR-006). Q35/D34: languages as a dropdown menu in the header at 320–359 px (FR-045). Q36/D35: unsaved changes in dialog forms (FR-050). Q37/D36: Enter in create and edit forms (FR-051) |

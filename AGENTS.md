@@ -79,7 +79,7 @@ archipelago/
 - NestJS DTOs use `class-validator` for transport validation with explicitly configured options; library defaults are not an approved business policy.
 - `apps/web` mirrors server validation with React Hook Form + Zod for immediate feedback only; NestJS stays authoritative. Do not import NestJS DTO source into `apps/web`; a rule implemented on both sides has shared test vectors (§6).
 - Do not edit generated code by hand (`packages/api-client`, Prisma client); change the source (OpenAPI, `schema.prisma`) and regenerate.
-- Project-wide conventions are decided once, not per story. Decided: ID strategy (ADR-005), date/time handling (ADR-006), logging format (ADR-007), API error format (ADR-008), workspace scoping (ADR-011), optimistic concurrency (ADR-012), pagination (ADR-013), the `weeks` module (ADR-014), unique-name comparison (ADR-015), repeated mutations (ADR-016), the date library (ADR-017), ordering by name (ADR-018), where a list is read (ADR-019), locale-aware date, number and plural formatting in `apps/web` (ADR-020). None is open (`apps/api/docs/api-patterns.md` §4); for a new one, propose options and ask (§8.2).
+- Project-wide conventions are decided once, not per story. Decided: ID strategy (ADR-005), date/time handling (ADR-006), logging format (ADR-007), API error format (ADR-008), workspace scoping (ADR-011), optimistic concurrency (ADR-012), pagination (ADR-013), the `weeks` module (ADR-014), unique-name comparison (ADR-015), repeated mutations (ADR-016), the date library (ADR-017), ordering by name (ADR-018), where a list is read (ADR-019), locale-aware date, number and plural formatting in `apps/web` (ADR-020). None is open (api: `apps/api/docs/api-patterns.md` §4; ADR-019 and ADR-020 are web conventions, cited from `apps/web/docs/patterns/`); for a new one, propose options and ask (§8.2).
 - Keep public comments and documentation aligned with behavior; do not restate obvious code.
 - Write concise, idiomatic code that a person reads easily: clear names over comments, small functions/components with one job, no speculative abstractions, options or layers the story does not need.
 
@@ -116,11 +116,11 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 | Web Prisma client (before web typecheck, test, build)               | `pnpm --filter @archipelago/web prisma:generate`         |
 
 - Business-rule changes require unit tests; Prisma transactions, authorization, session lifecycle, and outbox behavior require integration tests.
-- `apps/web` uses Vitest + Testing Library (ADR-001): test pure functions, Zod schemas, custom hooks (`renderHook`), components with behavior, and BFF route handlers.
+- `apps/web` uses Vitest + Testing Library (ADR-001): test pure functions, Zod schemas, custom hooks (`renderHook`), components with behavior, and BFF route handlers. Real-browser checks (Playwright, local only) follow ADR-021 once its foundation story is delivered; until then what only a browser shows stays a manual check.
 - For REST contract changes, verify consistency between OpenAPI and the generated client.
 - A validation rule implemented in both Zod and `class-validator` is tested with the same accept/reject vectors on both sides, including boundaries and Unicode. The vectors live in `@archipelago/shared/validation-vectors`; the api story writes them, the web story imports them ([ADR-004](docs/adr/ADR-004-shared-validation-vectors.md)).
 - For module-boundary changes, run architecture/dependency checks; circular dependencies are not permitted.
-- CI (`.github/workflows/ci.yml`) runs `format:check`, lint, typecheck, unit tests and build on every pull request and on pushes to `dev` and `main`; integration and e2e tests run locally (they need PostgreSQL).
+- CI (`.github/workflows/ci.yml`) runs `format:check`, lint, typecheck, unit tests, the harness script tests (`pnpm test:scripts`) and build on every pull request and on pushes to `dev` and `main`; integration and e2e tests run locally (they need PostgreSQL).
 - Never claim checks passed unless you ran them. Report the exact commands, results, and environment limitations.
 - Do not modify or delete tests merely to conceal a defect.
 
