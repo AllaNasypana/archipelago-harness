@@ -111,12 +111,13 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 | Local PostgreSQL + Mailpit                                          | `pnpm db:up` (`db:down`, `db:reset`)                     |
 | API integration tests (`*.int-spec.ts`, needs DB)                   | `pnpm --filter @archipelago/api test:int`                |
 | Web integration tests (`*.int-spec.ts`, needs DB + `apps/web/.env`) | `pnpm --filter @archipelago/web test:int`                |
+| Web browser checks (`e2e/*.browser-spec.ts`, needs DB + `pnpm dev` + `playwright install`) | `pnpm --filter @archipelago/web test:browser` |
 | API e2e tests                                                       | `pnpm --filter @archipelago/api test:e2e`                |
 | Prisma client                                                       | `pnpm --filter @archipelago/api prisma:generate`         |
 | Web Prisma client (before web typecheck, test, build)               | `pnpm --filter @archipelago/web prisma:generate`         |
 
 - Business-rule changes require unit tests; Prisma transactions, authorization, session lifecycle, and outbox behavior require integration tests.
-- `apps/web` uses Vitest + Testing Library (ADR-001): test pure functions, Zod schemas, custom hooks (`renderHook`), components with behavior, and BFF route handlers. Real-browser checks (Playwright, local only) follow ADR-021 once its foundation story is delivered; until then what only a browser shows stays a manual check.
+- `apps/web` uses Vitest + Testing Library (ADR-001): test pure functions, Zod schemas, custom hooks (`renderHook`), components with behavior, and BFF route handlers. Real-browser checks (Playwright, local only) follow ADR-021.
 - For REST contract changes, verify consistency between OpenAPI and the generated client.
 - A validation rule implemented in both Zod and `class-validator` is tested with the same accept/reject vectors on both sides, including boundaries and Unicode. The vectors live in `@archipelago/shared/validation-vectors`; the api story writes them, the web story imports them ([ADR-004](docs/adr/ADR-004-shared-validation-vectors.md)).
 - For module-boundary changes, run architecture/dependency checks; circular dependencies are not permitted.

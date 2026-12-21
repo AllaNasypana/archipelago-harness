@@ -169,6 +169,7 @@ The same commands agents use (`AGENTS.md` §6).
 | `pnpm --filter @archipelago/api test:int`         | API integration tests (needs `pnpm db:up`)                     |
 | `pnpm --filter @archipelago/web test:int`         | Web integration tests (needs `pnpm db:up` and `apps/web/.env`) |
 | `pnpm --filter @archipelago/api test:e2e`         | API end-to-end tests (needs `pnpm db:up`)                      |
+| `pnpm --filter @archipelago/web test:browser`     | Playwright browser checks (local stack running; see below)     |
 | `pnpm --filter @archipelago/api openapi:generate` | Regenerate `openapi.json` and `packages/api-client`            |
 | `pnpm format` / `pnpm format:check`               | Prettier: fix / check (CI runs the check)                      |
 | `pnpm db:up` / `pnpm db:down`                     | Start / stop PostgreSQL and Mailpit                            |
@@ -178,6 +179,17 @@ The same commands agents use (`AGENTS.md` §6).
 | `pnpm db:reset`                                   | **Destroys the database volume** and starts fresh              |
 
 Run a script in one workspace with `pnpm --filter @archipelago/api <script>` (or `@archipelago/web`).
+
+### Browser checks
+
+Real-browser checks (Playwright: Chromium, Firefox, WebKit) run only locally, never in CI.
+
+1. Once per machine: `pnpm --filter @archipelago/web exec playwright install chromium firefox webkit`
+   (browsers go to Playwright's user cache, not the repository).
+2. Start the services: `pnpm db:up`, then `pnpm dev`; `apps/web/.env` must set `APP_ORIGIN`.
+3. Run `pnpm --filter @archipelago/web test:browser`.
+
+Each run registers new test users in the local database; they stay until `pnpm db:reset`.
 
 CI runs format check, lint, typecheck, unit tests, the harness script tests and build on every pull
 request and on pushes to `dev` and `main`. Integration and e2e tests run locally for now; EPIC-10

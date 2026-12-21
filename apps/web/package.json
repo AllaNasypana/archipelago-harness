@@ -11,7 +11,8 @@
     "prisma:generate": "prisma generate",
     "test": "vitest run",
     "test:int": "vitest run --config ./vitest.config.integration.ts",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@archipelago/api-client": "workspace:*",
@@ -44,6 +45,7 @@
   },
   "devDependencies": {
     "@archipelago/config": "workspace:*",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 30
-updated_at: 2026-12-20T21:00:57Z
+version: 31
+updated_at: 2026-12-21T21:35:40Z
 produced_by: backlog-sync
 ---
 
@@ -526,3 +526,15 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Source:** owner, US-06-26-api CLARIFICATION, 2026-12-20 ("заміни інформаційні бокси під
   селектом для вибору цілец так щоб там не був вказаний верхній ліміт")
 - **Affects:** US-06-26-web, US-06-16-ops
+
+### D-06-39 — The ADR-021 browser check tool is built in this epic, before US-00-37-web
+
+- **Status:** DECIDED
+- **Decision:** The foundation story ADR-021 Decision 4 asks the next `BACKLOG_SYNC` to propose
+  is sliced in EPIC-06, not EPIC-07: US-00-38-ops (Playwright in Chromium, Firefox and WebKit,
+  `test:browser`, the sign-in helper, one sample check; D65). It comes before US-00-37-web, which
+  names it in `depends_on` and may state its offline checks as browser checks (Decision 3).
+- **Source:** owner, 2026-12-21, `HUMAN_BACKLOG_APPROVAL` of backlog v11 ("давай всі питання
+  вирішуємо в даному епіку, додавй нові сторі"), answering the gate's "Reject with 'add it here'
+  to slice it before US-00-37-web"
+- **Affects:** US-00-38-ops, US-00-37-web, US-06-27-ops
