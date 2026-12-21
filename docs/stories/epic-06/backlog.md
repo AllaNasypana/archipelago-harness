@@ -127,7 +127,7 @@ limit of five is gone — see [Amendment (v8)](#amendment-v8).
 | [US-06-14-web](US-06-14-web/story.md)            | web   | Create the first Goal in the onboarding wizard                                 | US-06-13-web | normal | FR-007, FR-014, FR-016, FR-050, NFR-005         | ONB-AC-10…14, 18, 19, 21, 24                             | 4   | DONE     |
 | [US-06-15-web](US-06-15-web/story.md)            | web   | Set the first Weekly Focus in the onboarding wizard                            | US-06-02-api | normal | FR-007, FR-018, FR-028, BR-019, FR-050, NFR-005 | ONB-AC-15…21                                             | 4   | DONE     |
 | [US-06-26-web](US-06-26-web/story.md)            | web   | Let the plan form take more than five Goals                                    | US-06-26-api | normal | BR-019, FR-028, FR-030, FR-031, BR-032, NFR-005 | WF-AC-04, 33, D-06-15, 37                                | 4   | DONE     |
-| [US-06-16-ops](US-06-16-ops/story.md)            | ops   | Verify Weekly Focus and the onboarding wizard by keyboard and at 320 px        | US-06-15-web | normal | NFR-005, NFR-006, FR-050, FR-051, BR-032        | D-06-01                                                  | 5   | READY    |
+| [US-06-16-ops](US-06-16-ops/story.md)            | ops   | Verify Weekly Focus and the onboarding wizard by keyboard and at 320 px        | US-06-15-web | normal | NFR-005, NFR-006, FR-050, FR-051, BR-032        | D-06-01                                                  | 5   | DONE     |
 
 US-06-01-web is `DROPPED` (2026-12-16): contract gap found at its CLARIFICATION (Q1, C1; D-06-24);
 replaced by US-06-19-web.
