@@ -170,6 +170,7 @@ The same commands agents use (`AGENTS.md` §6).
 | `pnpm db:up` / `pnpm db:down`                     | Start / stop PostgreSQL and Mailpit                            |
 | `pnpm db:logs`                                    | Follow container logs                                          |
 | `pnpm db:psql`                                    | Open `psql` as the superuser                                   |
+| `pnpm db:wipe`                                    | **Destroys the database volume** and leaves the services down  |
 | `pnpm db:reset`                                   | **Destroys the database volume** and starts fresh              |
 
 Run a script in one workspace with `pnpm --filter @archipelago/api <script>` (or `@archipelago/web`).
