@@ -6,8 +6,8 @@ title: Fail Restore Goal and Log out in place when offline
 risk: normal
 depends_on: US-00-38-ops
 brd_refs: [NFR-003, FR-004, FR-049]
-epic_refs: [D-06-26, EPIC_REVIEW F1, D-06-39]
-version: 3
+epic_refs: [D-06-26, EPIC_REVIEW F1, D-06-39, D-06-40]
+version: 4
 ---
 
 # US-00-37-web — Fail Restore Goal and Log out in place when offline
@@ -25,8 +25,10 @@ save and action already does.
   toast it already shows, the session is kept, and Log out can be chosen again. _(D-06-26;
   US-00-36-web AC-4; FR-004; FR-049)_
 - **AC-3** Given either failed attempt, when the connection returns, then no restore or sign-out
-  request is sent and no page is loaded until I act again: the Goal stays archived and the session
-  stays signed in. _(D-06-26; NFR-003 cont.; ADR-016 §6)_
+  request is sent (no request other than a `GET`) and no full page load or navigation happens
+  until I act again: the Goal stays archived and the session stays signed in. The re-read on
+  `online` (D-05-18: `GET` requests and a soft refresh) stays. _(D-06-26; NFR-003 cont.;
+  ADR-016 §6; D-05-18)_
 - **AC-4** Given a connection, then Restore Goal, Restore Project and Log out behave as today:
   a restore re-reads the list and the page, and Log out revokes the session, other tabs lose
   access and Login shows "You have been signed out". _(FR-004; BR-011; D-03-42)_
@@ -53,6 +55,9 @@ Notes:
   one those tests do not reach. SPECIFICATION finds it (the pass ran under `next dev`; reproduce
   under `next start` too) and the tests reproduce it: each fails on today's code. No fix is
   prescribed here.
+- **Shared listener (D-06-40):** if the cause is the shared page re-read
+  (`use-page-reread.ts`), this story may change it, only as far as AC-1…AC-3 need; its behaviour
+  with a connection stays.
 - **Size exception:** two feature folders (`contributions`, `auth`), one defect of one rule
   (D-06-26) in one runbook row (OF-2); the cause may be shared. SPECIFICATION may propose a split
   if the two causes differ.

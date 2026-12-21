@@ -5,6 +5,9 @@ import en from '../src/features/i18n/messages/en.json';
 const t = en.auth.register;
 const RULE_COUNT = 5;
 
+/** The full name the form is filled with: the accessible name of the profile menu trigger. */
+export const SIGN_UP_FULL_NAME = 'Browser Check';
+
 export async function signUp(page: Page): Promise<void> {
   const password = `${crypto.randomUUID()}Aa1!`;
   await page.goto('/en/register');
@@ -17,7 +20,7 @@ export async function signUp(page: Page): Promise<void> {
     });
   }).toPass();
   await page.getByRole('textbox', { name: t.confirmPassword, exact: true }).fill(password);
-  await page.getByRole('textbox', { name: t.fullName, exact: true }).fill('Browser Check');
+  await page.getByRole('textbox', { name: t.fullName, exact: true }).fill(SIGN_UP_FULL_NAME);
   await page
     .getByRole('textbox', { name: t.email, exact: true })
     .fill(`browser-check-${crypto.randomUUID()}@example.test`);

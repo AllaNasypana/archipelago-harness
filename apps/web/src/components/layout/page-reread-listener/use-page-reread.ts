@@ -14,6 +14,7 @@ import {
   subscribeRereadStore,
 } from '@/lib/utils/page-reread-store';
 import { isPageRereadQuery, markActiveQueries, type Phase } from './mark-active-queries';
+import { getOnline } from './network-online';
 import { nextBaseline, type RevisionState } from './revision-baseline';
 import { useRevisionPoll, type RevisionAnswer } from './use-revision-poll';
 
@@ -44,7 +45,7 @@ export function usePageReread(): void {
 
   function refreshIfFree() {
     if (phase.current !== 'due') return;
-    if (getRereadSnapshot().isHeld || queryClient.isMutating() > 0) return;
+    if (!getOnline() || getRereadSnapshot().isHeld || queryClient.isMutating() > 0) return;
     phase.current = 'running';
     startTransition(() => router.refresh());
   }
@@ -76,16 +77,27 @@ export function usePageReread(): void {
 
   useRevisionPoll(startPoll);
 
+  function onTrigger() {
+    if (startReread()) resetBaseline();
+    else refreshIfFree(); // a refresh held while offline runs when `online` arrives
+  }
+  function onVisibility() {
+    if (document.visibilityState === 'visible') onTrigger();
+  }
+  function onPageShow(event: PageTransitionEvent) {
+    if (event.persisted) onTrigger();
+  }
+
+  const latest = useRef({ onTrigger, onVisibility, onPageShow });
   useEffect(() => {
-    function onTrigger() {
-      if (startReread()) resetBaseline();
-    }
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') onTrigger();
-    };
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) onTrigger();
-    };
+    latest.current = { onTrigger, onVisibility, onPageShow };
+  });
+
+  // Added once: a listener removed during an event's dispatch is skipped (the `online` re-read).
+  useEffect(() => {
+    const onVisibility = () => latest.current.onVisibility();
+    const onTrigger = () => latest.current.onTrigger();
+    const onPageShow = (event: PageTransitionEvent) => latest.current.onPageShow(event);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', onTrigger);
     window.addEventListener('online', onTrigger);
@@ -96,7 +108,7 @@ export function usePageReread(): void {
       window.removeEventListener('online', onTrigger);
       window.removeEventListener('pageshow', onPageShow);
     };
-  });
+  }, []);
 
   // The last hold ended: the refresh that waited for it runs once.
   useEffect(() => {

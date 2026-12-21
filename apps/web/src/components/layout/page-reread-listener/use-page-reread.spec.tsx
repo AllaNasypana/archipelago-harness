@@ -6,12 +6,14 @@ import {
   useMutation,
 } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import { dropAllMarks, getRereadSnapshot, setRereadHold } from '@/lib/utils/page-reread-store';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { LeaveGuardContext, type LeaveGuard } from '@/providers/leave-guard-context';
 import { fakeLeaveGuard } from '@/test/fake-leave-guard';
+import { goOffline, goOnline, resetOnline } from '@/test/offline';
 import { getRevision } from './get-revision';
 import { isPageRereadQuery } from './mark-active-queries';
 import { usePageReread } from './use-page-reread';
@@ -845,4 +847,85 @@ describe('usePageReread leaves a query that opts out (US-06-22-web AC-7)', () =>
       expect(refresh).toHaveBeenCalledTimes(1);
     },
   );
+});
+
+describe('usePageReread offline (AC-4, AC-6, D-06-40)', () => {
+  afterEach(resetOnline);
+
+  const offlineTriggers = ['focus', 'visibilitychange', 'pageshow (persisted)'] as const;
+
+  it.each(offlineTriggers)(
+    'on %s offline invalidates the queries and holds the refresh (AC-4)',
+    async (name) => {
+      mount();
+      goOffline();
+
+      trigger(name);
+      await settled();
+
+      expect(invalidate).toHaveBeenCalledTimes(1);
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not refresh when the last hold ends while offline (AC-4)', async () => {
+    act(() => setRereadHold('test-a', true));
+    mount();
+    trigger();
+    goOffline();
+
+    await act(async () => setRereadHold('test-a', false));
+
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('refreshes once when the connection returns (AC-4)', async () => {
+    mount();
+    goOffline();
+    trigger();
+    await settled();
+
+    goOnline();
+    trigger('online');
+    await settled();
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('after the connection returns waits for a hold, then refreshes once (AC-4)', async () => {
+    mount();
+    goOffline();
+    trigger();
+    await settled();
+    act(() => setRereadHold('test-a', true));
+
+    goOnline();
+    trigger('online');
+    await settled();
+    expect(refresh).not.toHaveBeenCalled();
+
+    await act(async () => setRereadHold('test-a', false));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-reads on online although a listener that re-renders the hook ran first (AC-6)', async () => {
+    let rerender: (next: (count: number) => number) => void = () => {};
+    // The browser lets React commit between listeners: this one re-renders inside the dispatch.
+    const rerenderInDispatch = () => flushSync(() => rerender((count) => count + 1));
+    window.addEventListener('online', rerenderInDispatch);
+    renderHook(
+      () => {
+        [, rerender] = useState(0);
+        usePageReread();
+      },
+      { wrapper: Wrapper },
+    );
+
+    trigger('online');
+    await settled();
+    window.removeEventListener('online', rerenderInDispatch);
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
 });

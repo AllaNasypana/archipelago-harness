@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 31
-updated_at: 2026-12-21T21:35:40Z
+version: 32
+updated_at: 2026-12-21T22:28:28Z
 produced_by: backlog-sync
 ---
 
@@ -538,3 +538,16 @@ questions the epic leaves open, asked at the clarification of the first story th
   вирішуємо в даному епіку, додавй нові сторі"), answering the gate's "Reject with 'add it here'
   to slice it before US-00-37-web"
 - **Affects:** US-00-38-ops, US-00-37-web, US-06-27-ops
+
+### D-06-40 — US-00-37-web may change the shared page re-read listener
+
+- **Status:** DECIDED
+- **Decision:** If SPECIFICATION of US-00-37-web finds that the offline page load after Restore
+  Goal, Restore Project or Log out comes from the shared page re-read (`use-page-reread.ts`,
+  D-05-18, D-05-19) and not from the two hooks, the story may change that listener, only as far
+  as its AC-1…AC-3 need. The behaviour of D-05-18 and D-05-19 with a connection is unchanged.
+  **Amends D-05-18 / D-05-19** (EPIC-05, not edited here) by whatever offline rule the spec of
+  US-00-37-web states.
+- **Source:** owner, 2026-12-21, `CLARIFICATION` of US-00-37-web, Q1 ("(a) Так, може
+  (рекомендую)")
+- **Affects:** US-00-37-web, US-06-27-ops
