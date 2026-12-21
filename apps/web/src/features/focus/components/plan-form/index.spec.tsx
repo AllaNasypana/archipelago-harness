@@ -2198,16 +2198,28 @@ describe('PlanForm reorder keeps a native table (US-06-06-web AC-4)', () => {
     }
   });
 
-  it('puts no block, grid or flex display on a table part and hides only the Expected cells (AC-4)', async () => {
+  it('changes the display of a table part only below 400 px, where every part names its role, and hides only the Expected cells (AC-4)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderForm();
     await addGoals(user, GOAL_1, GOAL_2, GOAL_3);
 
     expect(screen.getAllByRole('columnheader')).toHaveLength(5);
     const parts = [...document.querySelectorAll('table, thead, tbody, tr, th, td')];
+    const roles: Record<string, string[]> = {
+      TABLE: ['table'],
+      THEAD: ['rowgroup'],
+      TBODY: ['rowgroup'],
+      TR: ['row'],
+      TH: ['columnheader', 'rowheader'],
+      TD: ['cell'],
+    };
     for (const part of parts) {
       expect(part.className).not.toMatch(/(^|\s)(max-sm:|sm:)?(block|grid|flex|inline-flex)(\s|$)/);
+      expect(roles[part.tagName]).toContain(part.getAttribute('role'));
     }
+    const stacked = parts.filter((part) => /(^|\s)\S+:(block|grid)(\s|$)/.test(part.className));
+    expect(stacked.map((part) => part.tagName)).toEqual(['TABLE', 'TBODY', 'TR', 'TR', 'TR']);
+    for (const part of stacked) expect(part.className).toMatch(/max-\[400px\]:(block|grid)(\s|$)/);
     const hidden = parts.filter((part) => part.classList.contains('hidden'));
     expect(hidden).toHaveLength(4);
     for (const part of hidden) expect(part.classList.contains('sm:table-cell')).toBe(true);

@@ -111,27 +111,41 @@ export function PlanForm(props: PlanFormProps) {
               strategy={verticalListSortingStrategy}
             >
               <div className="card data-table-card">
-                <table className="data-table" aria-labelledby={titleId ?? WEEK_TAB_TITLE_ID}>
-                  <thead>
-                    <tr className="data-table-head">
-                      <th scope="col" className="w-11 pl-2">
+                {/* Below 400 px a row stacks (design README → Plan form), so the table parts leave
+                    their table display there; the roles keep the table semantics in Safari. */}
+                <table
+                  role="table"
+                  className="data-table max-[400px]:block"
+                  aria-labelledby={titleId ?? WEEK_TAB_TITLE_ID}
+                >
+                  <thead role="rowgroup" className="max-[400px]:sr-only">
+                    <tr role="row" className="data-table-head">
+                      <th role="columnheader" scope="col" className="w-11 pl-2">
                         <span className="sr-only">{text.order}</span>
                       </th>
-                      <th scope="col" className="px-2 text-left sm:px-4">
+                      <th role="columnheader" scope="col" className="px-2 text-left sm:px-4">
                         {messages.focus.plan.columns.goal}
                       </th>
-                      <th scope="col" className="hidden w-28 px-2 text-left sm:table-cell sm:px-4">
+                      <th
+                        role="columnheader"
+                        scope="col"
+                        className="hidden w-28 px-2 text-left sm:table-cell sm:px-4"
+                      >
                         {text.expected}
                       </th>
-                      <th scope="col" className="w-24 px-2 text-left sm:px-4">
+                      <th
+                        role="columnheader"
+                        scope="col"
+                        className="px-2 text-left sm:w-24 sm:px-4"
+                      >
                         {text.planned}
                       </th>
-                      <th scope="col" className="w-11 px-2 sm:px-4">
+                      <th role="columnheader" scope="col" className="w-11 px-2 sm:px-4">
                         <span className="sr-only">{text.actions}</span>
                       </th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup" className="max-[400px]:block">
                     {shownRows.map((row) => (
                       <PlanFormRow
                         key={row.goalId}

@@ -65,9 +65,13 @@ export function PlanFormRow({
   return (
     <tr
       ref={rowRef}
-      className={cn('data-table-skeleton-row align-top', isPickedUp && 'bg-primary-soft shadow-md')}
+      role="row"
+      className={cn(
+        'data-table-skeleton-row align-top max-[400px]:grid max-[400px]:grid-cols-[auto_minmax(0,1fr)_auto]',
+        isPickedUp && 'bg-primary-soft shadow-md',
+      )}
     >
-      <td className="py-3 pl-2">
+      <td role="cell" className="py-3 pl-2">
         <PlanReorderHandle
           goalName={row.name}
           helpId={helpId}
@@ -79,7 +83,7 @@ export function PlanFormRow({
           handleRef={handleRef}
         />
       </td>
-      <th scope="row" className={`${CELL} text-left font-normal`}>
+      <th role="rowheader" scope="row" className={`${CELL} text-left font-normal`}>
         <span className="data-table-tags">
           <span className="font-medium wrap-anywhere">{row.name}</span>
           {state ? <GoalStateBadge state={state} /> : null}
@@ -105,6 +109,7 @@ export function PlanFormRow({
         ) : null}
       </th>
       <td
+        role="cell"
         aria-busy={expected.kind === 'loading' || undefined}
         className={`${CELL} hidden text-muted-foreground numeric sm:table-cell`}
       >
@@ -114,28 +119,36 @@ export function PlanFormRow({
           <ExpectedUnavailable visible="—" />
         )}
       </td>
-      <td className={CELL}>
-        <div className="flex items-center gap-1.5">
-          <Input
-            ref={fieldRef}
-            value={row.plannedAttention}
-            onChange={(event) => onChange(row.goalId, event.target.value)}
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            aria-label={formatMessage(text.plannedFor, { goal: row.name })}
-            readOnly={isSaving}
-            disabled={isLocked}
-            aria-invalid={isInvalid || undefined}
-            aria-describedby={describedBy || undefined}
-            className="w-20"
-          />
-          <span aria-hidden="true" className="text-sm text-muted-foreground">
-            %
+      <td
+        role="cell"
+        className={`${CELL} max-[400px]:col-start-2 max-[400px]:row-start-2 max-[400px]:pt-0`}
+      >
+        <div className="flex items-center gap-1 max-[400px]:flex-col max-[400px]:items-start sm:gap-1.5">
+          <span aria-hidden="true" className="text-xs text-muted-foreground min-[400px]:hidden">
+            {text.planned}
           </span>
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <Input
+              ref={fieldRef}
+              value={row.plannedAttention}
+              onChange={(event) => onChange(row.goalId, event.target.value)}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              aria-label={formatMessage(text.plannedFor, { goal: row.name })}
+              readOnly={isSaving}
+              disabled={isLocked}
+              aria-invalid={isInvalid || undefined}
+              aria-describedby={describedBy || undefined}
+              className="w-12 px-1.5 text-center tabular-nums sm:w-20 sm:px-3"
+            />
+            <span aria-hidden="true" className="text-sm text-muted-foreground">
+              %
+            </span>
+          </div>
         </div>
       </td>
-      <td className={CELL}>
+      <td role="cell" className={`${CELL} max-[400px]:col-start-3 max-[400px]:row-start-1`}>
         <Button
           type="button"
           variant="ghost"

@@ -82,7 +82,8 @@ the app shell from EPIC-02 on.
   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
-  semantics.
+  semantics. The one exception is the Plan form below 400 px (EPIC-06): its parts change display
+  and each carries its explicit table role.
 - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
   is inert (the Radix modal behaviour; no `inert` attribute, D-03-08). A confirmation opens with the focus on Cancel. On close the focus returns to the
   control that opened the dialog, or to the page title when the action removed that control;
@@ -603,8 +604,10 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
   numeric keyboard); a Goal is added with the shared Select, which lists only eligible Goals not
   yet in the plan; Remove is an icon button. At 100 Goals (BR-019, D46), or when no eligible Goal is left,
   the Select gives way to a hint. The lines under the Select — the counter of selected Goals and
-  that hint — do not name the upper limit (D-06-38). Below `sm` a row stacks: handle, Goal and Remove on the first
-  line, the field with its label under the Goal.
+  that hint — do not name the upper limit (D-06-38). Below 400 px a row stacks: handle, Goal and Remove on the first
+  line, the field with its label under the Goal; from 400 px the table keeps its columns, below `sm`
+  four of them: handle, Goal (Project and Expected under its name), Planned, Remove (owner,
+  2026-12-21; replaces the four columns at every width of US-06-06-web C1, which did not fit 320 px).
 - **Reordering.** The handle is a button named "Reorder: <goal>". Pointer and touch drag it;
   from the keyboard Space or Enter picks the row up, the arrow keys move it, Space or Enter
   drops it, Esc cancels; every step is announced in a live region and shown in a line under the
