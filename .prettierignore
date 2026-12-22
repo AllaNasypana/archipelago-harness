@@ -5,3 +5,6 @@ apps/*/.agents/
 apps/web/next-env.d.ts
 # Read whole by five harness stages: aligned table cells padded it from 24 KB to 117 KB
 docs/architecture/module-map.md
+# Playwright output, git-ignored in apps/web/.gitignore, which Prettier does not read from the root
+apps/web/test-results/
+apps/web/playwright-report/

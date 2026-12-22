@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-06
-version: 12
-updated_at: 2026-12-21T21:41:34Z
+version: 13
+updated_at: 2026-12-22T14:51:23Z
 produced_by: backlog-sync
 ---
 
@@ -20,7 +20,10 @@ UI rows and README → Onboarding wizard, App shell); their `context.md` keeps t
 the passages BRD v1.12 and the README changed on 2026-12-21 (BR-009, BR-018 D48, BR-029, BR-032,
 FR-030, NFR-005 D65, README → Plan form, ADR-020 → Plurals). v11 adds ADR-021 → Decision 1, 2 for
 US-00-38-ops, the browser check tool (D-06-39). v12: US-06-28-web (epic review F5, one icon box)
-rests on NFR-007, BR-022 and README → Foundations, already quoted.
+rests on NFR-007, BR-022 and README → Foundations, already quoted. v13 (epic review F7–F9):
+US-06-29-api rests on FR-031 and BR-023; US-06-30-ops on NFR-005, NFR-006, BR-032, ADR-021 → Answers
+of the owner and README → Plan form and Foundations → Tables, re-copied with its plan form exception;
+US-00-39-ops on ADR-021 → Decision 1.
 The epic file itself is read whole by `CONTEXT`.
 
 ## Sources
@@ -625,7 +628,8 @@ The epic file itself is read whole by `CONTEXT`.
 >   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
 >   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
 >   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
->   semantics.
+>   semantics. The one exception is the Plan form below 400 px (EPIC-06): its parts change display
+>   and each carries its explicit table role.
 
 #### Foundations — Dialogs
 
