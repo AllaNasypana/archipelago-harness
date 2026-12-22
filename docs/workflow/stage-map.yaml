@@ -460,6 +460,7 @@ story_stages:
         - pnpm --filter @archipelago/api test:e2e
       web:
         - pnpm --filter @archipelago/web test:int
+        - pnpm --filter @archipelago/web test:browser # ADR-021; against the web app at APP_ORIGIN (web-patterns §12)
       ops: [] # the story's own checks from tests.md
     does: >
       One review in three parts. Correctness: every AC covered by a passing test,

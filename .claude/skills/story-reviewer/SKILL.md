@@ -31,7 +31,9 @@ and are not inputs here.
 
 From the repo root, run the commands the orchestrator passes under **Checks**, in order (the
 list for the story's layer; its one home is `stage-map.yaml` → `story_stages.REVIEW.checks` — read
-that block if the prompt carries none), plus any command under `plan.md` → Checks. Record each
+that block if the prompt carries none), plus any command under `plan.md` → Checks. `test:browser`
+needs the web app at `APP_ORIGIN`: use the one that answers there, otherwise start `pnpm dev`,
+wait for it and stop it after the run (web-patterns §12). Record each
 command, exit code and a trimmed output. Send each command's
 output to a file and read only its tail (`… > /tmp/<name>.log 2>&1; tail -n 30 /tmp/<name>.log`):
 a passing run needs its counts, a failing one its first failure. A check that cannot run is
