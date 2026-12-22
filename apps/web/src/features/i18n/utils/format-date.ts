@@ -1,20 +1,12 @@
 import { LOCALE_TAGS } from '../constants';
 import type { Locale } from '../types';
+import { plainSpaces } from './plain-spaces';
 
 /** One calendar date (`YYYY-MM-DD`) as text; read in UTC, so no time zone shifts the day. */
 function formatUtc(locale: Locale, isoDate: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(LOCALE_TAGS[locale], { ...options, timeZone: 'UTC' }).format(
     new Date(`${isoDate}T00:00:00Z`),
   );
-}
-
-/**
- * Every whitespace character as a plain space. ICU versions differ in the spaces they emit
- * (U+2009, U+202F, U+00A0: Node 24 puts U+202F before "р."; Safari gives plain spaces), so
- * server-rendered text would not match the browser's and hydration would break.
- */
-function plainSpaces(text: string): string {
-  return text.replace(/\s/g, ' ');
 }
 
 /** A calendar date as text: "Nov 28, 2026". */

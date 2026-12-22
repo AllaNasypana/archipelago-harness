@@ -49,6 +49,7 @@ const active: GoalRead = {
   progress: 72,
   deadline: '2026-11-23',
   overdue: false,
+  archivedWithProject: false,
   version: 2,
   project: { id: 'p-7', name: 'Health Plan', archived: false },
 };
@@ -463,6 +464,61 @@ describe('GoalDetails Archive and Restore actions (US-03-07-web AC-1, AC-3, AC-4
     const wrapper = header().querySelector('[class*="empty:hidden"]');
     expect(wrapper).not.toBeNull();
     expect(wrapper).toBeEmptyDOMElement();
+  });
+});
+
+describe('GoalDetails (Goal archived with its Project) (AC-1, AC-2)', () => {
+  const together: GoalRead = {
+    ...withProjectArchived({ ...active, archived: true }),
+    archivedWithProject: true,
+  };
+  const header = () => title().closest('header')!;
+  const TOGETHER = {
+    en: {
+      title: 'The project “Health Plan” is archived',
+      text: 'This goal was archived with it. Restoring the project restores this goal too.',
+      go: 'Go to the project',
+    },
+    uk: {
+      title: 'Проєкт «Health Plan» в архіві',
+      text: 'Цю ціль архівовано разом із ним. Відновлення проєкту відновить і цю ціль.',
+      go: 'Перейти до проєкту',
+    },
+  } as const;
+
+  it.each(['en', 'uk'] as const)(
+    'shows the banner with the Project, the text and the link, no action and an empty wrapper, and both Archived badges in %s (AC-1)',
+    (locale) => {
+      renderWithI18n(<GoalDetails locale={locale} goal={together} />, locale);
+
+      const banner = within(screen.getByRole('alert'));
+      expect(banner.getByRole('heading', { level: 2, name: TOGETHER[locale].title })).toBeVisible();
+      expect(banner.getByText(TOGETHER[locale].text)).toBeVisible();
+      expect(banner.getByRole('link', { name: TOGETHER[locale].go })).toHaveAttribute(
+        'href',
+        `/${locale}/projects/p-7`,
+      );
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+      expect(screen.queryByRole('link', { name: /^(Edit|Редагувати)$/ })).toBeNull();
+      const wrapper = header().querySelector('[class*="empty:hidden"]');
+      expect(wrapper).not.toBeNull();
+      expect(wrapper).toBeEmptyDOMElement();
+      expect(within(title()).getByText(TEXTS[locale].archived)).toHaveClass('badge-neutral');
+      const link = section(TEXTS[locale].details).getByRole('link', { name: 'Health Plan' });
+      expect(within(link.parentElement!).getByText(TEXTS[locale].projectArchived)).toBeVisible();
+    },
+  );
+
+  it('keeps the order banner and a disabled Restore Goal for a Goal archived on its own (AC-2)', () => {
+    renderWithI18n(<GoalDetails locale="en" goal={{ ...together, archivedWithProject: false }} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Restore the project “Health Plan” first, then restore the goal.',
+    );
+    expect(screen.getByRole('button', { name: 'Restore Goal' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 });
 

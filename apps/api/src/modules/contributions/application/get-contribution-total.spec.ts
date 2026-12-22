@@ -44,6 +44,10 @@ class FakeContributionRepository extends ContributionRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  minutesByGoal(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   total(filter: ContributionTotalFilter, tx: TransactionContext) {
     this.log.push('total');
     this.calls.push({ filter, tx });

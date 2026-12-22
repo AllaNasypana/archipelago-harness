@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2026-11-12)
 - **Deciders:** project owner
-- **Related:** AGENTS.md §5 (conventions not decided); `apps/api/docs/api-patterns.md` §4; BRD
+- **Related:** AGENTS.md §5 (project-wide conventions; open when this ADR was written); `apps/api/docs/api-patterns.md` §4; BRD
   BR-018 (week definition and timezone); EPIC-01 backlog Open questions (first needed by
   US-00-02-api)
 

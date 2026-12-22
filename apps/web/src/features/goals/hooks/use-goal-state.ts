@@ -16,9 +16,13 @@ import { CONTRIBUTIONS_QUERY_KEY } from '@/lib/utils/contributions-query-key';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { postGoalTransition } from '../requests/post-goal-transition';
-import type { PendingGoalCall, GoalTransition, GoalTransitionOutcome } from '../types';
+import type {
+  PendingGoalCall,
+  GoalTransition,
+  GoalTransitionOutcome,
+  UseGoalStateArgs,
+} from '../types';
 
-type UseGoalStateArgs = { id: string; archived: boolean; canComplete: boolean; canReopen: boolean };
 type GoalDialog = 'archive' | 'complete';
 
 /**
@@ -26,7 +30,13 @@ type GoalDialog = 'archive' | 'complete';
  * Details. The page is re-read after every call; the dialog and the outcome are judged once, on
  * the edge where that re-read ends, against what the page then offers (ADR-016 §6, D-03-28).
  */
-export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalStateArgs) {
+export function useGoalState({
+  id,
+  archived,
+  hasRestore,
+  canComplete,
+  canReopen,
+}: UseGoalStateArgs) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { messages } = useI18n();
@@ -126,9 +136,9 @@ export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalSt
       }
       return;
     }
-    const stillOffered = call.action === 'reopen' ? canReopen : archived;
+    const stillOffered = call.action === 'reopen' ? canReopen : hasRestore;
     if (call.outcome === 'done' || !stillOffered) focusPageTitle();
-  }, [isRefreshing, archived, canComplete, canReopen, text]);
+  }, [isRefreshing, archived, hasRestore, canComplete, canReopen, text]);
 
   /** The lock is set synchronously and held until the re-read ends: a disabled button alone cannot stop two calls. */
   async function run(action: GoalTransition) {
@@ -158,6 +168,11 @@ export function useGoalState({ id, archived, canComplete, canReopen }: UseGoalSt
         } else if (outcome === 'goal_changed') {
           showToast({ tone: 'warning', title: text.goalChangedNotReopened });
         }
+      }
+      // Offline, a re-read is a full page load: the failure stays on the page as it is.
+      if (outcome === 'unexpected' && !navigator.onLine) {
+        setBusyAction(null);
+        return;
       }
       pending.current = { action, outcome };
       startRefresh(() => router.refresh());

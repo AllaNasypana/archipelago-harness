@@ -8,7 +8,9 @@ With `/so:next continue`, first `record continue`.
 ## Loop (`/so:run`)
 
 1. Run one step. Every step starts with a fresh `resolve`: the files are the only state, never
-   what an earlier step remembers.
+   what an earlier step remembers. The `record` that ends a step and the `resolve` that starts
+   the next may be one shell command, joined with `&&`: a refused `record` exits 1, so that
+   `resolve` does not run.
 2. Stop when the step stopped (no stage, a problem, a block, a gate), when the current branch is
    not the epic branch (a `problem`), at `CLARIFICATION` in Auto Mode, or at the step cap (say
    so; `/so:run` again continues).
@@ -58,5 +60,8 @@ outside a `track: manual` story, no plan or tests on that track) are simply abse
 
 - Everything needed to continue is on disk: the human may `/clear` at any gate and run `/so:run`
   again in a fresh session. Where the Report says so: `human-gates.md` → Next after an approval.
-- The human can interrupt at any time; the last recorded transition is consistent.
+- The human can interrupt at any time; the last recorded transition is consistent. A command
+  killed while it wrote is finished by the next command (its JSON then has `recovered`). A
+  stage whose subagent was interrupted has an open run and no result: the next `resolve`
+  decides, never a remembered run id (`SKILL.md` → The script, "After an interruption").
 - An interrupted `CLARIFICATION` records nothing; the next step resumes from `clarification.md`.

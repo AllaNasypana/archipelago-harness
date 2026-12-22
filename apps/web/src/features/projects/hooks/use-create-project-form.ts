@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { errorText, useI18n } from '@/features/i18n';
@@ -19,7 +20,10 @@ import { createProjectSchema } from '../schemas/create-project-schema';
 import type { CreateProjectFormInput, CreateProjectOutcome, CreateProjectValues } from '../types';
 import { PROJECTS_QUERY_KEY } from '@/lib/utils/projects-query-key';
 
-export function useCreateProjectForm(onCreated?: (project: CreatedProject) => void) {
+export function useCreateProjectForm(
+  onCreated?: (project: CreatedProject) => void,
+  isNameFocusedOnOpen = false,
+) {
   const { locale, messages } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -70,6 +74,10 @@ export function useCreateProjectForm(onCreated?: (project: CreatedProject) => vo
     },
     [resetForm, resetMutation],
   );
+
+  useMountEffect(() => {
+    if (isNameFocusedOnOpen) form.setFocus('name');
+  });
 
   /** Editing a field removes its error; it is checked again on the next submit only (AC-2). */
   const register: UseFormRegister<CreateProjectFormInput> = (name, options) => {

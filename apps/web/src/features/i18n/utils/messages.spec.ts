@@ -209,6 +209,63 @@ describe('message files', () => {
   });
 });
 
+describe('Version History strings (US-06-10-web AC-1, AC-4)', () => {
+  const read = (messages: object, key: string) =>
+    ('focus.history.' + key)
+      .split('.')
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+        messages,
+      );
+  const TEXT_KEYS = [
+    'columns.version',
+    'columns.goals',
+    'version',
+    'original',
+    'current',
+    'view',
+    'hide',
+    'versionName',
+    'snapshotTitle',
+    'noPlan.text',
+    'noPlan.pastText',
+    'noPlan.goToPlan',
+  ];
+
+  it.each(TEXT_KEYS)('focus.history.%s is real, non-empty text in en and in uk (AC-1)', (key) => {
+    for (const messages of [en, uk]) {
+      expect(read(messages, key)).toEqual(expect.any(String));
+      expect(read(messages, key)).not.toBe('');
+    }
+    expect(read(uk, key)).not.toBe(read(en, key));
+  });
+
+  it('keeps the {number} placeholder of the version strings in both locales (AC-1)', () => {
+    for (const key of ['version', 'versionName', 'snapshotTitle']) {
+      expect(read(en, key)).toContain('{number}');
+      expect(read(uk, key)).toContain('{number}');
+    }
+  });
+
+  it.each([
+    ['count', 'en', 1, '1 version'],
+    ['count', 'en', 2, '2 versions'],
+    ['count', 'uk', 1, '1 версія'],
+    ['count', 'uk', 2, '2 версії'],
+    ['count', 'uk', 5, '5 версій'],
+    ['goals', 'en', 1, '1 goal'],
+    ['goals', 'en', 3, '3 goals'],
+    ['goals', 'uk', 1, '1 ціль'],
+    ['goals', 'uk', 3, '3 цілі'],
+    ['goals', 'uk', 5, '5 цілей'],
+  ] as const)('focus.history.%s in %s for %i reads "%s" (AC-1)', (key, locale, count, text) => {
+    const message = read(getMessages(locale), key);
+
+    expect(isPluralMessage(message)).toBe(true);
+    expect(formatPlural(locale, message as never, count)).toBe(text);
+  });
+});
+
 describe('plural messages', () => {
   const pluralBase = {
     list: { goalsCount: { one: '{count} goal', other: '{count} goals' }, title: 'Goals' },
@@ -300,8 +357,14 @@ describe('plural messages', () => {
   };
   const CATEGORIES = { en: ['one', 'other'], uk: ['few', 'many', 'one', 'other'] } as const;
 
+  /** A plural object either counts in every text or in none (US-06-21-web: weeks lines). */
+  const countsAgree = (message: Record<string, unknown>) => {
+    const holds = Object.values(message).map((text) => String(text).includes('{count}'));
+    return holds.every(Boolean) || !holds.some(Boolean);
+  };
+
   it.each(['en', 'uk'] as const)(
-    'every %s plural object has exactly its locale categories, each non-empty with {count} (AC-2)',
+    'every %s plural object has exactly its locale categories, each non-empty, all with {count} or none (AC-2, US-06-21-web)',
     (locale) => {
       const found = pluralObjects(locale === 'en' ? en : uk);
 
@@ -310,15 +373,173 @@ describe('plural messages', () => {
         expect(Object.keys(message).sort()).toEqual([...CATEGORIES[locale]]);
         for (const text of Object.values(message)) {
           expect(text).toEqual(expect.any(String));
-          expect(text).toContain('{count}');
+          expect(text).not.toBe('');
         }
+        expect(countsAgree(message)).toBe(true);
       }
     },
   );
+
+  it('fails a plural object that mixes texts with and without {count} (US-06-21-web)', () => {
+    expect(countsAgree({ one: '{count} goal', other: 'goals' })).toBe(false);
+    expect(countsAgree({ one: 'a goal', other: '{count} goals' })).toBe(false);
+    expect(countsAgree({ one: 'a goal', other: 'goals' })).toBe(true);
+    expect(countsAgree({ one: '{count} goal', other: '{count} goals' })).toBe(true);
+  });
 
   it('has the same plural keys in en and uk (AC-2)', () => {
     expect(pluralObjects(uk).map(([path]) => path)).toEqual(
       pluralObjects(en).map(([path]) => path),
     );
+  });
+});
+
+describe('goal impact messages (US-06-21-web AC-1, AC-2, AC-3, AC-4)', () => {
+  const at = (tree: unknown, path: string): unknown =>
+    path
+      .split('.')
+      .reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], tree);
+  const WEEKS = 'goals.details';
+
+  it.each([
+    [
+      'en',
+      'archiveDialog.weeks',
+      {
+        one: 'It is in your plan for {weeks}. It stays there, marked Archived, and this plan will need a review.',
+        other:
+          'It is in your plans for {weeks}. It stays there, marked Archived, and these plans will need a review.',
+      },
+    ],
+    [
+      'en',
+      'completeDialog.weeks',
+      {
+        one: 'It is in your plan for {weeks}, which will need a review.',
+        other: 'It is in your plans for {weeks}, which will need a review.',
+      },
+    ],
+  ] as const)(
+    'has the %s plural %s with {weeks} and no {count} (AC-1, AC-2)',
+    (locale, key, expected) => {
+      expect(at(locale === 'en' ? en : uk, `${WEEKS}.${key}`)).toEqual(expected);
+    },
+  );
+
+  const UK_ARCHIVE_ONE =
+    'Вона є у вашому плані на {weeks}; вона залишиться там із позначкою «Архівна», а цей план потребуватиме перегляду.';
+  const UK_ARCHIVE_MANY =
+    'Вона є у ваших планах на {weeks}; вона залишиться там із позначкою «Архівна», а ці плани потребуватимуть перегляду.';
+  const UK_COMPLETE_ONE = 'Вона є у вашому плані на {weeks}, який потребуватиме перегляду.';
+  const UK_COMPLETE_MANY = 'Вона є у ваших планах на {weeks}, які потребуватимуть перегляду.';
+
+  it('has the uk plurals of the weeks lines in four categories (AC-1, AC-2)', () => {
+    expect(at(uk, `${WEEKS}.archiveDialog.weeks`)).toEqual({
+      one: UK_ARCHIVE_ONE,
+      few: UK_ARCHIVE_MANY,
+      many: UK_ARCHIVE_MANY,
+      other: UK_ARCHIVE_MANY,
+    });
+    expect(at(uk, `${WEEKS}.completeDialog.weeks`)).toEqual({
+      one: UK_COMPLETE_ONE,
+      few: UK_COMPLETE_MANY,
+      many: UK_COMPLETE_MANY,
+      other: UK_COMPLETE_MANY,
+    });
+  });
+
+  it.each([
+    ['en', 'completeDialog.staysInCurrentWeek', 'It stays in the plan of this week as completed.'],
+    ['uk', 'completeDialog.staysInCurrentWeek', 'Вона залишиться в плані цього тижня як виконана.'],
+  ] as const)('has the %s text of %s (AC-2, AC-3, AC-4)', (locale, key, text) => {
+    expect(at(locale === 'en' ? en : uk, `${WEEKS}.${key}`)).toBe(text);
+  });
+
+  it.each([
+    ['en', 'impact.loading', 'Checking your weekly plans…'],
+    ['uk', 'impact.loading', 'Перевіряємо ваші тижневі плани…'],
+    ['en', 'impact.error', "Couldn't check your weekly plans."],
+    ['uk', 'impact.error', 'Не вдалося перевірити ваші тижневі плани.'],
+  ] as const)(
+    'has the %s text of common.%s, moved from the Goal details (US-06-22-web AC-3, AC-4)',
+    (locale, key, text) => {
+      const messages = locale === 'en' ? en : uk;
+
+      expect(at(messages, `common.${key}`)).toBe(text);
+      expect(at(messages, `${WEEKS}.impact`)).toBeUndefined();
+    },
+  );
+
+  it.each(['en', 'uk'] as const)(
+    'drops the Weekly Focus and keeps-statuses bullets of the Goal and Project dialogs in %s (AC-1, AC-2)',
+    (locale) => {
+      const messages = locale === 'en' ? en : uk;
+
+      expect(at(messages, `${WEEKS}.archiveDialog.weeklyFocus`)).toBeUndefined();
+      expect(at(messages, `${WEEKS}.completeDialog.weeklyFocus`)).toBeUndefined();
+      expect(at(messages, 'projects.details.archiveDialog.weeklyFocus')).toBeUndefined();
+      expect(at(messages, 'projects.details.archiveDialog.keepsStatuses')).toBeUndefined();
+    },
+  );
+});
+
+describe('Archive Project dialog messages (US-06-22-web AC-1, AC-2)', () => {
+  const dialog = (messages: typeof en) =>
+    messages.projects.details.archiveDialog as Record<string, unknown>;
+
+  it('has the en plural of the Goals line, a {count} in each form (AC-1)', () => {
+    expect(dialog(en).goals).toEqual({
+      one: 'Its {count} goal will be archived too. It keeps its status and is restored with the project.',
+      other:
+        'Its {count} goals will be archived too. They keep their statuses and are restored with the project.',
+    });
+  });
+
+  it('has the uk plural of the Goals line in four categories, a {count} in each (AC-1)', () => {
+    const few =
+      'Його {count} цілі також буде архівовано. Вони збережуть свої статуси та відновляться разом із проєктом.';
+    const many =
+      'Його {count} цілей також буде архівовано. Вони збережуть свої статуси та відновляться разом із проєктом.';
+    expect(dialog(uk).goals).toEqual({
+      one: 'Його {count} ціль також буде архівовано. Вона збереже свій статус і відновиться разом із проєктом.',
+      few,
+      many,
+      other: many,
+    });
+  });
+
+  it('has the en plural of the weeks line with {weeks} and no {count} (AC-1)', () => {
+    expect(dialog(en).weeks).toEqual({
+      one: 'Goals of this project are in your plan for {weeks}. They stay there, marked Archived, and this plan will need a review.',
+      other:
+        'Goals of this project are in your plans for {weeks}. They stay there, marked Archived, and these plans will need a review.',
+    });
+  });
+
+  it('has the uk plural of the weeks line in four categories, with {weeks} and no {count} (AC-1)', () => {
+    const other =
+      'Цілі цього проєкту є у ваших планах на {weeks}. Вони залишаться там із позначкою «Архівна», а ці плани потребуватимуть перегляду.';
+    expect(dialog(uk).weeks).toEqual({
+      one: 'Цілі цього проєкту є у вашому плані на {weeks}. Вони залишаться там із позначкою «Архівна», а цей план потребуватиме перегляду.',
+      few: other,
+      many: other,
+      other,
+    });
+  });
+
+  it('keeps the other Archive Project texts (AC-1)', () => {
+    for (const messages of [en, uk]) {
+      for (const key of [
+        'title',
+        'intro',
+        'blocksWork',
+        'nothingDeleted',
+        'cancel',
+        'confirm',
+        'error',
+      ]) {
+        expect(dialog(messages)[key]).toEqual(expect.any(String));
+      }
+    }
   });
 });

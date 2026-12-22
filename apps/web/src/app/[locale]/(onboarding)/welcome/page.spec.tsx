@@ -3,6 +3,7 @@ import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'rea
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireAccount, SessionGate } from '@/features/auth';
+import { CreateFirstProjectLink } from '@/features/onboarding';
 import WelcomePage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -16,7 +17,23 @@ vi.mock('@/features/auth', async () => ({
   WelcomeFeature: (await import('@/features/auth/components/welcome-feature')).WelcomeFeature,
 }));
 
-const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
+vi.mock('@/features/onboarding', async () => {
+  const { ButtonLink } = await import('@/components/ui/button-link');
+  const { getMessages } = await import('@/features/i18n');
+  return {
+    CreateFirstProjectLink: ({ locale }: { locale: 'en' | 'uk' }) => (
+      <ButtonLink href={`/${locale}/onboarding/project`}>
+        {getMessages(locale).auth.welcome.createFirstProject}
+      </ButtonLink>
+    ),
+  };
+});
+
+const query = { project: 'p-1' };
+const params = (locale: string) => ({
+  params: Promise.resolve({ locale }),
+  searchParams: Promise.resolve(query),
+});
 const account = vi.mocked(requireAccount);
 
 const TEXTS = {
@@ -31,6 +48,7 @@ const TEXTS = {
       ['Keep a weekly focus', 'Stay aligned and make consistent progress.'],
     ],
     skip: 'Skip for Now',
+    create: 'Create First Project',
   },
   uk: {
     title: 'Ласкаво просимо',
@@ -43,6 +61,7 @@ const TEXTS = {
       ['Тримайте тижневий фокус', 'Залишайтеся узгодженими та рухайтеся стабільно.'],
     ],
     skip: 'Пропустити поки що',
+    create: 'Створити перший проєкт',
   },
 } as const;
 const LOCALES = ['en', 'uk'] as const;
@@ -60,18 +79,18 @@ beforeEach(() => {
 describe.each(LOCALES)('welcome page in %s', (locale) => {
   const t = TEXTS[locale];
 
-  it('renders one h1, the subtitle, three feature rows and one link (AC-1)', async () => {
+  it('renders one h1, the subtitle, three feature rows and two links (AC-1)', async () => {
     const { container } = await renderPage(locale);
 
     expect(screen.getAllByRole('heading')).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: t.heading })).toHaveClass('page-title');
     expect(screen.getByText(t.subtitle)).toHaveClass('page-subtitle');
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
     expect(container.querySelectorAll('nav, aside')).toHaveLength(0);
   });
 
-  it('has no button and no "Go to Dashboard" text: Skip for Now is the only action (AC-1)', async () => {
+  it('has no button and no "Go to Dashboard" text: both actions are links (AC-1)', async () => {
     await renderPage(locale);
 
     expect(screen.queryAllByRole('button')).toHaveLength(0);
@@ -86,6 +105,36 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
       expect(within(items[index]).getByText(title)).toBeInTheDocument();
       expect(within(items[index]).getByText(description)).toBeInTheDocument();
     });
+  });
+
+  it('puts Create First Project, from its own component, before Skip for Now (US-06-14-web AC-5)', async () => {
+    await renderPage(locale);
+
+    const create = screen.getByRole('link', { name: new RegExp(`^${t.create}`) });
+    const skip = screen.getByRole('link', { name: t.skip });
+    expect(create.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('wraps CreateFirstProjectLink in Suspense with a link-less skeleton, passing the locale and the query on (US-06-14-web AC-5)', async () => {
+    const elements = collect(await WelcomePage(params(locale)));
+
+    const boundary = elements.find(
+      (element) =>
+        element.type === Suspense &&
+        collect(element.props.children).some((child) => child.type === CreateFirstProjectLink),
+    );
+    expect(boundary).toBeDefined();
+    const fallback = boundary?.props.fallback as ReactElement<Props>;
+    expect(fallback.type).toBe('span');
+    expect(fallback.props).toMatchObject({ className: expect.stringContaining('skeleton') });
+    expect(collect(fallback).filter((element) => element.type === 'a')).toHaveLength(0);
+    const link = collect(boundary?.props.children).find(
+      (child) => child.type === CreateFirstProjectLink,
+    );
+    expect(link?.props).toMatchObject({ locale });
+    await expect((link?.props as { searchParams: Promise<unknown> }).searchParams).resolves.toEqual(
+      query,
+    );
   });
 
   it('has Skip for Now as a link to the dashboard of the same locale (AC-2, AC-4)', async () => {
@@ -124,7 +173,7 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
     expect(screen.getByRole('link', { name: t.skip })).toBeInTheDocument();
   });
 
-  it('hides decorative icons and keeps Skip the only focusable element with the focus ring (AC-6)', async () => {
+  it('hides decorative icons and keeps the two links the only focusable elements with the focus ring (AC-1, AC-6)', async () => {
     const { container } = await renderPage(locale);
 
     const icons = container.querySelectorAll('svg');
@@ -133,8 +182,8 @@ describe.each(LOCALES)('welcome page in %s', (locale) => {
     const focusable = container.querySelectorAll(
       'a[href], button, input, select, textarea, [tabindex]',
     );
-    expect(focusable).toHaveLength(1);
-    expect(focusable[0]).toHaveClass('focus-ring');
+    expect(focusable).toHaveLength(2);
+    focusable.forEach((element) => expect(element).toHaveClass('focus-ring'));
   });
 
   it('sets the tab title (AC-1, AC-6)', async () => {
@@ -161,7 +210,11 @@ describe('welcome page session gate', () => {
     async (locale) => {
       const elements = collect(await WelcomePage(params(locale)));
 
-      const boundaries = elements.filter((element) => element.type === Suspense);
+      const boundaries = elements.filter(
+        (element) =>
+          element.type === Suspense &&
+          collect(element.props.children).some((child) => child.type === SessionGate),
+      );
       expect(boundaries).toHaveLength(1);
       expect(boundaries[0]?.props.fallback).toBeNull();
       const gates = collect(boundaries[0]?.props.children).filter(

@@ -810,3 +810,82 @@ describe('useEditProjectForm invalidates the Goals List (US-03-16-web AC-7)', ()
     expect(hook.invalidate).not.toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
   });
 });
+
+describe('useEditProjectForm with onSaved (US-06-14-web AC-4, AC-7)', () => {
+  const onSaved = vi.fn();
+  const ARCHIVED_HREF = '/en/dashboard';
+
+  function renderSaved() {
+    const guard = fakeLeaveGuard();
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <QueryClientProvider client={client}>
+          {guardWrapper(guard)({ children })}
+        </QueryClientProvider>
+      </I18nProvider>
+    );
+    const hook = renderHook(
+      () =>
+        useEditProjectForm({
+          project: stored,
+          returnHref: '/en/projects/p-1',
+          isStale: false,
+          onStale,
+          onSubmitStart,
+          onSaved,
+          archivedHref: ARCHIVED_HREF,
+        }),
+      { wrapper },
+    );
+    return { ...hook, guard };
+  }
+
+  beforeEach(() => {
+    onSaved.mockReset();
+  });
+
+  it('sends nothing for an unchanged form, leaves, then calls onSaved once (AC-4)', async () => {
+    const hook = renderSaved();
+
+    await submit(hook);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+    expect(vi.mocked(hook.guard.leave).mock.invocationCallOrder[0]).toBeLessThan(
+      onSaved.mock.invocationCallOrder[0] as number,
+    );
+  });
+
+  it('sends a changed form with the version, then leaves and calls onSaved, with no replace (AC-4)', async () => {
+    fetchMock.mockResolvedValue(updated());
+    const hook = renderSaved();
+    await enter(hook, { name: 'Health Plan X' });
+
+    await submit(hook);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(bodyOf()).toMatchObject({ name: 'Health Plan X', version: 3 });
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+    expect(vi.mocked(hook.guard.leave).mock.invocationCallOrder[0]).toBeLessThan(
+      onSaved.mock.invocationCallOrder[0] as number,
+    );
+  });
+
+  it('shows the warning toast and replaces with archivedHref, not Details, on 409 project_archived (AC-7)', async () => {
+    fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
+    const hook = renderSaved();
+    await enter(hook, { name: 'Health Plan X' });
+
+    await submit(hook);
+
+    expect(showMock).toHaveBeenCalledExactlyOnceWith({
+      tone: 'warning',
+      title: "This project was archived, so your changes weren't saved.",
+    });
+    expect(replace).toHaveBeenCalledExactlyOnceWith(ARCHIVED_HREF);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+});

@@ -11,7 +11,8 @@ paths**, the **reference paths**, the **output paths** with their size limits, a
 stage was re-entered — the **re-entry**:
 `at`, `from`, and either a loop-back `key` with `blocking_issues`, a `REWORK` list (too long, a
 quote that is not in its source, an input from a later stage, a stale pin, a version a re-entry
-did not raise, a comment line past the print width, or a lint finding on a line the story added),
+did not raise, a comment line past the print width, a lint finding on a line the story added, or
+a §8 / §9 pattern line with no exception named),
 or the human's `comment`. A stage whose output exists and whose inputs moved gets a **rerun**
 instead: the reasons. Never hard-code a path.
 
@@ -83,7 +84,9 @@ After a `HUMAN_INPUT` re-entry the prompt gives what your stage asked and the hu
   print width (100). Before they finish, `TEST_FIRST` and `IMPLEMENTATION` run
   `node scripts/pattern-check.mjs --gate` (comment width, and the lint findings on the lines
   the story added or changed) and fix what it prints; the harness runs it again and sends a
-  remaining line back (`REWORK`).
+  remaining line back (`REWORK`). After a web `IMPLEMENTATION` it also sends back a line that
+  breaks the mechanical part of §8 or §9, unless `implementation.md` → Notes for review names
+  the file with the exception its topic states; `REVIEW` judges whether the exception holds.
 - `IMPLEMENTATION` runs its final checks through Turborepo, so `REVIEW` replays them from the
   cache when nothing changed since: `pnpm turbo run lint typecheck test --filter=<package>`.
 

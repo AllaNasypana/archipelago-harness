@@ -50,6 +50,8 @@ export interface GoalView {
   priority: Priority;
   status: GoalStatus;
   archived: boolean;
+  /** Archived together with its Project (D43); `false` when not archived or archived on its own. */
+  archivedWithProject: boolean;
   progress: number;
   deadline: string | null;
   version: number;
@@ -97,7 +99,33 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<GoalView | null>;
 
-  /** Mirror of `archive`: clears `archived_at` where the Goal is archived; history kind `restored`. */
+  /**
+   * Archives every non-archived Goal of the Project in the Workspace at `at`: marks it archived
+   * with the Project, `version + 1`, one `archived` history row each; locks them in ascending ID.
+   * Returns the IDs changed, ascending.
+   */
+  abstract archiveWithProject(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<string[]>;
+
+  /**
+   * Mirror of `archiveWithProject`: only the Goals marked archived with the Project, clearing
+   * the mark; history kind `restored`.
+   */
+  abstract restoreWithProject(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<string[]>;
+
+  /**
+   * Mirror of `archive`: clears `archived_at` (and the Project mark) where the Goal is archived;
+   * history kind `restored`.
+   */
   abstract restore(
     id: string,
     at: Date,
@@ -171,12 +199,41 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<GoalLockView | null>;
 
+  /**
+   * Id, Workspace and Project of each given Goal, no Workspace filter, no lock; an unknown ID
+   * yields no row.
+   */
+  abstract findRefsByIds(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; projectId: string }[]>;
+
+  /** The given Goals ascending by ID, `FOR SHARE` until `tx` ends; an unknown ID yields no row. */
+  abstract findManyForShare(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<(GoalLockView & { id: string })[]>;
+
   /** Goal IDs of one Project in the Workspace: any archive state or status, no lock. */
   abstract idsOfProject(
     projectId: string,
     workspaceId: string,
     tx: TransactionContext,
   ): Promise<string[]>;
+
+  /** Goals of one Project not archived, any status, in the Workspace, by ID; no lock. */
+  abstract unarchivedOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; completed: boolean }[]>;
+
+  /** Priority and Project of the Workspace's Goals, any state, no lock; others yield no row. */
+  abstract prioritiesOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority; projectId: string }[]>;
 
   /** Goal columns for the given IDs of the Workspace, no lock; foreign or unknown IDs are absent. */
   abstract summariesOf(
@@ -191,6 +248,26 @@ export abstract class GoalRepository {
       completed: boolean;
       projectId: string;
     }[]
+  >;
+
+  /** Latest `completed` transition of each given Goal of the Workspace; none: no entry. */
+  abstract latestCompletionsOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; completedAt: Date }[]>;
+
+  /** Active, non-archived Goals of the given Projects, keyset (priority, name, id); no lock. */
+  abstract eligibleIn(
+    query: {
+      workspaceId: string;
+      projectIds: string[];
+      after: GoalCursor | null;
+      take: number;
+    },
+    tx: TransactionContext,
+  ): Promise<
+    { id: string; name: string; priority: Priority; projectId: string }[]
   >;
 
   /** The lifecycle history of one Goal, oldest first, ties in write order. */

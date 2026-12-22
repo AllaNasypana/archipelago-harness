@@ -6,7 +6,21 @@ import { refreshSession } from './refresh-session';
 import type { Result } from './types';
 
 /**
- * The one credential source for authenticated NestJS calls: renews the access token when it is
+ * The access token for a background read: never renewed, because a renewal counts as user activity
+ * and would keep an idle session alive (SES-02). `null` once the token is due for renewal.
+ */
+export async function getUnrenewedAccessToken(now?: Date): Promise<Result<string | null>> {
+  const lookup = await getSessionCredentials(now);
+  if (lookup.state === 'absent') return sessionMissingFailure;
+  if (lookup.state === 'ended') return sessionExpiredFailure;
+
+  const { accessToken, accessTokenExpiresAt } = lookup.credentials;
+  const isDue = needsRenewal(accessTokenExpiresAt, now ?? new Date());
+  return { ok: true, data: isDue ? null : accessToken };
+}
+
+/**
+ * The credential source for NestJS calls a user causes: renews the access token when it is
  * about to expire. A storage failure is an outage, not a session end.
  */
 export async function getLiveAccessToken(now?: Date): Promise<Result<string>> {

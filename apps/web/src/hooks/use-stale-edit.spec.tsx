@@ -156,3 +156,54 @@ describe('useStaleEdit with a custom re-read (US-04-13-web AC-2)', () => {
     expect(result.current.isStale).toBe(false);
   });
 });
+
+describe('useStaleEdit with a baseline (US-06-07-web AC-5)', () => {
+  /** A re-read that stays pending until `finish`, as a slow `router.refresh()`. */
+  function slowRefresh() {
+    let finish: () => void = () => {};
+    refresh.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    return () => act(async () => finish());
+  }
+  const renderAt = (live: number) =>
+    renderHook(({ version }: { version: number }) => useStaleEdit(version), {
+      wrapper,
+      initialProps: { version: live },
+    });
+
+  it('keeps the flag and shows no toast when the re-read ends on a version other than the baseline (AC-5)', async () => {
+    const finish = slowRefresh();
+    const { result } = renderAt(3);
+
+    act(() => result.current.onStale(2));
+    await finish();
+
+    await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+    expect(result.current.isStale).toBe(true);
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it('clears the flag and toasts when the re-read ends on the baseline version (AC-5)', async () => {
+    const finish = slowRefresh();
+    const { result, rerender } = renderAt(3);
+    act(() => result.current.onStale(2));
+
+    rerender({ version: 2 });
+    await finish();
+
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledTimes(1));
+    expect(result.current.isStale).toBe(false);
+  });
+
+  it('drops the pending toast check when the next submit starts mid-re-read (AC-5)', async () => {
+    const finish = slowRefresh();
+    const { result } = renderAt(2);
+    act(() => result.current.onStale());
+
+    act(() => result.current.onSubmitStart());
+    await finish();
+
+    await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+    expect(result.current.isStale).toBe(false);
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
+});

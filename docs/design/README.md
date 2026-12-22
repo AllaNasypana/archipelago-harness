@@ -82,7 +82,8 @@ the app shell from EPIC-02 on.
   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
-  semantics.
+  semantics. The one exception is the Plan form below 400 px (EPIC-06): its parts change display
+  and each carries its explicit table role.
 - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
   is inert (the Radix modal behaviour; no `inert` attribute, D-03-08). A confirmation opens with the focus on Cancel. On close the focus returns to the
   control that opened the dialog, or to the page title when the action removed that control;
@@ -299,6 +300,11 @@ Decisions these mockups make where the epic is silent:
   Details has no Activity tab, no aggregate progress and no "Last updated" (PRJ-BR-005).
 - **Details.** Priority badge next to the title; Edit and Archive as `outline` actions. Archived:
   Archived badge, an info banner, and Restore as the only action.
+- **Archive dialog** (BRD D43, D45; owner, 2026-12-17): one dialog. Its list says how many Goals are
+  archived with the Project and restored with it, and names the weeks whose plans will need a
+  review; a line that does not apply is absent. The button opens the dialog at once; while the
+  data load, Archive Project is `aria-disabled`; when they cannot be read, the dialog shows an
+  error with Try again and the button stays `aria-disabled`.
 - **Create and Edit.** One form; no divider line above the actions. The page column is
   left-aligned (`max-w-6xl`, card `max-w-3xl`), with a back link to Projects above the title
   (Create was brought in line by US-02-06-web).
@@ -358,8 +364,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   Project and Priority are three selects; Clear filters appears when the URL has a filter
   parameter. The Project filter lists every Project, archived ones marked "(archived)". The
   labels of the epic stay: "Active" is both a view and a status.
-- **A Goal of an archived Project** stays in the Active view with "Archived" next to its Project
-  and has no Edit.
+- **A Goal of an archived Project** is archived with it (BRD D43), so it is in the Archived view,
+  with "Archived" next to its Project, and has no Edit.
 - **Empty states.** Archived view: "No archived goals" with Clear filters (inventory row 3); any
   other filter with no result: "No goals match these filters" with Clear filters; no Goal in the
   Workspace: "No goals yet" with Create Goal and no filters.
@@ -385,12 +391,17 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   Goal (primary) only.
 - **Overdue** (BRD FR-021) is a badge next to the Deadline on Goal Details only.
 - **Dialogs.** Mark as Completed and Archive are confirmation dialogs with the consequences as a
-  list; a failure is shown inside the dialog. Archive never looks like Delete (§6.1 correction
+  list; a failure is shown inside the dialog. The list names the weeks whose plans will need a
+  review; Mark as Completed says separately, without a warning, that the Goal stays in this week's
+  plan as completed. A line that does not apply is absent; loading and a failed read are those of
+  the Archive Project dialog (EPIC-02; BRD D44, D45). Archive never looks like Delete (§6.1 correction
   7). Reopen and Restore run at once, with no confirmation and no success notification: the
   changed status is the confirmation (BRD FR-049).
-- **Archived parent.** Project archived: a warning banner that names the Project, with the link
-  "Go to the project", and no actions. Goal and Project archived: the banner gives the order
-  (Project first), and Restore Goal stays visible but disabled.
+- **Archived parent.** Every Goal of an archived Project is archived (BRD D43). Archived together
+  with it: the banner "Project archived" names the Project, has the link "Go to the project" and
+  says that restoring the project restores the goal too; no actions. Archived before its Project:
+  the banner gives the order (Project first, then the Goal), and Restore Goal stays visible but
+  disabled. The banner texts of the mockups of EPIC-03, EPIC-04 and EPIC-05 predate this rule.
 - **Projects (D-02-01).** The Projects List shows the real Goals count, archived Goals included;
   below `sm` the line under the Name is a plural message ("1 goal", "3 goals"; "1 ціль", "3
   цілі", "5 цілей") instead of "Goals: {count}". Project Details lists every Goal of the Project
@@ -491,8 +502,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
   page title.
 - **Restricted rows.** A row of a finalized week has a "Finalized" badge under the Goal and no
   actions. A row of an archived Goal or Project has the badge and a **Restore Goal** / **Restore
-  Project** button in the row (Project first when both are archived) that restores at once, with
-  no confirmation; a failure is the error toast.
+  Project** button in the row (Project first when both are archived; it also restores a Goal archived
+  together with it, BRD D43) that restores at once, with no confirmation; a failure is the error toast.
 
 ## EPIC-05 — Progress Tracking
 
@@ -551,15 +562,15 @@ Spec: [EPIC-06](../epics/EPIC-06_Weekly_Focus_Planning.md) §7 (screen inventory
 **Reference: the HTML mockups**, index [epic-06-weekly-focus/index.html](mockups/epic-06-weekly-focus/index.html).
 Approved by the owner on 2026-12-15; the earlier PNG boards were removed.
 
-| #             | File                                                                                            | Route                               | States                                                                                                                                                                                                                                                                                                                            |
-| ------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 01–07, 15, 16 | [01-plan-draft.html](mockups/epic-06-weekly-focus/01-plan-draft.html)                           | `/weekly-focus?week=<Monday>`       | Empty, Week calendar, Create Draft (no goals, filling, reorder from the keyboard, five goals), Allocation 100%, Needs Review, Overallocation, Invalid value, Carry Forward Draft (+ started from empty, after Cancel), Ineligible carried Goals, Future week (+ draft), Unsaved Changes, Saving, Save failed, Loading, Load error |
-| 04, 08–10, 15 | [08-plan-confirmed.html](mockups/epic-06-weekly-focus/08-plan-confirmed.html)                   | `/weekly-focus?week=<Monday>`       | Original Plan Confirmed, Needs Review after confirmation, Edit (unchanged, changed, retained inactive Goal), Save New Version, Goal later completed, Conflict, Future week confirmed                                                                                                                                              |
-| 11–14         | [11-history-comparison.html](mockups/epic-06-weekly-focus/11-history-comparison.html)           | `/weekly-focus?week=<Monday>&tab=…` | Version History, Read-only snapshot (v1, v2), Current vs Actual, Original vs Actual, Unplanned Attention (+ none), No Actual Data (current, future), Comparison and History without a plan, Past week (not finalized: Plan and Comparison; finalized; no confirmed plan)                                                          |
-| UI-05         | [ui-05-welcome.html](mockups/epic-06-weekly-focus/ui-05-welcome.html)                           | `/welcome`                          | Welcome with Create First Project                                                                                                                                                                                                                                                                                                 |
-| UI-15         | [ui-15-create-first-project.html](mockups/epic-06-weekly-focus/ui-15-create-first-project.html) | `/onboarding/project`               | Default, Validation, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                                                         |
-| UI-16         | [ui-16-create-first-goal.html](mockups/epic-06-weekly-focus/ui-16-create-first-goal.html)       | `/onboarding/goal`                  | Default, Validation, Deadline calendar, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                                      |
-| UI-17         | [ui-17-set-weekly-focus.html](mockups/epic-06-weekly-focus/ui-17-set-weekly-focus.html)         | `/onboarding/weekly-focus`          | Default, Allocation 100%, Needs Review, Invalid value, No goals, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                             |
+| #             | File                                                                                            | Route                               | States                                                                                                                                                                                                                                                                                                                               |
+| ------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 01–07, 15, 16 | [01-plan-draft.html](mockups/epic-06-weekly-focus/01-plan-draft.html)                           | `/weekly-focus?week=<Monday>`       | Empty, Week calendar, Create Draft (no goals, filling, reorder from the keyboard, several goals), Allocation 100%, Needs Review, Overallocation, Invalid value, Carry Forward Draft (+ started from empty, after Cancel), Ineligible carried Goals, Future week (+ draft), Unsaved Changes, Saving, Save failed, Loading, Load error |
+| 04, 08–10, 15 | [08-plan-confirmed.html](mockups/epic-06-weekly-focus/08-plan-confirmed.html)                   | `/weekly-focus?week=<Monday>`       | Original Plan Confirmed, Needs Review after confirmation, Edit (unchanged, changed, retained inactive Goal), Save New Version, Goal later completed, Conflict, Future week confirmed                                                                                                                                                 |
+| 11–14         | [11-history-comparison.html](mockups/epic-06-weekly-focus/11-history-comparison.html)           | `/weekly-focus?week=<Monday>&tab=…` | Version History, Read-only snapshot (v1, v2), Current vs Actual, Original vs Actual, Unplanned Attention (+ none), No Actual Data (current, future), Comparison and History without a plan, Past week (not finalized: Plan and Comparison; finalized; no confirmed plan)                                                             |
+| UI-05         | [ui-05-welcome.html](mockups/epic-06-weekly-focus/ui-05-welcome.html)                           | `/welcome`                          | Welcome with Create First Project                                                                                                                                                                                                                                                                                                    |
+| UI-15         | [ui-15-create-first-project.html](mockups/epic-06-weekly-focus/ui-15-create-first-project.html) | `/onboarding/project`               | Default, Validation, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                                                            |
+| UI-16         | [ui-16-create-first-goal.html](mockups/epic-06-weekly-focus/ui-16-create-first-goal.html)       | `/onboarding/goal`                  | Default, Validation, Deadline calendar, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                                         |
+| UI-17         | [ui-17-set-weekly-focus.html](mockups/epic-06-weekly-focus/ui-17-set-weekly-focus.html)         | `/onboarding/weekly-focus`          | Default, Allocation 100%, Needs Review, Invalid value, No goals, Saving, Save failed, Skip Setup with unsaved changes                                                                                                                                                                                                                |
 
 Numbers 01–16 follow EPIC-06 §7; UI-05 and UI-15…17 are the onboarding wizard EPIC-06 carries
 over from EPIC-01 (D-01-01), and these mockups replace `onboarding-journey.png` for them. The
@@ -591,9 +602,15 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
 - **Plan form** (Create, Carry Forward Draft, Edit, onboarding step 3 — one form): a table of
   the chosen Goals with a drag handle, Expected and a Planned Attention text field ("%" suffix,
   numeric keyboard); a Goal is added with the shared Select, which lists only eligible Goals not
-  yet in the plan; Remove is an icon button. At five Goals, or when no eligible Goal is left,
-  the Select gives way to a hint. Below `sm` a row stacks: handle, Goal and Remove on the first
-  line, the field with its label under the Goal.
+  yet in the plan; Remove is an icon button. At 100 Goals (BR-019, D46), or when no eligible Goal is left,
+  the Select gives way to a hint. The lines under the Select — the counter of selected Goals and
+  that hint — do not name the upper limit (D-06-38). Below 400 px a row stacks: handle, Goal and Remove on the first
+  line, the field with its label under the Goal; from 400 px the table keeps its columns, below `sm`
+  four of them: handle, Goal (Project and Expected under its name), Planned, Remove (owner,
+  2026-12-21; replaces the four columns at every width of US-06-06-web C1, which did not fit 320 px). In a
+  stacked row the Tab order stays handle, Planned, Remove, as at every other width, although Remove
+  is drawn on the first line: an accepted exception to "the Tab order follows the visual order"
+  of NFR-005 for this row only, and no story reorders it (D-06-41).
 - **Reordering.** The handle is a button named "Reorder: <goal>". Pointer and touch drag it;
   from the keyboard Space or Enter picks the row up, the arrow keys move it, Space or Enter
   drops it, Esc cancels; every step is announced in a live region and shown in a line under the
@@ -612,8 +629,14 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
   week anew starts with the carried draft again (WF-AC-21). An untouched carried draft asks
   nothing on leaving.
 - **Confirmed view.** The plan as read-only rows with the total, the version badge (Original ·
-  Current v1, or Current vN), Needs Review beside it below 100%, and Edit Plan as an `outline`
-  button in the heading row; no Expected column.
+  Current v1, or Current vN), Needs Review beside it when the plan needs a review, and Edit Plan
+  as an `outline` button in the heading row; no Expected column.
+- **Needs Review** (BRD BR-019, D44; owner, 2026-12-17). The badge has up to two reasons, each one
+  line under the table: the share that is not allocated, and the inactive Goals ("Some goals are
+  no longer active. Edit the plan to remove them, or restore or reopen them."). The row of each
+  Goal that causes it is highlighted and keeps its state badge. A Goal completed during the plan's
+  own week has only its Completed badge. While editing, a retained inactive Goal does not block
+  Save Changes. A past week and an earlier version in History have the badge by their total only.
 - **No success notification.** §7 state 10 asks for "confirmation feedback"; BRD FR-049 forbids a
   success toast, so the feedback is the page itself with the focus on the page title.
 - **Comparison.** One table at a time; the compared version is chosen with pills (Current by
@@ -644,7 +667,7 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
 
 ## EPIC-07 — Alignment Dashboard
 
-Spec: [EPIC-07](../epics/EPIC-07_Alignment_Dashboard.md) §9 (screen inventory 01–16). **Sets 2/4 (05–08) and 3/4 (09–12) have no valid
+Spec: [EPIC-07](../epics/EPIC-07_Alignment_Dashboard.md) §8 (screen inventory 01–16). **Sets 2/4 (05–08) and 3/4 (09–12) have no valid
 mockup.** Decision (2026-11-09): states 05–12 are built from the EPIC-07 text only. The two single-screen
 mockups below are content references for the Default/Empty states.
 
@@ -666,11 +689,11 @@ Attention is corrected in the spec.
 | File                                                                                         | Source                                        | States                                                                                                                                                                                            |
 | -------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [weekly-reflection-set-1.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-1.png) | `Archipelago Weekly Reflection Dashboard.png` | 1–4 — corrections: (a) the sample week Nov 9–15 is the _current_ week, which cannot be in Reflection (D01) — read it as a past week; (b) state 03 Unplanned Attention Δ must be `—`, not "+12 pp" |
-| [weekly-reflection-set-2.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-2.png) | `Archipelago Weekly Reflection States.png`    | 5–8 — state 5: Finalize must be disabled while edits are unsaved (D19, §5)                                                                                                                        |
+| [weekly-reflection-set-2.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-2.png) | `Archipelago Weekly Reflection States.png`    | 5–8 — state 5: Finalize must be disabled while edits are unsaved (D20, §6)                                                                                                                        |
 | [weekly-reflection-set-3.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-3.png) | `Weekly Reflection Finalization Flow.png`     | 9–12 — state 12 says "finalized on Nov 8" for the week Nov 2–8; only completed weeks can be finalized, so the date must be ≥ Nov 9                                                                |
 | [weekly-reflection-set-4.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-4.png) | `Archipelago Weekly Reflection Mockups.png`   | 13–16 (old app shell — content only)                                                                                                                                                              |
 
 **Not used:**
 
-- `Archipelago Weekly Reflection UI States.png` (current version, an alternative 5–8) — answers marked required with a 500-char limit, a Save Changes/Cancel form instead of autosave, and Finalize enabled while saving or after a failed save; this contradicts D08, D18, D19 and §5.
+- `Archipelago Weekly Reflection UI States.png` (current version, an alternative 5–8) — answers marked required with a 500-char limit, a Save Changes/Cancel form instead of autosave, and Finalize enabled while saving or after a failed save; this contradicts D08, D17, D18, D20 and §6.
 - `Archipelago Weekly Reflection Mockups(1).png` (old 9–12) — replaced by the Finalization Flow set with the correct app shell.

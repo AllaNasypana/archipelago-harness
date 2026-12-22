@@ -131,6 +131,7 @@ describe('PATCH /api/v1/goals/:id/progress (e2e, US-05-02-api)', () => {
           priority: 'P2',
           status,
           archived: false,
+          archivedWithProject: false,
           progress,
           deadline: null,
           version: 2,

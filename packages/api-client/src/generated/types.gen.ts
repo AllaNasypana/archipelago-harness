@@ -10,6 +10,11 @@ export type AccountResponseDto = {
     fullName: string;
 };
 
+export type AffectedWeekResponseDto = {
+    weekEnd: string;
+    weekStart: string;
+};
+
 export type ApiError = {
     code: string;
     fieldErrors?: {
@@ -17,10 +22,60 @@ export type ApiError = {
     };
 };
 
+export type AttentionGoalResponseDto = {
+    archived: boolean;
+    completed: boolean;
+    goalId: string;
+    minutes: number;
+    name: string;
+    project: AttentionProjectResponseDto;
+};
+
+export type AttentionPlannedGoalResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    actual: number | null;
+    archived: boolean;
+    completed: boolean;
+    goalId: string;
+    minutes: number;
+    name: string;
+    plannedAttention: number;
+    project: AttentionProjectResponseDto;
+};
+
+export type AttentionProjectResponseDto = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
+export type AttentionShareGoalResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    actual: number | null;
+    archived: boolean;
+    completed: boolean;
+    goalId: string;
+    minutes: number;
+    name: string;
+    project: AttentionProjectResponseDto;
+};
+
 export type ConfirmPasswordResetRequestDto = {
     password: string;
     passwordConfirmation: string;
     token: string;
+};
+
+export type ConfirmWeeklyPlanRequestDto = {
+    /**
+     * In plan order; distinct Goals; the total of `plannedAttention` is at most 100.
+     */
+    goals: Array<PlanGoalDto>;
+    version: number;
 };
 
 export type ContributionGoalDto = {
@@ -100,12 +155,55 @@ export type CreateProjectRequestDto = {
     priority: 'P1' | 'P2' | 'P3';
 };
 
+export type EligibleGoalPageResponseDto = {
+    items: Array<EligibleGoalResponseDto>;
+    nextCursor: string | null;
+};
+
+export type EligibleGoalProjectResponseDto = {
+    id: string;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+};
+
+export type EligibleGoalResponseDto = {
+    goalId: string;
+    name: string;
+    priority: 'P1' | 'P2' | 'P3';
+    project: EligibleGoalProjectResponseDto;
+};
+
+export type ExpectedAttentionItemResponseDto = {
+    expectedAttention: number;
+    goalId: string;
+};
+
+export type ExpectedAttentionResponseDto = {
+    items: Array<ExpectedAttentionItemResponseDto>;
+};
+
+export type GoalArchiveImpactResponseDto = {
+    weeks: Array<AffectedWeekResponseDto>;
+};
+
+export type GoalCompletionImpactResponseDto = {
+    /**
+     * The plan of the current week holds the Goal.
+     */
+    staysInCurrentWeek: boolean;
+    weeks: Array<AffectedWeekResponseDto>;
+};
+
 export type GoalCountsResponseDto = {
     items: Array<ProjectGoalCountResponseDto>;
 };
 
 export type GoalDetailsResponseDto = {
     archived: boolean;
+    /**
+     * true only for a Goal archived together with its Project (restored by Restore Project); false for one archived on its own and for one not archived
+     */
+    archivedWithProject: boolean;
     createdAt: string;
     deadline: string | null;
     description: string | null;
@@ -164,6 +262,10 @@ export type GoalProjectDto = {
 
 export type GoalReadResponseDto = {
     archived: boolean;
+    /**
+     * true only for a Goal archived together with its Project (restored by Restore Project); false for one archived on its own and for one not archived
+     */
+    archivedWithProject: boolean;
     createdAt: string;
     deadline: string | null;
     description: string | null;
@@ -233,6 +335,16 @@ export type GoogleSignInResponseDto = {
      * Absolute session deadline
      */
     sessionExpiresAt: string;
+};
+
+export type PlanGoalDto = {
+    goalId: string;
+    plannedAttention: number;
+};
+
+export type ProjectArchiveImpactResponseDto = {
+    goalCount: number;
+    weeks: Array<AffectedWeekResponseDto>;
 };
 
 export type ProjectGoalCountResponseDto = {
@@ -309,6 +421,14 @@ export type RequestVerificationEmailDto = {
     locale?: 'en' | 'uk';
 };
 
+export type SaveWeeklyPlanRequestDto = {
+    /**
+     * In plan order; distinct Goals; the total of `plannedAttention` is at most 100.
+     */
+    goals: Array<PlanGoalDto>;
+    version: number;
+};
+
 export type SignInRequestDto = {
     email: string;
     password: string;
@@ -368,8 +488,132 @@ export type VerifyEmailRequestDto = {
     token: string;
 };
 
+export type VersionAttentionResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    focus: number | null;
+    focusMinutes: number;
+    goals: Array<AttentionPlannedGoalResponseDto>;
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    unplanned: number | null;
+    unplannedGoals: Array<AttentionShareGoalResponseDto>;
+    unplannedMinutes: number;
+    version: number;
+};
+
+export type WeekAttentionResponseDto = {
+    /**
+     * The Current version; null for No Confirmed Plan.
+     */
+    current: VersionAttentionResponseDto | null;
+    goals: Array<AttentionGoalResponseDto>;
+    /**
+     * Version 1; null for No Confirmed Plan.
+     */
+    original: VersionAttentionResponseDto | null;
+    timeZone: string;
+    trackedMinutes: number;
+    weekStart: string;
+};
+
+export type WeekPlanningStateResponseDto = {
+    currentWeekStart: string;
+    finalized: boolean;
+    kind: 'current' | 'past' | 'future';
+    lastPlannableWeekEnd: string;
+    lastPlannableWeekStart: string;
+    nextWeekStart: string | null;
+    plannable: boolean;
+    previousWeekStart: string | null;
+    timeZone: string;
+    weekEnd: string;
+    weekStart: string;
+};
+
 export type WeekResponseDto = {
     weekEnd: string;
+    weekStart: string;
+};
+
+export type WeeklyPlanGoalResponseDto = {
+    archived: boolean;
+    /**
+     * This Goal makes the plan need a review (BR-019, D44); false outside the Current version of a current or future week.
+     */
+    causesNeedsReview: boolean;
+    completed: boolean;
+    goalId: string;
+    name: string;
+    plannedAttention: number;
+    project: WeeklyPlanProjectResponseDto;
+};
+
+export type WeeklyPlanProjectResponseDto = {
+    archived: boolean;
+    id: string;
+    name: string;
+};
+
+export type WeeklyPlanResponseDto = {
+    plan: WeeklyPlanVersionResponseDto | null;
+    timeZone: string;
+    weekStart: string;
+};
+
+export type WeeklyPlanVersionItemResponseDto = {
+    confirmedAt: string;
+    /**
+     * The Current version of the plan (BR-020).
+     */
+    current: boolean;
+    goals: Array<WeeklyPlanGoalResponseDto>;
+    /**
+     * The plan needs a review: its total is below 100 or, in the current or a future week, it holds an inactive Goal (BR-019, D44); derived, not stored.
+     */
+    needsReview: boolean;
+    /**
+     * Why the plan needs a review, in this order; empty when it does not.
+     */
+    needsReviewReasons: Array<'unallocated' | 'inactive_goals'>;
+    number: number;
+    /**
+     * The Original Plan: version 1 (BR-020).
+     */
+    original: boolean;
+    totalPlannedAttention: number;
+    unallocated: number;
+};
+
+export type WeeklyPlanVersionResponseDto = {
+    confirmedAt: string;
+    goals: Array<WeeklyPlanGoalResponseDto>;
+    /**
+     * The plan needs a review: its total is below 100 or, in the current or a future week, it holds an inactive Goal (BR-019, D44); derived, not stored.
+     */
+    needsReview: boolean;
+    /**
+     * Why the plan needs a review, in this order; empty when it does not.
+     */
+    needsReviewReasons: Array<'unallocated' | 'inactive_goals'>;
+    /**
+     * The Original Plan: version 1, never changed (BR-020).
+     */
+    originalVersion: number;
+    totalPlannedAttention: number;
+    unallocated: number;
+    version: number;
+};
+
+export type WeeklyPlanVersionsResponseDto = {
+    items: Array<WeeklyPlanVersionItemResponseDto>;
+    timeZone: string;
+    /**
+     * The Current version number; 0 for No Confirmed Plan.
+     */
+    version: number;
     weekStart: string;
 };
 
@@ -435,6 +679,31 @@ export type RequestVerificationEmailResponses = {
 };
 
 export type RequestVerificationEmailResponse = RequestVerificationEmailResponses[keyof RequestVerificationEmailResponses];
+
+export type GetWeekAttentionData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/analytics/weeks/{week}/attention';
+};
+
+export type GetWeekAttentionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekAttentionError = GetWeekAttentionErrors[keyof GetWeekAttentionErrors];
+
+export type GetWeekAttentionResponses = {
+    200: WeekAttentionResponseDto;
+};
+
+export type GetWeekAttentionResponse = GetWeekAttentionResponses[keyof GetWeekAttentionResponses];
 
 export type SignInWithGoogleData = {
     body: GoogleSignInRequestDto;
@@ -846,6 +1115,352 @@ export type UpdateContributionResponses = {
 };
 
 export type UpdateContributionResponse = UpdateContributionResponses[keyof UpdateContributionResponses];
+
+export type ListEligibleGoalsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/focus/eligible-goals';
+};
+
+export type ListEligibleGoalsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListEligibleGoalsError = ListEligibleGoalsErrors[keyof ListEligibleGoalsErrors];
+
+export type ListEligibleGoalsResponses = {
+    200: EligibleGoalPageResponseDto;
+};
+
+export type ListEligibleGoalsResponse = ListEligibleGoalsResponses[keyof ListEligibleGoalsResponses];
+
+export type GetExpectedAttentionData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * In plan order; distinct Goals.
+         */
+        goalId: Array<string>;
+    };
+    url: '/api/v1/focus/expected-attention';
+};
+
+export type GetExpectedAttentionErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: a Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetExpectedAttentionError = GetExpectedAttentionErrors[keyof GetExpectedAttentionErrors];
+
+export type GetExpectedAttentionResponses = {
+    200: ExpectedAttentionResponseDto;
+};
+
+export type GetExpectedAttentionResponse = GetExpectedAttentionResponses[keyof GetExpectedAttentionResponses];
+
+export type GetGoalArchiveImpactData = {
+    body?: never;
+    path: {
+        goalId: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/impact/goal-archive/{goalId}';
+};
+
+export type GetGoalArchiveImpactErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetGoalArchiveImpactError = GetGoalArchiveImpactErrors[keyof GetGoalArchiveImpactErrors];
+
+export type GetGoalArchiveImpactResponses = {
+    200: GoalArchiveImpactResponseDto;
+};
+
+export type GetGoalArchiveImpactResponse = GetGoalArchiveImpactResponses[keyof GetGoalArchiveImpactResponses];
+
+export type GetGoalCompletionImpactData = {
+    body?: never;
+    path: {
+        goalId: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/impact/goal-completion/{goalId}';
+};
+
+export type GetGoalCompletionImpactErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetGoalCompletionImpactError = GetGoalCompletionImpactErrors[keyof GetGoalCompletionImpactErrors];
+
+export type GetGoalCompletionImpactResponses = {
+    200: GoalCompletionImpactResponseDto;
+};
+
+export type GetGoalCompletionImpactResponse = GetGoalCompletionImpactResponses[keyof GetGoalCompletionImpactResponses];
+
+export type GetProjectArchiveImpactData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/impact/project-archive/{projectId}';
+};
+
+export type GetProjectArchiveImpactErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: the Project belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `project_not_found`.
+     */
+    404: ApiError;
+};
+
+export type GetProjectArchiveImpactError = GetProjectArchiveImpactErrors[keyof GetProjectArchiveImpactErrors];
+
+export type GetProjectArchiveImpactResponses = {
+    200: ProjectArchiveImpactResponseDto;
+};
+
+export type GetProjectArchiveImpactResponse = GetProjectArchiveImpactResponses[keyof GetProjectArchiveImpactResponses];
+
+export type GetWeekPlanningStateData = {
+    body?: never;
+    path?: never;
+    query: {
+        week: string;
+    };
+    url: '/api/v1/focus/planning-state';
+};
+
+export type GetWeekPlanningStateErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekPlanningStateError = GetWeekPlanningStateErrors[keyof GetWeekPlanningStateErrors];
+
+export type GetWeekPlanningStateResponses = {
+    200: WeekPlanningStateResponseDto;
+};
+
+export type GetWeekPlanningStateResponse = GetWeekPlanningStateResponses[keyof GetWeekPlanningStateResponses];
+
+export type GetWeeklyPlanData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}';
+};
+
+export type GetWeeklyPlanErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeeklyPlanError = GetWeeklyPlanErrors[keyof GetWeeklyPlanErrors];
+
+export type GetWeeklyPlanResponses = {
+    200: WeeklyPlanResponseDto;
+};
+
+export type GetWeeklyPlanResponse = GetWeeklyPlanResponses[keyof GetWeeklyPlanResponses];
+
+export type ConfirmWeeklyPlanData = {
+    body: ConfirmWeeklyPlanRequestDto;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}';
+};
+
+export type ConfirmWeeklyPlanErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: a Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized`; `project_archived`, `goal_archived` or `goal_completed` with `fieldErrors` `goals.<i>.goalId` (BR-022); `stale_write`: the week already has a plan (ADR-012, D-06-09).
+     */
+    409: ApiError;
+    /**
+     * `week_in_past`: the week is before the current one; `week_beyond_planning_range`: more than 4 weeks after it (D-06-14).
+     */
+    422: ApiError;
+};
+
+export type ConfirmWeeklyPlanError = ConfirmWeeklyPlanErrors[keyof ConfirmWeeklyPlanErrors];
+
+export type ConfirmWeeklyPlanResponses = {
+    201: WeeklyPlanResponseDto;
+};
+
+export type ConfirmWeeklyPlanResponse = ConfirmWeeklyPlanResponses[keyof ConfirmWeeklyPlanResponses];
+
+export type SaveWeeklyPlanData = {
+    body: SaveWeeklyPlanRequestDto;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}';
+};
+
+export type SaveWeeklyPlanErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `forbidden`: a Goal belongs to another Workspace (ADR-011).
+     */
+    403: ApiError;
+    /**
+     * `goal_not_found`.
+     */
+    404: ApiError;
+    /**
+     * `week_finalized`; `stale_write`: a `version` other than the Current one, or no plan (ADR-012, D-06-17); then `project_archived`, `goal_archived` or `goal_completed` with `fieldErrors` `goals.<i>.goalId` for newly added Goals (BR-022).
+     */
+    409: ApiError;
+    /**
+     * `week_in_past`: the week is before the current one; `week_beyond_planning_range`: more than 4 weeks after it (D-06-14).
+     */
+    422: ApiError;
+};
+
+export type SaveWeeklyPlanError = SaveWeeklyPlanErrors[keyof SaveWeeklyPlanErrors];
+
+export type SaveWeeklyPlanResponses = {
+    200: WeeklyPlanResponseDto;
+};
+
+export type SaveWeeklyPlanResponse = SaveWeeklyPlanResponses[keyof SaveWeeklyPlanResponses];
+
+export type GetCarryForwardData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}/carry-forward';
+};
+
+export type GetCarryForwardErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetCarryForwardError = GetCarryForwardErrors[keyof GetCarryForwardErrors];
+
+export type GetCarryForwardResponses = {
+    200: WeeklyPlanResponseDto;
+};
+
+export type GetCarryForwardResponse = GetCarryForwardResponses[keyof GetCarryForwardResponses];
+
+export type ListWeeklyPlanVersionsData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/focus/plans/{week}/versions';
+};
+
+export type ListWeeklyPlanVersionsErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListWeeklyPlanVersionsError = ListWeeklyPlanVersionsErrors[keyof ListWeeklyPlanVersionsErrors];
+
+export type ListWeeklyPlanVersionsResponses = {
+    200: WeeklyPlanVersionsResponseDto;
+};
+
+export type ListWeeklyPlanVersionsResponse = ListWeeklyPlanVersionsResponses[keyof ListWeeklyPlanVersionsResponses];
 
 export type ListGoalsData = {
     body?: never;

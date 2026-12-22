@@ -4,6 +4,10 @@
     "appDescription": "Align invested time with your chosen priorities.",
     "loading": "Loading…",
     "loadMore": { "label": "Load more", "retry": "Try again" },
+    "impact": {
+      "loading": "Checking your weekly plans…",
+      "error": "Couldn't check your weekly plans."
+    },
     "finalized": "Finalized",
     "duration": {
       "hoursMinutes": "{hours} h {minutes} min",
@@ -24,7 +28,9 @@
       "nextMonth": "Next month",
       "month": "Month",
       "year": "Year",
-      "clear": "Clear"
+      "clear": "Clear",
+      "weekPanel": "Choose a week",
+      "weekTrigger": "Choose a week: {range}"
     }
   },
   "home": {
@@ -213,6 +219,7 @@
           "description": "Stay aligned and make consistent progress."
         }
       },
+      "createFirstProject": "Create First Project",
       "skip": "Skip for Now"
     }
   },
@@ -337,9 +344,15 @@
       "archiveDialog": {
         "title": "Archive this project?",
         "intro": "“{name}” will be archived.",
-        "keepsStatuses": "Its goals keep their current statuses.",
+        "goals": {
+          "one": "Its {count} goal will be archived too. It keeps its status and is restored with the project.",
+          "other": "Its {count} goals will be archived too. They keep their statuses and are restored with the project."
+        },
         "blocksWork": "You can't create goals, add contributions or update progress until you restore it.",
-        "weeklyFocus": "Goals in your current Weekly Focus stay there, marked Archived.",
+        "weeks": {
+          "one": "Goals of this project are in your plan for {weeks}. They stay there, marked Archived, and this plan will need a review.",
+          "other": "Goals of this project are in your plans for {weeks}. They stay there, marked Archived, and these plans will need a review."
+        },
         "nothingDeleted": "Nothing is deleted. You can restore the project at any time.",
         "cancel": "Cancel",
         "confirm": "Archive Project",
@@ -538,6 +551,7 @@
       "archivedTitle": "This goal is archived",
       "archivedText": "It is read-only: you can't edit it, add contributions or update its progress. Restore it to make changes.",
       "projectArchivedTitle": "The project “{project}” is archived",
+      "archivedWithProjectText": "This goal was archived with it. Restoring the project restores this goal too.",
       "projectArchivedText": "This goal is read-only until the project is restored. Restore the project first.",
       "bothArchivedTitle": "This goal and its project are archived",
       "bothArchivedText": "Restore the project “{project}” first, then restore the goal.",
@@ -549,7 +563,10 @@
         "intro": "“{name}” will be archived.",
         "readOnly": "It becomes read-only and keeps its status and progress.",
         "blocksWork": "You can't add contributions or update progress until you restore it.",
-        "weeklyFocus": "If it is in your current Weekly Focus, it stays there, marked Archived.",
+        "weeks": {
+          "one": "It is in your plan for {weeks}. It stays there, marked Archived, and this plan will need a review.",
+          "other": "It is in your plans for {weeks}. It stays there, marked Archived, and these plans will need a review."
+        },
         "nothingDeleted": "Nothing is deleted. You can restore the goal at any time.",
         "cancel": "Cancel",
         "confirm": "Archive Goal",
@@ -564,7 +581,11 @@
         "intro": "“{name}” will be marked as completed.",
         "progressLocked": "Its progress stays at {percent} and is locked.",
         "blocksWork": "You can't add contributions or update progress until you reopen it.",
-        "weeklyFocus": "If it is in your current Weekly Focus, it stays there until you change the plan in Weekly Focus.",
+        "staysInCurrentWeek": "It stays in the plan of this week as completed.",
+        "weeks": {
+          "one": "It is in your plan for {weeks}, which will need a review.",
+          "other": "It is in your plans for {weeks}, which will need a review."
+        },
         "nothingDeleted": "Nothing is deleted. You can reopen the goal at any time.",
         "cancel": "Cancel",
         "confirm": "Mark as Completed",
@@ -761,6 +782,7 @@
     "min_length": "This value is too short.",
     "minutes_range": "Minutes must be from 0 to 59.",
     "password_policy": "The password does not meet every requirement in the list.",
+    "planned_attention_range": "Enter a whole number from 1 to 100.",
     "progress_range": "Enter a whole number from 0 to 100.",
     "project_archived": "This project was archived. Choose another project.",
     "project_name_taken": "A project with this name already exists. Archived projects count too.",
@@ -773,5 +795,227 @@
     "stay": "Stay on Page",
     "discard": "Discard Changes",
     "dialogDescription": "You have changes that are not saved. If you close this form, they will be lost."
+  },
+  "focus": {
+    "page": {
+      "pageTitle": "Weekly Focus · Archipelago",
+      "heading": "Weekly Focus",
+      "subtitle": "Choose where your attention goes this week and compare it with the time you record.",
+      "week": "Week",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "currentWeekLink": "Go to the current week",
+      "limit": "You can plan up to 4 weeks ahead.",
+      "thisWeek": "This week",
+      "badge": {
+        "current": "Current week",
+        "future": "Future week",
+        "beyond": "Not open for planning yet",
+        "past": "Past week · Not finalized",
+        "finalized": "Past week · Finalized"
+      },
+      "pastBanner": {
+        "title": "This is a past week",
+        "description": "The weekly plan is read-only. The week is not finalized yet, so its time can still be corrected in Contributions."
+      },
+      "finalizedBanner": {
+        "title": "This week is finalized",
+        "description": "The weekly plan, its versions and the recorded time of this week are locked and cannot be changed."
+      },
+      "tabs": {
+        "label": "Weekly Focus sections",
+        "plan": "Plan",
+        "comparison": "Comparison",
+        "history": "History"
+      },
+      "sections": {
+        "plan": "Weekly Plan",
+        "comparison": "Planned vs Actual",
+        "history": "Version History"
+      },
+      "beyond": {
+        "title": "This week is not open for planning yet",
+        "text": "You can plan the current week and up to 4 weeks ahead."
+      },
+      "loadError": {
+        "title": "Couldn't load the weekly plan",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      }
+    },
+    "comparison": {
+      "versionGroup": "Plan version to compare",
+      "original": "Original v{version}",
+      "description": "Actual attention is each goal's share of all the time recorded this week in Contributions, compared with version {number} of the plan.",
+      "plannedColumn": "Planned (v{number})",
+      "actualColumn": "Actual",
+      "plannedLine": "Planned: {percent}",
+      "unplanned": "Unplanned Attention",
+      "notPlanned": "Not planned",
+      "allPlanned": "All recorded time went to the goals of this plan.",
+      "noActual": {
+        "title": "No actual data",
+        "text": "No time is recorded for this week yet, so there is nothing to compare with the plan."
+      },
+      "goToContributions": "Go to Contributions",
+      "noPlanText": "Confirm a weekly plan to compare it with the time you record.",
+      "aboutRounding": "About rounding",
+      "rounding": "Percentages are rounded for display; totals are calculated from exact tracked minutes."
+    },
+    "history": {
+      "count": { "one": "{count} version", "other": "{count} versions" },
+      "goals": { "one": "{count} goal", "other": "{count} goals" },
+      "columns": { "version": "Version", "goals": "Goals" },
+      "version": "Version {number}",
+      "original": "Original",
+      "current": "Current",
+      "view": "View",
+      "hide": "Hide",
+      "versionName": "version {number}",
+      "snapshotTitle": "Version {number} — read-only snapshot",
+      "noPlan": {
+        "text": "Versions appear here after you confirm a weekly plan.",
+        "pastText": "No weekly plan was confirmed for this week, so there is nothing to show here.",
+        "goToPlan": "Go to Plan"
+      }
+    },
+    "plan": {
+      "versionOriginal": "Original · Current v1",
+      "versionCurrent": "Current v{version}",
+      "needsReview": "Needs Review",
+      "confirmed": "Confirmed",
+      "originalKept": "Original Plan v1 is kept in Version History",
+      "columns": {
+        "goal": "Focus Goal",
+        "planned": "Planned Attention",
+        "plannedShort": "Planned"
+      },
+      "total": "Total",
+      "notAllocated": "Not allocated: {percent}",
+      "reviewReasons": {
+        "unallocated": "{percent} of your attention is not allocated.",
+        "inactiveGoals": "Some goals are no longer active. Edit the plan to remove them, or restore or reopen them."
+      },
+      "rowNeedsReview": "Needs review",
+      "edit": "Edit Plan",
+      "empty": {
+        "title": "No weekly plan yet",
+        "text": "Choose one or more goals for this week and decide how much of your attention each one gets.",
+        "create": "Create Weekly Plan",
+        "carryForward": "Carry Forward Last Plan"
+      },
+      "carried": {
+        "title": "Carried forward from {week} (v{version})",
+        "text": "The goals and numbers of your last plan are filled in. Nothing is saved until you confirm the plan.",
+        "startEmpty": "Start from Empty Plan"
+      },
+      "noPlan": {
+        "title": "No confirmed plan",
+        "text": "No weekly plan was confirmed for this week. A plan cannot be added to a past week."
+      },
+      "form": {
+        "draftBadge": "Draft · not saved",
+        "addGoal": "Add a goal",
+        "addGoalPlaceholder": "Choose an active goal",
+        "addGoalHint": "Goals selected: {count}. Only active goals of active projects are listed.",
+        "goalOption": "{goal} — {project}",
+        "maxGoals": "This plan cannot take more goals. Remove one to add another.",
+        "noGoalsLeft": "All your active goals are in the plan.",
+        "planned": "Planned",
+        "plannedFor": "Planned Attention: {goal}",
+        "remove": "Remove: {goal}",
+        "expected": "Expected",
+        "expectedLine": "Expected: {percent}",
+        "expectedUnavailable": "Expected: not available",
+        "expectedHint": "Expected is a recommendation from the priorities of the goals and their projects. It never changes your numbers.",
+        "actions": "Actions",
+        "order": "Order",
+        "reorder": "Reorder: {goal}",
+        "reorderHelp": "Press Space or Enter to pick the goal up, the arrow keys to move it, Space or Enter to drop it, Escape to cancel.",
+        "reorderMoving": "Moving \"{goal}\": position {position} of {count}. Use the arrow keys to move it, Space or Enter to drop it, Esc to cancel.",
+        "reorderDropped": "Dropped \"{goal}\": position {position} of {count}.",
+        "reorderCancelled": "Move cancelled. \"{goal}\" is back at position {position} of {count}.",
+        "cancel": "Cancel",
+        "confirm": "Confirm Weekly Plan",
+        "saveFailed": "Couldn't save the weekly plan",
+        "saveFailedText": "Your numbers are kept. Try again.",
+        "planExists": "This week already has a confirmed plan",
+        "planExistsText": "It was confirmed elsewhere and is shown instead of your draft.",
+        "totalLabel": "Total:",
+        "refusedGoal": "No longer active. Remove it or replace it to confirm the plan.",
+        "status": {
+          "noGoals": "Choose one or more goals and give each a share of your attention, from {min} to {max}.",
+          "over": "The total is {percent}. Reduce it to {max} or less to confirm the plan.",
+          "refused": {
+            "one": "{count} goal can no longer be planned. Remove or replace it to confirm the plan.",
+            "other": "{count} goals can no longer be planned. Remove or replace them to confirm the plan."
+          },
+          "missing": "Enter the planned attention of every goal.",
+          "needsReview": "{percent} of your attention is not allocated. You can confirm the plan; it will be marked Needs Review.",
+          "full": "Your attention is fully allocated."
+        },
+        "weekRefused": {
+          "weekInPast": "This week is in the past and can no longer be planned.",
+          "weekBeyondPlanningRange": "This week cannot be planned yet. You can plan up to 4 weeks ahead.",
+          "weekFinalized": "This week is finalized. Its plan cannot be changed."
+        }
+      },
+      "editForm": {
+        "badge": "Editing v{version}",
+        "line": "Saving a change of goals or numbers creates version {next}; version {version} and the Original Plan stay as they are. A new order alone is saved without a new version.",
+        "save": "Save Changes",
+        "unchanged": "Nothing has changed yet.",
+        "orderOnly": "Only the order changed. Saving it does not create a new version.",
+        "retainedGoal": "No longer active. It can stay in the plan because it was already confirmed.",
+        "refusedGoal": "No longer active. Remove it or replace it to save the plan.",
+        "status": {
+          "over": "The total is {percent}. Reduce it to {max} or less to save the plan.",
+          "refused": {
+            "one": "{count} goal can no longer be planned. Remove or replace it to save the plan.",
+            "other": "{count} goals can no longer be planned. Remove or replace them to save the plan."
+          },
+          "needsReview": "{percent} of your attention is not allocated. You can save the plan; it will be marked Needs Review."
+        },
+        "conflict": "This plan was changed somewhere else and now has a newer version. Your changes were not saved.",
+        "reload": "Reload Current Plan"
+      }
+    }
+  },
+  "onboarding": {
+    "skipSetup": "Skip Setup",
+    "back": "Back",
+    "continue": "Continue",
+    "saveAndContinue": "Save and Continue",
+    "progress": {
+      "label": "Setup steps",
+      "steps": { "project": "Project", "goal": "Goal", "weeklyFocus": "Weekly Focus" },
+      "stepStatus": "(step {number} of 3, {status})",
+      "status": { "done": "completed", "current": "current step", "coming": "not started" }
+    },
+    "project": {
+      "pageTitle": "Create your first project · Archipelago",
+      "heading": "Create your first project",
+      "subtitle": "A project is a bigger area of your focus, like a professional, personal or learning initiative.",
+      "reviewPageTitle": "Review your first project · Archipelago",
+      "reviewHeading": "Review your first project",
+      "reviewSubtitle": "Your project is saved. Change anything you need, then continue."
+    },
+    "goal": {
+      "pageTitle": "Set your first goal · Archipelago",
+      "heading": "Set your first goal",
+      "subtitle": "A goal gives your project a clear direction and a measurable outcome.",
+      "reviewPageTitle": "Review your first goal · Archipelago",
+      "reviewHeading": "Review your first goal",
+      "reviewSubtitle": "Your goal is saved. Change anything you need, then continue."
+    },
+    "weeklyFocus": {
+      "pageTitle": "Set your weekly focus · Archipelago",
+      "heading": "Set your weekly focus",
+      "subtitle": "Decide how much of your attention this goal gets this week.",
+      "week": "This week: {range}",
+      "confirm": "Confirm and Finish",
+      "noGoalsLeft": "This is your only goal so far. You can add more goals to the plan later in Weekly Focus.",
+      "planExistsText": "It was confirmed elsewhere, so your numbers weren't saved."
+    }
   }
 }

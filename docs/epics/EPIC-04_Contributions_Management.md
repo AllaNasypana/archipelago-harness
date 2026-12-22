@@ -73,7 +73,7 @@ All mutations are authorized and validated server-side; disabled UI actions are 
 ### Restoring archived entities
 - If only Goal is Archived: show **Restore Goal**.
 - If Project is Archived: show **Restore Project** first.
-- If both are Archived: Restore Project, then Restore Goal.
+- If both are Archived: Restore Project, which also restores a Goal archived together with it (BRD BR-009, D43); a Goal archived on its own before its Project then needs Restore Goal.
 - Restoration never makes a finalized Contribution mutable.
 
 ## 4. Historical Dates, Weekly Finalization, and Timezones
@@ -121,10 +121,10 @@ Example: `/contributions?from=2026-11-01&to=2026-11-09&projectId=123&goalId=456`
 - **Clear Filters** removes filter parameters.
 - Handle invalid or inconsistent parameters gracefully.
 - TanStack Query keys include normalized filters.
-- Default sort is Contribution Date descending (newest first). A deterministic tie-breaker is an implementation choice.
+- Default sort is Contribution Date descending (newest first). Contributions of the same date are ordered by ID descending (Pagination, below; ADR-013).
 - Without date parameters the list shows the **current week** (Monday–Sunday in that week's fixed timezone, BR-018); 25 rows per page (D15). The mockup preset "Last 7 days" is superseded.
 
-**Pagination:** cursor-based, 25 rows, then **Load More** — no page numbers (ADR-013; a mockup that draws numbered pages is superseded). The order is Date descending, then ID descending. **Implementation detail to finalize:** exact normalization of invalid values.
+**Pagination:** cursor-based, 25 rows, then **Load More** — no page numbers (ADR-013; a mockup that draws numbered pages is superseded). The order is Date descending, then ID descending. ~~Implementation detail to finalize: exact normalization of invalid values~~ — resolved (D-04-25): the api refuses a malformed query value with `400 validation_failed`; the web parses the URL and never sends an invalid value.
 
 ## 6. List and Dialog UX
 
@@ -237,7 +237,7 @@ Columns: **Date | Goal | Project | Duration | Note | Actions**. Show relevant Ed
 - **CON-AC-24:** Goal is immutable after Contribution creation.
 - **CON-AC-25:** Eligible edits can modify Date, Duration, and Note.
 - **CON-AC-26:** Current Archived Goal or Project blocks Edit and Delete until restored; a currently Completed Goal blocks them until Reopened (D-05-16).
-- **CON-AC-27:** If both Project and Goal are Archived, Project must be restored first.
+- **CON-AC-27:** If both Project and Goal are Archived, Project must be restored first; a Goal archived together with it is restored with it (BRD D43).
 - **CON-AC-28:** Restoring an entity never unlocks a finalized Contribution.
 - **CON-AC-29:** Delete requires confirmation explaining effects on aggregates and Progress Events.
 - **CON-AC-30:** Successful Delete updates affected time aggregates.
@@ -286,7 +286,7 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 
 ### EPIC-02 — Projects Management
 - Project archive blocks Contribution creation, editing, and deletion through its Goals.
-- Restore Project does not change existing Contributions or independently archived Goals.
+- Restore Project restores the Goals archived together with it and does not change existing Contributions or independently archived Goals.
 
 ### EPIC-03 — Goals Management
 - Goal status Active/Completed and independent archive flag govern eligibility.
@@ -346,16 +346,16 @@ Every desktop mockup uses Archipelago's **light white/gray theme with orange acc
 
 These details were not explicitly settled by Discovery and must not be presented as approved behavior:
 
-1. ~~Date-filter default and page size~~ — resolved: current week, 25 rows (D15); deterministic same-date tie-breaker remains technical.
-2. Exact handling/normalization of malformed query parameters. ~~`from > to`~~ — resolved (owner, 2026-12-07): `from` later than `to` is a validation error; the list does not apply it and shows the error at the date fields, and the API refuses the pair.
-3. Storage and query design for Goal lifecycle history and active-any-part-of-day semantics on/after Goal creation; the pre-creation exception is an approved business rule, not an open decision.
+1. ~~Date-filter default and page size~~ — resolved: current week, 25 rows (D15); the same-date tie-breaker is ID descending (§5, ADR-013).
+2. ~~Exact handling/normalization of malformed query parameters~~ — resolved (D-04-25): the api answers `400 validation_failed`, the web never sends an invalid value. ~~`from > to`~~ — resolved (owner, 2026-12-07): `from` later than `to` is a validation error; the list does not apply it and shows the error at the date fields, and the API refuses the pair.
+3. ~~Storage and query design for Goal lifecycle history and active-any-part-of-day semantics on/after Goal creation~~ — resolved (D-04-08): the `goals` contract answers whether a Goal can take a Contribution on a date, from the lifecycle history the Goals module keeps (EPIC-03 §7). The pre-creation exception is an approved business rule, not an open decision.
 4. ~~Precise timezone resolution when a Contribution's Date is edited between weeks with different fixed timezones~~ — resolved: a Contribution Date is a local date; its week is the week of that date and each week has its own fixed timezone (ADR-014, D22).
-5. Aggregate update mechanism, indexing, and API error-code taxonomy.
+5. ~~Aggregate update mechanism, indexing, and API error-code taxonomy~~ — error codes resolved: D-04-20 (Goal eligibility refusals and their order), in the ADR-008 format. Aggregates and indexes were engineering choices of the delivered stories, not product decisions.
 6. ~~Whether existing Contribution edits of a Completed Goal have additional constraints~~ — resolved: a Completed Goal blocks Edit and Delete until Reopen (D-05-16, supersedes D24, below). Completed Goal metadata follows EPIC-03.
 
 **Product questions — answered by the owner on 2026-11-25:**
 
-- **Q-04-1 — Project archive periods in the historical check.** BR-014 and §3 require the *Goal* to have been Active and not Archived during part of the selected date. Does a day on which the Goal was Active but its parent *Project* was archived the whole day count as eligible? **Yes.** The historical check reads only the Goal's own state; the Project must be Active now (BRD BR-014, D23).
+- **Q-04-1 — Project archive periods in the historical check.** BR-014 and §3 require the *Goal* to have been Active and not Archived during part of the selected date. Does a day on which the Goal was Active but its parent *Project* was archived the whole day count as eligible? **Yes.** The historical check reads only the Goal's own state; the Project must be Active now (BRD BR-014, D23). Since 2026-12-17 archiving a Project archives its Goals too (BRD D43), so such a day falls in an archived period of the Goal itself and is refused.
 - **Q-04-2 — Editing a Contribution of a currently Completed Goal.** §3 Edit and Delete block only Archived Goals/Projects and finalized weeks, while Create requires Reopen (CON-AC-15). **Not allowed (D-05-16, 2026-12-14; first answered "Allowed", D24).** An existing Contribution of a Completed Goal can be neither edited nor deleted until Reopen (BRD BR-014).
 
 ## 14. Definition of Done
@@ -369,7 +369,7 @@ Responsive web, no native app. Add Contribution (dialog and save) must be fully 
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Core feature development may precede the Ukrainian translation pass, but the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -387,3 +387,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-08: CON-AC-11 and CF-05 step 4 aligned with FR-049 (no success notification); an inline status when the added Contribution is outside the list as shown | owner (HUMAN_BACKLOG_APPROVAL), BRD FR-049 D31 |
 | 2026-12-08: "Today" and the current week are worded by the timezone of the current week, not the profile timezone (§4, §5, §6, CON-AC-06, QA). No behaviour changed | BRD BR-013 (v1.7), BR-018 D22, ADR-014 |
 | 2026-12-15: a Completed Goal blocks Edit and Delete of its Contributions until Reopen (§3, CON-AC-26, §13 item 6, Q-04-2); CON-AC-33a names Edit and Delete | EPIC-05 D-05-16, D-05-17 (supersedes BRD D24) |
+| 2026-12-17: a Goal archived together with its Project is restored with it (§3, CON-AC-27, §10); Q-04-1 noted accordingly | BRD D43 |
+| 2026-12-21: the same-date tie-breaker is stated once, ID descending (§5, §13 item 1); stale open markers of §5 and §13 items 2, 3, 5 replaced by pointers to the decisions that closed them. No behaviour changed | ADR-013; D-04-08, D-04-20, D-04-25 |

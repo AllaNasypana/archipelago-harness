@@ -12,7 +12,7 @@ export function DayTotalWarning({ text }: DayTotalWarningProps): ReactElement {
     <div role="status" className="empty:-mt-5">
       {text ? (
         <div className="notice-line border-warning bg-warning-soft">
-          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+          <TriangleAlert aria-hidden="true" className="line-icon text-warning" />
           <p className="min-w-0 flex-1">{text}</p>
         </div>
       ) : null}

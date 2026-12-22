@@ -16,6 +16,9 @@ export const buttonVariants = cva(
         // Text takes the caller's color at rest and `foreground` on the hover and pressed surfaces.
         ghost:
           'bg-transparent hover:bg-muted hover:text-foreground active:bg-pressed active:text-foreground',
+        // A drag handle: `ghost` at rest with a grab cursor; `touch-none` hands touch to the drag.
+        // The cursor variants add specificity, so they beat the base `cursor-pointer`.
+        grip: 'bg-transparent text-muted-foreground touch-none hover:bg-muted hover:text-foreground active:bg-pressed active:text-foreground enabled:cursor-grab aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:cursor-grabbing',
         // A destructive text action (Log Out): no surface, so the red keeps its contrast.
         danger:
           'bg-transparent text-destructive underline-offset-4 hover:underline active:text-destructive-active',

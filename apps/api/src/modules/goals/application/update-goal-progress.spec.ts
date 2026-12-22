@@ -45,6 +45,7 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
   priority: 'P2',
   status: 'active',
   archived: false,
+  archivedWithProject: false,
   progress: 40,
   deadline: null,
   version: 4,
@@ -62,6 +63,30 @@ type ProgressFields = {
 };
 
 class FakeGoalRepository extends GoalRepository {
+  archiveWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restoreWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  unarchivedOfProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  prioritiesOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  latestCompletionsOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  eligibleIn() {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly finds: { id: string; tx: Tx }[] = [];
   readonly sets: { fields: ProgressFields; tx: Tx }[] = [];
   readonly appended: { event: NewProgressEvent; tx: Tx }[] = [];
@@ -128,6 +153,14 @@ class FakeGoalRepository extends GoalRepository {
   countByProject() {
     return Promise.reject(new Error('unused'));
   }
+  findRefsByIds() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findManyForShare() {
+    return Promise.reject(new Error('unused'));
+  }
+
   findForShare() {
     return Promise.reject(new Error('unused'));
   }

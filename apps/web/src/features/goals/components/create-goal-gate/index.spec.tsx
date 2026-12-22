@@ -24,7 +24,7 @@ vi.mock('../create-goal-form', () => ({
     />
   ),
 }));
-vi.mock('./create-goal-load-error', () => ({
+vi.mock('../create-goal-load-error', () => ({
   CreateGoalLoadError: () => <p data-testid="load-error" />,
 }));
 vi.mock('./create-goal-no-projects', () => ({

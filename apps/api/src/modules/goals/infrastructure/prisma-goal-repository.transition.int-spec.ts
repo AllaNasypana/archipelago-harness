@@ -4,6 +4,7 @@ import {
   db,
 } from '../../../../test/support/identity-fixtures.js';
 import {
+  archivedWithProjectColumnExists,
   goalRowsOf,
   goalTransitionsOf,
   insertGoal,
@@ -216,5 +217,21 @@ describe('PrismaGoalRepository.archive / restore (int, US-03-07-api)', () => {
         [other.workspaceId, seeded.id],
       ),
     ).rejects.toThrow(/foreign key/i);
+  });
+
+  it('restore of a Goal archived with its Project clears the mark too, so the CHECK holds (US-06-22-api AC-2, C1)', async () => {
+    expect(
+      await archivedWithProjectColumnExists(),
+      'the migration adds goals.archived_with_project',
+    ).toBe(true);
+    const seeded = await seed({ archived: true, archivedWithProject: true });
+
+    await restore(seeded.id);
+
+    expect((await goalRowsOf(seeded.projectId))[0]).toMatchObject({
+      archived_at: null,
+      archived_with_project: false,
+      version: 2,
+    });
   });
 });

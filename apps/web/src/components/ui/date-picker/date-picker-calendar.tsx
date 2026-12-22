@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { DayPicker } from 'react-day-picker';
 import {
   formatCalendarDay,
@@ -32,6 +33,9 @@ type DatePickerCalendarProps = {
   yearSpan: number;
   anchorYear: number;
   clearable: boolean;
+  /** The week drawn chosen (week mode); a day still chooses its own date. */
+  week?: { start: string; end: string };
+  footer?: (choose: (day: string) => void) => ReactNode;
   onMonthChange: (isoDate: string) => void;
   onChoose: (isoDate: string) => void;
   onClear: () => void;
@@ -42,6 +46,10 @@ const DAY_BUTTON = cn(
   buttonVariants({ variant: 'ghost', size: 'icon' }),
   'group-data-[today=true]:font-semibold group-data-[today=true]:text-primary group-data-[today=true]:ring-1 group-data-[today=true]:ring-inset group-data-[today=true]:ring-primary group-aria-selected:bg-primary group-aria-selected:font-semibold group-aria-selected:text-primary-foreground group-aria-selected:hover:bg-primary-hover group-aria-selected:hover:text-primary-foreground group-aria-selected:active:bg-primary-active group-aria-selected:active:text-primary-foreground group-aria-selected:group-data-[today=true]:text-primary-foreground',
 );
+
+/** One row hovered is one week: its days take the hover surface together. */
+const WEEK_ROW_HOVER =
+  'group-hover/week:bg-muted group-hover/week:group-aria-selected:bg-primary-hover group-hover/week:group-aria-selected:text-primary-foreground';
 
 /** The month grid; the library gets today, limits, month and every text from props (R4, C2). */
 export function DatePickerCalendar({
@@ -55,12 +63,15 @@ export function DatePickerCalendar({
   yearSpan,
   anchorYear,
   clearable,
+  week,
+  footer,
   onMonthChange,
   onChoose,
   onClear,
 }: DatePickerCalendarProps) {
   const { locale, messages } = useI18n();
   const { datePicker } = messages.fields;
+  const chooseDay = (_selected: unknown, triggerDate: Date) => onChoose(toIsoDate(triggerDate));
 
   return (
     <>
@@ -74,18 +85,27 @@ export function DatePickerCalendar({
       />
       <DayPicker
         lang={locale}
-        mode="single"
-        required
+        {...(week
+          ? {
+              mode: 'range',
+              required: true,
+              onSelect: chooseDay,
+              selected: { from: toUtcDate(week.start), to: toUtcDate(week.end) },
+            }
+          : {
+              mode: 'single',
+              required: true,
+              onSelect: chooseDay,
+              selected: value ? toUtcDate(value) : undefined,
+            })}
         timeZone="UTC"
         weekStartsOn={1}
-        selected={value ? toUtcDate(value) : undefined}
         today={toUtcDate(today)}
         month={toUtcDate(month)}
         onMonthChange={(next) => onMonthChange(toIsoDate(next))}
         startMonth={toUtcDate(earliest)}
         endMonth={toUtcDate(latest)}
         disabled={[{ before: toUtcDate(lowest) }, { after: toUtcDate(highest) }]}
-        onSelect={(_selected, triggerDate) => onChoose(toIsoDate(triggerDate))}
         hideNavigation
         components={{
           MonthCaption: DatePickerMonthCaption,
@@ -108,7 +128,8 @@ export function DatePickerCalendar({
           month_grid: 'border-separate border-spacing-0',
           weekday: 'size-9 text-center text-xs font-medium text-muted-foreground',
           day: 'group p-0 text-center',
-          day_button: DAY_BUTTON,
+          week: 'group/week',
+          day_button: cn(DAY_BUTTON, week && WEEK_ROW_HOVER),
         }}
       />
       {clearable && value ? (
@@ -116,6 +137,7 @@ export function DatePickerCalendar({
           {datePicker.clear}
         </Button>
       ) : null}
+      {footer?.(onChoose)}
     </>
   );
 }

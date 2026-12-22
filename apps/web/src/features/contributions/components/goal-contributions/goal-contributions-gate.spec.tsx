@@ -97,6 +97,7 @@ const GOAL: GoalRead = {
   deadline: null,
   version: 1,
   overdue: false,
+  archivedWithProject: false,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
 const TODAY = '2026-12-10';

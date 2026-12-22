@@ -59,14 +59,23 @@ touch before changing it.
    `node scripts/pattern-check.mjs --width` from the repository root and rewrap every comment
    line it prints. Fix what you find; what the plan or spec makes unavoidable is `plan_gap`.
 10. Finish with `pnpm turbo run lint typecheck test --filter=@archipelago/api` (through
-    Turborepo, so REVIEW replays an unchanged result from the cache) and `test:e2e` when
-    relevant, after your last edit.
+    Turborepo, so REVIEW replays an unchanged result from the cache), after your last edit.
+    REVIEW also runs `test:int` and `test:e2e` whole (over two minutes together). Run the
+    spec files the story added or changed and those of every module it touched
+    (`pnpm --filter @archipelago/api test:int <path>`, `test:e2e <path>`); run both suites whole
+    when the story changes something other modules run through — the Prisma schema or a
+    migration, a module's `contracts/`, `workflows/`, `common/`, authentication, guards or
+    Workspace scoping, the Unit of Work or the outbox, shared validation vectors, a test helper
+    or fixture — and whenever you cannot say which modules a change reaches.
 
 ## Code bar
 
 Concise and idiomatic NestJS: constructor injection, small providers with one job, clear names
 over comments, no `any`, no `forwardRef()`, no new abstraction without a second use, no
-speculative options. Log by user ID, never tokens, passwords or emails.
+speculative options, no guard for a state that cannot occur (AGENTS.md §5.2). Queries,
+transactions and what each write does under a second request, a retry or a changed row follow
+`apps/api/AGENTS.md` → Data access and concurrency: REVIEW asks the same questions. Log by user
+ID, never tokens, passwords or emails.
 
 ## `implementation.md`
 

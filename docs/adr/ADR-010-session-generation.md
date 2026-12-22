@@ -43,7 +43,8 @@ RETURNING` (the row lock serializes concurrent sign-ins of one user), mark the u
   credentials. Password reset (US-01-10-api) bumps the generation the same way.
 - **Access credential:** a JWT signed by NestJS (HS256, secret ≥ 32 bytes from validated
   configuration) with claims `sub` (user id), `sid` (session id), `gen`, `iat`, `exp`; lifetime
-  from `JWT_ACCESS_TTL` (default 15 min, US-01-01-api C3). The JWT library is chosen in the first
+  from `JWT_ACCESS_TTL_SECONDS` (default 15 min, US-01-01-api C3; _key name corrected 2026-12-21
+  to the delivered one, `apps/api/.env.example`_). The JWT library is chosen in the first
   story's plan.
 - **Guard** (exposed through the `identity` contract, AGENTS.md §3.6): verify the signature and
   `exp`, then one query: the session `sid` exists, is not revoked, has `generation = gen`, and the

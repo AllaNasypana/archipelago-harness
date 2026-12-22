@@ -12,7 +12,7 @@ come from one place; a component never invents its own.
 | Header brand (logo + app name) | `BrandLink` (`components/layout/brand-link/index.tsx`): one `Link` to `/<locale>/dashboard` with the `ghost` variant; its name starts with the visible app name (WCAG 2.5.3). Only the signed-in shell uses it; auth pages show the plain `Logo`. |
 | Menu button, menu item         | DropdownMenu parts (components/ui/dropdown-menu/, Radix, modal): items take their states from the primitive; a choice is onChoose                                                                                                                 |
 
-`buttonVariants`: `variant` is `default` (primary fill), `outline`, `ghost`, `danger` (destructive text action) or `destructive` (filled, white on `--destructive`, `--destructive-active` on hover and press, with the trash icon: the confirm of an action that removes data; Archive keeps `default`; D-04-05, US-04-08-web); `size` is `default` (40px), `sm` (32px), `icon` (36px) or `iconSm`
+`buttonVariants`: `variant` is `default` (primary fill), `outline`, `ghost`, `danger` (destructive text action) or `destructive` (filled, white on `--destructive`, `--destructive-active` on hover and press, with the trash icon: the confirm of an action that removes data; Archive keeps `default`; D-04-05, US-04-08-web) or `grip` (a drag handle: `ghost` at rest with `text-muted-foreground`, `touch-none` and a grab cursor; muted surface and ring while `aria-pressed`; US-06-06-web); `size` is `default` (40px), `sm` (32px), `icon` (36px) or `iconSm`
 (24px, only inside a compact surface such as a toast). A new look is a new variant there, never
 classes on one button.
 

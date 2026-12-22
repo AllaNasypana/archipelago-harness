@@ -35,7 +35,26 @@ const view = (overrides: Partial<ProjectView> = {}): ProjectView => ({
 });
 
 class FakeProjectRepository extends ProjectRepository {
+  findPriorities() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findActive() {
+    return Promise.reject(new Error('unused'));
+  }
+
   findSummaries(): Promise<{ id: string; name: string; archived: boolean }[]> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findForUpdate(): Promise<{
+    workspaceId: string;
+    project: ProjectView;
+  } | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findManyForShare() {
     return Promise.reject(new Error('unused'));
   }
 

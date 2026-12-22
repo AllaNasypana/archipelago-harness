@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
@@ -6,6 +6,8 @@ import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { useProjectState } from './use-project-state';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
+import { flush, goOffline, goOnline, networkDown, resetOnline, writeCalls } from '@/test/offline';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh }) }));
@@ -32,8 +34,9 @@ const fails = () => fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' })
 function renderState({
   status = 'active',
   locale = 'en',
-}: { status?: Status; locale?: Locale } = {}) {
-  const client = new QueryClient();
+  defaultOptions,
+}: { status?: Status; locale?: Locale; defaultOptions?: DefaultOptions } = {}) {
+  const client = new QueryClient({ defaultOptions });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
@@ -485,5 +488,75 @@ describe('useProjectState invalidates the Goals List (US-03-16-web AC-7)', () =>
     await waitFor(() => expect(locationReplace).toHaveBeenCalledTimes(1));
 
     expect(hook.invalidate).not.toHaveBeenCalledWith({ queryKey: GOAL_LIST_QUERY_KEY });
+  });
+});
+
+describe('useProjectState while offline (US-00-36-web AC-4)', () => {
+  afterEach(resetOnline);
+
+  const start = (hook: Hook, action: 'archive' | 'restore') =>
+    act(() => {
+      void hook.result.current[action]();
+    });
+
+  it('fails Archive at once with the alert in the open dialog, no re-read, and sends nothing when the connection returns (AC-4)', async () => {
+    fetchMock.mockImplementation(networkDown);
+    const hook = renderState({ defaultOptions: QUERY_DEFAULTS });
+    act(() => hook.result.current.openDialog());
+    goOffline();
+
+    start(hook, 'archive');
+
+    await waitFor(() => expect(hook.result.current.hasArchiveError).toBe(true));
+    await act(flush);
+    expect(hook.result.current.dialogOpen).toBe(true);
+    expect(hook.result.current.isBusy).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(showMock).not.toHaveBeenCalled();
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+    goOnline();
+    await act(flush);
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('accepts a second Archive after the failure and sends it (AC-4)', async () => {
+    fetchMock.mockImplementation(networkDown);
+    const hook = renderState({ defaultOptions: QUERY_DEFAULTS });
+    act(() => hook.result.current.openDialog());
+    goOffline();
+    start(hook, 'archive');
+    await waitFor(() => expect(hook.result.current.hasArchiveError).toBe(true));
+    await act(flush);
+
+    start(hook, 'archive');
+
+    await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('fails Restore at once with the destructive toast, no re-read, and sends nothing when the connection returns (AC-4)', async () => {
+    fetchMock.mockImplementation(networkDown);
+    const hook = renderState({ status: 'archived', defaultOptions: QUERY_DEFAULTS });
+    goOffline();
+
+    start(hook, 'restore');
+
+    await waitFor(() =>
+      expect(showMock).toHaveBeenCalledExactlyOnceWith({
+        tone: 'destructive',
+        title: unexpectedText,
+      }),
+    );
+    await act(flush);
+    expect(hook.result.current.isBusy).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+    start(hook, 'restore');
+    await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
+    goOnline();
+    await act(flush);
+    expect(writeCalls(fetchMock)).toHaveLength(2);
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

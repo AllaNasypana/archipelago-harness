@@ -1,4 +1,4 @@
-import type { Goal } from '@/lib/api/get-goal';
+import type { GoalRead } from '@/lib/api/get-goal';
 import {
   bannerKind,
   canCompleteGoal,
@@ -8,7 +8,7 @@ import {
   progressHint,
 } from './goal-view-state';
 
-const base: Goal = {
+const base: GoalRead = {
   id: 'g-1',
   name: 'Run a marathon',
   description: null,
@@ -17,10 +17,12 @@ const base: Goal = {
   archived: false,
   progress: 50,
   deadline: null,
+  overdue: false,
+  archivedWithProject: false,
   version: 1,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
-const make = (patch: Partial<Omit<Goal, 'project'>>, projectArchived = false): Goal => ({
+const make = (patch: Partial<Omit<GoalRead, 'project'>>, projectArchived = false): GoalRead => ({
   ...base,
   ...patch,
   project: { ...base.project, archived: projectArchived },
@@ -53,7 +55,20 @@ describe('bannerKind', () => {
     ['nothing archived', make({}), null],
     ['Goal archived', make({ archived: true }), 'archived'],
     ['Project archived', make({}, true), 'project-archived'],
-    ['both archived', make({ archived: true }, true), 'both-archived'],
+    ['both archived, on its own', make({ archived: true }, true), 'both-archived'],
+    [
+      'both archived, together',
+      make({ archived: true, archivedWithProject: true }, true),
+      'archived-with-project',
+    ],
+    [
+      'completed, both archived, together',
+      make({ status: 'completed', archived: true, archivedWithProject: true }, true),
+      'archived-with-project',
+    ],
+    ['Goal archived, flag true', make({ archived: true, archivedWithProject: true }), 'archived'],
+    ['Project archived, flag true', make({ archivedWithProject: true }, true), 'project-archived'],
+    ['nothing archived, flag true', make({ archivedWithProject: true }), null],
     ['completed, Goal archived', make({ status: 'completed', archived: true }), 'archived'],
     ['completed, Project archived', make({ status: 'completed' }, true), 'project-archived'],
     ['completed, nothing archived', make({ status: 'completed' }), null],

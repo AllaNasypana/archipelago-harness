@@ -3,6 +3,7 @@ import { Prisma } from '../../../infrastructure/database/generated/prisma/client
 import {
   priorityFromColumn,
   priorityToColumn,
+  type Priority,
 } from '../../../common/priority.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import { prismaClientOf } from '../../../infrastructure/database/prisma-unit-of-work.js';
@@ -16,6 +17,7 @@ import {
   type UpdateGoalFields,
   type ProjectGoalCount,
 } from '../application/goal-repository.js';
+import type { GoalCursor } from '../application/goal-cursor.js';
 import { GoalNameTakenError } from '../domain/errors.js';
 import type { GoalStatus } from '../domain/goal-filters.js';
 import type {
@@ -50,6 +52,7 @@ interface GoalRow {
   priority: number;
   status: GoalView['status'];
   archived: boolean;
+  archived_with_project: boolean;
   progress: number;
   deadline: string | null;
   version: number;
@@ -65,6 +68,7 @@ function toGoalView(row: GoalRow): GoalView {
     priority: priorityFromColumn(Number(row.priority)),
     status: row.status,
     archived: row.archived,
+    archivedWithProject: row.archived_with_project,
     progress: Number(row.progress),
     deadline: row.deadline,
     version: Number(row.version),
@@ -74,11 +78,37 @@ function toGoalView(row: GoalRow): GoalView {
 
 const goalColumns = Prisma.sql`id::text AS id, workspace_id::text AS workspace_id,
   project_id::text AS project_id, name, description, priority, status::text AS status,
-  archived_at IS NOT NULL AS archived, progress, to_char(deadline, 'YYYY-MM-DD') AS deadline,
+  archived_at IS NOT NULL AS archived, archived_with_project, progress, to_char(deadline, 'YYYY-MM-DD') AS deadline,
   version, created_at`;
+
+/** ADR-013 keyset after (priority, name, id), ADR-018 `uk-x-icu` on every name comparison. */
+function goalKeyset(after: GoalCursor | null): Prisma.Sql {
+  if (!after) return Prisma.empty;
+  const priority = priorityToColumn(after.priority);
+  return Prisma.sql`AND (
+    priority > ${priority}::smallint
+    OR (priority = ${priority}::smallint
+      AND name COLLATE "uk-x-icu" > ${after.name}::text COLLATE "uk-x-icu")
+    OR (priority = ${priority}::smallint
+      AND name COLLATE "uk-x-icu" = ${after.name}::text COLLATE "uk-x-icu"
+      AND id > ${after.id}::uuid)
+  )`;
+}
 
 @Injectable()
 export class PrismaGoalRepository extends GoalRepository {
+  async unarchivedOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; completed: boolean }[]> {
+    return prismaClientOf(tx).$queryRaw<{ id: string; completed: boolean }[]>`
+      SELECT id::text AS id, status = 'completed' AS completed FROM app.goals
+      WHERE project_id = ${projectId}::uuid AND workspace_id = ${workspaceId}::uuid
+        AND archived_at IS NULL
+      ORDER BY id`;
+  }
+
   async idsOfProject(
     projectId: string,
     workspaceId: string,
@@ -88,6 +118,66 @@ export class PrismaGoalRepository extends GoalRepository {
       SELECT id::text AS id FROM app.goals
       WHERE project_id = ${projectId}::uuid AND workspace_id = ${workspaceId}::uuid`;
     return rows.map((row) => row.id);
+  }
+
+  /** `list`'s keyset (ADR-013, ADR-018) over Active, non-archived Goals of the given Projects. */
+  async eligibleIn(
+    query: Parameters<GoalRepository['eligibleIn']>[0],
+    tx: TransactionContext,
+  ): ReturnType<GoalRepository['eligibleIn']> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; name: string; priority: number; project_id: string }[]
+    >`
+      SELECT id::text AS id, name, priority, project_id::text AS project_id
+      FROM app.goals
+      WHERE workspace_id = ${query.workspaceId}::uuid
+        AND project_id = ANY(${query.projectIds}::uuid[])
+        AND status = 'active' AND archived_at IS NULL ${goalKeyset(query.after)}
+      ORDER BY priority ASC, name COLLATE "uk-x-icu" ASC, id ASC
+      LIMIT ${query.take}`;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      priority: priorityFromColumn(row.priority),
+      projectId: row.project_id,
+    }));
+  }
+
+  async prioritiesOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority; projectId: string }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; priority: number; project_id: string }[]
+    >`
+      SELECT id::text AS id, priority, project_id::text AS project_id
+      FROM app.goals
+      WHERE id = ANY(${goalIds}::uuid[]) AND workspace_id = ${workspaceId}::uuid`;
+    return rows.map((row) => ({
+      id: row.id,
+      priority: priorityFromColumn(row.priority),
+      projectId: row.project_id,
+    }));
+  }
+
+  async latestCompletionsOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; completedAt: Date }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { goal_id: string; completed_at: Date }[]
+    >`
+      SELECT goal_id::text AS goal_id, MAX(occurred_at) AS completed_at
+      FROM app.goal_transitions
+      WHERE goal_id = ANY(${goalIds}::uuid[]) AND workspace_id = ${workspaceId}::uuid
+        AND kind = 'completed'
+      GROUP BY goal_id`;
+    return rows.map((row) => ({
+      goalId: row.goal_id,
+      completedAt: row.completed_at,
+    }));
   }
 
   async summariesOf(
@@ -134,7 +224,8 @@ export class PrismaGoalRepository extends GoalRepository {
     >`
       SELECT id::text AS id, workspace_id::text AS workspace_id, project_id::text AS project_id,
         name, description, priority, status::text AS status, archived_at IS NOT NULL AS archived,
-        progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at
+        archived_with_project, progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version,
+        created_at
       FROM app.goals WHERE id = ${id}::uuid`;
     const row = rows[0];
     return row
@@ -154,8 +245,8 @@ export class PrismaGoalRepository extends GoalRepository {
           ${goal.workspaceId}::uuid, ${goal.projectId}::uuid, ${goal.name}, ${goal.nameKey},
           ${goal.description}, ${priorityToColumn(goal.priority)}::smallint, ${goal.deadline}::date)
         RETURNING id::text AS id, project_id::text AS project_id, name, description, priority,
-          status::text AS status, archived_at IS NOT NULL AS archived, progress,
-          to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
+          status::text AS status, archived_at IS NOT NULL AS archived, archived_with_project,
+          progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
       return toGoalView(rows[0]!);
     } catch (error) {
       if (isGoalNameConflict(error)) throw new GoalNameTakenError();
@@ -176,8 +267,8 @@ export class PrismaGoalRepository extends GoalRepository {
           updated_at = now(), version = version + 1
         WHERE id = ${fields.id}::uuid AND version = ${fields.version} AND archived_at IS NULL
         RETURNING id::text AS id, project_id::text AS project_id, name, description, priority,
-          status::text AS status, archived_at IS NOT NULL AS archived, progress,
-          to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
+          status::text AS status, archived_at IS NOT NULL AS archived, archived_with_project,
+          progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at`;
       return rows[0] ? toGoalView(rows[0]) : null;
     } catch (error) {
       if (isGoalNameConflict(error)) throw new GoalNameTakenError();
@@ -219,6 +310,63 @@ export class PrismaGoalRepository extends GoalRepository {
       VALUES (${event.workspaceId}::uuid, ${event.goalId}::uuid,
         ${event.previousProgress}::smallint, ${event.newProgress}::smallint, ${event.note},
         ${event.occurredAt})`;
+  }
+
+  archiveWithProject(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    return this.cascade(projectId, workspaceId, at, 'archived', tx);
+  }
+
+  restoreWithProject(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    return this.cascade(projectId, workspaceId, at, 'restored', tx);
+  }
+
+  /**
+   * The Goals are locked in ascending ID (the Project row is already held by the caller), written
+   * by one `UPDATE … RETURNING` and followed by one history `INSERT`; no row, no history.
+   */
+  private async cascade(
+    projectId: string,
+    workspaceId: string,
+    at: Date,
+    kind: 'archived' | 'restored',
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    const client = prismaClientOf(tx);
+    const { set, guard } = {
+      archived: {
+        set: Prisma.sql`archived_at = ${at}, archived_with_project = true`,
+        guard: Prisma.sql`archived_at IS NULL`,
+      },
+      restored: {
+        set: Prisma.sql`archived_at = NULL, archived_with_project = false`,
+        guard: Prisma.sql`archived_with_project`,
+      },
+    }[kind];
+    const rows = await client.$queryRaw<{ id: string }[]>`
+      UPDATE app.goals SET ${set}, updated_at = now(), version = version + 1
+      WHERE id IN (
+        SELECT id FROM app.goals
+        WHERE project_id = ${projectId}::uuid AND workspace_id = ${workspaceId}::uuid AND ${guard}
+        ORDER BY id FOR UPDATE)
+      AND ${guard}
+      RETURNING id::text AS id`;
+    const ids = rows.map((row) => row.id).sort();
+    if (ids.length === 0) return ids;
+    await client.$executeRaw`
+      INSERT INTO app.goal_transitions (workspace_id, goal_id, kind, occurred_at)
+      SELECT ${workspaceId}::uuid, id, ${kind}::app.goal_transition_kind, ${at}
+      FROM unnest(${ids}::uuid[]) AS id`;
+    return ids;
   }
 
   archive(
@@ -267,7 +415,7 @@ export class PrismaGoalRepository extends GoalRepository {
         guard: Prisma.sql`archived_at IS NULL`,
       },
       restored: {
-        set: Prisma.sql`archived_at = NULL`,
+        set: Prisma.sql`archived_at = NULL, archived_with_project = false`,
         guard: Prisma.sql`archived_at IS NOT NULL`,
       },
       completed: {
@@ -310,21 +458,11 @@ export class PrismaGoalRepository extends GoalRepository {
     const priority = query.priority
       ? Prisma.sql`AND priority = ${priorityToColumn(query.priority)}::smallint`
       : Prisma.empty;
-    const { after } = query;
-    const keyset = after
-      ? Prisma.sql`AND (
-          priority > ${priorityToColumn(after.priority)}::smallint
-          OR (priority = ${priorityToColumn(after.priority)}::smallint
-            AND name COLLATE "uk-x-icu" > ${after.name}::text COLLATE "uk-x-icu")
-          OR (priority = ${priorityToColumn(after.priority)}::smallint
-            AND name COLLATE "uk-x-icu" = ${after.name}::text COLLATE "uk-x-icu"
-            AND id > ${after.id}::uuid)
-        )`
-      : Prisma.empty;
+    const keyset = goalKeyset(query.after);
     const rows = await prismaClientOf(tx).$queryRaw<GoalRow[]>`
       SELECT id::text AS id, project_id::text AS project_id, name, description, priority,
-        status::text AS status, archived_at IS NOT NULL AS archived, progress,
-        to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at
+        status::text AS status, archived_at IS NOT NULL AS archived, archived_with_project,
+        progress, to_char(deadline, 'YYYY-MM-DD') AS deadline, version, created_at
       FROM app.goals
       WHERE workspace_id = ${query.workspaceId}::uuid ${view} ${status} ${project} ${priority} ${keyset}
       ORDER BY priority ASC, name COLLATE "uk-x-icu" ASC, id ASC
@@ -412,6 +550,41 @@ export class PrismaGoalRepository extends GoalRepository {
           createdAt: row.created_at,
         }
       : null;
+  }
+
+  async findRefsByIds(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; projectId: string }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; workspace_id: string; project_id: string }[]
+    >`
+      SELECT id::text AS id, workspace_id::text AS workspace_id, project_id::text AS project_id
+      FROM app.goals WHERE id = ANY(${ids}::uuid[])`;
+    return rows.map((row) => ({
+      id: row.id,
+      workspaceId: row.workspace_id,
+      projectId: row.project_id,
+    }));
+  }
+
+  /** `ORDER BY id` under `FOR SHARE` locks the rows in ascending ID (D-06-14). */
+  async findManyForShare(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<(GoalLockView & { id: string })[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; status: GoalStatus; archived: boolean; created_at: Date }[]
+    >`
+      SELECT id::text AS id, status::text AS status, archived_at IS NOT NULL AS archived,
+        created_at
+      FROM app.goals WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR SHARE`;
+    return rows.map((row) => ({
+      id: row.id,
+      status: row.status,
+      archived: row.archived,
+      createdAt: row.created_at,
+    }));
   }
 
   async transitionsOf(

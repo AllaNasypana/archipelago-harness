@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { renewSessionCredentials, getSessionCredentials } from '@/lib/auth/session';
-import { getLiveAccessToken } from './live-access-token';
+import { getLiveAccessToken, getUnrenewedAccessToken } from './live-access-token';
 import { refreshSession } from './refresh-session';
 
 vi.mock('@/lib/auth/session', () => ({
@@ -92,5 +92,28 @@ describe('getLiveAccessToken', () => {
     renew.mockRejectedValue(new Error('Transaction API error: timeout'));
 
     expect(await getLiveAccessToken(now)).toEqual(failure(500, 'unexpected'));
+  });
+});
+
+describe('getUnrenewedAccessToken (SES-02)', () => {
+  it.each([
+    ['absent', 'session_missing'],
+    ['ended', 'session_expired'],
+  ])('maps an %s session to %s', async (state, code) => {
+    lookup.mockResolvedValue({ state } as never);
+
+    expect(await getUnrenewedAccessToken(now)).toEqual(failure(401, code));
+  });
+
+  it.each([
+    ['30 s left', 30_000, 'ACCESS'],
+    ['fewer than 30 s left', 29_999, null],
+    ['an expired token', -1, null],
+    ['an unknown expiry', null, null],
+  ])('never renews: %s', async (_name, left, data) => {
+    lookup.mockResolvedValue(active(left) as never);
+
+    expect(await getUnrenewedAccessToken(now)).toEqual({ ok: true, data });
+    expect(renew).not.toHaveBeenCalled();
   });
 });

@@ -32,7 +32,10 @@ path the plan gives it ("File roles"); utils and hooks are tested without render
 1. One test (or `describe`) per matrix row, named after the behavior and tagged with the AC:
    `it('rejects a duplicate name ignoring case (AC-3)', …)`.
 2. Assert observable behavior through public interfaces — use case results, HTTP responses,
-   rendered text and roles — never private internals or implementation details.
+   rendered text and roles — never private internals or implementation details. Each assertion
+   must fail if the behavior breaks: no call order, constructor arity, class name or copied
+   message unless the spec makes it the contract. One level per case, as the matrix says; do
+   not repeat a case at a second level the matrix does not name (AGENTS.md §5.2 Tests).
 3. Cover the boundaries the spec states (lengths, Unicode, empty, limits) with table-driven cases
    (`it.each`). A rule mirrored in Zod and `class-validator` iterates the one shared vector set
    at the location the plan names (ADR-004): the api story writes it (it is a test fixture, so

@@ -83,6 +83,7 @@ describe('POST /api/v1/goals/:id/reopen (e2e, US-03-08-api)', () => {
           status: 'active',
           progress,
           archived: false,
+          archivedWithProject: false,
           version: before!.version + 1,
           project: { id: user.projectId, name: 'Health', archived: false },
         });

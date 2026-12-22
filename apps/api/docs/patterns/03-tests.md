@@ -1,10 +1,10 @@
 # 3. Test levels and files
 
-| Level       | File                             | Command         | Database     | Use for                                                                      |
-| ----------- | -------------------------------- | --------------- | ------------ | ---------------------------------------------------------------------------- |
-| unit        | `*.spec.ts` next to the code     | `pnpm test`     | none         | domain rules, value objects, use cases with in-memory fakes of ports         |
-| integration | `*.int-spec.ts` next to the code | `pnpm test:int` | `pnpm db:up` | Prisma adapters, Unit of Work, transactions, authorization, sessions, outbox |
-| e2e         | `test/*.e2e-spec.ts`             | `pnpm test:e2e` | `pnpm db:up` | HTTP contract: status codes, DTO validation, error format                    |
+| Level       | File                             | Command                                   | Database     | Use for                                                                      |
+| ----------- | -------------------------------- | ----------------------------------------- | ------------ | ---------------------------------------------------------------------------- |
+| unit        | `*.spec.ts` next to the code     | `pnpm test`                               | none         | domain rules, value objects, use cases with in-memory fakes of ports         |
+| integration | `*.int-spec.ts` next to the code | `pnpm --filter @archipelago/api test:int` | `pnpm db:up` | Prisma adapters, Unit of Work, transactions, authorization, sessions, outbox |
+| e2e         | `test/*.e2e-spec.ts`             | `pnpm --filter @archipelago/api test:e2e` | `pnpm db:up` | HTTP contract: status codes, DTO validation, error format                    |
 
 - `pnpm test` stays database-free; anything that needs PostgreSQL is `int` or `e2e`.
 - Atomicity across modules is proven in an integration test with test-only fixtures (fake module

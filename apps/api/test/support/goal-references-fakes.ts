@@ -1,3 +1,4 @@
+import type { Priority } from '../../src/common/priority.js';
 import type { TransactionContext } from '../../src/common/unit-of-work.js';
 import {
   GoalReferences,
@@ -11,6 +12,10 @@ import {
 import type { Transition } from '../../src/modules/goals/domain/goal-activity.js';
 import type { ProjectReferences } from '../../src/modules/projects/contracts/index.js';
 import type { WeekCalendar } from '../../src/modules/weeks/contracts/index.js';
+import {
+  WorkspaceAccessDeniedError,
+  WorkspaceResourceNotFoundError,
+} from '../../src/modules/workspaces/contracts/index.js';
 
 export const GOAL_ID = '1c2d3e4f-8a6f-4c52-9b1a-2f7f2d0a1c22';
 export const PROJECT_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
@@ -31,12 +36,20 @@ export interface ReferencesOptions {
   goalWorkspaceId?: string | null;
   projectArchived?: boolean;
   goal?: Partial<GoalLockView>;
+  /** Overrides of `goal` for one Goal ID, as the locked row answers it. */
+  goalById?: Record<string, Partial<GoalLockView>>;
   /** The history rows the fake returns, oldest first. */
   transitions?: Transition[];
   /** `findForShare` answers `null` after the unlocked read found the Goal. */
   vanishes?: boolean;
   /** Overrides the UTC day of the fake `dayBounds`. */
   bounds?: { start: Date; end: Date };
+  /** The owner and Project the fake `findRefsByIds` answers per Goal ID; `null` = unknown ID. */
+  refsById?: Record<string, { workspaceId: string; projectId: string } | null>;
+  /** What the fake `unarchivedOfProject` answers. */
+  unarchivedRows?: { id: string; completed: boolean }[];
+  /** What the fake `ProjectReferences.stateOf` throws; it answers the archive state when absent. */
+  stateRefusal?: 'not_found' | 'forbidden';
   /** What the fake `idsOfProject` answers. */
   projectGoalIds?: string[];
   /** The Goal rows the fake `summariesOf` knows, by ID. */
@@ -49,9 +62,32 @@ export interface ReferencesOptions {
   }[];
   /** The Projects the fake `ProjectReferences.summariesOf` knows, by ID. */
   projectRows?: { id: string; name: string; archived: boolean }[];
+  /** What the fake `ProjectReferences.activeOf` answers. */
+  activeProjects?: { id: string; name: string; priority: Priority }[];
+  /** The Goal rows the fake `GoalRepository.prioritiesOf` knows, by ID. */
+  priorityRows?: { id: string; priority: Priority; projectId: string }[];
+  /** The Project priorities the fake `ProjectReferences.prioritiesOf` knows, by ID. */
+  projectPriorities?: Record<string, Priority>;
+  /** The latest `completed` transition per Goal ID the fake `latestCompletionsOf` knows. */
+  completions?: Record<string, Date>;
+  /** What the fake `GoalRepository.eligibleIn` answers. */
+  eligibleRows?: {
+    id: string;
+    name: string;
+    priority: Priority;
+    projectId: string;
+  }[];
 }
 
 class FakeGoalRepository extends GoalRepository {
+  archiveWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restoreWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
   constructor(
     private readonly log: string[],
     private readonly options: ReferencesOptions,
@@ -95,7 +131,45 @@ class FakeGoalRepository extends GoalRepository {
       archived: false,
       createdAt: CREATED_AT,
       ...this.options.goal,
+      ...this.options.goalById?.[id],
     } as GoalLockView);
+  }
+
+  findRefsByIds(ids: string[], tx: TransactionContext) {
+    this.log.push('repo.findRefsByIds');
+    this.calls.push({ method: 'repo.findRefsByIds', args: [ids], tx });
+    return Promise.resolve(
+      ids.flatMap((id) => {
+        const ref = this.options.refsById?.[id];
+        if (ref === null) return [];
+        return [
+          {
+            id,
+            workspaceId: ref?.workspaceId ?? CALLER.workspaceId,
+            projectId: ref?.projectId ?? PROJECT_ID,
+          },
+        ];
+      }),
+    );
+  }
+
+  findManyForShare(ids: string[], tx: TransactionContext) {
+    this.log.push('repo.findManyForShare');
+    this.calls.push({ method: 'repo.findManyForShare', args: [ids], tx });
+    if (this.options.vanishes) return Promise.resolve([]);
+    return Promise.resolve(
+      [...ids].sort().map(
+        (id) =>
+          ({
+            id,
+            status: 'active',
+            archived: false,
+            createdAt: CREATED_AT,
+            ...this.options.goal,
+            ...this.options.goalById?.[id],
+          }) as GoalLockView & { id: string },
+      ),
+    );
   }
 
   setProgress() {
@@ -114,6 +188,20 @@ class FakeGoalRepository extends GoalRepository {
 
   progressEventPageOf() {
     return Promise.reject(new Error('unused'));
+  }
+
+  unarchivedOfProject(
+    projectId: string,
+    workspaceId: string,
+    tx: TransactionContext,
+  ) {
+    this.log.push('repo.unarchivedOfProject');
+    this.calls.push({
+      method: 'repo.unarchivedOfProject',
+      args: [projectId, workspaceId],
+      tx,
+    });
+    return Promise.resolve(this.options.unarchivedRows ?? []);
   }
 
   idsOfProject(projectId: string, workspaceId: string, tx: TransactionContext) {
@@ -136,6 +224,44 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.resolve(
       (this.options.goalRows ?? []).filter((row) => goalIds.includes(row.id)),
     );
+  }
+
+  prioritiesOf(goalIds: string[], workspaceId: string, tx: TransactionContext) {
+    this.log.push('repo.prioritiesOf');
+    this.calls.push({
+      method: 'repo.prioritiesOf',
+      args: [goalIds, workspaceId],
+      tx,
+    });
+    return Promise.resolve(
+      (this.options.priorityRows ?? []).filter((row) =>
+        goalIds.includes(row.id),
+      ),
+    );
+  }
+
+  latestCompletionsOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ) {
+    this.log.push('repo.latestCompletionsOf');
+    this.calls.push({
+      method: 'repo.latestCompletionsOf',
+      args: [goalIds, workspaceId],
+      tx,
+    });
+    return Promise.resolve(
+      Object.entries(this.options.completions ?? {})
+        .filter(([goalId]) => goalIds.includes(goalId))
+        .map(([goalId, completedAt]) => ({ goalId, completedAt })),
+    );
+  }
+
+  eligibleIn(query: unknown, tx: TransactionContext) {
+    this.log.push('repo.eligibleIn');
+    this.calls.push({ method: 'repo.eligibleIn', args: [query], tx });
+    return Promise.resolve(this.options.eligibleRows ?? []);
   }
 
   create() {
@@ -177,6 +303,47 @@ export function setupReferences(options: ReferencesOptions = {}) {
       log.push('lockOfChild');
       calls.push({ method: 'lockOfChild', args: [ref], tx });
       return Promise.resolve({ archived: options.projectArchived ?? false });
+    },
+    lockOfChildren: (ref: unknown, tx: TransactionContext) => {
+      log.push('lockOfChildren');
+      calls.push({ method: 'lockOfChildren', args: [ref], tx });
+      const wanted = (ref as { projectIds: string[] }).projectIds;
+      return Promise.resolve(
+        new Map(
+          wanted.map((id) => [
+            id,
+            { archived: options.projectArchived ?? false },
+          ]),
+        ),
+      );
+    },
+    stateOf: (ref: unknown, tx: TransactionContext) => {
+      log.push('projects.stateOf');
+      calls.push({ method: 'projects.stateOf', args: [ref], tx });
+      if (options.stateRefusal === 'not_found') {
+        return Promise.reject(new WorkspaceResourceNotFoundError('project'));
+      }
+      if (options.stateRefusal === 'forbidden') {
+        return Promise.reject(new WorkspaceAccessDeniedError());
+      }
+      return Promise.resolve({ archived: options.projectArchived ?? false });
+    },
+    activeOf: (ref: unknown, tx: TransactionContext) => {
+      log.push('projects.activeOf');
+      calls.push({ method: 'projects.activeOf', args: [ref], tx });
+      return Promise.resolve(options.activeProjects ?? []);
+    },
+    prioritiesOf: (ref: unknown, tx: TransactionContext) => {
+      log.push('projects.prioritiesOf');
+      calls.push({ method: 'projects.prioritiesOf', args: [ref], tx });
+      const wanted = (ref as { projectIds: string[] }).projectIds;
+      return Promise.resolve(
+        new Map(
+          Object.entries(options.projectPriorities ?? {}).filter(([id]) =>
+            wanted.includes(id),
+          ),
+        ),
+      );
     },
     summariesOf: (ref: unknown, tx: TransactionContext) => {
       log.push('projects.summariesOf');

@@ -73,9 +73,14 @@ The Alignment Dashboard (EPIC-07) is the analytical view; Weekly Reflection is t
 
 - A week runs from **Monday 00:00 inclusive to the next Monday 00:00 exclusive**, evaluated using the timezone fixed for that week.
 - A profile timezone change affects future weeks only; historical week boundaries remain unchanged.
+- Week boundaries are **instants**, and every instant belongs to exactly one week. Around a profile timezone change the boundary is the one the `weeks` module already gives (D-03-33, D-05-07; confirmed by BRD D48, ADR-014 → Amendment 2026-12-21), not each week's own local Monday taken separately: after a move east the new week starts at Monday 00:00 in the new timezone, before the old timezone's Monday; after a move west an instant between the old timezone's Monday 00:00 and the new timezone's Monday 00:00 belongs to the new week and is read in the old timezone (D-05-07). Reflection takes the week of a Progress Event and the start and end of a week from that contract and computes no boundary of its own.
 - A past week is **Pending Reflection** until explicitly finalized, then **Finalized**. The current week is not eligible for finalization.
 - Pending weeks can be revisited, edited where permitted by the owning epic, and finalized in arbitrary chronological order.
+- **Weeks before the first week of use** (BRD D61; D03 is unchanged). Contributions may be dated before the first week of use — Create keeps accepting such dates — and they exist and are listed, but their weeks are outside Reflection: never offered in the overview, never reviewed, never finalized.
+- **Overview** (BRD D62). `/reflection` lists all past weeks from the first week of use, newest first, each with **Pending Reflection** or **Finalized**, loading more by ADR-013.
+- **No past week yet** (BRD D59). Every account is in this state during its first week: the overview shows an empty state that gives the date the first week ends and says its reflection appears then. It offers no action.
 - Canonical overview URL: `/reflection`. Selected-week URL: `/reflection?week=YYYY-MM-DD`, where the value is the Monday date for the week (e.g., `/reflection?week=2026-11-02`).
+- **Invalid `week` value** (BRD D60): the current week, a future week, a week before the first week of use, a date that is not a Monday, or anything unparsable. The api answers `400 validation_failed`, as the lists do (D-03-20, D-04-25); the web normalizes the URL — drops the parameter — and shows the overview. A non-Monday date is invalid; it is not rounded to its Monday.
 - Dashboard navigation into Reflection preserves the selected historical week context.
 - The selected week and its status must be derived from server-authoritative week data, not inferred from the client alone.
 
@@ -91,7 +96,7 @@ Reuse EPIC-07 calculations and presentation rules; do not implement a competing 
 - **Unplanned Attention:** sum of Contribution minutes attributed to Goals **outside the selected plan baseline**, divided by total tracked minutes, times 100.
 - **Planned vs Actual deviation:** Actual % − Planned %, in **percentage points**, for rows with a defined Planned %.
 - **Original vs Current toggle:** changes the selected planned baseline, and therefore potentially Focus/Unplanned classification and aggregates; it does not change underlying Contribution minutes or Tracked Time.
-- Use exact minutes for calculations; display percentages and pp deviations to **one decimal**. Explain rounding differences where relevant.
+- Use exact minutes for calculations; display percentages and pp deviations to **one decimal**. Explain rounding differences where relevant. A share that is not zero and rounds to 0.0% reads **"<0.1%"** (BRD BR-026, as on the Dashboard and in Weekly Focus — EPIC-06 §12, design README).
 - With a confirmed plan but **zero Contributions**, show Planned values and **No Actual Data** rather than fabricated 0% actual shares or deviations.
 - With **no confirmed plan**, show Tracked Time if present, but Focus/Unplanned Attention and Planned vs Actual comparison are unavailable (`—`). **Do not label all tracked time as 100% Unplanned.**
 - A Goal with zero Contributions shows 0% Actual **only if total weekly tracked time is greater than zero**.
@@ -99,7 +104,7 @@ Reuse EPIC-07 calculations and presentation rules; do not implement a competing 
 
 ### 5.2 Historical Goal Progress
 
-- **Start:** last Progress Event timestamp strictly before week start; default 0% when no earlier event exists.
+- **Start:** last Progress Event timestamp strictly before week start; default 0% when no earlier event exists. Week start and week end are the instants of §4 (D-03-33, D-05-07).
 - **End:** last Progress Event timestamp strictly before week end (exclusive); if there is no event within the week, carry forward the start value.
 - **Change:** End − Start in pp, including negative values.
 - The display is historical: a Goal's current progress today must not overwrite its historical week-end value.
@@ -144,7 +149,7 @@ A missing confirmed Weekly Plan or missing Contributions is **not** a blocker.
 - If any relevant data changed since the user confirmed, **do not finalize**. Present refreshed review data and require another explicit confirmation.
 - An idempotent repeat request must not create duplicate finalized records, notifications, or other side effects.
 - On a definitive transaction failure, leave the week Pending and preserve the Draft. On an ambiguous network failure, retry safely and resolve authoritative server status rather than assuming failure or success.
-- Show **Week Finalized** success only after the server confirms finalization.
+- Show the week as **Finalized** only after the server confirms finalization. The confirmation is the page state itself — the Finalized status and the read-only review (Screens 11, 12) — not a toast or any other success notification (BRD FR-049).
 - Finalized weeks cannot be reopened in MVP; all relevant historical records and answers remain read-only.
 
 ### 7.3 Retry UI
@@ -155,7 +160,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 
 | ID | Flow | Expected outcome |
 |---|---|---|
-| WR-01 | Open Weekly Reflection | Navigate to `/reflection`; see eligible past weeks and statuses. |
+| WR-01 | Open Weekly Reflection | Navigate to `/reflection`; see eligible past weeks and statuses, newest first (BRD D62); with no past week, the empty state of BRD D59. |
 | WR-02 | Select Pending Week | Open `/reflection?week=YYYY-MM-DD` and load current Review. |
 | WR-03 | Review Attention Alignment | Toggle Original/Current vs Actual; show consistent attention data. |
 | WR-04 | Review Historical Progress | See union of plan Goals, start/end/delta; no duplicate Goals or dependence on attention toggle. |
@@ -163,7 +168,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | WR-06 | Autosave Reflection Draft | Observe Saving… → Saved after successful server persistence. |
 | WR-07 | Recover Failed Autosave | See Save Failed; retry; Finalize stays disabled until saved. |
 | WR-08 | Resume Pending Reflection | Reopen a week and retrieve its latest saved Draft. |
-| WR-09 | Finalize Week | Confirm locking, revalidate, atomically finalize, show success. |
+| WR-09 | Finalize Week | Confirm locking, revalidate, atomically finalize, show the Finalized page state (no notification, BRD FR-049). |
 | WR-10 | Finalize Without Plan | Show No Confirmed Plan; still permit finalization. |
 | WR-11 | Finalize Without Activity | Show No Actual Data; still permit finalization. |
 | WR-12 | Handle Concurrent Changes | Invalidate confirmation, refresh review, require reconfirmation. |
@@ -172,7 +177,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | WR-15 | Handle Draft Version Conflict | Reject stale autosave; present conflict and reload-current-draft option. |
 | WR-16 | Handle Finalization Review Conflict | Detect changed review data, cancel prior confirmation, re-review and reconfirm. |
 
-## 9. Acceptance Criteria (45)
+## 9. Acceptance Criteria (53)
 
 ### 9.1 Availability and navigation
 
@@ -244,13 +249,26 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | WR-AC-44 | Finalize confirmation is invalidated by relevant Contributions, Progress/Plan state, Draft revision, or week-status changes. |
 | WR-AC-45 | After a finalization conflict, refreshed data must be reviewed and the user must explicitly reconfirm before a new finalization attempt. |
 
+### 9.6 Additions of 2026-12-21 (BRD D59–D62, FR-049, BR-026; hand-offs D-02-04, D-03-05)
+
+| ID | Acceptance criterion |
+|---|---|
+| WR-AC-46 | With no past week (an account in its first week), `/reflection` shows an empty state that gives the date the first week ends and says its reflection appears then; it offers no action (BRD D59). |
+| WR-AC-47 | A `week` value that is the current week, a future week, a week before the first week of use, not a Monday, or unparsable is answered by the api with `400 validation_failed`; the web drops the parameter from the URL and shows the overview. A non-Monday date is not rounded to its Monday (BRD D60). |
+| WR-AC-48 | A week before the first week of use is never listed, reviewed or finalized, also when it holds Contributions; those Contributions stay listed on `/contributions` (BRD D61). |
+| WR-AC-49 | The overview lists all past weeks from the first week of use, newest first, each with Pending Reflection or Finalized, and loads more by ADR-013 (BRD D62). |
+| WR-AC-50 | A successful finalization shows no toast or other notification: the page shows the week as Finalized and read-only (BRD FR-049). |
+| WR-AC-51 | A share that is not zero and rounds to 0.0% is shown as "<0.1%" (BRD BR-026). |
+| WR-AC-52 | Around a profile timezone change every Progress Event is reviewed in exactly one week, the one the `weeks` contract gives for its instant; an Event in the hours after a move west is in the new week (D-03-33, D-05-07, BRD D48). |
+| WR-AC-53 | Archive, Restore and Edit of a Project, and Archive, Restore, Complete and Reopen of a Goal, leave a finalized Reflection, its answers and the finalized week's review unchanged (EPIC-02 PRJ-AC-028, 034, 041; EPIC-03 GOAL-AC-36; D-02-04, D-03-05). |
+
 ## 10. Approved Desktop Mockups — 16 UI States
 
 **Visual language:** Grafana-inspired light UI, predominantly white/gray, restrained orange accent, compact data tables/cards, clear hierarchy, responsive and accessible controls. The images are design examples; example weeks and numbers are not real user data. Each state is approved with the corrections below, even if an earlier generated illustration still displays the pre-correction version.
 
 | Screen | URL | Screen name | Approved UI state / behavior |
 |---|---|---|---|
-| 01 | `/reflection` | Weekly Reflection | Pending Weeks Overview; statuses and historical week selection. |
+| 01 | `/reflection` | Weekly Reflection | Pending Weeks Overview; statuses and historical week selection. All past weeks, newest first, Pending Reflection or Finalized, loading more by ADR-013 (BRD D62). |
 | 02 | `/reflection?week=2026-11-02` | Weekly Reflection | Pending Week — Review; summary and review entry points. |
 | 03 | `/reflection?week=2026-11-02` | Weekly Reflection | Original vs Actual; **Unplanned Attention Δ (pp) = `—`**, not +18.0 pp. |
 | 04 | `/reflection?week=2026-11-02` | Weekly Reflection | Historical Goal Progress; Start, End, Change. |
@@ -260,25 +278,35 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | 08 | `/reflection?week=2026-11-02` | Weekly Reflection | No Confirmed Plan / No Actual Data; Finalize allowed if Draft saved. |
 | 09 | `/reflection?week=2026-11-02` | Weekly Reflection | Ready to Finalize; Draft saved, confirmation required. |
 | 10 | `/reflection?week=2026-11-02` | Weekly Reflection | Finalize Confirmation Dialog; list locked data; revalidate server-side. |
-| 11 | `/reflection?week=2026-11-02` | Weekly Reflection | Finalized — Success; show only after confirmed server commit. |
+| 11 | `/reflection?week=2026-11-02` | Weekly Reflection | Finalized — Success; show only after confirmed server commit. The success is the page state itself (status Finalized, read-only), not a toast or notification (BRD FR-049). |
 | 12 | `/reflection?week=2026-11-02` | Weekly Reflection | Finalized — Read-only; no Reopen. |
 | 13 | `/reflection?week=2026-11-02` | Weekly Reflection | Concurrent Changes Conflict; prior confirmation invalid; review refreshed data and reconfirm. |
 | 14 | `/reflection?week=2026-11-02` | Weekly Reflection | Finalization Server Error; **only `Retry Finalization`**, idempotent and revalidated. |
 | 15 | `/reflection?week=2026-11-02` | Weekly Reflection | No Weekly Plan — Finalize Allowed; Tracked Time may be nonzero; **Focus Attention = `—`, Unplanned Attention = `—`**, not 100%. |
 | 16 | `/reflection` | Weekly Reflection | Multiple Pending Weeks; any eligible past week may be finalized out of order. |
 
+**States without a mockup** (owner, 2026-12-21; built from the shared styles, nothing inferred from other mockups):
+
+- **No past week** on `/reflection`: the empty state of BRD D59 (§4) — the date the first week ends, a line that its reflection appears then, no action.
+- **Invalid `week` value**: no screen of its own; the URL is normalized and the overview (Screen 01) is shown (BRD D60, §4).
+
 ### 10.1 UI behavior rules
 
 - Do not fabricate analytics: use actual saved data, or clearly show unavailable/empty states.
 - **No Confirmed Plan** and **No Actual Data** are distinct and can coexist.
 - Finalization is not available for the current week.
-- A Finalized status must always be server-confirmed; do not optimistically display permanent success.
+- A Finalized status must always be server-confirmed; do not optimistically display permanent success. A success shows no notification (BRD FR-049): the Finalized page state is the confirmation.
 - The `Your Reflection` panel must expose the three approved questions and autosave status.
 - A finalization conflict and a Draft revision conflict are separate error classes with separate recovery paths.
 - The correction to Screen 15 supersedes the original mockup's erroneous 100% Unplanned Attention.
 - The "History" tab shown in mockups has no approved content and is not an MVP requirement; past weeks are reached through `/reflection` (A7).
 
 ## 11. Cross-epic Integration and Invariants
+
+### EPIC-02, EPIC-03 — Projects and Goals
+
+- Archive, Restore and Edit of a Project, and Archive, Restore, Complete and Reopen of a Goal, never delete or rewrite a finalized Reflection, its answers or the review of a finalized week (EPIC-02 PRJ-BR-020, PRJ-AC-028, 034, 041; EPIC-03 GOAL-AC-36).
+- EPIC-02 and EPIC-03 tested only their own records and handed this proof to the epics that own the data (D-02-04, D-03-05): the tests for Reflections and finalized weeks are written in this epic (WR-AC-53).
 
 ### EPIC-04 — Contributions
 
@@ -326,7 +354,7 @@ The following are implementation-level recommendations rather than additional ap
 
 - [x] Product Discovery: **32 approved decisions**.
 - [x] User Flows: **16 defined**.
-- [x] Acceptance Criteria: **45 defined**.
+- [x] Acceptance Criteria: **53 defined** (45 approved with the mockups; WR-AC-46…53 added on 2026-12-21).
 - [x] Desktop UI States: **16 approved**, with corrections incorporated.
 - [x] Cross-epic compatibility reviewed against EPIC-04–07.
 - [x] Manual-only, atomic, idempotent, irreversible finalization specified.
@@ -341,7 +369,7 @@ Responsive web, no native app. Reflection (review, answers, Finalize) must be fu
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Core feature development may precede the Ukrainian translation pass, but the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -353,3 +381,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: finalization idempotency tied to ADR-016 | BRD D30 |
 | 2026-11-25: Week contract, shared concurrency/idempotency conventions and the EPIC-07 links completed here stated. No business rule changed | `api-patterns.md` §4 |
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
+| 2026-12-21: §4 — instant week boundaries around a timezone change, weeks before the first week of use, overview order, the no-past-week state, invalid `week` values; §5.1 "<0.1%"; §7.2, WR-09, Screen 11 and §10.1 — a successful finalization shows no notification; Screen 01 and the states without a mockup; §11 EPIC-02 / EPIC-03 invariant; WR-AC-46…53 added. D01–D32 and WR-AC-01…45 unchanged | owner, 2026-12-21: BRD D48, D59–D62; FR-049, BR-026; D-03-33, D-05-07; D-03-20, D-04-25; D-02-04, D-03-05; ADR-013 |

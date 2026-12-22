@@ -1,9 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Activity, type MouseEvent, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
+import { flush, goOffline, goOnline, networkDown, resetOnline, writeCalls } from '@/test/offline';
 import { RestoreContribution } from '../components/restore-contribution';
 import type { RestoreTarget } from '../types';
 import { useRestoreContribution } from './use-restore-contribution';
@@ -34,8 +36,8 @@ let button: HTMLButtonElement;
 const bff = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
 
-function renderOwner() {
-  const client = new QueryClient();
+function renderOwner(defaultOptions?: DefaultOptions) {
+  const client = new QueryClient({ defaultOptions });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale="en" messages={getMessages('en')}>
@@ -331,4 +333,38 @@ describe('RestoreContribution state: session end and Activity (US-04-14-web AC-5
     expect(title).not.toHaveFocus();
     expect(hook.result.current.pending).toBeNull();
   });
+});
+
+describe('RestoreContribution state while offline (US-00-36-web AC-4)', () => {
+  afterEach(resetOnline);
+
+  it.each(['goal', 'project'] as const)(
+    'fails Restore %s at once with the destructive toast, no re-read, the focus kept, and sends nothing when the connection returns (AC-4)',
+    async (target) => {
+      fetchMock.mockImplementation(networkDown);
+      const hook = renderOwner(QUERY_DEFAULTS);
+      button.focus();
+      goOffline();
+
+      await restore(hook, target);
+
+      await waitFor(() =>
+        expect(showMock).toHaveBeenCalledExactlyOnceWith({
+          tone: 'destructive',
+          title: text.errors.unexpected,
+        }),
+      );
+      await idle(hook);
+      await act(flush);
+      expect(refresh).not.toHaveBeenCalled();
+      expect(button).toHaveFocus();
+      expect(writeCalls(fetchMock)).toHaveLength(1);
+      await restore(hook, target);
+      await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
+      goOnline();
+      await act(flush);
+      expect(writeCalls(fetchMock)).toHaveLength(2);
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
 });

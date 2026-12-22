@@ -124,3 +124,28 @@ export function dayBoundsOf(
     new Date(plain.toZonedDateTime(timeZone).epochMilliseconds);
   return { start: instantOf(day), end: instantOf(day.add({ days: 1 })) };
 }
+
+export type WeekKind = 'past' | 'current' | 'future';
+
+/** True only for a valid `YYYY-MM-DD` Monday; never throws. */
+export function isMonday(date: string): boolean {
+  try {
+    return mondayOf(date) === date;
+  } catch {
+    return false;
+  }
+}
+
+/** `weekStart` plus `count` calendar weeks, DST-safe (BR-020 D40, ADR-017). */
+export function weekAfter(weekStart: string, count: number): string {
+  return plainDateOf(weekStart).add({ weeks: count }).toString();
+}
+
+/** Where the week starting on `weekStart` lies against the current Monday (`YYYY-MM-DD` order). */
+export function weekKindOf(
+  weekStart: string,
+  currentWeekStart: string,
+): WeekKind {
+  if (weekStart === currentWeekStart) return 'current';
+  return weekStart < currentWeekStart ? 'past' : 'future';
+}

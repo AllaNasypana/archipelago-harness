@@ -10,12 +10,23 @@ export interface GoalRow {
   priority: number;
   status: string;
   archived_at: Date | null;
+  /** Only once the US-06-22-api migration ran (C1). */
+  archived_with_project: boolean;
   progress: number;
   /** `to_char(deadline, 'YYYY-MM-DD')`: never a JS Date (ADR-006). */
   deadline: string | null;
   version: number;
   created_at: Date;
   updated_at: Date;
+}
+
+/** True once the US-06-22-api migration added `goals.archived_with_project`. */
+export async function archivedWithProjectColumnExists(): Promise<boolean> {
+  const result = await db().query(
+    `SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'app' AND table_name = 'goals' AND column_name = 'archived_with_project'`,
+  );
+  return (result.rowCount ?? 0) === 1;
 }
 
 /** The goals of one Project; empty until the migration creates the table. */
@@ -56,6 +67,10 @@ export async function insertGoal(options: {
   nameKey: string;
   priority: number;
   archived?: boolean;
+  /** Archived at this instant (default: now); needs the US-06-22-api column when set. */
+  archivedAt?: Date;
+  /** Sets `archived_with_project`: needs `archived` or `archivedAt` and the US-06-22-api column. */
+  archivedWithProject?: boolean;
   progress?: number;
   status?: 'active' | 'completed';
   description?: string | null;
@@ -64,11 +79,13 @@ export async function insertGoal(options: {
   /** Sets `created_at` (default: now). */
   createdAt?: Date;
 }): Promise<string> {
+  const mark = options.archivedWithProject !== undefined;
   const result = await db().query<{ id: string }>(
     `INSERT INTO app.goals (workspace_id, project_id, name, name_key, priority, archived_at,
-       progress, status, description, deadline, created_at)
-     VALUES ($1, $2, $3, $4, $5, CASE WHEN $6 THEN now() END,
-       $7, $8::app.goal_status, $9, $10::date, COALESCE($11::timestamptz, now()))
+       progress, status, description, deadline, created_at${mark ? ', archived_with_project' : ''})
+     VALUES ($1, $2, $3, $4, $5,
+       COALESCE($12::timestamptz, CASE WHEN $6 THEN now() END),
+       $7, $8::app.goal_status, $9, $10::date, COALESCE($11::timestamptz, now())${mark ? ', $13::boolean' : ''})
      RETURNING id`,
     [
       options.workspaceId,
@@ -82,6 +99,8 @@ export async function insertGoal(options: {
       options.description ?? null,
       options.deadline ?? null,
       options.createdAt ?? null,
+      options.archivedAt ?? null,
+      ...(mark ? [options.archivedWithProject] : []),
     ],
   );
   return result.rows[0]!.id;

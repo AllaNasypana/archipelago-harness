@@ -18,6 +18,7 @@ const GUARDED_ROOTS = [
   'features/auth/components',
   'features/projects/components',
   'features/goals/components',
+  'features/focus/components',
 ];
 
 const srcRoot = fileURLToPath(new URL('..', import.meta.url));

@@ -1,5 +1,9 @@
 import type { Clock } from '../../src/common/clock.js';
 import { FakeClock } from './fake-clock.js';
+import { ArchiveProject } from '../../src/workflows/project-archiving/archive-project.js';
+import { RestoreProject } from '../../src/workflows/project-archiving/restore-project.js';
+import { GoalArchiving } from '../../src/modules/goals/application/goal-archiving.js';
+import { ProjectLifecycle } from '../../src/modules/projects/application/project-lifecycle.js';
 import { ArchiveGoal } from '../../src/modules/goals/application/archive-goal.js';
 import { CompleteGoal } from '../../src/modules/goals/application/complete-goal.js';
 import { ReopenGoal } from '../../src/modules/goals/application/reopen-goal.js';
@@ -42,14 +46,23 @@ export interface GoalsTestApp extends ProjectsTestApp {
   restoreGoal: RestoreGoal;
   completeGoal: CompleteGoal;
   reopenGoal: ReopenGoal;
+  /** The Project contract half of Archive / Restore Project (also exposed for failure tests). */
+  projectLifecycle: ProjectLifecycle;
+  /** The one `GoalArchiving` the workflow uses: a test replaces a method to gate or fail it. */
+  goalArchiving: GoalArchiving;
+  archiveProject: ArchiveProject;
+  restoreProject: RestoreProject;
 }
 
-/** The projects pieces of `compileProjectsTestModule` plus the real goals adapter, wired by hand. */
+/**
+ * The projects pieces of `compileProjectsTestModule`, the real goals adapter and the Project
+ * archiving workflow, wired by hand.
+ */
 export async function compileGoalsTestModule(
   options: { clock?: Clock } = {},
 ): Promise<GoalsTestApp> {
   const clock = options.clock ?? new FakeClock();
-  const app = await compileProjectsTestModule({ clock });
+  const app = await compileProjectsTestModule();
   const goals = new PrismaGoalRepository();
   const projectReferences = new ProjectReferences(app.projects);
   const weekCalendar = new WeekCalendar(
@@ -57,9 +70,25 @@ export async function compileGoalsTestModule(
     new PrismaTimeZoneHistoryRepository(),
   );
   const weekStatus = new WeekStatus(new PrismaWeekRepository());
+  const projectLifecycle = new ProjectLifecycle(app.projects, clock);
+  const goalArchiving = new GoalArchiving(goals);
   return {
     ...app,
     goals,
+    projectLifecycle,
+    goalArchiving,
+    archiveProject: new ArchiveProject(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      projectLifecycle,
+      goalArchiving,
+    ),
+    restoreProject: new RestoreProject(
+      app.unitOfWork,
+      new CallerWorkspace(app.workspaces),
+      projectLifecycle,
+      goalArchiving,
+    ),
     projectReferences,
     weekCalendar,
     weekStatus,

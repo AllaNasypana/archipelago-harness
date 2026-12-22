@@ -105,10 +105,17 @@ limits:
 # Write paths. After every automated stage the harness compares the working
 # tree with the snapshot taken before it: a stage may change only its own
 # `outputs`, plus the `layer` paths where its stage says `writes: layer`.
-# Anything else is BLOCKED and shown to the human. After a `writes: layer`
+# Anything else is BLOCKED and shown to the human; so is a HEAD that moved
+# while the stage ran (a stage never commits). A result is recorded only for
+# the run its `begin` opened: without that snapshot there is no check, and the
+# script refuses the result instead of passing it. After a `writes: layer`
 # stage the harness also runs `scripts/pattern-check.mjs --gate`: a comment
 # line the story added past the Prettier print width, or a lint warning on a
-# line it added or changed, is REWORK for that stage.
+# line it added or changed, is REWORK for that stage. After IMPLEMENTATION it
+# runs the whole check: a line of a web story that breaks the mechanical part
+# of §8 (file roles) or §9 (styles) is REWORK too, unless implementation.md →
+# Notes for review names the file with the exception its topic states, which
+# REVIEW then judges.
 # -----------------------------------------------------------------------------
 write_paths:
   never: [docs/workflow/**, .claude/**, scripts/**, AGENTS.md, apps/*/AGENTS.md, infra/AGENTS.md]
@@ -323,7 +330,9 @@ story_stages:
       corrections, UI states (loading/empty/error/success), en/uk keys, BFF
       calls. ops: files and environments touched, steps, configuration and
       secret names (never values), failure and rollback, how each AC is
-      verified. States `risk` again and raises it when story_rules.risk applies.
+      verified. Then the Tests table: per stated case, the test level and what
+      the test asserts (no test files: PLANNING). States `risk` again and raises
+      it when story_rules.risk applies.
     loop_back:
       context_gap: CONTEXT # a rule that binds the story is missing from context.md
 
@@ -360,8 +369,8 @@ story_stages:
       Files to add or change with the intent and public signature of each (no
       function bodies), impact on existing code, how the plan follows each
       pattern topic that binds it, migration steps, and the AC -> test matrix
-      (test level and file per AC, existing tests whose expectation changes
-      marked `update`). Applies the code quality
+      (built from the spec's Tests table: test level and file per AC, existing
+      tests whose expectation changes marked `update`). Applies the code quality
       bar: no layers, abstractions or options the story does not need.
     loop_back:
       specification_gap: SPECIFICATION

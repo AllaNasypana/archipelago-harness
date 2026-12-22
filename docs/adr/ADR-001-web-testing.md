@@ -2,12 +2,13 @@
 
 - **Status:** Accepted (2026-11-09)
 - **Deciders:** project owner
-- **Related:** AGENTS.md §6, `docs/workflow/stages.md` OQ-4
+- **Related:** AGENTS.md §6, `docs/workflow/stages.md` → Decisions, row "Web tests" (was OQ-4);
+  ADR-021
 
 ## Context
 
 `apps/api` already tests with Vitest. `apps/web` had no test runner, so the `TEST_WRITING`
-stage could not produce tests for `web` stories. The owner requires tests for web hooks and
+stage (now `TEST_FIRST`) could not produce tests for `web` stories. The owner requires tests for web hooks and
 client-side logic, not only for the API.
 
 "Logic" in web means UI logic only: form schemas, formatting, derived display state, hooks,
@@ -29,6 +30,9 @@ BFF request mapping. Business rules stay in NestJS (AGENTS.md §3.2) and are tes
    - BFF route handlers: request mapping and error mapping, with the NestJS client mocked.
 3. **Playwright** for a few end-to-end journeys (sign in, add a Contribution, finalize a week).
    Added by the first story that delivers such a journey, not before.
+   _Noted 2026-12-21 (owner, BRD D65):_ ADR-021 (Accepted) brings Playwright forward: its
+   foundation story adds the tool for real-browser checks of single pages, before the first
+   end-to-end journey.
 
 ## Consequences
 

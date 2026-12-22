@@ -79,7 +79,7 @@ archipelago/
 - NestJS DTOs use `class-validator` for transport validation with explicitly configured options; library defaults are not an approved business policy.
 - `apps/web` mirrors server validation with React Hook Form + Zod for immediate feedback only; NestJS stays authoritative. Do not import NestJS DTO source into `apps/web`; a rule implemented on both sides has shared test vectors (§6).
 - Do not edit generated code by hand (`packages/api-client`, Prisma client); change the source (OpenAPI, `schema.prisma`) and regenerate.
-- Project-wide conventions are decided once, not per story. Decided: ID strategy (ADR-005), date/time handling (ADR-006), logging format (ADR-007), API error format (ADR-008), workspace scoping (ADR-011), optimistic concurrency (ADR-012), pagination (ADR-013), the `weeks` module (ADR-014), unique-name comparison (ADR-015), repeated mutations (ADR-016), the date library (ADR-017), ordering by name (ADR-018), where a list is read (ADR-019), locale-aware date, number and plural formatting in `apps/web` (ADR-020). None is open (`apps/api/docs/api-patterns.md` §4); for a new one, propose options and ask (§8.2).
+- Project-wide conventions are decided once, not per story. Decided: ID strategy (ADR-005), date/time handling (ADR-006), logging format (ADR-007), API error format (ADR-008), workspace scoping (ADR-011), optimistic concurrency (ADR-012), pagination (ADR-013), the `weeks` module (ADR-014), unique-name comparison (ADR-015), repeated mutations (ADR-016), the date library (ADR-017), ordering by name (ADR-018), where a list is read (ADR-019), locale-aware date, number and plural formatting in `apps/web` (ADR-020). None is open (api: `apps/api/docs/api-patterns.md` §4; ADR-019 and ADR-020 are web conventions, cited from `apps/web/docs/patterns/`); for a new one, propose options and ask (§8.2).
 - Keep public comments and documentation aligned with behavior; do not restate obvious code.
 - Write concise, idiomatic code that a person reads easily: clear names over comments, small functions/components with one job, no speculative abstractions, options or layers the story does not need.
 
@@ -90,6 +90,15 @@ archipelago/
 - UI follows `docs/design/README.md`; mockups are visual references and the listed corrections win over them. Do not infer new features, limits or fields from mockups, placeholder directories or infrastructure.
 - A product decision that is missing or conflicting is raised to the owner, never decided in code.
 
+## 5.2. Quality Bar — One for Planning, Implementation and Review
+
+The stage that plans, the one that writes and the one that reviews weigh the same things, in proportion to the story's risk; "nothing to note" is a valid answer. Layer specifics: `apps/api/AGENTS.md` → Data access and concurrency, `apps/web/AGENTS.md` → Rendering and data flow.
+
+- **Simplicity.** The simplest code that meets the acceptance criteria. No branch, guard, option, parameter or layer for a state that cannot occur or a need the story does not have, and no second copy of a use case, helper or type that exists. There is no limit on lines, function length or the number of effects, props or parameters: judge whether a person follows the code, not its size. Never removed as needless: validation at a server boundary, an authorization or Workspace check, a domain invariant, a concurrency protection (lock, version check, unique constraint), a second line of defence an ADR or a pattern asks for.
+- **Performance.** Look at what grows with user data on a path a user waits for: the number of queries or requests, the size of a read, the time a lock is held, repeated rendering work. Fix what is wrong by construction; do not optimise on a guess, and do not require a benchmark.
+- **Tests.** Minimum sufficient behavioural coverage: each case is verified once, at the lowest level that can observe it; a second level only for a different guarantee (the rule in a unit test, its wiring or authorization over HTTP). An assertion must fail when the behaviour breaks: call order, constructor arity, class names or copied text are asserted only where they are the contract. Boundary and negative cases, the red run before the code and the trace from every acceptance criterion to a test stay.
+- **Severity by impact.** Blocking: a failing check, a breach of a binding rule (an `AGENTS.md`, an Accepted ADR, a pattern topic), wrong behaviour, an unmet acceptance criterion, a security, authorization or data-integrity defect, a race that loses or duplicates data, a broken architecture boundary, work that grows without bound with user data on a user path, a test that passes whether or not its behaviour holds. Non-blocking: a naming or structure preference, an optional refactoring, an alternative design, a cheaper query with no stated need, a risk that depends on data the product does not have yet.
+
 ## 6. Testing Strategy
 
 Commands (repository root; Turborepo runs them per package, `--filter <package>` narrows):
@@ -97,20 +106,22 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 | Purpose                                                             | Command                                                  |
 | ------------------------------------------------------------------- | -------------------------------------------------------- |
 | Lint / typecheck / unit tests / build                               | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
+| Tests of the harness scripts (`scripts/*.test.mjs`; CI runs it)     | `pnpm test:scripts`                                      |
 | Formatting of code and configs (CI runs it; `pnpm format` fixes)    | `pnpm format:check`                                      |
 | Local PostgreSQL + Mailpit                                          | `pnpm db:up` (`db:down`, `db:reset`)                     |
 | API integration tests (`*.int-spec.ts`, needs DB)                   | `pnpm --filter @archipelago/api test:int`                |
 | Web integration tests (`*.int-spec.ts`, needs DB + `apps/web/.env`) | `pnpm --filter @archipelago/web test:int`                |
+| Web browser checks (`e2e/*.browser-spec.ts`, needs DB + `pnpm dev` + `playwright install`) | `pnpm --filter @archipelago/web test:browser` |
 | API e2e tests                                                       | `pnpm --filter @archipelago/api test:e2e`                |
 | Prisma client                                                       | `pnpm --filter @archipelago/api prisma:generate`         |
 | Web Prisma client (before web typecheck, test, build)               | `pnpm --filter @archipelago/web prisma:generate`         |
 
 - Business-rule changes require unit tests; Prisma transactions, authorization, session lifecycle, and outbox behavior require integration tests.
-- `apps/web` uses Vitest + Testing Library (ADR-001): test pure functions, Zod schemas, custom hooks (`renderHook`), components with behavior, and BFF route handlers.
+- `apps/web` uses Vitest + Testing Library (ADR-001): test pure functions, Zod schemas, custom hooks (`renderHook`), components with behavior, and BFF route handlers. Real-browser checks (Playwright, local only) follow ADR-021.
 - For REST contract changes, verify consistency between OpenAPI and the generated client.
 - A validation rule implemented in both Zod and `class-validator` is tested with the same accept/reject vectors on both sides, including boundaries and Unicode. The vectors live in `@archipelago/shared/validation-vectors`; the api story writes them, the web story imports them ([ADR-004](docs/adr/ADR-004-shared-validation-vectors.md)).
 - For module-boundary changes, run architecture/dependency checks; circular dependencies are not permitted.
-- CI (`.github/workflows/ci.yml`) runs `format:check`, lint, typecheck, unit tests and build on every pull request and on pushes to `dev` and `main`; integration and e2e tests run locally (they need PostgreSQL).
+- CI (`.github/workflows/ci.yml`) runs `format:check`, lint, typecheck, unit tests, the harness script tests (`pnpm test:scripts`) and build on every pull request and on pushes to `dev` and `main`; integration and e2e tests run locally (they need PostgreSQL).
 - Never claim checks passed unless you ran them. Report the exact commands, results, and environment limitations.
 - Do not modify or delete tests merely to conceal a defect.
 
@@ -129,6 +140,8 @@ Commands (repository root; Turborepo runs them per package, `--filter <package>`
 **Delivery harness.** Feature work goes through the workflow in `docs/workflow/`: `stage-map.yaml` (stages, inputs, routing, gates, size limits, write paths — normative), `artifact-paths.yaml` (where artifacts live, who writes them), `stage-contract.md` (what every stage does the same way), `artifact-lifecycle.md`, `artifact-schema.md`, `state-schema.md`; `stages.md` explains them to people. One epic at a time is cut into small single-layer (`api`, `web` or `ops`) stories under `docs/stories/epic-<nn>/`; one story at a time goes from its context packet and an interactive clarification to human acceptance. The product documents are read whole only when an epic is sliced and when a story's `context.md` is built; every other stage reads that packet, which quotes the rules that bind the story. Skills live in `.claude/skills/`, the stage subagent in `.claude/agents/stage-runner.md`, commands in `.claude/commands/so/` (`/so:epic`, `/so:start`, `/so:run`, `/so:next`, `/so:status`, `/so:approve`, `/so:reject`). `/so:run` drives the story stage by stage, each in a fresh subagent, and stops only where a human is needed; `/so:next` does one stage. Workflow state and history are written only by `scripts/harness.mjs`, which `story-orchestrator` calls; never edit them by hand. Only `story-orchestrator` touches Git: each epic runs on a local branch `epic/<nn>-<slug>` from `dev`, each accepted story is one commit there (`feat(<layer>): <title> (<StoryId>)`), and the accepted epic is merged `--no-ff` into `dev` and pushed (`docs/workflow/stage-map.yaml` → `git`). A review `PASS` is never human approval.
 
 **Promoting agreements.** A convention a story settles that later stories must follow (a pattern, a test level, a config rule) moves into a topic under `apps/<layer>/docs/patterns/` with its line in the index `apps/<layer>/docs/<layer>-patterns.md` (`infra/AGENTS.md` for ops), this file or an ADR at that story's `HUMAN_ACCEPTANCE`; story artifacts are working files, not the place future work looks for rules. Promote only what a story of another feature or module must follow: how one feature works belongs to its code and the module map.
+
+**Fixes after acceptance.** A commit that fixes a defect in a story already accepted — not a new requirement, a product change, a refactoring or maintenance — carries the trailers `Story: <StoryId>` (one line per story it repairs) and `Defect: escaped`. Add `Missed-by: <STAGE>` (several, comma-separated) only where the evidence names the stage; without it the fix counts as `unknown`. `node scripts/harness-report.mjs --totals` lists these commits, a proxy for escaped defects; nothing checks them and nothing blocks on them.
 
 1. Before making changes, read relevant `AGENTS.md` files, ADRs, task acceptance criteria, and existing implementations.
 2. If a decision is unapproved or requirements conflict, present options and request approval; do not invent architectural decisions.

@@ -1,4 +1,5 @@
 import type { TransactionContext } from '../../../common/unit-of-work.js';
+import type { Priority } from '../../../common/priority.js';
 import { assertWorkspaceResource } from '../../workspaces/contracts/index.js';
 import type { ProjectRepository } from './project-repository.js';
 
@@ -74,6 +75,60 @@ export class ProjectReferences {
   }
 
   /**
+   * `lockOfChild` for many Projects: one statement holds them `FOR SHARE` in ascending ID; a
+   * missing one is a plain `Error`, a foreign one `403`.
+   */
+  async lockOfChildren(
+    ref: {
+      projectIds: string[];
+      caller: { userId: string; workspaceId: string };
+    },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, { archived: boolean }>> {
+    if (ref.projectIds.length === 0) return new Map();
+    const rows = await this.projects.findManyForShare(ref.projectIds, tx);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    for (const id of ref.projectIds) {
+      const found = byId.get(id);
+      if (!found) throw new Error(`Project ${id} is missing`);
+      assertWorkspaceResource({
+        resourceType: 'project',
+        resource: { id, ownerWorkspaceId: found.workspaceId },
+        caller: ref.caller,
+      });
+    }
+    return new Map(rows.map((row) => [row.id, { archived: row.archived }]));
+  }
+
+  /** The Project's archive state, no lock; 404 unknown, 403 foreign (US-06-21-api). */
+  async stateOf(
+    ref: {
+      projectId: string;
+      caller: { userId: string; workspaceId: string };
+    },
+    tx: TransactionContext,
+  ): Promise<{ archived: boolean }> {
+    const found = await this.projects.findById(ref.projectId, tx);
+    assertWorkspaceResource({
+      resourceType: 'project',
+      resource: found && {
+        id: found.project.id,
+        ownerWorkspaceId: found.workspaceId,
+      },
+      caller: ref.caller,
+    });
+    return { archived: found!.project.status === 'archived' };
+  }
+
+  /** The caller's Active Projects with their priority, no lock (US-06-03-api). */
+  activeOf(
+    ref: { caller: { userId: string; workspaceId: string } },
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; priority: Priority }[]> {
+    return this.projects.findActive(ref.caller.workspaceId, tx);
+  }
+
+  /**
    * Reads many Projects' name and state in one query, filtered by the caller's Workspace. A
    * missing or foreign ID is an invariant breach (a Goal always has its Project): plain `Error`,
    * `500`, no `403` — a list never answers `403` (ADR-011).
@@ -94,6 +149,30 @@ export class ProjectReferences {
       tx,
     );
     const byId = new Map(rows.map((row) => [row.id, row]));
+    for (const id of ref.projectIds) {
+      if (!byId.has(id)) throw new Error(`Project ${id} is missing`);
+    }
+    return byId;
+  }
+
+  /**
+   * The priority of each Project, no lock, any archive state; a missing or foreign ID is an
+   * invariant breach (a Goal always has its Project): plain `Error`.
+   */
+  async prioritiesOf(
+    ref: {
+      projectIds: string[];
+      caller: { userId: string; workspaceId: string };
+    },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, Priority>> {
+    if (ref.projectIds.length === 0) return new Map();
+    const rows = await this.projects.findPriorities(
+      ref.projectIds,
+      ref.caller.workspaceId,
+      tx,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row.priority]));
     for (const id of ref.projectIds) {
       if (!byId.has(id)) throw new Error(`Project ${id} is missing`);
     }

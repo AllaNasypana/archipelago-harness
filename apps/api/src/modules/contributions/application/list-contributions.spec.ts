@@ -60,6 +60,10 @@ class FakeContributionRepository extends ContributionRepository {
     return Promise.resolve(this.rows.slice(0, filter.take));
   }
 
+  minutesByGoal(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   total(): Promise<{ totalMinutes: number; count: number }> {
     return Promise.reject(new Error('unused'));
   }

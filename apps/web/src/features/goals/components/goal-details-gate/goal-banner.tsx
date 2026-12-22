@@ -2,11 +2,14 @@ import { ArrowRight } from 'lucide-react';
 import { Banner } from '@/components/ui/banner';
 import { GuardedLink } from '@/components/ui/guarded-link';
 import { formatMessage, getMessages, type Locale } from '@/features/i18n';
-import type { Goal } from '@/lib/api/get-goal';
+import type { GoalRead } from '@/lib/api/get-goal';
 import { GOAL_BANNER_ID } from '../../constants';
 import { bannerKind } from '../../utils/goal-view-state';
 
-type GoalBannerProps = { locale: Locale; goal: Goal };
+type GoalBannerProps = {
+  locale: Locale;
+  goal: Pick<GoalRead, 'archived' | 'archivedWithProject' | 'project'>;
+};
 
 export function GoalBanner({ locale, goal }: GoalBannerProps) {
   const kind = bannerKind(goal);
@@ -20,14 +23,22 @@ export function GoalBanner({ locale, goal }: GoalBannerProps) {
   }
 
   const projectLink = (
-    <GuardedLink
-      href={`/${locale}/projects/${goal.project.id}`}
-      className="link inline-flex items-center gap-1 text-sm"
-    >
+    <GuardedLink href={`/${locale}/projects/${goal.project.id}`} className="icon-link">
       {text.goToProject}
       <ArrowRight aria-hidden="true" className="size-4" />
     </GuardedLink>
   );
+
+  if (kind === 'archived-with-project') {
+    return (
+      <Banner
+        tone="warning"
+        title={formatMessage(text.projectArchivedTitle, values)}
+        description={text.archivedWithProjectText}
+        action={projectLink}
+      />
+    );
+  }
 
   return kind === 'both-archived' ? (
     <Banner

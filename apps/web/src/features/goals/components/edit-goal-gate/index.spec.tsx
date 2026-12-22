@@ -35,6 +35,7 @@ const goal: GoalRead = {
   deadline: null,
   version: 2,
   overdue: false,
+  archivedWithProject: false,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
 const params = (locale: string, id = 'g-1') => Promise.resolve({ locale, id });

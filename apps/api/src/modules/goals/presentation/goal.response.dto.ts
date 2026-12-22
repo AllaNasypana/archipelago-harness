@@ -43,7 +43,19 @@ export class GoalResponseDto {
   createdAt!: Date;
 
   static from(view: GoalView): GoalResponseDto {
-    return Object.assign(new GoalResponseDto(), view);
+    return Object.assign(new GoalResponseDto(), {
+      id: view.id,
+      projectId: view.projectId,
+      name: view.name,
+      description: view.description,
+      priority: view.priority,
+      status: view.status,
+      archived: view.archived,
+      progress: view.progress,
+      deadline: view.deadline,
+      version: view.version,
+      createdAt: view.createdAt,
+    });
   }
 }
 
@@ -62,11 +74,18 @@ export class GoalDetailsResponseDto extends GoalResponseDto {
   @ApiProperty({ type: GoalProjectDto })
   project!: GoalProjectDto;
 
+  @ApiProperty({
+    description:
+      'true only for a Goal archived together with its Project (restored by Restore Project); false for one archived on its own and for one not archived',
+  })
+  archivedWithProject!: boolean;
+
   static override from(view: GoalDetailsView): GoalDetailsResponseDto {
     return Object.assign(
       new GoalDetailsResponseDto(),
       GoalResponseDto.from(view),
       {
+        archivedWithProject: view.archivedWithProject,
         project: {
           id: view.project.id,
           name: view.project.name,

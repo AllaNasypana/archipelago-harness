@@ -131,6 +131,30 @@ describe('proxy and /welcome', () => {
   );
 });
 
+describe('proxy and /onboarding/project (US-06-13-web AC-6)', () => {
+  const session = '__Host-session=x';
+
+  it.each([
+    ['/en/onboarding/project', '/en/login'],
+    ['/uk/onboarding/project', '/uk/login'],
+  ])('redirects %s without a session cookie to %s (AC-6)', async (path, target) => {
+    const response = await run(path);
+
+    expect(response.status).toBe(307);
+    expect(getRedirectUrl(response)).toBe(`${origin}${target}`);
+  });
+
+  it.each([['/en/onboarding/project'], ['/uk/onboarding/project']])(
+    'passes %s through with a session cookie (AC-6)',
+    async (path) => {
+      const response = await run(path, session);
+
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+    },
+  );
+});
+
 describe('proxy and /terms, /privacy (US-01-03-web AC-7)', () => {
   const session = '__Host-session=x';
 

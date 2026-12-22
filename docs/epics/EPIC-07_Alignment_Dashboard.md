@@ -87,13 +87,13 @@ else:
 
 **Important:** When no confirmed snapshot exists, Focus/Unplanned are **undefined**, even if Contributions exist; do not label all time Unplanned by default. When a confirmed snapshot exists but trackedMinutes = 0, actual percentages are **No Actual Data**, not zero. When trackedMinutes > 0, a Focus Goal with zero minutes has actual = 0.0%.
 
-Tracked Time is displayed as hours and minutes, e.g. `20h 30m` or `0h 0m`. Calculate with unrounded integer minutes and round **only the display** of percentages and percentage-point deviations to one decimal. Display signed deviations (`+15.0 pp`, `−10.0 pp`, `0.0 pp`). A comparison of 50% Planned to 40% Actual is `−10.0 pp`, **not** −20%.
+Tracked Time is displayed as hours and minutes, e.g. `20h 30m` or `0h 0m`. Calculate with unrounded integer minutes and round **only the display** of percentages and percentage-point deviations to one decimal. A share that is not zero and rounds to 0.0% reads **"<0.1%"** (BRD BR-026; the same rule as in Weekly Focus and Reflection — EPIC-06 §12, design README). Display signed deviations (`+15.0 pp`, `−10.0 pp`, `0.0 pp`). A comparison of 50% Planned to 40% Actual is `−10.0 pp`, **not** −20%.
 
 **Snapshot-relative example:** Original contains Goal A and Goal B; Current contains Goal A only. Goal B's contributed minutes remain in Tracked Time. Under Original they contribute to Focus; under Current they contribute to Unplanned. Thus toggling snapshots may change **Focus Attention**, **Unplanned Attention**, and corresponding insights, but never the raw recorded time.
 
 **Rounding:** Focus and Unplanned summaries are computed directly from precise minute totals; they are complementary before rounding. Independently rounded Goal rows may not sum to the displayed total. Explain with a tooltip: “Percentages are rounded for display; totals are calculated from exact tracked minutes.” Do not distort a Goal's percentage to force the displayed rows to sum to 100.0%.
 
-**Underallocation:** `unallocatedPlannedPct = 100 - sum(plannedPct for goals in selected snapshot)`. A confirmed plan totaling <100% is allowed by EPIC-06 and marked **Needs Review**. This is distinct from Unplanned Attention, which is actual time outside selected Focus Goals. Never equate the two.
+**Underallocation:** `unallocatedPlannedPct = 100 - sum(plannedPct for goals in selected snapshot)`. A confirmed plan totaling <100% is allowed by EPIC-06 and marked **Needs Review** (a current or future plan with an inactive Goal is marked too, BRD BR-019; its unallocated share is not affected). This is distinct from Unplanned Attention, which is actual time outside selected Focus Goals. Never equate the two.
 
 ## 5. UI and States
 
@@ -119,7 +119,7 @@ Tracked Time is displayed as hours and minutes, e.g. `20h 30m` or `0h 0m`. Calcu
 | Previous Week, not finalized | Historical sum | Computed if eligible | Read-only | Past Week — Not Finalized; Review Week; actual may update |
 | Previous Week, finalized | Historical sum | Computed if eligible | Read-only | Past Week — Finalized; locked historical data |
 
-**CTA eligibility correction (Screen 06):** Show **Add Contribution** only if there is an eligible Goal for contribution creation. If none exists, guide the user to create a Project/Goal (e.g., **Create First Project** when no Project exists). The Create Weekly Plan CTA must respect EPIC-06 eligibility; it must not promise a valid plan without selectable Goals.
+**CTA eligibility correction (Screen 06):** Show **Add Contribution** only if there is an eligible Goal for contribution creation. **Add Contribution** navigates to `/contributions` with the Add Contribution dialog open; the Dashboard has no dialog of its own (BRD D57). If none exists, guide the user to create a Project/Goal (e.g., **Create First Project** when no Project exists). With a Project and no Goal, the empty state names the Project (when there is one) or the number of Projects and offers **Create First Goal**; there is no Projects panel (BRD D58; A7). The Create Weekly Plan CTA must respect EPIC-06 eligibility; it must not promise a valid plan without selectable Goals.
 
 ### Insights Rules
 
@@ -128,12 +128,12 @@ Tracked Time is displayed as hours and minutes, e.g. `20h 30m` or `0h 0m`. Calcu
 3. **Unplanned Attention:** Show when a confirmed snapshot and positive tracked time exist and unplannedMinutes > 0; compute its share from exact minutes.
 4. **Deviation Insights:** Only for Goals in selected snapshot with actual data and absolute unrounded deviation ≥10 pp. Rank by largest absolute deviation; display signed direction and both Actual and Planned.
 5. **Ordering/cap:** Missing Activity, Underallocated Plan, Unplanned Attention, then deviations in descending absolute magnitude; show at most four messages.
-6. **Tie-breaking:** Deterministic selection is required when equal absolute deviations occur. **Implementation recommendation (not separately business-approved):** order by absolute deviation descending, then Goal ID ascending as a stable final tie-breaker. Do not preferentially label a positive or negative deviation as uniquely largest when magnitudes tie without applying the documented rule.
+6. **Tie-breaking:** Deterministic selection is required when equal absolute deviations occur. **Approved rule (BRD D55, BR-027; a recommendation until 2026-12-21):** order by absolute deviation descending, then Goal ID ascending as a stable final tie-breaker. Do not preferentially label a positive or negative deviation as uniquely largest when magnitudes tie without applying the documented rule.
 7. With no confirmed plan, do not generate insights implying a Planned baseline. With No Actual Data, suppress actual deviation and unplanned-time insights.
 
 ### Auto-refresh and Updated Notice
 
-Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, or Progress mutations succeed and when the Dashboard is reopened. Changes to Progress update relevant Goal display only; they do not alter tracked time. **Updated** notice is transient and shown only after an actual relevant data recalculation; do not show it on every page visit, reload, or ordinary initial fetch. The exact dismissal duration is an implementation/UI detail, not an approved business requirement.
+Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, or Progress mutations succeed and when the Dashboard is reopened. Changes to Progress update relevant Goal display only; they do not alter tracked time. **Updated** notice is transient and shown only after an actual relevant data recalculation; do not show it on every page visit, reload, or ordinary initial fetch. **When (BRD D56, FR-039):** the notice is shown when the user returns to the Dashboard after saving a Contribution, a plan or progress in the same browser session and the values were recalculated; not on the first open and not on a reload. It dismisses itself after a few seconds; the exact number of seconds is a UI detail.
 
 ## 6. User Flows (14)
 
@@ -155,7 +155,7 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 
 **AD-09 — Previous Week Status.** Switch to Previous → show Past Week Not Finalized or Finalized; plan read-only in both → Reflection available where appropriate.
 
-**AD-10 — Refresh After Data Changes.** Save/edit/delete permitted Contributions or confirm plan → recalculate dependent values → show transient Updated notice only following actual recalculation.
+**AD-10 — Refresh After Data Changes.** Save/edit/delete permitted Contributions or confirm plan → recalculate dependent values → show transient Updated notice only following actual recalculation, on the return to the Dashboard in the same browser session (BRD D56).
 
 **AD-11 — Review Insights.** Evaluate deterministic rules on selected week and snapshot → order by approved priority → show up to four valid insights.
 
@@ -185,7 +185,7 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 - **AD-AC-11:** Focus Attention uses Goals in the **selected confirmed snapshot**, divided by all weekly tracked minutes.
 - **AD-AC-12:** Unplanned Attention includes Contributions to Goals outside the **selected confirmed snapshot**.
 - **AD-AC-13:** Actual Attention uses exact integer contribution minutes and all-week denominator.
-- **AD-AC-14:** Actual percentages and deviations display one decimal place, with precise-minute computation.
+- **AD-AC-14:** Actual percentages and deviations display one decimal place, with precise-minute computation; a share that is not zero and rounds to 0.0% reads "<0.1%" (BRD BR-026).
 - **AD-AC-15:** Deviation is Actual − Planned, measured in percentage points.
 - **AD-AC-16:** No synthetic Alignment Score is displayed.
 - **AD-AC-17:** A Focus Goal with zero minutes has 0.0% Actual only if total tracked minutes >0.
@@ -229,11 +229,16 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 - **AD-AC-43:** Switching baseline reclassifies a Goal removed from Current but present in Original as Unplanned under Current and Focus under Original.
 - **AD-AC-44:** Summary percentages derive from exact minutes; tooltip explains independent display rounding differences.
 - **AD-AC-45:** Display no more than four insights, ordered Missing Activity → Underallocated → Unplanned → descending absolute deviations.
-- **AD-AC-46:** Equal absolute deviations resolve through a documented deterministic tie-breaker.
-- **AD-AC-47:** An `Updated` banner appears only after actual recalculation and is transient, not persistent on reopen.
+- **AD-AC-46:** Equal absolute deviations resolve through a documented deterministic tie-breaker: absolute deviation descending, then Goal ID ascending (BRD D55).
+- **AD-AC-47:** An `Updated` banner appears only after actual recalculation and is transient, not persistent on reopen: it is shown on the return to the Dashboard after a Contribution, a plan or progress was saved in the same browser session and the values were recalculated, never on the first open or on a reload, and it dismisses itself after a few seconds (BRD D56).
 - **AD-AC-48:** An underallocated sample/state must use mathematically consistent Planned values (e.g., 40% + 30% + 20% = 90%, unallocated 10%).
 - **AD-AC-49:** No plan means no Focus/Unplanned classification, even if all recorded Goals might otherwise seem unplanned.
 - **AD-AC-50:** Unconfirmed carry-forward Drafts do not count as confirmed analytics plans.
+
+### Added on 2026-12-21 (owner decisions)
+
+- **AD-AC-51:** Add Contribution on the Dashboard opens `/contributions` with the Add Contribution dialog open; the Dashboard shows no Add Contribution dialog (BRD D57).
+- **AD-AC-52:** With at least one Project and no Goal, the empty state (state 06) names the Project when there is one, or the number of Projects when there are several, and offers Create First Goal; no Projects panel is shown (BRD D58; EPIC-01 ONB-AC-26).
 
 ## 8. Desktop UI Design Inventory — All 16 Approved
 
@@ -253,7 +258,7 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 | # | URL | Screen Name | UI State | Approval Notes |
 |---|---|---|---|---|
 | 05 | `/dashboard?period=current` | Alignment Dashboard | No Weekly Plan + Activity | Approved |
-| 06 | `/dashboard?period=current` | Alignment Dashboard | Empty Dashboard | Approved; Add Contribution only if eligible Goal; otherwise onboarding CTA |
+| 06 | `/dashboard?period=current` | Alignment Dashboard | Empty Dashboard | Approved; Add Contribution only if eligible Goal (it opens `/contributions` with the dialog, BRD D57); otherwise onboarding CTA — Project without Goal: names the Project or the number of Projects, Create First Goal (BRD D58) |
 | 07 | `/dashboard?period=current` | Alignment Dashboard | Plan + No Actual Data | Approved |
 | 08 | `/dashboard?period=current` | Alignment Dashboard | Unplanned Attention | Approved |
 
@@ -315,8 +320,8 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 - Aggregate minutes in the backend or a well-tested shared service; avoid client-only floating-point accumulation and avoid rounding intermediate ratios.
 - Keep immutable plan snapshots separate from live Contribution aggregates; cache invalidation should follow confirmed plan mutations, Contribution mutations, and Goal presentation updates.
 - Prefer query-parameter-driven period state and a separate local Original/Current toggle; changing periods should select Current by default unless explicitly specified by a later product decision.
-- Implement a documented stable tie-breaker for equal deviations (e.g., Goal ID ascending), with tests.
-- Ensure transient Updated notification follows a real successful data refresh and is not shown for initial load.
+- Implement the approved tie-breaker for equal deviations — absolute deviation descending, then Goal ID ascending (Insights rule 6, BRD D55) — with tests.
+- Ensure transient Updated notification follows a real successful data refresh and is not shown for initial load or a reload (BRD D56).
 - Include loading, permission-denied, and recoverable server-error states; do not misrepresent a failed fetch as No Actual Data.
 - Use semantic tables, accessible focus states, readable status labels, and responsive stacking of cards/sections.
 - Test minute-based calculations with exact boundary timestamps and week-specific timezones; respect authorization for every Goal and Contribution.
@@ -327,7 +332,7 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 
 - [ ] All 32 approved business decisions implemented.
 - [ ] All 14 user flows exercised, including URL navigation and historical states.
-- [ ] All 50 consolidated acceptance criteria pass (42 initial + 8 derived corrections/clarifications).
+- [ ] All 52 consolidated acceptance criteria pass (42 initial + 8 derived corrections/clarifications + AD-AC-51, 52 added on 2026-12-21).
 - [ ] All 16 approved UI states implemented with documented corrections.
 - [ ] Snapshot-relative Focus/Unplanned classification verified for Original and Current.
 - [ ] Calculations use exact minutes; zero denominator and rounding cases covered.
@@ -346,7 +351,7 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 
 ## Carried over from EPIC-01
 
-EPIC-01 shipped a placeholder Dashboard at `/<locale>/dashboard` (US-00-04-web) with the Unverified-email banner (EPIC-01 EV-05, UI-12); this epic replaces the placeholder and keeps the banner. Its backlog also covers the Dashboard states after onboarding that EPIC-01 deferred ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md), D-01-02): EPIC-01 ONB-AC-25…28 and UI-18 — empty state with no Project, Project without Goal with a contextual next action, persisted records only, missing entities creatable from the standard sections. They map to state 06 and AD-AC-27…29 here.
+EPIC-01 shipped a placeholder Dashboard at `/<locale>/dashboard` (US-00-04-web) with the Unverified-email banner (EPIC-01 EV-05, UI-12); this epic replaces the placeholder and keeps the banner. Its backlog also covers the Dashboard states after onboarding that EPIC-01 deferred ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md), D-01-02): EPIC-01 ONB-AC-25…28 and UI-18 — empty state with no Project, Project without Goal with a contextual next action, persisted records only, missing entities creatable from the standard sections. They map to state 06 and AD-AC-27…29 here. ONB-AC-26 (Project but no Goal) is settled by BRD D58: state 06 names the Project (when there is one) or the number of Projects and offers **Create First Goal**; no Projects panel (A7 stays) — AD-AC-52.
 
 
 ## Shared MVP mobile release gate (BRD NFR-006, D9)
@@ -355,7 +360,7 @@ Responsive web, no native app. The Dashboard must be fully usable at 320 px widt
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Core feature development may precede the Ukrainian translation pass, but the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -367,3 +372,5 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-10: "outside Focus" → Unplanned Attention; mobile release gate | C9, D9 (NFR-006) |
 | 2026-11-25: reuse of the EPIC-06 calculation contract and delivery order with EPIC-08 stated; EPIC-01 Dashboard carry-over listed. No business rule changed | D-01-02, `api-patterns.md` §4 |
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
+| 2026-12-17: Needs Review has a second reason, an inactive Goal in a current or future plan (underallocation note) | BRD D44 |
+| 2026-12-21: Insights rule 6, AD-AC-46 and §11 — the tie-break is approved, no longer a recommendation; Updated notice — when it is shown and that it dismisses itself (§5, AD-10, AD-AC-47); Add Contribution navigates to `/contributions` (CTA correction, state 06, AD-AC-51); Project without Goal on state 06 (carried ONB-AC-26, AD-AC-52); "<0.1%" for a non-zero share that rounds to 0.0% (§4, AD-AC-14). Decisions 1–32 unchanged | owner, 2026-12-21: BRD D55, D56, D57, D58; BR-026, BR-027, FR-039 |

@@ -6,9 +6,12 @@ import {
   timeZoneOfWeek,
   todayOf,
   weekContaining,
+  weekAfter,
   weekEndOf,
+  weekKindOf,
   weekOfInstant,
 } from '../domain/week.js';
+import type { WeekKind } from '../domain/week.js';
 import type { TimeZoneHistoryRepository } from './time-zone-history-repository.js';
 
 export interface DayBounds {
@@ -19,6 +22,14 @@ export interface DayBounds {
 export interface WeekRef {
   weekStart: string;
   timeZone: string;
+}
+
+export interface WeekPosition {
+  weekStart: string;
+  weekEnd: string;
+  timeZone: string;
+  kind: WeekKind;
+  currentWeekStart: string;
 }
 
 /** What other modules ask of `weeks` (ADR-014): both calls run inside the caller's transaction. */
@@ -93,5 +104,32 @@ export class WeekCalendar {
   ): Promise<DayBounds> {
     const { timeZone } = await this.weekOf(workspaceId, date, tx);
     return dayBoundsOf(date, timeZone);
+  }
+
+  /** The week, its kind and the current Monday from one history read; throws as `today`. */
+  async positionOf(
+    workspaceId: string,
+    weekStart: string,
+    tx: TransactionContext,
+  ): Promise<WeekPosition> {
+    const entries = await this.history.listOf(workspaceId, tx);
+    const currentWeekStart = mondayOf(todayOf(entries, this.clock.now()));
+    return {
+      weekStart,
+      weekEnd: weekEndOf(weekStart),
+      timeZone: timeZoneOfWeek(entries, weekStart),
+      kind: weekKindOf(weekStart, currentWeekStart),
+      currentWeekStart,
+    };
+  }
+
+  /** The Sunday of the week starting on the Monday `weekStart`. */
+  weekEndOf(weekStart: string): string {
+    return weekEndOf(weekStart);
+  }
+
+  /** `weekStart` plus `count` calendar weeks. */
+  weekAfter(weekStart: string, count: number): string {
+    return weekAfter(weekStart, count);
   }
 }

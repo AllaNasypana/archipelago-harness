@@ -1399,3 +1399,40 @@ describe('CreateGoalForm Deadline from today (US-04-21-web AC-1, AC-4)', () => {
     expect(deadline()).not.toHaveAttribute('aria-invalid');
   });
 });
+
+describe('CreateGoalForm options (US-06-14-web AC-1)', () => {
+  function renderWith(props: Partial<React.ComponentProps<typeof CreateGoalForm>> = {}) {
+    return render(
+      <TestProviders locale="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <CreateGoalForm projects={PROJECTS} today={TODAY} {...props} />
+        </QueryClientProvider>
+      </TestProviders>,
+    );
+  }
+
+  it('takes no focus on mount by default (AC-1)', () => {
+    renderWith();
+
+    expect(nameInput()).not.toHaveFocus();
+  });
+
+  it('focuses Goal name on mount with isNameFocusedOnOpen (AC-1)', async () => {
+    renderWith({ isNameFocusedOnOpen: true });
+
+    await waitFor(() => expect(nameInput()).toHaveFocus());
+  });
+
+  it('replaces Cancel with backAction first and labels the submit button last (AC-1)', () => {
+    const { container } = renderWith({
+      backAction: <button type="button">Back here</button>,
+      submitLabels: { submit: 'Continue', submitting: 'Working…' },
+    });
+
+    expect(screen.queryByRole('link', { name: 'Cancel' })).toBeNull();
+    const actions = container.querySelector('.form-actions') as HTMLElement;
+    expect(actions.firstElementChild).toBe(screen.getByRole('button', { name: 'Back here' }));
+    expect(actions.lastElementChild).toBe(screen.getByRole('button', { name: /^Continue/ }));
+    expect(screen.queryByRole('button', { name: /^Create Goal/ })).toBeNull();
+  });
+});

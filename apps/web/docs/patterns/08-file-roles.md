@@ -7,6 +7,7 @@ named by role. Subfolders are created only when they have a file.
 features/<feature>/
 ├── index.ts            # public API for app/ pages, layouts and components
 ├── server.ts           # server-safe public API (no components/, hooks/, 'use client'): the import path for proxy.ts, app/api route handlers and files reached from a server.ts
+├── client.ts           # client-safe public API for another feature's 'use client' files (only when index.ts also exports server gates)
 ├── types.ts            # the feature's types and interfaces
 ├── constants.ts        # the feature's constants
 ├── components/         # UI only (+ <Component>Props next to the component)
@@ -48,7 +49,7 @@ features/<feature>/
 - `lib` never imports a feature: features depend on `lib`, never the reverse.
   `SESSION_COOKIE` lives in `lib/auth/constants.ts`. (US-00-04-web)
   `src/hooks` may import `@/features/i18n` (its `index.ts` only), as `components/ui` does. A `lib/utils` helper that needs a feature check takes it as a parameter (`internalReturnPath(value, isLocale)`). A form that another page reuses renders no surface (`.card`); the page that places it owns the surface. (US-02-01-web)
-  A create or edit page form arms the leave guard with `useUnsavedChangesGuard(hasChanges, onDiscard)` (`src/hooks`), where `hasChanges` compares the raw values with the opening ones. Its own exits (Cancel, the redirect after a save or a refusal) await `leave()` before navigating. An edit form answering `409 stale_write` awaits `dropSentinel()` before the re-read, and arms again if the re-read brings no new version. A dialog whose re-read is `router.refresh()` keeps the sentinel instead and calls `remarkSentinel()` when the re-read ends, because the refresh strips the marker from the history entry. (US-05-03-web) Exits owned elsewhere consult `useLeaveGuard()`: links use `GuardedLink`, actions wrap their body in `request(...)`, and the application's own full-document exits call `disarm()` first. (US-02-07-web, US-02-08-web)
+  A create or edit page form arms the leave guard with `useUnsavedChangesGuard(hasChanges, onDiscard)` (`src/hooks`), where `hasChanges` compares the raw values with the opening ones. Its own exits (Cancel, the redirect after a save or a refusal) await `leave()` before navigating. An edit form answering `409 stale_write` awaits `dropSentinel()` before the re-read, and arms again if the re-read brings no new version. A form, on a page or in a dialog, whose re-read is `router.refresh()` keeps the sentinel instead and calls `remarkSentinel()` when the re-read ends, because the refresh strips the marker from the history entry. (US-05-03-web, US-06-08-web) Exits owned elsewhere consult `useLeaveGuard()`: links use `GuardedLink`, actions wrap their body in `request(...)`, and the application's own full-document exits call `disarm()` first. (US-02-07-web, US-02-08-web)
   - Hooks shared by several components of `components/ui`, `components/layout` or
     `src/providers` live in `src/hooks` and import no feature; a hook of one component lives in
     its folder. When a layout component needs a feature's Server Function, the route passes it in
@@ -77,6 +78,7 @@ features/<feature>/
   - `src/components/component-folders.spec.ts` fails on a flat `.tsx`; a later area adds its
     `src/`-relative root to `GUARDED_ROOTS`.
 - A feature used by `proxy.ts` or `app/api` route handlers adds `server.ts`, re-exporting only server or pure code; `proxy.ts`, route handlers and any file reached from a `server.ts` import a feature through its `server.ts`; pages and components keep `index.ts`. `src/features/server-entries.spec.ts` fails if a `server.ts` reaches client code. Not marked `server-only` (pure code also bundled for the client). (US-00-06-web)
+- A feature whose `index.ts` also exports server-only components (gates) and whose client component another feature's `'use client'` file needs adds `client.ts`, re-exporting only client-safe components, never a gate; that client file imports the feature through `client.ts`, never `index.ts`. `next build` proves it reaches no `server-only` code. (US-06-13-web)
 - Tests sit next to the file they test (`utils/locale.spec.ts`, `components/locale-toggle/index.spec.tsx`).
 
 Example — `features/i18n`:

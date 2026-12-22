@@ -75,7 +75,11 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     onSettled: (outcome: UpdateGoalProgressOutcome | undefined) => {
       if (outcome?.kind === 'session_ended') return;
       if (outcome?.kind === 'updated') startRefresh(() => router.refresh());
-      else if (outcome?.kind === 'unexpected' || outcome?.kind === 'field_errors') {
+      else if (
+        outcome?.kind === 'field_errors' ||
+        // Offline, a re-read is a full page load: the failure stays on the page as it is.
+        (outcome?.kind === 'unexpected' && navigator.onLine)
+      ) {
         reread('settle');
       }
       return Promise.all([

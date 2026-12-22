@@ -1,10 +1,12 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ChangeEvent, ReactNode, RefObject } from 'react';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { FormDialogContext, type FormDialogValue } from '@/providers/form-dialog-context';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
+import { flush, goOffline, goOnline, networkDown, resetOnline, writeCalls } from '@/test/offline';
 import { goalProgressEventsQueryKey } from '../utils/goal-progress-events-query';
 import type { UpdateProgressGoal } from '../types';
 import { useUpdateProgressForm } from './use-update-progress-form';
@@ -39,8 +41,9 @@ function deferred<T = void>() {
 function renderForm({
   current = goal,
   opener,
-}: { current?: UpdateProgressGoal; opener?: HTMLElement } = {}) {
-  const client = new QueryClient();
+  defaultOptions,
+}: { current?: UpdateProgressGoal; opener?: HTMLElement; defaultOptions?: DefaultOptions } = {}) {
+  const client = new QueryClient({ defaultOptions });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const guard = fakeLeaveGuard();
   const dialog: FormDialogValue = {
@@ -1063,5 +1066,64 @@ describe('useUpdateProgressForm Back during a re-read (US-05-03-web AC-5, owner 
     await popstate();
 
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUpdateProgressForm save while offline (US-00-36-web AC-1, AC-2, AC-3)', () => {
+  afterEach(resetOnline);
+
+  async function failedOffline() {
+    fetchMock.mockImplementation(networkDown);
+    const hook = renderForm({ defaultOptions: QUERY_DEFAULTS });
+    await enter(hook, 'progress', '70');
+    await enter(hook, 'note', 'Long run');
+    goOffline();
+    act(() => {
+      void hook.result.current.onSubmit();
+    });
+    await waitFor(() => expect(hook.result.current.hasSaveFailed).toBe(true));
+    return hook;
+  }
+
+  it('fails at once without a page re-read, keeps the values and sends nothing when the connection returns (AC-1, AC-3)', async () => {
+    const hook = await failedOffline();
+
+    await act(flush);
+    expect(hook.result.current.isBusy).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+    expect(writeCalls(fetchMock)[0]?.[1]?.method).toBe('PATCH');
+    expect(hook.dialog.close).not.toHaveBeenCalled();
+    expect(hook.result.current.sliderValue).toBe(70);
+    expect(hook.result.current.noteLength).toBe(8);
+    expect(hook.invalidate).toHaveBeenCalledWith({ queryKey: goalProgressEventsQueryKey('g-1') });
+    goOnline();
+    await act(flush);
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('keeps the guard armed: Cancel leaves without a question, Dismiss asks (AC-2)', async () => {
+    const hook = await failedOffline();
+
+    expect(hook.guard.arm).toHaveBeenCalledWith(expect.any(Function), 'dialog');
+    act(() => hook.result.current.handleDismiss());
+    expect(hook.guard.request).toHaveBeenCalledTimes(1);
+    expect(hook.dialog.close).not.toHaveBeenCalled();
+    await act(async () => {
+      await hook.result.current.handleCancel();
+    });
+    expect(hook.guard.leave).toHaveBeenCalled();
+    expect(hook.dialog.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a second PATCH when the user saves again (AC-1, AC-3)', async () => {
+    const hook = await failedOffline();
+
+    act(() => {
+      void hook.result.current.onSubmit();
+    });
+
+    await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
   });
 });

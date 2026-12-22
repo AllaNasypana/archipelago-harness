@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -7,7 +7,9 @@ import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useLogOut } from './use-log-out';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
+import { flush, goOffline, goOnline, networkDown, resetOnline, writeCalls } from '@/test/offline';
 
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),
@@ -36,8 +38,8 @@ class FakeChannel {
   }
 }
 
-function renderLogOut(locale: Locale = 'en') {
-  const client = new QueryClient();
+function renderLogOut(locale: Locale = 'en', defaultOptions?: DefaultOptions) {
+  const client = new QueryClient({ defaultOptions });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>
       <LeaveGuardProvider>
@@ -330,5 +332,49 @@ describe('useLogOut with the leave guard (AC-3, AC-5)', () => {
 
     await waitFor(() => expect(showErrorToast).toHaveBeenCalledTimes(1));
     expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('useLogOut while offline (US-00-36-web AC-4)', () => {
+  afterEach(resetOnline);
+
+  it('fails at once with the unexpected toast, stays on the page and sends nothing when the connection returns (AC-4)', async () => {
+    fetchMock.mockImplementation(networkDown);
+    const hook = renderLogOut('en', QUERY_DEFAULTS);
+    goOffline();
+
+    act(() => {
+      void hook.result.current.handleLogOut();
+    });
+
+    await waitFor(() =>
+      expect(showErrorToast).toHaveBeenCalledExactlyOnceWith({
+        tone: 'destructive',
+        title: 'Something went wrong. Please try again.',
+      }),
+    );
+    expect(hook.result.current.isPending).toBe(false);
+    expect(replace).not.toHaveBeenCalled();
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+    goOnline();
+    await act(flush);
+    expect(writeCalls(fetchMock)).toHaveLength(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('sends a second sign-out when the user logs out again (AC-4)', async () => {
+    fetchMock.mockImplementation(networkDown);
+    const hook = renderLogOut('en', QUERY_DEFAULTS);
+    goOffline();
+    act(() => {
+      void hook.result.current.handleLogOut();
+    });
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      void hook.result.current.handleLogOut();
+    });
+
+    await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
   });
 });

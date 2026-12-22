@@ -43,6 +43,7 @@ export function GoalDetails({ locale, goal, contributions }: GoalDetailsProps) {
               name={goal.name}
               archived={goal.archived}
               projectArchived={goal.project.archived}
+              archivedWithProject={goal.archivedWithProject}
               progress={goal.progress}
               canComplete={canCompleteGoal(goal)}
               canReopen={canReopenGoal(goal)}

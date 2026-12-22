@@ -589,3 +589,136 @@ describe('WeekCalendar.weeksOfInstants (US-05-01-api AC-2, AC-3, AC-6, ADR-014)'
     expect(reads).not.toHaveBeenCalled();
   });
 });
+
+describe('WeekCalendar.positionOf (AC-1, AC-3, AC-5, AC-6)', () => {
+  const utc = { timeZone: 'UTC', effectiveFromWeek: '2000-01-03' };
+  const seed = (
+    now: string,
+    entries: TimeZoneEntry[] = [utc],
+    workspaceId = 'ws-1',
+  ) => {
+    const base = setup(new Date(now));
+    base.history.rows.push(...entries.map((e) => ({ ...e, workspaceId })));
+    return base;
+  };
+
+  it.each([
+    ['past', '2026-03-09', '2026-03-15'],
+    ['current', '2026-03-16', '2026-03-22'],
+    ['future', '2026-03-23', '2026-03-29'],
+  ])(
+    'answers a %s week with its Sunday, zone and the current Monday (AC-1)',
+    async (kind, weekStart, weekEnd) => {
+      const { calendar } = seed('2026-03-18T12:00:00Z');
+
+      await expect(calendar.positionOf('ws-1', weekStart, TX)).resolves.toEqual(
+        {
+          weekStart,
+          weekEnd,
+          timeZone: 'UTC',
+          kind,
+          currentWeekStart: '2026-03-16',
+        },
+      );
+    },
+  );
+
+  it('judges the current week in the zone that owns now (AC-1)', async () => {
+    // Sunday 23:30Z is already Monday 2026-03-23 in Tokyo.
+    const { calendar } = seed('2026-03-22T23:30:00Z', [
+      { timeZone: 'Asia/Tokyo', effectiveFromWeek: '2000-01-03' },
+    ]);
+
+    await expect(
+      calendar.positionOf('ws-1', '2026-03-23', TX),
+    ).resolves.toMatchObject({
+      kind: 'current',
+      currentWeekStart: '2026-03-23',
+      timeZone: 'Asia/Tokyo',
+    });
+  });
+
+  it('moves the current Monday with the clock (AC-3)', async () => {
+    const { calendar, clock } = seed('2026-03-18T12:00:00Z');
+    clock.set(new Date('2026-03-23T00:00:00Z'));
+
+    await expect(
+      calendar.positionOf('ws-1', '2026-03-16', TX),
+    ).resolves.toMatchObject({
+      kind: 'past',
+      currentWeekStart: '2026-03-23',
+    });
+  });
+
+  it('keeps the earlier zone for a week before a later entry starts (AC-5)', async () => {
+    const { calendar } = seed('2026-03-18T12:00:00Z', [
+      utc,
+      { timeZone: 'Asia/Tokyo', effectiveFromWeek: '2026-06-01' },
+    ]);
+
+    await expect(
+      calendar.positionOf('ws-1', '2026-03-16', TX),
+    ).resolves.toMatchObject({
+      weekStart: '2026-03-16',
+      weekEnd: '2026-03-22',
+      timeZone: 'UTC',
+    });
+    await expect(
+      calendar.positionOf('ws-1', '2026-06-01', TX),
+    ).resolves.toMatchObject({
+      weekEnd: '2026-06-07',
+      timeZone: 'Asia/Tokyo',
+      kind: 'future',
+    });
+  });
+
+  it('reads the history once, of that Workspace, in the caller transaction (AC-1)', async () => {
+    const { calendar, history } = seed('2026-03-18T12:00:00Z', [utc]);
+    history.rows.push({ ...utc, workspaceId: 'ws-2', timeZone: 'Asia/Tokyo' });
+
+    await calendar.positionOf('ws-1', '2026-03-16', OTHER_TX);
+
+    expect(history.listed).toEqual([{ workspaceId: 'ws-1', tx: OTHER_TX }]);
+    expect(history.inserted).toEqual([]);
+  });
+
+  it('rejects when the Workspace has no timezone entry (AC-6)', async () => {
+    const { calendar } = seed('2026-03-18T12:00:00Z', []);
+
+    await expect(calendar.positionOf('ws-1', '2026-03-16', TX)).rejects.toThrow(
+      /no timezone entry/,
+    );
+  });
+});
+
+describe('WeekCalendar.weekAfter (AC-3)', () => {
+  it('adds calendar weeks without reading the history', () => {
+    const { calendar, history } = setup();
+
+    expect(calendar.weekAfter('2026-03-16', 4)).toBe('2026-04-13');
+    expect(history.listed).toEqual([]);
+  });
+});
+
+describe('WeekCalendar.weekEndOf (US-06-18-api AC-3)', () => {
+  it.each([
+    ['a Monday', '2026-03-16', '2026-03-22'],
+    ['across a year', '2026-12-28', '2027-01-03'],
+    ['across a leap day', '2024-02-26', '2024-03-03'],
+    ['the last readable Monday', '9999-12-20', '9999-12-26'],
+  ])(
+    'gives the Sunday of %s without reading the history (AC-3)',
+    (_name, monday, sunday) => {
+      const { calendar, history } = setup();
+
+      expect(calendar.weekEndOf(monday)).toBe(sunday);
+      expect(history.listed).toEqual([]);
+    },
+  );
+
+  it('throws RangeError for a day that is not a Monday (AC-3)', () => {
+    const { calendar } = setup();
+
+    expect(() => calendar.weekEndOf('2026-03-17')).toThrow(RangeError);
+  });
+});

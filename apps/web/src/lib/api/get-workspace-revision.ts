@@ -6,7 +6,7 @@ import type {
 import { isRevision } from '@/lib/utils/is-revision';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
-import { getLiveAccessToken } from './live-access-token';
+import { getUnrenewedAccessToken } from './live-access-token';
 import type { Result } from './types';
 
 const REVISION_PATH = '/api/v1/workspace/revision' satisfies GetWorkspaceRevisionData['url'];
@@ -18,13 +18,15 @@ function toRevision(body: unknown): WorkspaceRevisionResponseDto | null {
 }
 
 /**
- * The caller's Workspace revision as the api states it (US-05-13-api). Never throws, never
- * retries, never logs (AGENTS.md §7).
+ * The caller's Workspace revision as the api states it (US-05-13-api), or `null` without a call
+ * when the access token is due for renewal: a background poll never renews it. Never throws,
+ * never retries, never logs (AGENTS.md §7).
  */
-export async function getWorkspaceRevision(): Promise<Result<WorkspaceRevisionResponseDto>> {
+export async function getWorkspaceRevision(): Promise<Result<WorkspaceRevisionResponseDto | null>> {
   try {
-    const token = await getLiveAccessToken();
+    const token = await getUnrenewedAccessToken();
     if (!token.ok) return token;
+    if (token.data === null) return { ok: true, data: null };
 
     const response = await fetch(`${parseApiBaseUrl(process.env)}${REVISION_PATH}`, {
       method: 'GET',

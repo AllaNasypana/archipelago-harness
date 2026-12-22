@@ -254,6 +254,7 @@ describe('PrismaGoalRepository.list (int, US-03-04-api)', () => {
           priority: 'P3',
           status: 'active',
           archived: false,
+          archivedWithProject: false,
           progress: 40,
           deadline: '2026-06-15',
           version: 1,

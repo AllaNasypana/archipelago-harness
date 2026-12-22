@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ButtonLink } from '@/components/ui/button-link';
 import { useI18n } from '@/features/i18n';
@@ -10,9 +11,20 @@ import type { CreatedProject } from '@/types/project';
 import { useCreateProjectForm } from '../../hooks/use-create-project-form';
 import { ProjectFields } from '../project-fields';
 
-type CreateProjectFormProps = { onCreated?: (project: CreatedProject) => void };
+type CreateProjectFormProps = {
+  onCreated?: (project: CreatedProject) => void;
+  /** Replaces Cancel. */
+  backAction?: ReactNode;
+  submitLabels?: { submit: string; submitting: string };
+  isNameFocusedOnOpen?: boolean;
+};
 
-export function CreateProjectForm({ onCreated }: CreateProjectFormProps) {
+export function CreateProjectForm({
+  onCreated,
+  backAction,
+  submitLabels,
+  isNameFocusedOnOpen,
+}: CreateProjectFormProps) {
   const { locale, messages } = useI18n();
   const { form: texts } = messages.projects;
   const {
@@ -23,7 +35,8 @@ export function CreateProjectForm({ onCreated }: CreateProjectFormProps) {
     isLoading,
     onSubmit,
     handleCancel,
-  } = useCreateProjectForm(onCreated);
+  } = useCreateProjectForm(onCreated, isNameFocusedOnOpen);
+  const { submit, submitting } = submitLabels ?? texts;
 
   return (
     <form
@@ -39,15 +52,17 @@ export function CreateProjectForm({ onCreated }: CreateProjectFormProps) {
         isDescriptionOverLimit={isDescriptionOverLimit}
       />
       <div className="form-actions">
-        <ButtonLink
-          href={`/${locale}/projects`}
-          variant="outline"
-          onClick={(event) => !isModifiedClick(event) && handleCancel(event)}
-        >
-          {texts.cancel}
-        </ButtonLink>
+        {backAction ?? (
+          <ButtonLink
+            href={`/${locale}/projects`}
+            variant="outline"
+            onClick={(event) => !isModifiedClick(event) && handleCancel(event)}
+          >
+            {texts.cancel}
+          </ButtonLink>
+        )}
         <Button type="submit" isLoading={isLoading}>
-          {isLoading ? texts.submitting : texts.submit}
+          {isLoading ? submitting : submit}
           <ArrowRight aria-hidden="true" className="size-4" />
         </Button>
       </div>

@@ -167,9 +167,9 @@
                   ),
                   body: `
               <ul class="list-disc space-y-1 pl-5 text-sm text-foreground">
-                <li>${t('Its goals keep their current statuses.', 'Його цілі збережуть свої поточні статуси.')}</li>
+                <li>${t('Its 3 goals will be archived too. They keep their statuses and are restored with the project.', 'Його 3 цілі також буде архівовано. Вони збережуть свої статуси та відновляться разом із проєктом.')}</li>
                 <li>${t("You can't create goals, add contributions or update progress until you restore it.", 'Доки ви його не відновите, не можна створювати цілі, додавати внески чи оновлювати прогрес.')}</li>
-                <li>${t('Goals in your current Weekly Focus stay there, marked Archived.', 'Цілі з поточного Тижневого фокусу залишаться в ньому з позначкою «Архівна».')}</li>
+                <li>${t('Some of these goals are in your plans for Nov 23 – 29 and Nov 30 – Dec 6. They stay there, marked as archived, and these plans will need a review.', 'Деякі з цих цілей є у ваших планах на 23–29 лист. і 30 лист. – 6 груд. Вони залишаться там із позначкою про архів, а ці плани потребуватимуть перегляду.')}</li>
                 <li>${t('Nothing is deleted. You can restore the project at any time.', 'Нічого не видаляється. Проєкт можна відновити будь-коли.')}</li>
               </ul>
               ${state === 'archive-error' ? ui.banner({ tone: 'destructive', title: t("Couldn't archive the project. Try again.", 'Не вдалося архівувати проєкт. Спробуйте ще раз.') }) : ''}`,

@@ -1,6 +1,6 @@
 # ADR-021 — Real-browser checks for web stories
 
-- **Status:** Proposed (2026-12-10) — not binding until the project owner accepts it
+- **Status:** Accepted (2026-12-21, project owner, BRD D65) — option A; proposed 2026-12-10
 - **Deciders:** project owner
 - **Related:** ADR-001 (Decision 3: Playwright "for a few end-to-end journeys… added by the first
   story that delivers such a journey"); BRD NFR-005 (keyboard operation, verified in Chrome,
@@ -34,7 +34,9 @@ no way to observe the result.
 | **B** | Vitest browser mode for component tests                                                 | Same runner as today; no running app                                                                         | Components in isolation: the 320 px scroll came from the app shell, the focus defects from routing; a second test environment to keep |
 | **C** | Keep manual checks at `HUMAN_ACCEPTANCE`                                                | Nothing to build                                                                                             | The cost above stays, and grows with EPIC-05…08 (Dashboard, Reflection: the screens NFR-006 names)                                    |
 
-## Decision (proposed: A)
+## Decision
+
+**Option A.**
 
 1. `apps/web` gets Playwright with three projects: Chromium, Firefox, WebKit. Browser checks are
    `apps/web/e2e/*.browser-spec.ts`, run by `pnpm --filter @archipelago/web test:browser` against
@@ -53,13 +55,18 @@ no way to observe the result.
    `apps/web/docs/patterns/12-tests.md`), proposed by the next `BACKLOG_SYNC`. Until it is `DONE`
    the manual checks stay as they are.
 
-## Open questions for the owner
+## Answers of the owner (2026-12-21, BRD D65)
 
-- **Browsers:** WebKit is not Safari. Is a WebKit pass enough to drop the manual Safari check, or
-  does `docs/runbooks/keyboard-verification.md` stay for Safari at the epic gate?
-- **Where it runs:** local only, as proposed, or also in CI (it then needs PostgreSQL in CI,
-  which AGENTS.md §6 does not have today)?
-- **Scope of the first story:** every delivered page, or only pages of stories started after it?
+The three questions asked with the proposal are answered:
+
+- **Browsers:** a WebKit pass replaces the manual check of each story.
+  `docs/runbooks/keyboard-verification.md` stays for real Safari, run once per epic, before the
+  epic is accepted.
+- **Where it runs:** locally only, not in CI.
+- **Scope of the first story:** the foundation story delivers the tool and one sample check. Only
+  stories started after it write browser checks; delivered pages are not backfilled.
+
+This replaces "automated browser tests are considered at EPIC-11" (BRD D39; EPIC-03 decisions).
 
 ## Consequences
 

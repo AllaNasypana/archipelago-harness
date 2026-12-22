@@ -31,4 +31,21 @@ describe('QueryProvider', () => {
     const queries = JSON.parse(screen.getByRole('status').textContent ?? 'null') as unknown;
     expect(queries).toMatchObject({ retry: false, refetchOnWindowFocus: false });
   });
+
+  it('runs mutations at once offline instead of pausing them (US-00-36-web AC-5, D-06-26)', () => {
+    function Defaults() {
+      return (
+        <output>{JSON.stringify(useQueryClient().getDefaultOptions().mutations ?? {})}</output>
+      );
+    }
+
+    render(
+      <QueryProvider>
+        <Defaults />
+      </QueryProvider>,
+    );
+
+    const mutations = JSON.parse(screen.getByRole('status').textContent ?? 'null') as unknown;
+    expect(mutations).toMatchObject({ networkMode: 'always' });
+  });
 });

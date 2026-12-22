@@ -13,6 +13,7 @@ const goal = (status: GoalRead['status'], archived = false, projectArchived = fa
   deadline: null,
   version: 1,
   overdue: false,
+  archivedWithProject: false,
   project: { id: 'p-1', name: 'Health Plan', archived: projectArchived },
 });
 

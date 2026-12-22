@@ -12,6 +12,7 @@ const GOAL: GoalRead = {
   deadline: '2026-12-31',
   version: 3,
   overdue: false,
+  archivedWithProject: false,
   project: { id: 'p-1', name: 'Health Plan', archived: false },
 };
 

@@ -403,6 +403,21 @@ export async function cleanIdentity(): Promise<void> {
           [workspaceIds],
         );
       }
+      // Guarded only because TEST_FIRST of US-06-02-api runs before the migration creates them.
+      // Plans reference Goals and Workspaces with RESTRICT, so they go first, children first.
+      for (const table of [
+        'weekly_plan_goal_positions',
+        'weekly_plan_version_goals',
+        'weekly_plan_versions',
+        'weekly_plans',
+      ]) {
+        if (await tableExists(table)) {
+          await db().query(
+            `DELETE FROM app.${table} WHERE workspace_id = ANY($1::uuid[])`,
+            [workspaceIds],
+          );
+        }
+      }
       // Guarded only because TEST_FIRST of US-03-01-api runs before the migration creates the table.
       // History first, then Goals: their FKs to goals, projects and workspaces are RESTRICT.
       // Guarded only because TEST_FIRST of US-04-04-api runs before the migration creates the table.

@@ -120,6 +120,8 @@ export function useProjectState({ id, status }: UseProjectStateArgs) {
       if (!reached) {
         if (action === 'archive') setHasArchiveError(true);
         else showToast({ tone: 'destructive', title: messages.errors.unexpected });
+        // Offline, a re-read is a full page load: the failure stays on the page as it is.
+        if (!navigator.onLine) return;
       }
       pending.current = { action, reached };
       startRefresh(() => router.refresh());

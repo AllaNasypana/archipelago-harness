@@ -1,9 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
+import { flush, goOffline, goOnline, networkDown, resetOnline, writeCalls } from '@/test/offline';
 import { CONTRIBUTIONS_QUERY_KEY } from '@/lib/utils/contributions-query-key';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { useGoalState } from './use-goal-state';
@@ -31,9 +33,14 @@ const done = () => fetchMock.mockResolvedValue(bff(200, { id: 'g-1' }));
 const fails = () => fetchMock.mockResolvedValue(bff(500, { code: 'unexpected' }));
 const projectArchived = () => fetchMock.mockResolvedValue(bff(409, { code: 'project_archived' }));
 
-type Props = { archived: boolean; canComplete: boolean; canReopen: boolean };
-function renderState(initial: Partial<Props> = {}) {
-  const client = new QueryClient();
+type Props = {
+  archived: boolean;
+  canComplete: boolean;
+  canReopen: boolean;
+  hasRestore?: boolean;
+};
+function renderState(initial: Partial<Props> = {}, defaultOptions?: DefaultOptions) {
+  const client = new QueryClient({ defaultOptions });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <I18nProvider locale="en" messages={getMessages('en')}>
@@ -45,10 +52,14 @@ function renderState(initial: Partial<Props> = {}) {
     </I18nProvider>
   );
   let props: Props = { archived: false, canComplete: false, canReopen: false, ...initial };
-  const hook = renderHook((current: Props) => useGoalState({ id: 'g-1', ...current }), {
-    wrapper,
-    initialProps: props,
-  });
+  const hook = renderHook(
+    (current: Props) =>
+      useGoalState({ id: 'g-1', ...current, hasRestore: current.hasRestore ?? current.archived }),
+    {
+      wrapper,
+      initialProps: props,
+    },
+  );
   /** Re-renders with what the re-read page now offers. */
   const show = (patch: Partial<Props>) => {
     props = { ...props, ...patch };
@@ -451,6 +462,34 @@ describe('useGoalState Restore (AC-3, AC-5)', () => {
     await run(hook, 'restore');
 
     expect(dismissMock).toHaveBeenCalledWith('toast-1');
+  });
+});
+
+describe('useGoalState Restore gone from the re-read page (AC-1)', () => {
+  it('focuses the title after a failure when the Goal stays archived but Restore Goal is no longer offered', async () => {
+    fails();
+    const end = holdRefresh();
+    const hook = renderState({ archived: true });
+
+    await run(hook, 'restore');
+    await waitForRefresh();
+    expect(title).not.toHaveFocus();
+    await end(hook, { archived: true, hasRestore: false });
+
+    expect(title).toHaveFocus();
+    expect(showMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the focus where it is after a failure while Restore Goal is still offered', async () => {
+    fails();
+    const end = holdRefresh();
+    const hook = renderState({ archived: true });
+
+    await run(hook, 'restore');
+    await waitForRefresh();
+    await end(hook, { archived: true, hasRestore: true });
+
+    expect(title).not.toHaveFocus();
   });
 });
 
@@ -1066,4 +1105,72 @@ describe('useGoalState busyAction (plan F4)', () => {
 
     expect(hook.result.current.busyAction).toBeNull();
   });
+});
+
+describe('useGoalState while offline (US-00-36-web AC-4)', () => {
+  afterEach(resetOnline);
+
+  const start = (hook: Hook, action: 'archive' | 'restore' | 'complete' | 'reopen') =>
+    act(() => {
+      void hook.result.current[action]();
+    });
+
+  it.each(['archive', 'complete'] as const)(
+    'fails %s at once with the alert in the open dialog, no re-read, and sends nothing when the connection returns (AC-4)',
+    async (action) => {
+      fetchMock.mockImplementation(networkDown);
+      const hook = renderState({ canComplete: true }, QUERY_DEFAULTS);
+      act(() => hook.result.current.openDialog(action));
+      goOffline();
+
+      start(hook, action);
+
+      await waitFor(() => expect(hook.result.current.hasDialogError).toBe(true));
+      await act(flush);
+      expect(hook.result.current.dialog).toBe(action);
+      expect(hook.result.current.busyAction).toBeNull();
+      expect(hook.result.current.isBusy).toBe(false);
+      expect(refresh).not.toHaveBeenCalled();
+      expect(showMock).not.toHaveBeenCalled();
+      expect(writeCalls(fetchMock)).toHaveLength(1);
+      start(hook, action);
+      await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
+      goOnline();
+      await act(flush);
+      expect(writeCalls(fetchMock)).toHaveLength(2);
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['restore', { archived: true }],
+    ['reopen', { canReopen: true }],
+  ] as const)(
+    'fails %s at once with the destructive toast, no re-read, and sends nothing when the connection returns (AC-4)',
+    async (action, shown) => {
+      fetchMock.mockImplementation(networkDown);
+      const hook = renderState(shown, QUERY_DEFAULTS);
+      goOffline();
+
+      start(hook, action);
+
+      await waitFor(() =>
+        expect(showMock).toHaveBeenCalledExactlyOnceWith({
+          tone: 'destructive',
+          title: text.errors.unexpected,
+        }),
+      );
+      await act(flush);
+      expect(hook.result.current.busyAction).toBeNull();
+      expect(hook.result.current.isBusy).toBe(false);
+      expect(refresh).not.toHaveBeenCalled();
+      expect(writeCalls(fetchMock)).toHaveLength(1);
+      start(hook, action);
+      await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
+      goOnline();
+      await act(flush);
+      expect(writeCalls(fetchMock)).toHaveLength(2);
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
 });

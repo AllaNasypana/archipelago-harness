@@ -73,6 +73,7 @@ describe('POST /api/v1/goals/:id/archive (e2e, US-03-07-api)', () => {
           priority: 'P2',
           status: state.status,
           archived: true,
+          archivedWithProject: false,
           progress: state.progress,
           deadline: '2026-06-15',
           version: 2,
@@ -89,6 +90,9 @@ describe('POST /api/v1/goals/:id/archive (e2e, US-03-07-api)', () => {
         expect((await goalRowsOf(user.projectId))[0]!.archived_at).toEqual(
           START,
         );
+        expect(
+          (await goalRowsOf(user.projectId))[0]!.archived_with_project,
+        ).toBe(response.body.archivedWithProject);
       },
     );
 
@@ -148,20 +152,28 @@ describe('POST /api/v1/goals/:id/archive (e2e, US-03-07-api)', () => {
         request(app.getHttpServer())
           .post(`${projects}/${path}`)
           .set('Authorization', `Bearer ${user.token}`);
+      const keptBefore = before.find((row) => row.id === kept);
 
       expect((await as('archive')).status).toBe(200);
-      expect(await goalRowsOf(user.projectId)).toEqual(before);
       expect((await as('restore')).status).toBe(200);
 
-      expect(await goalRowsOf(user.projectId)).toEqual(before);
-      expect(
-        (await goalRowsOf(user.projectId)).map((row) => [
-          row.id,
-          row.archived_at !== null,
-        ]),
-      ).toEqual(before.map((row) => [row.id, row.id === kept]));
+      const after = await goalRowsOf(user.projectId);
+      expect(after.find((row) => row.id === kept)).toEqual(keptBefore);
+      expect(after.find((row) => row.id === other)).toMatchObject({
+        archived_at: null,
+        archived_with_project: false,
+        status: 'completed',
+        progress: 100,
+        version: 3,
+      });
+      expect(after.map((row) => [row.id, row.archived_at !== null])).toEqual(
+        before.map((row) => [row.id, row.id === kept]),
+      );
       expect(await goalTransitionsOf(kept)).toEqual([]);
-      expect(await goalTransitionsOf(other)).toEqual([]);
+      expect((await goalTransitionsOf(other)).map((row) => row.kind)).toEqual([
+        'archived',
+        'restored',
+      ]);
     });
   });
 

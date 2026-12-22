@@ -18,6 +18,12 @@ describe('DayTotalWarning (US-04-10-web AC-1, AC-2, AC-7)', () => {
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('gives the icon the shared box and the warning tone (US-06-28-web AC-1, AC-3)', () => {
+    const { container } = render(<DayTotalWarning text="Over 24 hours." />);
+
+    expect(container.querySelector('svg')).toHaveClass('line-icon', 'text-warning');
+  });
+
   it('keeps the same status element when the text appears and goes (AC-1, AC-2)', () => {
     const { rerender } = render(<DayTotalWarning text={null} />);
     const status = screen.getByRole('status');

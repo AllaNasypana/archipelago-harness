@@ -34,5 +34,8 @@ export const PROJECT_GOALS_TITLE_ID = 'goals-title';
 /** Prefix of the Progress History reads; apart from the Goals List key (no refetch on edits). */
 export const GOAL_PROGRESS_EVENTS_QUERY_KEY = ['goals', 'progress-events'] as const;
 
+/** Prefix of the Weeks-to-review reads of the Archive and Complete dialogs. */
+export const GOAL_IMPACT_QUERY_KEY = ['goal-impact'] as const;
+
 /** The `id` of the Progress History title; its table is named by it. */
 export const PROGRESS_HISTORY_TITLE_ID = 'progress-history-title';

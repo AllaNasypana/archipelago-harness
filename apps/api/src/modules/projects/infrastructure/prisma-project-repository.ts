@@ -11,7 +11,11 @@ import {
 import type { ProjectCursor } from '../application/project-cursor.js';
 import type { ProjectStatusFilter } from '../domain/project-status-filter.js';
 import { ProjectNameTakenError } from '../domain/errors.js';
-import { priorityToColumn } from '../../../common/priority.js';
+import {
+  priorityFromColumn,
+  priorityToColumn,
+  type Priority,
+} from '../../../common/priority.js';
 import { toProjectView } from './prisma-project-row.js';
 
 /** Under `@prisma/adapter-pg` the violated constraint is in `meta.driverAdapterError.cause`, not `meta.target`. */
@@ -193,6 +197,64 @@ export class PrismaProjectRepository extends ProjectRepository {
       : null;
   }
 
+  /** `ORDER BY id` under `FOR SHARE` locks the rows in ascending ID (D-06-14). */
+  async findManyForShare(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; archived: boolean }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; workspace_id: string; archived: boolean }[]
+    >`
+      SELECT id::text AS id, workspace_id::text AS workspace_id, archived_at IS NOT NULL AS archived
+      FROM app.projects
+      WHERE id = ANY(${ids}::uuid[])
+      ORDER BY id
+      FOR SHARE`;
+    return rows.map((row) => ({
+      id: row.id,
+      workspaceId: row.workspace_id,
+      archived: row.archived,
+    }));
+  }
+
+  /** `findById`'s shape under `FOR UPDATE`; waits for every `FOR SHARE` holder (R3). */
+  async findForUpdate(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; project: ProjectView } | null> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      {
+        id: string;
+        workspace_id: string;
+        name: string;
+        description: string | null;
+        priority: number;
+        version: number;
+        archived_at: Date | null;
+        created_at: Date;
+      }[]
+    >`
+      SELECT id::text AS id, workspace_id::text AS workspace_id, name, description, priority,
+        version, archived_at, created_at
+      FROM app.projects
+      WHERE id = ${id}::uuid
+      FOR UPDATE`;
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      workspaceId: row.workspace_id,
+      project: toProjectView({
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        priority: Number(row.priority),
+        version: Number(row.version),
+        archivedAt: row.archived_at,
+        createdAt: row.created_at,
+      }),
+    };
+  }
+
   /** Matches only an Archived row, so a repeat writes nothing (ADR-016 §4). */
   restore(id: string, tx: TransactionContext): Promise<ProjectView | null> {
     return this.setArchivedAt(id, null, tx);
@@ -214,6 +276,40 @@ export class PrismaProjectRepository extends ProjectRepository {
       select: PROJECT_SELECT,
     });
     return toProjectView(row);
+  }
+
+  async findActive(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; priority: Priority }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; name: string; priority: number }[]
+    >`
+      SELECT id::text AS id, name, priority
+      FROM app.projects
+      WHERE workspace_id = ${workspaceId}::uuid AND archived_at IS NULL`;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      priority: priorityFromColumn(row.priority),
+    }));
+  }
+
+  async findPriorities(
+    ids: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; priority: number }[]
+    >`
+      SELECT id::text AS id, priority
+      FROM app.projects
+      WHERE id = ANY(${ids}::uuid[]) AND workspace_id = ${workspaceId}::uuid`;
+    return rows.map((row) => ({
+      id: row.id,
+      priority: priorityFromColumn(row.priority),
+    }));
   }
 
   async findSummaries(

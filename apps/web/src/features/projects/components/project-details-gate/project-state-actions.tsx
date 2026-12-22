@@ -40,6 +40,7 @@ export function ProjectStateActions({ id, name, status }: ProjectStateActionsPro
         </Button>
       )}
       <ArchiveProjectDialog
+        projectId={id}
         name={name}
         open={dialogOpen}
         isBusy={isBusy}

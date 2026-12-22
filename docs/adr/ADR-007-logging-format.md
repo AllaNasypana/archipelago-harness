@@ -1,8 +1,9 @@
 # ADR-007 — Logging format
 
-- **Status:** Accepted (2026-11-12)
+- **Status:** Accepted (2026-11-12). Amended 2026-12-21 (owner, BRD D66): the BFF logs in the
+  same format, see Amendment
 - **Deciders:** project owner
-- **Related:** AGENTS.md §5 (conventions not decided), §7 (what is never logged); BRD NFR-004;
+- **Related:** AGENTS.md §5 (project-wide conventions; open when this ADR was written), §7 (what is never logged); BRD NFR-004;
   `apps/api/docs/api-patterns.md` §4; EPIC-01 backlog Open questions (first needed by
   US-00-02-api)
 
@@ -45,6 +46,17 @@ exists.
   forbidden values do not appear.
 - Scope: `apps/api`. `apps/web` follows the same never-logged list; its format is decided when the
   BFF first logs.
+
+## Amendment (2026-12-21, owner, BRD D66)
+
+The Decision stands; its scope widens to the BFF. The last clause of **Scope** ("its format is
+decided when the BFF first logs") is replaced by this:
+
+- A log line written by the BFF (the server code of `apps/web`) has the same structured format as
+  `apps/api`: one JSON object per line on stdout, a constant message, the allowed fields and the
+  levels above, and the same never-logged list.
+- No code changes now: `apps/web` writes no log line today (web-patterns §7). The first story
+  that adds one implements this format and has the test the Decision asks for.
 
 ## Consequences
 

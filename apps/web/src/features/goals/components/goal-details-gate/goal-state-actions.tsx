@@ -14,6 +14,8 @@ type GoalStateActionsProps = {
   name: string;
   archived: boolean;
   projectArchived: boolean;
+  /** Archived together with its Project: restoring the Project restores it, no Restore Goal. */
+  archivedWithProject: boolean;
   progress: number;
   canComplete: boolean;
   canReopen: boolean;
@@ -30,6 +32,7 @@ export function GoalStateActions({
   name,
   archived,
   projectArchived,
+  archivedWithProject,
   progress,
   canComplete,
   canReopen,
@@ -37,6 +40,7 @@ export function GoalStateActions({
 }: GoalStateActionsProps) {
   const { messages } = useI18n();
   const text = messages.goals.details;
+  const hasRestore = archived && !archivedWithProject;
   const {
     dialog,
     openDialog,
@@ -51,11 +55,11 @@ export function GoalStateActions({
     archiveButton,
     completeButton,
     onCloseFocus,
-  } = useGoalState({ id, archived, canComplete, canReopen });
+  } = useGoalState({ id, archived, hasRestore, canComplete, canReopen });
 
   return (
     <>
-      {archived ? (
+      {hasRestore ? (
         <Button
           type="button"
           keepFocus
@@ -101,6 +105,7 @@ export function GoalStateActions({
         </Button>
       )}
       <ArchiveGoalDialog
+        goalId={id}
         name={name}
         open={dialog === 'archive'}
         isBusy={isBusy}
@@ -110,6 +115,7 @@ export function GoalStateActions({
         onCloseFocus={onCloseFocus}
       />
       <CompleteGoalDialog
+        goalId={id}
         name={name}
         progress={progress}
         open={dialog === 'complete'}

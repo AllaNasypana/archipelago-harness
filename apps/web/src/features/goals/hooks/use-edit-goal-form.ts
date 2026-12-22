@@ -27,6 +27,10 @@ type UseEditGoalFormArgs = {
   isStale: boolean;
   onStale: () => void;
   onSubmitStart: () => void;
+  /** Takes over after a save (and an unchanged submit) instead of the replace to `returnHref`. */
+  onSaved?: () => void;
+  /** Where an archived-meanwhile refusal leaves to; the Goal's Details by default. */
+  archivedHref?: string;
 };
 
 export function useEditGoalForm({
@@ -35,6 +39,8 @@ export function useEditGoalForm({
   isStale,
   onStale,
   onSubmitStart,
+  onSaved,
+  archivedHref,
 }: UseEditGoalFormArgs) {
   const { locale, messages } = useI18n();
   const router = useRouter();
@@ -136,13 +142,20 @@ export function useEditGoalForm({
     router.replace(href);
   }
 
+  async function finish() {
+    if (!onSaved) return leaveFor(returnHref);
+    hasLeft.current = true;
+    await leave();
+    onSaved();
+  }
+
   async function handleValid(values: UpdateGoalValues) {
     const outcome = await mutation.mutateAsync(values);
     if (!isVisible.current) return;
 
     switch (outcome.kind) {
       case 'updated':
-        await leaveFor(returnHref);
+        await finish();
         return;
       case 'archived':
         showErrorToast({
@@ -152,7 +165,7 @@ export function useEditGoalForm({
               ? messages.goals.edit.goalArchivedNotSaved
               : messages.goals.edit.projectArchivedNotSaved,
         });
-        await leaveFor(`/${locale}/goals/${goal.id}`);
+        await leaveFor(archivedHref ?? `/${locale}/goals/${goal.id}`);
         return;
       case 'stale':
         isSentinelDown.current = true;
@@ -186,7 +199,8 @@ export function useEditGoalForm({
     onSubmitStart();
     errorToast.clear();
     try {
-      await form.handleSubmit(handleValid)();
+      if (onSaved && !hasChanges) await finish();
+      else await form.handleSubmit(handleValid)();
     } finally {
       isLocked.current = false;
     }

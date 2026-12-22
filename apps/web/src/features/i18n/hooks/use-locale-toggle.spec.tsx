@@ -9,8 +9,9 @@ import { clearLocaleFocus, markLocaleFocus } from '../utils/pending-locale-focus
 import { useLocaleToggle } from './use-locale-toggle';
 
 const push = vi.hoisted(() => vi.fn());
+const path = vi.hoisted(() => ({ value: '/en/projects/create' }));
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/en/projects/create',
+  usePathname: () => path.value,
   useRouter: () => ({ push }),
 }));
 vi.mock('../actions/set-locale-cookie', () => ({ setLocaleCookie: vi.fn() }));
@@ -31,6 +32,7 @@ function renderToggle(locale: 'en' | 'uk' = 'en', kind: LocaleControl = 'toggle'
 }
 
 beforeEach(() => {
+  path.value = '/en/projects/create';
   window.history.replaceState({}, '', '/en/projects/create');
   push.mockReset();
   clearLocaleFocus();
@@ -65,6 +67,21 @@ describe('useLocaleToggle with the leave guard (AC-3)', () => {
 
     await act(async () => result.current.handleSelect('uk'));
     expect(guard.request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useLocaleToggle keeps the query of a wizard step (US-06-14-web AC-6)', () => {
+  it('pushes the other locale with the same ids in the query', async () => {
+    path.value = '/en/onboarding/goal';
+    window.history.replaceState({}, '', '/en/onboarding/goal?project=p-1&goal=g-1');
+    const { guard, result } = renderToggle();
+
+    await act(async () => result.current.handleSelect('uk'));
+    vi.mocked(guard.request).mock.calls[0]?.[0]();
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledExactlyOnceWith('/uk/onboarding/goal?project=p-1&goal=g-1'),
+    );
   });
 });
 

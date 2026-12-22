@@ -1,5 +1,6 @@
 import { LOCALE_TAGS } from '../constants';
 import type { Locale } from '../types';
+import { plainSpaces } from './plain-spaces';
 
 /** A whole number with the locale's grouping, e.g. 1234 → "1,234". */
 export function formatInteger(locale: Locale, value: number): string {
@@ -17,4 +18,16 @@ export function formatSignedPercent(locale: Locale, value: number): string {
     style: 'percent',
     signDisplay: 'exceptZero',
   }).format(value / 100);
+}
+
+/** A share given as 0-100 with one decimal; a non-zero share under 0.05 reads "<0.1%". */
+export function formatShare(locale: Locale, value: number): string {
+  if (value > 0 && value < 0.05) return `<${formatShare(locale, 0.1)}`;
+  return plainSpaces(
+    new Intl.NumberFormat(LOCALE_TAGS[locale], {
+      style: 'percent',
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(value / 100),
+  );
 }

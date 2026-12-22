@@ -41,6 +41,7 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
   priority: 'P2',
   status: 'active',
   archived: false,
+  archivedWithProject: false,
   progress: 40,
   deadline: '2026-06-15',
   version: 4,
@@ -51,12 +52,44 @@ const view = (overrides: Partial<GoalView> = {}): GoalView => ({
 type Found = { workspaceId: string; goal: GoalView } | null;
 
 class FakeGoalRepository extends GoalRepository {
+  archiveWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restoreWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  unarchivedOfProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  prioritiesOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  latestCompletionsOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  eligibleIn() {
+    return Promise.reject(new Error('unused'));
+  }
+
   idsOfProject() {
     return Promise.reject(new Error('unused'));
   }
   summariesOf() {
     return Promise.reject(new Error('unused'));
   }
+  findRefsByIds() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findManyForShare() {
+    return Promise.reject(new Error('unused'));
+  }
+
   findForShare() {
     return Promise.reject(new Error('unused'));
   }

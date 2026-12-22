@@ -23,12 +23,44 @@ const goalId = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 class FakeGoalRepository extends GoalRepository {
+  archiveWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  restoreWithProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  unarchivedOfProject() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  prioritiesOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  latestCompletionsOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  eligibleIn() {
+    return Promise.reject(new Error('unused'));
+  }
+
   idsOfProject() {
     return Promise.reject(new Error('unused'));
   }
   summariesOf() {
     return Promise.reject(new Error('unused'));
   }
+  findRefsByIds() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  findManyForShare() {
+    return Promise.reject(new Error('unused'));
+  }
+
   findForShare() {
     return Promise.reject(new Error('unused'));
   }
@@ -103,6 +135,7 @@ const view = (n: number, projectId = P1): GoalView => ({
   priority: 'P1',
   status: 'active',
   archived: false,
+  archivedWithProject: false,
   progress: 0,
   deadline: null,
   version: 1,

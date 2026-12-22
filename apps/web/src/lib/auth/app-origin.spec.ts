@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { parseAppOrigin } from './app-origin';
+import { appUrl, parseAppOrigin } from './app-origin';
 
 describe('parseAppOrigin', () => {
   it.each([['http://localhost:3000'], ['https://app.example.com']])(
@@ -28,5 +28,35 @@ describe('parseAppOrigin', () => {
 
     expect(message).toMatch(/APP_ORIGIN/);
     if (value) expect(message).not.toContain(value);
+  });
+});
+
+describe('appUrl', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('builds the URL on APP_ORIGIN and keeps the path and query (AC-5)', () => {
+    vi.stubEnv('APP_ORIGIN', 'https://app.example.test');
+
+    const url = appUrl('/en/login?google-error=failed');
+
+    expect(url.origin).toBe('https://app.example.test');
+    expect(url.pathname).toBe('/en/login');
+    expect(url.search).toBe('?google-error=failed');
+  });
+
+  it('reads APP_ORIGIN on every call (AC-5)', () => {
+    vi.stubEnv('APP_ORIGIN', 'https://a.example.test');
+    expect(appUrl('/en/login').origin).toBe('https://a.example.test');
+
+    vi.stubEnv('APP_ORIGIN', 'https://b.example.test');
+    expect(appUrl('/en/login').origin).toBe('https://b.example.test');
+  });
+
+  it('throws naming APP_ORIGIN when it is missing, with no fallback (AC-5)', () => {
+    vi.stubEnv('APP_ORIGIN', '');
+
+    expect(() => appUrl('/en/login')).toThrow(/APP_ORIGIN/);
   });
 });

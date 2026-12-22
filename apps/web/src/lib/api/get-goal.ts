@@ -27,8 +27,8 @@ export type Goal = Pick<
   | 'version'
 > & { project: Pick<GoalProjectDto, 'id' | 'name' | 'archived'> };
 
-/** Goal Details read: the Goal plus the api's Overdue flag. */
-export type GoalRead = Goal & Pick<GoalReadResponseDto, 'overdue'>;
+/** Goal Details read: the Goal plus the api's Overdue and archived-with-Project flags. */
+export type GoalRead = Goal & Pick<GoalReadResponseDto, 'overdue' | 'archivedWithProject'>;
 
 const PRIORITIES: readonly unknown[] = ['P1', 'P2', 'P3'] satisfies Goal['priority'][];
 const STATUSES: readonly unknown[] = ['active', 'completed'] satisfies Goal['status'][];
@@ -73,11 +73,18 @@ export function isGoalBody(body: unknown): body is Goal {
   );
 }
 
-/** A Goal body with a boolean `overdue`; `overdue` without a Deadline is a pair the api never sends. */
+/**
+ * A Goal body with boolean `overdue` and `archivedWithProject`; `overdue` without a Deadline is a
+ * pair the api never sends.
+ */
 export function isGoalReadBody(body: unknown): body is GoalRead {
   if (!isGoalBody(body)) return false;
-  const { overdue } = body as Record<string, unknown>;
-  return typeof overdue === 'boolean' && !(overdue && body.deadline === null);
+  const { overdue, archivedWithProject } = body as Record<string, unknown>;
+  return (
+    typeof overdue === 'boolean' &&
+    typeof archivedWithProject === 'boolean' &&
+    !(overdue && body.deadline === null)
+  );
 }
 
 /** One authenticated call to NestJS; never throws, never retries, never logs (AGENTS.md §7). */
@@ -118,6 +125,7 @@ export async function getGoal(id: string): Promise<Result<GoalRead>> {
       deadline,
       version,
       overdue,
+      archivedWithProject,
     } = body;
     const { id: projectId, name: projectName, archived: projectArchived } = body.project;
     return {
@@ -133,6 +141,7 @@ export async function getGoal(id: string): Promise<Result<GoalRead>> {
         deadline,
         version,
         overdue,
+        archivedWithProject,
         project: { id: projectId, name: projectName, archived: projectArchived },
       },
     };

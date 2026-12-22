@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddContribution } from '@/features/contributions/components/add-contribution';
@@ -110,8 +110,14 @@ export function renderAddContribution({
   locale = 'en',
   form = FORM,
   triggers = 1,
-}: { locale?: Locale; form?: ContributionFormData | null; triggers?: number } = {}) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  defaultOptions = { queries: { retry: false } },
+}: {
+  locale?: Locale;
+  form?: ContributionFormData | null;
+  triggers?: number;
+  defaultOptions?: DefaultOptions;
+} = {}) {
+  const client = new QueryClient({ defaultOptions });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const ui = (props: PageProps) => (
     <I18nProvider locale={locale} messages={getMessages(locale)}>

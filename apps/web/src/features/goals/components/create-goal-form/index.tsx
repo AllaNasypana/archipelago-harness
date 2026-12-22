@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ButtonLink } from '@/components/ui/button-link';
 import { useI18n } from '@/features/i18n';
@@ -18,6 +19,10 @@ type CreateGoalFormProps = {
   today: string;
   returnHref?: string;
   onCreated?: (goal: CreatedGoal) => void;
+  /** Replaces Cancel. */
+  backAction?: ReactNode;
+  submitLabels?: { submit: string; submitting: string };
+  isNameFocusedOnOpen?: boolean;
 };
 
 export function CreateGoalForm({
@@ -26,6 +31,9 @@ export function CreateGoalForm({
   today,
   returnHref,
   onCreated,
+  backAction,
+  submitLabels,
+  isNameFocusedOnOpen,
 }: CreateGoalFormProps) {
   const { messages } = useI18n();
   const { form: texts } = messages.goals;
@@ -43,7 +51,8 @@ export function CreateGoalForm({
     lockedProject,
     offeredProjects,
     cancelHref,
-  } = useCreateGoalForm({ projects, initialProjectId, returnHref, onCreated });
+  } = useCreateGoalForm({ projects, initialProjectId, returnHref, onCreated, isNameFocusedOnOpen });
+  const { submit, submitting } = submitLabels ?? texts;
 
   return (
     <form
@@ -74,15 +83,17 @@ export function CreateGoalForm({
         isDescriptionOverLimit={isDescriptionOverLimit}
       />
       <div className="form-actions">
-        <ButtonLink
-          href={cancelHref}
-          variant="outline"
-          onClick={(event) => !isModifiedClick(event) && handleCancel(event)}
-        >
-          {texts.cancel}
-        </ButtonLink>
+        {backAction ?? (
+          <ButtonLink
+            href={cancelHref}
+            variant="outline"
+            onClick={(event) => !isModifiedClick(event) && handleCancel(event)}
+          >
+            {texts.cancel}
+          </ButtonLink>
+        )}
         <Button type="submit" isLoading={isLoading}>
-          {isLoading ? texts.submitting : texts.submit}
+          {isLoading ? submitting : submit}
           <ArrowRight aria-hidden="true" className="size-4" />
         </Button>
       </div>

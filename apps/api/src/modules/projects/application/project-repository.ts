@@ -68,11 +68,26 @@ export abstract class ProjectRepository {
     tx: TransactionContext,
   ): Promise<ProjectView | null>;
 
+  /** `findById`'s shape under `FOR UPDATE` in the caller's transaction (Archive / Restore). */
+  abstract findForUpdate(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<{ workspaceId: string; project: ProjectView } | null>;
+
   /** By ID only, `FOR SHARE` in the caller's transaction (D-03-14); `null` when no row. */
   abstract findForShare(
     id: string,
     tx: TransactionContext,
   ): Promise<{ id: string; workspaceId: string; archived: boolean } | null>;
+
+  /**
+   * The given Projects ascending by ID, `FOR SHARE` in the caller's transaction; an unknown ID
+   * yields no row.
+   */
+  abstract findManyForShare(
+    ids: string[],
+    tx: TransactionContext,
+  ): Promise<{ id: string; workspaceId: string; archived: boolean }[]>;
 
   /** Id, name and archived state of the given Projects of one Workspace; no lock. Other IDs yield no row. */
   abstract findSummaries(
@@ -80,6 +95,22 @@ export abstract class ProjectRepository {
     workspaceId: string,
     tx: TransactionContext,
   ): Promise<{ id: string; name: string; archived: boolean }[]>;
+
+  /**
+   * Id and priority of the Workspace's given Projects, any archive state, no lock; other IDs
+   * yield no row.
+   */
+  abstract findPriorities(
+    ids: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority }[]>;
+
+  /** Id, name and priority of the Workspace's non-archived Projects, no lock, unpaged. */
+  abstract findActive(
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; name: string; priority: Priority }[]>;
 
   /** Archived -> Active, `version` + 1; `null` when no Archived row matched. */
   abstract restore(

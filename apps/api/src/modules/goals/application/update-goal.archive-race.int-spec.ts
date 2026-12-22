@@ -114,8 +114,13 @@ describe('UpdateGoal against a concurrent Archive Project (int, US-03-06-api AC-
     await expect(archive).resolves.toMatchObject({ status: 'archived' });
     expect((await projectRowOf(seeded.projectId))!.archived_at).not.toBeNull();
     expect(await goalRowsOf(seeded.projectId)).toMatchObject([
-      { name: 'Jog', version: 2 },
+      {
+        name: 'Jog',
+        version: 3,
+        archived_with_project: true,
+      },
     ]);
+    expect((await goalRowsOf(seeded.projectId))[0]!.archived_at).not.toBeNull();
   }, 20_000);
 
   it('(b) Archive first: the edit waits for the uncommitted Archive, then fails with GoalProjectArchivedError and the Goal is unchanged', async () => {
@@ -163,5 +168,60 @@ describe('UpdateGoal against a concurrent Archive Project (int, US-03-06-api AC-
       if (!finished) await holder.query('ROLLBACK');
       holder.release();
     }
+  }, 20_000);
+
+  it('(c) edit after the cascade: the edit waits for the Project UPDATE, then fails with GoalProjectArchivedError and the Goal stays as the cascade wrote it', async () => {
+    const seeded = await seed();
+    const realArchive = app.goalArchiving.archiveWithProject.bind(
+      app.goalArchiving,
+    );
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let reached: () => void = () => undefined;
+    const atGoalHalf = new Promise<void>((resolve) => (reached = resolve));
+    // The workflow holds its transaction after the Project UPDATE until the edit queues.
+    Object.assign(app.goalArchiving, {
+      archiveWithProject: async (...args: Parameters<typeof realArchive>) => {
+        reached();
+        await gate;
+        return realArchive(...args);
+      },
+    });
+
+    const archive = app.archiveProject.execute({
+      userId: seeded.id,
+      projectId: seeded.projectId,
+    });
+    void archive.catch(() => undefined);
+    await Promise.race([
+      atGoalHalf,
+      archive.then(
+        () => undefined,
+        () => undefined,
+      ),
+    ]);
+    const edit = app.updateGoal.execute({
+      userId: seeded.id,
+      goalId: seeded.goalId,
+      name: 'Jog',
+      description: null,
+      priority: 'P1',
+      deadline: null,
+      version: 1,
+    });
+    let settled = false;
+    void edit.then(
+      () => (settled = true),
+      () => (settled = true),
+    );
+    const waiting = await waitsForLock(0, () => settled);
+    release();
+
+    expect(waiting, 'the edit must wait for the Project UPDATE').toBe(true);
+    await expect(archive).resolves.toMatchObject({ status: 'archived' });
+    await expect(edit).rejects.toBeInstanceOf(GoalProjectArchivedError);
+    expect(await goalRowsOf(seeded.projectId)).toMatchObject([
+      { name: 'Run', version: 2, archived_with_project: true },
+    ]);
   }, 20_000);
 });

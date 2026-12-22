@@ -9,21 +9,76 @@ script validates it and writes both files.
 | `docs/workflow/workflow-state.yaml` | `scripts/harness.mjs` only              |
 | `docs/workflow/history.jsonl`       | `scripts/harness.mjs` only, append-only |
 
-| Command (`node scripts/harness.mjs …`)                                                                 | Effect                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve`                                                                                              | Read-only: what runs next and with what — stage, Skill, model, inputs, outputs, re-entry, rerun, reuse, staleness, problems, or the gate                      |
-| `begin`                                                                                                | Snapshots the working tree (`node_modules/.cache/harness/`) so the stage's writes can be checked                                                              |
-| `verify`                                                                                               | Read-only: the output checks `record stage` would apply                                                                                                       |
-| `record stage --verdict … [--key …] [--issue …] [--findings n] [--model m] [--reuse] [--allow-path p]` | Checks outputs, limits and write paths; raises outdated `inputs` versions of a passed output; records the transition; enters or skips the next gate           |
-| `record approve` / `record reject [TARGET]`                                                            | A gate decision (`--comment`)                                                                                                                                 |
-| `record stale` / `record continue [--answer …]`                                                        | Stale routing / clearing a block on the human's word; `--answer` is their reply to a `NEEDS_HUMAN` or `BLOCKED` stage, kept on the event (at most 6000 chars) |
-| `record marker --verdict … [--patch json]`                                                             | Rare epic-level events (`epic-flow.md`)                                                                                                                       |
-| `start <StoryId>`                                                                                      | Activates a story at the first story stage                                                                                                                    |
+| Command (`node scripts/harness.mjs …`)                                                                                                      | Effect                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve`                                                                                                                                   | What runs next and with what — stage, Skill, model, inputs, outputs, re-entry, rerun, reuse, staleness, problems, or the gate. Writes nothing of its own                                          |
+| `begin`                                                                                                                                     | Opens a run of the current stage: snapshots the working tree and `HEAD` (`.harness/`) and prints the `run` id its `record stage` must name                                                        |
+| `verify`                                                                                                                                    | Read-only: the output checks `record stage` would apply                                                                                                                                           |
+| `record stage --run r --verdict … [--key …] [--issue …] [--findings n] [--model m] [--allow-path p]`, `record stage --verdict PASS --reuse` | Refuses a result that is not of the open run; checks outputs, limits and write paths; raises outdated `inputs` versions of a passed output; records the transition; enters or skips the next gate |
+| `record approve` / `record reject [TARGET]`                                                                                                 | A gate decision (`--comment`)                                                                                                                                                                     |
+| `record stale` / `record continue [--answer …]`                                                                                             | Stale routing / clearing a block on the human's word; `--answer` is their reply to a `NEEDS_HUMAN` or `BLOCKED` stage, kept on the event (at most 6000 chars)                                     |
+| `record marker --verdict … [--patch json]`                                                                                                  | Rare epic-level events (`epic-flow.md`)                                                                                                                                                           |
+| `start <StoryId>`                                                                                                                           | Activates a story at the first story stage                                                                                                                                                        |
+
+**One transition, written whole.** A transition is its history events and the state after them.
+The script writes both into a journal (`.harness/transition.json`: Git-ignored, and outside
+`node_modules`, so a reinstall or a cache cleanup does not lose it) before it
+touches either file, appends the events, replaces the state file by a rename, and removes the
+journal. Every command starts by finishing a journal an interrupted command left, and says so
+(`recovered`); it refuses, and changes nothing, when the history is not what that command left
+or holds a line that is not a whole JSON record. So the state is never ahead of the history or
+behind it, and a repeated command never writes an event twice. The state also records how many
+events the history held when it was written (`history_events`): when the two differ — the journal
+of an interrupted transition was deleted, or one file was edited or restored alone — every
+command refuses and says which lines are in question; only the owner repairs that.
+
+**One command at a time.** A command holds `.harness/lock`, created exclusively, while it runs.
+A second one waits up to ten seconds, then refuses. A lock whose process is gone is removed
+under a second exclusive file (`.harness/lock.reclaim`), so two commands cannot both take it; a
+command removes only its own lock when it ends. Two approvals or two copies of a `record` sent
+together therefore run one after the other, and the second is refused by the state the first
+left. A process id that the system has given to another program reads as running: the command
+refuses, and the owner deletes the lock (below).
+
+**One result per run.** `begin` gives each run of a stage an id; the event that records it carries
+the id as `run`. `record stage` refuses an id that an event already has, an id that is not the
+open run of the current stage and story, and (except `--reuse`, and a `BLOCKED` raised before
+any run) no id at all. A run's write paths are always checked: against its snapshot, plus a
+`HEAD` that moved while it ran, because a stage never commits and a commit would hide its files.
+A `--reuse` is checked too when a run of the stage is open and unrecorded, and a `begin` after
+such a run keeps that run's snapshot: what an interrupted Skill wrote is still compared.
 
 Story statuses live in the epic's `backlog.md` (`artifact-paths.yaml`), not here. Keep state
 short: identifiers, statuses, counts and paths. Findings and reasoning belong in artifacts.
 
 ---
+
+## Recovery (the owner, by hand)
+
+The script repairs what it can prove: a transition whose journal is whole. It refuses the rest
+and changes nothing; an agent never repairs these files (`AGENTS.md` §8). When a command
+answers `refused` for one of the reasons below:
+
+1. **Read the refusal and look.** `git diff -- docs/workflow` shows what changed since the last
+   commit; `ls .harness` shows a journal (`transition.json`) or a lock.
+2. **Copy first.** Copy `workflow-state.yaml`, `history.jsonl` and `.harness/` outside the
+   repository before any edit.
+3. **Find the last whole transition.** `history_events: N` in the state is the number of history
+   lines the state was written after: line N is the last event the state knows.
+4. **Repair the one thing named.**
+   - _State written after N events, history holds more:_ the extra lines are a transition whose
+     state was never written. Delete them from `history.jsonl`; the workflow is back before that
+     transition and the command can be repeated.
+   - _Events missing, or a line that is not whole JSON:_ restore the line or the file from the
+     copy, `git diff` or `git checkout -- docs/workflow/history.jsonl` (with the state file,
+     when that returns both to the last commit).
+   - _An interrupted transition cannot be finished:_ the history changed after the interruption.
+     Restore it to what the refusal describes, or delete `.harness/transition.json` and treat it
+     as the first case.
+   - _Another harness command is running, and none is:_ delete `.harness/lock` and
+     `.harness/lock.reclaim`.
+5. **Check before going on.** `node scripts/harness.mjs resolve` must answer without `refused`
+   and name the stage you expect; then `/so:status`.
 
 ## `workflow-state.yaml`
 
@@ -63,6 +118,7 @@ pending_human_gate: null # see below
 blocking_issues: [] # short strings, only when BLOCKED
 non_blocking_findings: 0 # running count for the active story
 updated_at: 2026-11-11T11:00:00Z
+history_events: 412 # events in history.jsonl when this file was written; every command checks it
 ```
 
 `epic.status` and `status` use the epic and workflow status enums in
@@ -147,6 +203,6 @@ marker: `EPIC_ACTIVATED`, `BACKLOG_APPROVED`, `ACTIVATED`, `HUMAN_APPROVED`, `HU
 `SKIPPED`, `DONE`, `EPIC_REVIEW_STARTED`, `EPIC_ACCEPTED`, `EPIC_DONE`, `BACKLOG_AMEND`,
 `PARKED`, `DROPPED`, `EPIC_RESTARTED`, `CONTINUED`, `STALE_INPUT`. A `CHANGES_REQUIRED`,
 `REWORK`, `BLOCKED` or `NEEDS_HUMAN` event also carries `loop_back_key` and `issues` (at most 10
-one-line strings); a `BLOCKED` or `NEEDS_HUMAN` event carries `envelope_verdict`, the verdict the Skill returned; a `CONTINUED` event that answers the stage carries `answer`. Notes are cut at 600 characters (a rejection's comment at 6000: the stage receives it whole) and refused when they look like a secret. Epic-stage
+one-line strings); a `BLOCKED` or `NEEDS_HUMAN` event carries `envelope_verdict`, the verdict the Skill returned; an event that records a run of a stage carries `run`, the id `begin` gave it (absent on older events, on a reuse with no open run and on a block raised before a run); a `CONTINUED` event that answers the stage carries `answer`. Notes are cut at 600 characters (a rejection's comment at 6000: the stage receives it whole) and refused when they look like a secret. Epic-stage
 events have `story: null`. For human decisions `skill` and `model` are `null` and `note` holds the comment. `model` is the
 model an automated stage ran on (`stage-map.yaml` → `models`), `"session"` for `CLARIFICATION`.

@@ -581,3 +581,69 @@ describe('GET /api/auth/google/callback secrecy (integration)', () => {
     for (const spy of logSpies) expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe('GET /api/auth/google/callback on a request origin other than APP_ORIGIN (US-00-35 AC-1)', () => {
+  const PUBLIC_ORIGIN = 'https://app.example.test';
+  const callFrom = (search: string) =>
+    GET(new NextRequest(`http://localhost:3000/api/auth/google/callback${search}`));
+  const publicDestination = (response: Response) => {
+    expect(response.status).toBe(302);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    const url = new URL(response.headers.get('location') as string);
+    expect(url.origin).toBe(PUBLIC_ORIGIN);
+    return url.pathname + url.search;
+  };
+
+  beforeEach(() => {
+    vi.stubEnv('APP_ORIGIN', PUBLIC_ORIGIN);
+  });
+
+  it.each([
+    ['a new account', { origin: 'login', locale: 'en' }, true, '/en/welcome'],
+    ['a known account', { origin: 'login', locale: 'en' }, false, '/en/dashboard'],
+    [
+      'a known account returning from Session Expired',
+      { origin: 'session-expired', locale: 'en', returnTo: '/en/goals?x=1' },
+      false,
+      '/en/goals?x=1',
+    ],
+  ])('redirects %s on APP_ORIGIN (AC-1)', async (_name, input, isNewAccount, expected) => {
+    const flow = await startFlow(input);
+    apiReplies(apiOk({ isNewAccount }));
+
+    const response = await callFrom(query(flow));
+
+    expect(publicDestination(response)).toBe(expected);
+  });
+
+  const failures: [string, (flow: Started) => Promise<string> | string, string][] = [
+    ['no flow cookie', (f) => ((state.jar = fakeCookies()), query(f)), 'failed'],
+    ['an error param', (f) => query(f, { error: 'access_denied' }), 'failed'],
+    ['a missing code', (f) => `?${new URLSearchParams({ state: f.state })}`, 'failed'],
+    [
+      'a state that differs by one character',
+      (f) => query(f, { state: `${f.state.slice(0, -1)}${f.state.endsWith('A') ? 'B' : 'A'}` }),
+      'failed',
+    ],
+    ['an api 500', (f) => (apiReplies({ code: 'internal_error' }, 500), query(f)), 'failed'],
+    [
+      'a session that is not established',
+      (f) => (apiReplies(apiOk({ accessToken: jwt({ sub: 'not-a-uuid' }) })), query(f)),
+      'failed',
+    ],
+    [
+      'an api 429',
+      (f) => (apiReplies({ code: 'rate_limited' }, 429, { 'Retry-After': '4173' }), query(f)),
+      'rate-limited',
+    ],
+  ];
+
+  it.each(failures)('redirects %s to Login on APP_ORIGIN (AC-1)', async (_name, arrange, kind) => {
+    const flow = await startFlow();
+
+    const response = await callFrom(await arrange(flow));
+
+    expect(publicDestination(response)).toBe(`/en/login?google-error=${kind}`);
+  });
+});

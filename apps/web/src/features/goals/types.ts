@@ -1,6 +1,8 @@
 import type { RefObject } from 'react';
 import type { z } from 'zod';
+import type { AffectedWeek } from '@/lib/api/affected-weeks';
 import type { Goal } from '@/lib/api/get-goal';
+import type { ImpactReadOutcome, ImpactReadState } from '@/types/impact-read';
 import type { LoadMoreState } from '@/types/load-more';
 import type { PagedListPage } from '@/types/paged-list';
 import type { CreatedGoal } from '@/types/goal';
@@ -10,7 +12,8 @@ import type { createGoalSchema } from './schemas/create-goal-schema';
 import type { updateGoalSchema } from './schemas/update-goal-schema';
 
 /** Which archive Banner a Goal shows (README → Archived parent). */
-export type BannerKind = 'archived' | 'project-archived' | 'both-archived';
+export type BannerKind =
+  'archived' | 'project-archived' | 'both-archived' | 'archived-with-project';
 
 export type CreateGoalField = (typeof CREATE_GOAL_FIELDS)[number];
 
@@ -73,6 +76,14 @@ export type GoalTransitionOutcome =
   | { kind: 'goal_changed' }
   | { kind: 'session_ended' }
   | { kind: 'unexpected' };
+/** What Goal Details offers: `hasRestore` is false for a Goal archived with its Project. */
+export type UseGoalStateArgs = {
+  id: string;
+  archived: boolean;
+  hasRestore: boolean;
+  canComplete: boolean;
+  canReopen: boolean;
+};
 /** What the re-read that follows a call has to judge. */
 export type PendingGoalCall = {
   action: GoalTransition;
@@ -149,3 +160,17 @@ export type ProgressDialogStatus = 'open' | 'stale' | 'locked';
 /** Why the page is read again: after a stale answer, on Reload, or only to settle a failure. */
 export type ReReadKind = 'answer' | 'reload' | 'settle';
 export type UpdateProgressFormInput = { progress: string; note: string };
+/** Which Goal action a confirmation reads the affected Weeks for. */
+export type GoalImpactKind = 'archive' | 'completion';
+/** The Weeks whose plans will need a review, and whether a completed Goal stays in this week. */
+export type GoalImpact = { weeks: AffectedWeek[]; staysInCurrentWeek: boolean };
+export type GoalImpactOutcome = ImpactReadOutcome<GoalImpact>;
+export type UseGoalImpactArgs = { goalId: string; kind: GoalImpactKind; isOpen: boolean };
+export type UseGoalImpact = {
+  state: ImpactReadState;
+  lines: string[];
+  isRetrying: boolean;
+  retry: () => void;
+  retryRef: RefObject<HTMLButtonElement | null>;
+  cancelRef: RefObject<HTMLButtonElement | null>;
+};

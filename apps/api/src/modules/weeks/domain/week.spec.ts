@@ -2,11 +2,14 @@ import { WEEK_VECTORS } from '../../../../test/support/week-vectors.js';
 import {
   assertMonday,
   dayBoundsOf,
+  isMonday,
   mondayOf,
   timeZoneOfWeek,
   todayOf,
+  weekAfter,
   weekContaining,
   weekEndOf,
+  weekKindOf,
   weekOfInstant,
   type TimeZoneEntry,
 } from './week.js';
@@ -527,4 +530,55 @@ describe('weekOfInstant (US-05-01-api AC-1, AC-2, AC-4, D-05-07)', () => {
       );
     }
   });
+});
+
+describe('isMonday (AC-2, BR-018)', () => {
+  it.each(['2026-03-16', '2024-02-26', '0001-01-01', '9999-12-20'])(
+    'is true for the Monday %s (AC-2)',
+    (date) => {
+      expect(isMonday(date)).toBe(true);
+    },
+  );
+
+  it.each([
+    ['a Tuesday', '2026-03-17'],
+    ['a Sunday', '2026-03-22'],
+    ['an impossible date', '2026-02-30'],
+    ['text', 'x'],
+    ['empty', ''],
+    ['a short month', '2026-3-16'],
+    ['full-width digits', '２０２６-03-16'],
+  ])('is false, without throwing, for %s (AC-2)', (_name, date) => {
+    expect(isMonday(date)).toBe(false);
+  });
+});
+
+describe('weekAfter (AC-3, BR-020 D40, ADR-017)', () => {
+  it.each([
+    ['zero weeks', '2026-03-16', 0, '2026-03-16'],
+    ['four weeks', '2026-03-16', 4, '2026-04-13'],
+    ['across the spring DST change', '2026-03-23', 1, '2026-03-30'],
+    ['across the autumn DST change', '2026-10-26', 1, '2026-11-02'],
+    ['across a year end', '2026-12-28', 1, '2027-01-04'],
+    ['four weeks across a year end', '2026-12-28', 4, '2027-01-25'],
+    ['across a leap day', '2024-02-26', 1, '2024-03-04'],
+    ['across a non-leap February', '2023-02-27', 1, '2023-03-06'],
+  ])('adds calendar weeks: %s (AC-3)', (_name, weekStart, count, expected) => {
+    expect(weekAfter(weekStart, count)).toBe(expected);
+  });
+});
+
+describe('weekKindOf (AC-1)', () => {
+  it.each([
+    ['past', '2026-03-09', '2026-03-16'],
+    ['current', '2026-03-16', '2026-03-16'],
+    ['future', '2026-03-23', '2026-03-16'],
+    ['past', '0001-01-01', '2026-03-16'],
+    ['future', '9999-12-20', '2026-03-16'],
+  ])(
+    'answers %s for %s against the current %s (AC-1)',
+    (kind, week, current) => {
+      expect(weekKindOf(week, current)).toBe(kind);
+    },
+  );
 });

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRef, useState } from 'react';
-import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { formatCalendarRange, getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { handleFormEnterKeyDown } from '@/lib/utils/form-enter-keydown';
 import { DatePicker, type DatePickerProps } from './index';
 import { Field } from '@/components/ui/field';
@@ -839,5 +839,226 @@ describe('DatePicker align (US-04-09-web AC-2, R15)', () => {
 
     const second = setup({ align: 'end' });
     expect(await open(second.user)).toHaveAttribute('data-align', 'end');
+  });
+});
+
+describe('DatePicker week mode (US-06-19-web AC-4, C6)', () => {
+  const WEEK = { start: '2026-11-23', end: '2026-11-29' } as const;
+  type WeekHarnessProps = {
+    week?: { start: string; end: string };
+    max?: string;
+    locale?: Locale;
+    footer?: DatePickerProps['footer'];
+    onValueChange?: (value: string) => void;
+  };
+
+  function WeekHarness({ week = WEEK, locale = 'en', onValueChange, ...rest }: WeekHarnessProps) {
+    const [value, setValue] = useState(week.start);
+    return (
+      <I18nProvider locale={locale} messages={getMessages(locale)}>
+        <input aria-label="Before" />
+        <DatePicker
+          today={TODAY}
+          value={value}
+          week={week}
+          onValueChange={(next) => {
+            setValue(next);
+            onValueChange?.(next);
+          }}
+          {...rest}
+        />
+      </I18nProvider>
+    );
+  }
+
+  const weekTrigger = () =>
+    screen.getByRole('button', { name: /^(Choose a week|Вибір тижня):/, hidden: true });
+  const weekDialog = () => screen.queryByRole('dialog', { name: /^(Choose a week|Вибір тижня)$/ });
+  async function openWeek(props: WeekHarnessProps = {}) {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const view = render(<WeekHarness {...props} />);
+    await user.click(weekTrigger());
+    await screen.findByRole('dialog', { name: /^(Choose a week|Вибір тижня)$/ });
+    return { user, ...view };
+  }
+
+  it.each([
+    ['en', 'Choose a week'],
+    ['uk', 'Вибір тижня'],
+  ] as const)('names the trigger by the week and the panel in %s (AC-4)', async (locale, label) => {
+    render(<WeekHarness locale={locale} />);
+
+    const range = formatCalendarRange(locale, WEEK.start, WEEK.end);
+    expect(screen.getByRole('button', { name: `${label}: ${range}`, hidden: true })).toBe(
+      weekTrigger(),
+    );
+    expect(plain(weekTrigger().textContent)).toContain(range);
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    await user.click(weekTrigger());
+    expect(await screen.findByRole('dialog', { name: label })).toBeInTheDocument();
+  });
+
+  it('keeps the plain names of the date field without a week (AC-4)', async () => {
+    const { user } = setup({ initial: '2026-11-23' });
+
+    await open(user);
+
+    expect(dialog()).not.toBeNull();
+    expect(weekDialog()).toBeNull();
+  });
+
+  it('opens on the month of the start, with the focus on it, the whole week filled and today ringed (AC-4)', async () => {
+    await openWeek();
+
+    expect(grid()).toHaveAccessibleName('November 2026');
+    await waitFor(() => expect(day(/November 23, 2026/)).toHaveFocus());
+    for (let d = 23; d <= 29; d += 1) {
+      expect(isSelected(day(new RegExp(`November ${d}, 2026`)))).toBe(true);
+    }
+    expect(isSelected(day(/November 22, 2026/))).toBe(false);
+    expect(isSelected(day(/November 30, 2026/))).toBe(false);
+    expect(isToday(day(/November 28, 2026/))).toBe(true);
+  });
+
+  it('has the month and year Selects in the caption (AC-4)', async () => {
+    await openWeek();
+
+    expect(screen.getByRole('combobox', { name: 'Month' })).toHaveTextContent('November');
+    expect(screen.getByRole('combobox', { name: 'Year' })).toHaveTextContent('2026');
+  });
+
+  it('draws the icon before the text and hides it below xs, and after the text without a week (AC-4)', () => {
+    const first = render(<WeekHarness />);
+    const icon = weekTrigger().querySelector('svg');
+    expect(weekTrigger().firstElementChild).toBe(icon);
+    expect(icon).toHaveClass('hidden', 'xs:block');
+    first.unmount();
+
+    setup({ initial: '2026-11-23' });
+    expect(trigger().lastElementChild).toBe(trigger().querySelector('svg'));
+    expect(trigger().querySelector('svg')).not.toHaveClass('hidden');
+  });
+
+  it('dims the days after max, skips them by the arrows and limits no earlier day (AC-4)', async () => {
+    const { user } = await openWeek({
+      week: { start: '2026-11-09', end: '2026-11-15' },
+      max: '2026-11-22',
+    });
+
+    expect(isDisabled(day(/November 23, 2026/))).toBe(true);
+    expect(isDisabled(day(/November 22, 2026/))).toBe(false);
+    expect(isDisabled(day(/November 1, 2026/))).toBe(false);
+    await waitFor(() => expect(day(/November 9, 2026/)).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{ArrowRight}');
+    for (const name of [/November 23, 2026/, /November 30, 2026/]) {
+      expect(day(name)).not.toHaveFocus();
+    }
+  });
+
+  it('cannot choose a day after max (AC-4)', async () => {
+    const onValueChange = vi.fn();
+    const { user } = await openWeek({
+      week: { start: '2026-11-09', end: '2026-11-15' },
+      max: '2026-11-22',
+      onValueChange,
+    });
+
+    await user.click(day(/November 23, 2026/));
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(weekDialog()).not.toBeNull();
+  });
+
+  it('chooses a day, closes and reports it (AC-4)', async () => {
+    const onValueChange = vi.fn();
+    const { user } = await openWeek({ onValueChange });
+
+    await user.click(day(/November 18, 2026/));
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('2026-11-18');
+    await waitFor(() => expect(weekDialog()).toBeNull());
+  });
+
+  describe('a week after max', () => {
+    const BEYOND = {
+      week: { start: '2027-01-11', end: '2027-01-17' },
+      max: '2026-12-27',
+    } as const;
+    const next = () => screen.getByRole('button', { name: 'Next month' });
+
+    it('opens on the month of max with the focus on max, an enabled day (AC-4, US-04-09-web C4)', async () => {
+      await openWeek(BEYOND);
+
+      expect(grid()).toHaveAccessibleName('December 2026');
+      await waitFor(() => expect(day(/December 27, 2026/)).toHaveFocus());
+      expect(isDisabled(day(/December 27, 2026/))).toBe(false);
+      expect(isDisabled(day(/December 28, 2026/))).toBe(true);
+    });
+
+    it('reaches the month of the week with Next month and goes no further (AC-4)', async () => {
+      const { user } = await openWeek(BEYOND);
+
+      await user.click(next());
+      expect(grid()).toHaveAccessibleName('January 2027');
+      expect(isDisabled(next())).toBe(true);
+      await user.click(next());
+      expect(grid()).toHaveAccessibleName('January 2027');
+    });
+
+    it('shows the week filled and dimmed, and neither click nor keys choose it (AC-4)', async () => {
+      const onValueChange = vi.fn();
+      const { user } = await openWeek({ ...BEYOND, onValueChange });
+      await user.click(next());
+
+      for (let d = 11; d <= 17; d += 1) {
+        const cell = day(new RegExp(`January ${d}, 2027`));
+        expect(isSelected(cell)).toBe(true);
+        expect(isDisabled(cell)).toBe(true);
+      }
+      await user.click(day(/January 13, 2027/));
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the footer', () => {
+    const footer: DatePickerProps['footer'] = (choose) => (
+      <>
+        <p>You can plan up to 4 weeks ahead.</p>
+        <button type="button" onClick={() => choose('2026-11-30')}>
+          This week
+        </button>
+      </>
+    );
+
+    it('renders inside the panel, under the grid (AC-4)', async () => {
+      await openWeek({ footer });
+
+      const panel = screen.getByRole('dialog', { name: 'Choose a week' });
+      expect(within(panel).getByText('You can plan up to 4 weeks ahead.')).toBeVisible();
+      expect(
+        grid().compareDocumentPosition(within(panel).getByRole('button', { name: 'This week' })) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('chooses a day with `choose`: closes, reports it and returns the focus to the trigger (AC-4)', async () => {
+      const onValueChange = vi.fn();
+      const { user } = await openWeek({ footer, onValueChange });
+
+      await user.click(screen.getByRole('button', { name: 'This week' }));
+
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('2026-11-30');
+      await waitFor(() => expect(weekDialog()).toBeNull());
+      await waitFor(() => expect(weekTrigger()).toHaveFocus());
+    });
+
+    it('is absent from a date field that passes none (AC-4)', async () => {
+      await openWeek();
+
+      expect(screen.queryByRole('button', { name: 'This week' })).toBeNull();
+    });
   });
 });
