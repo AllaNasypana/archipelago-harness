@@ -26,7 +26,7 @@
 
 version: 3
 status: active
-max_attempts: 3 # entries into one stage by loop-back or REWORK since the last human decision; more → BLOCKED until `/so:next continue`
+max_attempts: 3 # runs of one stage since the last human decision: the first and two re-entries by loop-back or REWORK; a third re-entry → BLOCKED until `/so:next continue`
 workflow: epic-delivery
 
 commands:
@@ -460,6 +460,7 @@ story_stages:
         - pnpm --filter @archipelago/api test:e2e
       web:
         - pnpm --filter @archipelago/web test:int
+        - pnpm --filter @archipelago/web test:browser # ADR-021; against the web app at APP_ORIGIN (web-patterns §12)
       ops: [] # the story's own checks from tests.md
     does: >
       One review in three parts. Correctness: every AC covered by a passing test,
@@ -538,7 +539,8 @@ story_stages:
 # Loop-backs: a Skill may name only a key under its stage's `loop_back`. A human
 # rejection goes to `on_reject`, or to a stage named in `reject_targets`. An
 # unknown key or target holds the stage as BLOCKED pending a human decision.
-# A stage entered more than `max_attempts` times by loop-back or REWORK since
-# the last human decision is BLOCKED until a human runs `/so:next continue`.
+# A stage runs at most `max_attempts` times since the last human decision; the
+# loop-back or REWORK that would start one more run leaves it BLOCKED until a
+# human runs `/so:next continue`.
 #
 # Human gates: a review PASS is never approval. Only /so:approve passes a gate.

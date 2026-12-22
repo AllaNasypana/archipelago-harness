@@ -63,7 +63,7 @@ misses a rule sends the story back (`context_gap`); it never reads around the pa
 | Write paths         | The tree is compared before and after each stage: a stage may change its own artifact, and tests or code only in the story's layer.               |
 | Fresh reviewers     | `SPEC_REVIEW` and `REVIEW` run in a subagent that did not write what it reviews. A review `PASS` is never your approval.                          |
 | Tests first         | Tests fail before code exists. The implementor may repair a technical defect in a test and must list it; it may never change what a test expects. |
-| Attempt limit       | A stage entered more than three times by loop-backs since your last decision stops and asks you.                                                  |
+| Attempt limit       | A stage that ran three times since your last decision and is sent back again stops and asks you.                                                  |
 | Deterministic state | Transitions, staleness, re-entry and history are computed by the script, not by a model.                                                          |
 | Permissions         | `.claude/settings.json` denies force-push, `reset --hard`, `--no-verify`, `--amend`, rebase; every push asks you.                                 |
 

@@ -84,6 +84,8 @@ test('a model or a model version without a price row has no cost', () => {
   for (const model of ['some-new-model', 'claude-opus-5', 'claude-fable-5-1', 'claude-sonnet-6'])
     assert.equal(costOf(model, tokens), null, model);
   assert.equal(costOf('claude-opus-5-5-20261101', tokens), 4);
+  assert.equal(costOf('claude-opus-5-6', tokens), 4);
+  assert.equal(costOf('claude-sonnet-5-6', tokens), 2);
   assert.equal(costOf('claude-mythos-5-2', tokens), 8);
 });
 

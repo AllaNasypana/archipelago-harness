@@ -275,6 +275,10 @@ test('a file changed outside the write paths blocks the stage until the human ac
     result.blocking_issues[0],
     /outside the stage's write paths: \.claude\/settings\.json/,
   );
+  const blocked = files(dir);
+  const early = harness(dir, ['record', 'stage', '--verdict', 'PASS', '--reuse']);
+  assert.match(early.refused, /record continue/);
+  assert.equal(files(dir), blocked);
   harness(dir, ['record', 'continue']);
   assert.equal(harness(dir, ['resolve']).reuse, true);
   assert.equal(harness(dir, ['record', 'stage', '--verdict', 'PASS', '--reuse']).to, 'SPEC_REVIEW');
@@ -370,6 +374,34 @@ test('a loop-back re-enters the stage, and a revision must raise its version', (
   );
   assert.equal(run(dir, { version: 1 }).recorded, 'REWORK');
   assert.equal(run(dir, { version: 2 }).to, 'SPEC_REVIEW');
+});
+
+test('a stage that was sent back is not passed by reusing its old output', () => {
+  const dir = storyAt('SPEC_REVIEW');
+  run(dir, { verdict: 'CHANGES_REQUIRED', flags: ['--key', 'changes_required', '--issue', 'F1'] });
+  const before = files(dir);
+  const result = harness(dir, ['record', 'stage', '--verdict', 'PASS', '--reuse']);
+  assert.match(result.refused, /resolve/);
+  assert.equal(files(dir), before);
+});
+
+test('the third loop-back into one stage stops until the human says to continue', () => {
+  const dir = storyAt('SPEC_REVIEW');
+  const sendBack = (version) =>
+    run(dir, {
+      verdict: 'CHANGES_REQUIRED',
+      version,
+      flags: ['--key', 'changes_required', '--issue', 'F1'],
+    });
+  for (const version of [1, 2]) {
+    assert.equal(sendBack(version).status, 'IN_PROGRESS');
+    assert.equal(run(dir, { version: version + 1 }).to, 'SPEC_REVIEW');
+  }
+  const third = sendBack(3);
+  assert.deepEqual([third.to, third.status, third.attempt], ['SPECIFICATION', 'BLOCKED', 4]);
+  assert.match(third.blocking_issues[0], /attempt limit reached at SPECIFICATION/);
+  assert.equal(harness(dir, ['record', 'continue']).recorded, 'CONTINUED');
+  assert.equal(run(dir, { version: 4 }).to, 'SPEC_REVIEW');
 });
 
 test('an unknown loop-back key holds the stage instead of routing it', () => {

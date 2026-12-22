@@ -55,8 +55,10 @@ re-entry left the version unchanged, or `TEST_FIRST` or
 `IMPLEMENTATION` left a comment line past the print width: the same stage runs again with that list as its re-entry) or
 into `BLOCKED` (an output is missing or malformed, or the stage changed a file outside its write
 paths, or `HEAD` moved while it ran: a stage never commits). Report what it recorded, not what
-the Skill claimed. `--allow-path <path>` accepts a stray file, and only when the human, shown
-the path, says so.
+the Skill claimed. A write-path block is cleared like any other: show the human the paths, and
+when they accept them, `record continue`; the next step reuses the output (step 4). A reuse is
+refused while the stage is `BLOCKED` and when `resolve` does not offer it. `--allow-path <path>`
+on a `record stage` accepts, in advance, a path the human has already named.
 
 A result is recorded once, for the run it belongs to. `record stage` is refused when its `--run`
 is already recorded (the command was sent twice), is not the run `begin` opened for the current
