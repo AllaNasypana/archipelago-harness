@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-06
-version: 13
-updated_at: 2026-12-22T14:51:23Z
+version: 14
+updated_at: 2026-12-22T19:32:03Z
 produced_by: backlog-sync
 ---
 
@@ -23,7 +23,8 @@ US-00-38-ops, the browser check tool (D-06-39). v12: US-06-28-web (epic review F
 rests on NFR-007, BR-022 and README → Foundations, already quoted. v13 (epic review F7–F9):
 US-06-29-api rests on FR-031 and BR-023; US-06-30-ops on NFR-005, NFR-006, BR-032, ADR-021 → Answers
 of the owner and README → Plan form and Foundations → Tables, re-copied with its plan form exception;
-US-00-39-ops on ADR-021 → Decision 1.
+US-00-39-ops on ADR-021 → Decision 1. v14 (epic review F10): US-06-31-web, test only, rests on FR-029,
+BR-021, ADR-001 and D-05-19, added here.
 The epic file itself is read whole by `CONTEXT`.
 
 ## Sources
@@ -1034,3 +1035,11 @@ The epic file itself is read whole by `CONTEXT`.
 >   tested by the epics that own that data, once it exists:
 
 > - Weekly Focus keeps Archived and Completed Goals with a warning (GOAL-AC-31, 32) → EPIC-06.
+
+### docs/stories/epic-05/decisions.md
+
+#### D-05-19
+
+> - **Decision:** The `router.refresh()` of a re-read is held while the tab has unsaved changes
+>   (the leave guard armed), any modal dialog is open (a form or a confirmation), or a mutation or
+>   a hook's own re-read is pending; it runs once when all of them have ended.

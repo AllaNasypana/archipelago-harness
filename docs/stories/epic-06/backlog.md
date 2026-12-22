@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-06
-version: 14
+version: 15
 status: APPROVED
-updated_at: 2026-12-22T14:51:23Z
+updated_at: 2026-12-22T19:32:03Z
 produced_by: backlog-sync
 feedback:
   - { at: 2026-12-21T19:25:11Z, from: EPIC_REVIEW, key: backlog_gap }
@@ -18,6 +18,7 @@ feedback:
       comment: 'add F5; ffbb388 їде з епіком; ризик US-00-37-web normal',
     }
   - { at: 2026-12-22T14:48:07Z, from: EPIC_REVIEW, key: backlog_gap }
+  - { at: 2026-12-22T19:29:10Z, from: EPIC_REVIEW, key: backlog_gap }
 inputs:
   - { path: docs/epics/EPIC-06_Weekly_Focus_Planning.md, commit: f50d890b4edd }
   - { path: docs/epics/EPIC-01_Authentication_and_User_Onboarding.md, commit: f50d890b4edd }
@@ -67,7 +68,7 @@ inputs:
 
 # EPIC-06 Weekly Focus Planning — Backlog
 
-49 stories (US-06-19-web replaces US-06-01-web, D-06-24), five of them foundation: 19 `api`, 24
+50 stories (US-06-19-web replaces US-06-01-web, D-06-24), five of them foundation: 19 `api`, 25
 `web`, 6 `ops`. 5 `risk: high`: confirm the first plan (US-06-02-api) and save a new version
 (US-06-07-api), each one transaction across `weeks`, `goals` and `focus`; the attention
 calculation (US-06-11-api), the one contract four modules feed and EPIC-07 and EPIC-08 reuse
@@ -105,6 +106,8 @@ US-00-37-web to `risk: normal` and lets `ffbb388` merge with this epic — see
 [Amendment (v13)](#amendment-v13). Amendment v14 (EPIC_REVIEW F7–F9, 2026-12-22) adds US-00-39-ops
 (Playwright output out of `format:check`), US-06-29-api (the test that times out in a full run) and
 US-06-30-ops (the plan form rows re-run at 320 px) — see [Amendment (v14)](#amendment-v14).
+Amendment v15 (EPIC_REVIEW F10, 2026-12-22) adds US-06-31-web (a test of US-06-09-web that fails at
+random), test only — see [Amendment (v15)](#amendment-v15).
 
 ## Stories
 
@@ -159,6 +162,7 @@ US-06-30-ops (the plan form rows re-run at 320 px) — see [Amendment (v14)](#am
 | [US-00-39-ops](../epic-00/US-00-39-ops/story.md) | ops   | Keep Playwright output out of the format check                                 | US-00-38-ops | normal | NFR-005, NFR-006                                | ADR-021, EPIC_REVIEW F9                                  | 3   | DONE     |
 | [US-06-29-api](US-06-29-api/story.md)            | api   | Make the exhaustive Expected Attention test fit its time limit                 | US-06-05-api | normal | FR-031, BR-023                                  | WF-AC-33, EPIC_REVIEW F7                                 | 3   | DONE     |
 | [US-06-30-ops](US-06-30-ops/story.md)            | ops   | Re-run the plan form rows at 320 px after the row was stacked                  | US-06-16-ops | normal | NFR-005, NFR-006, BR-032                        | D-06-01, D-06-38, EPIC_REVIEW F8                         | 4   | DONE     |
+| [US-06-31-web](US-06-31-web/story.md)            | web   | Make the hold-release test of the carried draft wait for the release           | US-06-09-web | normal | FR-029, BR-021                                  | WF-AC-21, D-05-19, EPIC_REVIEW F10                       | 4   | DONE     |
 
 US-06-01-web is `DROPPED` (2026-12-16): contract gap found at its CLARIFICATION (Q1, C1; D-06-24);
 replaced by US-06-19-web.
@@ -199,6 +203,8 @@ replaced by US-06-19-web.
   changes only shared styles and the four icons that use them. Amendment v14 (epic review F7–F9):
   US-00-39-ops first, because until then `format:check` fails locally in every story that follows a
   browser run; then US-06-29-api; the pass US-06-30-ops last. None of the three needs another.
+  Amendment v15 (epic review F10): US-06-31-web comes after the pass, because it changes one test
+  file, defers no manual row and leaves the pass results valid.
 - **`depends_on`** names the api story whose endpoint the web story calls, or the story it builds
   on. Others it uses, earlier in the order: US-06-01-api for every api write (planning state);
   US-06-03-api for US-06-02-web (eligible Goals) and US-06-09-api (Goal states); US-06-02-web for
@@ -315,6 +321,7 @@ Requirements outside §6 that need a home:
 | Epic review F7: the exhaustive BR-023 test within its time limit            | US-06-29-api                                  | test only; the calculation does not change                  |
 | Epic review F8: plan form rows at 320 px after `67e1b35` (NFR-005, NFR-006) | US-06-30-ops                                  | replaces kept results of US-06-16-ops                       |
 | Epic review F9: `format:check` after a browser run (ADR-021)                | US-00-39-ops                                  | `.prettierignore`                                           |
+| Epic review F10: the hold-release test that fails at random (D-05-19)       | US-06-31-web                                  | test only; no plan form code changes                        |
 
 ### Carried over
 
@@ -341,7 +348,7 @@ Nothing blocks slicing.
 - **Mockup text (D46):** settled; `weekly-focus.js` and README → Plan form name no upper limit
   (D-06-38, `231284e`).
 
-- **Product decisions:** none is OPEN; D-06-01…D-06-38 are `DECIDED` (D-06-05 at US-06-13-web).
+- **Product decisions:** none is OPEN; D-06-01…D-06-41 are `DECIDED` (D-06-05 at US-06-13-web).
 - **Settled:** the owner of the attention calculation is the new module `analytics` (D-06-23, the
   owner's approval in place of an ADR); the module map row was added at US-06-11-api acceptance.
 - **Settled:** an order-only save (BR-020, D41) checks `version` under a lock without incrementing
@@ -377,18 +384,11 @@ Nothing blocks slicing.
   US-06-28-web. The owner did not say where the escaped defect of `ffbb388` is counted: the
   merge message (v12 proposal) is the orchestrator's Git step.
 - **Waiting for the owner:**
-  - **US-06-30-ops or the probe (epic review F8):** the owner may accept the review's Playwright probe
-    by a decision instead of the pass (reject this backlog with that comment). The probe did not cover
-    seven Goals, the conflict state, the carried draft, wizard step 3, the keyboard path or real
-    Safari.
-  - **Epic review F10** (non-blocking): a `weekly-plan-create.spec.tsx` test of US-06-09-web failed in
-    2 of 7 runs of an earlier story review and did not fail in this one. Not sliced: the amend feedback
-    names F7 to F9 only. The owner may ask for a web story, placed before US-06-30-ops because its fix
-    may touch the plan form, or accept the risk of a random CI failure.
   - **Trailers of US-00-39-ops:** `Story: US-00-38-ops` and `Defect: escaped` follow from AGENTS.md
     §8; the review asks for none.
-  - Epic review F4 (`apps/web/docs/patterns/05-context.md` states the query defaults twice): a docs
-    fix for the orchestrator's one docs commit before the next `EPIC_REVIEW`, not a story.
+  - Epic review F4 (`apps/web/docs/patterns/05-context.md` states the query defaults twice) and F14
+    (README → Plan form does not cite the Tab order of D-06-41): docs fixes for the orchestrator's one
+    docs commit before the next `EPIC_REVIEW`, not stories.
   - Offline reads (above, Outside D-06-26): a product decision, not sliced without it.
   - F-6 (Firefox Ctrl+Enter) stays handed to EPIC-11 (D-03-47); NVDA and touch were not run in the
     pass (US-06-16-ops).
@@ -697,10 +697,28 @@ and F9.
 - **Epic context:** `epic-context.md` v13 re-copies README → Foundations → Tables with the plan form
   exception `67e1b35` added, which v12 had missed, and names the new stories.
 
-### Feedback addressed (EPIC_REVIEW, 2026-12-22, v14)
+## Amendment (v15)
 
-| Finding | What changed                                                                                    |
-| ------- | ----------------------------------------------------------------------------------------------- |
-| F7      | US-06-29-api added, with the trailers `Story: US-06-05-api` and `Defect: escaped`               |
-| F8      | US-06-30-ops added, last in the order; the probe stays the owner's alternative (Open questions) |
-| F9      | US-00-39-ops added, first of the three                                                          |
+Re-entry from `EPIC_REVIEW` (2026-12-22, `backlog_gap`), epic review v3, blocking finding F10.
+
+- **Added (`PROPOSED`, `risk: normal`):** [US-06-31-web](US-06-31-web/story.md): the test "holds it
+  after the first edit and releases it when the edit is undone" waits for the release, the other
+  `isHeld()` assertions of the file are checked, and repeated runs prove it. Test only. ID
+  `US-06-31` checked unused in the repository and in the commit messages of every branch.
+- **Facts checked in the code:** line 1335 of `weekly-plan-create.spec.tsx` reads the hold without a
+  wait, as line 1332 does; the release runs `use-plan-form.ts` → `use-weekly-plan-create.ts` →
+  `use-reread-hold.ts`. US-06-29-api recorded 4 clean uncached full runs with this defect present, so
+  the story asks for 10 and for a repeat under load that the old test fails.
+- **`DONE` stories not edited:** US-06-09-web, US-06-30-ops. **Drop on approval:** none.
+- **Decisions:** none (`decisions.md` unchanged).
+- **Open questions:** F10 is sliced, and the choice between US-06-30-ops and the probe is settled (the
+  pass is `DONE`); both removed. F14 added beside F4 as a docs fix.
+- **Rerun:** no pinned input moved since v14.
+- **Epic context:** `epic-context.md` v14 adds D-05-19 (when a re-read is held and released) and names
+  the new story.
+
+### Feedback addressed (EPIC_REVIEW, 2026-12-22, v15)
+
+| Finding | What changed                                                                      |
+| ------- | --------------------------------------------------------------------------------- |
+| F10     | US-06-31-web added, with the trailers `Story: US-06-09-web` and `Defect: escaped` |

@@ -203,10 +203,10 @@ describe('WeeklyPlanCreate Empty and open (US-06-02-web AC-1, AC-6)', () => {
     expect(isHeld()).toBe(false);
 
     await user.click(createButton());
-    expect(isHeld()).toBe(true);
+    await waitFor(() => expect(isHeld()).toBe(true));
 
     await user.click(cancelButton());
-    expect(isHeld()).toBe(false);
+    await waitFor(() => expect(isHeld()).toBe(false));
   });
 });
 
@@ -292,7 +292,7 @@ describe('WeeklyPlanCreate confirm (AC-3, AC-5)', () => {
 
     await waitFor(() => expect(pageTitle()).toHaveFocus());
     expect(toast.getToasts()).toHaveLength(0);
-    expect(isHeld()).toBe(false);
+    await waitFor(() => expect(isHeld()).toBe(false));
   });
 
   it('does not focus the page title when the block goes away without a stored plan (AC-3)', async () => {
@@ -856,7 +856,7 @@ describe('WeeklyPlanCreate Cancel and Carry Forward Last Plan (US-06-09-web AC-4
     expect(valuesInOrder()).toEqual(CARRIED_VALUES);
     await waitFor(() => expect(trigger()).toHaveFocus());
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(isHeld()).toBe(true);
+    await waitFor(() => expect(isHeld()).toBe(true));
   });
 
   it('Carry Forward Last Plan focuses Cancel when no Goal is offered (AC-4)', async () => {
@@ -1329,10 +1329,10 @@ describe('WeeklyPlanCreate holds the page re-read only while it must (US-06-09-w
     expect(isHeld()).toBe(false);
 
     await retype(user, '15');
-    expect(isHeld()).toBe(true);
+    await waitFor(() => expect(isHeld()).toBe(true));
     await retype(user, '60');
 
-    expect(isHeld()).toBe(false);
+    await waitFor(() => expect(isHeld()).toBe(false));
   });
 
   it('holds it while Confirm is in flight (AC-1)', async () => {
@@ -1352,9 +1352,9 @@ describe('WeeklyPlanCreate holds the page re-read only while it must (US-06-09-w
     expect(isHeld()).toBe(false);
 
     await user.click(carryButton());
-    expect(isHeld()).toBe(true);
+    await waitFor(() => expect(isHeld()).toBe(true));
     await user.click(cancelButton());
-    expect(isHeld()).toBe(false);
+    await waitFor(() => expect(isHeld()).toBe(false));
     await user.click(carryButton());
     await user.click(startEmptyButton());
 
