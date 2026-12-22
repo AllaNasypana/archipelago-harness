@@ -98,7 +98,7 @@ export function PlanFormRow({
         </p>
         {warning ? (
           <p id={refusedId} className="hint-line mt-1">
-            <TriangleAlert aria-hidden="true" className="warning-icon" />
+            <TriangleAlert aria-hidden="true" className="line-icon text-warning" />
             {warning}
           </p>
         ) : null}

@@ -117,8 +117,8 @@
     @apply flex items-start gap-3 rounded-lg border p-3 text-sm;
   }
 
-  /* The leading icon of a .notice-line; the caller adds its tone color. */
-  .notice-line-icon {
+  /* The leading icon of a .notice-line or a .hint-line; the caller adds its tone color. */
+  .line-icon {
     @apply mt-0.5 size-4 shrink-0;
   }
 
@@ -135,11 +135,6 @@
   /* A muted line with a leading icon: the locked-by-Completed hints of Goal Details. */
   .hint-line {
     @apply flex items-start gap-2 text-sm text-muted-foreground;
-  }
-
-  /* The leading warning icon of a .hint-line. */
-  .warning-icon {
-    @apply mt-0.5 size-4 shrink-0 text-warning;
   }
 
   .readonly-field {

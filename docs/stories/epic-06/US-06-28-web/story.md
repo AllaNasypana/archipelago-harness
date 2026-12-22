@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-06-15-web
 brd_refs: [NFR-007, BR-022, NFR-005, BR-032]
 epic_refs: [EPIC_REVIEW F5]
-version: 1
+version: 2
 ---
 
 # US-06-28-web — Merge the two icon-box classes of hint and notice lines
@@ -19,7 +19,8 @@ one place and the next line with an icon does not add a third copy.
 - **AC-1** Given the four icons that use the two styles today — the day-total warning of the
   Contribution form, the notice lines of the plan form, the inactive-Goal hint of a plan form row
   and the Needs Review lines of the week — then each keeps its size, its top offset beside the
-  first line of text and its tone (warning or info) as before. _(EPIC_REVIEW F5; NFR-007; BR-022)_
+  first line of text and the tone it has today (warning, success, or the color inherited from its
+  line) as before. _(EPIC_REVIEW F5; NFR-007; BR-022)_
 - **AC-2** Given the shared styles, then the icon box (size, offset, no shrink) is defined once
   and each caller adds its tone; no second style repeats the box with a tone built in.
   _(EPIC_REVIEW F5; AGENTS.md §5.2 Simplicity)_
@@ -39,6 +40,8 @@ Notes:
   `features/focus/components/plan-form/plan-form-row.tsx`,
   `features/focus/components/week-tab-gate/plan-review-lines.tsx`. Which class survives and its
   name are settled at SPECIFICATION.
+- **Out of scope:** the five raw copies of the same box in other hint and notice lines and the
+  three in a `.readonly-field` stay as they are (clarification C1).
 - **A refactoring, not a fix of an accepted story:** its commit carries no `Story:` /
   `Defect: escaped` trailers (AGENTS.md §8).
 - **Size exception:** two feature folders (`focus`, `contributions`) and the shared styles, for

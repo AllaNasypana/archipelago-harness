@@ -328,6 +328,28 @@ describe('PlanTable Needs Review reasons (US-06-20-web AC-1, AC-2, AC-3)', () =>
     },
   );
 
+  it('gives the icon of each reason line the shared box and the warning tone (US-06-28-web AC-1, AC-3)', () => {
+    show(
+      planVersion({
+        goals: [CAUSE, planGoal({ plannedAttention: 45 })],
+        totalPlannedAttention: 60,
+        unallocated: 40,
+        needsReview: true,
+        needsReviewReasons: ['unallocated', 'inactive_goals'],
+      }),
+    );
+
+    const lines = [
+      REVIEW_TEXT.en.unallocated(formatPercent('en', 40)),
+      REVIEW_TEXT.en.inactive,
+    ].map((text) => screen.getByText(flat(text)));
+    for (const line of lines) {
+      const icon = line.querySelector('svg');
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+      expect(icon).toHaveClass('line-icon', 'text-warning');
+    }
+  });
+
   it.each(['en', 'uk'] as const)(
     'shows no line under the table for unallocated alone, only the Total figure, in %s (AC-2)',
     (locale) => {

@@ -2624,6 +2624,14 @@ describe('PlanForm edit mode retained Goals and status lines (US-06-07-web AC-4,
     },
   );
 
+  it('gives the retained warning icon the shared box and the warning tone (US-06-28-web AC-1, AC-3)', () => {
+    renderEditForm('en', editOf({ current: INACTIVE }));
+
+    const icon = screen.getByText(ED.en.retained).querySelector('svg');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon).toHaveClass('line-icon', 'text-warning');
+  });
+
   it('lets the retained Goal be removed and does not offer it back (AC-4)', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderEditForm(

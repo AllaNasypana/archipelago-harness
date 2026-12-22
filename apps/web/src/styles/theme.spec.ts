@@ -346,3 +346,33 @@ describe('range-slider utility (US-05-09-web AC-1, AC-2; US-05-11-web AC-1, AC-2
     expect(body).not.toContain('!important');
   });
 });
+
+describe('line-icon box (US-06-28-web AC-2)', () => {
+  const components = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
+  const rules = [
+    ...components.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g),
+  ].map(([, selector, body]) => ({ selector: selector.trim(), body: body.trim() }));
+
+  it('defines .line-icon as the icon box alone, with no tone (AC-2)', () => {
+    const body = rules.find((rule) => rule.selector === '.line-icon')?.body;
+
+    expect(body).toBe('@apply mt-0.5 size-4 shrink-0;');
+  });
+
+  it('applies the box in no other rule of components.css (AC-2)', () => {
+    const boxes = rules.filter((rule) => {
+      const classes = rule.body.split(/[\s;]+/);
+      return ['mt-0.5', 'size-4', 'shrink-0'].every((name) => classes.includes(name));
+    });
+
+    expect(boxes.map((rule) => rule.selector)).toEqual(['.line-icon']);
+  });
+
+  it('keeps neither of the two replaced classes under src (AC-2)', () => {
+    const users = sourceFiles(resolve(process.cwd(), 'src'))
+      .filter((file) => /notice-line-icon|warning-icon/.test(readFileSync(file, 'utf8')))
+      .map((file) => file.slice(resolve(process.cwd(), 'src').length + 1));
+
+    expect(users).toEqual([]);
+  });
+});

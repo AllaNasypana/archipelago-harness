@@ -30,7 +30,7 @@ export function PlanNoticeLine({ tone, children }: PlanNoticeLineProps) {
   const { Icon, line, icon } = TONES[tone];
   return (
     <p className={cn('notice-line', line)}>
-      <Icon aria-hidden="true" className={cn('notice-line-icon', icon)} />
+      <Icon aria-hidden="true" className={cn('line-icon', icon)} />
       {children}
     </p>
   );
