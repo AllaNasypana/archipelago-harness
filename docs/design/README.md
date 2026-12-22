@@ -607,7 +607,10 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
   that hint — do not name the upper limit (D-06-38). Below 400 px a row stacks: handle, Goal and Remove on the first
   line, the field with its label under the Goal; from 400 px the table keeps its columns, below `sm`
   four of them: handle, Goal (Project and Expected under its name), Planned, Remove (owner,
-  2026-12-21; replaces the four columns at every width of US-06-06-web C1, which did not fit 320 px).
+  2026-12-21; replaces the four columns at every width of US-06-06-web C1, which did not fit 320 px). In a
+  stacked row the Tab order stays handle, Planned, Remove, as at every other width, although Remove
+  is drawn on the first line: an accepted exception to "the Tab order follows the visual order"
+  of NFR-005 for this row only, and no story reorders it (D-06-41).
 - **Reordering.** The handle is a button named "Reorder: <goal>". Pointer and touch drag it;
   from the keyboard Space or Enter picks the row up, the arrow keys move it, Space or Enter
   drops it, Esc cancels; every step is announced in a live region and shown in a line under the
