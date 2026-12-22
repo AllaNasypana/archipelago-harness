@@ -103,7 +103,7 @@ Tracked Time is displayed as a duration in the shared locale-aware format (ADR-0
 - Header: **Alignment Dashboard**, period toggle (Current Week / Previous Week), visible selected date range, and historical finalization status where applicable. Any ‹ › arrows around the date range only switch between Current and Previous Week (A6). Notification bell, help icon, and "Your Projects" / "Next Steps" panels seen in mockups are not MVP requirements (A7).
 - Summary Cards: Tracked Time, Focus Attention, Unplanned Attention; unavailable metrics show `—` / `No Actual Data` rather than fabricated `0%`.
 - Attention Comparison: Current Plan (default) / Original Plan toggle; Focus Goal rows with Planned, Actual, and Δ (pp); relevant totals and a rounding explanation tooltip.
-- Focus Goals: all Goals in selected snapshot with Project, status, optional manual Progress (distinct from Actual), and navigation to Goal Details.
+- Focus Goals: all Goals in selected snapshot with Project, status, optional manual Progress (distinct from Actual), and navigation to Goal Details. Each Goal also shows the time recorded on it in the selected week and in all weeks (BRD D73, AD-AC-54).
 - Insights: up to four rule-based, actionable messages; only render those supported by data.
 - Use accessible text alongside color; Completed/Archived badges remain legible; keyboard-accessible toggles and links; loading/empty/error states should not show stale values as current.
 
@@ -242,6 +242,10 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 - **AD-AC-52:** With at least one Project and no Goal, the empty state (state 06) names the Project when there is one, or the number of Projects when there are several, and offers Create First Goal; no Projects panel is shown (BRD D58; EPIC-01 ONB-AC-26).
 - **AD-AC-53:** When the Previous Week is before the first week of use (BRD D61), the Dashboard shows its Tracked Time, no finalization status and no Review Week (BRD D69).
 
+### Added on 2026-12-23 (owner decision, review of the mockups)
+
+- **AD-AC-54:** Each Goal of the Focus Goals section shows, in the ADR-020 duration format, the time recorded on it in the selected week — the minutes its Actual share is calculated from, `0 min` when there are none — and the time recorded on it in all weeks. The all-time value is the sum of all Contributions of the Goal as it is now, also for the Previous Week and for a finalized week; it changes no share, deviation or insight, and the Original/Current choice does not change it (BRD D73).
+
 ## 8. Desktop UI Design Inventory — All 16 Approved
 
 **Set 1/4 — Default, Comparison, Goals, Insights**
@@ -334,7 +338,7 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 
 - [ ] All 32 approved business decisions implemented.
 - [ ] All 14 user flows exercised, including URL navigation and historical states.
-- [ ] All 53 consolidated acceptance criteria pass (42 initial + 8 derived corrections/clarifications + AD-AC-51, 52 added on 2026-12-21 + AD-AC-53 added on 2026-12-22).
+- [ ] All 54 consolidated acceptance criteria pass (42 initial + 8 derived corrections/clarifications + AD-AC-51, 52 added on 2026-12-21 + AD-AC-53 added on 2026-12-22 + AD-AC-54 added on 2026-12-23).
 - [ ] All 16 approved UI states implemented with documented corrections.
 - [ ] Snapshot-relative Focus/Unplanned classification verified for Original and Current.
 - [ ] Calculations use exact minutes; zero denominator and rounding cases covered.
@@ -377,3 +381,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-17: Needs Review has a second reason, an inactive Goal in a current or future plan (underallocation note) | BRD D44 |
 | 2026-12-21: Insights rule 6, AD-AC-46 and §11 — the tie-break is approved, no longer a recommendation; Updated notice — when it is shown and that it dismisses itself (§5, AD-10, AD-AC-47); Add Contribution navigates to `/contributions` (CTA correction, state 06, AD-AC-51); Project without Goal on state 06 (carried ONB-AC-26, AD-AC-52); "<0.1%" for a non-zero share that rounds to 0.0% (§4, AD-AC-14). Decisions 1–32 unchanged | owner, 2026-12-21: BRD D55, D56, D57, D58; BR-026, BR-027, FR-039 |
 | 2026-12-22: a Previous Week before the first week of use (AD-AC-53); Tracked Time in the ADR-020 duration format; an invalid `period` is dropped from the URL; the `analytics` contract named; each epic delivers its `en` and `uk` texts | BRD D69–D71, D-06-23, BR-032 |
+| 2026-12-23: Focus Goals shows the time recorded on each Goal in the selected week and in all weeks (§5, AD-AC-54) | BRD D73 (FR-036) |

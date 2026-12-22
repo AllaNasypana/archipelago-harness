@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.14'
-updated: 2026-12-22
+version: '1.15'
+updated: 2026-12-23
 interview_language: uk
 ---
 
@@ -606,8 +606,8 @@ erDiagram
 
 #### FR-036 — Focus Goals panel
 - **Priority:** Must · **Phase:** EPIC-07
-- **Acceptance criteria:** All Goals of the selected snapshot incl. Completed/Archived, with Project, status, Planned/Actual, optional Progress, link to Goal Details.
-- **Source:** S7 D9, AD-05, AD-AC-22
+- **Acceptance criteria:** All Goals of the selected snapshot incl. Completed/Archived, with Project, status, Planned/Actual, optional Progress, link to Goal Details. Each Goal also shows the time recorded on it in the selected week and in all weeks (D73).
+- **Source:** S7 D9, AD-05, AD-AC-22, AD-AC-54
 
 #### FR-037 — Rule-based insights
 - **Priority:** Must · **Phase:** EPIC-07
@@ -1513,12 +1513,20 @@ Terms of Service / Privacy Policy: the real texts in en and uk are a release con
 - **Answer:** Keep the rule and the algorithm; describe the behaviour in BR-023.
 - **Decision:** D72 — BR-023 is unchanged: largest remainder, an equal remainder to the earlier Goal in the plan, 0% possible in a plan of many Goals. Breaking an equal remainder by the higher weight first is reconsidered only if real use shows the need. Affects BR-023 (clarification only).
 
+### Q77 [scope] — Time of a Goal on the Dashboard
+- **Status:** answered
+- **Round:** 16 (review of the EPIC-07 mockups, 2026-12-23)
+- **Question:** The Focus Goals section shows Project, status and Progress. Should it also show how much time went to each Goal?
+- **Answer:** Yes: the time of the week and the time in all.
+- **Decision:** D73 — Each Goal of the Focus Goals section shows two durations in the format of D70: the time recorded on it in the selected week (the minutes its Actual share is calculated from) and the time recorded on it in all weeks. The all-time value is the sum of all Contributions of the Goal as it is now, also when the selected week is the Previous Week or is finalized; it is a display value and changes no share, deviation or insight, and the Original/Current choice does not change it. Affects FR-036, EPIC-07 (§5, AD-AC-54).
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.15 | 2026-12-23 | Q77/D73 recorded at the review of the EPIC-07 mockups: each Goal of the Focus Goals section of the Dashboard shows the time recorded on it in the selected week and in all weeks (FR-036). |
 | 1.14 | 2026-12-22 | Q76/D72 recorded: BR-023 gets a clarification of its existing behaviour (the exact share against its whole-percent form, the order as the tie-break of equal remainders, 0% possible in a plan of many Goals). No rule change, no code change. |
 | 1.13 | 2026-12-22 | Documentation review after EPIC-06. Q73–Q75/D69–D71 recorded for the Dashboard (a Previous Week before the first week of use, the Tracked Time format, an invalid `period`). Owner decisions of EPIC-06 written back: a non-Monday `week` on Weekly Focus (FR-032, D-06-06); reopening ends the own-week exception of Needs Review (BR-019, D-06-30); a confirmation names every week that will need a review (BR-010, D-06-31); the Tab order of a stacked plan form row (NFR-005, D-06-41); "<0.1%" for a non-zero share that rounds to 0.0% (BR-026, owner 2026-12-15). Stale markers closed: C3, C16, C17, D48 → ADR-014, the Google OAuth client row of §13; §2 says where `docs/input/` and `docs/output/` went |
 | 1.12 | 2026-12-21 | Documentation review. Q48–Q69/D47–D68 recorded; Q70–Q72 open with owner and deadline (hosting, SMTP provider, backup storage). One "today" (BR-008, BR-013, FR-021, D13, D15); the week after a timezone change, the pending change and the picker (BR-018, FR-008); language of an older account and of security emails (FR-009, FR-048); account deletion: landing page, Unverified account, pending outbox messages (FR-046); insight tie-break approved (BR-027, FR-037); Dashboard "Updated", Add Contribution and the Project-without-Goal state (FR-038, FR-039); Reflection overview, empty state, invalid `week`, weeks before the first week of use (BR-028, FR-040); Google sign-in limit (FR-047, NFR-008); no audit trail in MVP (§3.2); browser checks by ADR-021 (NFR-005, D39); BFF logs (NFR-004); measurement profile and alerting (NFR-010); operations of the first release (§10); Ukrainian review (FR-044); §13 and §14 rewritten for the open items and the Terms / Privacy release condition |
