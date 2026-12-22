@@ -2,7 +2,7 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.15'
+version: '1.16'
 updated: 2026-12-23
 interview_language: uk
 ---
@@ -606,7 +606,7 @@ erDiagram
 
 #### FR-036 — Focus Goals panel
 - **Priority:** Must · **Phase:** EPIC-07
-- **Acceptance criteria:** All Goals of the selected snapshot incl. Completed/Archived, with Project, status, Planned/Actual, optional Progress, link to Goal Details. Each Goal also shows the time recorded on it in the selected week and in all weeks (D73).
+- **Acceptance criteria:** All Goals of the selected snapshot incl. Completed/Archived, with Project, status, optional Progress, link to Goal Details. Planned and Actual of a Goal are shown in the attention comparison (FR-035) and are not repeated in this panel (D74). Each Goal also shows the time recorded on it in the selected week and in all weeks (D73).
 - **Source:** S7 D9, AD-05, AD-AC-22, AD-AC-54
 
 #### FR-037 — Rule-based insights
@@ -1520,12 +1520,20 @@ Terms of Service / Privacy Policy: the real texts in en and uk are a release con
 - **Answer:** Yes: the time of the week and the time in all.
 - **Decision:** D73 — Each Goal of the Focus Goals section shows two durations in the format of D70: the time recorded on it in the selected week (the minutes its Actual share is calculated from) and the time recorded on it in all weeks. The all-time value is the sum of all Contributions of the Goal as it is now, also when the selected week is the Previous Week or is finalized; it is a display value and changes no share, deviation or insight, and the Original/Current choice does not change it. Affects FR-036, EPIC-07 (§5, AD-AC-54).
 
+### Q78 [scope] — Planned and Actual in the Focus Goals panel
+- **Status:** answered
+- **Round:** 16 (review of the EPIC-07 mockups, 2026-12-23)
+- **Question:** FR-036 listed Planned/Actual among the fields of the Focus Goals panel; EPIC-07 §5 does not, and the attention comparison directly above the panel already shows both for the same Goals. Repeat them in the panel?
+- **Answer:** No: they stay only in the comparison table.
+- **Decision:** D74 — The Focus Goals panel does not repeat Planned and Actual; they are shown in the attention comparison of FR-035. Affects FR-036, EPIC-07 §5 (no change there).
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.16 | 2026-12-23 | Q78/D74 recorded: the Focus Goals panel does not repeat Planned and Actual, which the attention comparison shows (FR-036 corrected to match EPIC-07 §5). |
 | 1.15 | 2026-12-23 | Q77/D73 recorded at the review of the EPIC-07 mockups: each Goal of the Focus Goals section of the Dashboard shows the time recorded on it in the selected week and in all weeks (FR-036). |
 | 1.14 | 2026-12-22 | Q76/D72 recorded: BR-023 gets a clarification of its existing behaviour (the exact share against its whole-percent form, the order as the tie-break of equal remainders, 0% possible in a plan of many Goals). No rule change, no code change. |
 | 1.13 | 2026-12-22 | Documentation review after EPIC-06. Q73–Q75/D69–D71 recorded for the Dashboard (a Previous Week before the first week of use, the Tracked Time format, an invalid `period`). Owner decisions of EPIC-06 written back: a non-Monday `week` on Weekly Focus (FR-032, D-06-06); reopening ends the own-week exception of Needs Review (BR-019, D-06-30); a confirmation names every week that will need a review (BR-010, D-06-31); the Tab order of a stacked plan form row (NFR-005, D-06-41); "<0.1%" for a non-zero share that rounds to 0.0% (BR-026, owner 2026-12-15). Stale markers closed: C3, C16, C17, D48 → ADR-014, the Google OAuth client row of §13; §2 says where `docs/input/` and `docs/output/` went |

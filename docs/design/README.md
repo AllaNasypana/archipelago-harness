@@ -702,10 +702,8 @@ its note):
   Original Plan v1, in the Attention Comparison heading; with one confirmed version it is not
   drawn; without a confirmed plan both pills are drawn disabled (decision 24).
 - Focus Goals shows Goal, Project, Priority, the time recorded on the Goal in the selected week
-  and in all weeks (BRD D73, AD-AC-54), and Progress. Planned and Actual are not repeated there.
-  **Open for the owner:** BRD FR-036 lists Planned/Actual among the fields of this panel, EPIC-07
-  §5 does not; the mockup keeps them only in the Attention Comparison directly above. Either
-  FR-036 is corrected or the two columns are added before approval.
+  and in all weeks (BRD D73, AD-AC-54), and Progress. Planned and Actual are not repeated there:
+  they stand in the Attention Comparison directly above (BRD D74, FR-036).
 - Without a confirmed plan the Focus Goals and Insights sections are not rendered; with a plan
   and no valid insight the Insights section says so in one line.
 - For a past week the plan link reads **View Plan** instead of Edit Plan.

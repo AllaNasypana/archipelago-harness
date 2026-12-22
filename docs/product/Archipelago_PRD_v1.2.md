@@ -1,7 +1,7 @@
 # ARCHIPELAGO — Product Description & Business Requirements
 
 **Product Requirements Document (PRD) · Version 1.2 · 9 November 2026 · last revised 21 December 2026**
-**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.15). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
+**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.16). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
 
 ## 1. Executive Summary
 
