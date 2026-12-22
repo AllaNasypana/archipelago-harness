@@ -1154,6 +1154,12 @@ function recordStage(options) {
   let verdict = options.verdict;
   if (!['PASS', 'CHANGES_REQUIRED', 'BLOCKED', 'NEEDS_HUMAN'].includes(verdict))
     refuse('--verdict PASS|CHANGES_REQUIRED|BLOCKED|NEEDS_HUMAN');
+  // A reuse records an output nobody has to write again. It is not a way past a block the human
+  // has not cleared, or past a re-entry the stage still has to answer.
+  if (options.reuse && state.status === 'BLOCKED')
+    refuse(`${stage} is BLOCKED: \`record continue\` first, when the human has said to go on`);
+  if (options.reuse && !resolve().reuse)
+    refuse(`the output of ${stage} is not one to reuse: \`resolve\` says what is next`);
   const run = runFor(state, history, options);
   let issues = (options.issue ?? []).map((issue) => clean(issue, 300)).slice(0, 10);
   let key = options.key ?? null;
