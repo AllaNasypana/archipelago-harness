@@ -2,7 +2,7 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.13'
+version: '1.14'
 updated: 2026-12-22
 interview_language: uk
 ---
@@ -267,6 +267,7 @@ erDiagram
 ### BR-023 — Expected Attention recommendation
 - **Rule:** Weight(i) = 0.4 × ProjectPriorityWeight(i) + 0.6 × GoalPriorityWeight(i); Expected(i) = Weight(i) / Σ Weight × 100%, over the currently selected Focus Goals; PriorityWeight P1=3, P2=2, P3=1; integer % by largest-remainder method summing to exactly 100, ties broken by Goal order in the plan; uses current priorities; advisory only, never auto-fills.
 - **Example:** Goal A (Project P1, Goal P1) → 0.4·3+0.6·3 = 3.0; Goal B (P2, P3) → 0.4·2+0.6·1 = 1.4; Goal C (P3, P2) → 0.4·1+0.6·2 = 1.6; Σ = 6.0 → 50.0 / 23.33 / 26.67 → 50 / 23 / 27.
+- **Clarification (D72, no rule change):** the exact share Weight(i) / Σ Weight does not depend on the order of the Goals; only its whole-percent form does. Each Goal gets the whole part of its share, and the points still missing to 100 go one each to the largest remainders; among equal remainders the earlier Goal in the plan gets the point, also when the Goals differ in weight. In a plan of many Goals a recommendation can therefore be 0%: with 50 Goals of (P1, P1) and 50 of (P3, P3) the exact shares are 1.5% and 0.5%, every remainder is equal, and the result is 2% and 0% when the (P1, P1) Goals come first, 1% for every Goal when the (P3, P3) Goals come first. In a plan of up to 5 Goals no recommendation is 0% and a Goal of a higher weight never gets less than one of a lower weight.
 - **Source:** S6 §3, D25, D31; S10 §9.1; S12 §9.1; Q3/D3
 
 ### BR-024 — Actual, Focus and Unplanned Attention
@@ -1505,12 +1506,20 @@ Terms of Service / Privacy Policy: the real texts in en and uk are a release con
 - **Answer:** Current Week, parameter dropped.
 - **Decision:** D71 — An invalid `period` shows Current Week and the parameter is dropped from the URL, as for other page URLs (D-03-20, D60). Affects FR-038, EPIC-07 §3.
 
+### Q76 [rules] — Expected Attention of 0% and the order of the Goals
+- **Status:** answered
+- **Round:** 15 (harness audit before EPIC-07, 2026-12-22)
+- **Question:** Since a plan may hold up to 100 Goals (D46), the whole-percent Expected Attention of a Goal can be 0%, and with equal remainders the order of the Goals decides which Goals get the leftover points, also between Goals of different weight. Keep, break an equal remainder by the higher weight first, show one decimal, or give every Goal at least 1%?
+- **Answer:** Keep the rule and the algorithm; describe the behaviour in BR-023.
+- **Decision:** D72 — BR-023 is unchanged: largest remainder, an equal remainder to the earlier Goal in the plan, 0% possible in a plan of many Goals. Breaking an equal remainder by the higher weight first is reconsidered only if real use shows the need. Affects BR-023 (clarification only).
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.14 | 2026-12-22 | Q76/D72 recorded: BR-023 gets a clarification of its existing behaviour (the exact share against its whole-percent form, the order as the tie-break of equal remainders, 0% possible in a plan of many Goals). No rule change, no code change. |
 | 1.13 | 2026-12-22 | Documentation review after EPIC-06. Q73–Q75/D69–D71 recorded for the Dashboard (a Previous Week before the first week of use, the Tracked Time format, an invalid `period`). Owner decisions of EPIC-06 written back: a non-Monday `week` on Weekly Focus (FR-032, D-06-06); reopening ends the own-week exception of Needs Review (BR-019, D-06-30); a confirmation names every week that will need a review (BR-010, D-06-31); the Tab order of a stacked plan form row (NFR-005, D-06-41); "<0.1%" for a non-zero share that rounds to 0.0% (BR-026, owner 2026-12-15). Stale markers closed: C3, C16, C17, D48 → ADR-014, the Google OAuth client row of §13; §2 says where `docs/input/` and `docs/output/` went |
 | 1.12 | 2026-12-21 | Documentation review. Q48–Q69/D47–D68 recorded; Q70–Q72 open with owner and deadline (hosting, SMTP provider, backup storage). One "today" (BR-008, BR-013, FR-021, D13, D15); the week after a timezone change, the pending change and the picker (BR-018, FR-008); language of an older account and of security emails (FR-009, FR-048); account deletion: landing page, Unverified account, pending outbox messages (FR-046); insight tie-break approved (BR-027, FR-037); Dashboard "Updated", Add Contribution and the Project-without-Goal state (FR-038, FR-039); Reflection overview, empty state, invalid `week`, weeks before the first week of use (BR-028, FR-040); Google sign-in limit (FR-047, NFR-008); no audit trail in MVP (§3.2); browser checks by ADR-021 (NFR-005, D39); BFF logs (NFR-004); measurement profile and alerting (NFR-010); operations of the first release (§10); Ukrainian review (FR-044); §13 and §14 rewritten for the open items and the Terms / Privacy release condition |
 | 1.12 | 2026-12-21 | Corrections without a new decision: BR-032 says every string has its `en` and `uk` key from the start (`AGENTS.md` §1); §1 and the §6 diagram no longer say 1–5 Focus Goals (D46); §6 User is deleted by FR-046 (D6); BR-007 names Unicode composition (D29); BR-009 carries the D43 sentence on Projects archived before the rule; BR-029 names the confirmation and the changes that invalidate it (EPIC-08 D32); FR-030: an order-only change enables Save Changes (D41, design README); phases of FR-007, FR-009 and FR-011; §13: PRD location, ADR range; the 1.8 row below cited "§8.6 D24" for Appendix A Q25/D24 |
