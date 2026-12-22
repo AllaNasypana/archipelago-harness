@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-06
-version: 32
-updated_at: 2026-12-21T22:28:28Z
+version: 33
+updated_at: 2026-12-22T15:41:47Z
 produced_by: backlog-sync
 ---
 
@@ -551,3 +551,15 @@ questions the epic leaves open, asked at the clarification of the first story th
 - **Source:** owner, 2026-12-21, `CLARIFICATION` of US-00-37-web, Q1 ("(a) Так, може
   (рекомендую)")
 - **Affects:** US-00-37-web, US-06-27-ops
+
+### D-06-41 — Tab order inside a stacked plan form row
+
+- **Status:** DECIDED
+- **Decision:** Below 400 px, where a plan form row stacks (design README → Plan form), the Tab
+  order inside the row stays handle, Planned, Remove, the same as at every other width, although
+  Remove is drawn on the first line and the Planned field under the Goal. This order is `met` for
+  NFR-005 "the Tab order follows the visual order" in this row; no web story reorders it. It
+  qualifies that line of NFR-005 for this row only.
+- **Source:** owner, 2026-12-22, `CLARIFICATION` of US-06-30-ops, Q1 ("Accept today's order
+  (Recommended)")
+- **Affects:** US-06-30-ops

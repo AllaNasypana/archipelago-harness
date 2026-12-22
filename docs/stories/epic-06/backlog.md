@@ -158,7 +158,7 @@ US-06-30-ops (the plan form rows re-run at 320 px) — see [Amendment (v14)](#am
 | [US-06-27-ops](US-06-27-ops/story.md)            | ops   | Re-run the offline row OF-2 of the Weekly Focus pass                           | US-00-37-web | normal | NFR-003, FR-004, FR-049                         | D-06-26, EPIC_REVIEW F1                                  | 4   | DONE     |
 | [US-00-39-ops](../epic-00/US-00-39-ops/story.md) | ops   | Keep Playwright output out of the format check                                 | US-00-38-ops | normal | NFR-005, NFR-006                                | ADR-021, EPIC_REVIEW F9                                  | 3   | DONE     |
 | [US-06-29-api](US-06-29-api/story.md)            | api   | Make the exhaustive Expected Attention test fit its time limit                 | US-06-05-api | normal | FR-031, BR-023                                  | WF-AC-33, EPIC_REVIEW F7                                 | 3   | DONE     |
-| [US-06-30-ops](US-06-30-ops/story.md)            | ops   | Re-run the plan form rows at 320 px after the row was stacked                  | US-06-16-ops | normal | NFR-005, NFR-006, BR-032                        | D-06-01, D-06-38, EPIC_REVIEW F8                         | 4   | READY    |
+| [US-06-30-ops](US-06-30-ops/story.md)            | ops   | Re-run the plan form rows at 320 px after the row was stacked                  | US-06-16-ops | normal | NFR-005, NFR-006, BR-032                        | D-06-01, D-06-38, EPIC_REVIEW F8                         | 4   | DONE     |
 
 US-06-01-web is `DROPPED` (2026-12-16): contract gap found at its CLARIFICATION (Q1, C1; D-06-24);
 replaced by US-06-19-web.
