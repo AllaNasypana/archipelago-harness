@@ -1,6 +1,6 @@
 # ADR-012 — Optimistic concurrency for edited resources
 
-- **Status:** Accepted (2026-11-25, project owner)
+- **Status:** Accepted (2026-11-25, project owner). Amended 2026-11-25 (ADR-016 §4), 2026-12-07 (owner: a Contribution carries `version`), 2026-12-15 (D-06-16: the order-only plan save)
 - **Deciders:** project owner
 - **Related:** AGENTS.md §3.11; `apps/api/docs/api-patterns.md` §1, §4; BRD NFR-003; EPIC-02 §8,
   §13.4; EPIC-05 §3.3, PRG-AC-36/37; EPIC-06 §4.3; EPIC-08 D31, WR-AC-43; ADR-008. First needed

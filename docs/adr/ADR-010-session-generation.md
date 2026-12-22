@@ -5,6 +5,7 @@
   idle limit is `401 session_expired` from the guard and refresh; the BFF treats it like
   `session_invalid`. Refresh rotation relies on the invariant that every `sessionGeneration` bump
   revokes the user's open sessions in the same transaction.
+- **Amended (2026-12-22, owner):** Change Password keeps the caller signed in, see Amendment.
 - **Deciders:** project owner
 - **Related:** EPIC-01 §6.2, §6.3, §7.6, §9.1; BRD BR-003 (one session, 30-day absolute, 7-day
   idle, reset revokes all); SES-01, SES-04, SES-05; D-01-03; AGENTS.md §3.3–3.4 (BFF holds
@@ -64,3 +65,12 @@ RETURNING` (the row lock serializes concurrent sign-ins of one user), mark the u
   US-01-10-api (reset bumps the generation) and the Google stories build on this without new
   mechanisms.
 - Every protected request costs one indexed read; acceptable at MVP scale (20–100 users).
+
+## Amendment (2026-12-22, owner) — Change Password keeps the caller's session
+
+BRD FR-010 (EPIC-09 SET-15, SET-AC-14): after a password change the current session stays active
+and all other sessions are revoked. Change Password therefore runs as sign-in does, in one
+transaction: bump `sessionGeneration`, mark the user's open sessions `revokedAt = now`, insert a new
+`auth_session` with the new generation and issue its credentials to the caller. The BFF stores them
+in the caller's session row in the same request; every other session fails the guard at once. The
+invariant that every bump revokes the user's open sessions in the same transaction holds.

@@ -43,7 +43,7 @@ archipelago/
 ├── packages/
 │   ├── api-client/             # OpenAPI-generated, server-only
 │   ├── shared/                 # Minimal framework-independent utilities
-│   └── config/                 # Shared TS / ESLint / Prettier configs
+│   └── config/                 # Shared TypeScript config
 ├── scripts/                    # harness.mjs: delivery-harness state machine
 ├── infra/                      # ops: rules in infra/AGENTS.md
 │   ├── docker/
@@ -54,6 +54,7 @@ archipelago/
 │   ├── design/                 # Mockups and their corrections
 │   ├── adr/                    # Architecture decisions
 │   ├── architecture/           # Module map
+│   ├── audits/                 # Harness audits
 │   ├── workflow/               # Delivery harness definition
 │   ├── stories/                # Story artifacts per epic
 │   └── runbooks/
@@ -64,7 +65,7 @@ archipelago/
 
 - `packages/api-client`: generated HTTP contracts/client and required transport types only; server-only for `apps/web`, with no imports from `apps/api` source files.
 - `packages/shared`: minimal framework-independent types and utilities; do not move backend module contracts, Prisma models, auth/session logic, or domain services here.
-- `packages/config`: TypeScript, ESLint, and Prettier configurations; no runtime business dependencies.
+- `packages/config`: the shared TypeScript configuration; no runtime business dependencies.
 - `apps/web` and `apps/api` must not import each other's source files. Their runtime interaction is through HTTP/OpenAPI.
 - Use package exports; do not bypass boundaries using TypeScript path aliases or deep imports.
 - Individual feature or module structures may be simplified as long as ownership and dependency rules remain intact.

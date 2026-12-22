@@ -59,7 +59,7 @@ The layout follows a single vertically ordered page: **Summary Cards → Attenti
 ## 3. Period, Ownership, and Data Sources
 
 - **Current Week** and **Previous Week** are the only selectable periods in MVP; weekly boundaries follow EPIC-06's Monday 00:00 to next Monday 00:00 exclusive and the timezone fixed for each week.
-- The selected period is the URL source of truth. Bare `/dashboard` defaults to Current Week; invalid `period` values should safely fall back to Current Week (implementation recommendation).
+- The selected period is the URL source of truth. Bare `/dashboard` defaults to Current Week; an invalid `period` value shows Current Week and the web drops the parameter from the URL (BRD D71, as D-03-20 and D60).
 - Use only persisted Weekly Plan snapshots, Contributions, and Goal/Project data for the authenticated user's authorized workspace. Do not fabricate values in the product UI.
 - **Original Plan** is first confirmed Weekly Plan version; **Current Plan** is latest confirmed version for that week. Both are immutable snapshots under EPIC-06.
 - An unconfirmed carry-forward Draft is **not** a confirmed plan and must not be used as an analytics baseline.
@@ -87,7 +87,7 @@ else:
 
 **Important:** When no confirmed snapshot exists, Focus/Unplanned are **undefined**, even if Contributions exist; do not label all time Unplanned by default. When a confirmed snapshot exists but trackedMinutes = 0, actual percentages are **No Actual Data**, not zero. When trackedMinutes > 0, a Focus Goal with zero minutes has actual = 0.0%.
 
-Tracked Time is displayed as hours and minutes, e.g. `20h 30m` or `0h 0m`. Calculate with unrounded integer minutes and round **only the display** of percentages and percentage-point deviations to one decimal. A share that is not zero and rounds to 0.0% reads **"<0.1%"** (BRD BR-026; the same rule as in Weekly Focus and Reflection — EPIC-06 §12, design README). Display signed deviations (`+15.0 pp`, `−10.0 pp`, `0.0 pp`). A comparison of 50% Planned to 40% Actual is `−10.0 pp`, **not** −20%.
+Tracked Time is displayed as a duration in the shared locale-aware format (ADR-020, web-patterns §10; BRD D70): "20 h 30 min" / "20 год 30 хв", a zero part left out, zero → "0 min". Calculate with unrounded integer minutes and round **only the display** of percentages and percentage-point deviations to one decimal. A share that is not zero and rounds to 0.0% reads **"<0.1%"** (BRD BR-026; the same rule as in Weekly Focus and Reflection — EPIC-06 §12, design README). Display signed deviations (`+15.0 pp`, `−10.0 pp`, `0.0 pp`). A comparison of 50% Planned to 40% Actual is `−10.0 pp`, **not** −20%.
 
 **Snapshot-relative example:** Original contains Goal A and Goal B; Current contains Goal A only. Goal B's contributed minutes remain in Tracked Time. Under Original they contribute to Focus; under Current they contribute to Unplanned. Thus toggling snapshots may change **Focus Attention**, **Unplanned Attention**, and corresponding insights, but never the raw recorded time.
 
@@ -113,11 +113,12 @@ Tracked Time is displayed as hours and minutes, e.g. `20h 30m` or `0h 0m`. Calcu
 |---|---|---|---|---|
 | Confirmed plan + Contributions | Sum of all minutes | Computed from selected snapshot | Enabled | Normal Dashboard |
 | No confirmed plan + Contributions, current | Sum of all minutes | Unavailable | Disabled | No Weekly Plan; Create Weekly Plan |
-| No plan + no Contributions, current | 0h 0m | Unavailable | Disabled | Empty Dashboard; Create Weekly Plan; Add Contribution only with eligible Goal |
-| Confirmed plan + no Contributions | 0h 0m | No Actual Data | Planned shown; Actual/Δ unavailable | No Actual Data; Missing Activity may appear |
+| No plan + no Contributions, current | 0 min | Unavailable | Disabled | Empty Dashboard; Create Weekly Plan; Add Contribution only with eligible Goal |
+| Confirmed plan + no Contributions | 0 min | No Actual Data | Planned shown; Actual/Δ unavailable | No Actual Data; Missing Activity may appear |
 | No confirmed plan, previous | Historical sum | Unavailable | Disabled | No Confirmed Plan; historical Contributions; no Create Plan |
 | Previous Week, not finalized | Historical sum | Computed if eligible | Read-only | Past Week — Not Finalized; Review Week; actual may update |
 | Previous Week, finalized | Historical sum | Computed if eligible | Read-only | Past Week — Finalized; locked historical data |
+| Previous Week before the first week of use (BRD D61, D69) | Historical sum | Unavailable | Disabled | No finalization status and no Review Week: the week is outside Reflection |
 
 **CTA eligibility correction (Screen 06):** Show **Add Contribution** only if there is an eligible Goal for contribution creation. **Add Contribution** navigates to `/contributions` with the Add Contribution dialog open; the Dashboard has no dialog of its own (BRD D57). If none exists, guide the user to create a Project/Goal (e.g., **Create First Project** when no Project exists). With a Project and no Goal, the empty state names the Project (when there is one) or the number of Projects and offers **Create First Goal**; there is no Projects panel (BRD D58; A7). The Create Weekly Plan CTA must respect EPIC-06 eligibility; it must not promise a valid plan without selectable Goals.
 
@@ -177,7 +178,7 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 - **AD-AC-06:** Relevant data refreshes following mutations and Dashboard reopening.
 - **AD-AC-07:** Focus Goal links open Goal Details.
 - **AD-AC-08:** Edit Plan opens Weekly Focus with selected week context and obeys past-week restrictions.
-- **AD-AC-09:** Review Week opens Reflection with selected week context.
+- **AD-AC-09:** Review Week opens Reflection with selected week context; it is not offered for a week before the first week of use (AD-AC-53).
 
 ### Calculations
 
@@ -239,6 +240,7 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 
 - **AD-AC-51:** Add Contribution on the Dashboard opens `/contributions` with the Add Contribution dialog open; the Dashboard shows no Add Contribution dialog (BRD D57).
 - **AD-AC-52:** With at least one Project and no Goal, the empty state (state 06) names the Project when there is one, or the number of Projects when there are several, and offers Create First Goal; no Projects panel is shown (BRD D58; EPIC-01 ONB-AC-26).
+- **AD-AC-53:** When the Previous Week is before the first week of use (BRD D61), the Dashboard shows its Tracked Time, no finalization status and no Review Week (BRD D69).
 
 ## 8. Desktop UI Design Inventory — All 16 Approved
 
@@ -308,7 +310,7 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 13. More than four valid insights; only first four by approved ordering are shown.
 14. Changes to Progress without Contributions do not change Actual Attention.
 15. A browser reload or normal navigation does not create a false Updated notice.
-16. `period=previous` persists on refresh and Back/Forward; malformed query falls back safely.
+16. `period=previous` persists on refresh and Back/Forward; a malformed `period` shows Current Week and is dropped from the URL (BRD D71).
 17. User has no Project/Goal; show relevant onboarding CTA rather than invalid Add Contribution.
 18. Contribution edits move time between Goals or weeks; recompute only affected, still-editable weeks, honoring EPIC-04 and finalization constraints.
 19. Zero-minute contributions are invalid under EPIC-04; aggregation assumes validated records.
@@ -325,14 +327,14 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 - Include loading, permission-denied, and recoverable server-error states; do not misrepresent a failed fetch as No Actual Data.
 - Use semantic tables, accessible focus states, readable status labels, and responsive stacking of cards/sections.
 - Test minute-based calculations with exact boundary timestamps and week-specific timezones; respect authorization for every Goal and Contribution.
-- Reuse the attention calculation contract introduced with EPIC-06 (EPIC-06 §8); the Dashboard read model adds summaries and insights on top of it and does not recompute the shares its own way.
+- Reuse the attention calculation contract introduced with EPIC-06: `WeekAttention.of` of the `analytics` module (D-06-23, module map; EPIC-06 §8); the Dashboard read model adds summaries and insights on top of it and does not recompute the shares its own way.
 - **Delivery order with EPIC-08.** This epic lists EPIC-08 as a dependency and EPIC-08 reuses this epic's calculations. The cycle is only apparent: the finalized state of a week comes from the `weeks` module introduced for EPIC-04 (ADR-014), so the Dashboard is delivered before Reflection. Until EPIC-08 ships, every past week is Not Finalized and **Review Week** (decision 28, AD-AC-09) is delivered with EPIC-08 — the backlog marks AD-AC-09 and state 10 as completed there.
 
 ## 12. Definition of Done / QA Checklist
 
 - [ ] All 32 approved business decisions implemented.
 - [ ] All 14 user flows exercised, including URL navigation and historical states.
-- [ ] All 52 consolidated acceptance criteria pass (42 initial + 8 derived corrections/clarifications + AD-AC-51, 52 added on 2026-12-21).
+- [ ] All 53 consolidated acceptance criteria pass (42 initial + 8 derived corrections/clarifications + AD-AC-51, 52 added on 2026-12-21 + AD-AC-53 added on 2026-12-22).
 - [ ] All 16 approved UI states implemented with documented corrections.
 - [ ] Snapshot-relative Focus/Unplanned classification verified for Original and Current.
 - [ ] Calculations use exact minutes; zero denominator and rounding cases covered.
@@ -354,13 +356,13 @@ All UI values in mockups are **illustrative**, not user data. The approved busin
 EPIC-01 shipped a placeholder Dashboard at `/<locale>/dashboard` (US-00-04-web) with the Unverified-email banner (EPIC-01 EV-05, UI-12); this epic replaces the placeholder and keeps the banner. Its backlog also covers the Dashboard states after onboarding that EPIC-01 deferred ([`docs/stories/epic-01/decisions.md`](../stories/epic-01/decisions.md), D-01-02): EPIC-01 ONB-AC-25…28 and UI-18 — empty state with no Project, Project without Goal with a contextual next action, persisted records only, missing entities creatable from the standard sections. They map to state 06 and AD-AC-27…29 here. ONB-AC-26 (Project but no Goal) is settled by BRD D58: state 06 names the Project (when there is one) or the number of Projects and offers **Create First Goal**; no Projects panel (A7 stays) — AD-AC-52.
 
 
-## Shared MVP mobile release gate (BRD NFR-006, D9)
+## Shared MVP mobile release gate (BRD NFR-006, D9, D33)
 
 Responsive web, no native app. The Dashboard must be fully usable at 320 px width; no screen has horizontal page scroll at 320 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. Each epic delivers its own `en` and `uk` texts; EPIC-11 reviews the Ukrainian wording.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -374,3 +376,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
 | 2026-12-17: Needs Review has a second reason, an inactive Goal in a current or future plan (underallocation note) | BRD D44 |
 | 2026-12-21: Insights rule 6, AD-AC-46 and §11 — the tie-break is approved, no longer a recommendation; Updated notice — when it is shown and that it dismisses itself (§5, AD-10, AD-AC-47); Add Contribution navigates to `/contributions` (CTA correction, state 06, AD-AC-51); Project without Goal on state 06 (carried ONB-AC-26, AD-AC-52); "<0.1%" for a non-zero share that rounds to 0.0% (§4, AD-AC-14). Decisions 1–32 unchanged | owner, 2026-12-21: BRD D55, D56, D57, D58; BR-026, BR-027, FR-039 |
+| 2026-12-22: a Previous Week before the first week of use (AD-AC-53); Tracked Time in the ADR-020 duration format; an invalid `period` is dropped from the URL; the `analytics` contract named; each epic delivers its `en` and `uk` texts | BRD D69–D71, D-06-23, BR-032 |

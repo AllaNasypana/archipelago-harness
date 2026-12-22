@@ -241,17 +241,17 @@ apps/web/src/app/[locale]/(protected)/projects/
 - **Authentication:** browser holds only an opaque secure HttpOnly BFF session cookie; BFF keeps access/refresh credentials server-side, consistent with EPIC-01.
 - **Inter-module boundaries:** use DTOs, IDs and application contracts; avoid direct cyclic module dependencies or shared mutable domain objects.
 
-### Proposed API capabilities (not yet endpoint-approved)
+### API capabilities (as proposed; the delivered contract is the generated OpenAPI)
 | Capability | Suggested method/path | Notes |
 |---|---|---|
-| List/filter Projects | `GET /api/v1/projects` | Filter and ordering parameters to be defined |
+| List/filter Projects | `GET /api/v1/projects` | Filter `status` (D-02-15); envelope and ordering: ADR-013, ADR-018 |
 | Create Project | `POST /api/v1/projects` | Workspace-scoped; validated fields |
 | Get Project Details | `GET /api/v1/projects/:id` | Includes or separately fetches associated Goals |
 | Update Project | `PATCH /api/v1/projects/:id` | Active only |
 | Archive Project | `POST /api/v1/projects/:id/archive` | Active → Archived |
 | Restore Project | `POST /api/v1/projects/:id/restore` | Archived → Active |
 
-These paths are **proposals**, not approved implementation contracts. The public Next.js routes in Section 4 are approved. NestJS authorization must not trust client-provided Workspace IDs without server-side verification.
+These paths were proposals; the delivered contract is the generated OpenAPI. The public Next.js routes in Section 4 are approved. NestJS authorization must not trust client-provided Workspace IDs without server-side verification.
 
 ### Proposed persistence/validation considerations
 - The stored name and its comparison key follow ADR-015: NFC, inner whitespace collapsed, trimmed; key = lower case with apostrophe variants unified, in a `name_key` column with a unique index `(workspace_id, name_key)`; a duplicate is `409 project_name_taken`.
@@ -318,7 +318,7 @@ These paths are **proposals**, not approved implementation contracts. The public
 - All User Flows and Acceptance Criteria above pass QA.
 - UI includes approved design states and responsive/accessibility behavior consistent with Archipelago design standards.
 - Cross-epic tests verify no mutation of saved Weekly Plans, finalized Reflections or historical Contributions/Progress Events.
-- OpenAPI contracts and generated clients are updated after endpoint approval.
+- OpenAPI contracts and generated clients are updated.
 - English is the default UI language; both English (en) and Ukrainian (uk) must be supported in the first MVP release. Implement localization-ready UI from the start; every string has its `en` and `uk` key from the start (`AGENTS.md` §1), and the Ukrainian text is reviewed in EPIC-11 (REL-10…13) before launch.
 - No Project Delete action or endpoint is exposed.
 
@@ -334,7 +334,7 @@ These paths are **proposals**, not approved implementation contracts. The public
 
 ---
 
-**Approval boundary:** Product behavior, desktop routes and visual direction in this document reflect approved decisions. Proposed API/persistence details and Section 13 remain subject to architecture review.
+**Approval boundary:** Product behavior, desktop routes and visual direction in this document reflect approved decisions. The API and persistence details of Section 8 and the questions of Section 13 were settled during delivery (the ADRs and `docs/stories/epic-02/decisions.md`); the contract is the generated OpenAPI.
 
 ## Carried over from EPIC-01
 
@@ -369,3 +369,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-05: Projects List loads 50 rows, then Load More (PRJ-BR-026, PRJ-AC-046); delivered in EPIC-03 by US-03-17-web | Owner decision D-03-39; ADR-013, ADR-019 |
 | 2026-12-17: archiving a Project archives its Goals and Restore brings them back (§1, PRJ-BR-013, 016…018, §3, UF-04, UF-06, PRJ-AC-023…027, 032, §7, §11); the dialog names the Goals and the weeks whose plans will need a review | BRD D43–D45 |
 | 2026-12-21: stale open markers replaced by pointers to the decisions that closed them (§2 priority representation, §13.3, §13.5, §13.7). No business rule changed | D-02-06, D-02-10, D-02-15, ADR-013, D-06-03, D-02-02, D-03-14, D-05-01 |
+| 2026-12-22: §8, §12, approval boundary — "proposed / to be defined" markers closed; the contract is the generated OpenAPI | documentation review |

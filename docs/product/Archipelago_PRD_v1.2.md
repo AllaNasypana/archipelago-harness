@@ -1,7 +1,7 @@
 # ARCHIPELAGO — Product Description & Business Requirements
 
 **Product Requirements Document (PRD) · Version 1.2 · 9 November 2026 · last revised 21 December 2026**
-**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.12). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
+**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.13). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
 
 ## 1. Executive Summary
 
@@ -40,7 +40,7 @@ Primary audience: individuals balancing personal development, health, learning, 
 | Alignment dashboard (current and previous week) and weekly reflection | Advanced historical analytics |
 | Manual finalization and pending reflections | Dark theme |
 | Settings: name, timezone, language, change password, email status, account deletion | Avatar upload; data export |
-| English and Ukrainian localization in the first MVP release (Ukrainian implementation may follow core epics) | Gamification |
+| English and Ukrainian localization in the first MVP release (every string has its English and Ukrainian text from the start; the Ukrainian text is reviewed before launch, EPIC-11) | Gamification |
 
 ## 5. Domain Concepts
 
@@ -299,3 +299,4 @@ The core concept is settled; the remaining work is specification detail: exact d
 | 1.2 | 2026-12-17 | §6, §9, §15: archiving a project archives its goals; Needs Review for a plan with an inactive goal; confirmations name the affected weeks | D43–D45 |
 | 1.2 | 2026-12-20 | §3, §4, §6, §9, §15: a weekly plan has at least one goal and no limit of five; at most 100 follows from the 100% total | D46 |
 | 1.2 | 2026-12-21 | Header follows BRD v1.12. §6: name comparison (BR-007), priority changes are no longer said to be "recorded" (FR-014), deadline not before today (BR-008), completion keeps a goal in its plans (BR-019, BR-022). CT-02: today by the current week's timezone; CT-05: a contribution of a Completed goal is not edited or deleted. §9: 4-week horizon, reordering writes no version. §10: insight tie-break. §12: week start after a timezone change. §16: measurement profile. §17: settings moved from step 1 to after step 4 (EPIC-09) | D47, D48, D55, D67; D29, D40, D41, D46, D-05-16 |
+| 1.2 | 2026-12-22 | Header follows BRD v1.13. §4: every string has its English and Ukrainian text from the start; "may follow core epics" removed | BR-032 |

@@ -15,7 +15,7 @@ The epic passed its review ([`epic-review.md`](../stories/epic-01/epic-review.md
 | Part of this epic | Status | Where it continues |
 |---|---|---|
 | Registration, Login, sessions, email verification, password recovery, Google sign-in, Welcome with Skip for Now (REG, LOGIN, SES, EV, RESET, GOOG, UI-AC-01…06) | Delivered | — |
-| Onboarding steps: Create First Project / Goal / Weekly Focus, progress indicator (ONB-AC-04 button, 07…22, 24, UI-AC-07 button, UI-AC-08, UI-15…17) | Deferred | EPIC-06 backlog (D-01-01); the create forms are built reusable in EPIC-02, EPIC-03 and EPIC-06 (D-01-09) |
+| Onboarding steps: Create First Project / Goal / Weekly Focus, progress indicator (ONB-AC-04 button, 07…22, 24, UI-AC-07 button, UI-AC-08, UI-15…17) | Delivered with EPIC-06 (2026-12-22) | US-06-13…15-web (D-01-01, D-01-09); see EPIC-06 → Carried over from EPIC-01 |
 | Dashboard after onboarding (ONB-AC-25…28, UI-18) | Deferred | EPIC-07 backlog (D-01-02) |
 | Account page for a Google-only user, Change Password, account deletion, profile-menu shortcuts (GOOG-08, UI-20, FR-045 shortcuts) | Out of scope | EPIC-09 (D-01-07, D-01-08) |
 | Server-only auth entry for `proxy.ts`; Suspense-streamed session reads | Carried over | EPIC-02 backlog (D-01-35, D-01-37) |
@@ -493,3 +493,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: Delivery status added; ADR-002 and §6.3 / §9 marked resolved; follow-ups moved to EPIC-10. No business rule changed | epic-review v4, ADR-002/008/009/010 |
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
 | 2026-12-21: Back in the onboarding wizard carried into ONB-03, UF-07 and UI-15…17 (the wizard is described by EPIC-06); `en` and `uk` keys exist from the start and the Ukrainian text is reviewed in EPIC-11 (header, §2, UI-AC-05, §10, localization gate); stale open markers of SES-02 and §7 item 2 replaced by pointers. No business rule changed | BRD D42 (FR-007), C15; `AGENTS.md` §1; EPIC-11 REL-10…13; D-01-24, D-01-25, ADR-009 |
+| 2026-12-22: Delivery status — the onboarding steps are delivered with EPIC-06 | US-06-13…15-web |

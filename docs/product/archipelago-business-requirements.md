@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.12'
-updated: 2026-12-21
+version: '1.13'
+updated: 2026-12-22
 interview_language: uk
 ---
 
@@ -23,6 +23,8 @@ Success criteria:
 - **SC-6** A returning user can log a Contribution in under 10 seconds (Q17/D16).
 
 ## 2. Sources and precedence
+
+`docs/input/` and `docs/output/` (Q4) were the intake and output folders of the 2026-11-09 pass and are not in the repository; the corrected copies live in `docs/epics/` and `docs/product/` (D4, D27).
 
 | ID | File (under `docs/input/`) | Date | Status | Kind | Precedence |
 |----|------|------|--------|------|------------|
@@ -200,7 +202,7 @@ erDiagram
 
 ### BR-010 — Goal lifecycle and completion
 - **Rule:** Status (Active/Completed) and Archived are independent. **Mark as Completed** only for an Active, non-archived Goal at 100% with confirmation; reaching 100% never completes automatically. Completed locks progress and blocks new Contributions until **Reopen**, which keeps progress and creates no Progress Event. Completed Goals may still have metadata edited.
-- **Rule (cont., D45):** The confirmations of Mark as Completed and of Archive name the weeks whose plans will need a review because of the action (BR-019). Mark as Completed also says, without a warning, when the Goal stays in the plan of the current week as completed. Nothing changes before the user confirms.
+- **Rule (cont., D45):** The confirmations of Mark as Completed and of Archive name every current or future week whose plan will need a review for the affected Goal after the action, also when it already needed one for that Goal (BR-019, D-06-31). Mark as Completed also says, without a warning, when the Goal stays in the plan of the current week as completed. Nothing changes before the user confirms.
 - **Source:** S3 §2.2; S5 §2.1; S10 §6.2 (C1); Q46/D45
 
 ### BR-011 — Archive inheritance and restore order
@@ -243,7 +245,7 @@ erDiagram
 
 ### BR-019 — Weekly plan composition
 - **Rule:** At least 1 unique Focus Goal; each Planned Attention integer 1–100; total ≤100 (above blocks confirm/save), so the upper limit follows from the total: at most 100 Goals, and no other limit on their number (D46); total <100 is valid and marked **Needs Review** with the unallocated % shown.
-- **Rule (cont., D44):** The Current Plan of the current or a future week is also marked **Needs Review** while it contains an inactive Goal: one that is archived, belongs to an archived Project, or is Completed. Exception: a Goal completed during the plan's own week does not mark the plan of that week, even if it is archived afterwards; the latest completion counts, in the timezone of that week. The plan names its reason or reasons and highlights the inactive Goals. The mark is derived when the plan is read: no plan version is written or changed, and the mark disappears when the Goal is removed from the plan, restored or reopened. Plans of past weeks and earlier versions in Version History are marked by their total only.
+- **Rule (cont., D44):** The Current Plan of the current or a future week is also marked **Needs Review** while it contains an inactive Goal: one that is archived, belongs to an archived Project, or is Completed. Exception: a Goal completed during the plan's own week does not mark the plan of that week, even if it is archived afterwards; the latest completion counts, in the timezone of that week. The exception holds only while that completion stands: a Goal completed in the week, then reopened and archived afterwards (itself or with its Project), marks the plan (D-06-30). The plan names its reason or reasons and highlights the inactive Goals. The mark is derived when the plan is read: no plan version is written or changed, and the mark disappears when the Goal is removed from the plan, restored or reopened. Plans of past weeks and earlier versions in Version History are marked by their total only.
 - **Example:** 40+30+20 = 90 → Needs Review, 10% unallocated.
 - **Example:** A Goal of the plans of this week and the next is completed on Wednesday → this week's plan shows it as Completed without Needs Review; the next week's plan is marked Needs Review, also after that week becomes the current one.
 - **Source:** S6 D6–D8, D28; S10 §9 (C3); Q45/D44; Q47/D46
@@ -276,7 +278,7 @@ erDiagram
 - **Source:** S7 §4, D12, D16–D19; S8 §5.1
 
 ### BR-026 — Calculation precision
-- **Rule:** Compute from exact integer minutes; display % and pp to one decimal; never adjust a row to force 100.0%; explain rounding differences in a tooltip.
+- **Rule:** Compute from exact integer minutes; display % and pp to one decimal; never adjust a row to force 100.0%; explain rounding differences in a tooltip. A share that is not zero and rounds to 0.0% reads "<0.1%" (owner, 2026-12-15; EPIC-06 §12).
 - **Source:** S7 D15, D30
 
 ### BR-027 — Deviation and insights
@@ -579,7 +581,7 @@ erDiagram
 
 #### FR-032 — Week navigation and past/future weeks
 - **Priority:** Must · **Phase:** EPIC-06
-- **Acceptance criteria:** `/weekly-focus?week=YYYY-MM-DD` (Monday) is the source of truth; past weeks read-only with "Past Week · Not Finalized/Finalized"; future weeks plannable up to 4 weeks ahead (D40); any week can be reached from a calendar, with no limit backwards.
+- **Acceptance criteria:** `/weekly-focus?week=YYYY-MM-DD` (Monday) is the source of truth; past weeks read-only with "Past Week · Not Finalized/Finalized"; future weeks plannable up to 4 weeks ahead (D40); any week can be reached from a calendar, with no limit backwards. A `week` that is a valid date but not a Monday opens the week that contains it and the URL is corrected to its Monday; a value that is not a date opens the current week (D-06-06). Reflection differs on purpose (FR-040, D60).
 - **Source:** S6 WF-09, WF-11–12, WF-AC-27–32
 
 #### FR-033 — Plan vs actual on Weekly Focus page
@@ -726,7 +728,7 @@ erDiagram
 ### NFR-005 — Accessibility
 - **Requirement:** WCAG 2.2 AA target; keyboard operation, visible focus, status not conveyed by color alone, accessible charts/tables.
 - **Keyboard operation (D38, D39):**
-  - Forms: the Tab order follows the visual order; Enter follows FR-051.
+  - Forms: the Tab order follows the visual order; Enter follows FR-051. Exception (D-06-41): in a Weekly Focus plan form row stacked below 400 px the Tab order stays handle, Planned Attention, Remove, as at every other width.
   - Menus: arrow-key navigation as in FR-045.
   - Dialogs: while a dialog is open the focus stays inside it and the page behind it cannot be reached; when it closes, the focus returns to the control that opened it, or to the page title when that control no longer exists.
   - Tables: a data table is a semantic table with a name, column headers and a row header (the name of the row's item); its links and actions are reached with Tab. Cells are not navigated with arrow keys.
@@ -787,7 +789,7 @@ erDiagram
 
 ### C3 — Weekly allocation must total exactly 100%
 - **Sources:** S12 §9, §15 "exactly 100%"; S6 D8, D28 and S10 §9 "≤100%, <100% = Needs Review"; S10 §3 still says "allocate 100% of planned attention" (stale line).
-- **Resolution:** S6 wins; S10 §3 to be corrected.
+- **Resolution:** S6 wins; S10 §3 corrected in PRD v1.2.
 - **Business impact:** BR-019, SC-1.
 
 ### C4 — Priority weights and rounding for Expected Attention
@@ -852,12 +854,12 @@ erDiagram
 
 ### C16 — PRD v1.1 header and approval status
 - **Sources:** S10 header "Version 1.0 · 8 November 2026 · Approved"; S9 "does not assert … the PRD draft has been formally approved".
-- **Resolution:** treat S10 as draft v1.1; correct the header.
+- **Resolution:** treat S10 as draft v1.1; header corrected in PRD v1.2.
 - **Business impact:** documentation only.
 
 ### C17 — AGENTS.md references
 - **Sources:** S11 §5.1 titled "(PRD v1.0)" but contains v1.1 rules; §10 cites "approved PRD v1.0" and ADR-011/015/016, which are not in the inputs.
-- **Resolution:** correct titles; mark ADRs as "to be created".
+- **Resolution:** titles corrected; the ADRs exist (ADR-001…021 in `docs/adr/`).
 - **Business impact:** none (agent guidance accuracy).
 
 ### C18 — Description length in onboarding mockup
@@ -901,7 +903,7 @@ erDiagram
 | Hosting provider, VPS size, domain and DNS are not chosen | Production cannot be built or rehearsed | Open (Q70) — owner: user; before EPIC-11 starts |
 | Off-host backup storage, and who can read it, is not chosen | Backups (NFR-010) are lost with the host | Open (Q72) — owner: user; before EPIC-11 starts |
 | Harness skills in `start/docs/.claude/skills` are Spring Boot/IntelliJ-specific | Downstream automation won't fit the stack | Resolved: the harness skills in `.claude/skills/` are written for this stack |
-| Google OAuth client (Google Cloud project, consent screen, redirect URIs per environment) must exist | Continue with Google unavailable | Owner: user; before US-01-11 implementation |
+| Google OAuth client (Google Cloud project, consent screen, redirect URIs per environment) must exist | Continue with Google unavailable | Owner: user; Continue with Google was delivered with EPIC-01; the production client and the redirect URIs per environment before EPIC-10 (HARD-08) |
 | Google outage or changed OIDC behavior | Users who only have Google cannot sign in | Forgot Password sets a password (D20); email sign-in stays available |
 
 ## 14. Open and deferred questions
@@ -1316,7 +1318,7 @@ Terms of Service / Privacy Policy: the real texts in en and uk are a release con
 - **Round:** 13 (documentation review, 2026-12-21)
 - **Question:** A timezone change applies from the next week (BR-018). Where does the current week end, and what is "today" until then?
 - **Answer:** The rule suggested in EPIC-09 §10 item 6 and D-04-14 is confirmed.
-- **Decision:** D48 — The current week is the latest week that has started, and "today" is the date in its timezone, so the date never goes back. The new timezone takes over at Monday 00:00 in the new timezone, and every instant around the change belongs to exactly one week (D-03-33, D-05-07): after a move east the week of the change is some hours shorter; after a move west the hours up to the new timezone's Monday already belong to the week of that Monday, read in the old timezone, so the week after the change is some hours longer. Past weeks are unchanged. (Worded on 2026-12-21 as the delivered `weeks` module and the ADR-014 amendment have it; the interview said "the current week is longer after a move west", which D-05-07 does not give.) The story that writes the timezone entry never writes one whose start has already passed (D-05-08). To be written into ADR-014. Affects BR-018, FR-008, EPIC-09 (SET-05, SET-AC-05), ADR-014.
+- **Decision:** D48 — The current week is the latest week that has started, and "today" is the date in its timezone, so the date never goes back. The new timezone takes over at Monday 00:00 in the new timezone, and every instant around the change belongs to exactly one week (D-03-33, D-05-07): after a move east the week of the change is some hours shorter; after a move west the hours up to the new timezone's Monday already belong to the week of that Monday, read in the old timezone, so the week after the change is some hours longer. Past weeks are unchanged. (Worded on 2026-12-21 as the delivered `weeks` module and the ADR-014 amendment have it; the interview said "the current week is longer after a move west", which D-05-07 does not give.) The story that writes the timezone entry never writes one whose start has already passed (D-05-08). Written into ADR-014 (Amendment of 2026-12-21). Affects BR-018, FR-008, EPIC-09 (SET-05, SET-AC-05), ADR-014.
 
 ### Q50 [ux] — A pending timezone change
 - **Status:** answered
@@ -1482,12 +1484,34 @@ Terms of Service / Privacy Policy: the real texts in en and uk are a release con
 - **Deadline:** before EPIC-11 starts
 - **Answer:** Left open by the owner's choice on 2026-12-21; not decided here.
 
+### Q73 [ux] — Dashboard: a Previous Week before the first week of use
+- **Status:** answered
+- **Round:** 14 (documentation review, 2026-12-22)
+- **Question:** EPIC-07 offers Review Week for a Previous Week that is not finalized, but a week before the first week of use is outside Reflection (D61). What does the Dashboard show for it?
+- **Answer:** Tracked Time, no finalization status, no Review Week.
+- **Decision:** D69 — When the Previous Week is before the first week of use, the Dashboard shows its Tracked Time and neither a finalization status nor Review Week. Affects FR-038, EPIC-07 (§5, AD-AC-09, AD-AC-53).
+
+### Q74 [ux] — Format of Tracked Time
+- **Status:** answered
+- **Round:** 14 (documentation review, 2026-12-22)
+- **Question:** EPIC-07 writes Tracked Time as "20h 30m" / "0h 0m"; ADR-020 and the delivered web format durations as "20 h 30 min" / "20 год 30 хв", zero as "0 min". Which one?
+- **Answer:** The ADR-020 format.
+- **Decision:** D70 — Tracked Time is shown in the shared locale-aware duration format of ADR-020. Affects FR-038, EPIC-07 §4–§5.
+
+### Q75 [rules] — Invalid `/dashboard?period=` value
+- **Status:** answered
+- **Round:** 14 (documentation review, 2026-12-22)
+- **Question:** EPIC-07 only recommended a fallback for an invalid `period`.
+- **Answer:** Current Week, parameter dropped.
+- **Decision:** D71 — An invalid `period` shows Current Week and the parameter is dropped from the URL, as for other page URLs (D-03-20, D60). Affects FR-038, EPIC-07 §3.
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.13 | 2026-12-22 | Documentation review after EPIC-06. Q73–Q75/D69–D71 recorded for the Dashboard (a Previous Week before the first week of use, the Tracked Time format, an invalid `period`). Owner decisions of EPIC-06 written back: a non-Monday `week` on Weekly Focus (FR-032, D-06-06); reopening ends the own-week exception of Needs Review (BR-019, D-06-30); a confirmation names every week that will need a review (BR-010, D-06-31); the Tab order of a stacked plan form row (NFR-005, D-06-41); "<0.1%" for a non-zero share that rounds to 0.0% (BR-026, owner 2026-12-15). Stale markers closed: C3, C16, C17, D48 → ADR-014, the Google OAuth client row of §13; §2 says where `docs/input/` and `docs/output/` went |
 | 1.12 | 2026-12-21 | Documentation review. Q48–Q69/D47–D68 recorded; Q70–Q72 open with owner and deadline (hosting, SMTP provider, backup storage). One "today" (BR-008, BR-013, FR-021, D13, D15); the week after a timezone change, the pending change and the picker (BR-018, FR-008); language of an older account and of security emails (FR-009, FR-048); account deletion: landing page, Unverified account, pending outbox messages (FR-046); insight tie-break approved (BR-027, FR-037); Dashboard "Updated", Add Contribution and the Project-without-Goal state (FR-038, FR-039); Reflection overview, empty state, invalid `week`, weeks before the first week of use (BR-028, FR-040); Google sign-in limit (FR-047, NFR-008); no audit trail in MVP (§3.2); browser checks by ADR-021 (NFR-005, D39); BFF logs (NFR-004); measurement profile and alerting (NFR-010); operations of the first release (§10); Ukrainian review (FR-044); §13 and §14 rewritten for the open items and the Terms / Privacy release condition |
 | 1.12 | 2026-12-21 | Corrections without a new decision: BR-032 says every string has its `en` and `uk` key from the start (`AGENTS.md` §1); §1 and the §6 diagram no longer say 1–5 Focus Goals (D46); §6 User is deleted by FR-046 (D6); BR-007 names Unicode composition (D29); BR-009 carries the D43 sentence on Projects archived before the rule; BR-029 names the confirmation and the changes that invalidate it (EPIC-08 D32); FR-030: an order-only change enables Save Changes (D41, design README); phases of FR-007, FR-009 and FR-011; §13: PRD location, ADR range; the 1.8 row below cited "§8.6 D24" for Appendix A Q25/D24 |
 | 1.11 | 2026-12-20 | Q47/D46: a weekly plan has at least 1 Focus Goal and no limit of 5; at most 100 follows from the total ≤100 (SC-1, §3, glossary, BR-019, FR-007, FR-028, C8, A5) |

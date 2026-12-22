@@ -8,7 +8,8 @@ expected results only. US-03-13-ops added the Goal sections to it; US-03-15-ops 
 
 Confirm that the EPIC-02 screens, the Goal screens (Create / Edit Goal, Goals List, Goal Details, the
 Goals section of Project Details), the Contributions screens (the Contributions List, Add, Edit and Delete Contribution, the Contributions section of Goal Details), the Progress screens (the Progress section, Progress History and the Update Progress dialog of Goal Details), Weekly Focus, the onboarding wizard, the sidebar, the nav drawer and both header menus work without a
-mouse, in Chrome, Firefox and Safari.
+mouse. Since ADR-021 (BRD D65) the pass runs in real Safari, once per epic before the epic is
+accepted; Chromium, Firefox and WebKit are covered by the browser checks of the web stories.
 
 **Scope of the US-03-13-ops pass.** It runs the Goal groups (GF, GL, GD, GP) and re-runs M-4, M-5,
 M-9, D-7c, V-1 and V-2; every other row keeps the 2026-12-02 results of US-00-18-ops. Of the re-runs

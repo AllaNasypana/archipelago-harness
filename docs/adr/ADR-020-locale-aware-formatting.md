@@ -29,7 +29,7 @@ plural message is written. Without that each story would choose its own.
 | **A** | Built-in `Intl` behind a few functions of `features/i18n`         | No dependency; the dictionaries, their types and the parity test stay as they are | Plural messages need a small convention of our own; output depends on the ICU data of the runtime                            |
 | **B** | `next-intl`                                                       | ICU message syntax, formatting and plural rules in one library                    | Replaces the dictionaries, the Provider and the locale routing delivered in EPIC-01 and EPIC-02; a migration with no feature |
 | **C** | `intl-messageformat` (FormatJS) for messages, `Intl` for the rest | ICU plural syntax inside one string                                               | A dependency and a second message syntax for a need that `Intl.PluralRules` covers                                           |
-| **D** | A date library with locales (`date-fns`) for dates only           | Familiar format strings                                                           | A dependency for dates only; numbers and plurals still need `Intl`; ADR-017 keeps date libraries out of `apps/web`           |
+| **D** | A date library with locales (`date-fns`) for dates only           | Familiar format strings                                                           | A dependency for dates only; numbers and plurals still need `Intl`; ADR-017 keeps its date library out of `apps/web`         |
 
 ## Decision
 
@@ -37,7 +37,8 @@ plural message is written. Without that each story would choose its own.
 
 - **One place.** `features/i18n` exports the formatting functions; components, hooks and route
   handlers never call `Intl.*`, `toLocaleString` or `toLocaleDateString` themselves. A spec scans
-  `src/` for those calls outside `features/i18n`. _(detail)_
+  `src/` for those calls outside `features/i18n`. _(detail)_ _(Noted: one exception,
+  `features/auth/utils/browser-time-zone.ts`, time-zone detection — web-patterns §10.)_
 - **Locale tags.** The route locale maps to a fixed BCP 47 tag: `en` → `en-US`, `uk` → `uk-UA`.
   The formatters always receive that tag, never the default locale of the runtime or the browser.
   _(detail: `en-US` matches the dates drawn in the mockups, "Nov 23, 2026")_

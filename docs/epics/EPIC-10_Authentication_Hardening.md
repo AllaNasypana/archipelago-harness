@@ -96,12 +96,12 @@ _Requirement:_
 **HARD-07 — Integration and e2e tests in CI** · `ops`  
 _Source:_ AGENTS.md §6 ("integration and e2e tests run locally"); epic review "Not verified by any run".  
 _Now:_ `.github/workflows/ci.yml` runs format, lint, typecheck, unit tests and build. The 290 api integration, 310 api e2e and 252 web integration tests (counts of 2026-11-25, after EPIC-01; EPIC-02…06 added more) — the ones that prove transactions, session lifecycle, authorization, the outbox and the OpenAPI drift check — run only on a developer machine. The first CI run on `dev` (2026-11-24, EPIC-01 merge) was green for the steps it has.  
-_Requirement:_ CI runs `test:int` for both applications and `test:e2e` for the API against a PostgreSQL service of the pinned version, with the `app`/`bff` schemas and roles created as locally (`infra/docker/initdb`), on every pull request and on pushes to `dev` and `main`. A failure blocks the merge. AGENTS.md §6 is updated to say so.
+_Requirement:_ CI runs `test:int` for both applications and `test:e2e` for the API against a PostgreSQL service of the pinned version, with the `app`/`bff` schemas and roles created as locally (`infra/docker/initdb`), on every pull request and on pushes to `dev` and `main`. A failure blocks the merge. AGENTS.md §6 is updated to say so. Precondition (owner, 2026-12-22): the random timeouts of the tests that send mail to Mailpit (EPIC-06 epic review F15) are found and fixed first, and CI gets a Mailpit service as in `infra/docker`.
 
 ### 3.4 Production prerequisites from EPIC-01
 
 **HARD-08 — Production runbook for authentication** · `ops`  
-_Source:_ D-01-36 (no receiving epic), epic review F6, F7, "For the human" 3; D-01-16; EPIC-01 §9.8.  
+_Source:_ D-01-36 (received here and by EPIC-11 REL-04), epic review F6, F7, "For the human" 3; D-01-16; EPIC-01 §9.8.  
 _Now:_ `docs/runbooks/` holds no production runbook. (On 2026-11-25 it held only `.gitkeep`; as of 2026-12-21 it holds the manual-verification runbooks `keyboard-verification.md` and `cross-tab-reread-verification.md`.)  
 _Requirement:_ `docs/runbooks/` contains a production runbook whose pre-deploy checklist covers at least:
 1. The reverse-proxy access log omits the query string of `/api/auth/google/callback` (Google `code` and `state`; D-01-36, NFR-004).
@@ -203,7 +203,7 @@ REG-02 (the registration form says an email is already registered) is an approve
 - **Layers.** HARD-07, HARD-08 and HARD-09 are `ops` stories (`docs/workflow/stage-map.yaml` → `story_rules.layers.ops`; rules in `infra/AGENTS.md`): a workflow file, a runbook, recorded manual checks. HARD-08 item 7 and the Compose health checks depend on the HARD-01 and HARD-03 stories.
 - **Risk.** HARD-02 adds deletes on session and token tables, HARD-04 touches the sign-in boundary, HARD-10 adds outbox events to the reset and Google-link transactions, and HARD-07 changes CI: all are `risk: high` by the story rules.
 - **Open owner decision.** The SMTP provider and the sender domain are not chosen (BRD §13, §14; EPIC-11 §8 item 2). Owner: the product owner. Deadline: before EPIC-10 starts, because HARD-08 item 5, HARD-09 item 6 and HARD-AC-16 cannot be met without them.
-- **Promotion.** The header split, the cleanup pattern and the health endpoint convention move to `web-patterns.md` / `api-patterns.md` at their stories' acceptance, so EPIC-02…09 reuse them.
+- **Promotion.** The header split, the cleanup pattern and the health endpoint convention move to `web-patterns.md` / `api-patterns.md` at their stories' acceptance, so the later epics reuse them.
 
 ## 9. Related gaps this epic does not close
 
@@ -232,3 +232,4 @@ Any user-facing text this epic adds (a rate-limit message, the notification emai
 | 2026-11-28: EPIC-01 screens checked at 320 px, not 360 | BRD D33 (NFR-006) |
 | 2026-11-29: HARD-11, HARD-09 item 7 and HARD-AC-21…22 added (keyboard accessibility of the EPIC-01 screens; Chrome, Safari, Firefox) | BRD D39 (NFR-005) |
 | 2026-12-21: HARD-04 and HARD-AC-08 — the refused start and the limit values; HARD-10 and HARD-AC-17 — one language rule and one "Your password was changed" template with EPIC-09; PD-5 answered, PD-6 and PD-7 recorded. SMTP provider stated as an open owner decision due before the epic starts (HARD-08 item 5, HARD-09 item 6, HARD-AC-16, §8). HARD-09 item 7 no longer lists the header menus; item 2 points to US-00-16-web. _Now_ statements of HARD-06 (F13), HARD-07, HARD-08 and the §8 order note marked with their dates | owner, 2026-12-21: BRD D54, D63, D64; FR-048; US-00-13-web, US-00-16-web, US-00-18-ops; `theme.spec.ts`, `docs/runbooks/` |
+| 2026-12-22: HARD-07 — the Mailpit timeouts are fixed before the integration tests run in CI | owner; EPIC-06 epic review F15 |

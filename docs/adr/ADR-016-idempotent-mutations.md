@@ -53,7 +53,9 @@ A repeated Project or Goal create is `409 …_name_taken` (ADR-015); the client 
   follows the same rule.
 - The row stores it (`request_id uuid NOT NULL`) under a unique index
   `(workspace_id, request_id)`. The use case writes; on a unique violation of that index it
-  loads the existing row and returns it.
+  loads the existing row and returns it. _Noted (D-04-24, US-04-16-api):_ as delivered, the use
+  case first looks the row up and answers `200` before any refusal; otherwise it inserts with
+  `ON CONFLICT … DO NOTHING RETURNING` and re-reads when no row comes back (api-patterns §1).
 - The first request answers `201`; a repeat answers `200` with the same resource. Both are
   success for the client. _(detail)_
 - The first request wins: a repeat with the same `requestId` and a different payload returns the
@@ -92,6 +94,9 @@ on a delete as "already deleted": it closes the dialog and refreshes the list. _
   open with the entered values and shows the error; the queries of the affected resource are
   invalidated so the user sees the authoritative state; the user repeats the action. The repeat
   is safe by rules 1–5.
+  _Noted (owner, 2026-12-22; US-02-04-web):_ as delivered, an edit form keeps its input and does
+  not re-read its resource after a timeout or `5xx`; list queries are still invalidated when the
+  mutation settles (web-patterns §7).
 - The submit guard (web-patterns, forms; PRJ-AC-008) still prevents a double click; it is a
   convenience, not the protection.
 

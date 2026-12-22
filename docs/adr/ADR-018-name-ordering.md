@@ -46,7 +46,7 @@ UI locale.
   `$queryRaw` with bound parameters in the module's `infrastructure/` repository, as identity
   repositories already do. _(detail)_ The column keeps the database default collation: no
   collation in a migration, no change to `schema.prisma`.
-- **Index.** _(detail)_ None for the MVP (lists of up to 100 rows per Workspace, ADR-013). If a
+- **Index.** _(detail)_ None for the MVP (pages of at most 100 rows, ADR-013; MVP Workspaces are small). If a
   list gets slow, an index on `(workspace_id, priority, name COLLATE "uk-x-icu", id)` is added in
   that list's epic.
 - **Equality is not ordering.** Uniqueness stays `name_key` (ADR-015); two names that differ

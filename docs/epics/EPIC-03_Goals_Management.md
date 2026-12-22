@@ -368,7 +368,7 @@ Delivered by foundation stories at the start of this epic, before the Goal scree
 - **Header menus** (BRD FR-045, D38): one menu-button primitive on `@radix-ui/react-dropdown-menu` (dependency approved by the owner, 2026-11-29); the delivered profile menu is moved to it and the languages menu of 320–359 px (D34) is built on it, in the same story.
 - **Semantic table** (NFR-005): the delivered Projects table gets a name and row headers; the Goals table follows the same rule (`docs/design/README.md` → Tables).
 - **Dialogs** (NFR-005): the focus rules of `docs/design/README.md` → Dialogs are covered by tests for Archive Project and Unsaved Changes, and apply to the Goal dialogs.
-- **Browsers:** an `ops` story records a keyboard-only pass of the EPIC-02 screens and the header menus in Chrome, Safari and Firefox; the Goal screens are added to it before the epic review. Automated browser tests are considered at EPIC-11.
+- **Browsers:** an `ops` story records a keyboard-only pass of the EPIC-02 screens and the header menus in Chrome, Safari and Firefox; the Goal screens are added to it before the epic review. Automated browser checks follow ADR-021 (BRD D65): stories started after its foundation story write Playwright checks; the pages of this epic are not backfilled.
 
 The rules settled by these stories are promoted to `apps/web/docs/patterns/09a-interactive-elements.md` and `10a-form-primitives.md` at their acceptance.
 
@@ -399,3 +399,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-07: an archived parent Project also blocks archiving its Goals (§2.4); the "until US-03-16-web" note removed (§3.1) | Owner decision D-03-07 |
 | 2026-12-17: archiving a Project archives its Goals and Restore brings them back (§2.3, §2.4, GF-08, GOAL-AC-35); confirmations name the weeks whose plans will need a review (GF-05, GF-07, GOAL-AC-23, 28, 31) | BRD D43–D45 |
 | 2026-12-21: "today" for the Deadline and Overdue is worded by the timezone of the current week, not the profile timezone (§2.1, §2.5, §7); stale open markers of §3.1 and §9 replaced by pointers to the decisions that closed them. No behaviour changed | BRD D47 (BR-013, ADR-014); D-03-15, D-03-17, D-03-20, D-03-22 |
+| 2026-12-22: browsers — automated browser checks follow ADR-021 | BRD D65 |

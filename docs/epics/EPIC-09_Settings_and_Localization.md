@@ -10,7 +10,7 @@
 
 ## 1. Purpose and outcome
 
-The user manages their own account: name, timezone, interface language, password, email status, and permanent deletion of the account with all its data. EPIC-01 delivered the identity these pages act on and deferred everything on the Account and Settings pages to this epic.
+The user manages their own account: name, timezone, interface language, password, email status, and permanent deletion of the account with all its data. EPIC-01 delivered the identity these pages act on and deferred the rest of the Account and Settings pages to this epic; the email status and resend on `/account` are already delivered (FR-011, D-01-06) and are kept (SET-12, SET-13).
 
 ### In scope
 
@@ -143,7 +143,7 @@ The user manages their own account: name, timezone, interface language, password
 - **Deletion workflow.** `workflows/account-deletion/` coordinates one Unit of Work (AGENTS.md §3.9): verify the proof through `identity`, call each module's deletion contract in dependency order (children before parents), delete the Workspace and Membership through `workspaces`, then the User, sessions, tokens and identities through `identity`, and purge the account's pending outbox messages.
 - **Timezone.** A change is written through the `weeks` contract as an entry effective from next Monday — Monday 00:00 in the entry's own, new timezone (ADR-014, D-03-33) — and never as an entry whose start has already passed; the timezone story proves that no recorded Contribution or Progress Event changes its week (D-05-08, with D-04-14 and D-05-07). A week before the Workspace's first entry takes the earliest entry's timezone (D-04-17). The rule of BRD D48 is in ADR-014 (Amendment 2026-12-21; §10 item 6). `identity` keeps the profile value the form shows.
 - **Language.** The saved language is a profile attribute owned by `identity`; the BFF applies it after sign-in. It never changes stored data (BR-032).
-- **BFF session.** Deletion and Change Password change which sessions are valid (ADR-010); the BFF clears or keeps its own session row accordingly, as it does for sign-out and reset in EPIC-01. ADR-010 revokes by a `sessionGeneration` bump, which ends every open session of the user, the current one included; the Change Password story therefore designs how the current session survives the change (SET-15, SET-AC-14), within ADR-010 or with an amendment approved first (AGENTS.md §3.12).
+- **BFF session.** Deletion and Change Password change which sessions are valid (ADR-010); the BFF clears or keeps its own session row accordingly, as it does for sign-out and reset in EPIC-01. ADR-010 revokes by a `sessionGeneration` bump, which ends every open session of the user, the current one included; Change Password therefore bumps the generation and issues a new session for the caller in the same transaction, and the BFF stores the new credentials in the caller's session row (SET-15, SET-AC-14; ADR-010 Amendment 2026-12-22).
 
 ## 6. Security and privacy
 
@@ -181,8 +181,8 @@ The user manages their own account: name, timezone, interface language, password
 - **Risk.** Change Password, the Google re-authentication and the deletion workflow are `risk: high` (authentication, sessions, cross-module transaction).
 - **Tests.** Deletion needs an integration test that seeds every module's tables for two accounts, deletes one and asserts that no row of it remains and every row of the other does. The test fails when a new table with `workspace_id` is not covered.
 - **Carried over from EPIC-01:** GOOG-08, UI-13, UI-20, the profile-menu shortcuts (D-01-07, D-01-08), the deletion re-authentication of ADR-002.
-- **Carried over from EPIC-03…05** (hand-offs that name this epic; the backlog places each):
-  - D-03-33, D-04-10, D-04-17, D-05-07, D-05-08 — the timezone-history rules the timezone story inherits, and the proof that a real profile timezone change moves no Contribution or Progress Event to another week (EPIC-04 CON-AC-21, 22 were proven with a test-written entry) (SET-05, SET-AC-25, §5 Timezone).
+- **Carried over from EPIC-03…06** (hand-offs that name this epic; the backlog places each):
+  - D-03-33, D-04-10, D-04-17, D-05-03, D-05-07, D-05-08, D-06-02 — the timezone-history rules the timezone story inherits, and the proof that a real profile timezone change moves no Contribution or Progress Event to another week (EPIC-04 CON-AC-21, 22 were proven with a test-written entry), moves no week boundary and leaves a confirmed plan of a future week on its Monday (EPIC-06 WF-AC-32) (SET-05, SET-AC-25, §5 Timezone).
   - D-05-10, D-05-20 — account deletion and the Progress Event and Workspace-revision triggers (§5).
   - D-05-31 — one `isUuid` helper in `apps/api/src/common/` replaces the six copies of the UUID regex in `apps/api/src` (an api story).
   - D-05-32 — the browser `fetch` of the revision poll (`components/layout/page-reread-listener/get-revision.ts`) gets a timeout, `AbortSignal.timeout(REVISION_POLL_MS)`, with an abort treated as no answer (a web story).
@@ -209,7 +209,7 @@ The language of the security notification emails, which SET-11 left to D-01-04, 
 - The deletion contract is implemented by every module that owns Workspace data, and `apps/api/AGENTS.md` lists `workflows/account-deletion/`.
 - The items of §10 are answered (BRD D48–D54, 2026-12-21); the rule of D48 is in ADR-014 (Amendment 2026-12-21), and D-05-09 is amended by the account-deletion story (D-05-10).
 
-## Shared MVP mobile release gate (BRD NFR-006, D9)
+## Shared MVP mobile release gate (BRD NFR-006, D9, D33)
 
 Responsive web, no native app. Account and Settings have no horizontal page scroll at 320 px.
 
@@ -225,3 +225,4 @@ The first MVP release supports English (`en`, default) and Ukrainian (`uk`). Eve
 | 2026-11-28: width 360 → 320 px (SET, mobile gate) | BRD D33 (NFR-006) |
 | 2026-12-08: §10 item 6 — the week boundary after a timezone change, handed off by EPIC-04 | owner; BRD BR-013 (v1.7), ADR-014 |
 | 2026-12-21: §10 items 1–6 answered and written into SET-04, SET-05, SET-06, SET-10, SET-19, SET-21; SET-AC-05 rewritten (it contradicted D-03-33 / D-05-07), SET-AC-08 extended, SET-AC-25…31 added. SET-11 scoped to the FR-048 emails with one language rule shared with EPIC-10; SET-18 names the shared "Your password was changed" template. SET-AC-14 and QA scenario 5 reworded to be testable under BR-003, with the ADR-010 note in §5. EPIC-03…05 hand-offs carried into SET-05, SET-20, SET-AC-18, SET-AC-21, §5 and §9; QA scenario 2 covers Progress Events and weeks | owner, 2026-12-21: BRD D47–D54; BR-003, FR-048; ADR-010, ADR-014; D-03-33, D-04-14, D-04-17, D-05-07…D-05-11, D-05-20, D-05-31…D-05-33 |
+| 2026-12-22: Change Password keeps the caller's session by a new session in the same transaction; carry-overs D-05-03, D-06-02 (WF-AC-32); the email status on `/account` is already delivered | ADR-010 Amendment, FR-011 |

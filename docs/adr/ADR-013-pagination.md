@@ -1,6 +1,6 @@
 # ADR-013 — Pagination of list endpoints
 
-- **Status:** Accepted (2026-11-25, project owner)
+- **Status:** Accepted (2026-11-25, project owner). Amended 2026-12-05 (owner, D-03-39): the Projects and Goals lists are paged, 50 rows
 - **Deciders:** project owner
 - **Related:** AGENTS.md §5; `apps/api/docs/api-patterns.md` §4; `apps/web/docs/web-patterns.md`
   §4; EPIC-04 §5 (25 rows, D15); EPIC-05 §2.2, §8 (latest 10, Load More); EPIC-02 §13.3;

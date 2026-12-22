@@ -51,7 +51,8 @@ no way to observe the result.
    `test:browser` with the web checks. A browser check replaces the manual check of the same AC;
    what still needs a person (a real provider, a judgement of the look) stays a manual check.
 4. Delivered by one foundation story (`US-00-<nn>-ops`: the dependency, the config, the seeded
-   sign-in helper, the `REVIEW` check line in `stage-map.yaml`, the topic in
+   sign-in helper _(noted: delivered as `signUp(page)`, a fresh user per test through the register
+   page, no seed — US-00-38-ops, web-patterns §12)_, the `REVIEW` check line in `stage-map.yaml`, the topic in
    `apps/web/docs/patterns/12-tests.md`), proposed by the next `BACKLOG_SYNC`. Until it is `DONE`
    the manual checks stay as they are.
 

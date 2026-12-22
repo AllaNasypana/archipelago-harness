@@ -29,7 +29,7 @@
   returns to the trigger, or to the page title when the trigger is gone. Render one focusable
   control outside the dialog for the last checks. Examples: `project-state-actions.spec.tsx`,
   `unsaved-changes-dialog.spec.tsx`. Existing dialog specs are not back-filled. (US-00-15-web)
-- Keyboard rules: a jsdom spec proves the logic (key handling, focus moves, the focus trap). Only
-  the keyboard pass (`docs/runbooks/keyboard-verification.md`) proves the visible ring, the real
-  Tab order, browser Back and Safari; the epic's keyboard-pass story checks every new focusable
-  control.
+- Keyboard rules: a jsdom spec proves the logic (key handling, focus moves, the focus trap); a
+  browser check (ADR-021) proves where the focus is after each step, in Chromium, Firefox and
+  WebKit. The keyboard pass (`docs/runbooks/keyboard-verification.md`) proves what still needs a
+  person: the visible ring, browser Back and real Safari, once per epic.

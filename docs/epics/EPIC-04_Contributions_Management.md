@@ -28,12 +28,12 @@ Enable users to record time actually spent working toward Goals. Contributions a
 
 | Field | Requirement |
 |---|---|
-| `id` | Stable identifier; implementation-defined type. |
+| `id` | Stable identifier, a UUID (ADR-005). |
 | `goalId` | Required Goal reference; immutable after creation. |
 | `date` | Required calendar date, interpreted under the relevant weekly timezone rules; cannot be in the future. |
 | `durationMinutes` | Required integer, 1–1440 inclusive. |
 | `note` | Optional, maximum 500 characters. |
-| Audit metadata | Creation/update timestamps and actor/Workspace linkage as needed by architecture; implementation details TBD. |
+| Audit metadata | Creation/update timestamps (ADR-006), `version` (ADR-012) and Workspace linkage through the Goal (ADR-011). |
 
 Project is derived through the Goal; the UI displays it but a Contribution does not change Project independently. An individual Contribution is limited to 24 hours. Multiple Contributions for the same Goal on the same date are permitted. The total across Contributions on one calendar day may exceed 24 hours; display a warning, **do not block saving**.
 
@@ -389,3 +389,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-15: a Completed Goal blocks Edit and Delete of its Contributions until Reopen (§3, CON-AC-26, §13 item 6, Q-04-2); CON-AC-33a names Edit and Delete | EPIC-05 D-05-16, D-05-17 (supersedes BRD D24) |
 | 2026-12-17: a Goal archived together with its Project is restored with it (§3, CON-AC-27, §10); Q-04-1 noted accordingly | BRD D43 |
 | 2026-12-21: the same-date tie-breaker is stated once, ID descending (§5, §13 item 1); stale open markers of §5 and §13 items 2, 3, 5 replaced by pointers to the decisions that closed them. No behaviour changed | ADR-013; D-04-08, D-04-20, D-04-25 |
+| 2026-12-22: data table — `id` is a UUID; audit metadata named | ADR-005, 006, 011, 012 |

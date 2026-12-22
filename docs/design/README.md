@@ -1,6 +1,6 @@
 # Design — Mockups
 
-Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-04…08) and HTML mockups (EPIC-02 onwards). Light theme, white/gray surfaces with an
+Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-07…08) and HTML mockups (EPIC-02…06). Light theme, white/gray surfaces with an
 orange accent, Grafana-inspired compact layout.
 
 **Mockups are visual references, not requirements.** When a mockup disagrees with an epic
@@ -73,7 +73,8 @@ the app shell from EPIC-02 on.
   `gap-6`, the actions last with no divider line, Cancel left of the submit. Confirmation: a
   centered dialog (`max-w-md`) over a dimmed page, Cancel and one confirm action.
 - **Actions.** One primary (`default`) action per page or dialog; other actions are `outline`;
-  icon actions in a table row are `ghost` `icon` links with an accessible name. The confirm
+  icon actions in a table row are `ghost` `icon` controls with an accessible name: a link when
+  they navigate, a button when they act on the page (web-patterns §9a). The confirm
   button of an action that removes data is the filled `destructive` variant (white on
   `--destructive`) with the trash icon (owner, 2026-12-07; first used by Delete Contribution);
   Archive is not such an action and keeps the primary button.
@@ -94,7 +95,8 @@ the app shell from EPIC-02 on.
 - **Badges.** Priority: P1 `badge-accent`, P2 `badge-warning`, P3 `badge-neutral`. Status:
   Active `badge-success`, Archived `badge-neutral`. The label carries the meaning, never the
   color alone.
-- **Filters in the URL** are a row of pill links with `aria-current`; no counts.
+- **Filters in the URL.** A view filter (Active / Archived / All) is a row of pill links with
+  `aria-current`; other filters are the shared Select or DatePicker; no counts.
 - **Badges, Goal statuses** (EPIC-03): Completed `badge-info` with a check icon, Overdue
   `badge-warning` with a clock icon.
 - **Messages.** A toast (top right, just below the header, on every page; D-02-14) reports a
@@ -139,8 +141,8 @@ the app shell from EPIC-02 on.
 
 Pages no epic owns: what the user sees when a URL matches nothing, a resource is not theirs, or
 the app fails. Index: [system-pages/index.html](mockups/system-pages/index.html). Drawn on
-2026-11-27; **owner review pending**, so every decision below is a **PROPOSAL** until the story's
-clarification confirms it.
+2026-11-27 and confirmed by the owner (D-02-18, D-02-19): what is marked PROPOSAL below is
+decided as drawn.
 
 | #   | File                                                                | Shown when                                        | States                                       |
 | --- | ------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------- |
@@ -157,9 +159,9 @@ clarification confirms it.
   toggle) and for an error of the shell itself.
 - **Actions.** Not Found and Access Denied: **Go to Dashboard** (primary). Page Error: **Try
   again** (primary) and Go to Dashboard (`outline`). App Error: Try again only.
-- **Access Denied changes a built rule.** Today the web shows `403`, `404` and `400` of a
-  resource read alike as "not found" (web-patterns §6, US-02-03-web). Screen 02 would show `403`
-  as its own page; it names no resource and shows nothing of it.
+- **Access Denied.** `403` of a resource read by ID is its own in-shell page (screen 02); it
+  names no resource and shows nothing of it. `404` and a malformed id stay Not Found (D-02-18,
+  web-patterns §6).
 - **Error is not the load-error state.** A read that fails in an expected way stays the Error
   state block of its page (Foundations → Messages). Screen 03 is for a thrown error only and
   shows no error text, code or stack.
@@ -186,12 +188,11 @@ content area only**.
   is a menu button like the profile menu (Header menus below). Choosing a language acts as the toggle does (Unsaved Changes first on a changed
   form). The breakpoint is the theme variable `--breakpoint-xs: 22.5rem` (`xs:`); both controls
   are rendered and CSS shows one. Below 360 px the logo is the mark alone — the name "Archipelago"
-  is hidden visually and stays for assistive technology — the header is `px-2`, the logo link
-  `px-0`, the profile button `px-0` and the Menu button does not shrink, so the logo, the
+  is hidden visually and stays for assistive technology. Below `sm` the header is `px-2`, the logo
+  link `px-0` and the profile button `px-0` (web-patterns §9), and the Menu button does not shrink, so the logo, the
   language control and the profile button fit one row at 320 px.
-- **Known gap of the built header, 360–374 px:** the row is 14 px too wide and the Menu button
-  shrinks to 22 px (WCAG 2.5.8 asks for 24 px); the mockup does not redesign it, a story of
-  EPIC-03 fixes it together with the narrow header.
+- The 360–374 px gap of the EPIC-01 header (the Menu button shrank to 22 px) was closed by
+  US-00-13-web (D-03-01).
 - **Header menus** (BRD FR-045, D38; replaces the disclosure built by EPIC-01): the profile menu
   and the languages menu are menu buttons built on one primitive
   (`@radix-ui/react-dropdown-menu`, approved by the owner on 2026-11-29). Enter, Space,
@@ -379,7 +380,7 @@ Decisions these mockups make where the epic is silent (owner, 2026-11-28):
   opens the form with no Project selected and one warning banner with the same text for every
   reason. With no Active Project a block "Create a project first" replaces the form. A Project
   archived while the form was open is an error under the Project field.
-- **Edit.** Cancel and the back link return to where Edit was opened (D-02-20). The edit URL of an
+- **Edit.** Save, Cancel and the back link return to where Edit was opened (D-03-26, as D-02-20 for Projects). The edit URL of an
   archived Goal or of a Goal in an archived Project opens Goal Details. `409 stale_write` shows
   the banner of Edit Project.
 - **Details.** Title badges: Priority, Status and, when archived, Archived. Sections: Details
@@ -456,8 +457,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
   To is an error and is not applied (owner, 2026-12-07): both fields are marked, one message
   under them says "From can't be later than To.", the URL and the rows keep the last valid
   range and no request is sent; the api refuses such a pair too. A URL opened with such a pair
-  shows the same message and a block instead of rows. Open for the story: a Goal that is not of
-  the selected Project (EPIC-04 §13 question 2).
+  shows the same message and a block instead of rows. A Goal that is not of
+  the selected Project gives an empty result; the Goal filter is not cleared (D-04-06).
 - **Empty states.** Current week with no row: "No contributions this week" with Add
   Contribution, filters kept; filters with no result: "No contributions match these filters"
   with Clear filters; no Goal that can receive a Contribution (Active, not archived, in an
@@ -465,7 +466,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
 - **Form dialog.** Add and Edit are one form in a dialog wider than a confirmation (`max-w-lg`),
   with a close control in the title row, one column, Cancel left of the one primary button; at
   320 px it fills the width with a 16 px margin and scrolls inside. Goal is the shared Select of
-  the Goals that can receive a Contribution, each with its Project; Date is the shared
+  the Goals that can receive a Contribution, labelled by name, and "{goal} — {project}" only when
+  another offered Goal has the same name (D-04-43); Date is the shared
   DatePicker, today by default; Hours and Minutes are two text inputs with the numeric
   keyboard, an empty one counts as 0; Note has a "/ 500" counter. Errors appear on submit under
   their fields and the button is not disabled; one message under Duration names the allowed
@@ -484,7 +486,7 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-07):
   change of a filter. An entry that is in the list gets no line.
 - **From Goal Details.** The Contributions section shows the total time and the number of
   entries, the five newest entries (Date, Duration, Note, Actions: the list's Edit and Delete; a read-only row shows the list's one restriction badge, with no Restore, D-05-17, D-05-29), and a link to
-  the Contributions List with the Goal and To = today, no From (`?goalId=…&to=<today>`): only
+  the Contributions List with the Goal and To = today, no From (`?to=<today>&projectId=…&goalId=…`, D-04-42): only
   To means everything up to that day, so the list shows every Contribution of the Goal and the
   line under the filters says "Up to Nov 28, 2026". Add Contribution is an `outline` button in the section heading; in its dialog the
   Goal is text that cannot be changed. A Completed Goal has no Add Contribution and one muted
@@ -663,7 +665,9 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
   and Continue, which only moves on when nothing changed. Back and Skip Setup with a changed
   form ask Unsaved Changes first. Step 3 names the current week, has the Goal of step 2 as a
   row with an empty field and the button Confirm and Finish, and is not reopened after Confirm.
-  A step opened outside a fresh registration redirects to the Dashboard (ONB-07).
+  Step 1 renders on any visit by a signed-in user; step 2 or 3 opened without a usable id of the
+  earlier saved record (missing, unknown, of another Workspace, malformed or archived) redirects
+  to the Dashboard (D-06-05, D-06-36).
 
 ## EPIC-07 — Alignment Dashboard
 

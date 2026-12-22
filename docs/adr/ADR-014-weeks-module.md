@@ -134,7 +134,7 @@ timezone change, as the stories had settled it (D-03-33, D-04-14, D-04-17, D-05-
   `temporal-polyfill` (ADR-017), imported only by this module's domain.
 - EPIC-04's backlog starts with the `weeks` story; EPIC-03's Overdue indicator, which needs
   "today" earlier, either depends on a first slice of this module or is ordered after it — the
-  backlog decides.
+  backlog decides. _(Noted: a first slice was delivered in EPIC-03, US-03-11-api.)_
 - The registration workflow gains one contract call; EPIC-01 behaviour does not change.
 - `apps/api/AGENTS.md` lists `weeks/` and `workflows/week-finalization/` _(noted 2026-12-21: that
   list is now `docs/architecture/module-map.md`, which holds both)_; api-patterns §4 drops

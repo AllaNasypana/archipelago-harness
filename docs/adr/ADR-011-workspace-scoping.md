@@ -1,6 +1,6 @@
 # ADR-011 — Workspace scoping and authorization of Workspace data
 
-- **Status:** Accepted (2026-11-25, project owner)
+- **Status:** Accepted (2026-11-25, project owner). Amended 2026-12-15 (owner, D-05-20): the Workspace revision trigger, see Amendment
 - **Deciders:** project owner
 - **Related:** AGENTS.md §3.2, §3.6, §7; `apps/api/AGENTS.md` (Backend rules);
   `apps/api/docs/api-patterns.md` §4, §8; BRD NFR-002; EPIC-02 PRJ-AC-036, §8; D-01-27;

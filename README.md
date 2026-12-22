@@ -35,8 +35,8 @@ Precedence when documents disagree: BRD → epic → PRD (`AGENTS.md` §5.1); `A
 ## Status
 
 EPIC-01 (authentication and onboarding), EPIC-02 (Projects), EPIC-03 (Goals), EPIC-04
-(Contributions) and EPIC-05 (progress tracking) are delivered. EPIC-06 (Weekly Focus planning) is
-implemented and in its epic review. EPIC-07…11 are specified and not started. The project-wide
+(Contributions), EPIC-05 (progress tracking) and EPIC-06 (Weekly Focus planning) are delivered.
+EPIC-07…11 are specified and not started. The project-wide
 conventions are decided (`AGENTS.md` §5), locale-aware date, number and plural formatting in the
 web app included (ADR-020).
 
@@ -75,7 +75,7 @@ archipelago/
 │   ├── shared/             # framework-independent utilities, shared validation vectors
 │   └── config/             # shared TypeScript config
 ├── infra/docker/           # docker-compose.yml + DB init scripts
-├── docs/                   # product, epics, design, adr, architecture, workflow, stories, runbooks
+├── docs/                   # product, epics, design, adr, architecture, audits, workflow, stories, runbooks
 ├── scripts/harness.mjs     # delivery-harness state machine (the only writer of workflow state)
 ├── .claude/                # delivery-harness skills, commands, stage-runner agent, permissions
 └── .github/workflows/      # CI

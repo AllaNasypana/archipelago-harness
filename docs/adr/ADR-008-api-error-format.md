@@ -57,7 +57,8 @@ default body (`{ statusCode, message, error }`, with `message` an English string
 - **401 is split by `code` (owner-approved 2026-11-13).** NestJS answers both a failed sign-in and a
   dead session with `401`. `apps/web` maps `ApiError` to `BffError` in `lib/api` and keys on
   `code`: only `session_invalid` means "session ended" (web-patterns §7: clear client state,
-  redirect to login); `invalid_credentials` reaches the sign-in form as a form-level error. When
+  redirect to Session Expired; _noted:_ only the BFF's `session_missing` goes to Login, D-01-24,
+  D-01-25); `invalid_credentials` reaches the sign-in form as a form-level error. When
   accepted, web-patterns §7's "`401` → session ended" is narrowed to `code: 'session_invalid'`.
   The alternative was a non-401 status for a failed sign-in; it was not chosen because 401 is the
   HTTP meaning of "authentication failed". _2026-11-15, D-01-24 (US-01-04-api):

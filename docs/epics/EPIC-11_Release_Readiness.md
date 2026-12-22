@@ -65,7 +65,7 @@ Most of this epic is `ops` work (`docs/workflow/stage-map.yaml` → `story_rules
   - Handed here by D-03-13: forced colors, which the keyboard passes do not record.
 - **Browser checks.** BRD D39 and the EPIC-03 decisions (D-03-13) left automated browser tests to be "considered at EPIC-11". BRD D65 replaces that: ADR-021 is Accepted (Playwright with Chromium, Firefox and WebKit). Its checks run locally, not in CI; its foundation story delivers the tool and one sample check; only stories started after it write browser checks, and delivered pages are not backfilled; `docs/runbooks/keyboard-verification.md` stays for real Safari, once per epic. For the gates of §3.3 and §3.4 this means: pages delivered before the foundation story have no browser checks of their own, so REL-15…18 are recorded passes over them (in real Safari always), and this epic's own stories follow ADR-021 like any other.
 
-### 3.4 Mobile gate (NFR-006, D9)
+### 3.4 Mobile gate (NFR-006, D9, D33)
 
 - **REL-17.** Login, Add Contribution, the Dashboard and Reflection are fully usable at 320 px width.
 - **REL-18.** No other screen has horizontal page scroll at 320 px.
@@ -100,7 +100,7 @@ Most of this epic is `ops` work (`docs/workflow/stage-map.yaml` → `story_rules
 - **REL-AC-08:** Stopping the API makes readiness fail and the external check alert the owner by email.
 
 ### Localization
-- **REL-AC-09:** The build fails when a `uk` key is missing or empty.
+- **REL-AC-09:** The build fails when a `uk` key is missing, empty, or equal to its `en` text without being on the list of intentionally identical keys (REL-10).
 - **REL-AC-10:** The core journey is completed in `en` and in `uk` with a recorded result per step and no untranslated or clipped text.
 - **REL-AC-11:** Dates, numbers and plurals are correct in both languages on every screen that shows them.
 
@@ -176,3 +176,4 @@ This epic closes the gate: both `en` and `uk` are complete and reviewed before l
 | 2026-11-25: created — no epic owned release readiness or the production infrastructure | BRD D27, D8, D9, D16, NFR-005/006/010/011, BR-032; PRD §17 step 5; AGENTS.md §2 |
 | 2026-11-28: REL-17, REL-18, REL-AC-14: width 360 → 320 px | BRD D33 (NFR-006) |
 | 2026-12-21: §8 items 4–8 answered and written into REL-01, REL-07, REL-08, REL-09, REL-11, REL-25 (REL-AC-01, 06, 08 follow; REL-AC-24 added); items 1–3 stay open with owner and deadline. REL-19 and REL-AC-15: fixed data profile, Largest Contentful Paint. REL-15 and REL-AC-13 name Chrome, Safari and Firefox. Hand-offs D-03-13, D-03-35, D-03-47 written into REL-15, REL-16 with REL-AC-21…23. Browser checks: ADR-021 Accepted replaces "considered at EPIC-11" | owner, 2026-12-21: BRD D65, D67, D68; NFR-005, NFR-010; ADR-021; epic-03 decisions D-03-13, D-03-35, D-03-47; D-04-11, D-05-12 |
+| 2026-12-22: REL-AC-09 follows REL-10 (a `uk` text equal to `en`); mobile gate cites D33 | REL-10, BRD D33 |

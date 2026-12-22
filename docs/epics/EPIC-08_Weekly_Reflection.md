@@ -88,7 +88,7 @@ The Alignment Dashboard (EPIC-07) is the analytical view; Weekly Reflection is t
 
 ### 5.1 Attention alignment
 
-Reuse EPIC-07 calculations and presentation rules; do not implement a competing formula.
+Reuse the `analytics` contract `WeekAttention.of` (D-06-23, module map) and the EPIC-07 presentation rules; do not implement a competing formula.
 
 - **Tracked Time:** sum of all Contribution durations within the selected week, including Contributions to Goals outside the selected plan.
 - **Actual Attention for a Goal:** that Goal's Contribution minutes divided by all tracked Contribution minutes in the week, times 100.
@@ -328,6 +328,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 - Historical plans are already read-only for planning; Reflection does not permit retrospective plan creation or version changes.
 - Goals present in historical plans remain eligible for review even if currently Completed or Archived.
 - The fixed timezone per week is shared with Reflection.
+- The past-week banner of Weekly Focus (Past Week · Not Finalized) gets its link to `/reflection?week=<Monday>`, left to this epic by EPIC-06 (design README → EPIC-06 → Past weeks).
 
 ### EPIC-07 — Alignment Dashboard
 
@@ -347,6 +348,7 @@ The following are implementation-level recommendations rather than additional ap
 - Preserve accessibility: keyboard-operable confirmation dialog, error/status announcements, visible disabled states, and clear focus management.
 - The precise autosave debounce, exact backend DTOs, lock strategy, and tie-break ordering are technical-design details, not new product decisions.
 - **Finalized-state checks already exist when this epic starts.** Contributions (EPIC-04), Progress Events (EPIC-05) and Weekly Plans (EPIC-06) are delivered earlier and check "week finalized" through the `weeks` module introduced for EPIC-04 (ADR-014). This epic adds the Reflection, its Draft and the finalization workflow (`workflows/week-finalization/`: Reflection and week state in one Unit of Work); the draft `revision` is the `version` of ADR-012; it does not retrofit checks into the other modules. Its review verifies each of those mutations against a really finalized week (§7.2, WR-AC-39, WR-AC-40).
+- **Carried over** (hand-offs of delivered epics that name this epic; the backlog places each): D-05-02 — the `goals` contract that answers the weekly starting and ending progress does not exist yet and is added by the first story of this epic that reads it (PRG-AC-32, BR-030); D-04-10, D-05-03 — Finalize racing a Contribution mutation and a progress update is proven through the real workflow (CON-AC-41, PRG-AC-33); D-06-02 — WF-AC-31 and the plan versions of a really finalized week (WR-AC-37, WR-AC-40).
 - Draft revisions use the project-wide `version` (ADR-012). Finalization follows ADR-016 §4: a repeat on an already finalized week returns the finalized status with no further effect (D23, WR-AC-30); the web never retries it automatically and re-reads the week status after an unclear failure before offering **Retry Finalization** (§7.2, §7.3).
 - Dashboard **Review Week** (EPIC-07 decision 28, AD-AC-09) and the Finalized status of the previous week (EPIC-07 state 10) are completed in this epic.
 
@@ -363,13 +365,13 @@ The following are implementation-level recommendations rather than additional ap
 **Final status: EPIC-08 — Design Approved.** Implementation is a separate phase; this document is the agreed product/design specification, not evidence that the feature has been implemented.
 
 
-## Shared MVP mobile release gate (BRD NFR-006, D9)
+## Shared MVP mobile release gate (BRD NFR-006, D9, D33)
 
 Responsive web, no native app. Reflection (review, answers, Finalize) must be fully usable at 320 px width; no screen has horizontal page scroll at 320 px. Desktop mockups stay the visual reference; no separate mobile mockups are required.
 
 ## Shared MVP localization release gate (approved 2026-11-09)
 
-The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. This is a cross-epic release criterion, not a requirement to finish Ukrainian translation within each feature epic's initial development sprint.
+The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`)** user-interface localization. English is the default language. Every UI string has its `en` and `uk` key from the start (`AGENTS.md` §1); the review of the Ukrainian text is EPIC-11 (REL-10…13), and the initial MVP cannot launch until both languages cover navigation, forms, validation, status and error messages, analytics, Weekly Focus, and Weekly Reflection. UI text must be externalized/localization-ready from initial implementation. User-authored Project/Goal names and Contribution descriptions are not translated automatically. Each epic delivers its own `en` and `uk` texts; EPIC-11 reviews the Ukrainian wording.
 
 ## Revision log (2026-11-09, aligned with `archipelago-business-requirements.md` (BRD v0.4))
 
@@ -382,3 +384,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-25: Week contract, shared concurrency/idempotency conventions and the EPIC-07 links completed here stated. No business rule changed | `api-patterns.md` §4 |
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
 | 2026-12-21: §4 — instant week boundaries around a timezone change, weeks before the first week of use, overview order, the no-past-week state, invalid `week` values; §5.1 "<0.1%"; §7.2, WR-09, Screen 11 and §10.1 — a successful finalization shows no notification; Screen 01 and the states without a mockup; §11 EPIC-02 / EPIC-03 invariant; WR-AC-46…53 added. D01–D32 and WR-AC-01…45 unchanged | owner, 2026-12-21: BRD D48, D59–D62; FR-049, BR-026; D-03-33, D-05-07; D-03-20, D-04-25; D-02-04, D-03-05; ADR-013 |
+| 2026-12-22: the `analytics` contract named; hand-offs D-05-02, D-04-10, D-05-03, D-06-02 and the Weekly Focus link to Reflection carried over; each epic delivers its `en` and `uk` texts | D-06-23, BR-032 |
