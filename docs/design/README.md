@@ -1,6 +1,6 @@
 # Design — Mockups
 
-Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-07…08) and HTML mockups (EPIC-02…06). Light theme, white/gray surfaces with an
+Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-08; EPIC-07 until its HTML mockups are approved) and HTML mockups (EPIC-02…06; EPIC-07 drawn, in review). Light theme, white/gray surfaces with an
 orange accent, Grafana-inspired compact layout.
 
 **Mockups are visual references, not requirements.** When a mockup disagrees with an epic
@@ -671,9 +671,53 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
 
 ## EPIC-07 — Alignment Dashboard
 
-Spec: [EPIC-07](../epics/EPIC-07_Alignment_Dashboard.md) §8 (screen inventory 01–16). **Sets 2/4 (05–08) and 3/4 (09–12) have no valid
-mockup.** Decision (2026-11-09): states 05–12 are built from the EPIC-07 text only. The two single-screen
-mockups below are content references for the Default/Empty states.
+Spec: [EPIC-07](../epics/EPIC-07_Alignment_Dashboard.md) §8 (screen inventory 01–16).
+
+**HTML mockups drawn on 2026-12-22, waiting for the owner's review** (step 3 of
+[Preparing an epic's mockups](#preparing-an-epics-mockups-before-soepic)); index
+[epic-07-alignment-dashboard/index.html](mockups/epic-07-alignment-dashboard/index.html). They
+cover all 16 states, also 05–12, for which no valid PNG exists. Until they are approved they are
+not the reference, the PNG boards below stay, and `/so:epic EPIC-07` asks about the missing
+approval line.
+
+| #                | File                                                                                         | Route                        | States                                                                                                                                                                                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 01–04, 08, 13–16 | [01-dashboard.html](mockups/epic-07-alignment-dashboard/01-dashboard.html)                   | `/dashboard?period=current`  | Default Current Week, Original vs Actual, Focus Goals Overview (Completed, Archived), Rule-based Insights (more than four valid; none), Unplanned Attention, Negative Deviation, Positive Deviation (tie), Underallocated Plan, Updated, Rounding tooltip, Unverified email, Loading, Load error |
+| 05–07            | [05-dashboard-empty.html](mockups/epic-07-alignment-dashboard/05-dashboard-empty.html)       | `/dashboard?period=current`  | No Weekly Plan + Activity, Empty Dashboard (eligible Goal; no Project; one Project without a Goal; several Projects without Goals; no eligible Goal), Plan + No Actual Data                                                                                                                      |
+| 09–12            | [09-dashboard-previous.html](mockups/epic-07-alignment-dashboard/09-dashboard-previous.html) | `/dashboard?period=previous` | Not Finalized, Finalized, No Confirmed Plan, Updated Actual, Previous Week before the first week of use, Finalized without a confirmed plan                                                                                                                                                      |
+
+Numbers follow EPIC-07 §8; every state is the one page `/dashboard`. The sample dates follow the
+"today" of the other mockups (Sat, Nov 28, 2026: the current week is Nov 23 – 29, the previous
+one Nov 16 – 22), not the Nov 2 – 8 of EPIC-07 §8, and the sample plan and minutes are those of
+the EPIC-06 Comparison tab. Every figure is computed in `dashboard.js` by the formulas of
+EPIC-07 §4 and the Insights Rules of §5, so each state is consistent with its data. Durations,
+percentages and plurals follow [ADR-020](../adr/ADR-020-locale-aware-formatting.md).
+
+Proposals the owner decides at the review (the epic is silent; each is marked **PROPOSAL** in
+its note):
+
+- The period switch is two pill links under the page header (Foundations → Filters in the URL);
+  there are no ‹ › arrows around the date range (A6 only limits what such arrows may do).
+- The baseline switch is the two pills of the Weekly Focus Comparison tab, Current Plan v\<n> /
+  Original Plan v1, in the Attention Comparison heading; with one confirmed version it is not
+  drawn; without a confirmed plan both pills are drawn disabled (decision 24).
+- Focus Goals shows Goal, Project, Priority, the time recorded on the Goal in the selected week
+  and in all weeks (BRD D73, AD-AC-54), and Progress. Planned and Actual are not repeated there.
+  **Open for the owner:** BRD FR-036 lists Planned/Actual among the fields of this panel, EPIC-07
+  §5 does not; the mockup keeps them only in the Attention Comparison directly above. Either
+  FR-036 is corrected or the two columns are added before approval.
+- Without a confirmed plan the Focus Goals and Insights sections are not rendered; with a plan
+  and no valid insight the Insights section says so in one line.
+- For a past week the plan link reads **View Plan** instead of Edit Plan.
+- The Updated notice is a status line under the period switch that disappears after 5 seconds
+  and has no Close control.
+- Δ is coloured by its sign (owner, 2026-12-23): above the plan `text-info`, below it
+  `text-warning-text`, a Δ that reads 0.0 pp muted. The two colours are the proposal — the
+  success green does not reach 4.5:1 as text, and a deviation is not a good or a bad result.
+- Empty Dashboard with Goals of which none is eligible (all Completed or archived): a block
+  that links to Goals, with neither Create Weekly Plan nor Add Contribution.
+
+PNG boards — content hints only until the HTML mockups are approved, removed at approval:
 
 | File                                                                                               | Source                                                            |
 | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |

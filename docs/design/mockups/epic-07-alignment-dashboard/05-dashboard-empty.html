@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>05 Alignment Dashboard — no plan, no data — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="../epic-06-weekly-focus/weekly-focus.js"></script>
+    <script src="dashboard.js"></script>
+  </head>
+  <body>
+    <script>
+      const FILES = {
+        current: '01-dashboard.html',
+        empty: '05-dashboard-empty.html',
+        previous: '09-dashboard-previous.html',
+      };
+      const VIEW = {
+        'no-plan': { period: 'current', kind: 'current', versions: [] },
+        empty: { period: 'current', kind: 'current', versions: [], minutes: {} },
+        'no-project': {
+          period: 'current',
+          kind: 'current',
+          versions: [],
+          minutes: {},
+          setup: 'no-project',
+        },
+        'one-project': {
+          period: 'current',
+          kind: 'current',
+          versions: [],
+          minutes: {},
+          setup: 'one-project',
+        },
+        projects: {
+          period: 'current',
+          kind: 'current',
+          versions: [],
+          minutes: {},
+          setup: 'projects',
+        },
+        'no-eligible': {
+          period: 'current',
+          kind: 'current',
+          versions: [],
+          minutes: {},
+          setup: 'no-eligible',
+        },
+        'no-actual': { period: 'current', kind: 'current', minutes: {} },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-07 Alignment Dashboard',
+        screen: '05 · Alignment Dashboard — no plan, empty, no actual data (incl. 06, 07)',
+        nav: 'dashboard',
+        states: [
+          {
+            id: 'no-plan',
+            label: '05 No Weekly Plan + Activity',
+            url: '/dashboard?period=current',
+            note: 'Time is recorded, but the week has no confirmed plan (a carried draft is not one, AD-AC-50). Tracked Time shows the sum; Focus Attention and Unplanned Attention show "—" with "No confirmed plan" — never 100% Unplanned (AD-AC-26, AD-AC-49). The Attention Comparison section holds the block No weekly plan with Create Weekly Plan (primary; opens Weekly Focus on this week) and a link to the Contributions of the week; its two baseline pills are drawn disabled (decision 24). PROPOSAL: Focus Goals and Insights are not rendered without a confirmed plan — both rest on one, and an empty frame would say nothing.',
+          },
+          {
+            id: 'empty',
+            label: '06 Empty Dashboard',
+            url: '/dashboard?period=current',
+            note: 'Neither a plan nor Contributions, and the Workspace has an eligible Goal. Tracked Time is "0 min"; the two percentages are "—". One state block replaces the three sections: Create Weekly Plan (primary) and Add Contribution (outline), which opens /contributions with the Add Contribution dialog — the Dashboard has no dialog of its own (BRD D57, AD-AC-51).',
+          },
+          {
+            id: 'no-project',
+            label: '06 Empty · no Project',
+            url: '/dashboard?period=current',
+            note: 'No Project yet (EPIC-01 ONB-AC-25): the block offers Create First Project only. Add Contribution and Create Weekly Plan are not offered, because neither can succeed (AD-AC-29).',
+          },
+          {
+            id: 'one-project',
+            label: '06 Empty · a Project without a Goal',
+            url: '/dashboard?period=current',
+            note: 'One Project and no Goal: the block names the Project and offers Create First Goal (BRD D58, AD-AC-52). No Projects panel.',
+          },
+          {
+            id: 'projects',
+            label: '06 Empty · Projects without Goals',
+            url: '/dashboard?period=current',
+            note: 'Several Projects and no Goal: the block gives their number (a plural message, ADR-020) and offers Create First Goal (BRD D58, AD-AC-52).',
+          },
+          {
+            id: 'no-eligible',
+            label: '06 Empty · no eligible Goal',
+            url: '/dashboard?period=current',
+            note: 'PROPOSAL (the epic names only the cases above): Goals exist, but every one is Completed or archived, so a plan cannot be created (EPIC-06 eligibility, AD-AC-28) and a Contribution cannot be added. The block says so and links to Goals; it offers neither Create Weekly Plan nor Add Contribution.',
+          },
+          {
+            id: 'no-actual',
+            label: '07 Plan + No Actual Data',
+            url: '/dashboard?period=current',
+            note: 'A confirmed plan and no Contributions. Tracked Time is "0 min"; Focus and Unplanned read "—" with "No actual data", not 0% (AD-AC-30). The comparison table keeps the Planned values; Actual and Δ are "—" in every row. Insights shows Missing activity with a link to Add Contribution; deviation and unplanned insights are suppressed (AD-AC-38, AD-AC-40).',
+          },
+        ],
+        render: ({ state, t, lang, query }) => {
+          const to = (file, target) => file + '?state=' + target + '&lang=' + lang;
+          const hrefs = {
+            current: query({}),
+            previous: to(FILES.previous, 'no-plan'),
+            compare: query({}),
+            compareOriginal: to(FILES.current, 'original'),
+          };
+          return Dashboard.page({ t, lang, query, view: { ...VIEW[state], hrefs } });
+        },
+      });
+    </script>
+  </body>
+</html>

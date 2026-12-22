@@ -98,6 +98,7 @@
   .form-actions { @apply flex flex-col gap-3 sm:flex-row sm:justify-end; }
   .consequence-list { @apply list-disc space-y-1 pl-5 text-sm text-foreground; }
   .hint-line { @apply flex items-start gap-2 text-sm text-muted-foreground; }
+  .line-icon { @apply mt-0.5 size-4 shrink-0; }
   .readonly-field { @apply flex gap-2 rounded-md bg-muted px-3 py-2 text-sm; }
   .inline-row { @apply flex flex-wrap items-center gap-2; }
   .status-icon { @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full; }
@@ -118,6 +119,9 @@
   .progress-bar::-webkit-progress-value { @apply bg-primary; }
   .progress-bar::-moz-progress-bar { @apply bg-primary; }
   .numeric { @apply tabular-nums; }
+  .icon-link { @apply link inline-flex items-center gap-1 text-sm; }
+  .tab-bar { @apply flex gap-1 border-b border-border; }
+  .tab-link { @apply focus-ring -mb-px inline-flex h-10 items-center rounded-t-md border-b-2 border-transparent px-3 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-primary; }
 }
 
 @layer base {
@@ -136,6 +140,7 @@
       'border border-input bg-card text-foreground shadow-sm hover:bg-muted active:bg-pressed',
     ghost:
       'bg-transparent hover:bg-muted hover:text-foreground active:bg-pressed active:text-foreground',
+    grip: 'bg-transparent text-muted-foreground touch-none hover:bg-muted hover:text-foreground active:bg-pressed active:text-foreground enabled:cursor-grab aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:cursor-grabbing',
     danger:
       'bg-transparent text-destructive underline-offset-4 hover:underline active:text-destructive-active',
     destructive:
@@ -417,7 +422,7 @@
 
     /** A filter that lives in the URL: one pill link of the row (design README → Filters). */
     pill: ({ href, label, selected }) =>
-      `<a href="${href}" ${selected ? 'aria-current="page"' : ''} class="focus-ring inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors ${
+      `<a href="${href}" ${selected ? 'aria-current="page"' : ''} class="focus-ring inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-sm transition-colors ${
         selected
           ? 'border-primary bg-primary-soft font-medium text-primary'
           : 'border-input bg-card text-foreground hover:bg-muted active:bg-pressed'

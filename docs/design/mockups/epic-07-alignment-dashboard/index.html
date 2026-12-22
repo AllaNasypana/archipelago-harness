@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EPIC-07 Alignment Dashboard — mockups</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <script>
+      const A = '01-dashboard.html';
+      const E = '05-dashboard-empty.html';
+      const P = '09-dashboard-previous.html';
+      const SCREENS = [
+        [A, '01 · Default Current Week', ['default', 'loading', 'error', 'unverified']],
+        [A, '02 · Original vs Actual', ['original']],
+        [A, '03 · Focus Goals Overview', ['goals']],
+        [A, '04 · Rule-based Insights', ['insights', 'no-insights']],
+        [E, '05 · No Weekly Plan + Activity', ['no-plan']],
+        [
+          E,
+          '06 · Empty Dashboard',
+          ['empty', 'no-project', 'one-project', 'projects', 'no-eligible'],
+        ],
+        [E, '07 · Plan + No Actual Data', ['no-actual']],
+        [A, '08 · Unplanned Attention', ['unplanned']],
+        [P, '09 · Previous Week — Not Finalized', ['not-finalized', 'before-first-week']],
+        [P, '10 · Previous Week — Finalized', ['finalized', 'finalized-no-plan']],
+        [P, '11 · Previous Week — No Confirmed Plan', ['no-plan']],
+        [P, '12 · Previous Week — Updated Actual', ['updated']],
+        [A, '13 · Significant Negative Deviation', ['negative']],
+        [A, '14 · Significant Positive Deviation', ['positive']],
+        [A, '15 · Underallocated Plan', ['underallocated', 'rounding']],
+        [A, '16 · Auto-refresh / Updated Data', ['updated']],
+      ];
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: '../foundations/index.html',
+        screen: 'EPIC-07 Alignment Dashboard · screen index',
+        shell: false,
+        states: [
+          {
+            id: 'index',
+            label: 'Index',
+            url: '',
+            note: 'Screen numbers 01–16 follow EPIC-07 §8; every one is the same page, /dashboard?period=current or ?period=previous. The first state of a row is the inventory state; the others are states the page also needs. Every link opens one state; use the language control in the page header for Ukrainian. Drawn on 2026-12-22; waiting for the owner review — notes marked PROPOSAL are not approved.',
+          },
+        ],
+        render({ ui, lang }) {
+          const row = ([file, screen, states]) =>
+            '<tr class="border-b border-border align-top last:border-0"><td class="px-4 py-3 font-medium">' +
+            screen +
+            '</td><td class="hidden px-4 py-3 font-mono text-xs text-muted-foreground sm:table-cell">/dashboard?period=' +
+            (file === P ? 'previous' : 'current') +
+            '</td><td class="px-4 py-3"><span class="flex flex-wrap gap-x-4 gap-y-1">' +
+            states
+              .map(
+                (s) =>
+                  '<a class="link" href="' +
+                  file +
+                  '?state=' +
+                  s +
+                  '&lang=' +
+                  lang +
+                  '">' +
+                  s +
+                  '</a>',
+              )
+              .join('') +
+            '</span></td></tr>';
+          return (
+            '<div class="page-column">' +
+            ui.pageHeader({
+              title: 'EPIC-07 — Alignment Dashboard',
+              subtitle:
+                'HTML mockups of every state of the EPIC-07 §8 inventory. Layout reference for the web stories; rules come from the epic and the BRD.',
+            }) +
+            '<div class="card overflow-hidden p-0"><table class="w-full text-sm"><thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground"><th class="px-4 py-2.5 font-medium">Screen</th><th class="hidden px-4 py-2.5 font-medium sm:table-cell">URL</th><th class="px-4 py-2.5 font-medium">States</th></tr></thead><tbody>' +
+            SCREENS.map(row).join('') +
+            '</tbody></table></div></div>'
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

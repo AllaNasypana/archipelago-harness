@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 Alignment Dashboard — plan and activity — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="../epic-06-weekly-focus/weekly-focus.js"></script>
+    <script src="dashboard.js"></script>
+  </head>
+  <body>
+    <script>
+      const FILES = {
+        current: '01-dashboard.html',
+        empty: '05-dashboard-empty.html',
+        previous: '09-dashboard-previous.html',
+      };
+      const VIEW = {
+        default: { period: 'current', kind: 'current' },
+        original: { period: 'current', kind: 'current', compare: 'original' },
+        goals: {
+          period: 'current',
+          kind: 'current',
+          versions: [
+            {
+              number: 1,
+              rows: [
+                ['g101', 40],
+                ['g103', 20],
+                ['g104', 30],
+                ['g107', 10],
+              ],
+            },
+          ],
+          minutes: { g101: 300, g103: 150, g104: 200, g107: 50 },
+        },
+        insights: {
+          period: 'current',
+          kind: 'current',
+          versions: [
+            {
+              number: 1,
+              rows: [
+                ['g101', 40],
+                ['g104', 30],
+                ['g105', 10],
+                ['g102', 10],
+              ],
+            },
+          ],
+          minutes: { g101: 120, g104: 330, g105: 60, g109: 90 },
+        },
+        unplanned: {
+          period: 'current',
+          kind: 'current',
+          minutes: { g101: 360, g104: 240, g105: 130, g102: 70, g109: 120, g106: 80 },
+        },
+        negative: {
+          period: 'current',
+          kind: 'current',
+          minutes: { g101: 200, g104: 280, g105: 190, g102: 130 },
+        },
+        positive: {
+          period: 'current',
+          kind: 'current',
+          minutes: { g101: 200, g104: 360, g105: 160, g102: 80 },
+        },
+        underallocated: {
+          period: 'current',
+          kind: 'current',
+          versions: [
+            {
+              number: 1,
+              rows: [
+                ['g101', 40],
+                ['g104', 30],
+                ['g105', 20],
+              ],
+            },
+          ],
+          minutes: { g101: 300, g104: 225, g105: 150, g109: 75 },
+        },
+        updated: { period: 'current', kind: 'current', updated: true },
+        'no-insights': {
+          period: 'current',
+          kind: 'current',
+          minutes: { g101: 320, g104: 240, g105: 160, g102: 80 },
+        },
+        rounding: {
+          period: 'current',
+          kind: 'current',
+          versions: [
+            {
+              number: 1,
+              rows: [
+                ['g101', 40],
+                ['g104', 30],
+                ['g105', 30],
+              ],
+            },
+          ],
+          minutes: { g101: 100, g104: 100, g105: 100 },
+          tooltip: true,
+        },
+        unverified: { period: 'current', kind: 'current', unverified: true },
+        loading: { period: 'current', kind: 'current', load: 'loading' },
+        error: { period: 'current', kind: 'current', load: 'error' },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-07 Alignment Dashboard',
+        screen: '01 · Alignment Dashboard — plan and activity (incl. 02–04, 08, 13–16)',
+        nav: 'dashboard',
+        states: [
+          {
+            id: 'default',
+            label: '01 Default Current Week',
+            url: '/dashboard?period=current',
+            note: 'The page is one column of four sections in this order: Summary Cards, Attention Comparison, Focus Goals, Insights (AD-AC-04) — sections, never tabs. Header: the title, a badge that names the kind of week, the date range of the week as the subtitle, and Edit Plan (outline), which opens Weekly Focus on this week (AD-AC-08). PROPOSAL: the period is two pill links under the header (Foundations → Filters in the URL), Current Week and Previous Week; they are links to ?period=current and ?period=previous, so refresh and browser Back keep the period (decision 32). There are no arrows around the date range (A6 allows them only as the same switch), no bell, no help icon, no Projects or Next Steps panel (A7). Owner decision (2026-12-23): the Attention Comparison table has no bars — only Planned, Actual and Δ. Summary Cards are a definition list of three cards; below md they stack. Owner decision (2026-12-23): each card has a decorative icon in a tinted circle at its top right — clock, target, and the zap of the Unplanned Attention row. Focus and Unplanned come from exact minutes and each card says the time behind its percentage. No Alignment Score anywhere (AD-AC-16).',
+          },
+          {
+            id: 'original',
+            label: '02 Original vs Actual',
+            url: '/dashboard?period=current',
+            note: 'The baseline is chosen with two pills in the Attention Comparison heading, Current Plan v<n> (the default) and Original Plan v1 — the same control as the Comparison tab of Weekly Focus; the choice is page state, not in the URL (EPIC-07 §11), and a change of the period returns to Current. With one confirmed version there are no pills. Choosing Original reclassifies the time: "Run a 10 km race" joined the plan in v2, so against the Original its time is Unplanned Attention; Focus and Unplanned in the Summary Cards, the Focus Goals list and the Insights all follow the chosen version, Tracked Time does not change (AD-AC-21, AD-AC-43). Here the first Goal is exactly 10.0 pp under its Original share, so a deviation insight appears (the threshold includes 10.0, edge case 11).',
+          },
+          {
+            id: 'goals',
+            label: '03 Focus Goals Overview',
+            url: '/dashboard?period=current',
+            note: 'Focus Goals lists every Goal of the compared version, in the order of the plan, also the ones that are now Completed or Archived, with their badges (AD-AC-22). Columns: Goal (a link to Goal Details, AD-AC-07), Project, Priority, This week, All time, Progress. Owner decision of 2026-12-23 (BRD D73, AD-AC-54): This week is the time recorded on the Goal in the selected week (That week on the Previous Week — the same minutes as in the Attention Comparison), All time is everything recorded on the Goal in every week, as it is now. Below xl the Project is a muted line under the Goal; below md Priority and the progress bar are hidden and the percentage stays; below sm the two times are two lines under the Goal. Progress is the manual value of EPIC-05, shown with one explaining line that it is not Actual attention (AD-AC-18). PROPOSAL: Planned and Actual are not repeated in this table — they stand in the Attention Comparison directly above.',
+          },
+          {
+            id: 'insights',
+            label: '04 Rule-based Insights',
+            url: '/dashboard?period=current',
+            note: 'Insights is a list of at most four messages in the fixed order Missing Activity → Underallocated Plan → Unplanned Attention → deviations by descending absolute value (AD-AC-45). Each has an icon in a tinted circle, a title, one sentence with the numbers, and a link only where the user can act (Edit Plan, Add Contribution; current week only). In this sample five insights are valid — underallocated plan (90%), unplanned time, and deviations of +25.0, −20.0 and −10.0 pp — so the smallest deviation is not shown. A deviation names the Goal, says above or below the plan, and gives Actual, Planned and the signed difference. The text carries the meaning; the icon colour is decoration.',
+          },
+          {
+            id: 'unplanned',
+            label: '08 Unplanned Attention',
+            url: '/dashboard?period=current',
+            note: 'Time recorded on Goals outside the compared version: the Unplanned Attention card shows its share and time, the comparison table has one Unplanned Attention row that lists those Goals with their share and time (Planned and Δ are "—"), and the Unplanned attention insight repeats the share (AD-AC-12, AD-AC-36). The row is always in the table; with no outside time it says so.',
+          },
+          {
+            id: 'negative',
+            label: '13 Significant Negative Deviation',
+            url: '/dashboard?period=current',
+            note: 'One Goal is 15.0 pp under its plan: its Δ reads −15.0 pp (a real minus sign) and the insight "Below the plan" names it. The other rows differ by less than 10 pp and produce no insight (AD-AC-39). Δ is Actual − Planned in percentage points, never a relative percentage (AD-AC-15). Owner decision (2026-12-23): Δ is coloured by its sign — above the plan in the info blue, below it in the warning text colour, a Δ that reads 0.0 pp muted; the sign and the wording carry the same meaning as text. PROPOSAL: blue and orange rather than green and red, because the success green does not reach 4.5:1 as text and a deviation is not a good or a bad result (no scoring).',
+          },
+          {
+            id: 'positive',
+            label: '14 Significant Positive Deviation',
+            url: '/dashboard?period=current',
+            note: 'Two Goals deviate by the same absolute value, +15.0 and −15.0 pp. Both are shown; their order is the approved tie-break: absolute deviation descending, then Goal ID ascending (BRD D55, AD-AC-46) — not "positive first".',
+          },
+          {
+            id: 'underallocated',
+            label: '15 Underallocated Plan',
+            url: '/dashboard?period=current',
+            note: 'The plan totals 90% (40 + 30 + 20, AD-AC-48): the Total row shows 90% with the Needs Review badge, and the Underallocated plan insight says that 10% of Planned Attention is not allocated, with a link to Edit Plan. The unallocated 10% is not Unplanned Attention — that is time outside the plan and has its own row and insight (EPIC-07 §4).',
+          },
+          {
+            id: 'updated',
+            label: '16 Updated Data',
+            url: '/dashboard?period=current',
+            note: 'The Updated notice: one status line under the period pills (role=status, so it is announced), shown when the user returns to the Dashboard after saving a Contribution, a plan or progress in the same browser session and the values were recalculated; never on the first open or on a reload (BRD D56, AD-AC-47). PROPOSAL: it disappears by itself after 5 seconds and has no Close control; it is not a toast (BRD FR-049 keeps toasts for failed actions).',
+          },
+          {
+            id: 'no-insights',
+            label: '04 No insights',
+            url: '/dashboard?period=current',
+            note: 'Nothing qualifies: the plan is 100%, all time went to its Goals and no deviation reaches 10 pp. PROPOSAL: the section stays with one line, so the page keeps its four sections.',
+          },
+          {
+            id: 'rounding',
+            label: 'Rounding tooltip',
+            url: '/dashboard?period=current',
+            note: 'Three Goals with equal time read 33.3% each; the rows add up to 99.9%. No row is adjusted: the Total is calculated from exact minutes (100.0%), and the info button beside it opens the shared Tooltip with the explanation, on hover and on keyboard focus (decision 30, AD-AC-44; the same control and wording as Weekly Focus → Comparison).',
+          },
+          {
+            id: 'unverified',
+            label: 'Unverified email banner',
+            url: '/dashboard?period=current',
+            note: 'The Unverified-email banner of EPIC-01 (EV-05, UI-12) stays above the page header, as on the placeholder Dashboard this epic replaces.',
+          },
+          {
+            id: 'loading',
+            label: 'Loading',
+            url: '/dashboard?period=current',
+            note: 'The first load: the header and the period pills are real; the sections are skeletons. No value of another period or an earlier load is shown as current (EPIC-07 §5).',
+          },
+          {
+            id: 'error',
+            label: 'Load error',
+            url: '/dashboard?period=current',
+            note: 'A failed read is the Error state block (Foundations → Messages) with Try again; it is never drawn as No Actual Data or as zeros (EPIC-07 §11).',
+          },
+        ],
+        render: ({ state, t, lang, query }) => {
+          const to = (file, target) => file + '?state=' + target + '&lang=' + lang;
+          const hrefs = {
+            current: query({ state: 'default' }),
+            previous: to(FILES.previous, 'not-finalized'),
+          };
+          return Dashboard.page({ t, lang, query, view: { ...VIEW[state], hrefs } });
+        },
+      });
+    </script>
+  </body>
+</html>

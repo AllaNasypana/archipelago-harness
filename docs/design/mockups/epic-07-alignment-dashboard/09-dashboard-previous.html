@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>09 Alignment Dashboard — Previous Week — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="../epic-06-weekly-focus/weekly-focus.js"></script>
+    <script src="dashboard.js"></script>
+  </head>
+  <body>
+    <script>
+      const FILES = {
+        current: '01-dashboard.html',
+        empty: '05-dashboard-empty.html',
+        previous: '09-dashboard-previous.html',
+      };
+      const VIEW = (() => {
+        const PAST = {
+          number: 1,
+          rows: [
+            ['g101', 60],
+            ['g104', 30],
+            ['g105', 10],
+          ],
+        };
+        const minutes = { g101: 420, g104: 150, g102: 90 };
+        const week = (extra) => ({ period: 'previous', versions: [PAST], minutes, ...extra });
+        return {
+          'not-finalized': week({ kind: 'past' }),
+          finalized: week({ kind: 'finalized' }),
+          'no-plan': week({ kind: 'past', versions: [] }),
+          updated: week({
+            kind: 'past',
+            updated: true,
+            minutes: { g101: 420, g104: 180, g102: 60 },
+          }),
+          'before-first-week': week({ kind: 'before', versions: [], minutes: { g101: 120 } }),
+          'finalized-no-plan': week({ kind: 'finalized', versions: [] }),
+        };
+      })();
+
+      Mockup.page({
+        epic: 'EPIC-07 Alignment Dashboard',
+        screen: '09 · Alignment Dashboard — Previous Week (incl. 10–12)',
+        nav: 'dashboard',
+        states: [
+          {
+            id: 'not-finalized',
+            label: '09 Previous Week — Not Finalized',
+            url: '/dashboard?period=previous',
+            note: 'The Previous Week: the badge reads Past week · Not finalized and an info banner says that the plan is read-only and that Contributions can still change, and the values with them (AD-AC-32, AD-AC-33). PROPOSAL: the plan link reads View Plan instead of Edit Plan, because Weekly Focus shows a past week read-only (AD-AC-08). Review Week (outline) opens Reflection on this week; it is delivered with EPIC-08, and until then the button is absent (EPIC-07 §11). A planned Goal with no time reads 0.0% Actual, because the week has tracked time (AD-AC-17) — here it is exactly 10.0 pp under its plan and gets an insight. Insights of a past week carry no action links.',
+          },
+          {
+            id: 'finalized',
+            label: '10 Previous Week — Finalized',
+            url: '/dashboard?period=previous',
+            note: 'A finalized week: the badge has the lock icon, the banner says the plan and the recorded time are locked (AD-AC-34). No Review Week button. The marker comes from the weeks contract (ADR-014); until EPIC-08 delivers Finalize no week has it.',
+          },
+          {
+            id: 'no-plan',
+            label: '11 Previous Week — No Confirmed Plan',
+            url: '/dashboard?period=previous',
+            note: 'The Previous Week ended without a confirmed plan: Tracked Time shows the recorded time, the percentages are "—", and the comparison block says No confirmed plan with no Create action — a plan is never added afterwards (AD-AC-31). A link leads to the Contributions of that week.',
+          },
+          {
+            id: 'updated',
+            label: '12 Previous Week — Updated Actual',
+            url: '/dashboard?period=previous',
+            note: 'The user corrected a Contribution of the not-finalized Previous Week and returned: the values are recalculated and the Updated notice is shown once (AD-AC-33, AD-AC-47).',
+          },
+          {
+            id: 'before-first-week',
+            label: 'Previous Week before the first week of use',
+            url: '/dashboard?period=previous',
+            note: "The Previous Week is before the user's first week (BRD D61, D69, AD-AC-53): the badge is Past week with no finalization status, there is no Review Week and no banner about finalization; one line says why. Tracked Time is shown; with no plan the rest is as in state 11.",
+          },
+          {
+            id: 'finalized-no-plan',
+            label: 'Finalized · No Confirmed Plan',
+            url: '/dashboard?period=previous',
+            note: 'A week finalized without a confirmed plan (EPIC-07 §10, case 8): the Finalized banner, Tracked Time, and No confirmed plan.',
+          },
+        ],
+        render: ({ state, t, lang, query }) => {
+          const to = (file, target) => file + '?state=' + target + '&lang=' + lang;
+          const hrefs = { current: to(FILES.current, 'default'), previous: query({}) };
+          return Dashboard.page({ t, lang, query, view: { ...VIEW[state], hrefs } });
+        },
+      });
+    </script>
+  </body>
+</html>
