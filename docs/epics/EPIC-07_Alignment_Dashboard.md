@@ -257,7 +257,7 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 | 03 | `/dashboard?period=current` | Alignment Dashboard | Focus Goals Overview | Approved; include Completed/Archived |
 | 04 | `/dashboard?period=current` | Alignment Dashboard | Rule-based Insights | Approved with corrections: underallocation only if Planned <100; Missing Activity not inferred from low Actual; deterministic largest deviation; sequential page sections |
 
-> **Mockup status (2026-11-09):** no valid mockup exists for Set 2/4 (states 05–08) or Set 3/4 (states 09–12). Implement them from this table and the epic text only. `Archipelago Analytics Dashboard States.png` (a separate Analytics page) is out of scope and must not be used.
+> **Mockup status (2026-12-23):** all 16 states are drawn in the HTML mockups, approved by the owner on 2026-12-23 ([design/README.md](../design/README.md#epic-07--alignment-dashboard)); the PNG boards were removed. `Archipelago Analytics Dashboard States.png` (a separate Analytics page) is out of scope and must not be used.
 
 **Set 2/4 — Empty States and Unplanned Attention**
 
@@ -383,3 +383,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-22: a Previous Week before the first week of use (AD-AC-53); Tracked Time in the ADR-020 duration format; an invalid `period` is dropped from the URL; the `analytics` contract named; each epic delivers its `en` and `uk` texts | BRD D69–D71, D-06-23, BR-032 |
 | 2026-12-23: Focus Goals shows the time recorded on each Goal in the selected week and in all weeks (§5, AD-AC-54) | BRD D73 (FR-036) |
 | 2026-12-23: Focus Goals does not repeat Planned and Actual, which Attention Comparison shows — §5 already said so, BRD FR-036 corrected | BRD D74 |
+| 2026-12-23: HTML mockups approved, PNG boards removed (§8 mockup status) | owner, design README |

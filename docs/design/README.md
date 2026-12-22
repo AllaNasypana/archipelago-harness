@@ -1,6 +1,6 @@
 # Design — Mockups
 
-Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-08; EPIC-07 until its HTML mockups are approved) and HTML mockups (EPIC-02…06; EPIC-07 drawn, in review). Light theme, white/gray surfaces with an
+Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-08) and HTML mockups (EPIC-02…07). Light theme, white/gray surfaces with an
 orange accent, Grafana-inspired compact layout.
 
 **Mockups are visual references, not requirements.** When a mockup disagrees with an epic
@@ -219,11 +219,11 @@ boards whose header says "Set N/4" keep that number as `-set-N`.
 
 ## General
 
-| File                                                                                         | Source                                     | Notes                                                                 |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
-| [alignment-dashboard.png](mockups/general/alignment-dashboard.png)                           | `Archipelago Alignment Dashboard.png`      | **App-shell reference.** Page content: EPIC-07 sets are authoritative |
-| [alignment-dashboard-profile-menu.png](mockups/general/alignment-dashboard-profile-menu.png) | `Alignment Dashboard Profile Menu.png`     | **App-shell reference** — profile dropdown with Log out               |
-| [workspace-welcome-screen.png](mockups/general/workspace-welcome-screen.png)                 | `Archipelago Workspace Welcome Screen.png` | **Superseded** — Welcome has no sidebar (EPIC-01 UI-05, C11)          |
+| File                                                                                         | Source                                     | Notes                                                           |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------- |
+| [alignment-dashboard.png](mockups/general/alignment-dashboard.png)                           | `Archipelago Alignment Dashboard.png`      | **App-shell reference.** Page content: the EPIC-07 HTML mockups |
+| [alignment-dashboard-profile-menu.png](mockups/general/alignment-dashboard-profile-menu.png) | `Alignment Dashboard Profile Menu.png`     | **App-shell reference** — profile dropdown with Log out         |
+| [workspace-welcome-screen.png](mockups/general/workspace-welcome-screen.png)                 | `Archipelago Workspace Welcome Screen.png` | **Superseded** — Welcome has no sidebar (EPIC-01 UI-05, C11)    |
 
 ## EPIC-01 — Authentication & Onboarding
 
@@ -673,12 +673,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
 
 Spec: [EPIC-07](../epics/EPIC-07_Alignment_Dashboard.md) §8 (screen inventory 01–16).
 
-**HTML mockups drawn on 2026-12-22, waiting for the owner's review** (step 3 of
-[Preparing an epic's mockups](#preparing-an-epics-mockups-before-soepic)); index
-[epic-07-alignment-dashboard/index.html](mockups/epic-07-alignment-dashboard/index.html). They
-cover all 16 states, also 05–12, for which no valid PNG exists. Until they are approved they are
-not the reference, the PNG boards below stay, and `/so:epic EPIC-07` asks about the missing
-approval line.
+**Reference: the HTML mockups**, index [epic-07-alignment-dashboard/index.html](mockups/epic-07-alignment-dashboard/index.html).
+Approved by the owner on 2026-12-23; the earlier PNG boards were removed.
 
 | #                | File                                                                                         | Route                        | States                                                                                                                                                                                                                                                                                           |
 | ---------------- | -------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -693,8 +689,7 @@ the EPIC-06 Comparison tab. Every figure is computed in `dashboard.js` by the fo
 EPIC-07 §4 and the Insights Rules of §5, so each state is consistent with its data. Durations,
 percentages and plurals follow [ADR-020](../adr/ADR-020-locale-aware-formatting.md).
 
-Proposals the owner decides at the review (the epic is silent; each is marked **PROPOSAL** in
-its note):
+Decisions the mockups make where the epic is silent, approved with them:
 
 - The period switch is two pill links under the page header (Foundations → Filters in the URL);
   there are no ‹ › arrows around the date range (A6 only limits what such arrows may do).
@@ -710,21 +705,14 @@ its note):
 - The Updated notice is a status line under the period switch that disappears after 5 seconds
   and has no Close control.
 - Δ is coloured by its sign (owner, 2026-12-23): above the plan `text-info`, below it
-  `text-warning-text`, a Δ that reads 0.0 pp muted. The two colours are the proposal — the
+  `text-warning-text`, a Δ that reads 0.0 pp muted. Blue and orange, not green and red: the
   success green does not reach 4.5:1 as text, and a deviation is not a good or a bad result.
 - Empty Dashboard with Goals of which none is eligible (all Completed or archived): a block
   that links to Goals, with neither Create Weekly Plan nor Add Contribution.
 
-PNG boards — content hints only until the HTML mockups are approved, removed at approval:
-
-| File                                                                                               | Source                                                            |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [alignment-dashboard-set-1.png](mockups/epic-07-alignment-dashboard/alignment-dashboard-set-1.png) | `Alignment Dashboard Mockups Set 1_4.png`                         |
-| [alignment-dashboard-set-4.png](mockups/epic-07-alignment-dashboard/alignment-dashboard-set-4.png) | `Archipelago Alignment Dashboard Mockups.png`                     |
-| [overview.png](mockups/epic-07-alignment-dashboard/overview.png)                                   | `Archipelago Alignment Dashboard Overview.png` (single screen)    |
-| [empty-state.png](mockups/epic-07-alignment-dashboard/empty-state.png)                             | `Archipelago Alignment Dashboard Empty State.png` (single screen) |
-
-**Not used:** `Archipelago Analytics Dashboard States.png` (labelled 9–12) — it designs a separate **Analytics** page and sidebar item, a "Last 2 weeks" range, per-Goal progress charts and excludes archived Goals. None of this is in EPIC-07 (Dashboard only, Current/Previous Week, Completed/Archived stay visible — AD-AC-22) or in the approved sidebar (D17). Approved 09–12 are the Previous Week states.
+Product rules decided at the review and written into the BRD (v1.16) and EPIC-07: each Goal of
+Focus Goals shows the time recorded on it in the selected week and in all weeks (D73,
+AD-AC-54); Focus Goals does not repeat Planned and Actual (D74).
 
 ## EPIC-08 — Weekly Reflection & Finalization
 

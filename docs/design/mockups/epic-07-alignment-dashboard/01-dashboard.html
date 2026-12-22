@@ -126,7 +126,7 @@
             id: 'default',
             label: '01 Default Current Week',
             url: '/dashboard?period=current',
-            note: 'The page is one column of four sections in this order: Summary Cards, Attention Comparison, Focus Goals, Insights (AD-AC-04) — sections, never tabs. Header: the title, a badge that names the kind of week, the date range of the week as the subtitle, and Edit Plan (outline), which opens Weekly Focus on this week (AD-AC-08). PROPOSAL: the period is two pill links under the header (Foundations → Filters in the URL), Current Week and Previous Week; they are links to ?period=current and ?period=previous, so refresh and browser Back keep the period (decision 32). There are no arrows around the date range (A6 allows them only as the same switch), no bell, no help icon, no Projects or Next Steps panel (A7). Owner decision (2026-12-23): the Attention Comparison table has no bars — only Planned, Actual and Δ. Summary Cards are a definition list of three cards; below md they stack. Owner decision (2026-12-23): each card has a decorative icon in a tinted circle at its top right — clock, target, and the zap of the Unplanned Attention row. Focus and Unplanned come from exact minutes and each card says the time behind its percentage. No Alignment Score anywhere (AD-AC-16).',
+            note: 'The page is one column of four sections in this order: Summary Cards, Attention Comparison, Focus Goals, Insights (AD-AC-04) — sections, never tabs. Header: the title, a badge that names the kind of week, the date range of the week as the subtitle, and Edit Plan (outline), which opens Weekly Focus on this week (AD-AC-08). The period is two pill links under the header (Foundations → Filters in the URL), Current Week and Previous Week; they are links to ?period=current and ?period=previous, so refresh and browser Back keep the period (decision 32). There are no arrows around the date range (A6 allows them only as the same switch), no bell, no help icon, no Projects or Next Steps panel (A7). Owner decision (2026-12-23): the Attention Comparison table has no bars — only Planned, Actual and Δ. Summary Cards are a definition list of three cards; below md they stack. Owner decision (2026-12-23): each card has a decorative icon in a tinted circle at its top right — clock, target, and the zap of the Unplanned Attention row. Focus and Unplanned come from exact minutes and each card says the time behind its percentage. No Alignment Score anywhere (AD-AC-16).',
           },
           {
             id: 'original',
@@ -156,7 +156,7 @@
             id: 'negative',
             label: '13 Significant Negative Deviation',
             url: '/dashboard?period=current',
-            note: 'One Goal is 15.0 pp under its plan: its Δ reads −15.0 pp (a real minus sign) and the insight "Below the plan" names it. The other rows differ by less than 10 pp and produce no insight (AD-AC-39). Δ is Actual − Planned in percentage points, never a relative percentage (AD-AC-15). Owner decision (2026-12-23): Δ is coloured by its sign — above the plan in the info blue, below it in the warning text colour, a Δ that reads 0.0 pp muted; the sign and the wording carry the same meaning as text. PROPOSAL: blue and orange rather than green and red, because the success green does not reach 4.5:1 as text and a deviation is not a good or a bad result (no scoring).',
+            note: 'One Goal is 15.0 pp under its plan: its Δ reads −15.0 pp (a real minus sign) and the insight "Below the plan" names it. The other rows differ by less than 10 pp and produce no insight (AD-AC-39). Δ is Actual − Planned in percentage points, never a relative percentage (AD-AC-15). Owner decision (2026-12-23): Δ is coloured by its sign — above the plan in the info blue, below it in the warning text colour, a Δ that reads 0.0 pp muted; the sign and the wording carry the same meaning as text. Blue and orange rather than green and red, because the success green does not reach 4.5:1 as text and a deviation is not a good or a bad result (no scoring).',
           },
           {
             id: 'positive',
@@ -174,13 +174,13 @@
             id: 'updated',
             label: '16 Updated Data',
             url: '/dashboard?period=current',
-            note: 'The Updated notice: one status line under the period pills (role=status, so it is announced), shown when the user returns to the Dashboard after saving a Contribution, a plan or progress in the same browser session and the values were recalculated; never on the first open or on a reload (BRD D56, AD-AC-47). PROPOSAL: it disappears by itself after 5 seconds and has no Close control; it is not a toast (BRD FR-049 keeps toasts for failed actions).',
+            note: 'The Updated notice: one status line under the period pills (role=status, so it is announced), shown when the user returns to the Dashboard after saving a Contribution, a plan or progress in the same browser session and the values were recalculated; never on the first open or on a reload (BRD D56, AD-AC-47). It disappears by itself after 5 seconds and has no Close control; it is not a toast (BRD FR-049 keeps toasts for failed actions).',
           },
           {
             id: 'no-insights',
             label: '04 No insights',
             url: '/dashboard?period=current',
-            note: 'Nothing qualifies: the plan is 100%, all time went to its Goals and no deviation reaches 10 pp. PROPOSAL: the section stays with one line, so the page keeps its four sections.',
+            note: 'Nothing qualifies: the plan is 100%, all time went to its Goals and no deviation reaches 10 pp. The section stays with one line, so the page keeps its four sections.',
           },
           {
             id: 'rounding',
