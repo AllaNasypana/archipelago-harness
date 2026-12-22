@@ -93,21 +93,31 @@ describe('expectedAttentionOf (US-06-05-api AC-1, AC-2; BR-023)', () => {
   it.each([1, 2, 3, 4, 5])(
     'sums to exactly 100, with whole percents of at least 1 and within one of the exact share, for every list of %i Goals (AC-2)',
     (size) => {
+      let broken: { goals: Pair[]; result: number[] } | undefined;
       for (const goals of listsOf(size)) {
         const result = expectedAttentionOf(goals);
         const total = sum(goals.map(weightOf));
-
-        expect(result).toHaveLength(size);
-        expect(sum(result)).toBe(100);
-        goals.forEach((goal, index) => {
-          const value = result[index]!;
-          const exact = (100 * weightOf(goal)) / total;
-          expect(Number.isInteger(value)).toBe(true);
-          expect(value).toBeGreaterThanOrEqual(1);
-          expect(value).toBeGreaterThanOrEqual(Math.floor(exact));
-          expect(value).toBeLessThanOrEqual(Math.ceil(exact));
-        });
+        // Plain comparisons: an `expect` per Goal does not fit the time limit for 5 Goals.
+        const holds =
+          result.length === size &&
+          sum(result) === 100 &&
+          goals.every((goal, index) => {
+            const value = result[index]!;
+            const exact = (100 * weightOf(goal)) / total;
+            return (
+              Number.isInteger(value) &&
+              value >= 1 &&
+              value >= Math.floor(exact) &&
+              value <= Math.ceil(exact)
+            );
+          });
+        if (!holds) {
+          broken = { goals, result };
+          break;
+        }
       }
+
+      expect(broken).toBeUndefined();
     },
   );
 

@@ -7,7 +7,7 @@ risk: normal
 depends_on: US-06-05-api
 brd_refs: [FR-031, BR-023]
 epic_refs: [WF-AC-33, EPIC_REVIEW F7]
-version: 1
+version: 2
 ---
 
 # US-06-29-api — Make the exhaustive Expected Attention test fit its time limit
@@ -18,7 +18,8 @@ in a full run **so that** CI on `dev` fails only for a real defect.
 - **AC-1** Given no Turborepo cache is used, when `pnpm turbo run test --force --continue` runs at
   least 4 times in a row from the repository root (api and web together), then in every run the api test task
   passes and no case of `expected-attention.spec.ts` times out. The time of the case "every list of
-  5 Goals" and its limit are recorded for each run. _(epic review F7)_
+  5 Goals" and its limit are recorded for each run, and in every run that time is at most half of the
+  limit. _(epic review F7)_
 - **AC-2** Given every list of 1 to 5 Goals over the nine (Project, Goal) priority pairs, then the
   tests still prove for each list: one whole percent per Goal, each at least 1 and within one of the
   exact share, summing to exactly 100. No list is sampled or left out. _(BR-023; WF-AC-33)_
