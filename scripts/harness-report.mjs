@@ -23,12 +23,14 @@ const HISTORY = 'docs/workflow/history.jsonl';
 const PRODUCT = /^docs\/(product|epics|adr)\/|^docs\/design\/README\.md$|\/decisions\.md$/;
 const MAY_READ_PRODUCT = ['CONTEXT', 'BACKLOG_SYNC', 'EPIC_REVIEW'];
 // USD per million tokens: input, 5-minute cache write, 1-hour cache write, cache read, output.
-// Source: platform.claude.com/docs/en/about-claude/pricing, read 2026-12-19. A row is one model
+// Source: platform.claude.com/docs/en/about-claude/pricing, read 2026-12-22. A row is one model
 // version: versions of a family differ in price, so a version without a row is reported in
 // tokens only and named under the totals. Add its row from the pricing page.
 export const PRICES = [
   [/(fable|mythos)-5-2/, { input: 8, write: 10, write_1h: 16, read: 0.2, output: 40 }],
+  [/opus-5-6/, { input: 4, write: 5, write_1h: 8, read: 0.2, output: 20 }],
   [/opus-5-5/, { input: 4, write: 5, write_1h: 8, read: 0.2, output: 20 }],
+  [/sonnet-5-6/, { input: 2, write: 2.5, write_1h: 4, read: 0.1, output: 10 }],
   [/sonnet-5-5/, { input: 2, write: 2.5, write_1h: 4, read: 0.1, output: 10 }],
   [/haiku-5-5/, { input: 0.1, write: 0.125, write_1h: 0.2, read: 0.01, output: 0.5 }],
 ];
