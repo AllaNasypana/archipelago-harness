@@ -357,3 +357,59 @@ Nothing else is changed. The quality contract, severity policy, model routing, c
 ### Final assessment
 
 **Ready for EPIC-07 after minor, validated Harness improvements** — the four commits above, validated by script tests and awaiting the owner's merge. Without them the Harness is still usable (section 15 stands); N1 would remain a guarantee kept by the orchestrator's discipline alone. Confidence: high for workflow integrity, medium for application quality, low for cost and speed trends, as in section 15.
+
+## 17. Final pre-merge assessment (2026-12-22)
+
+Focused on what the owner asked before merging `harness/pre-epic-07`. One more commit (the reviewer's rule for the web app process); nothing else changed.
+
+### Browser verification in `REVIEW`
+
+**Executed** (no story, no workflow state touched): `pnpm --filter @archipelago/web test:browser` against the owner's running `pnpm dev` — 18 passed in 37.4 s (two spec files, three browsers); the working tree was clean afterwards. The processes on ports 3000 and 3001 were identified as this repository's by their working directory (`lsof -a -p <pid> -d cwd` → `apps/web`, `apps/api`). Earlier live runs: 6 passed in about 3 s (US-00-38-ops), 18 passed with `pnpm dev` started and stopped by the `REVIEW` of US-00-37-web.
+
+| Concern | Finding | Basis |
+| --- | --- | --- |
+| Is the running server this repository's, serving the current code? | `next dev` and `nest start --watch` serve the working tree, so a server whose working directory is this repository cannot be stale. A server of another worktree on the same port would have been used unnoticed | Executed (cwd check); the gap by reading the sentence of `0507f97` |
+| Starts only when needed; stops only its own; cleanup after a failure | Was left to the reviewer's judgement | Static |
+| Port conflict, app that does not start, infrastructure down | The reviewer Skill already separates them: a check that cannot run is "not run", verdict `BLOCKED`, not a finding | Static |
+| HTTPS | `next dev --experimental-https`; the Playwright config ignores certificate errors | Executed |
+| Isolation and repeatability | A fresh user per test and unique names: the run passed on a database that held the users of earlier runs. Each run leaves its users in the local database | Executed |
+| Cost | 37 s for 18 checks with the app running; a cold `pnpm dev` start adds its compile time (not measured). Grows by about three checks per browser row | Executed / not measured |
+
+**Change:** the reviewer's sentence now says which process may be used (working directory in this repository's `apps/web`), that only a process the reviewer started is stopped, also after a failed run, and that an occupied port or an app that does not start is the environment (`BLOCKED`). Prose only, no new infrastructure. Considered and not done: a Playwright `webServer` entry (changes `apps/web`; a story) and a wrapper script that owns the process (more machinery than one precedent justifies).
+
+**Remaining limitations.** The rule is prose: a reviewer subagent following it has one live precedent, made before the rule was written. A cold start by `REVIEW` under the new line is unverified. The offline spec uses fixed waits (8–10 s per test), the first place to look if a browser check fails at random.
+
+### BR-023 — Expected Attention (product investigation; no code changed)
+
+- **The rule** (BRD BR-023, D3, D41): weights 0.4 × Project + 0.6 × Goal, "integer % by largest-remainder method summing to exactly 100, ties broken by Goal order in the plan". Nothing forbids 0%.
+- **The code** (`focus/domain/expected-attention.ts`) is that rule: exact integer arithmetic (weights ×10), no intermediate rounding, largest remainder, an equal remainder to the earlier Goal. **Not a defect.**
+- **What is order-dependent.** Not the calculation: the exact shares for 50 P1/P1 and 50 P3/P3 Goals are 1.5% and 0.5% in any order. Only the integer form is: the floors are 1 and 0, all 100 remainders are equal, and the 50 leftover points go by the order — P1 first gives 2 and 0, P3 first gives 1 and 1 (executed). The tie-break by order is the specified one; what the rule did not foresee is a tie between Goals of different weight.
+- **Reach.** Checked by enumerating every plan of 1 to 5 Goals (66,429 weight combinations): no 0%, and no Goal of a higher weight below one of a lower weight; equal Goals differ by one point, as the rule says. The case needs more Goals in one week than BR-019 allowed until D46 (2026-12-20) lifted the limit of five; with weights between 1.0 and 3.0 a 0% needs roughly more than 50 Goals. Reachable through the supported API and UI, in a plan no user is likely to make; the value is advisory and never fills the plan.
+- **Tests.** The unit tests fix the BR-023 example, the order tie-break, the sum and plans of up to five Goals. None covers more than five.
+
+| Option | Effect | Cost |
+| --- | --- | --- |
+| A. Keep; note in BR-023 that in a plan of many Goals a recommendation can be 0% and equal remainders follow the order | Nothing changes; the behaviour is documented | A BRD note |
+| B. Break an equal remainder by the higher weight first, then by the order | A Goal of a higher weight never gets less than one of a lower weight, in any order; 0% still possible (2 and 0 in the example) | BRD wording of the tie-break; a small api story with a test above five Goals |
+| C. Show Expected Attention to one decimal, as BR-026 does for the other percentages | 1.5 and 0.5: no zero, order hardly matters | The response contract, the web view and the FR-031 example (50 / 23 / 27) change: an api and a web story |
+| D. A minimum of 1% per Goal | No zero, but with 100 Goals every Goal gets 1%: the priority disappears | Contradicts the proportional rule; not recommended |
+
+Recommendation: **A** now, **B** if the owner wants the guarantee; neither is urgent. It is a product decision, not a harness matter.
+
+### Specification quality
+
+No change. The recurring class among the post-cut findings — a Tests row resting on a wrong assumption about existing code — is already named in `spec-writer` ("A statement about how existing code behaves that an AC or a Tests row rests on…") and in `spec-reviewer`. More text would repeat it. Watch the first `SPEC_REVIEW` findings of EPIC-07 by class.
+
+### The `epic-reviewer` line about `DROPPED` stories
+
+- **Purpose.** Risk R8 of the quality review: US-06-02-api was accepted knowingly incomplete, to be completed by a later story of the same epic. If that later story were `DROPPED`, nothing would say so. The line would make `EPIC_REVIEW` check that no dropped story is the one named as completing another.
+- **Status.** Not implemented. The records disagree on the decision: the agent's own note of 2026-12-20 says the owner approved it, together with the second review of high-risk stories, for after the first live story; the audit documents record no such approval (the quality review, sections 22–24, lists question 3 as open and "no second reviewer"); the owner's brief of 2026-12-22 lists the high-risk review and the incomplete-commit question as deferred and does not mention the line. **For the owner to clarify.**
+- **Risk of leaving it.** Low and bounded: `EPIC_REVIEW` already requires every epic AC to be delivered by a `DONE` story and every `DROPPED` story to have its reason, so a dropped completer that leaves an AC undelivered is caught. What stays uncovered is a completion that is not an AC (a safety property). It matters only when a story is knowingly accepted incomplete, which the owner decides at that acceptance.
+
+### Validation and branch status
+
+Executed on the branch head: `pnpm test:scripts` 54 pass; `pnpm format:check` pass; `node scripts/harness.mjs resolve` → `IDLE`, `history_events` 3,941 equal to the history lines; `test:browser` 18 pass. `git diff dev` touches only `scripts/` (4 files), `docs/workflow/stage-map.yaml`, `stages.md`, `state-schema.md`, two Skills and this report: no file under `apps/`, `packages/`, `docs/stories/`, `docs/product/`, `docs/epics/`, and neither `workflow-state.yaml` nor `history.jsonl`.
+
+**Correction to section 16:** only the approval of US-06-26-api at 21:22:11Z was checked against its transcript in the second pass; that every approval followed a typed command is the finding of section 3.
+
+**Ready to merge into `dev` and to start EPIC-07.** Merge and push wait for the owner.
