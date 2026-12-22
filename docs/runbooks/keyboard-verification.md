@@ -1,8 +1,8 @@
 # Keyboard verification of the delivered screens
 
-Owner-run, manual, on macOS. Rules: NFR-005, FR-045, FR-019, FR-020, NFR-006, FR-049, FR-050, FR-051, D-03-08, D-03-09, D-03-10, D-03-11, D-03-12, D-03-13, D-03-26, D-03-36, D-03-37, D-03-40, D-03-46, D-03-48, D-03-50, D-04-05, D-04-09, D-04-10, D-04-15, D-04-18, D-04-32, D-04-33, D-04-34, D-04-41, D-04-42, D-05-06, D-05-09, D-05-11, D-05-12, D-05-13, D-05-14, D-05-15, D-05-16, D-05-17, D-05-25, D-05-29, D-06-29, NFR-006, FR-007, BR-019, D-06-01, D-06-05, D-06-35, D-06-37, D-06-38 (FR-050 D35; BR-009 D43).
+Owner-run, manual, on macOS. Rules: NFR-005, FR-045, FR-019, FR-020, NFR-006, FR-049, FR-050, FR-051, D-03-08, D-03-09, D-03-10, D-03-11, D-03-12, D-03-13, D-03-26, D-03-36, D-03-37, D-03-40, D-03-46, D-03-48, D-03-50, D-04-05, D-04-09, D-04-10, D-04-15, D-04-18, D-04-32, D-04-33, D-04-34, D-04-41, D-04-42, D-05-06, D-05-09, D-05-11, D-05-12, D-05-13, D-05-14, D-05-15, D-05-16, D-05-17, D-05-25, D-05-29, D-06-29, NFR-006, FR-007, BR-019, D-06-01, D-06-05, D-06-35, D-06-37, D-06-38, NFR-003, FR-004, D-06-26, D-06-40 (FR-050 D35; BR-009 D43).
 Results are recorded in the story's `implementation.md`, not here; this file holds steps, marks and
-expected results only. US-03-13-ops added the Goal sections to it; US-03-15-ops re-checks the rows two later fixes changed; US-03-19-ops re-checks the select rows after the non-native `Select` (D-03-46); US-04-15-ops adds the Contributions screens and re-checks the Goal rows EPIC-04 changed; US-04-26-ops re-checks the rows the Project fields changed; US-05-07-ops adds the Progress screens and re-checks the Goal Details rows EPIC-05 changed; US-05-10-ops re-checks the Update Progress slider rows after US-05-09-web and fix `c0bbf48`; US-05-12-ops re-checks the disabled-slider rows after US-05-11-web and writes D-05-15 into §4; US-05-20-ops adds the Contributions row actions of Goal Details and re-checks the rows they changed; US-06-24-ops re-checks the rows of Gamma's Goals after BRD D43; US-06-16-ops adds Weekly Focus, the onboarding wizard, the offline saves and the server redirects, and re-checks the rows EPIC-06 changed. Its cross-tab rows are in `cross-tab-reread-verification.md`.
+expected results only. US-03-13-ops added the Goal sections to it; US-03-15-ops re-checks the rows two later fixes changed; US-03-19-ops re-checks the select rows after the non-native `Select` (D-03-46); US-04-15-ops adds the Contributions screens and re-checks the Goal rows EPIC-04 changed; US-04-26-ops re-checks the rows the Project fields changed; US-05-07-ops adds the Progress screens and re-checks the Goal Details rows EPIC-05 changed; US-05-10-ops re-checks the Update Progress slider rows after US-05-09-web and fix `c0bbf48`; US-05-12-ops re-checks the disabled-slider rows after US-05-11-web and writes D-05-15 into §4; US-05-20-ops adds the Contributions row actions of Goal Details and re-checks the rows they changed; US-06-24-ops re-checks the rows of Gamma's Goals after BRD D43; US-06-16-ops adds Weekly Focus, the onboarding wizard, the offline saves and the server redirects, and re-checks the rows EPIC-06 changed. US-06-27-ops re-runs OF-2 and OF-4 after US-00-37-web, under `next dev` and `next start`. Its cross-tab rows are in `cross-tab-reread-verification.md`.
 
 ## 1. Purpose, vocabulary and marks
 
@@ -52,6 +52,11 @@ that the paragraphs above name.
 
 **Scope of the US-06-16-ops pass.** It runs the new groups W (Weekly Focus), OB (onboarding wizard) and OF (offline saves; Chrome and Firefox), the new rows GD-13 and D-9, the section SR (server redirects, run once, no browser column) and the table "Re-run (US-06-16-ops)"; Safari-default runs the smoke rows of both (W-1, W-3, W-8, W-18, OB-1 and the re-run smoke rows); every other row and run keeps its recorded result, named in the results: US-06-24-ops and the earlier results the paragraphs above name. Data: P-19 to P-24.
 
+**Scope of the US-06-27-ops pass.** It re-runs OF-2 and OF-4, restated after US-00-37-web, in Chrome
+and Firefox under `next dev` and `next start` (table "Re-run (US-06-27-ops)"); Safari-on and
+Safari-default are `n/a` (§4 Offline). Every other row and run keeps its recorded result, named in the
+results: US-06-16-ops and the earlier results the paragraphs above name. The smoke list is unchanged.
+
 **Columns.** Chrome, Firefox and Safari-on ("Press Tab to highlight each item on a webpage" on) run
 the full checklist. Safari-default (the setting off) runs the twenty-four smoke rows with Option+Tab for
 links and buttons; its other rows are `n/a`. Smoke rows: T-1 (link), V-1 (button), M-10 (menu
@@ -76,7 +81,7 @@ in the other columns. S and P rows are setup, made in a browser, so they carry `
 
 **If it differs.** For every row: record `not met`, the defect and the owning layer (`web`, `api`,
 `ops`); do not fix it here. A control the build lacks is `not met`, never skipped. A failed setup
-(S-1, P-1, P-3 to P-16, P-19 to P-24) makes the rows that depend on it `not run`, with the reason. A layout overflow seen along
+(S-1, P-1, P-3 to P-16, P-19 to P-24) makes the rows that depend on it `not run`, with the reason; a failed S-5 makes only the `next start` runs of OF-2 and OF-4 `not run`. A layout overflow seen along
 the way is listed the same way, with page, width and column.
 
 No credential, email address, session value or hostname is recorded anywhere; write "test account".
@@ -84,12 +89,13 @@ No screenshot, no per-cell table.
 
 ## 2. Environment
 
-| ID  | Mark | Width | Action                                                                                                                                                                                                                | Expected                         |
-| --- | ---- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| S-1 | B    | -     | `pnpm db:up`; start api and web per `README.md`; open the HTTPS origin of the dev server                                                                                                                              | sign-in page over HTTPS          |
-| S-2 | B    | -     | Note the check date and the exact version of each browser (Chrome, Firefox, Safari)                                                                                                                                   | the results header can be filled |
-| S-3 | B    | -     | Safari Settings > Advanced > "Press Tab to highlight each item on a webpage": on (Safari-on), then off (Safari-default)                                                                                               | Tab stops match the mode         |
-| S-4 | B    | -     | Fresh window, zoom 100%, no key-handling extension; locale `en`. Firefox follows the macOS Keyboard navigation setting (off: Tab skips links): check it before recording a Firefox link skip; do not record its state | UI in English                    |
+| ID  | Mark | Width | Action                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Expected                                                                                                                      |
+| --- | ---- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| S-1 | B    | -     | `pnpm db:up`; start api and web per `README.md`; open the HTTPS origin of the dev server                                                                                                                                                                                                                                                                                                                                                                                                          | sign-in page over HTTPS                                                                                                       |
+| S-2 | B    | -     | Note the check date and the exact version of each browser (Chrome, Firefox, Safari)                                                                                                                                                                                                                                                                                                                                                                                                               | the results header can be filled                                                                                              |
+| S-3 | B    | -     | Safari Settings > Advanced > "Press Tab to highlight each item on a webpage": on (Safari-on), then off (Safari-default)                                                                                                                                                                                                                                                                                                                                                                           | Tab stops match the mode                                                                                                      |
+| S-4 | B    | -     | Fresh window, zoom 100%, no key-handling extension; locale `en`. Firefox follows the macOS Keyboard navigation setting (off: Tab skips links): check it before recording a Firefox link skip; do not record its state                                                                                                                                                                                                                                                                             | UI in English                                                                                                                 |
+| S-5 | B    | -     | For the `next start` runs of OF-2 and OF-4: `pnpm db:up`; on commit `40e11f8` or later, `pnpm --filter @archipelago/web build`; start `pnpm dev` (S-1; it also runs the api); in a second terminal, in `apps/web`, run `APP_ORIGIN=http://localhost:3100 pnpm exec next start -p 3100`; open `http://localhost:3100` and sign in with email and password (the Google redirect belongs to the dev origin). If sign-in on port 3100 fails, clear the site data of `localhost` and sign in once more | the build passes; the Dashboard shows on port 3100, signed in. Otherwise the `next start` runs are `not run`, with the reason |
 
 ## 3. Data preparation
 
@@ -183,7 +189,21 @@ A failed P-19 makes W, GD-13 and D-9 `not run`; a failed P-20 to P-22 makes W-2 
   toggle (FR-045, D34). After a language switch the focus stays on the language control: the menu
   button at 320 px, the chosen toggle option at 360 px (D-03-10).
 - **US-06-16-ops rows.** W-24 to W-29, OB-4 (step 2 create), OB-8 and D-9 run at 320 px (W-24, W-28 also 360; W-25 also 640; OB-8 also 359), in `en` then `uk` (switch on an untouched page, FR-050; the "Language: EN" menu below 360 px). Control names of W and OB come from `en.json` (`focus.*`, `onboarding.*`, `auth.welcome.*`); a name that differs is recorded, not judged. VoiceOver (Safari; VO = Control+Option) runs W-11 only. Touch (W-13, W-22) is Chrome DevTools device toolbar emulation; no real touch device (C5).
-- **Offline** (OF-1 to OF-3, W rows none): Chrome and Firefox DevTools Network "Offline", online again after the row; Safari `n/a` as PR-21.
+- **Offline** (OF-1 to OF-4, W rows none): Chrome and Firefox DevTools Network "Offline", online again after the row, except that OF-4 goes on into OF-2 (B) still Offline; Safari `n/a` as PR-21.
+  For OF-2 and OF-4:
+  - DevTools open on Network before Offline, filter "All" (Fetch/XHR hides document requests), Preserve log on (Firefox: Persist Logs).
+  - "Click back into the page": after choosing Offline in DevTools, click an empty part of the page, so that the window gets the focus. Switching to another window and back is not enough.
+  - "Soft refresh": a `GET` of the page's own path whose query contains `_rsc=`, alone or after other parameters (Contributions in week W2: `?from=…&to=…&_rsc=…`). Search the panel for `_rsc=`, not `?_rsc=`.
+  - "Count after Online": first note any document request of the offline part, then clear the panel, choose Online, do not click into the page, wait 10 s and read the panel:
+
+    | Request                          | Expected                                                                                            |
+    | -------------------------------- | --------------------------------------------------------------------------------------------------- |
+    | document request of the page     | none                                                                                                |
+    | `POST`, `PUT`, `PATCH`, `DELETE` | none; under `next dev` `POST /__nextjs_*` is the dev overlay and does not count                     |
+    | soft refresh (as defined above)  | exactly one; a request with the header `next-router-prefetch` is a link prefetch and does not count |
+    | any other `GET`                  | allowed                                                                                             |
+
+    Zero, two or more soft refreshes are `not met`, layer `web`, with the number seen.
 - **Blocking the impact read** (GD-13, D-9): Chrome and Firefox DevTools request blocking of `/api/focus/impact/*` (unblock to retry). Safari `n/a`: stopping the api fails the focus re-read too, as PR-21.
 
 ## 5. Checklist
@@ -504,12 +524,12 @@ OB rows run on the full-column account of P-24 (a fresh registration per column,
 
 ### OF - offline saves (Chrome, Firefox; Safari `n/a`, §4)
 
-| ID   | Mark | Width | Action                                                                                                                                  | Expected                                                                                                                                                        |
-| ---- | ---- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OF-1 | B    | 1280  | Chrome, Firefox: K Edit Plan, change; Offline; Save Changes. Same for Add Contribution and Update Progress (G-Progress) dialogs; Online | each fails at once (toast or in-dialog banner), no page load, values kept; Cancel leaves, another exit asks; after Online no write request (Network, Fetch/XHR) |
-| OF-2 | B    | 1280  | Open Delta's Archive dialog (lines shown), then Offline, Archive Project; Offline: Restore Goal from a CL row (P-9), Log out; Online    | each fails at once, no reload, can run again; no write after Online                                                                                             |
-| OF-3 | B    | 1280  | P-24 account, Offline: Verify email page; dismiss the unverified-email banner                                                           | both end at once in their failure state; nothing sent later                                                                                                     |
-| OF-4 | B    | 1280  | US-00-36-web, Pre-existing: Offline, focus the window with no dialog or changed form open                                               | a full page load may happen (the focus re-read, out of scope); record apart, no defect                                                                          |
+| ID   | Mark | Width | Action                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Expected                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---- | ---- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OF-1 | B    | 1280  | Chrome, Firefox: K Edit Plan, change; Offline; Save Changes. Same for Add Contribution and Update Progress (G-Progress) dialogs; Online                                                                                                                                                                                                                                                                                                                                                                                                                                | each fails at once (toast or in-dialog banner), no page load, values kept; Cancel leaves, another exit asks; after Online no write request (Network, Fetch/XHR)                                                                                                                                                                                                                                                                                                                                                                  |
+| OF-2 | B    | 1280  | Chrome, Firefox; `next dev` (S-1) and `next start` (S-5). (A) Project Details of Delta (or another Active Project; record which): open the Archive dialog, wait until Archive Project is enabled; Offline; click the dialog's text; Archive Project, twice; Cancel; count after Online. (B) Contributions, week W2, straight after OF-4 and still Offline: Restore Goal on G-Archived's row (P-9); close the toast; Restore Goal again; close the toast; Log out; close the toast; Log out again; count after Online. Then reload the page and open the Project of (A) | (A) each press fails at once: the dialog stays open with "Couldn't archive the project. Try again."; Cancel closes it; no page load, also after Cancel. (B) each press fails at once with the toast "Something went wrong. Please try again."; the page stays, with no document request; the second press fails the same way with a new toast. After Online, in (A) and in (B): the count as §4 says. After the reload: the row still shows "Goal archived", the user is still signed in, and the Project of (A) is still Active |
+| OF-3 | B    | 1280  | P-24 account, Offline: Verify email page; dismiss the unverified-email banner                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | both end at once in their failure state; nothing sent later                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| OF-4 | B    | 1280  | Chrome, Firefox; `next dev` (S-1) and `next start` (S-5): Contributions, week W2, no dialog or changed form open; Offline; click back into the page; wait 5 s                                                                                                                                                                                                                                                                                                                                                                                                          | no page load: the page stays as it was, with no document request (US-00-37-web AC-4); a page load is `not met`, layer `web`                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ### SR - server redirects (run once, after the last column, dev server stopped; no browser column)
 
@@ -663,31 +683,43 @@ Order per column (Chrome, Firefox, Safari-on): before the first column, G-Gamma'
 
 D-4 archives Alpha with its Goals (D43); D-5 restores them.
 
+### Re-run (US-06-27-ops)
+
+OF-2 and OF-4 are restated after US-00-37-web (D-06-40). A run not in the table keeps its earlier result.
+
+| Rows       | Chrome, `next dev` | Chrome, `next start` | Firefox, `next dev` | Firefox, `next start` | Safari-on, Safari-default |
+| ---------- | ------------------ | -------------------- | ------------------- | --------------------- | ------------------------- |
+| OF-2, OF-4 | run                | run                  | run                 | run                   | `n/a`                     |
+
+`n/a` reason: Safari has no DevTools Offline (§4).
+
 ### Deferred rows (the sources of the new rows; each maps to a row)
 
-| Source                                | Rows                                                                                  |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| US-06-19-web AC-1…7                   | W-2, W-4, W-3, W-5, W-24                                                              |
-| US-06-03-web AC-1, 3, 5               | W-24 (long Project name `n/a`), W-7                                                   |
-| US-06-02-web AC-1…6                   | W-8 (`en`, `uk`), W-14 (title after Confirm); 320 "at most 5" restated as W-25 (C2)   |
-| US-06-04-web AC-2, 3                  | W-25, W-8                                                                             |
-| US-06-05-web AC-1, 6                  | W-25 (320, 640, `en`, `uk`)                                                           |
-| US-06-06-web AC-1, 2, 4               | W-12, W-13, W-11, W-10, W-14 (also after a drop), W-15; AC-4 five → seven Goals: W-25 |
-| US-06-07-web AC-1, 5                  | W-26 (5 → seven Goals)                                                                |
-| US-06-08-web AC-1, 2, 4               | W-18                                                                                  |
-| US-06-09-web NFR-005, 006             | W-19, W-27                                                                            |
-| US-06-10-web AC-1…4                   | W-20, W-21, W-28                                                                      |
-| US-06-11-web AC-2, 4, 7               | W-22, W-29                                                                            |
-| US-06-26-web AC-1                     | W-25                                                                                  |
-| US-06-21-web AC-3, 4                  | GD-13                                                                                 |
-| US-06-22-web AC-4                     | D-9                                                                                   |
-| US-06-13-web AC-2, 4, 5               | OB-1, OB-2 (Stay, Discard), OB-8                                                      |
-| US-06-14-web AC-3, 4, 6               | OB-3, OB-4 (320 create), OB-8                                                         |
-| US-06-15-web AC-1, 2, 4, 5            | OB-9, OB-6, OB-8                                                                      |
-| US-00-36-web AC-1…4, R7, Pre-existing | OF-1, OF-2, OF-3, OF-4                                                                |
-| US-00-35-web AC-1…3                   | SR-1, SR-2, SR-3                                                                      |
+| Source                                   | Rows                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| US-06-19-web AC-1…7                      | W-2, W-4, W-3, W-5, W-24                                                              |
+| US-06-03-web AC-1, 3, 5                  | W-24 (long Project name `n/a`), W-7                                                   |
+| US-06-02-web AC-1…6                      | W-8 (`en`, `uk`), W-14 (title after Confirm); 320 "at most 5" restated as W-25 (C2)   |
+| US-06-04-web AC-2, 3                     | W-25, W-8                                                                             |
+| US-06-05-web AC-1, 6                     | W-25 (320, 640, `en`, `uk`)                                                           |
+| US-06-06-web AC-1, 2, 4                  | W-12, W-13, W-11, W-10, W-14 (also after a drop), W-15; AC-4 five → seven Goals: W-25 |
+| US-06-07-web AC-1, 5                     | W-26 (5 → seven Goals)                                                                |
+| US-06-08-web AC-1, 2, 4                  | W-18                                                                                  |
+| US-06-09-web NFR-005, 006                | W-19, W-27                                                                            |
+| US-06-10-web AC-1…4                      | W-20, W-21, W-28                                                                      |
+| US-06-11-web AC-2, 4, 7                  | W-22, W-29                                                                            |
+| US-06-26-web AC-1                        | W-25                                                                                  |
+| US-06-21-web AC-3, 4                     | GD-13                                                                                 |
+| US-06-22-web AC-4                        | D-9                                                                                   |
+| US-06-13-web AC-2, 4, 5                  | OB-1, OB-2 (Stay, Discard), OB-8                                                      |
+| US-06-14-web AC-3, 4, 6                  | OB-3, OB-4 (320 create), OB-8                                                         |
+| US-06-15-web AC-1, 2, 4, 5               | OB-9, OB-6, OB-8                                                                      |
+| US-00-36-web AC-1…4, R7, Pre-existing    | OF-1, OF-2, OF-3, OF-4                                                                |
+| US-00-35-web AC-1…3                      | SR-1, SR-2, SR-3                                                                      |
+| US-00-37-web M1 (AC-1, AC-2, AC-3, AC-6) | OF-2 part B                                                                           |
+| US-00-37-web M1, its OF-4 sentence       | OF-4                                                                                  |
 
-US-06-20-web and US-06-07-api have none.
+US-06-20-web, US-06-28-web and US-06-07-api have none.
 
 ## 6. Results template
 
@@ -717,6 +749,8 @@ Copy into `implementation.md` with every field empty; record by exception, not p
    The US-06-24-ops pass has one line per full column for each of GD (GD-10), CL (CL-8, CL-13 (6)), CG (CG-3, CG-8) and P-7 / P-9 (through CL-8): what was seen and where the focus landed; a CG-7 line per column, locale and width for G-Gamma and G-Both: horizontal scroll yes / no, badge inside the Date cell yes / no; a precondition line. The header gains the build commit (`d906d87` or later); every other row and run keeps the results §1 names.
 
    The US-06-16-ops pass has one line per full column for W, OB, GD-13, D-9, OF (Chrome, Firefox) and the Re-run rows: what was seen and where the focus landed (W-5, W-9, W-14, W-16, W-17, W-18, OB-3, OB-7, OB-9 ask); the W-11 line gives the VoiceOver speech; a line per column and locale for W-24 to W-29, D-9, OB-4 (step 2 create) and OB-8: horizontal scroll yes / no, plus W-29's `scrollWidth` and W-25's counter text; Safari-default a smoke line; one SR line (status lines, headers). The header gains the build commit (`881c645` or later); every other row and run keeps the results §1 names.
+
+   The US-06-27-ops pass has a header (check date; role `owner`; exact Chrome and Firefox versions; the build commit, `40e11f8` or later, of both modes) and one line per run (browser and mode) with: OF-4 (what the page did after the click; document request yes / no); OF-2 (A) Archive Project (the message; page kept yes / no; what the second press did; what Cancel did); OF-2 (B) Restore Goal and Log out, each (the message; page kept yes / no; what the second press did); after Online, in (A) and (B), the number of document requests, writes and soft refreshes (§4); after the reload the badge of G-Archived's row, signed in yes / no, the Project used and its state. Per action, the OF-2 entry of US-06-16-ops for Restore Goal, and the one for Log out, is closed when in all four runs that action failed in place, could be pressed again, and left no write and no document request after Online; a run that failed or is `not run` keeps it open. A wrong soft refresh count or an Archive Project failure is an `X-<n>` entry of its own. Not met entries get IDs `X-<n>` with row, browser, mode, page and width, one-line defect and owning layer. Kept results: OF-1 and OF-3 (US-06-16-ops, 2026-12-21, build `881c645`); RR-5 and RR-7 of `cross-tab-reread-verification.md` (US-05-20-ops, 2026-12-15, build `7d58358`); every other row and run (US-06-16-ops and the earlier results §1 names).
 
 3. **Not met list:** ID, row, column, page and width, one-line defect, owning layer. A Firefox Ctrl+Enter miss (GF-7 (3), GF-8) is listed under F-6.
 4. **Not run list:** ID, row, column, reason, who can run it. Standing: NVDA (W-11), no Windows machine; anyone with NVDA can run it.

@@ -152,7 +152,7 @@ US-00-37-web to `risk: normal` and lets `ffbb388` merge with this epic — see
 | [US-00-38-ops](../epic-00/US-00-38-ops/story.md) | ops   | Add Playwright browser checks to the web app                                   | —            | normal | NFR-005, NFR-006                                | ADR-021, D-06-39                                         | 4   | DONE     |
 | [US-00-37-web](../epic-00/US-00-37-web/story.md) | web   | Fail Restore Goal and Log out in place when offline                            | US-00-38-ops | normal | NFR-003, FR-004, FR-049                         | D-06-26, EPIC_REVIEW F1                                  | 4   | DONE     |
 | [US-06-28-web](US-06-28-web/story.md)            | web   | Merge the two icon-box classes of hint and notice lines                        | US-06-15-web | normal | NFR-007, BR-022, NFR-005, BR-032                | EPIC_REVIEW F5                                           | 3   | DONE     |
-| [US-06-27-ops](US-06-27-ops/story.md)            | ops   | Re-run the offline row OF-2 of the Weekly Focus pass                           | US-00-37-web | normal | NFR-003, FR-004, FR-049                         | D-06-26, EPIC_REVIEW F1                                  | 4   | READY    |
+| [US-06-27-ops](US-06-27-ops/story.md)            | ops   | Re-run the offline row OF-2 of the Weekly Focus pass                           | US-00-37-web | normal | NFR-003, FR-004, FR-049                         | D-06-26, EPIC_REVIEW F1                                  | 4   | DONE     |
 
 US-06-01-web is `DROPPED` (2026-12-16): contract gap found at its CLARIFICATION (Q1, C1; D-06-24);
 replaced by US-06-19-web.
