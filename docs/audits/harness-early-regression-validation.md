@@ -3,7 +3,7 @@
 - **Date:** 2026-12-22
 - **Repository state:** branch `dev` at `d1c041a`, working tree clean before this file; `origin/dev` at `0ea735b`
 - **Harness version:** the nine commits `5b1249a`…`6fb05e9` (2026-12-20) plus `ca523d3` (2026-12-20, pattern checker fix)
-- **Classification:** **READY WITH OBSERVATIONS**
+- **Classification:** **READY WITH OBSERVATIONS**; second pass of the same day (section 16): ready after four minor Harness commits on `harness/pre-epic-07`
 
 ## 1. Executive summary
 
@@ -273,3 +273,87 @@ Deferred owner decisions were left as they are: no extra high-risk reviewer, no 
 **Overall: READY WITH OBSERVATIONS.** Confidence: high for workflow integrity (complete history, direct evidence), medium for application quality (bounded, partly static sample), low for cost and speed trends (small, unlike cohorts, six unpriced stories).
 
 **Reopen the Harness work when:** a state or history repair is needed by hand; a refusal blocks a legitimate step; a recovery or lock path fires and does not resolve itself; a second defect of class I1 or I2 escapes in EPIC-07; acceptance rejections for behaviour rise while first-`REVIEW` passes stay high; the repeat-run or main-session share grows over EPIC-07.
+
+## 16. Second pass: recommendation assessment and targeted changes (2026-12-22)
+
+Requested by the owner before EPIC-07: treat sections 13 and 14 as hypotheses, check them against the repository and the executions, change only what evidence supports. Branch `harness/pre-epic-07` from `dev` at `eec815b`; four local commits, not merged, not pushed. Workflow state, history, accepted artifacts, product documents and application code are untouched.
+
+**What is new evidence here.** No story ran since section 1–15 were written, so this pass adds no live executions. It adds: an independent recomputation of the history (all 3,941 events), the code of `scripts/harness.mjs` read against the two write-path blocks, red tests in throwaway repositories, the report with every post-cut story priced, and one execution of the application code for A1.
+
+### Executive assessment
+
+- **Maturity.** The script half is mature: 54 script tests, a complete history, no hand repair. The prose half (the orchestrator Skill) followed the new contract in 16 stories. One gap between the two was found (N1) and closed.
+- **Reliability.** The history recomputes to the figures of section 3: 192 results with a run id, no duplicate, 9 reuses, 41 approvals each preceded by a typed command (checked for the re-approval of US-06-26-api at 21:22:11Z: `/so:approve` at 21:22:09Z). Recovery, lock contention and the mismatch refusal remain covered by script tests only.
+- **Quality.** No regression. The 12 first `SPEC_REVIEW` rejections after the cut were read finding by finding: about 20 of 25 blocking findings are substantive (a test row that cannot pass on correct code, two sections that disagree, an expected result that would record a false "not met"), about 5 are a missing Tests row. They are defects caught for one to three minutes each, not review noise.
+- **Tokens and speed.** With the two missing price rows added, all 16 post-cut stories are priced (table below). No warning; no claim of improvement either, because the cohorts differ.
+- **Readiness.** Ready for EPIC-07 after the four commits below are merged; see Final assessment.
+
+### Recommendation assessment
+
+| Recommendation | Current status | Evidence | Expected benefit | Risk | Decision |
+| --- | --- | --- | --- | --- | --- |
+| **N1 (new).** `record stage --reuse` was not checked against the state | Confirmed defect of the script, closed | US-00-38-ops: two write-path `BLOCKED` events followed directly by a reuse `PASS`, no `CONTINUED` (the owner had agreed in chat). A fixture test showed the same command also passed a stage that `SPEC_REVIEW` had sent back, without the rework. Of the 21 reuses in the history only those two followed a block; none followed a loop-back | A block or a loop-back cannot be passed by one command; every cleared block leaves a `CONTINUED` event | A legitimate reuse refused: none of the 19 other historical reuses would be | **Implemented**, `5397912` |
+| **D1.** The Skill names `--allow-path` but not how a write-path block is cleared; two ways in use | Confirmed, closed with N1 | Both sessions searched `harness.mjs` for the flag (tool log, 2026-12-20T21:20:06Z) | One documented way: show the paths, `record continue`, reuse | None: wording | **Implemented**, `5397912` |
+| **D5.** No test of the attempt limit | Confirmed, closed | The guard bounds runaway loops and had no test; highest live attempt is 3 | The bound is protected against a regression | None | **Implemented**, `93d6fa1` |
+| **D4.** Wording inconsistencies | One verified and fixed; the rest not re-verified | Code: `attempt = 1 + re-entries`, blocked when `attempt > 3`, so the third re-entry blocks; `stage-map.yaml` and `stages.md` said "entered more than three times". `state-schema.md` was already right | Text matches behaviour | None | **Implemented** for the attempt limit, `93d6fa1`. The other items: fix when the file is next edited; none was hit live |
+| **O2.** Price rows for Opus 5.6 and Sonnet 5.6 | Confirmed, closed | Pricing page read 2026-12-22: both equal their 5.5 version | All stories priced; later comparisons possible | Reporting only | **Implemented**, `6b4a184` |
+| **O1.** `REVIEW` does not run `test:browser` | Confirmed; implemented as ADR-021 states, **owner to confirm** | ADR-021 (Accepted) Decision 3: "`REVIEW` runs `test:browser` with the web checks"; Decision 4 lists the `stage-map.yaml` line as a deliverable. The browser suite is not in CI, so `REVIEW` is its only independent run. It already worked once without the line: the `REVIEW` of US-00-37-web ran it because `plan.md` → Checks named it, started and stopped `pnpm dev` itself, 18 passed | A page broken by a later web story is seen by `REVIEW`, also when the plan forgets the command | Longer web `REVIEW`; the suite grows with each story; a flaky browser check would cost a loop. Not yet seen in a run driven by the line itself | **Implemented**, `0507f97`, alone in its commit so it can be dropped. Alternative: keep it a plan-level check and amend ADR-021 |
+| **I1.** Narrow-screen defects found only by a person | Unchanged; ADR-021 already answers it | Stories started after US-00-38-ops write a 320 px browser row (ADR-021 Decision 2). None has run yet | — | — | **Observe** in the first EPIC-07 web story; trigger as in section 13 |
+| **I2.** Is `REVIEW` served from the Turborepo cache? | Answered: yes, by design | `stage-contract.md`: "`IMPLEMENTATION` runs its final checks through Turborepo, so `REVIEW` replays them from the cache when nothing changed since". `test:int`, `test:e2e` and `test:browser` are not cached | — | Forcing uncached runs would add minutes to every `REVIEW` to catch a test that fails at random only some of the time | **Keep.** The cache key is the input, so a deterministic result is the same; `EPIC_REVIEW` remains the uncached backstop. Reopen on a second such defect |
+| **I3 / A1.** Expected Attention of 0% | Confirmed by running the code | `expectedAttentionOf` for 50 P1/P1 + 50 P3/P3 Goals: P1 first gives 2% and 0%; P3 first gives 1% for every Goal, so the order decides and the priority does not | — | Product behaviour, not a harness matter | **Owner decision** (BR-023) |
+| **I4 / R3.** Implementor edits the module map mid-story | One occurrence | The write-path check worked as designed | — | — | **Observe**; a second occurrence is the trigger |
+| **I5.** Main-session share of cost | Unchanged signal | Repriced: 27% before, 37% after (33% for api and web) | — | — | **Observe**; no routing change (see below) |
+| **I6.** Mailpit timeouts | Open, owned by EPIC-10 HARD-07 | Epic review F15 | — | — | **Deferred**, as recorded |
+| **D2.** Fixes without the `Defect: escaped` trailer | Historical | `67e1b35` | — | Rewriting history is not worth a count | **No action**; the count stays a lower bound |
+| **D3.** A2, A3, W3 | Technical debt | Section 6 | — | — | **Deferred**; A2 is the remainder of the plan-limits debt (owner decision below) |
+| **R5.** First `SPEC_REVIEW` rejects most specs (12 of 16) | Meets the reopen condition of the token audit, section 22; examined | Findings read (above): mostly real defects; each loop one to three minutes; no `test_gap` moved downstream (0 after the cut against 13) | — | Loosening the reviewer would move these defects to `IMPLEMENTATION` or `REVIEW`, where a loop costs several times more | **Keep.** The rate is the review working, not the contract failing |
+| Model routing, orchestrator model, `CONTEXT` model | No new evidence | 16 stories of an unlike mix; three api stories | — | Lower review or context quality with no baseline to notice it | **Keep**; an experiment needs an epic of comparable stories |
+| Context loading, module map, instruction duplication | No new evidence | Module map 32 KB (reopen threshold 40 KB); no size `REWORK` after the cut | — | — | **Keep** |
+| Parallel stories, extra stages or agents | No evidence of need | — | — | — | **Rejected**, as before |
+
+### Cost after repricing (API-equivalent list prices, not subscription cost)
+
+| Cohort | Stories | Median | p75 | p90 | Median requests | Repeat-run share | Main-session share |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| EPIC-06 before the cut | 33 | $17.37 | $21.31 | $33.21 | 273 | 19% | 27% |
+| EPIC-06 after the cut | 16 | $11.80 | $18.17 | $21.65 | 168 | 13% | 37% |
+| After, api and web | 10 | $12.22 | $19.14 | $19.57 | 205 | 12% | 33% |
+| Before, web / after, web | 17 / 7 | $18.01 / $18.17 | | | 286 / 265 | 20% / 14% | 24% / 30% |
+| Before, api / after, api | 16 / 3 | $14.86 / $7.69 | | | 268 / 136 | 17% / 7% | 31% / 43% |
+
+All accepted stories: 172 priced, median $13.13, p75 $18.17, p90 $23.39. The lower medians after the cut come with smaller stories (two of the three api stories are one-test repairs); web, the closest comparison, is flat. This replaces the dollar figures of section 10, which rested on ten priced stories.
+
+### Implementation results
+
+| Commit | Change | Files | Why this and not more |
+| --- | --- | --- | --- |
+| `5397912` | A reuse is refused while the stage is `BLOCKED` and when `resolve` does not offer the output for reuse; the Skill and `state-schema.md` say how a write-path block is cleared | `scripts/harness.mjs` (6 lines), `scripts/harness.test.mjs` (2 tests, red before the change), orchestrator `SKILL.md`, `state-schema.md` | Considered: leaving it to the Skill's prose (it already says `record continue`; the live run skipped it). The script check is the smaller guarantee |
+| `93d6fa1` | A test of the attempt limit; the comments say when it stops a stage | `scripts/harness.test.mjs`, `stage-map.yaml` (comments), `stages.md` | The behaviour is kept; changing the limit to match the old text would have been a workflow change |
+| `6b4a184` | Price rows for the two 5.6 versions | `scripts/harness-report.mjs`, its test | — |
+| `0507f97` | `test:browser` in `REVIEW` → `checks.web`; the reviewer uses the running web app or starts and stops `pnpm dev` | `stage-map.yaml`, story-reviewer `SKILL.md` | Considered: a Playwright `webServer` entry. It changes `apps/web`, so it belongs to a story |
+
+**Validation.** Executed: `pnpm test:scripts` — 54 pass (52 before; the reuse tests failed before `harness.mjs` was changed); `pnpm format:check` — pass; `node scripts/harness.mjs resolve` on this repository — `IDLE`, no problem, so the edited `stage-map.yaml` loads; `node scripts/harness-report.mjs --totals` — no unpriced model. Simulated in throwaway repositories: the refusals, the attempt limit. Static only: the two Skill sentences. **Not verified:** the orchestrator and the reviewer following the changed sentences in a live session; `test:browser` driven by the `stage-map.yaml` line (the one live run was driven by `plan.md`); the duration of the browser suite in `REVIEW`.
+
+### Deferred or rejected
+
+Nothing else is changed. The quality contract, severity policy, model routing, context loading, the module map, the gates and the reviewers stay as they are: the sample after the cut is 16 stories of an unusual mix, and every signal that could be compared is flat or better. Further changes now would be made without a baseline to judge them by.
+
+### Owner decisions
+
+1. **Merge `harness/pre-epic-07` into `dev`**, and with it confirm or drop `0507f97` (browser checks in `REVIEW`).
+2. **BR-023 (A1):** may a Goal's Expected Attention be 0% in a plan of more than 50 Goals, and may the order of the Goals decide it?
+3. **Still deferred, not made urgent by anything found:** whether a story commit may be incomplete on its own (question 3 of the quality review, section 20), and with it the `epic-reviewer` line about `DROPPED` stories and the second review of high-risk stories; when the remainder of the plan-limits debt (A2) enters a backlog.
+
+### Monitoring plan for EPIC-07
+
+| Metric (source) | Reopen the Harness work when |
+| --- | --- |
+| `refused`, `recovered`, `continues` in session output; hand repairs | A refusal stops a legitimate step (in particular the new reuse refusals), or a repair by hand is needed |
+| First `REVIEW` pass rate and acceptance rejections for behaviour (`harness-report.mjs --totals`) | Acceptance rejections rise while first `REVIEW` passes stay high |
+| `test_gap` loop-backs; commits with `Defect: escaped` | `test_gap` returns above the EPIC-06 rate, or a second defect of class I1 or I2 escapes |
+| Web `REVIEW`: `test:browser` result and duration | A browser check fails at random, or the suite makes `REVIEW` noticeably slower: keep the line and fix the check, or move it back to the plan |
+| Median cost and main-session share for api and web stories of normal size | Main-session share above 35%, or the repeat-run share above the EPIC-06 level, over the epic |
+
+### Final assessment
+
+**Ready for EPIC-07 after minor, validated Harness improvements** — the four commits above, validated by script tests and awaiting the owner's merge. Without them the Harness is still usable (section 15 stands); N1 would remain a guarantee kept by the orchestrator's discipline alone. Confidence: high for workflow integrity, medium for application quality, low for cost and speed trends, as in section 15.
