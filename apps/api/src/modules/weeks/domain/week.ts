@@ -108,6 +108,13 @@ export function timeZoneOfWeek(
   return found.timeZone;
 }
 
+/** The first week of use: the smallest `effectiveFromWeek` of the history (A2, ADR-014). */
+export function firstWeekOf(history: readonly TimeZoneEntry[]): string {
+  return history
+    .map((entry) => entry.effectiveFromWeek)
+    .reduce((first, week) => (week < first ? week : first));
+}
+
 /** The Sunday of the week that starts on `weekStart`: Monday + 6 calendar days, DST-safe (BR-018). */
 export function weekEndOf(weekStart: string): string {
   assertMonday(weekStart);

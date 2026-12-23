@@ -27,4 +27,5 @@ Settled in US-01-01-api. Code: `src/configure-app.ts`,
   writes `packages/api-client/openapi.json` and regenerates `src/generated` (types only, never
   edited by hand). `test/openapi.e2e-spec.ts` fails on drift. A contract change commits both.
 - A nullable nested object in a response DTO is `@ApiProperty({ type: () => XDto, nullable: true })`, which emits `allOf: [{ $ref }]` beside `nullable: true` (a bare `$ref` would drop the flag under OAS 3.0); `openapi.e2e-spec.ts` asserts the emitted form (US-06-03-api).
+- A nullable enum in a response DTO is `@ApiProperty({ type: String, enum: [...VALUES, null], nullable: true })`: the client generator adds `null` to the type only when the enum list holds it; `openapi.e2e-spec.ts` asserts the emitted enum (US-07-01-api).
 - A response header that belongs to an error (e.g. `Retry-After` on `429`) is passed as the optional 4th argument of `ApiErrorException(status, code, fieldErrors?, headers?)`; the filter sets it before the body.

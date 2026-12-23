@@ -453,7 +453,7 @@ describe('GetWeekAttention (int, US-06-11-api AC-1..AC-7)', () => {
       app.weekAttention.of(
         {
           caller: { userId: user.id, workspaceId: user.workspaceId },
-          weekStart: WEEK,
+          week: await app.weekCalendar.weekOf(user.workspaceId, WEEK, tx),
         },
         tx,
       ),

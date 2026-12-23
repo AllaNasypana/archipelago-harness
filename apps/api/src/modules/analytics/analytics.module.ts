@@ -9,10 +9,11 @@ import { FocusModule } from '../focus/focus.module.js';
 import { GoalReferences } from '../goals/contracts/index.js';
 import { GoalsModule } from '../goals/goals.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
-import { WeekCalendar } from '../weeks/contracts/index.js';
+import { WeekCalendar, WeekStatus } from '../weeks/contracts/index.js';
 import { WeeksModule } from '../weeks/weeks.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
+import { GetDashboard } from './application/get-dashboard.js';
 import { GetWeekAttention } from './application/get-week-attention.js';
 import { WeekAttention } from './application/week-attention.js';
 import { AnalyticsController } from './presentation/analytics.controller.js';
@@ -36,7 +37,19 @@ import { AnalyticsController } from './presentation/analytics.controller.js';
       PlanBaselines,
       GoalReferences,
     ]),
-    provide(GetWeekAttention, [UnitOfWork, CallerWorkspace, WeekAttention]),
+    provide(GetWeekAttention, [
+      UnitOfWork,
+      CallerWorkspace,
+      WeekCalendar,
+      WeekAttention,
+    ]),
+    provide(GetDashboard, [
+      UnitOfWork,
+      CallerWorkspace,
+      WeekCalendar,
+      WeekStatus,
+      WeekAttention,
+    ]),
   ],
   exports: [WeekAttention],
 })

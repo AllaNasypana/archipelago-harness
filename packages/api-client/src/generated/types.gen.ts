@@ -155,6 +155,59 @@ export type CreateProjectRequestDto = {
     priority: 'P1' | 'P2' | 'P3';
 };
 
+export type DashboardFocusGoalResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    actual: number | null;
+    archived: boolean;
+    completed: boolean;
+    /**
+     * Unrounded `actual − plannedAttention` in percentage points; null when `actual` is (BR-027).
+     */
+    deviation: number | null;
+    goalId: string;
+    minutes: number;
+    name: string;
+    plannedAttention: number;
+    project: AttentionProjectResponseDto;
+};
+
+export type DashboardResponseDto = {
+    /**
+     * The latest confirmed version; null exactly when `original` is.
+     */
+    current: DashboardVersionResponseDto | null;
+    /**
+     * Null for the current week only.
+     */
+    finalization: 'not_finalized' | 'finalized' | 'outside_reflection' | null;
+    /**
+     * Version 1; null for No Confirmed Plan.
+     */
+    original: DashboardVersionResponseDto | null;
+    period: 'current' | 'previous';
+    trackedMinutes: number;
+    weekEnd: string;
+    weekStart: string;
+};
+
+export type DashboardVersionResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    focus: number | null;
+    focusMinutes: number;
+    goals: Array<DashboardFocusGoalResponseDto>;
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    unplanned: number | null;
+    unplannedGoals: Array<AttentionShareGoalResponseDto>;
+    unplannedMinutes: number;
+    version: number;
+};
+
 export type EligibleGoalPageResponseDto = {
     items: Array<EligibleGoalResponseDto>;
     nextCursor: string | null;
@@ -679,6 +732,31 @@ export type RequestVerificationEmailResponses = {
 };
 
 export type RequestVerificationEmailResponse = RequestVerificationEmailResponses[keyof RequestVerificationEmailResponses];
+
+export type GetDashboardData = {
+    body?: never;
+    path?: never;
+    query?: {
+        period?: 'current' | 'previous';
+    };
+    url: '/api/v1/analytics/dashboard';
+};
+
+export type GetDashboardErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetDashboardError = GetDashboardErrors[keyof GetDashboardErrors];
+
+export type GetDashboardResponses = {
+    200: DashboardResponseDto;
+};
+
+export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
 
 export type GetWeekAttentionData = {
     body?: never;

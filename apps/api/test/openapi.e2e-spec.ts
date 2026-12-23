@@ -1345,6 +1345,73 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
   });
 
+  it('describes reading the Dashboard: an optional period, 200 no-store, nullable finalization, versions and deviation, 400 and 401 ApiError (US-07-01-api AC-1, AC-2)', () => {
+    const operation = document.paths['/api/v1/analytics/dashboard']?.get as
+      (Operation & { operationId?: string; tags?: string[] }) | undefined;
+
+    expect(operation?.operationId).toBe('getDashboard');
+    expect(operation?.tags).toEqual(['analytics']);
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({
+        name: 'period',
+        in: 'query',
+        required: false,
+        schema: expect.objectContaining({
+          enum: ['current', 'previous'],
+          default: 'current',
+        }),
+      }),
+    ]);
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/DashboardResponseDto');
+    expect(operation?.responses['200']?.headers?.['Cache-Control']).toEqual({
+      schema: { type: 'string', enum: ['no-store'] },
+    });
+    for (const status of ['400', '401']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+
+    type Property = {
+      nullable?: boolean;
+      enum?: (string | null)[];
+      $ref?: string;
+      allOf?: { $ref?: string }[];
+      items?: { $ref?: string };
+    };
+    const propertiesOf = (name: string) =>
+      (
+        document.components.schemas[name] as {
+          properties: Record<string, Property>;
+        }
+      ).properties;
+    const body = propertiesOf('DashboardResponseDto');
+    expect(body['finalization']?.nullable).toBe(true);
+    expect(body['finalization']?.enum).toEqual([
+      'not_finalized',
+      'finalized',
+      'outside_reflection',
+      null,
+    ]);
+    for (const name of ['original', 'current']) {
+      const property = body[name];
+      expect(property?.nullable).toBe(true);
+      expect([
+        property?.$ref,
+        ...(property?.allOf ?? []).map((part) => part.$ref),
+      ]).toContain('#/components/schemas/DashboardVersionResponseDto');
+    }
+    expect(
+      propertiesOf('DashboardVersionResponseDto')['goals']?.items?.$ref,
+    ).toBe('#/components/schemas/DashboardFocusGoalResponseDto');
+    expect(
+      propertiesOf('DashboardFocusGoalResponseDto')['deviation']?.nullable,
+    ).toBe(true);
+  });
+
   it('describes reading the carry-forward plan: week in the path, 200 plan no-store, 400 and 401 ApiError (US-06-09-api AC-6)', () => {
     const operation = document.paths['/api/v1/focus/plans/{week}/carry-forward']
       ?.get as (Operation & { operationId?: string }) | undefined;

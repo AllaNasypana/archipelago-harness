@@ -2,29 +2,19 @@
 # Writer: scripts/harness.mjs ONLY (called by story-orchestrator). Never edit by hand.
 version: 2
 epic:
-  id: EPIC-06
-  status: DONE
-  backlog: docs/stories/epic-06/backlog.md
-  branch: epic/06-weekly-focus-planning
-  activated_at: 2026-12-15T13:01:30Z
+  id: EPIC-07
+  status: IN_DELIVERY
+  backlog: docs/stories/epic-07/backlog.md
+  branch: epic/07-alignment-dashboard
+  activated_at: 2026-12-22T22:48:20Z
 story: null
 status: IDLE
 current_stage: null
-previous_stage: HUMAN_EPIC_ACCEPTANCE
+previous_stage: HUMAN_ACCEPTANCE
 attempt: 1
-last_result:
-  stage: HUMAN_EPIC_ACCEPTANCE
-  verdict: EPIC_ACCEPTED
-  recorded_at: 2026-12-22T20:39:31Z
-  artifacts:
-    - type: epic_review
-      path: docs/stories/epic-06/epic-review.md
-      version: 5
-  loop_back_key: null
-  blocking_issues: []
-  comment: null
+last_result: null
 pending_human_gate: null
 blocking_issues: []
-non_blocking_findings: 12
-updated_at: 2026-12-22T20:39:31Z
-history_events: 3941
+non_blocking_findings: 0
+updated_at: 2026-12-23T09:34:26Z
+history_events: 3959

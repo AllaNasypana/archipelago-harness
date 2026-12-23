@@ -524,6 +524,175 @@
         ],
         "type": "object"
       },
+      "DashboardFocusGoalResponseDto": {
+        "properties": {
+          "actual": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "deviation": {
+            "description": "Unrounded `actual − plannedAttention` in percentage points; null when `actual` is (BR-027).",
+            "nullable": true,
+            "type": "number"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minutes": {
+            "example": 90,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plannedAttention": {
+            "example": 40,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "minutes",
+          "actual",
+          "plannedAttention",
+          "deviation"
+        ],
+        "type": "object"
+      },
+      "DashboardResponseDto": {
+        "properties": {
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardVersionResponseDto"
+              }
+            ],
+            "description": "The latest confirmed version; null exactly when `original` is.",
+            "nullable": true,
+            "type": "object"
+          },
+          "finalization": {
+            "description": "Null for the current week only.",
+            "enum": [
+              "not_finalized",
+              "finalized",
+              "outside_reflection",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "original": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardVersionResponseDto"
+              }
+            ],
+            "description": "Version 1; null for No Confirmed Plan.",
+            "nullable": true,
+            "type": "object"
+          },
+          "period": {
+            "enum": [
+              "current",
+              "previous"
+            ],
+            "type": "string"
+          },
+          "trackedMinutes": {
+            "example": 150,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "weekEnd": {
+            "example": "2026-03-22",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "weekStart": {
+            "example": "2026-03-16",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "weekStart",
+          "weekEnd",
+          "finalization",
+          "trackedMinutes",
+          "original",
+          "current"
+        ],
+        "type": "object"
+      },
+      "DashboardVersionResponseDto": {
+        "properties": {
+          "focus": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "focusMinutes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardFocusGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "unplanned": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "unplannedGoals": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionShareGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "unplannedMinutes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "example": 1,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "focusMinutes",
+          "unplannedMinutes",
+          "focus",
+          "unplanned",
+          "unplannedGoals",
+          "goals"
+        ],
+        "type": "object"
+      },
       "EligibleGoalPageResponseDto": {
         "properties": {
           "items": {
@@ -2155,6 +2324,78 @@
         "summary": "",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/analytics/dashboard": {
+      "get": {
+        "description": "The current or the previous week: its finalization, Tracked Time and, against the Original and the Current version, Focus and Unplanned Attention and each deviation, unrounded; `original` and `current` are null for No Confirmed Plan (FR-034, FR-035, BR-024, BR-025, BR-027).",
+        "operationId": "getDashboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "current",
+              "enum": [
+                "current",
+                "previous"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "analytics"
         ]
       }
     },

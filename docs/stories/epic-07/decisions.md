@@ -1,0 +1,87 @@
+---
+artifact_type: epic_decisions
+epic: EPIC-07
+version: 1
+updated_at: 2026-12-22T22:56:10Z
+produced_by: backlog-sync
+---
+
+# EPIC-07 — Decisions
+
+Seeded at BACKLOG_SYNC (2026-12-23). D-07-01…03 are placements by backlog-sync that the owner
+confirms or changes at HUMAN_BACKLOG_APPROVAL; D-07-04 and D-07-05 are product questions the epic
+leaves open, asked at the clarification of the story they name.
+
+### D-07-01 — How the Dashboard work is cut and where the risk sits
+
+- **Status:** DECIDED
+- **Decision:**
+  1. The api comes first as one Dashboard read model of the `analytics` module, built in three
+     steps: the week, its status and both versions with deviations (US-07-01-api), the Goals'
+     details and recorded time (US-07-02-api), the insights (US-07-03-api). Shares come from
+     `WeekAttention.of` (D-06-23); deviations and insight rules are the api's, texts and rounding
+     the web's.
+  2. US-07-01-api and US-07-02-api are `risk: high` by the rule "spans more than one backend
+     module": the first adds a read to `weeks`, the second widens what the `goals` and
+     `contributions` contracts answer, and every other story and EPIC-08 rest on the first, as on
+     US-06-11-api. US-07-03-api stays inside `analytics` and is `normal`. The owner may lower the
+     second: it is a read and changes no rule of those modules.
+  3. Web: the page with its period and cards, then one story per section in page order. The version
+     choice comes with the comparison (US-07-02-web), before the sections that follow it. Opening
+     Add Contribution from a link (US-07-04-web, feature `contributions`) comes before the two
+     stories that use the link. Then the states without a plan, the Previous Week, the Updated
+     notice.
+  4. Every web story verifies its own keyboard use and 320 px width with browser checks (ADR-021);
+     the pass in real Safari is the last story (US-07-01-ops, `track: manual`).
+- **Source:** backlog-sync, 2026-12-23; `stage-map.yaml` story_rules; D-06-01 precedent; ADR-021;
+  to be confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** every story of this backlog
+
+### D-07-02 — Review Week comes with EPIC-08; finalized weeks are seeded until then
+
+- **Status:** DECIDED
+- **Decision:** The Dashboard is delivered before Reflection (epic §11). No story here draws Review
+  Week, not even disabled: AD-AC-09, AD-14 and the Reflection part of decision 28 are completed in
+  EPIC-08. The Finalized status of the Previous Week (AD-AC-32, AD-AC-34, state 10) is built here
+  and tested on weeks whose `finalized_at` the test sets, as in D-06-02; EPIC-08 proves it on a
+  really finalized week.
+- **Source:** EPIC-07 §11 "Delivery order with EPIC-08"; EPIC-08 §12; D-06-02 precedent;
+  backlog-sync, 2026-12-23; to be confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-07-01-api, US-07-07-web, US-07-01-ops
+- **Hands off to:** EPIC-08 (AD-AC-09 and AD-14: Review Week with the week's context, not offered
+  before the first week of use; state 10, AD-AC-32 and AD-AC-34 on a really finalized week)
+
+### D-07-03 — What the Workspace can start with is read from existing endpoints
+
+- **Status:** DECIDED
+- **Decision:** The empty states need to know whether there is a Project, its name when there is
+  one, whether there is a Goal and whether one is eligible. The delivered reads of active
+  Projects, Goal counts (archived Goals included) and eligible Goals answer this, so no api story
+  is cut for it. The page reads them only where a state needs them: a current week without a plan,
+  and the Missing Activity link. An eligible Goal is the same for a plan and for a new
+  Contribution: Active, not archived, in an Active Project (BR-014, BR-022).
+- **Source:** backlog-sync, 2026-12-23; `GET /projects`, `GET /goals/counts`,
+  `GET /focus/eligible-goals`; AGENTS.md §5.2 Simplicity; to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-07-05-web, US-07-06-web
+
+### D-07-04 — Empty Dashboard when every Project is archived and there is no Goal
+
+- **Status:** OPEN
+- **Question:** D58 offers Create First Goal to a Workspace with at least one Project and no Goal.
+  When all its Projects are archived, no Goal can be created (BR-009). What does the Empty
+  Dashboard offer then? Options: (a) only active Projects count, so the state is that of no
+  Project, but with Create Project instead of Create First Project; (b) a block that links to
+  Projects, where one can be restored or created, like the approved block that links to Goals when
+  no Goal is eligible. Recommendation: (b).
+- **Affects:** US-07-06-web
+
+### D-07-05 — Does a save in another tab of the browser show the Updated notice?
+
+- **Status:** OPEN
+- **Question:** D56 shows the notice after a save "in the same browser session". Does a save made
+  in another tab of the same browser count when the user returns to a Dashboard left open? The
+  figures are re-read either way (D-05-18). Options: (a) no, only saves of the same tab; (b) yes,
+  saves of any tab of this browser. Recommendation: (a), the simpler one: the tab knows its own
+  saves without shared browser storage.
+- **Affects:** US-07-08-web
