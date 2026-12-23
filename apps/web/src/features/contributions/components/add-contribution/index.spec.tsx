@@ -1,4 +1,9 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Activity } from 'react';
+import { getMessages, I18nProvider } from '@/features/i18n';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import {
   chooseGoal,
   dateField,
@@ -19,10 +24,14 @@ import {
   submit,
   submitButton,
 } from '@/test/contribution-form-harness';
+import { AddContributionTrigger } from '../add-contribution-trigger';
+import { AddContributionDialog } from '../contribution-form-gate/add-contribution-dialog';
+import { AddContribution } from './index';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -303,5 +312,38 @@ describe('AddContribution while saving (US-04-04-web AC-6)', () => {
     expect(postCalls(fetchMock)).toHaveLength(1);
     await act(async () => finish(new Response(JSON.stringify({ id: 'c-1' }), { status: 201 })));
     await gone();
+  });
+});
+
+describe('AddContribution on a page left and shown again (US-07-04-web AC-4)', () => {
+  it('closes an unchanged dialog when the page is hidden; the button opens it again (AC-4)', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (mode: 'visible' | 'hidden') => (
+      <I18nProvider locale="en" messages={getMessages('en')}>
+        <LeaveGuardProvider>
+          <QueryClientProvider client={client}>
+            <Activity mode={mode}>
+              <AddContribution dialog={<AddContributionDialog form={FORM} />}>
+                <main>
+                  <h1 tabIndex={-1}>Contributions</h1>
+                  <AddContributionTrigger />
+                </main>
+              </AddContribution>
+            </Activity>
+          </QueryClientProvider>
+        </LeaveGuardProvider>
+      </I18nProvider>
+    );
+    const view = render(ui('visible'));
+    await user.click(opener());
+    expect(dialog()).toBeVisible();
+
+    view.rerender(ui('hidden'));
+    view.rerender(ui('visible'));
+
+    await gone();
+    await user.click(opener());
+    expect(dialog()).toBeVisible();
   });
 });

@@ -204,3 +204,17 @@ for (const locale of ['en', 'uk'] as const) {
     }
   });
 }
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`Add Contribution opened by the link has no horizontal scroll at 320 px (${locale}) (US-07-04-web AC-1)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    await dashboardData(page, { hasTime: false, hasPlan: false });
+    await page.goto(`/${locale}/contributions?dialog=add`);
+    await expect(
+      page.getByRole('dialog', { name: messages[locale].contributions.add.action }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+}

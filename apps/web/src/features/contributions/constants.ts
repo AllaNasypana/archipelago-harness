@@ -51,5 +51,9 @@ export const CONTRIBUTION_DAY_TOTAL_QUERY_KEY = ['contributions', 'day-total'] a
 /** The minutes of a day: a day's total above it is warned about (BR-012). */
 export const DAY_MINUTES = 1440;
 
+/** The query parameter of `/contributions` that asks the page to arrive with a dialog open. */
+export const ADD_CONTRIBUTION_PARAM = 'dialog';
+export const ADD_CONTRIBUTION_PARAM_VALUE = 'add';
+
 /** The prefix of the week reads of Edit; outside `CONTRIBUTIONS_QUERY_KEY`, so a save does not invalidate it. */
 export const WEEK_OF_QUERY_KEY = ['weeks', 'of'] as const;

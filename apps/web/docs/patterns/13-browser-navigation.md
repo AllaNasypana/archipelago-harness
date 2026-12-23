@@ -21,6 +21,8 @@ cases below; each has a reason a Next.js API cannot meet. Next.js guide:
 - Revision poll: while the tab is visible and online `PageRereadListener` also polls `GET /api/workspace/revision` every 5 s (`useRevisionPoll`, plain `fetch`, never a query) and re-reads the same way, under the same holds, when the revision differs from its baseline. The first answer after mount, after a return re-read or after the tab's own mutation is adopted without a re-read. The poll never renews the access token, because a renewal counts as activity and would defeat the 7-day idle timeout (SES-02): once the token is due for renewal the route answers `204`, which the poll ignores, until a user read or mutation renews it. (D-05-24, US-05-16-web)
 - A TanStack reader that turns a failed refetch into the error block asks `useBackgroundFailure(queryKey, result)` first. A failure of the return re-read keeps the rows or Empty shown; a failure after the tab's own mutation shows the block (D-05-22, US-05-15-web).
 - A `window` call lives in a hook or a `utils/` helper (§8), inside an event handler or an effect, never during render.
-- `replaceState` that drops one query param keeps the rest and passes `window.history.state` through.
+- `replaceState` that drops one query param keeps the rest and passes `null` as the state: Next.js
+  then copies its own keys and updates `useSearchParams`. With `window.history.state` (it has `__NA`)
+  Next.js skips that update, and the next `router.refresh()` puts the parameter back. (US-07-04-web)
 - Browser events with no Next.js counterpart (`pageshow`, outside `pointerdown`) are subscribed in an effect with cleanup.
 - In-app links that a guarded page can reach are `GuardedLink` (`components/ui`). It holds the click in `onClick` with `isModifiedClick` (`lib/utils`), not in `onNavigate`, which does not fire outside the App Router. (US-02-07-web)

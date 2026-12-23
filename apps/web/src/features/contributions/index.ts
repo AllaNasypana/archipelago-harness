@@ -1,6 +1,7 @@
 export { ContributionList } from './components/contribution-list';
 export { ContributionTableFallback } from './components/contribution-table-fallback';
 export { AddContribution } from './components/add-contribution';
+export { addContributionHref } from './utils/add-contribution-href';
 export { ContributionAddAction } from './components/contribution-add-action';
 export { ContributionFormGate } from './components/contribution-form-gate';
 export { ContributionListEmptyGate } from './components/contribution-list-empty-gate';
