@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-07
-version: 1
-updated_at: 2026-12-22T22:56:10Z
+version: 3
+updated_at: 2026-12-23T11:57:52Z
 produced_by: backlog-sync
 ---
 
@@ -85,3 +85,24 @@ leaves open, asked at the clarification of the story they name.
   saves of any tab of this browser. Recommendation: (a), the simpler one: the tab knows its own
   saves without shared browser storage.
 - **Affects:** US-07-08-web
+
+### D-07-06 — The Dashboard skeleton grows with its sections
+
+- **Status:** DECIDED
+- **Decision:** The loading state of the Dashboard shows a skeleton only for the sections that are
+  delivered. US-07-01-web draws the skeleton of the three Summary Cards; each later story adds the
+  skeleton of the section it delivers, together with that section. No skeleton stands for a section
+  that does not exist yet.
+- **Source:** owner, clarification of US-07-01-web Q3, 2026-12-23: "Cards only (Recommended)";
+  mockup `01-dashboard.html`, Loading
+- **Affects:** US-07-01-web, US-07-02-web, US-07-03-web, US-07-05-web
+
+### D-07-07 — The "Current week" badge comes with the first Dashboard story
+
+- **Status:** DECIDED
+- **Decision:** US-07-01-web shows the "Current week" badge beside the title on the Current Week,
+  in the look of the Weekly Focus badge. The Previous Week has no badge until US-07-07-web, which
+  adds the badges of a past week and leaves the current one as delivered.
+- **Source:** owner, clarification of US-07-01-web Q4, 2026-12-23: "Yes, current week only
+  (Recommended)"; mockup `01-dashboard.html`, Default
+- **Affects:** US-07-01-web, US-07-07-web

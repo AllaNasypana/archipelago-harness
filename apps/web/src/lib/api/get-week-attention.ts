@@ -1,5 +1,6 @@
 import 'server-only';
 import type { GetWeekAttentionData } from '@archipelago/api-client';
+import { isCount, isShare } from './body-checks';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
 import { isRecord } from './get-weekly-plan';
@@ -32,13 +33,6 @@ export type WeekAttention = {
   original: VersionAttention | null;
   current: VersionAttention | null;
 };
-
-const isCount = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 0;
-
-/** A share is a finite number when time is tracked and `null` when it is not (BR-025). */
-const isShare = (value: unknown, hasTime: boolean): value is number | null =>
-  hasTime ? typeof value === 'number' && Number.isFinite(value) : value === null;
 
 function toGoal(value: unknown, hasTime: boolean): AttentionGoal | null {
   if (!isRecord(value) || !isRecord(value.project)) return null;

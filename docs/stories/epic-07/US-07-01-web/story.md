@@ -24,7 +24,7 @@ epic_refs:
     D70,
     D71,
   ]
-version: 1
+version: 2
 ---
 
 # US-07-01-web — Show the chosen week and its Summary Cards
@@ -33,21 +33,24 @@ version: 1
 **so that** I see at once where my attention went.
 
 - **AC-1** Given a signed-in user, when `/dashboard` opens (as it does after sign in), then the
-  placeholder is gone and Current Week is shown with the week's date range under the title and two
-  pill links, Current Week and Previous Week; choosing one changes `?period=`, and refresh, Back
-  and Forward keep it. An invalid `period` shows Current Week and is dropped from the URL.
-  _(AD-AC-01…03; FR-034; D71)_
+  placeholder is gone and Current Week is shown under the title "Alignment Dashboard" (page and
+  browser tab), with a "Current week" badge beside it on the Current Week only, the week's date
+  range under the title and two pill links, Current Week and Previous Week; choosing one changes
+  `?period=`, and refresh, Back and Forward keep it. An invalid `period` shows Current Week and is
+  dropped from the URL. _(AD-AC-01…03; FR-034; D71; D-07-07)_
 - **AC-2** Given a confirmed plan and tracked time, then the Summary Cards show Tracked Time as a
   duration ("20 h 30 min" / "20 год 30 хв"; zero "0 min") and Focus and Unplanned Attention of the
   Current Plan with one decimal and the time behind each; a share that is not zero and rounds to
-  0.0% reads "<0.1%". There is no score. _(AD-AC-05, 10, 14, 16; BR-026; D70)_
+  0.0% reads "<0.1%". The Tracked Time line says "this week" on the Current Week and "that week"
+  on the Previous Week. There is no score. _(AD-AC-05, 10, 14, 16; BR-026; D70)_
 - **AC-3** Given no confirmed plan, then the Focus and Unplanned cards show "—"; given a plan and
   no Contributions, then they show No Actual Data; never 0%. _(AD-AC-26, 30; BR-025)_
 - **AC-4** Given an Unverified account, then the Unverified-email banner of EPIC-01 is still on
-  the page and is dismissed as before. _(EV-05, UI-12; FR-005; D-01-02)_
-- **AC-5** Given the read is running, then skeletons stand for the sections; given it fails, then
-  the Load error with Try again is shown, with no value and no "No Actual Data". _(epic §5, §11;
-  README → EPIC-07)_
+  the page, above the page header, and is dismissed as before. _(EV-05, UI-12; FR-005; D-01-02)_
+- **AC-5** Given the read is running, then a skeleton line stands for the date range and skeletons
+  for the three Summary Cards (later sections add their own, D-07-06); given it fails, then the Load
+  error with Try again is shown, with no date range, no value and no "No Actual Data". _(epic §5,
+  §11; README → EPIC-07)_
 
 UI: `docs/design/mockups/epic-07-alignment-dashboard/01-dashboard.html` — Default, Unverified
 email, Loading, Load error; the cards of `05-dashboard-empty.html` (No Weekly Plan, Plan + No

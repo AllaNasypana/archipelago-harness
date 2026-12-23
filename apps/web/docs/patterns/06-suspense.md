@@ -59,10 +59,11 @@ TanStack Query.
 
 - A list read with TanStack Query changes its filter in `useTransition`: the current list stays
   visible while the next one loads, and `isPending` dims it (§4).
-- A list read in a gate (no TanStack Query), whose read is uncached and session-bound, changes
-  its filter with `Link`s. During the change its `<Suspense>` fallback (skeleton rows) replaces
-  the list, since the read cannot be prefetched (`02-guides/optimizing-prefetching.md`).
-  (US-02-02-web, Q5 a)
+- A view read in a gate (no TanStack Query), whose read is uncached and session-bound, changes its
+  filter with `Link`s. Search params do not remount the page: a `<Suspense>` already on screen keeps
+  the old content until the new read is ready. Where the skeleton must replace it, key the
+  `<Suspense>` by the parsed filter inside an outer one that awaits `searchParams` (example:
+  `features/analytics/components/period-boundary/`). (US-02-02-web, Q5 a; US-07-01-web)
 - Server mutations use TanStack `useMutation`, not hand-written transitions.
 
 ## Errors and missing resources

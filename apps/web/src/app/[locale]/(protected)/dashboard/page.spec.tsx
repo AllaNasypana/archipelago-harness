@@ -1,5 +1,15 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
-import { requireAccount, UnverifiedBannerGate } from '@/features/auth';
+import { PageHeader } from '@/components/ui/page-header';
+import { PillLinkSkeletonRow } from '@/components/ui/pill-link-skeleton-row';
+import {
+  CurrentWeekBadge,
+  PeriodBoundary,
+  PeriodPills,
+  SummaryFallback,
+  SummaryGate,
+  WeekRangeFallback,
+  WeekRangeGate,
+} from '@/features/analytics';
 import DashboardPage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -8,8 +18,26 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@/features/auth', () => ({ requireAccount: vi.fn(), UnverifiedBannerGate: () => null }));
+vi.mock('@/features/analytics', () => ({
+  CurrentWeekBadge: () => null,
+  PeriodBoundary: () => null,
+  PeriodPills: () => null,
+  SummaryFallback: () => null,
+  SummaryGate: () => null,
+  WeekRangeFallback: () => null,
+  WeekRangeGate: () => null,
+}));
 
-type Props = { children?: ReactNode; fallback?: ReactNode };
+type Props = {
+  children?: ReactNode;
+  fallback?: ReactElement<Props> | null;
+  subtitleSlot?: ReactElement<Props>;
+  className?: string;
+  title?: string;
+  count?: number;
+  locale?: string;
+  searchParams?: unknown;
+};
 
 function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
   if (!isValidElement<Props>(node)) return found;
@@ -18,121 +46,77 @@ function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactEleme
   return found;
 }
 
-const text = (element?: ReactElement<Props>) => [element?.props.children].flat().join('');
-const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
-const account = vi.mocked(requireAccount);
-
-beforeEach(() => {
-  account
-    .mockReset()
-    .mockResolvedValue({ fullName: 'Олена Петренко', email: 'o@example.com', emailVerified: true });
-});
+const never = new Promise<never>(() => {});
+const searchParams = Promise.resolve({ period: 'previous' });
+const props = (locale: string, query: Promise<unknown> = searchParams) =>
+  ({ params: Promise.resolve({ locale }), searchParams: query }) as never;
+const page = async (locale: string, query?: Promise<unknown>) =>
+  collect(await DashboardPage(props(locale, query)));
+const only = (elements: ReactElement<Props>[], type: unknown) => {
+  const found = elements.filter((element) => element.type === type);
+  expect(found).toHaveLength(1);
+  return found[0]!;
+};
 
 describe('dashboard page', () => {
   it.each([
-    ['en', 'Dashboard', 'Your alignment overview will appear here.'],
-    ['uk', 'Дашборд', "Тут з'явиться огляд вашої відповідності."],
+    ['en', 'Alignment Dashboard'],
+    ['uk', 'Дашборд узгодженості'],
   ])(
-    'renders the h1 and one line of placeholder in %s and nothing else (AC-5)',
-    async (locale, heading, line) => {
-      const elements = collect(await DashboardPage(params(locale)));
+    'shows the header, the pills and the cards in that order in %s (AC-1)',
+    async (locale, title) => {
+      const elements = await page(locale);
 
-      expect(elements.filter((element) => element.type === 'h1').map(text)).toEqual([heading]);
-      expect(elements.filter((element) => element.type === 'p').map(text)).toEqual([line]);
-      const tags = elements
-        .map((element) => element.type)
-        .filter((type) => typeof type === 'string');
-      expect(tags.filter((tag) => !['h1', 'p', 'div', 'section', 'main'].includes(tag))).toEqual(
-        [],
-      );
-    },
-  );
-
-  it.each([['en'], ['uk']])(
-    'wraps one banner gate with the locale %s in Suspense with a null fallback, after the subtitle (AC-1)',
-    async (locale) => {
-      const elements = collect(await DashboardPage(params(locale)));
-
-      const boundaries = elements.filter((element) => element.type === Suspense);
-      expect(boundaries).toHaveLength(1);
-      expect(boundaries[0]?.props.fallback).toBeNull();
-      const inside = collect(boundaries[0]?.props.children);
-      expect(inside.filter((element) => element.type === UnverifiedBannerGate)).toHaveLength(1);
-      expect(inside.find((element) => element.type === UnverifiedBannerGate)?.props).toEqual({
-        locale,
-      });
+      expect(only(elements, PageHeader).props.title).toBe(title);
       const order = elements.map((element) => element.type);
-      expect(order.indexOf(Suspense)).toBeGreaterThan(order.indexOf('p'));
-      expect(order.indexOf(UnverifiedBannerGate)).toBeGreaterThan(order.indexOf(Suspense));
+      expect(order).toContain(PeriodPills);
+      expect(order.indexOf(PageHeader)).toBeLessThan(order.indexOf(PeriodPills));
+      expect(order.indexOf(PeriodPills)).toBeLessThan(order.indexOf(SummaryGate));
+      expect(order).not.toContain('p');
     },
   );
 
-  it('makes the h1 programmatically focusable for the focus after dismiss (AC-4)', async () => {
-    const elements = collect(await DashboardPage(params('en')));
+  it('puts each read in a PeriodBoundary with its fallback (AC-5)', async () => {
+    const elements = await page('en');
 
-    expect(elements.find((element) => element.type === 'h1')?.props).toMatchObject({
-      tabIndex: -1,
-    });
+    const range = only(elements, PageHeader).props.subtitleSlot!;
+    const cards = only(elements, PeriodBoundary);
+    for (const [boundary, fallback, gate] of [
+      [range, WeekRangeFallback, WeekRangeGate],
+      [cards, SummaryFallback, SummaryGate],
+    ] as const) {
+      expect(boundary.type).toBe(PeriodBoundary);
+      expect(boundary.props.searchParams).toBe(searchParams);
+      expect(boundary.props.fallback?.type).toBe(fallback);
+      const inside = only(collect(boundary.props.children), gate);
+      expect(inside.props).toEqual({ locale: 'en', searchParams });
+    }
   });
 
-  it('keeps the banner decision out of the page: no branch on the account (AC-3)', async () => {
-    account.mockResolvedValue({ fullName: 'A', email: 'a@b.c', emailVerified: false });
-    const unverified = collect(await DashboardPage(params('en'))).map((element) => element.type);
-    account.mockResolvedValue({ fullName: 'A', email: 'a@b.c', emailVerified: true });
-    const verified = collect(await DashboardPage(params('en'))).map((element) => element.type);
+  it('resolves its frame while the URL and the reads never settle (AC-5)', async () => {
+    const elements = await page('en', never);
 
-    expect(unverified).toEqual(verified);
-  });
-
-  it('uses the page title and subtitle classes (AC-5)', async () => {
-    const elements = collect(await DashboardPage(params('en')));
-
-    expect(elements.find((element) => element.type === 'h1')?.props).toMatchObject({
-      className: 'page-title',
-    });
-    expect(elements.find((element) => element.type === 'p')?.props).toMatchObject({
-      className: 'page-subtitle',
-    });
+    const boundaries = elements.filter((element) => element.type === Suspense);
+    const around = (type: unknown) =>
+      boundaries.find((boundary) =>
+        collect(boundary.props.children).some((element) => element.type === type),
+      );
+    const pills = around(PeriodPills)?.props.fallback;
+    expect(pills?.type).toBe(PillLinkSkeletonRow);
+    expect(pills?.props.count).toBe(2);
+    expect(around(CurrentWeekBadge)?.props.fallback).toBeNull();
+    const badge = only(collect(around(CurrentWeekBadge)), CurrentWeekBadge);
+    expect(badge.props).toEqual({ locale: 'en', searchParams: never });
   });
 
   it.each([
-    ['en', 'Dashboard · Archipelago'],
-    ['uk', 'Дашборд · Archipelago'],
-  ])('sets the tab title in %s (AC-5)', async (locale, title) => {
-    expect(await generateMetadata(params(locale))).toEqual({ title });
+    ['en', 'Alignment Dashboard · Archipelago'],
+    ['uk', 'Дашборд узгодженості · Archipelago'],
+  ])('sets the tab title in %s (AC-1)', async (locale, title) => {
+    expect(await generateMetadata(props(locale))).toEqual({ title });
   });
 
-  it('calls notFound() for an unknown locale (AC-5)', async () => {
-    await expect(DashboardPage(params('fr'))).rejects.toThrow('NEXT_NOT_FOUND');
-  });
-
-  it.each([['en'], ['uk']])(
-    'does not call requireAccount itself for %s: the gate reads the session (AC-1)',
-    async (locale) => {
-      await DashboardPage(params(locale));
-
-      expect(account).not.toHaveBeenCalled();
-    },
-  );
-
-  it('resolves with its frame while the session read never settles (AC-1)', async () => {
-    account.mockReturnValue(new Promise(() => {}));
-
-    const settled = await Promise.race([
-      DashboardPage(params('en')).then(() => true),
-      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50)),
-    ]);
-
-    expect(settled).toBe(true);
-  });
-
-  it('renders the same frame for an ended session and a failed read: the gate decides (AC-2, AC-5)', async () => {
-    account.mockRejectedValue(new Error('NEXT_REDIRECT'));
-    const ended = collect(await DashboardPage(params('en'))).map((element) => element.type);
-    account.mockResolvedValue(null);
-    const failed = collect(await DashboardPage(params('en'))).map((element) => element.type);
-
-    expect(ended).toEqual(failed);
-    expect(failed).toContain('h1');
+  it('calls notFound() for an unknown locale (AC-1)', async () => {
+    await expect(DashboardPage(props('fr'))).rejects.toThrow('NEXT_NOT_FOUND');
   });
 });
