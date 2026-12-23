@@ -1410,6 +1410,32 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(
       propertiesOf('DashboardFocusGoalResponseDto')['deviation']?.nullable,
     ).toBe(true);
+    const focusRow = propertiesOf('DashboardFocusGoalResponseDto');
+    expect(focusRow['priority']).toMatchObject({ enum: ['P1', 'P2', 'P3'] });
+    expect(focusRow['progress']).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+      maximum: 100,
+    });
+    expect(focusRow['allTimeMinutes']).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+    });
+    const added = ['priority', 'progress', 'allTimeMinutes'];
+    for (const name of added) {
+      expect(focusRow[name]?.nullable).toBeFalsy();
+    }
+    expect(
+      (
+        document.components.schemas['DashboardFocusGoalResponseDto'] as {
+          required: string[];
+        }
+      ).required,
+    ).toEqual(expect.arrayContaining(added));
+    const attentionRow = propertiesOf('AttentionPlannedGoalResponseDto');
+    for (const name of added) {
+      expect(attentionRow).not.toHaveProperty(name);
+    }
   });
 
   it('describes reading the carry-forward plan: week in the path, 200 plan no-store, 400 and 401 ApiError (US-06-09-api AC-6)', () => {

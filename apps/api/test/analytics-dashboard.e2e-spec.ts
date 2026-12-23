@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { insertContribution } from './support/contribution-fixtures.js';
+import { insertGoal } from './support/goal-fixtures.js';
 import { createE2eApp } from './support/e2e-app.js';
 import { FakeClock } from './support/fake-clock.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
@@ -9,8 +10,9 @@ import {
   closeIdentityDb,
   db,
 } from './support/identity-fixtures.js';
+import { insertProject } from './support/project-fixtures.js';
 import { getWith, weekCaller, type WeekCaller } from './support/week-e2e.js';
-import { insertWeek } from './support/week-fixtures.js';
+import { finalizeWeek, insertWeek } from './support/week-fixtures.js';
 import {
   insertPlanVersion,
   seedGoals,
@@ -194,6 +196,9 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
       actual: share(minutes, 30),
       plannedAttention,
       deviation: share(minutes, 30) - plannedAttention,
+      priority: 'P2',
+      progress: 0,
+      allTimeMinutes: minutes,
     });
     const outsideRow = (goalId: string) => ({
       ...live(goalId),
@@ -281,10 +286,11 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
     });
   });
 
-  it('gives each Planned value and null shares, Actual and deviations, never 0, for a plan without Contributions (AC-3)', async () => {
+  it('gives each Planned value and null shares, Actual and deviations, never 0, for a plan without Contributions in the week, the all-time minutes still given (AC-3)', async () => {
     const user = await seeded(1);
     const [a] = user.goalIds as [string];
     await confirmIn(user.token, W, [entry(a, 40)]);
+    await track(user, a, 30, IN_P);
     const live = await liveRowsOf(user);
     const version = {
       version: 1,
@@ -299,6 +305,9 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
           actual: null,
           plannedAttention: 40,
           deviation: null,
+          priority: 'P2',
+          progress: 0,
+          allTimeMinutes: 30,
         },
       ],
       unplannedGoals: [],
@@ -386,6 +395,187 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
       ...CURRENT_WEEK,
       trackedMinutes: 0,
       ...NO_PLAN,
+    });
+  });
+
+  type FocusRow = Record<string, unknown> & { goalId: string };
+
+  /** A Project of the given priority column (1 = P1) with its Goals, for values that differ. */
+  async function projectWith(
+    workspaceId: string,
+    name: string,
+    priority: number,
+    goals: { name: string; priority: number; progress: number }[],
+  ) {
+    const projectId = await insertProject({
+      workspaceId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority,
+    });
+    const goalIds: string[] = [];
+    for (const goal of goals) {
+      goalIds.push(
+        await insertGoal({
+          workspaceId,
+          projectId,
+          nameKey: goal.name.toLowerCase(),
+          ...goal,
+        }),
+      );
+    }
+    return { projectId, goalIds };
+  }
+
+  it('gives a row with the own priority and progress to an Active, a Completed, an archived Goal and a Goal of an archived Project (US-07-02-api AC-1)', async () => {
+    const user = await seeded(0);
+    const live = await projectWith(user.workspaceId, 'Body', 2, [
+      { name: 'Active', priority: 1, progress: 10 },
+      { name: 'Done', priority: 3, progress: 100 },
+      { name: 'Gone', priority: 1, progress: 35 },
+    ]);
+    const old = await projectWith(user.workspaceId, 'Old', 2, [
+      { name: 'Legacy', priority: 3, progress: 0 },
+    ]);
+    const [active, done, gone] = live.goalIds as [string, string, string];
+    const [legacy] = old.goalIds as [string];
+    await confirmIn(user.token, W, [
+      entry(active, 40),
+      entry(done, 30),
+      entry(gone, 20),
+      entry(legacy, 10),
+    ]);
+    await db().query(
+      `UPDATE app.goals SET status = 'completed' WHERE id = $1`,
+      [done],
+    );
+    await db().query('UPDATE app.goals SET archived_at = now() WHERE id = $1', [
+      gone,
+    ]);
+    await db().query(
+      'UPDATE app.projects SET archived_at = now() WHERE id = $1',
+      [old.projectId],
+    );
+    const body = { id: live.projectId, name: 'Body', archived: false };
+    const row = (
+      goalId: string,
+      name: string,
+      priority: string,
+      progress: number,
+      state: object = {},
+    ) => ({
+      goalId,
+      name,
+      completed: false,
+      archived: false,
+      project: body,
+      priority,
+      progress,
+      ...state,
+    });
+
+    const response = await read(user.token);
+
+    expect(response.status).toBe(200);
+    expect(response.body.current.goals).toMatchObject([
+      row(active, 'Active', 'P1', 10),
+      row(done, 'Done', 'P3', 100, { completed: true }),
+      row(gone, 'Gone', 'P1', 35, { archived: true }),
+      row(legacy, 'Legacy', 'P3', 0, {
+        project: { id: old.projectId, name: 'Old', archived: true },
+      }),
+    ]);
+  });
+
+  it('gives the priority and progress of now for the previous week, not those of the confirmation (US-07-02-api AC-1)', async () => {
+    const user = await seeded(1);
+    const [a] = user.goalIds as [string];
+    await confirmIn(user.token, P, [entry(a, 40)], IN_PREVIOUS);
+    await db().query(
+      'UPDATE app.goals SET priority = 3, progress = 70 WHERE id = $1',
+      [a],
+    );
+
+    const response = await read(user.token, '?period=previous');
+
+    expect(response.status).toBe(200);
+    const now = [{ goalId: a, priority: 'P3', progress: 70 }];
+    expect(response.body.original.goals).toMatchObject(now);
+    expect(response.body.current.goals).toMatchObject(now);
+  });
+
+  it('gives each Focus Goal the sum of its Contributions of every week, the same in both versions (US-07-02-api AC-3)', async () => {
+    const user = await seeded(3, [{ timeZone: 'UTC', effectiveFromWeek: P }]);
+    const [a, b, c] = user.goalIds as [string, string, string];
+    await confirmIn(
+      user.token,
+      P,
+      [entry(a, 40), entry(b, 30), entry(c, 20)],
+      IN_PREVIOUS,
+    );
+    await insertPlanVersion({
+      workspaceId: user.workspaceId,
+      weekStart: P,
+      number: 2,
+      confirmedAt: IN_PREVIOUS,
+      goals: [entry(a, 50), entry(c, 20)],
+    });
+    await track(user, a, 100, '2025-01-06');
+    await track(user, a, 20, IN_P);
+    await track(user, a, 3, IN_W);
+    await track(user, b, 50, '2026-03-02');
+    await track(user, b, 7, IN_W);
+    await finalizeWeek(user.workspaceId, P);
+
+    const response = await read(user.token, '?period=previous');
+
+    expect(response.status).toBe(200);
+    expect(response.body.finalization).toBe('finalized');
+    const figures = (rows: FocusRow[]) =>
+      rows.map(({ goalId, minutes, allTimeMinutes }) => ({
+        goalId,
+        minutes,
+        allTimeMinutes,
+      }));
+    const rowA = { goalId: a, minutes: 20, allTimeMinutes: 123 };
+    const rowB = { goalId: b, minutes: 0, allTimeMinutes: 57 };
+    const rowC = { goalId: c, minutes: 0, allTimeMinutes: 0 };
+    expect(figures(response.body.original.goals)).toEqual([rowA, rowB, rowC]);
+    expect(figures(response.body.current.goals)).toEqual([rowA, rowC]);
+  });
+
+  it('differs only in that Goal progress, in both versions, after a progress update (US-07-02-api AC-4)', async () => {
+    const user = await seeded(2);
+    const [a, b] = user.goalIds as [string, string];
+    await confirmIn(user.token, W, [entry(a, 40), entry(b, 30)]);
+    await insertPlanVersion({
+      workspaceId: user.workspaceId,
+      weekStart: W,
+      number: 2,
+      confirmedAt: START,
+      goals: [entry(a, 60), entry(b, 20)],
+    });
+    await track(user, a, 15);
+    await track(user, b, 45);
+    const before = await read(user.token);
+
+    const updated = await request(app.getHttpServer())
+      .patch(`/api/v1/goals/${a}/progress`)
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ progress: 40, version: 1 });
+    expect(updated.status).toBe(200);
+    const after = await read(user.token);
+
+    const withProgress = (version: { goals: FocusRow[] }) => ({
+      ...version,
+      goals: version.goals.map((row) =>
+        row.goalId === a ? { ...row, progress: 40 } : row,
+      ),
+    });
+    expect(after.body).toEqual({
+      ...before.body,
+      original: withProgress(before.body.original),
+      current: withProgress(before.body.current),
     });
   });
 

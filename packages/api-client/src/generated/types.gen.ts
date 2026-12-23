@@ -160,6 +160,10 @@ export type DashboardFocusGoalResponseDto = {
      * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
      */
     actual: number | null;
+    /**
+     * Minutes of all Contributions of the Goal, in every week.
+     */
+    allTimeMinutes: number;
     archived: boolean;
     completed: boolean;
     /**
@@ -170,6 +174,14 @@ export type DashboardFocusGoalResponseDto = {
     minutes: number;
     name: string;
     plannedAttention: number;
+    /**
+     * The Goal's own priority now.
+     */
+    priority: 'P1' | 'P2' | 'P3';
+    /**
+     * The manual progress now; independent of `actual` (BR-016).
+     */
+    progress: number;
     project: AttentionProjectResponseDto;
 };
 

@@ -1,9 +1,15 @@
 import { vi } from 'vitest';
 import { weekReadSetup } from '../../../../test/support/week-use-case-fakes.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
-import type { ContributionMinutes } from '../../contributions/contracts/index.js';
-import type { PlanBaselines } from '../../focus/contracts/index.js';
-import type { GoalReferences } from '../../goals/contracts/index.js';
+import type {
+  ContributionMinutes,
+  GoalMinutes,
+} from '../../contributions/contracts/index.js';
+import type {
+  PlanBaseline,
+  PlanBaselines,
+} from '../../focus/contracts/index.js';
+import type { Caller, GoalReferences } from '../../goals/contracts/index.js';
 import type { WeekStatus } from '../../weeks/contracts/index.js';
 import type { TimeZoneEntry } from '../../weeks/domain/week.js';
 import type { DashboardPeriod } from '../domain/dashboard.js';
@@ -23,15 +29,58 @@ function setup(
     firstWeek?: string;
     finalized?: string[];
     gate?: Promise<void>;
+    baselines?: { original: PlanBaseline; current: PlanBaseline };
+    contributed?: GoalMinutes[];
+    allTime?: GoalMinutes[];
   } = {},
 ) {
   const base = weekReadSetup({
     history: since(options.firstWeek ?? '2000-01-03'),
   });
   const [unitOfWork, callerWorkspace, calendar] = base.collaborators;
-  const minutes = { byGoal: vi.fn(() => Promise.resolve([])) };
-  const baselines = { of: vi.fn(() => Promise.resolve(null)) };
-  const goals = { summariesOf: vi.fn(() => Promise.resolve(new Map())) };
+  const minutes = {
+    byGoal: vi.fn(() => Promise.resolve(options.contributed ?? [])),
+    allTimeByGoal: vi.fn(
+      (
+        _query: { workspaceId: string; goalIds: string[] },
+        _tx: TransactionContext,
+      ) => Promise.resolve(options.allTime ?? []),
+    ),
+  };
+  const baselines = {
+    of: vi.fn((_query: unknown, _tx: TransactionContext) =>
+      Promise.resolve(options.baselines ?? null),
+    ),
+  };
+  const goals = {
+    summariesOf: vi.fn((ref: { goalIds: string[] }) =>
+      Promise.resolve(
+        new Map(
+          ref.goalIds.map((id) => [
+            id,
+            {
+              id,
+              name: id,
+              archived: false,
+              completed: false,
+              project: { id: 'p', name: 'Health', archived: false },
+            },
+          ]),
+        ),
+      ),
+    ),
+    priorityAndProgressOf: vi.fn(
+      (ref: { goalIds: string[]; caller: Caller }, _tx: TransactionContext) =>
+        Promise.resolve(
+          new Map(
+            ref.goalIds.map((id) => [
+              id,
+              { priority: 'P1' as const, progress: 0 },
+            ]),
+          ),
+        ),
+    ),
+  };
   const status = {
     finalizedOf: vi.fn(
       async (
@@ -56,10 +105,14 @@ function setup(
       baselines as unknown as PlanBaselines,
       goals as unknown as GoalReferences,
     ),
+    goals as unknown as GoalReferences,
+    minutes as unknown as ContributionMinutes,
   );
   return {
     ...base,
     minutes,
+    baselines,
+    goals,
     status,
     read: (period: DashboardPeriod) =>
       getDashboard.execute({ userId: base.userId, period }),
@@ -136,5 +189,58 @@ describe('GetDashboard.execute reads (US-07-01-api AC-1)', () => {
     release();
     await pending;
     expect(t.minutes.byGoal).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('GetDashboard.execute Focus Goal reads (US-07-02-api AC-1, AC-3)', () => {
+  const version = (number: number, goalIds: string[]): PlanBaseline => ({
+    number,
+    goals: goalIds.map((goalId) => ({ goalId, plannedAttention: 10 })),
+  });
+
+  it('reads each once for the Focus Goals of both versions, and not at all without a plan (AC-1, AC-3)', async () => {
+    const t = setup({
+      baselines: {
+        original: version(1, ['a', 'b']),
+        current: version(2, ['a', 'c']),
+      },
+      // `d` has minutes in the week and is in no version.
+      contributed: [
+        { goalId: 'a', minutes: 10 },
+        { goalId: 'd', minutes: 20 },
+      ],
+      allTime: [{ goalId: 'a', minutes: 70 }],
+    });
+
+    const read = await t.read('current');
+
+    expect(t.goals.priorityAndProgressOf).toHaveBeenCalledTimes(1);
+    expect(t.minutes.allTimeByGoal).toHaveBeenCalledTimes(1);
+    const [progressRef, progressTx] =
+      t.goals.priorityAndProgressOf.mock.calls[0]!;
+    const [minutesQuery, minutesTx] = t.minutes.allTimeByGoal.mock.calls[0]!;
+    expect([...progressRef.goalIds].sort()).toEqual(['a', 'b', 'c']);
+    expect(progressRef.caller).toEqual({
+      userId: t.userId,
+      workspaceId: t.workspaceId,
+    });
+    expect([...minutesQuery.goalIds].sort()).toEqual(['a', 'b', 'c']);
+    expect(minutesQuery.workspaceId).toBe(t.workspaceId);
+    const transaction = t.baselines.of.mock.calls[0]![1];
+    expect(progressTx).toBe(transaction);
+    expect(minutesTx).toBe(transaction);
+    expect(read.current?.goals).toMatchObject([
+      { goalId: 'a', priority: 'P1', progress: 0, allTimeMinutes: 70 },
+      { goalId: 'c', priority: 'P1', progress: 0, allTimeMinutes: 0 },
+    ]);
+
+    const without = setup({ contributed: [{ goalId: 'd', minutes: 20 }] });
+
+    await expect(without.read('current')).resolves.toMatchObject({
+      original: null,
+      current: null,
+    });
+    expect(without.goals.priorityAndProgressOf).not.toHaveBeenCalled();
+    expect(without.minutes.allTimeByGoal).not.toHaveBeenCalled();
   });
 });

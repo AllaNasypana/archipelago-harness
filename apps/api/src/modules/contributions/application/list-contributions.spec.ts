@@ -29,6 +29,10 @@ const cid = (n: number) =>
   `5e6f7a8b-8a6f-4c52-9b1a-${n.toString().padStart(12, '0')}`;
 
 class FakeContributionRepository extends ContributionRepository {
+  allTimeMinutesByGoal(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly filters: {
     filter: ContributionListFilter;
     tx: TransactionContext;

@@ -49,6 +49,8 @@ import { AnalyticsController } from './presentation/analytics.controller.js';
       WeekCalendar,
       WeekStatus,
       WeekAttention,
+      GoalReferences,
+      ContributionMinutes,
     ]),
   ],
   exports: [WeekAttention],

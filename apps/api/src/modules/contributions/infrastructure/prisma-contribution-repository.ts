@@ -88,6 +88,24 @@ export class PrismaContributionRepository extends ContributionRepository {
     }));
   }
 
+  async allTimeMinutesByGoal(
+    query: { workspaceId: string; goalIds: string[] },
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; minutes: number }[]> {
+    const terms = termsOf({ ...query, from: null, to: null });
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { goal_id: string; minutes: bigint }[]
+    >`
+      SELECT goal_id::text AS goal_id, SUM(duration_minutes)::bigint AS minutes
+      FROM app.contributions
+      WHERE ${Prisma.join(terms, ' AND ')}
+      GROUP BY goal_id`;
+    return rows.map((row) => ({
+      goalId: row.goal_id,
+      minutes: Number(row.minutes),
+    }));
+  }
+
   async total(
     filter: ContributionTotalFilter,
     tx: TransactionContext,

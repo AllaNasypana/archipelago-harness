@@ -2,6 +2,13 @@ import type {
   TransactionContext,
   UnitOfWork,
 } from '../../../common/unit-of-work.js';
+import type { Priority } from '../../../common/priority.js';
+import type { ContributionMinutes } from '../../contributions/contracts/index.js';
+import type {
+  Caller,
+  GoalPriorityAndProgress,
+  GoalReferences,
+} from '../../goals/contracts/index.js';
 import type {
   RelativeWeek,
   WeekCalendar,
@@ -21,6 +28,9 @@ import type {
 
 export type DashboardFocusGoalRead = AttentionPlannedGoalRead & {
   deviation: number | null;
+  priority: Priority;
+  progress: number;
+  allTimeMinutes: number;
 };
 export type DashboardVersionRead = Omit<VersionAttentionRead, 'goals'> & {
   goals: DashboardFocusGoalRead[];
@@ -43,6 +53,8 @@ export class GetDashboard {
     private readonly calendar: WeekCalendar,
     private readonly status: WeekStatus,
     private readonly attention: WeekAttention,
+    private readonly goals: GoalReferences,
+    private readonly minutes: ContributionMinutes,
   ) {}
 
   execute(command: {
@@ -62,8 +74,11 @@ export class GetDashboard {
         { workspaceId, period, week },
         tx,
       );
-      const attention = await this.attention.of(
-        { caller: { userId, workspaceId }, week },
+      const caller = { userId, workspaceId };
+      const attention = await this.attention.of({ caller, week }, tx);
+      const { original, current } = attention;
+      const toDashboard = await this.focusGoalsOf(
+        { caller, versions: [original, current] },
         tx,
       );
       return {
@@ -72,8 +87,8 @@ export class GetDashboard {
         weekEnd: week.weekEnd,
         finalization,
         trackedMinutes: attention.trackedMinutes,
-        original: attention.original && withDeviations(attention.original),
-        current: attention.current && withDeviations(attention.current),
+        original: original && toDashboard(original),
+        current: current && toDashboard(current),
       };
     });
   }
@@ -95,14 +110,42 @@ export class GetDashboard {
     );
     return finalized.has(week.weekStart) ? 'finalized' : 'not_finalized';
   }
-}
 
-const withDeviations = (
-  version: VersionAttentionRead,
-): DashboardVersionRead => ({
-  ...version,
-  goals: version.goals.map((goal) => ({
-    ...goal,
-    deviation: deviationOf(goal.actual, goal.plannedAttention),
-  })),
-});
+  /**
+   * One read each of priority, progress and all-time minutes for the Focus Goals of both
+   * versions, none without a plan; answers the mapper that adds them and each deviation.
+   */
+  private async focusGoalsOf(
+    input: { caller: Caller; versions: (VersionAttentionRead | null)[] },
+    tx: TransactionContext,
+  ): Promise<(version: VersionAttentionRead) => DashboardVersionRead> {
+    const { caller, versions } = input;
+    const goalIds = [
+      ...new Set(
+        versions.flatMap((version) =>
+          (version?.goals ?? []).map((goal) => goal.goalId),
+        ),
+      ),
+    ];
+    const [own, allTime] =
+      goalIds.length === 0
+        ? [new Map<string, GoalPriorityAndProgress>(), []]
+        : [
+            await this.goals.priorityAndProgressOf({ goalIds, caller }, tx),
+            await this.minutes.allTimeByGoal(
+              { workspaceId: caller.workspaceId, goalIds },
+              tx,
+            ),
+          ];
+    const minutesOf = new Map(allTime.map((row) => [row.goalId, row.minutes]));
+    return (version) => ({
+      ...version,
+      goals: version.goals.map((goal) => ({
+        ...goal,
+        ...own.get(goal.goalId)!,
+        deviation: deviationOf(goal.actual, goal.plannedAttention),
+        allTimeMinutes: minutesOf.get(goal.goalId) ?? 0,
+      })),
+    });
+  }
+}

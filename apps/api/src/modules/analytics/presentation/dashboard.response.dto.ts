@@ -1,4 +1,5 @@
 import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { PRIORITIES, type Priority } from '../../../common/priority.js';
 import type {
   DashboardRead,
   DashboardVersionRead,
@@ -26,6 +27,27 @@ export class DashboardFocusGoalResponseDto extends AttentionPlannedGoalResponseD
       'Unrounded `actual − plannedAttention` in percentage points; null when `actual` is (BR-027).',
   })
   deviation!: number | null;
+
+  @ApiProperty({
+    enum: PRIORITIES,
+    description: "The Goal's own priority now.",
+  })
+  priority!: Priority;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    maximum: 100,
+    description: 'The manual progress now; independent of `actual` (BR-016).',
+  })
+  progress!: number;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    description: 'Minutes of all Contributions of the Goal, in every week.',
+  })
+  allTimeMinutes!: number;
 }
 
 /** One confirmed version compared with the week, deviations included (BR-024, BR-027). */
@@ -94,5 +116,8 @@ const dashboardVersionOf = (
   goals: version.goals.map((goal) => ({
     ...plannedGoalOf(goal),
     deviation: goal.deviation,
+    priority: goal.priority,
+    progress: goal.progress,
+    allTimeMinutes: goal.allTimeMinutes,
   })),
 });

@@ -1154,3 +1154,50 @@ describe('GoalReferences.unarchivedOfProject (US-06-21-api AC-1, AC-4, AC-5)', (
     },
   );
 });
+
+describe('GoalReferences.priorityAndProgressOf (US-07-02-api AC-1, AC-5)', () => {
+  const rows = [
+    { id: GOAL_ID, priority: 'P1' as const, progress: 0 },
+    { id: G2, priority: 'P3' as const, progress: 100 },
+  ];
+
+  it('answers priority and progress keyed by Goal for the caller Workspace, reading no Project (AC-1, AC-5)', async () => {
+    const { references, calls, log } = setupReferences({
+      priorityAndProgressRows: rows,
+    });
+
+    const answered = await references.priorityAndProgressOf(
+      { goalIds: [G2, GOAL_ID], caller: CALLER },
+      TX,
+    );
+
+    expect(Object.fromEntries(answered)).toEqual({
+      [GOAL_ID]: { priority: 'P1', progress: 0 },
+      [G2]: { priority: 'P3', progress: 100 },
+    });
+    expect(calls).toEqual([
+      {
+        method: 'repo.priorityAndProgressOf',
+        args: [[G2, GOAL_ID], CALLER.workspaceId],
+        tx: TX,
+      },
+    ]);
+    expect(log).toEqual(['repo.priorityAndProgressOf']);
+  });
+
+  it('rejects with a plain Error naming the Goal that is not found (AC-5)', async () => {
+    const { references } = setupReferences({
+      priorityAndProgressRows: [rows[0]!],
+    });
+
+    const caught = await references
+      .priorityAndProgressOf({ goalIds: [GOAL_ID, G2], caller: CALLER }, TX)
+      .then(
+        () => null,
+        (reason: unknown) => reason,
+      );
+
+    expect((caught as Error).constructor).toBe(Error);
+    expect((caught as Error).message).toContain(G2);
+  });
+});
