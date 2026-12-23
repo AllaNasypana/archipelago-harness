@@ -229,3 +229,44 @@ test('keyboard path from the comparison through the Focus Goals (US-07-03-web AC
 
   await expect(title(page)).toContainText(data.secondGoal);
 });
+
+test('keyboard path from the Focus Goals through the insight links (US-07-05-web AC-4)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await signUp(page);
+  const data = await dashboardData(page, { hasTime: false, plannedAttention: 60 });
+  // Asserted before use: without the texts the section cannot be named.
+  expect(t.insights, 'dashboard.insights messages').toBeDefined();
+  const section = page.getByRole('region', { name: t.insights.title });
+  const add = section.getByRole('link', { name: en.contributions.add.action });
+  const edit = section.getByRole('link', { name: en.focus.plan.edit });
+  const lastGoal = page
+    .getByRole('table', {
+      name: `${t.focusGoals.title} ${t.focusGoals.version.replace('{version}', '1')}`,
+    })
+    .getByRole('link', { name: data.goal, exact: true });
+  const tabTo = async (...links: (typeof add)[]) => {
+    await page.goto('/en/dashboard');
+    await expect(section).toBeVisible();
+    await lastGoal.focus();
+    for (const link of links) {
+      await page.keyboard.press(tab);
+      await expect(link).toBeFocused();
+    }
+    await page.keyboard.press('Enter');
+  };
+
+  await tabTo(add);
+  await expect(page.getByRole('dialog', { name: en.contributions.add.action })).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/contributions/);
+
+  const weekStart = await page.evaluate(async () => {
+    const response = await fetch('/api/weeks/today');
+    return ((await response.json()) as { weekStart: string }).weekStart;
+  });
+  await tabTo(add, edit);
+  await expect(page).toHaveURL(new RegExp(`/en/weekly-focus\\?week=${weekStart}$`));
+  await expect(title(page)).toContainText(en.focus.page.heading);
+});

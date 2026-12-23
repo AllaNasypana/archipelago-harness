@@ -23,13 +23,7 @@ export function SummaryCard({
     <div className="card relative flex flex-col gap-1">
       <dt className="pr-12 text-sm text-muted-foreground">
         {label}
-        <span
-          aria-hidden="true"
-          className={cn(
-            'absolute top-5 right-5 flex size-10 items-center justify-center rounded-full',
-            tone,
-          )}
-        >
+        <span aria-hidden="true" className={cn('icon-circle absolute top-5 right-5 size-10', tone)}>
           <Icon className="size-5" />
         </span>
       </dt>

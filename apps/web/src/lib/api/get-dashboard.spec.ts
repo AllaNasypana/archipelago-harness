@@ -39,6 +39,7 @@ const mappedVersion = (patch: object = {}) => ({
   ...shares,
   goals: [plannedRow],
   unplannedGoals: [outsideRow],
+  insights: [],
   ...patch,
 });
 const body = (patch: object = {}) => ({
@@ -229,4 +230,92 @@ describe('getDashboard', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
+});
+
+const missing = { kind: 'missing_activity' };
+const underallocated = { kind: 'underallocated_plan', unallocated: 0 };
+const unplannedShare = { kind: 'unplanned_attention', unplanned: 100 / 3 };
+const deviated = {
+  kind: 'deviation',
+  goalId: 'goal-1',
+  plannedAttention: 100,
+  actual: 100 / 3,
+  deviation: 100 / 3 - 100,
+};
+const named = { ...deviated, goalName: 'Read books' };
+const otherRow = { ...plannedRow, goalId: 'goal-2', name: 'Ship the app' };
+
+describe('getDashboard insights (US-07-05-web AC-1)', () => {
+  it('keeps both versions in the order given, only the accepted fields, with names (AC-1)', async () => {
+    const sent = [deviated, unplannedShare, underallocated, missing].map((item) => ({
+      ...item,
+      extra: 1,
+    }));
+    const kept = [named, unplannedShare, underallocated, missing];
+    fetchMock.mockResolvedValue(
+      json(
+        body({
+          original: version({ version: 1, insights: [...sent].reverse() }),
+          current: version({ insights: sent }),
+        }),
+      ),
+    );
+
+    expect(await getDashboard('current')).toStrictEqual({
+      ok: true,
+      data: mapped({
+        original: mappedVersion({ version: 1, insights: [...kept].reverse() }),
+        current: mappedVersion({ insights: kept }),
+      }),
+    });
+  });
+
+  const withInsight = (item: unknown) => ({ current: version({ insights: [item] }) });
+
+  it.each([
+    ['missing insights', { current: version({ insights: undefined }) }],
+    ['missing insights of the Original', { original: version({ insights: undefined }) }],
+    ['insights that are no array', { current: version({ insights: {} }) }],
+    ['an insight that is no object', withInsight(null)],
+    ['an unknown kind', withInsight({ kind: 'score' })],
+    ['no unallocated', withInsight({ kind: 'underallocated_plan' })],
+    ['a text unallocated', withInsight({ ...underallocated, unallocated: '10' })],
+    ['a fractional unallocated', withInsight({ ...underallocated, unallocated: 1.5 })],
+    ['a negative unallocated', withInsight({ ...underallocated, unallocated: -1 })],
+    ['no unplanned', withInsight({ kind: 'unplanned_attention' })],
+    ['a text unplanned', withInsight({ ...unplannedShare, unplanned: '40' })],
+    ['no goalId', withInsight({ ...deviated, goalId: undefined })],
+    ['a number goalId', withInsight({ ...deviated, goalId: 1 })],
+    ['an unknown goalId', withInsight({ ...deviated, goalId: 'goal-7' })],
+    ['a goalId of an outside Goal', withInsight({ ...deviated, goalId: 'goal-9' })],
+    [
+      'a goalId found only in the other version',
+      {
+        original: version({ goals: [apiRow(plannedRow), apiRow(otherRow)] }),
+        ...withInsight({ ...deviated, goalId: 'goal-2' }),
+      },
+    ],
+    ['no plannedAttention', withInsight({ ...deviated, plannedAttention: undefined })],
+    ['a fractional plannedAttention', withInsight({ ...deviated, plannedAttention: 1.5 })],
+    ['a text plannedAttention', withInsight({ ...deviated, plannedAttention: '50' })],
+    ['no actual', withInsight({ ...deviated, actual: undefined })],
+    ['a text actual', withInsight({ ...deviated, actual: '40' })],
+    ['no deviation', withInsight({ ...deviated, deviation: undefined })],
+    ['a text deviation', withInsight({ ...deviated, deviation: '-40' })],
+  ])('returns unexpected for %s (AC-1)', async (_name, patch) => {
+    fetchMock.mockResolvedValue(json(body(patch)));
+
+    expect(await getDashboard('current')).toEqual(unexpected);
+  });
+
+  it.each([
+    ['unplanned', { ...unplannedShare, unplanned: 12345 }],
+    ['actual', { ...deviated, actual: 12345 }],
+    ['deviation', { ...deviated, deviation: 12345 }],
+  ])('returns unexpected for %s that is not finite (AC-1)', async (_name, item) => {
+    const raw = JSON.stringify(body(withInsight(item))).replace('12345', '1e999');
+    fetchMock.mockResolvedValue(new Response(raw));
+
+    expect(await getDashboard('current')).toEqual(unexpected);
+  });
 });

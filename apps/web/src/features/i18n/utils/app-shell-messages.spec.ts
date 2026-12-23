@@ -69,6 +69,33 @@ const expected = {
           previous: 'That week ended without a confirmed plan. A plan cannot be added afterwards.',
         },
       },
+      insights: {
+        title: 'Insights',
+        none: {
+          current: 'Nothing stands out this week: the recorded time follows the plan.',
+          previous: 'Nothing stands out that week: the recorded time follows the plan.',
+        },
+        missingActivity: {
+          title: 'Missing activity',
+          text: {
+            current: 'The week has a confirmed plan, but no time is recorded yet.',
+            previous: 'That week has a confirmed plan, but no time is recorded.',
+          },
+        },
+        underallocatedPlan: {
+          title: 'Underallocated plan',
+          text: '{percent} of Planned Attention is not allocated to any goal.',
+        },
+        unplannedAttention: {
+          title: 'Unplanned attention',
+          text: '{share} of the tracked time ({duration}) went to goals outside the plan.',
+        },
+        deviation: {
+          above: 'Above the plan: {goal}',
+          below: 'Below the plan: {goal}',
+          text: 'Actual {actual}, Planned {planned} ({deviation}).',
+        },
+      },
       focusGoals: {
         title: 'Focus Goals',
         version: '(v{version})',
@@ -156,6 +183,33 @@ const expected = {
           withoutTime: 'Підтвердженого плану для порівняння ще немає.',
           previous:
             'Той тиждень завершився без підтвердженого плану. Додати план пізніше не можна.',
+        },
+      },
+      insights: {
+        title: 'Спостереження',
+        none: {
+          current: 'Цього тижня нічого не вирізняється: записаний час відповідає плану.',
+          previous: 'Того тижня нічого не вирізнялося: записаний час відповідає плану.',
+        },
+        missingActivity: {
+          title: 'Немає активності',
+          text: {
+            current: 'Тиждень має підтверджений план, але часу ще не записано.',
+            previous: 'Той тиждень має підтверджений план, але часу не записано.',
+          },
+        },
+        underallocatedPlan: {
+          title: 'План розподілено не повністю',
+          text: '{percent} запланованої уваги не розподілено на жодну ціль.',
+        },
+        unplannedAttention: {
+          title: 'Незапланована увага',
+          text: '{share} записаного часу ({duration}) пішло на цілі поза планом.',
+        },
+        deviation: {
+          above: 'Більше, ніж у плані: {goal}',
+          below: 'Менше, ніж у плані: {goal}',
+          text: 'Фактична {actual}, запланована {planned} ({deviation}).',
         },
       },
       focusGoals: {

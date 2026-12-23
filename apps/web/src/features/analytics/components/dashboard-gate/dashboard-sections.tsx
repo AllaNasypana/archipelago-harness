@@ -45,6 +45,7 @@ export function DashboardSections({ current, original }: DashboardSectionsProps)
         {shown.comparison}
       </ComparisonSection>
       {shown.focusGoals}
+      {shown.insights}
     </>
   );
 }

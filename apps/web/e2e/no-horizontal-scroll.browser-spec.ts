@@ -218,3 +218,57 @@ for (const locale of ['en', 'uk'] as const) {
     await expectNoHorizontalScroll(page);
   });
 }
+
+for (const locale of ['en', 'uk'] as const) {
+  // Read inside the tests: the tests above still load before the keys exist.
+  const openInsights = async (page: Page, options: Parameters<typeof dashboardData>[1]) => {
+    await signUp(page);
+    await dashboardData(page, options);
+    await page.goto(`/${locale}/dashboard`);
+    const { insights } = messages[locale].dashboard;
+    expect(insights, 'dashboard.insights messages').toBeDefined();
+    const section = page.getByRole('region', { name: insights.title });
+    await expect(section).toBeVisible();
+    return section;
+  };
+
+  test(`Dashboard insights with both links have no horizontal scroll at 320 px (${locale}) (US-07-05-web AC-4)`, async ({
+    page,
+  }) => {
+    const section = await openInsights(page, { hasTime: false, plannedAttention: 60 });
+    const { contributions, focus } = messages[locale];
+    await expect(section.getByRole('link', { name: contributions.add.action })).toBeVisible();
+    await expect(section.getByRole('link', { name: focus.plan.edit })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test(`Dashboard without an insight has no horizontal scroll at 320 px (${locale}) (US-07-05-web AC-3)`, async ({
+    page,
+  }) => {
+    const section = await openInsights(page, { hasTime: true });
+    const { insights } = messages[locale].dashboard;
+    await expect(section.getByText(insights.none.current)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test(`Dashboard insights of two versions have no horizontal scroll at 320 px (${locale}) (US-07-05-web AC-1)`, async ({
+    page,
+  }) => {
+    const section = await openInsights(page, { hasTime: true, versions: 2 });
+    const { comparison, insights } = messages[locale].dashboard;
+    const unplanned = section.getByText(insights.unplannedAttention.title, { exact: true });
+    // Current: Unplanned Attention and one deviation; Original: two deviations.
+    await expect(section.getByRole('listitem')).toHaveCount(2);
+    await expect(unplanned).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    const original = page.getByRole('button', {
+      name: comparison.originalVersion.replace('{version}', '1'),
+    });
+    await original.click();
+    await expect(original).toHaveAttribute('aria-pressed', 'true');
+    await expect(section.getByRole('listitem')).toHaveCount(2);
+    await expect(unplanned).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+  });
+}

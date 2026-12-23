@@ -1,6 +1,7 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/features/i18n';
-import type { DashboardPeriod } from '@/lib/api/get-dashboard';
+import type { DashboardPeriod, DashboardWeek } from '@/lib/api/get-dashboard';
 
 export type { DashboardPeriod };
 export type DashboardGateProps = {
@@ -14,6 +15,22 @@ export type DashboardVersionView = {
   summary: ReactNode;
   comparison: ReactNode;
   focusGoals: ReactNode;
+  insights: ReactNode;
+};
+/** One insight as the page draws it. */
+export type InsightView = {
+  icon: LucideIcon;
+  tone: string;
+  title: string;
+  text: string;
+  link: { href: string; label: string } | null;
+};
+/** What an insight's texts and link depend on, beside the insight itself. */
+export type InsightContext = {
+  locale: Locale;
+  week: Pick<DashboardWeek, 'period' | 'weekStart'>;
+  unplannedMinutes: number;
+  canAddContribution: boolean;
 };
 /** The figures of the Focus and Unplanned cards, or why there are none. */
 export type SummaryShares =

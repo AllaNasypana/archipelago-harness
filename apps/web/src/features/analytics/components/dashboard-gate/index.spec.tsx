@@ -1,4 +1,6 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { requireEligibleGoals } from '@/features/focus';
 import type { DashboardWeek } from '@/lib/api/get-dashboard';
 import { dashboardVersion, dashboardWeek, noTimeVersion } from '@/test/fixtures/dashboard-week';
 import { renderWithI18n } from '@/test/render-with-i18n';
@@ -7,8 +9,13 @@ import { DashboardGate } from './index';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock('../../utils/require-dashboard', () => ({ requireDashboard: vi.fn() }));
+vi.mock('@/features/focus', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/focus')>()),
+  requireEligibleGoals: vi.fn(),
+}));
 
 const read = vi.mocked(requireDashboard);
+const eligible = vi.mocked(requireEligibleGoals);
 const props = (locale: 'en' | 'uk', period?: string) => ({
   locale,
   searchParams: Promise.resolve(period === undefined ? {} : { period }),
@@ -28,7 +35,10 @@ function cards(locale: 'en' | 'uk' = 'en') {
   );
 }
 
-beforeEach(() => read.mockReset());
+beforeEach(() => {
+  read.mockReset();
+  eligible.mockReset();
+});
 
 describe('DashboardGate values', () => {
   it.each([
@@ -254,5 +264,97 @@ describe('DashboardGate on a failed read shows one error block (AC-7)', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('region', { name: COMPARISON.en })).toBeNull();
+  });
+});
+
+type EligibleGoals = NonNullable<Awaited<ReturnType<typeof requireEligibleGoals>>>;
+// Only the number of Goals decides the link.
+const oneGoal = [{ id: 'goal-1' }] as unknown as EligibleGoals;
+
+const missing = [{ kind: 'missing_activity' as const }];
+const MISSING = 'The week has a confirmed plan, but no time is recorded yet.';
+const ADD_HREF = '/en/contributions?dialog=add';
+
+/** A week without tracked time: two versions, each with Missing Activity. */
+const idleWeek = () =>
+  dashboardWeek({
+    trackedMinutes: 0,
+    original: noTimeVersion({ version: 1, insights: missing }),
+    current: noTimeVersion({ version: 2, insights: missing }),
+  });
+
+const insights = () => within(screen.getByRole('region', { name: 'Insights' }));
+
+describe('DashboardGate Insights (US-07-05-web)', () => {
+  it('draws the Insights after the Focus Goals (AC-1)', async () => {
+    await renderGate(dashboardWeek());
+
+    const focus = screen.getByRole('region', { name: 'Focus Goals (v1)' });
+    const section = screen.getByRole('region', { name: 'Insights' });
+    expect(focus.compareDocumentPosition(section)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it.each(['current', 'previous'] as const)(
+    'draws no Insights and reads no eligible Goal without a plan, %s week (AC-3, AC-5)',
+    async (period) => {
+      await renderGate(dashboardWeek({ period, current: null }), 'en', period);
+
+      expect(screen.queryByRole('region', { name: 'Insights' })).toBeNull();
+      expect(eligible).not.toHaveBeenCalled();
+    },
+  );
+
+  it('links Missing Activity to Add Contribution under both versions (AC-4, AC-5)', async () => {
+    const user = userEvent.setup();
+    eligible.mockResolvedValue(oneGoal);
+    await renderGate(idleWeek());
+    const link = () => insights().getByRole('link', { name: 'Add Contribution' });
+
+    expect(link()).toHaveAttribute('href', ADD_HREF);
+    await user.click(screen.getByRole('button', { name: 'Original Plan v1' }));
+
+    expect(link()).toHaveAttribute('href', ADD_HREF);
+    expect(eligible).toHaveBeenCalledTimes(1);
+    expect(eligible).toHaveBeenCalledWith('en');
+  });
+
+  it.each([
+    ['no eligible Goal', [] as EligibleGoals],
+    ['a failed read of the eligible Goals', null],
+  ])('keeps the text without a link and the rest of the page on %s (AC-5)', async (_n, goals) => {
+    eligible.mockResolvedValue(goals);
+    await renderGate(idleWeek());
+
+    expect(insights().getByText(MISSING)).toBeVisible();
+    expect(insights().queryByRole('link')).toBeNull();
+    expect(screen.getByRole('region', { name: NAMES.en })).toBeVisible();
+    expect(screen.getByRole('table', { name: COMPARISON.en })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Focus Goals (v2)' })).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(eligible).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads no eligible Goal on the Previous Week without time (AC-4, AC-5)', async () => {
+    eligible.mockResolvedValue(oneGoal);
+    await renderGate({ ...idleWeek(), period: 'previous' }, 'en', 'previous');
+
+    expect(
+      insights().getByText('That week has a confirmed plan, but no time is recorded.'),
+    ).toBeVisible();
+    expect(insights().queryByRole('link')).toBeNull();
+    expect(eligible).not.toHaveBeenCalled();
+  });
+
+  it('reads no eligible Goal in a current week with time (AC-5)', async () => {
+    await renderGate(dashboardWeek());
+
+    expect(insights().getByText(/Nothing stands out this week/)).toBeVisible();
+    expect(eligible).not.toHaveBeenCalled();
+  });
+
+  it('reads no eligible Goal after a failed Dashboard read (AC-5)', async () => {
+    await renderGate(null);
+
+    expect(eligible).not.toHaveBeenCalled();
   });
 });

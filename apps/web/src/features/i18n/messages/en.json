@@ -303,6 +303,33 @@
         "previous": "That week ended without a confirmed plan. A plan cannot be added afterwards."
       }
     },
+    "insights": {
+      "title": "Insights",
+      "none": {
+        "current": "Nothing stands out this week: the recorded time follows the plan.",
+        "previous": "Nothing stands out that week: the recorded time follows the plan."
+      },
+      "missingActivity": {
+        "title": "Missing activity",
+        "text": {
+          "current": "The week has a confirmed plan, but no time is recorded yet.",
+          "previous": "That week has a confirmed plan, but no time is recorded."
+        }
+      },
+      "underallocatedPlan": {
+        "title": "Underallocated plan",
+        "text": "{percent} of Planned Attention is not allocated to any goal."
+      },
+      "unplannedAttention": {
+        "title": "Unplanned attention",
+        "text": "{share} of the tracked time ({duration}) went to goals outside the plan."
+      },
+      "deviation": {
+        "above": "Above the plan: {goal}",
+        "below": "Below the plan: {goal}",
+        "text": "Actual {actual}, Planned {planned} ({deviation})."
+      }
+    },
     "focusGoals": {
       "title": "Focus Goals",
       "version": "(v{version})",

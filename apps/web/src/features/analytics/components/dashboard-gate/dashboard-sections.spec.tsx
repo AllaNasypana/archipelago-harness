@@ -246,3 +246,74 @@ describe('DashboardSections Focus Goals (AC-3)', () => {
     expect(focusNames(1)).toEqual(['Read books', 'Learn piano']);
   });
 });
+
+const insights = () => within(screen.getByRole('region', { name: 'Insights' }));
+const items = () =>
+  insights()
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
+const unplannedText = (share: string, duration: string) =>
+  `Unplanned attention${share} of the tracked time (${duration}) went to goals outside the plan.`;
+const UNDERALLOCATED = '20% of Planned Attention is not allocated to any goal.';
+const under = { kind: 'underallocated_plan', unallocated: 20 } as const;
+
+const originalInsights: DashboardVersion = {
+  ...original,
+  insights: [under, { kind: 'unplanned_attention', unplanned: 50 }],
+};
+const currentInsights: DashboardVersion = {
+  ...current,
+  insights: [{ kind: 'unplanned_attention', unplanned: 10 }],
+};
+const insightWeek = (patch: Partial<DashboardWeek> = {}) =>
+  twoVersions({ original: originalInsights, current: currentInsights, ...patch });
+const editPlan = () => insights().getByRole('link', { name: 'Edit Plan' });
+
+describe('DashboardSections Insights (US-07-05-web)', () => {
+  it("shows the chosen version's insights with its values (AC-2)", async () => {
+    const user = userEvent.setup();
+    await renderSections(insightWeek());
+    expect(items()).toEqual([unplannedText('10.0%', '1 h 40 min')]);
+
+    await user.click(pill('Original Plan v1'));
+
+    expect(items()).toHaveLength(2);
+    expect(items()[0]).toContain(UNDERALLOCATED);
+    expect(items()[1]).toBe(unplannedText('50.0%', '8 h 20 min'));
+
+    await user.click(pill('Current Plan v2'));
+
+    expect(items()).toEqual([unplannedText('10.0%', '1 h 40 min')]);
+  });
+
+  it('shows the new insights of the chosen Original after a re-read (AC-2)', async () => {
+    const user = userEvent.setup();
+    const view = await renderSections(insightWeek());
+    await user.click(pill('Original Plan v1'));
+
+    const next: DashboardVersion = {
+      ...original,
+      unplannedMinutes: 250,
+      insights: [{ kind: 'unplanned_attention', unplanned: 25 }],
+    };
+    await view.reread(insightWeek({ original: next }));
+
+    expect(items()).toEqual([unplannedText('25.0%', '4 h 10 min')]);
+  });
+
+  it('links an underallocated Original to Edit Plan, the Current having none (AC-4)', async () => {
+    const user = userEvent.setup();
+    await renderSections(insightWeek());
+    expect(insights().queryByRole('link')).toBeNull();
+
+    await user.click(pill('Original Plan v1'));
+
+    expect(editPlan()).toHaveAttribute('href', '/en/weekly-focus?week=2026-11-23');
+  });
+
+  it('gives an underallocated Current the same Edit Plan link (AC-4)', async () => {
+    await renderSections(insightWeek({ current: { ...current, insights: [under] } }));
+
+    expect(editPlan()).toHaveAttribute('href', '/en/weekly-focus?week=2026-11-23');
+  });
+});

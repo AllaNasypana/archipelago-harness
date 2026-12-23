@@ -23,6 +23,7 @@ export function dashboardVersion(overrides: Partial<DashboardVersion> = {}): Das
     focusMinutes: 738,
     unplanned: 40,
     unplannedMinutes: 492,
+    insights: [],
     goals: [
       dashboardGoal({ minutes: 492, actual: 40, deviation: -20 }),
       dashboardGoal({

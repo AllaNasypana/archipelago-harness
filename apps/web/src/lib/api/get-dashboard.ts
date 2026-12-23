@@ -1,8 +1,15 @@
 import 'server-only';
-import type { DashboardFocusGoalResponseDto, GetDashboardData } from '@archipelago/api-client';
+import type {
+  DashboardFocusGoalResponseDto,
+  DeviationInsightResponseDto,
+  GetDashboardData,
+  MissingActivityInsightResponseDto,
+  UnderallocatedPlanInsightResponseDto,
+  UnplannedAttentionInsightResponseDto,
+} from '@archipelago/api-client';
 import { PRIORITIES } from '@/lib/utils/form-fields';
 import { isCalendarDate } from '@/lib/utils/is-calendar-date';
-import { isCount, isShare } from './body-checks';
+import { isCount, isNumber, isShare } from './body-checks';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
 import { isRecord } from './get-weekly-plan';
@@ -13,10 +20,17 @@ import { toVersion, type AttentionPlannedGoal, type VersionAttention } from './v
 const DASHBOARD_PATH = '/api/v1/analytics/dashboard' satisfies GetDashboardData['url'];
 
 export type DashboardPeriod = NonNullable<NonNullable<GetDashboardData['query']>['period']>;
+/** One insight of a version; a deviation also carries its Goal's name. */
+export type DashboardInsight =
+  | MissingActivityInsightResponseDto
+  | UnderallocatedPlanInsightResponseDto
+  | UnplannedAttentionInsightResponseDto
+  | (DeviationInsightResponseDto & { goalName: string });
 /** A version of the week's plan against its recorded time; shares and deviations unrounded. */
 export type DashboardVersion = Omit<VersionAttention, 'goals'> & {
   focus: number | null;
   focusMinutes: number;
+  insights: DashboardInsight[];
   goals: (AttentionPlannedGoal &
     Pick<DashboardFocusGoalResponseDto, 'priority' | 'progress' | 'allTimeMinutes'> & {
       deviation: number | null;
@@ -36,6 +50,35 @@ const priorities: readonly unknown[] = PRIORITIES;
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && isCalendarDate(value);
 
+/** One insight with only its kind's fields, `null` when it is not the shape the api promises. */
+function toInsight(value: unknown, goals: DashboardVersion['goals']): DashboardInsight | null {
+  if (!isRecord(value)) return null;
+  const { kind, unallocated, unplanned, goalId, plannedAttention, actual, deviation } = value;
+  switch (kind) {
+    case 'missing_activity':
+      return { kind };
+    case 'underallocated_plan':
+      return isCount(unallocated) ? { kind, unallocated } : null;
+    case 'unplanned_attention':
+      return isNumber(unplanned) ? { kind, unplanned } : null;
+    case 'deviation': {
+      const goal = goals.find((row) => row.goalId === goalId);
+      return goal && Number.isInteger(plannedAttention) && isNumber(actual) && isNumber(deviation)
+        ? {
+            kind,
+            goalId: goal.goalId,
+            goalName: goal.name,
+            plannedAttention: plannedAttention as number,
+            actual,
+            deviation,
+          }
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+
 function toDashboardVersion(value: unknown, hasTime: boolean): DashboardVersion | null {
   const version = toVersion(value, hasTime);
   if (!version || !isRecord(value)) return null;
@@ -53,7 +96,17 @@ function toDashboardVersion(value: unknown, hasTime: boolean): DashboardVersion 
       : null;
   });
   if (!isShare(focus, hasTime) || !isCount(focusMinutes) || goals.includes(null)) return null;
-  return { ...version, focus, focusMinutes, goals: goals as DashboardVersion['goals'] };
+  const accepted = goals as DashboardVersion['goals'];
+  if (!Array.isArray(value.insights)) return null;
+  const insights = value.insights.map((insight) => toInsight(insight, accepted));
+  if (insights.includes(null)) return null;
+  return {
+    ...version,
+    focus,
+    focusMinutes,
+    insights: insights as DashboardInsight[],
+    goals: accepted,
+  };
 }
 
 function toDashboardWeek(body: unknown, asked: DashboardPeriod): DashboardWeek | null {

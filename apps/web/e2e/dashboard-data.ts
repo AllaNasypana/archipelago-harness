@@ -6,6 +6,8 @@ type Options = {
   hasPlan?: boolean;
   /** `2`: version 1 also plans a second Goal with time, which version 2 drops. */
   versions?: 1 | 2;
+  /** Planned Attention of the one-Goal plan; under 100 leaves the plan underallocated. */
+  plannedAttention?: number;
 };
 export type DashboardData = { goalId: string; goal: string; secondGoal: string; project: string };
 
@@ -14,7 +16,8 @@ export type DashboardData = { goalId: string; goal: string; secondGoal: string; 
  * one Contribution of 90 minutes per planned Goal when asked.
  */
 export async function dashboardData(page: Page, options: Options): Promise<DashboardData> {
-  return page.evaluate(async ({ hasTime, hasPlan = true, versions = 1 }) => {
+  return page.evaluate(async (chosen) => {
+    const { hasTime, hasPlan = true, versions = 1, plannedAttention = 100 } = chosen;
     const unique = crypto.randomUUID();
 
     async function call(method: string, path: string, expected: number, body?: unknown) {
@@ -55,7 +58,7 @@ export async function dashboardData(page: Page, options: Options): Promise<Dashb
               { goalId: goal.id, plannedAttention: 60 },
               { goalId: second.id, plannedAttention: 40 },
             ]
-          : [{ goalId: goal.id, plannedAttention: 100 }],
+          : [{ goalId: goal.id, plannedAttention }],
       });
     }
     for (const planned of hasTime ? [goal, second] : []) {

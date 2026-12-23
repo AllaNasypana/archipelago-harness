@@ -22,7 +22,7 @@ epic_refs:
     AD-11,
     D55,
   ]
-version: 1
+version: 2
 ---
 
 # US-07-05-web — Show the insights of the chosen plan version
@@ -35,11 +35,13 @@ to look at and where to act.
   or a Goal's Planned, Actual and signed deviation. _(AD-AC-04, 35…39, 45; BR-032)_
 - **AC-2** Given Original Plan is chosen, then the insights are those of the Original version.
   _(AD-AC-41)_
-- **AC-3** Given a plan and no insight, then the section says so in one line; given no confirmed
-  plan, then the section is not rendered. _(README → EPIC-07)_
-- **AC-4** Given the current week, then Underallocated Plan links to Edit Plan and Missing
-  Activity to Add Contribution, the latter only when an eligible Goal exists; a past week has
-  neither link. _(AD-AC-08, 29; README → EPIC-07)_
+- **AC-3** Given a plan and no insight, then the section says so in one line, worded for the
+  current or the Previous Week; given no confirmed plan, then the section is not rendered.
+  _(README → EPIC-07)_
+- **AC-4** Given the current week, then Underallocated Plan links to Edit Plan, under the Current
+  and the Original Plan alike, and Missing Activity to Add Contribution, the latter only when an
+  eligible Goal exists; a past week has neither link, and its Missing Activity text is worded for
+  a past week. _(AD-AC-08, 29; README → EPIC-07)_
 
 UI: `docs/design/mockups/epic-07-alignment-dashboard/01-dashboard.html` — Rule-based Insights
 (more than four valid; none), Unplanned Attention, Negative Deviation, Positive Deviation (tie),
