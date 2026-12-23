@@ -214,8 +214,8 @@
         ? ui.banner({
             title: t('This week is finalized', 'Цей тиждень фіналізовано'),
             description: t(
-              'Its plan and recorded time are locked, so these values no longer change.',
-              'Його план і записаний час заблоковано, тож ці значення більше не змінюються.',
+              'Its plan and recorded time are locked.',
+              'Його план і записаний час заблоковано.',
             ),
           })
         : '';
@@ -783,7 +783,7 @@
         title: t('No active goals', 'Немає активних цілей'),
         text: t(
           'Every goal is completed or archived. Create a goal, or reopen or restore one, to plan your week.',
-          'Усі цілі виконано або заархівовано. Створіть ціль, відкрийте її знову або відновіть, щоб спланувати тиждень.',
+          'Усі цілі виконано або заархівовано. Створіть нову ціль, відкрийте знову або відновіть наявну, щоб спланувати тиждень.',
         ),
         action: actions(
           '<a href="#" class="' +
