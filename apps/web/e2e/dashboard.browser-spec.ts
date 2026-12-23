@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
+import { dashboardData } from './dashboard-data';
 import { signUp } from './sign-up';
 
 const t = en.dashboard;
@@ -104,4 +105,98 @@ test('an invalid period ends on the bare URL and Back leaves the page before (AC
 
   await page.goBack();
   await expect(page).toHaveURL(/\/en\/projects$/);
+});
+
+// The message keys of the comparison are read inside the tests, so the tests above still load
+// before the keys exist.
+const versionPill = (page: Page, template: string, version: number) =>
+  page.getByRole('button', { name: template.replace('{version}', String(version)), exact: true });
+const tracked = (page: Page) => summary(page).locator('dd').first();
+
+async function openTwoVersions(page: Page) {
+  await signUp(page);
+  const data = await dashboardData(page, { hasTime: true, versions: 2 });
+  await page.goto('/en/dashboard');
+  await expect(page.getByRole('table', { name: t.comparison.title })).toBeVisible();
+  return data;
+}
+
+test('Original stays chosen over a re-read that brings new time (US-07-02-web AC-3)', async ({
+  page,
+}) => {
+  const { goalId } = await openTwoVersions(page);
+  const original = versionPill(page, t.comparison.originalVersion, 1);
+  await original.click();
+  await expect(tracked(page)).toHaveText('3 h');
+
+  await page.evaluate(async (id) => {
+    const today = (await (await fetch('/api/weeks/today')).json()) as { today: string };
+    const response = await fetch('/api/contributions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        goalId: id,
+        date: today.today,
+        durationMinutes: 30,
+        requestId: crypto.randomUUID(),
+      }),
+    });
+    if (response.status !== 201) throw new Error(`POST answered ${response.status}`);
+    window.dispatchEvent(new Event('focus'));
+  }, goalId);
+
+  await expect(tracked(page)).toHaveText('3 h 30 min');
+  await expect(original).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a change of the period returns to the Current Plan (US-07-02-web AC-3)', async ({ page }) => {
+  await openTwoVersions(page);
+  const original = versionPill(page, t.comparison.originalVersion, 1);
+  await original.click();
+  await expect(original).toHaveAttribute('aria-pressed', 'true');
+
+  await pill(page, t.period.previous).click();
+  await expect(badge(page)).toBeHidden();
+  await pill(page, t.period.current).click();
+  await expect(badge(page)).toBeVisible();
+
+  await expect(versionPill(page, t.comparison.currentVersion, 2)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('keyboard path through the plan link, the pills and the table (US-07-02-web AC-1, AC-6)', async ({
+  page,
+  browserName,
+}) => {
+  const webkit = browserName === 'webkit';
+  const tab = webkit ? 'Alt+Tab' : 'Tab';
+  const data = await openTwoVersions(page);
+  const current = versionPill(page, t.comparison.currentVersion, 2);
+  const original = versionPill(page, t.comparison.originalVersion, 1);
+  const table = page.getByRole('table', { name: t.comparison.title });
+  const rounding = table.getByRole('button', { name: en.focus.comparison.aboutRounding });
+  const press = async (key: string, focused: ReturnType<Page['getByRole']>) => {
+    await page.keyboard.press(key);
+    await expect(focused).toBeFocused();
+  };
+
+  await page.getByRole('link', { name: en.focus.plan.edit }).focus();
+  await press(tab, pill(page, t.period.current));
+  await press(tab, pill(page, t.period.previous));
+  await press(tab, current);
+  await press(tab, original);
+  await press('Enter', original);
+  await expect(original).toHaveAttribute('aria-pressed', 'true');
+  await press(`Shift+${tab}`, current);
+  await press('Enter', current);
+  await expect(current).toHaveAttribute('aria-pressed', 'true');
+  await press(tab, original);
+  await press(tab, table.getByRole('link', { name: data.goal, exact: true }));
+  await press(tab, table.getByRole('link', { name: data.secondGoal, exact: true }));
+  await press(tab, rounding);
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await press('Escape', rounding);
+  await expect(page.getByRole('tooltip')).toBeHidden();
 });

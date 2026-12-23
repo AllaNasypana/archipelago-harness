@@ -7,40 +7,41 @@ import { apiFailure, unexpectedFailure } from './errors';
 import { isRecord } from './get-weekly-plan';
 import { getLiveAccessToken } from './live-access-token';
 import type { Result } from './types';
+import { toVersion, type AttentionPlannedGoal, type VersionAttention } from './version-attention';
 
 const DASHBOARD_PATH = '/api/v1/analytics/dashboard' satisfies GetDashboardData['url'];
 
 export type DashboardPeriod = NonNullable<NonNullable<GetDashboardData['query']>['period']>;
-/** The Current Plan of the week against its recorded time; the shares are unrounded. */
-type DashboardShares = {
+/** A version of the week's plan against its recorded time; shares and deviations unrounded. */
+export type DashboardVersion = Omit<VersionAttention, 'goals'> & {
   focus: number | null;
   focusMinutes: number;
-  unplanned: number | null;
-  unplannedMinutes: number;
+  goals: (AttentionPlannedGoal & { deviation: number | null })[];
 };
 export type DashboardWeek = {
   period: DashboardPeriod;
   weekStart: string;
   weekEnd: string;
   trackedMinutes: number;
-  current: DashboardShares | null;
+  original: DashboardVersion | null;
+  current: DashboardVersion | null;
 };
 
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && isCalendarDate(value);
 
-function toShares(value: unknown, hasTime: boolean): DashboardShares | null {
-  if (!isRecord(value)) return null;
-  const { focus, focusMinutes, unplanned, unplannedMinutes } = value;
-  if (
-    !isShare(focus, hasTime) ||
-    !isCount(focusMinutes) ||
-    !isShare(unplanned, hasTime) ||
-    !isCount(unplannedMinutes)
-  ) {
-    return null;
-  }
-  return { focus, focusMinutes, unplanned, unplannedMinutes };
+function toDashboardVersion(value: unknown, hasTime: boolean): DashboardVersion | null {
+  const version = toVersion(value, hasTime);
+  if (!version || !isRecord(value)) return null;
+  const { focus, focusMinutes } = value;
+  // `toVersion` accepted `goals` as an array of records, row for row the same as its own.
+  const rows = value.goals as Record<string, unknown>[];
+  const goals = version.goals.map((goal, index) => {
+    const deviation = rows[index]?.deviation;
+    return isShare(deviation, hasTime) ? { ...goal, deviation } : null;
+  });
+  if (!isShare(focus, hasTime) || !isCount(focusMinutes) || goals.includes(null)) return null;
+  return { ...version, focus, focusMinutes, goals: goals as DashboardVersion['goals'] };
 }
 
 function toDashboardWeek(body: unknown, asked: DashboardPeriod): DashboardWeek | null {
@@ -50,9 +51,13 @@ function toDashboardWeek(body: unknown, asked: DashboardPeriod): DashboardWeek |
     return null;
   }
   const week = { period: asked, weekStart, weekEnd, trackedMinutes };
-  if (body.current === null) return { ...week, current: null };
-  const current = toShares(body.current, trackedMinutes > 0);
-  return current && { ...week, current };
+  if (body.original === null && body.current === null) {
+    return { ...week, original: null, current: null };
+  }
+  const hasTime = trackedMinutes > 0;
+  const original = toDashboardVersion(body.original, hasTime);
+  const current = toDashboardVersion(body.current, hasTime);
+  return original && current ? { ...week, original, current } : null;
 }
 
 /**

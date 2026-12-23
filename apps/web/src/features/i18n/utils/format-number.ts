@@ -1,5 +1,7 @@
 import { LOCALE_TAGS } from '../constants';
 import type { Locale } from '../types';
+import { formatMessage } from './format-message';
+import { getMessages } from './messages';
 import { plainSpaces } from './plain-spaces';
 
 /** A whole number with the locale's grouping, e.g. 1234 → "1,234". */
@@ -18,6 +20,23 @@ export function formatSignedPercent(locale: Locale, value: number): string {
     style: 'percent',
     signDisplay: 'exceptZero',
   }).format(value / 100);
+}
+
+/**
+ * A signed difference of two percentages with one decimal: 15 → "+15.0 pp", -10 → "−10.0 pp". A
+ * value that rounds to zero is unsigned.
+ */
+export function formatPercentagePoints(locale: Locale, value: number): string {
+  const number = new Intl.NumberFormat(LOCALE_TAGS[locale], {
+    signDisplay: 'exceptZero',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value);
+  return plainSpaces(
+    formatMessage(getMessages(locale).common.percentagePoints, {
+      value: number.replace('-', '−'),
+    }),
+  );
 }
 
 /** A share given as 0-100 with one decimal; a non-zero share under 0.05 reads "<0.1%". */

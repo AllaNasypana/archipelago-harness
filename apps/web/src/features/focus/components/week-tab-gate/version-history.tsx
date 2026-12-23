@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils/cn';
 import { VERSION_SNAPSHOT_ID, VERSION_SNAPSHOT_TITLE_ID, WEEK_TAB_TITLE_ID } from '../../constants';
 import { useVersionSnapshot } from '../../hooks/use-version-snapshot';
 import type { VersionHistoryRow } from '../../types';
-import { NeedsReviewBadge } from './needs-review-badge';
+import { NeedsReviewBadge } from '@/components/ui/needs-review-badge';
 
 type VersionHistoryProps = { rows: VersionHistoryRow[] };
 

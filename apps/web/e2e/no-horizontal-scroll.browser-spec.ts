@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
@@ -18,6 +18,16 @@ async function expectNoHorizontalScroll(page: Page) {
   }));
 
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
+/** The card hides its overflow, so a cut-off column never makes the page scroll. */
+async function expectFitsItsCard(table: Locator) {
+  const { scrollWidth, clientWidth } = await table.locator('..').evaluate((card) => ({
+    scrollWidth: card.scrollWidth,
+    clientWidth: card.clientWidth,
+  }));
+
+  expect(scrollWidth, 'the table is wider than its card').toBeLessThanOrEqual(clientWidth);
 }
 
 for (const locale of ['en', 'uk'] as const) {
@@ -76,4 +86,60 @@ for (const locale of ['en', 'uk'] as const) {
       await still.close();
     }
   });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  // 768 px: all four columns stand beside the sidebar.
+  for (const width of [320, 768]) {
+    test(`Dashboard comparison of two versions has no horizontal scroll at ${width} px (${locale}) (US-07-02-web AC-1, AC-2)`, async ({
+      page,
+    }) => {
+      // Read inside the test: the tests above still load before the keys exist.
+      const { comparison } = messages[locale].dashboard;
+      const { aboutRounding } = messages[locale].focus.comparison;
+      await page.setViewportSize({ width, height: 640 });
+      await signUp(page);
+      await dashboardData(page, { hasTime: true, versions: 2 });
+      await page.goto(`/${locale}/dashboard`);
+      const table = page.getByRole('table', { name: comparison.title });
+      await expect(table).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(table);
+
+      const original = page.getByRole('button', {
+        name: comparison.originalVersion.replace('{version}', '1'),
+      });
+      await original.click();
+      await expect(original).toHaveAttribute('aria-pressed', 'true');
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(table);
+
+      const rounding = table.getByRole('button', { name: aboutRounding });
+      // A click that scrolls first reports the scroll after it, and a scroll closes the Tooltip.
+      await rounding.scrollIntoViewIfNeeded();
+      await rounding.click();
+      const tooltip = page.getByRole('tooltip');
+      await expect(tooltip).toBeVisible();
+      // The visible bubble is the parent of the hidden node that holds the role.
+      const box = (await tooltip.locator('..').boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
+  for (const hasTime of [true, false]) {
+    const state = hasTime ? 'with time' : 'without time';
+
+    test(`Dashboard without a plan ${state} has no horizontal scroll at 320 px (${locale}) (US-07-02-web AC-5)`, async ({
+      page,
+    }) => {
+      const { comparison } = messages[locale].dashboard;
+      await signUp(page);
+      await dashboardData(page, { hasTime, hasPlan: false });
+      await page.goto(`/${locale}/dashboard`);
+      await expect(page.getByRole('region', { name: comparison.title })).toBeVisible();
+      await expectNoHorizontalScroll(page);
+    });
+  }
 }

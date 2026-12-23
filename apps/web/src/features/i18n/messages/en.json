@@ -1,5 +1,6 @@
 {
   "common": {
+    "percentagePoints": "{value} pp",
     "appName": "Archipelago",
     "appDescription": "Align invested time with your chosen priorities.",
     "loading": "Loading…",
@@ -277,6 +278,30 @@
       "unplannedLine": "{duration} outside the plan",
       "noPlan": "No confirmed plan",
       "noActual": "No actual data"
+    },
+    "viewPlan": "View Plan",
+    "comparison": {
+      "title": "Attention Comparison",
+      "currentPlan": "Current Plan",
+      "currentVersion": "Current Plan v{version}",
+      "originalPlan": "Original Plan",
+      "originalVersion": "Original Plan v{version}",
+      "description": {
+        "current": "Actual is each goal's share of all the time recorded this week; Δ is Actual minus Planned, in percentage points.",
+        "previous": "Actual is each goal's share of all the time recorded that week; Δ is Actual minus Planned, in percentage points."
+      },
+      "noTime": {
+        "current": "No time is recorded for this week yet, so only the plan is shown.",
+        "previous": "No time is recorded for that week, so only the plan is shown."
+      },
+      "deviation": "Deviation: Actual minus Planned",
+      "notCompared": "Not compared",
+      "noPlan": {
+        "title": "No weekly plan",
+        "withTime": "Time is recorded this week, but there is no confirmed plan to compare it with.",
+        "withoutTime": "There is no confirmed plan to compare with yet.",
+        "previous": "That week ended without a confirmed plan. A plan cannot be added afterwards."
+      }
     },
     "loadError": {
       "title": "The dashboard could not be loaded",

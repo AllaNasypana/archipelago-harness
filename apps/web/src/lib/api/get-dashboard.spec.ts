@@ -9,11 +9,38 @@ const fetchMock = vi.fn<typeof fetch>();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const unexpected = { ok: false, status: 500, error: { code: 'unexpected' } };
 const shares = { focus: 60, focusMinutes: 60, unplanned: 40, unplannedMinutes: 40 };
+const goal = {
+  goalId: 'goal-1',
+  name: 'Read books',
+  completed: false,
+  archived: false,
+  project: { name: 'Learning', archived: false },
+  minutes: 60,
+  actual: 60,
+};
+const plannedRow = { ...goal, plannedAttention: 100, deviation: -40 };
+const outsideRow = { ...goal, goalId: 'goal-9', name: 'Walk the dog', minutes: 40, actual: 40 };
+/** A row as the api sends it, with the fields the page drops. */
+const apiRow = <T extends { project: { name: string; archived: boolean } }>(row: T) => ({
+  ...row,
+  project: { id: 'project-1', ...row.project },
+  priority: 'P1',
+  progress: 20,
+  allTimeMinutes: 500,
+});
 const version = (patch: object = {}) => ({
   version: 2,
   ...shares,
-  goals: [],
-  unplannedGoals: [],
+  goals: [apiRow(plannedRow)],
+  unplannedGoals: [apiRow(outsideRow)],
+  insights: [],
+  ...patch,
+});
+const mappedVersion = (patch: object = {}) => ({
+  version: 2,
+  ...shares,
+  goals: [plannedRow],
+  unplannedGoals: [outsideRow],
   ...patch,
 });
 const body = (patch: object = {}) => ({
@@ -31,10 +58,16 @@ const mapped = (patch: object = {}) => ({
   weekStart: '2026-11-23',
   weekEnd: '2026-11-29',
   trackedMinutes: 100,
-  current: shares,
+  original: mappedVersion({ version: 1 }),
+  current: mappedVersion(),
   ...patch,
 });
 const noTime = { focus: null, focusMinutes: 0, unplanned: null, unplannedMinutes: 0 };
+const idle = { ...goal, minutes: 0, actual: null };
+const idleRow = { ...idle, plannedAttention: 100, deviation: null };
+const idleVersion = { ...noTime, goals: [apiRow(idleRow)], unplannedGoals: [] };
+const idleMapped = { ...noTime, goals: [idleRow], unplannedGoals: [] };
+const badRows = (patch: object) => version({ goals: [{ ...apiRow(plannedRow), ...patch }] });
 
 beforeEach(() => {
   vi.stubEnv('API_BASE_URL', 'http://localhost:3001');
@@ -68,28 +101,48 @@ describe('getDashboard', () => {
   );
 
   it.each([
-    ['both versions null', { original: null, current: null }, { current: null }],
+    ['both versions null', { original: null, current: null }, { original: null, current: null }],
     [
       'a plan without time',
-      { trackedMinutes: 0, current: version(noTime) },
-      { trackedMinutes: 0, current: noTime },
+      {
+        trackedMinutes: 0,
+        original: version({ ...idleVersion, version: 1 }),
+        current: version(idleVersion),
+      },
+      {
+        trackedMinutes: 0,
+        original: mappedVersion({ ...idleMapped, version: 1 }),
+        current: mappedVersion(idleMapped),
+      },
     ],
-  ])('accepts %s (AC-3)', async (_name, patch, expected) => {
+  ])('accepts %s (AC-4)', async (_name, patch, expected) => {
     fetchMock.mockResolvedValue(json(body(patch)));
 
     expect(await getDashboard('current')).toEqual({ ok: true, data: mapped(expected) });
   });
 
-  it('returns only the listed fields, with the shares unrounded (AC-2)', async () => {
-    const current = version({ focus: 100 / 3, unplanned: 200 / 3 });
-    fetchMock.mockResolvedValue(json(body({ current, extra: 1 })));
+  it('returns only the listed fields of both versions, unrounded (AC-1, AC-3)', async () => {
+    const thirds = { focus: 100 / 3, unplanned: 200 / 3 };
+    const rows = [apiRow({ ...plannedRow, actual: 100 / 3 })];
+    fetchMock.mockResolvedValue(
+      json(body({ current: version({ ...thirds, goals: rows }), extra: 1 })),
+    );
 
     const result = await getDashboard('current');
 
     expect(result).toStrictEqual({
       ok: true,
-      data: mapped({ current: { ...shares, focus: 100 / 3, unplanned: 200 / 3 } }),
+      data: mapped({
+        current: mappedVersion({ ...thirds, goals: [{ ...plannedRow, actual: 100 / 3 }] }),
+      }),
     });
+  });
+
+  it('returns unexpected for a deviation that is not finite (AC-1)', async () => {
+    const raw = JSON.stringify(body()).replaceAll('"deviation":-40', '"deviation":1e999');
+    fetchMock.mockResolvedValue(new Response(raw));
+
+    expect(await getDashboard('current')).toEqual(unexpected);
   });
 
   it.each([
@@ -103,6 +156,23 @@ describe('getDashboard', () => {
     ['a share that is no number', { current: version({ unplanned: '40' }) }],
     ['a number share without tracked time', { trackedMinutes: 0 }],
     ['a missing current key', { current: undefined }],
+    ['a missing original key', { original: undefined }],
+    ['an Original that is null beside a Current', { original: null }],
+    ['a Current that is null beside an Original', { current: null }],
+    ['a missing deviation with tracked time', { current: badRows({ deviation: undefined }) }],
+    ['a null deviation with tracked time', { current: badRows({ deviation: null }) }],
+    ['a deviation that is no number', { original: badRows({ deviation: '-40' }) }],
+    [
+      'a number deviation without tracked time',
+      {
+        trackedMinutes: 0,
+        original: version(idleVersion),
+        current: version({ ...idleVersion, goals: [apiRow({ ...idleRow, deviation: -100 })] }),
+      },
+    ],
+    ['a bad planned row', { current: badRows({ plannedAttention: 1.5 }) }],
+    ['a bad row of the Original', { original: badRows({ name: 1 }) }],
+    ['a bad outside row', { current: version({ unplannedGoals: [{ goalId: 'goal-9' }] }) }],
   ])('returns unexpected for %s (AC-6)', async (_name, patch) => {
     fetchMock.mockResolvedValue(json(body(patch)));
 

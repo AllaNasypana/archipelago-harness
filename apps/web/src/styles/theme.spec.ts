@@ -122,6 +122,11 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['destructive', 'background', 4.5],
     ['input', 'muted', 3],
     ['destructive', 'muted', 3],
+    // The toned Δ of the Dashboard comparison, at rest and on a hovered row (US-07-02-web AC-1).
+    ['info', 'card', 4.5],
+    ['info', 'muted', 4.5],
+    ['warning-text', 'card', 4.5],
+    ['warning-text', 'muted', 4.5],
   ] as const)('%s on %s reaches %s:1 (AC-1)', (foreground, background, threshold) => {
     expect(contrastRatio(token(foreground), token(background))).toBeGreaterThanOrEqual(threshold);
   });

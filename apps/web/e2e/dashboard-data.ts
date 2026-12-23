@@ -1,11 +1,20 @@
 import type { Page } from '@playwright/test';
 
+type Options = {
+  hasTime: boolean;
+  /** `false`: no weekly plan. */
+  hasPlan?: boolean;
+  /** `2`: version 1 also plans a second Goal with time, which version 2 drops. */
+  versions?: 1 | 2;
+};
+export type DashboardData = { goalId: string; goal: string; secondGoal: string };
+
 /**
- * Creates, from the signed-in page, a Project, a Goal and this week's confirmed plan of 100% on it,
- * with one Contribution when asked.
+ * Creates, from the signed-in page, a Project, a Goal and this week's confirmed plan on it, with
+ * one Contribution of 90 minutes per planned Goal when asked.
  */
-export async function dashboardData(page: Page, { hasTime }: { hasTime: boolean }): Promise<void> {
-  await page.evaluate(async (withTime) => {
+export async function dashboardData(page: Page, options: Options): Promise<DashboardData> {
+  return page.evaluate(async ({ hasTime, hasPlan = true, versions = 1 }) => {
     const unique = crypto.randomUUID();
 
     async function call(method: string, path: string, expected: number, body?: unknown) {
@@ -26,23 +35,39 @@ export async function dashboardData(page: Page, { hasTime }: { hasTime: boolean 
       name: `Dashboard project ${unique}`,
       priority: 'P1',
     });
-    const goal = await call('POST', '/api/goals', 201, {
-      name: `Dashboard goal ${unique}`,
-      projectId: project.id,
-      priority: 'P1',
-    });
+    const createGoal = (name: string) =>
+      call('POST', '/api/goals', 201, { name, projectId: project.id, priority: 'P1' });
+    const data = { goal: `Dashboard goal ${unique}`, secondGoal: `Second goal ${unique}` };
+    const goal = await createGoal(data.goal);
+    const second = versions === 2 ? await createGoal(data.secondGoal) : null;
     // The api's date, not the browser's clock.
     const { today, weekStart } = await call('GET', '/api/weeks/today', 200);
-    await call('POST', `/api/focus/plans/${weekStart}`, 201, {
-      version: 0,
-      goals: [{ goalId: goal.id, plannedAttention: 100 }],
-    });
-    if (!withTime) return;
-    await call('POST', '/api/contributions', 201, {
-      goalId: goal.id,
-      date: today,
-      durationMinutes: 90,
-      requestId: crypto.randomUUID(),
-    });
-  }, hasTime);
+    if (hasPlan) {
+      await call('POST', `/api/focus/plans/${weekStart}`, 201, {
+        version: 0,
+        goals: second
+          ? [
+              { goalId: goal.id, plannedAttention: 60 },
+              { goalId: second.id, plannedAttention: 40 },
+            ]
+          : [{ goalId: goal.id, plannedAttention: 100 }],
+      });
+    }
+    for (const planned of hasTime ? [goal, second] : []) {
+      if (!planned) continue;
+      await call('POST', '/api/contributions', 201, {
+        goalId: planned.id,
+        date: today,
+        durationMinutes: 90,
+        requestId: crypto.randomUUID(),
+      });
+    }
+    if (second) {
+      await call('PUT', `/api/focus/plans/${weekStart}`, 200, {
+        version: 1,
+        goals: [{ goalId: goal.id, plannedAttention: 100 }],
+      });
+    }
+    return { goalId: goal.id!, ...data };
+  }, options);
 }

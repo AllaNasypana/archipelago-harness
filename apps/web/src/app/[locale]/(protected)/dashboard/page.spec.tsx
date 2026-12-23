@@ -4,9 +4,10 @@ import { PillLinkSkeletonRow } from '@/components/ui/pill-link-skeleton-row';
 import {
   CurrentWeekBadge,
   PeriodBoundary,
+  DashboardFallback,
+  DashboardGate,
   PeriodPills,
-  SummaryFallback,
-  SummaryGate,
+  PlanLinkGate,
   WeekRangeFallback,
   WeekRangeGate,
 } from '@/features/analytics';
@@ -18,20 +19,16 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@/features/auth', () => ({ requireAccount: vi.fn(), UnverifiedBannerGate: () => null }));
-vi.mock('@/features/analytics', () => ({
-  CurrentWeekBadge: () => null,
-  PeriodBoundary: () => null,
-  PeriodPills: () => null,
-  SummaryFallback: () => null,
-  SummaryGate: () => null,
-  WeekRangeFallback: () => null,
-  WeekRangeGate: () => null,
-}));
+// Every export of the feature becomes its own empty component.
+vi.mock('@/features/analytics', async (importOriginal) =>
+  Object.fromEntries(Object.keys(await importOriginal<object>()).map((key) => [key, () => null])),
+);
 
 type Props = {
   children?: ReactNode;
   fallback?: ReactElement<Props> | null;
   subtitleSlot?: ReactElement<Props>;
+  actions?: ReactElement<Props>;
   className?: string;
   title?: string;
   count?: number;
@@ -71,7 +68,7 @@ describe('dashboard page', () => {
       const order = elements.map((element) => element.type);
       expect(order).toContain(PeriodPills);
       expect(order.indexOf(PageHeader)).toBeLessThan(order.indexOf(PeriodPills));
-      expect(order.indexOf(PeriodPills)).toBeLessThan(order.indexOf(SummaryGate));
+      expect(order.indexOf(PeriodPills)).toBeLessThan(order.indexOf(DashboardGate));
       expect(order).not.toContain('p');
     },
   );
@@ -83,7 +80,7 @@ describe('dashboard page', () => {
     const cards = only(elements, PeriodBoundary);
     for (const [boundary, fallback, gate] of [
       [range, WeekRangeFallback, WeekRangeGate],
-      [cards, SummaryFallback, SummaryGate],
+      [cards, DashboardFallback, DashboardGate],
     ] as const) {
       expect(boundary.type).toBe(PeriodBoundary);
       expect(boundary.props.searchParams).toBe(searchParams);
@@ -91,6 +88,17 @@ describe('dashboard page', () => {
       const inside = only(collect(boundary.props.children), gate);
       expect(inside.props).toEqual({ locale: 'en', searchParams });
     }
+  });
+
+  it('puts the plan link in the header actions in its own PeriodBoundary (AC-6, AC-7)', async () => {
+    const elements = await page('en');
+
+    const link = only(elements, PageHeader).props.actions;
+    expect(link?.type).toBe(PeriodBoundary);
+    expect(link?.props.searchParams).toBe(searchParams);
+    expect(link?.props.fallback).toBeNull();
+    const inside = only(collect(link?.props.children), PlanLinkGate);
+    expect(inside.props).toEqual({ locale: 'en', searchParams });
   });
 
   it('resolves its frame while the URL and the reads never settle (AC-5)', async () => {

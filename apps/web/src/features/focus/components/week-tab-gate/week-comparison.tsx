@@ -2,7 +2,7 @@
 
 import { PillButton } from '@/components/ui/pill-button';
 import { formatInteger, formatMessage, useI18n } from '@/features/i18n';
-import { useComparedVersion } from '../../hooks/use-compared-version';
+import { useComparedVersion } from '@/hooks/use-compared-version';
 import type { ComparedVersion } from '../../types';
 import { WeekTabHeading } from './week-tab-heading';
 

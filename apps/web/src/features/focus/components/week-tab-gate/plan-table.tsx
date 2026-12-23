@@ -1,10 +1,10 @@
+import { PlanGoalCell } from '@/components/ui/plan-goal-cell';
+import { TotalHeaderCell } from '@/components/ui/total-header-cell';
 import { cn } from '@/lib/utils/cn';
 import { formatMessage, formatPercent, getMessages, type Locale } from '@/features/i18n';
 import type { PlanVersion } from '@/lib/api/get-weekly-plan';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
-import { PlanGoalCell } from './plan-goal-cell';
 import { PlanReviewLines } from './plan-review-lines';
-import { TotalHeaderCell } from './total-header-cell';
 
 type PlanTableProps = {
   plan: Pick<PlanVersion, 'goals' | 'totalPlannedAttention' | 'unallocated' | 'needsReviewReasons'>;
@@ -22,10 +22,10 @@ export function PlanTable({ plan, locale, labelledBy = WEEK_TAB_TITLE_ID }: Plan
         <table className="data-table" aria-labelledby={labelledBy}>
           <thead>
             <tr className="data-table-head">
-              <th scope="col" className="px-4 text-left">
+              <th scope="col" className="px-2 text-left sm:px-4 md:px-2 lg:px-4">
                 {text.columns.goal}
               </th>
-              <th scope="col" className="w-24 px-4 text-right sm:w-44">
+              <th scope="col" className="w-24 px-2 text-right sm:w-44 sm:px-4">
                 <span className="sm:hidden">{text.columns.plannedShort}</span>
                 <span className="hidden sm:inline">{text.columns.planned}</span>
               </th>
@@ -45,7 +45,7 @@ export function PlanTable({ plan, locale, labelledBy = WEEK_TAB_TITLE_ID }: Plan
                   locale={locale}
                   needsReviewLabel={goal.causesNeedsReview ? text.rowNeedsReview : undefined}
                 />
-                <td className="numeric px-4 py-3 text-right font-medium">
+                <td className="numeric px-2 py-3 text-right font-medium sm:px-4">
                   {formatPercent(locale, goal.plannedAttention)}
                 </td>
               </tr>
@@ -62,7 +62,7 @@ export function PlanTable({ plan, locale, labelledBy = WEEK_TAB_TITLE_ID }: Plan
                   </p>
                 ) : null}
               </TotalHeaderCell>
-              <td className="numeric px-4 py-3 text-right font-semibold">
+              <td className="numeric px-2 py-3 text-right font-semibold sm:px-4">
                 {formatPercent(locale, plan.totalPlannedAttention)}
               </td>
             </tr>

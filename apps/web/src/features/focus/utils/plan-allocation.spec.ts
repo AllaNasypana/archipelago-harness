@@ -1,5 +1,6 @@
 import { weeklyPlanVectors } from '@archipelago/shared/validation-vectors';
-import type { PlanGoalState, PlanRow } from '../types';
+import type { PlanGoalState } from '@/types/plan-goal-state';
+import type { PlanRow } from '../types';
 import { fieldStateOf, planAllocationOf } from './plan-allocation';
 
 const { plannedAttention, total, goals } = weeklyPlanVectors;

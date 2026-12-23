@@ -42,6 +42,33 @@ const expected = {
         noPlan: 'No confirmed plan',
         noActual: 'No actual data',
       },
+      viewPlan: 'View Plan',
+      comparison: {
+        title: 'Attention Comparison',
+        currentPlan: 'Current Plan',
+        currentVersion: 'Current Plan v{version}',
+        originalPlan: 'Original Plan',
+        originalVersion: 'Original Plan v{version}',
+        description: {
+          current:
+            "Actual is each goal's share of all the time recorded this week; Δ is Actual minus Planned, in percentage points.",
+          previous:
+            "Actual is each goal's share of all the time recorded that week; Δ is Actual minus Planned, in percentage points.",
+        },
+        noTime: {
+          current: 'No time is recorded for this week yet, so only the plan is shown.',
+          previous: 'No time is recorded for that week, so only the plan is shown.',
+        },
+        deviation: 'Deviation: Actual minus Planned',
+        notCompared: 'Not compared',
+        noPlan: {
+          title: 'No weekly plan',
+          withTime:
+            'Time is recorded this week, but there is no confirmed plan to compare it with.',
+          withoutTime: 'There is no confirmed plan to compare with yet.',
+          previous: 'That week ended without a confirmed plan. A plan cannot be added afterwards.',
+        },
+      },
       loadError: {
         title: 'The dashboard could not be loaded',
         text: 'Nothing is shown, so that no outdated value is taken for a current one.',
@@ -89,6 +116,34 @@ const expected = {
         unplannedLine: '{duration} поза планом',
         noPlan: 'Немає підтвердженого плану',
         noActual: 'Немає фактичних даних',
+      },
+      viewPlan: 'Переглянути план',
+      comparison: {
+        title: 'Порівняння уваги',
+        currentPlan: 'Поточний план',
+        currentVersion: 'Поточний план v{version}',
+        originalPlan: 'Початковий план',
+        originalVersion: 'Початковий план v{version}',
+        description: {
+          current:
+            'Фактична увага — це частка кожної цілі в усьому часі, записаному цього тижня; Δ — це фактична мінус запланована, у відсоткових пунктах.',
+          previous:
+            'Фактична увага — це частка кожної цілі в усьому часі, записаному того тижня; Δ — це фактична мінус запланована, у відсоткових пунктах.',
+        },
+        noTime: {
+          current: 'За цей тиждень ще не записано часу, тож показано лише план.',
+          previous: 'За той тиждень не записано часу, тож показано лише план.',
+        },
+        deviation: 'Відхилення: фактична мінус запланована',
+        notCompared: 'Не порівнюється',
+        noPlan: {
+          title: 'Немає тижневого плану',
+          withTime:
+            'Цього тижня записано час, але немає підтвердженого плану, з яким його порівняти.',
+          withoutTime: 'Підтвердженого плану для порівняння ще немає.',
+          previous:
+            'Той тиждень завершився без підтвердженого плану. Додати план пізніше не можна.',
+        },
       },
       loadError: {
         title: 'Не вдалося завантажити дашборд',

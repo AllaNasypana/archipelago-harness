@@ -3,10 +3,11 @@ import { PageHeader } from '@/components/ui/page-header';
 import { PillLinkSkeletonRow } from '@/components/ui/pill-link-skeleton-row';
 import {
   CurrentWeekBadge,
+  DashboardFallback,
+  DashboardGate,
   PeriodBoundary,
   PeriodPills,
-  SummaryFallback,
-  SummaryGate,
+  PlanLinkGate,
   WeekRangeFallback,
   WeekRangeGate,
 } from '@/features/analytics';
@@ -33,6 +34,11 @@ export default async function DashboardPage({
             <WeekRangeGate {...gateProps} />
           </PeriodBoundary>
         }
+        actions={
+          <PeriodBoundary searchParams={searchParams} fallback={null}>
+            <PlanLinkGate {...gateProps} />
+          </PeriodBoundary>
+        }
       >
         <Suspense fallback={null}>
           <CurrentWeekBadge {...gateProps} />
@@ -41,8 +47,8 @@ export default async function DashboardPage({
       <Suspense fallback={<PillLinkSkeletonRow count={2} />}>
         <PeriodPills />
       </Suspense>
-      <PeriodBoundary searchParams={searchParams} fallback={<SummaryFallback />}>
-        <SummaryGate {...gateProps} />
+      <PeriodBoundary searchParams={searchParams} fallback={<DashboardFallback />}>
+        <DashboardGate {...gateProps} />
       </PeriodBoundary>
     </>
   );

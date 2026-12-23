@@ -8,7 +8,7 @@ import { usePlanFormRow } from '../../hooks/use-plan-form-row';
 import type { ExpectedCell, PlanReorderHandlers, PlanRow } from '../../types';
 import { fieldStateOf } from '../../utils/plan-allocation';
 import { ExpectedUnavailable } from './expected-unavailable';
-import { GoalStateBadge } from '../goal-state-badge';
+import { GoalStateBadge } from '@/components/ui/goal-state-badge';
 import { PlanReorderHandle } from './plan-reorder-handle';
 
 const CELL = 'px-2 py-3 sm:px-4';

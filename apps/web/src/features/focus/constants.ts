@@ -1,4 +1,5 @@
-import type { PlanGoalState, WeekFocusMark, WeekRefusal, WeeklyFocusTab } from './types';
+import type { PlanGoalState } from '@/types/plan-goal-state';
+import type { WeekFocusMark, WeekRefusal, WeeklyFocusTab } from './types';
 
 export const WEEKLY_FOCUS_TABS = [
   'plan',

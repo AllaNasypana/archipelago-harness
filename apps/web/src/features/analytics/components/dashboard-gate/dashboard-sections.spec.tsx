@@ -1,0 +1,193 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { DashboardVersion, DashboardWeek } from '@/lib/api/get-dashboard';
+import {
+  dashboardGoal,
+  dashboardVersion,
+  dashboardWeek,
+  noTimeVersion,
+} from '@/test/fixtures/dashboard-week';
+import { attentionGoal } from '@/test/fixtures/week-attention';
+import { renderWithI18n, TestProviders } from '@/test/render-with-i18n';
+import { requireDashboard } from '../../utils/require-dashboard';
+import { DashboardGate } from './index';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock('../../utils/require-dashboard', () => ({ requireDashboard: vi.fn() }));
+
+const read = vi.mocked(requireDashboard);
+
+const books = dashboardGoal({ minutes: 400, actual: 40 });
+const app = { goalId: 'goal-2', name: 'Ship the app' };
+const piano = { goalId: 'goal-3', name: 'Learn piano' };
+/** Version 1: Read books 50 and Learn piano 30 (sum 80); Ship the app is outside. */
+const original = dashboardVersion({
+  version: 1,
+  focus: 50,
+  focusMinutes: 500,
+  unplanned: 50,
+  unplannedMinutes: 500,
+  goals: [
+    { ...books, plannedAttention: 50, deviation: -10 },
+    dashboardGoal({ ...piano, plannedAttention: 30, minutes: 100, actual: 10, deviation: -20 }),
+  ],
+  unplannedGoals: [attentionGoal({ ...app, minutes: 500, actual: 50 })],
+});
+/** Version 2: Read books 60 and Ship the app 40; Learn piano is outside. */
+const current = dashboardVersion({
+  version: 2,
+  focus: 90,
+  focusMinutes: 900,
+  unplanned: 10,
+  unplannedMinutes: 100,
+  goals: [
+    { ...books, plannedAttention: 60, deviation: -20 },
+    dashboardGoal({ ...app, plannedAttention: 40, minutes: 500, actual: 50, deviation: 10 }),
+  ],
+  unplannedGoals: [attentionGoal({ ...piano, minutes: 100, actual: 10 })],
+});
+const twoVersions = (patch: Partial<DashboardWeek> = {}) =>
+  dashboardWeek({ trackedMinutes: 1000, original, current, ...patch });
+
+const element = async () => (
+  <>{await DashboardGate({ locale: 'en', searchParams: Promise.resolve({}) })}</>
+);
+
+async function renderSections(week: DashboardWeek) {
+  read.mockResolvedValue(week);
+  const view = renderWithI18n(await element());
+  return {
+    ...view,
+    reread: async (next: DashboardWeek | null) => {
+      read.mockResolvedValue(next);
+      view.rerender(<TestProviders>{await element()}</TestProviders>);
+    },
+  };
+}
+
+const pill = (name: string) => screen.getByRole('button', { name });
+const card = (index: number) =>
+  screen.getByRole('region', { name: 'Summary' }).querySelectorAll<HTMLElement>('dl > div')[index]!;
+const value = (index: number) => card(index).querySelector('dd')?.textContent;
+const goalRows = () =>
+  screen
+    .getAllByRole('rowheader')
+    .slice(0, -2)
+    .map((header) => within(header).getByRole('link').textContent);
+const outside = () =>
+  within(screen.getByRole('rowheader', { name: /Unplanned Attention/ }).closest('tr')!)
+    .getAllByRole('link')
+    .map((link) => link.textContent);
+const plannedCells = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1, 3)
+    .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
+
+function expectCurrent() {
+  expect(pill('Current Plan v2')).toHaveAttribute('aria-pressed', 'true');
+  expect(pill('Original Plan v1')).toHaveAttribute('aria-pressed', 'false');
+  expect(goalRows()).toEqual(['Read books', 'Ship the app']);
+  expect(plannedCells()).toEqual(['60%', '40%']);
+  expect(outside()).toEqual(['Learn piano']);
+  expect(value(1)).toBe('90.0%');
+  expect(value(2)).toBe('10.0%');
+  expect(screen.queryByText('Needs Review')).toBeNull();
+}
+
+beforeEach(() => read.mockReset());
+
+describe('DashboardSections version choice (AC-3)', () => {
+  it('starts on Current and Original changes rows, Planned, Needs Review and both cards (AC-3)', async () => {
+    const user = userEvent.setup();
+    await renderSections(twoVersions());
+
+    const group = screen.getByRole('group', { name: 'Plan version to compare' });
+    expect(within(group).getAllByRole('button')).toHaveLength(2);
+    expectCurrent();
+    const tracked = value(0);
+
+    await user.click(pill('Original Plan v1'));
+
+    expect(pill('Original Plan v1')).toHaveFocus();
+    expect(pill('Original Plan v1')).toHaveAttribute('aria-pressed', 'true');
+    expect(pill('Current Plan v2')).toHaveAttribute('aria-pressed', 'false');
+    expect(goalRows()).toEqual(['Read books', 'Learn piano']);
+    expect(plannedCells()).toEqual(['50%', '30%']);
+    expect(outside()).toEqual(['Ship the app']);
+    expect(value(0)).toBe(tracked);
+    expect(value(1)).toBe('50.0%');
+    expect(value(2)).toBe('50.0%');
+    expect(screen.getByText('Needs Review')).toBeVisible();
+
+    await user.click(pill('Current Plan v2'));
+    expectCurrent();
+  });
+
+  it('shows no group and no pill with one version (AC-3)', async () => {
+    await renderSections(dashboardWeek());
+
+    expect(screen.getByRole('table', { name: 'Attention Comparison' })).toBeVisible();
+    expect(screen.queryByRole('group', { name: 'Plan version to compare' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Plan/ })).toBeNull();
+  });
+
+  it('keeps Original over a re-read and shows its new values (AC-3)', async () => {
+    const user = userEvent.setup();
+    const view = await renderSections(twoVersions());
+    await user.click(pill('Original Plan v1'));
+
+    const next: DashboardVersion = { ...original, focus: 75, focusMinutes: 825 };
+    await view.reread(twoVersions({ trackedMinutes: 1100, original: next }));
+
+    expect(pill('Original Plan v1')).toHaveAttribute('aria-pressed', 'true');
+    expect(pill('Original Plan v1')).toHaveFocus();
+    expect(value(0)).toBe('18 h 20 min');
+    expect(value(1)).toBe('75.0%');
+  });
+
+  it('returns to Current when a re-read brings a new week (AC-3)', async () => {
+    const user = userEvent.setup();
+    const view = await renderSections(twoVersions());
+    await user.click(pill('Original Plan v1'));
+    expect(pill('Original Plan v1')).toHaveAttribute('aria-pressed', 'true');
+
+    await view.reread(twoVersions({ weekStart: '2026-11-30', weekEnd: '2026-12-06' }));
+
+    expectCurrent();
+  });
+
+  it('returns to Current after a failed re-read and a later success (AC-3)', async () => {
+    const user = userEvent.setup();
+    const view = await renderSections(twoVersions());
+    await user.click(pill('Original Plan v1'));
+
+    await view.reread(null);
+    expect(screen.queryByRole('table')).toBeNull();
+    await view.reread(twoVersions());
+
+    expectCurrent();
+  });
+
+  it('switches the versions of a plan without tracked time (AC-4)', async () => {
+    const user = userEvent.setup();
+    const without = (version: DashboardVersion) =>
+      noTimeVersion({
+        version: version.version,
+        goals: version.goals.map((goal) => ({
+          ...goal,
+          minutes: 0,
+          actual: null,
+          deviation: null,
+        })),
+      });
+    await renderSections(
+      twoVersions({ trackedMinutes: 0, original: without(original), current: without(current) }),
+    );
+    expect(plannedCells()).toEqual(['60%', '40%']);
+
+    await user.click(pill('Original Plan v1'));
+
+    expect(plannedCells()).toEqual(['50%', '30%']);
+  });
+});

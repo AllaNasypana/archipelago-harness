@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-07
-version: 3
-updated_at: 2026-12-23T11:57:52Z
+version: 4
+updated_at: 2026-12-23T13:51:18Z
 produced_by: backlog-sync
 ---
 
@@ -106,3 +106,16 @@ leaves open, asked at the clarification of the story they name.
 - **Source:** owner, clarification of US-07-01-web Q4, 2026-12-23: "Yes, current week only
   (Recommended)"; mockup `01-dashboard.html`, Default
 - **Affects:** US-07-01-web, US-07-07-web
+
+### D-07-08 — Needs Review on the Dashboard follows the Planned total only
+
+- **Status:** DECIDED
+- **Decision:** On the Dashboard the Needs Review badge stands in the Total row of the Attention
+  Comparison and is shown only while the Planned total of the chosen version is below 100%. The
+  second reason of BR-019 (D44), an inactive Goal in the Current Plan of the current or a future
+  week, is not shown as Needs Review on the Dashboard: the inactive Goals carry their own badges in
+  the rows, and the full mark with its reasons stays on Weekly Focus. The Dashboard answer needs no
+  flag for it and the web makes no second request.
+- **Source:** owner, clarification of US-07-02-web Q1, 2026-12-23: "(a) Лише сума (рекомендую)";
+  BRD BR-019 (D44); epic §4, Underallocation; mockup `01-dashboard.html`, Underallocated Plan
+- **Affects:** US-07-02-web, US-07-03-web, US-07-05-web
