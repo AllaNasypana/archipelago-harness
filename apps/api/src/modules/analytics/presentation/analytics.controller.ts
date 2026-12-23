@@ -48,7 +48,7 @@ export class AnalyticsController {
   @ApiOperation({
     operationId: 'getDashboard',
     description:
-      'The current or the previous week: its finalization, Tracked Time and, against the Original and the Current version, Focus and Unplanned Attention and each deviation, unrounded; `original` and `current` are null for No Confirmed Plan (FR-034, FR-035, BR-024, BR-025, BR-027).',
+      'The current or the previous week: its finalization, Tracked Time and, against the Original and the Current version, Focus and Unplanned Attention, each deviation and at most four insights, unrounded; `original` and `current` are null for No Confirmed Plan (FR-034, FR-035, FR-037, BR-024, BR-025, BR-027).',
   })
   @ApiOkResponse({ type: DashboardResponseDto, headers: NO_STORE })
   @ApiBadRequestResponse({ type: ApiErrorBody })

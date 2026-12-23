@@ -205,6 +205,17 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
       minutes: 10,
       actual: third,
     });
+    const deviationInsight = (
+      goalId: string,
+      plannedAttention: number,
+      minutes: number,
+    ) => ({
+      kind: 'deviation',
+      goalId,
+      plannedAttention,
+      actual: share(minutes, 30),
+      deviation: share(minutes, 30) - plannedAttention,
+    });
 
     const response = await read(user.token);
 
@@ -220,6 +231,11 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
         unplanned: third,
         goals: [focusRow(a, 40, 10), focusRow(b, 30, 10), focusRow(d, 20, 0)],
         unplannedGoals: [outsideRow(c)],
+        insights: [
+          { kind: 'underallocated_plan', unallocated: 10 },
+          { kind: 'unplanned_attention', unplanned: third },
+          deviationInsight(d, 20, 0),
+        ],
       },
       current: {
         version: 2,
@@ -229,6 +245,11 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
         unplanned: share(20, 30),
         goals: [focusRow(a, 60, 10)],
         unplannedGoals: [outsideRow(b), outsideRow(c)],
+        insights: [
+          { kind: 'underallocated_plan', unallocated: 40 },
+          { kind: 'unplanned_attention', unplanned: share(20, 30) },
+          deviationInsight(a, 60, 10),
+        ],
       },
     });
   });
@@ -311,6 +332,10 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
         },
       ],
       unplannedGoals: [],
+      insights: [
+        { kind: 'missing_activity' },
+        { kind: 'underallocated_plan', unallocated: 60 },
+      ],
     };
 
     const response = await read(user.token);
@@ -353,13 +378,26 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
         focus: body.current?.focus,
         unplanned: body.current?.unplanned,
         deviation: body.current?.goals[0].deviation,
+        insights: body.current?.insights,
       };
     };
+    const insightsWith = (unplanned: number, deviation: number) => [
+      { kind: 'underallocated_plan', unallocated: 60 },
+      { kind: 'unplanned_attention', unplanned },
+      {
+        kind: 'deviation',
+        goalId: a,
+        plannedAttention: 40,
+        actual: 40 + deviation,
+        deviation,
+      },
+    ];
     expect(await figures()).toEqual({
       trackedMinutes: 40,
       focus: 25,
       unplanned: 75,
       deviation: -15,
+      insights: insightsWith(75, -15),
     });
 
     const edited = await request(app.getHttpServer())
@@ -373,6 +411,7 @@ describe('GET /api/v1/analytics/dashboard (e2e, US-07-01-api)', () => {
       focus: 50,
       unplanned: 50,
       deviation: 10,
+      insights: insightsWith(50, 10),
     });
   });
 

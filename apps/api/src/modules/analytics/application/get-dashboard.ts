@@ -20,6 +20,7 @@ import {
   type DashboardPeriod,
   type WeekFinalization,
 } from '../domain/dashboard.js';
+import { insightsOf, type DashboardInsight } from '../domain/insights.js';
 import type {
   AttentionPlannedGoalRead,
   VersionAttentionRead,
@@ -34,6 +35,7 @@ export type DashboardFocusGoalRead = AttentionPlannedGoalRead & {
 };
 export type DashboardVersionRead = Omit<VersionAttentionRead, 'goals'> & {
   goals: DashboardFocusGoalRead[];
+  insights: DashboardInsight[];
 };
 export type DashboardRead = {
   period: DashboardPeriod;
@@ -78,7 +80,11 @@ export class GetDashboard {
       const attention = await this.attention.of({ caller, week }, tx);
       const { original, current } = attention;
       const toDashboard = await this.focusGoalsOf(
-        { caller, versions: [original, current] },
+        {
+          caller,
+          trackedMinutes: attention.trackedMinutes,
+          versions: [original, current],
+        },
         tx,
       );
       return {
@@ -113,13 +119,18 @@ export class GetDashboard {
 
   /**
    * One read each of priority, progress and all-time minutes for the Focus Goals of both
-   * versions, none without a plan; answers the mapper that adds them and each deviation.
+   * versions, none without a plan; answers the mapper that adds them, each deviation and the
+   * insights of a version.
    */
   private async focusGoalsOf(
-    input: { caller: Caller; versions: (VersionAttentionRead | null)[] },
+    input: {
+      caller: Caller;
+      trackedMinutes: number;
+      versions: (VersionAttentionRead | null)[];
+    },
     tx: TransactionContext,
   ): Promise<(version: VersionAttentionRead) => DashboardVersionRead> {
-    const { caller, versions } = input;
+    const { caller, trackedMinutes, versions } = input;
     const goalIds = [
       ...new Set(
         versions.flatMap((version) =>
@@ -146,6 +157,7 @@ export class GetDashboard {
         deviation: deviationOf(goal.actual, goal.plannedAttention),
         allTimeMinutes: minutesOf.get(goal.goalId) ?? 0,
       })),
+      insights: insightsOf(trackedMinutes, version),
     });
   }
 }

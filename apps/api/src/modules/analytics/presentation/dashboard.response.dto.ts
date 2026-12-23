@@ -1,4 +1,9 @@
-import { ApiProperty, OmitType } from '@nestjs/swagger';
+import {
+  ApiExtraModels,
+  ApiProperty,
+  OmitType,
+  getSchemaPath,
+} from '@nestjs/swagger';
 import { PRIORITIES, type Priority } from '../../../common/priority.js';
 import type {
   DashboardRead,
@@ -10,6 +15,13 @@ import {
   type DashboardPeriod,
   type WeekFinalization,
 } from '../domain/dashboard.js';
+import { MAX_INSIGHTS, type DashboardInsight } from '../domain/insights.js';
+import {
+  DeviationInsightResponseDto,
+  MissingActivityInsightResponseDto,
+  UnderallocatedPlanInsightResponseDto,
+  UnplannedAttentionInsightResponseDto,
+} from './insight.response.dto.js';
 import {
   AttentionPlannedGoalResponseDto,
   VersionAttentionResponseDto,
@@ -18,6 +30,12 @@ import {
 } from './week-attention.response.dto.js';
 
 const DATE = { type: String, pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
+const INSIGHT_SCHEMAS = {
+  missing_activity: MissingActivityInsightResponseDto,
+  underallocated_plan: UnderallocatedPlanInsightResponseDto,
+  unplanned_attention: UnplannedAttentionInsightResponseDto,
+  deviation: DeviationInsightResponseDto,
+} satisfies Record<DashboardInsight['kind'], unknown>;
 
 export class DashboardFocusGoalResponseDto extends AttentionPlannedGoalResponseDto {
   @ApiProperty({
@@ -51,12 +69,40 @@ export class DashboardFocusGoalResponseDto extends AttentionPlannedGoalResponseD
 }
 
 /** One confirmed version compared with the week, deviations included (BR-024, BR-027). */
+@ApiExtraModels(...Object.values(INSIGHT_SCHEMAS))
 export class DashboardVersionResponseDto extends OmitType(
   VersionAttentionResponseDto,
   ['goals'],
 ) {
   @ApiProperty({ type: () => [DashboardFocusGoalResponseDto] })
   goals!: DashboardFocusGoalResponseDto[];
+
+  @ApiProperty({
+    type: 'array',
+    maxItems: MAX_INSIGHTS,
+    items: {
+      oneOf: Object.values(INSIGHT_SCHEMAS).map((schema) => ({
+        $ref: getSchemaPath(schema),
+      })),
+      discriminator: {
+        propertyName: 'kind',
+        mapping: Object.fromEntries(
+          Object.entries(INSIGHT_SCHEMAS).map(([kind, schema]) => [
+            kind,
+            getSchemaPath(schema),
+          ]),
+        ),
+      },
+    },
+    description:
+      'In display order: Missing Activity, Underallocated Plan, Unplanned Attention, deviations (FR-037).',
+  })
+  insights!: (
+    | MissingActivityInsightResponseDto
+    | UnderallocatedPlanInsightResponseDto
+    | UnplannedAttentionInsightResponseDto
+    | DeviationInsightResponseDto
+  )[];
 }
 
 /** The Dashboard week: which it is, its Tracked Time and both plan versions (FR-034, FR-035). */
@@ -120,4 +166,5 @@ const dashboardVersionOf = (
     progress: goal.progress,
     allTimeMinutes: goal.allTimeMinutes,
   })),
+  insights: version.insights,
 });

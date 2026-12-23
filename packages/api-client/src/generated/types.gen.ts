@@ -212,12 +212,30 @@ export type DashboardVersionResponseDto = {
     focusMinutes: number;
     goals: Array<DashboardFocusGoalResponseDto>;
     /**
+     * In display order: Missing Activity, Underallocated Plan, Unplanned Attention, deviations (FR-037).
+     */
+    insights: Array<MissingActivityInsightResponseDto | UnderallocatedPlanInsightResponseDto | UnplannedAttentionInsightResponseDto | DeviationInsightResponseDto>;
+    /**
      * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
      */
     unplanned: number | null;
     unplannedGoals: Array<AttentionShareGoalResponseDto>;
     unplannedMinutes: number;
     version: number;
+};
+
+export type DeviationInsightResponseDto = {
+    /**
+     * Unrounded Actual share.
+     */
+    actual: number;
+    /**
+     * Unrounded `actual − plannedAttention` in percentage points, at least 10 either way.
+     */
+    deviation: number;
+    goalId: string;
+    kind: 'deviation';
+    plannedAttention: number;
 };
 
 export type EligibleGoalPageResponseDto = {
@@ -402,6 +420,10 @@ export type GoogleSignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type MissingActivityInsightResponseDto = {
+    kind: 'missing_activity';
+};
+
 export type PlanGoalDto = {
     goalId: string;
     plannedAttention: number;
@@ -519,6 +541,22 @@ export type TodayResponseDto = {
     today: string;
     weekEnd: string;
     weekStart: string;
+};
+
+export type UnderallocatedPlanInsightResponseDto = {
+    kind: 'underallocated_plan';
+    /**
+     * 100 minus the Planned Attention total of the version.
+     */
+    unallocated: number;
+};
+
+export type UnplannedAttentionInsightResponseDto = {
+    kind: 'unplanned_attention';
+    /**
+     * The version's unrounded Unplanned share, above 0.
+     */
+    unplanned: number;
 };
 
 export type UpdateContributionRequestDto = {
