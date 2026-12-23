@@ -1,16 +1,16 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-07
-version: 5
-updated_at: 2026-12-23T19:26:34Z
+version: 6
+updated_at: 2026-12-23T20:36:37Z
 produced_by: backlog-sync
 ---
 
 # EPIC-07 — Decisions
 
-Seeded at BACKLOG_SYNC (2026-12-23). D-07-01…03 are placements by backlog-sync that the owner
-confirms or changes at HUMAN_BACKLOG_APPROVAL; D-07-04 and D-07-05 are product questions the epic
-leaves open, asked at the clarification of the story they name.
+Seeded at BACKLOG_SYNC (2026-12-23). D-07-01…03 are placements by backlog-sync, in force since the
+owner approved the backlog; the others are product questions the epic left open and answers of the
+owner. One is `OPEN`: D-07-10, asked at the clarification of US-07-08-web.
 
 ### D-07-01 — How the Dashboard work is cut and where the risk sits
 
@@ -79,12 +79,11 @@ leaves open, asked at the clarification of the story they name.
 
 ### D-07-05 — Does a save in another tab of the browser show the Updated notice?
 
-- **Status:** OPEN
-- **Question:** D56 shows the notice after a save "in the same browser session". Does a save made
-  in another tab of the same browser count when the user returns to a Dashboard left open? The
-  figures are re-read either way (D-05-18). Options: (a) no, only saves of the same tab; (b) yes,
-  saves of any tab of this browser. Recommendation: (a), the simpler one: the tab knows its own
-  saves without shared browser storage.
+- **Status:** DECIDED
+- **Decision:** No. Updated is shown only after a save made in this same tab; a save in another tab
+  of the browser does not count, although the figures are re-read either way (D-05-18). This is how
+  "in the same browser session" of D56 and AD-AC-47 is read. Option (a) of the question.
+- **Source:** owner, 2026-12-23 (backlog amend, item 1)
 - **Affects:** US-07-08-web
 
 ### D-07-06 — The Dashboard skeleton grows with its sections
@@ -120,3 +119,24 @@ leaves open, asked at the clarification of the story they name.
 - **Source:** owner, clarification of US-07-02-web Q1, 2026-12-23: "(a) Лише сума (рекомендую)";
   BRD BR-019 (D44); epic §4, Underallocation; mockup `01-dashboard.html`, Underallocated Plan
 - **Affects:** US-07-02-web, US-07-03-web, US-07-05-web
+
+### D-07-09 — When "the values were recalculated" for the Updated notice
+
+- **Status:** DECIDED
+- **Decision:** Updated is shown only when the data of the shown week after the re-read really
+  differ from those shown before the save. A save that changed nothing in the shown week gives no
+  notice. This is how "the values were recalculated" of D56 and AD-AC-47 is read; it applies
+  together with D-07-05. Option (b) of the question.
+- **Source:** owner, 2026-12-23 (backlog amend, item 2); BRD D56, FR-039; AD-AC-47
+- **Affects:** US-07-08-web
+
+### D-07-10 — Does a change only in a Goal's time in all weeks show the Updated notice?
+
+- **Status:** OPEN
+- **Question:** Focus Goals also shows each Goal's time in all weeks (D73, AD-AC-54). A Contribution
+  saved for another week changes that figure on the page, while the time, plan and attention of the
+  shown week stay the same. Is that a change of "the data of the shown week" (D-07-09)? Options:
+  (a) yes, any figure shown on the page counts; (b) no, a change only in the time in all weeks gives
+  no notice. Recommendation: (a): the user sees a figure change, and one comparison of everything
+  shown is the simpler rule.
+- **Affects:** US-07-08-web

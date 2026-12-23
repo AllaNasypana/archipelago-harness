@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
-import { bffCall, dashboardData } from './dashboard-data';
+import { bffCall, dashboardData, previousWeekTime } from './dashboard-data';
 import { signUp } from './sign-up';
 
 const t = en.dashboard;
@@ -107,8 +107,6 @@ test('an invalid period ends on the bare URL and Back leaves the page before (AC
   await expect(page).toHaveURL(/\/en\/projects$/);
 });
 
-// The message keys of the comparison are read inside the tests, so the tests above still load
-// before the keys exist.
 const versionPill = (page: Page, template: string, version: number) =>
   page.getByRole('button', { name: template.replace('{version}', String(version)), exact: true });
 const tracked = (page: Page) => summary(page).locator('dd').first();
@@ -210,8 +208,6 @@ test('keyboard path from the comparison through the Focus Goals (US-07-03-web AC
   const original = versionPill(page, t.comparison.originalVersion, 1);
   await original.click();
   await expect(original).toHaveAttribute('aria-pressed', 'true');
-  // Asserted before use: without the texts the table cannot be named.
-  expect(t.focusGoals, 'dashboard.focusGoals messages').toBeDefined();
   const table = page.getByRole('table', {
     name: `${t.focusGoals.title} ${t.focusGoals.version.replace('{version}', '1')}`,
   });
@@ -237,8 +233,6 @@ test('keyboard path from the Focus Goals through the insight links (US-07-05-web
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   await signUp(page);
   const data = await dashboardData(page, { hasTime: false, plannedAttention: 60 });
-  // Asserted before use: without the texts the section cannot be named.
-  expect(t.insights, 'dashboard.insights messages').toBeDefined();
   const section = page.getByRole('region', { name: t.insights.title });
   const add = section.getByRole('link', { name: en.contributions.add.action });
   const edit = section.getByRole('link', { name: en.focus.plan.edit });
@@ -287,9 +281,7 @@ test('keyboard path from the pills through the block with time (US-07-06-web AC-
   await signUp(page);
   await dashboardData(page, { hasTime: true, hasPlan: false });
   const { weekStart } = await bffCall(page, 'GET', '/api/weeks/today', 200);
-  // Read inside the test: the tests above still load before the keys exist.
   const view = t.comparison.noPlan.viewContributions;
-  expect(view, 'dashboard.comparison.noPlan.viewContributions message').toBeDefined();
   const create = page.getByRole('link', { name: en.focus.plan.empty.create });
   const contributions = page.getByRole('link', { name: view });
 
@@ -337,7 +329,6 @@ test('keyboard path to Create First Goal with the one Project chosen (US-07-06-w
   await signUp(page);
   const name = `Lonely project ${crypto.randomUUID()}`;
   const project = await bffCall(page, 'POST', '/api/projects', 201, { name, priority: 'P1' });
-  expect(t.empty, 'dashboard.empty messages').toBeDefined();
 
   await openWithoutPlan(page);
   await page.keyboard.press(tab);
@@ -348,4 +339,26 @@ test('keyboard path to Create First Goal with the one Project chosen (US-07-06-w
   await expect(title(page)).toHaveText(en.goals.create.heading);
   // The page's back link holds the name too; the chosen Project is the one in the form.
   await expect(page.locator('main form').getByText(name, { exact: true })).toBeVisible();
+});
+
+test('keyboard path to the contributions of the previous week (US-07-07-web AC-3)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await signUp(page);
+  const { goalId } = await dashboardData(page, { hasTime: false, hasPlan: false });
+  const { weekStart, weekEnd } = await previousWeekTime(page, goalId);
+
+  await page.goto('/en/dashboard?period=previous');
+  await expect(summary(page)).toBeVisible();
+  const link = page.getByRole('region', { name: t.comparison.title }).getByRole('link');
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveText(t.comparison.noPlan.viewPreviousContributions);
+  await pill(page, t.period.previous).focus();
+  await page.keyboard.press(tab);
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(new RegExp(`/en/contributions\\?from=${weekStart}&to=${weekEnd}$`));
 });

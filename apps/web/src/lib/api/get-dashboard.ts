@@ -1,6 +1,7 @@
 import 'server-only';
 import type {
   DashboardFocusGoalResponseDto,
+  DashboardResponseDto,
   DeviationInsightResponseDto,
   GetDashboardData,
   MissingActivityInsightResponseDto,
@@ -40,12 +41,27 @@ export type DashboardWeek = {
   period: DashboardPeriod;
   weekStart: string;
   weekEnd: string;
+  /** `null` for the Current Week, a status for the Previous Week. */
+  finalization: DashboardResponseDto['finalization'];
   trackedMinutes: number;
   original: DashboardVersion | null;
   current: DashboardVersion | null;
 };
 
 const priorities: readonly unknown[] = PRIORITIES;
+
+const PAST_FINALIZATIONS: readonly unknown[] = [
+  'not_finalized',
+  'finalized',
+  'outside_reflection',
+] satisfies DashboardResponseDto['finalization'][];
+
+/** A finalization that fits its period: none for the Current Week, a status for the Previous. */
+const isFinalizationOf = (
+  period: DashboardPeriod,
+  value: unknown,
+): value is DashboardWeek['finalization'] =>
+  period === 'current' ? value === null : PAST_FINALIZATIONS.includes(value);
 
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && isCalendarDate(value);
@@ -111,11 +127,12 @@ function toDashboardVersion(value: unknown, hasTime: boolean): DashboardVersion 
 
 function toDashboardWeek(body: unknown, asked: DashboardPeriod): DashboardWeek | null {
   if (!isRecord(body)) return null;
-  const { period, weekStart, weekEnd, trackedMinutes } = body;
+  const { period, weekStart, weekEnd, finalization, trackedMinutes } = body;
   if (period !== asked || !isDate(weekStart) || !isDate(weekEnd) || !isCount(trackedMinutes)) {
     return null;
   }
-  const week = { period: asked, weekStart, weekEnd, trackedMinutes };
+  if (!isFinalizationOf(asked, finalization)) return null;
+  const week = { period: asked, weekStart, weekEnd, finalization, trackedMinutes };
   if (body.original === null && body.current === null) {
     return { ...week, original: null, current: null };
   }

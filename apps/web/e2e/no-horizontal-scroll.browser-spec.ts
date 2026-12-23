@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
-import { bffCall, dashboardData } from './dashboard-data';
+import { bffCall, dashboardData, previousWeekTime } from './dashboard-data';
 import { signUp } from './sign-up';
 
 const bannerTitles = { en: en.auth.unverifiedBanner.title, uk: uk.auth.unverifiedBanner.title };
@@ -94,7 +94,6 @@ for (const locale of ['en', 'uk'] as const) {
     test(`Dashboard comparison of two versions has no horizontal scroll at ${width} px (${locale}) (US-07-02-web AC-1, AC-2)`, async ({
       page,
     }) => {
-      // Read inside the test: the tests above still load before the keys exist.
       const { comparison } = messages[locale].dashboard;
       const { aboutRounding } = messages[locale].focus.comparison;
       await page.setViewportSize({ width, height: 640 });
@@ -142,10 +141,8 @@ for (const locale of ['en', 'uk'] as const) {
         const section = page.getByRole('region', { name: dashboard.comparison.title });
         await expect(section.getByRole('link', { name: focus.plan.empty.create })).toBeVisible();
         const view = dashboard.comparison.noPlan.viewContributions;
-        expect(view, 'dashboard.comparison.noPlan.viewContributions message').toBeDefined();
         await expect(section.getByRole('link', { name: view })).toBeVisible();
       } else {
-        expect(dashboard.empty, 'dashboard.empty messages').toBeDefined();
         await expect(
           page.getByRole('heading', { level: 2, name: dashboard.empty.ready.title }),
         ).toBeVisible();
@@ -163,8 +160,6 @@ for (const locale of ['en', 'uk'] as const) {
     const data = await dashboardData(page, { hasTime: true, versions: 2 });
     await page.goto(`/${locale}/dashboard`);
     const { dashboard, goals } = messages[locale];
-    // Asserted first: without the texts nothing below can be located.
-    expect(dashboard.focusGoals, 'dashboard.focusGoals messages').toBeDefined();
     const text = dashboard.focusGoals;
     const nameOf = (version: number) =>
       `${text.title} ${text.version.replace('{version}', String(version))}`;
@@ -231,13 +226,11 @@ for (const locale of ['en', 'uk'] as const) {
 }
 
 for (const locale of ['en', 'uk'] as const) {
-  // Read inside the tests: the tests above still load before the keys exist.
   const openInsights = async (page: Page, options: Parameters<typeof dashboardData>[1]) => {
     await signUp(page);
     await dashboardData(page, options);
     await page.goto(`/${locale}/dashboard`);
     const { insights } = messages[locale].dashboard;
-    expect(insights, 'dashboard.insights messages').toBeDefined();
     const section = page.getByRole('region', { name: insights.title });
     await expect(section).toBeVisible();
     return section;
@@ -304,7 +297,6 @@ for (const locale of ['en', 'uk'] as const) {
   // The longest name a Project may have, with no place to break it.
   const longName = () => crypto.randomUUID().replaceAll('-', '').padEnd(100, 'W');
 
-  // Read inside the tests: the tests above still load before the keys exist.
   const states: {
     state: string;
     ac: string;
@@ -364,10 +356,36 @@ for (const locale of ['en', 'uk'] as const) {
     }) => {
       await signUp(page);
       await seed(page);
-      expect(messages[locale].dashboard.empty, 'dashboard.empty messages').toBeDefined();
       await page.goto(`/${locale}/dashboard`);
 
       await expect(page.getByRole('heading', { level: 2, name: title() })).toBeVisible();
+      await expectNoHorizontalScroll(page);
+    });
+  }
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  for (const hasTime of [true, false]) {
+    const state = hasTime ? 'with time' : 'without time';
+
+    test(`Dashboard before the first week of use ${state} has no horizontal scroll at 320 px (${locale}) (US-07-07-web AC-3, AC-4)`, async ({
+      page,
+    }) => {
+      await signUp(page);
+      const { goalId } = await dashboardData(page, { hasTime: false, hasPlan: false });
+      if (hasTime) await previousWeekTime(page, goalId);
+      await page.goto(`/${locale}/dashboard?period=previous`);
+      const { dashboard } = messages[locale];
+      await expect(page.getByRole('region', { name: dashboard.summary.label })).toBeVisible();
+
+      await expect(page.getByText(dashboard.pastWeek.beforeFirstWeek)).toBeVisible();
+      const section = page.getByRole('region', { name: dashboard.comparison.title });
+      if (hasTime) {
+        const name = dashboard.comparison.noPlan.viewPreviousContributions;
+        await expect(section.getByRole('link', { name })).toBeVisible();
+      } else {
+        await expect(section.getByRole('link')).toHaveCount(0);
+      }
       await expectNoHorizontalScroll(page);
     });
   }

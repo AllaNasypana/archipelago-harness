@@ -67,7 +67,21 @@ const expected = {
             'Time is recorded this week, but there is no confirmed plan to compare it with.',
           previous: 'That week ended without a confirmed plan. A plan cannot be added afterwards.',
           viewContributions: 'View the contributions of this week',
+          viewPreviousContributions: 'View the contributions of that week',
         },
+      },
+      pastWeek: {
+        badge: 'Past week',
+        notFinalized: {
+          title: 'That week is not finalized',
+          description:
+            'The plan is read-only. Contributions of that week can still change, and the values here change with them.',
+        },
+        finalized: {
+          title: 'That week is finalized',
+          description: 'Its plan and recorded time are locked.',
+        },
+        beforeFirstWeek: 'That week is before your first week in Archipelago, so it has no review.',
       },
       empty: {
         ready: {
@@ -214,7 +228,22 @@ const expected = {
           previous:
             'Той тиждень завершився без підтвердженого плану. Додати план пізніше не можна.',
           viewContributions: 'Переглянути внески цього тижня',
+          viewPreviousContributions: 'Переглянути внески того тижня',
         },
+      },
+      pastWeek: {
+        badge: 'Минулий тиждень',
+        notFinalized: {
+          title: 'Той тиждень не фіналізовано',
+          description:
+            'План доступний лише для перегляду. Внески того тижня ще можна змінювати, і значення тут зміняться разом із ними.',
+        },
+        finalized: {
+          title: 'Той тиждень фіналізовано',
+          description: 'Його план і записаний час заблоковано.',
+        },
+        beforeFirstWeek:
+          'Той тиждень передує вашому першому тижню в Archipelago, тож рефлексії для нього немає.',
       },
       empty: {
         ready: {

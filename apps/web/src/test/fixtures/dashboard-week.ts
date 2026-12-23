@@ -73,6 +73,7 @@ export function dashboardWeek(overrides: Partial<DashboardWeek> = {}): Dashboard
     weekStart: '2026-11-23',
     weekEnd: '2026-11-29',
     trackedMinutes: 1230,
+    finalization: overrides.period === 'previous' ? 'not_finalized' : null,
     original: current,
     current,
     ...overrides,

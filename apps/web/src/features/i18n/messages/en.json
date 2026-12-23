@@ -299,9 +299,22 @@
       "noPlan": {
         "title": "No weekly plan",
         "withTime": "Time is recorded this week, but there is no confirmed plan to compare it with.",
+        "viewPreviousContributions": "View the contributions of that week",
         "viewContributions": "View the contributions of this week",
         "previous": "That week ended without a confirmed plan. A plan cannot be added afterwards."
       }
+    },
+    "pastWeek": {
+      "badge": "Past week",
+      "notFinalized": {
+        "title": "That week is not finalized",
+        "description": "The plan is read-only. Contributions of that week can still change, and the values here change with them."
+      },
+      "finalized": {
+        "title": "That week is finalized",
+        "description": "Its plan and recorded time are locked."
+      },
+      "beforeFirstWeek": "That week is before your first week in Archipelago, so it has no review."
     },
     "empty": {
       "ready": {

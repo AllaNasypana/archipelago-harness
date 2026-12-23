@@ -56,6 +56,7 @@ const mapped = (patch: object = {}) => ({
   period: 'current',
   weekStart: '2026-11-23',
   weekEnd: '2026-11-29',
+  finalization: null,
   trackedMinutes: 100,
   original: mappedVersion({ version: 1 }),
   current: mappedVersion(),
@@ -85,9 +86,10 @@ describe('getDashboard', () => {
     'asks for the %s period with a Bearer token, no-store and a 5000 ms timeout (AC-1)',
     async (period) => {
       const timeout = vi.spyOn(AbortSignal, 'timeout');
-      fetchMock.mockResolvedValue(json(body({ period })));
+      const patch = { period, finalization: period === 'previous' ? 'not_finalized' : null };
+      fetchMock.mockResolvedValue(json(body(patch)));
 
-      expect(await getDashboard(period)).toEqual({ ok: true, data: mapped({ period }) });
+      expect(await getDashboard(period)).toEqual({ ok: true, data: mapped(patch) });
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -119,6 +121,44 @@ describe('getDashboard', () => {
 
     expect(await getDashboard('current')).toEqual({ ok: true, data: mapped(expected) });
   });
+
+  const withoutPlan = { original: null, current: null };
+
+  it.each([
+    ['current', null],
+    ['previous', 'not_finalized'],
+    ['previous', 'finalized'],
+    ['previous', 'outside_reflection'],
+  ] as const)(
+    'returns the %s week finalization %s unchanged, with and without a plan (US-07-07-web AC-1, AC-2, AC-4)',
+    async (period, finalization) => {
+      for (const plan of [{}, withoutPlan]) {
+        const patch = { period, finalization, ...plan };
+        fetchMock.mockResolvedValue(json(body(patch)));
+
+        expect(await getDashboard(period)).toStrictEqual({ ok: true, data: mapped(patch) });
+      }
+    },
+  );
+
+  it.each([
+    ['previous', 'a null finalization', null],
+    ['previous', 'an unknown finalization', 'locked'],
+    ['previous', 'no finalization key', undefined],
+    ['current', 'the status not_finalized', 'not_finalized'],
+    ['current', 'the status finalized', 'finalized'],
+    ['current', 'the status outside_reflection', 'outside_reflection'],
+    ['current', 'an unknown finalization', 'locked'],
+    ['current', 'no finalization key', undefined],
+  ] as const)(
+    'returns unexpected for the %s week with %s (US-07-07-web AC-5)',
+    async (period, _name, finalization) => {
+      // `JSON.stringify` leaves a key with `undefined` out.
+      fetchMock.mockResolvedValue(json(body({ period, finalization })));
+
+      expect(await getDashboard(period)).toEqual(unexpected);
+    },
+  );
 
   it('returns only the listed fields of both versions, unrounded (AC-1, AC-3)', async () => {
     const thirds = { focus: 100 / 3, unplanned: 200 / 3 };

@@ -39,6 +39,21 @@ export async function bffCall(
   );
 }
 
+/** One Contribution on the last day of the previous week; returns the dates of that week. */
+export async function previousWeekTime(page: Page, goalId: string) {
+  const { weekStart } = await bffCall(page, 'GET', '/api/weeks/today', 200);
+  const day = new Date(`${weekStart}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  const date = day.toISOString().slice(0, 10);
+  await bffCall(page, 'POST', '/api/contributions', 201, {
+    goalId,
+    date,
+    durationMinutes: 90,
+    requestId: crypto.randomUUID(),
+  });
+  return bffCall(page, 'GET', `/api/weeks/of?date=${date}`, 200);
+}
+
 /**
  * Creates, from the signed-in page, a Project, a Goal and this week's confirmed plan on it, with
  * one Contribution of 90 minutes per planned Goal when asked.

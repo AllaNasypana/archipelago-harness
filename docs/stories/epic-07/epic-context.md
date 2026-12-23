@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-07
-version: 1
-updated_at: 2026-12-22T22:56:10Z
+version: 2
+updated_at: 2026-12-23T20:36:37Z
 produced_by: backlog-sync
 ---
 
@@ -708,6 +708,9 @@ effective_from_week)` where `effective_from_week` is a local Monday (`date`, ADR
 > - For a past week the plan link reads **View Plan** instead of Edit Plan.
 > - The Updated notice is a status line under the period switch that disappears after 5 seconds
 >   and has no Close control.
+> - The banner of a finalized Previous Week says that its plan and recorded time are locked. It
+>   does not say that the values of the page no longer change: a Goal's time in all weeks, its
+>   Progress and its state are shown as they are now (AD-AC-54, BRD D73; owner, 2026-12-23).
 > - Δ is coloured by its sign (owner, 2026-12-23): above the plan `text-info`, below it
 >   `text-warning-text`, a Δ that reads 0.0 pp muted. Blue and orange, not green and red: the
 >   success green does not reach 4.5:1 as text, and a deviation is not a good or a bad result.

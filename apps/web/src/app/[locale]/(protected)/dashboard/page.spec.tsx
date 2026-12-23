@@ -6,6 +6,7 @@ import {
   PeriodBoundary,
   DashboardFallback,
   DashboardGate,
+  PastWeekBadgeGate,
   PeriodPills,
   PlanLinkGate,
   WeekRangeFallback,
@@ -77,7 +78,12 @@ describe('dashboard page', () => {
     const elements = await page('en');
 
     const range = only(elements, PageHeader).props.subtitleSlot!;
-    const cards = only(elements, PeriodBoundary);
+    const bodies = elements.filter((element) => element.type === PeriodBoundary);
+    // The badge of a past week has its own boundary, in the title.
+    expect(bodies).toHaveLength(2);
+    const cards = bodies.find((body) =>
+      collect(body.props.children).some((element) => element.type === DashboardGate),
+    )!;
     for (const [boundary, fallback, gate] of [
       [range, WeekRangeFallback, WeekRangeGate],
       [cards, DashboardFallback, DashboardGate],
@@ -98,6 +104,17 @@ describe('dashboard page', () => {
     expect(link?.props.searchParams).toBe(searchParams);
     expect(link?.props.fallback).toBeNull();
     const inside = only(collect(link?.props.children), PlanLinkGate);
+    expect(inside.props).toEqual({ locale: 'en', searchParams });
+  });
+
+  it('puts the past week badge in the title in its own PeriodBoundary (US-07-07-web AC-5)', async () => {
+    const elements = await page('en');
+
+    const title = collect(only(elements, PageHeader));
+    const badge = only(title, PeriodBoundary);
+    expect(badge.props.searchParams).toBe(searchParams);
+    expect(badge.props.fallback).toBeNull();
+    const inside = only(collect(badge.props.children), PastWeekBadgeGate);
     expect(inside.props).toEqual({ locale: 'en', searchParams });
   });
 

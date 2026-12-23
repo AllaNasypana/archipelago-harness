@@ -5,6 +5,7 @@ import {
   CurrentWeekBadge,
   DashboardFallback,
   DashboardGate,
+  PastWeekBadgeGate,
   PeriodBoundary,
   PeriodPills,
   PlanLinkGate,
@@ -43,6 +44,9 @@ export default async function DashboardPage({
         <Suspense fallback={null}>
           <CurrentWeekBadge {...gateProps} />
         </Suspense>
+        <PeriodBoundary searchParams={searchParams} fallback={null}>
+          <PastWeekBadgeGate {...gateProps} />
+        </PeriodBoundary>
       </PageHeader>
       <Suspense fallback={<PillLinkSkeletonRow count={2} />}>
         <PeriodPills />

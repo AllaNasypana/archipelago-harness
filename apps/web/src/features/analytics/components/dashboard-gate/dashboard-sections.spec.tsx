@@ -125,6 +125,27 @@ describe('DashboardSections version choice (AC-3)', () => {
     expectCurrent();
   });
 
+  it('keeps the banner of a past week over the version choice (US-07-07-web AC-1)', async () => {
+    const user = userEvent.setup();
+    await renderSections(twoVersions({ period: 'previous' }));
+    const expectBanner = () => {
+      const banner = screen.getByRole('status');
+      expect(banner.textContent).toBe(
+        'That week is not finalized' +
+          'The plan is read-only. Contributions of that week can still change, and the values here change with them.',
+      );
+      expect(banner.compareDocumentPosition(screen.getByRole('region', { name: 'Summary' }))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    };
+    expectBanner();
+
+    await user.click(pill('Original Plan v1'));
+
+    expect(pill('Original Plan v1')).toHaveAttribute('aria-pressed', 'true');
+    expectBanner();
+  });
+
   it('shows no group and no pill with one version (AC-3)', async () => {
     await renderSections(dashboardWeek());
 

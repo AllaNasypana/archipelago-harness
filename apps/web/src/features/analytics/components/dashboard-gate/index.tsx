@@ -13,11 +13,12 @@ import { EmptyDashboard } from './empty-dashboard';
 import { FocusGoalsSection } from './focus-goals-section';
 import { InsightsSection } from './insights-section';
 import { NoPlanComparison } from './no-plan-comparison';
+import { PastWeekNotice } from './past-week-notice';
 import { SummaryCards } from './summary-cards';
 
 /**
  * The body of the Dashboard: cards, comparison, Focus Goals and Insights of one read, or the Empty
- * Dashboard of a Current Week with neither a plan nor time.
+ * Dashboard of a Current Week with neither a plan nor time. A past week starts with its notice.
  */
 export async function DashboardGate({
   locale,
@@ -28,6 +29,7 @@ export async function DashboardGate({
   if (!week) return <DashboardLoadError />;
 
   const { current, original, trackedMinutes } = week;
+  const notice = <PastWeekNotice locale={locale} finalization={week.finalization} />;
   if (!current) {
     const isCurrent = week.period === 'current';
     const hasTime = trackedMinutes > 0;
@@ -47,8 +49,9 @@ export async function DashboardGate({
     }
     return (
       <>
+        {notice}
         {summary}
-        <NoPlanComparison locale={locale} period={week.period} link={view?.link ?? null} />
+        <NoPlanComparison locale={locale} week={week} link={view?.link ?? null} />
       </>
     );
   }
@@ -82,10 +85,13 @@ export async function DashboardGate({
   });
 
   return (
-    <DashboardSections
-      key={week.weekStart}
-      current={viewOf(current)}
-      original={original && original.version !== current.version ? viewOf(original) : null}
-    />
+    <>
+      {notice}
+      <DashboardSections
+        key={week.weekStart}
+        current={viewOf(current)}
+        original={original && original.version !== current.version ? viewOf(original) : null}
+      />
+    </>
   );
 }

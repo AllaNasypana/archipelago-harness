@@ -225,29 +225,50 @@ const NO_PLAN = {
   },
 } as const;
 
+/** The previous week of the current week of the fixture. */
+const PREVIOUS = { period: 'previous', weekStart: '2026-11-16', weekEnd: '2026-11-22' } as const;
+const PREVIOUS_HREF = 'contributions?from=2026-11-16&to=2026-11-22';
+const PREVIOUS_LINK = {
+  en: 'View the contributions of that week',
+  uk: 'Переглянути внески того тижня',
+} as const;
+const STATUSES = ['not_finalized', 'finalized', 'outside_reflection'] as const;
+
 describe('DashboardGate without a plan (AC-5)', () => {
   const cases = (['en', 'uk'] as const).flatMap((locale) =>
-    [1230, 0].map((minutes) => [locale, 'previous', minutes] as const),
+    STATUSES.map((finalization) => [locale, finalization] as const),
   );
 
   it.each(cases)(
-    'in %s on the %s week with %d minutes shows the block and two disabled pills (AC-5)',
-    async (locale, period, trackedMinutes) => {
-      await renderGate(dashboardWeek({ period, trackedMinutes, current: null }), locale, period);
-
+    'in %s on the previous week, %s, links to its Contributions only with time (US-07-07-web AC-3)',
+    async (locale, finalization) => {
       const text = NO_PLAN[locale];
-      const section = within(comparison(locale));
-      expect(section.getByRole('heading', { level: 2, name: COMPARISON[locale] })).toBeVisible();
-      expect(section.getByText(text.previous)).toBeVisible();
-      expect(section.getByText(text.previousText)).toBeVisible();
-      const buttons = section.getAllByRole('button');
-      expect(buttons.map((button) => button.textContent)).toEqual(text.pills);
-      for (const button of buttons) {
-        expect(button).toBeDisabled();
-        expect(button).toHaveAttribute('aria-pressed', 'false');
+      for (const [trackedMinutes, tracked, expected] of [
+        [
+          1230,
+          locale === 'en' ? '20 h 30 min' : '20 год 30 хв',
+          [[PREVIOUS_LINK[locale], `/${locale}/${PREVIOUS_HREF}`]],
+        ],
+        [0, locale === 'en' ? '0 min' : '0 хв', []],
+      ] as const) {
+        const week = dashboardWeek({ ...PREVIOUS, trackedMinutes, current: null });
+        const view = await renderGate({ ...week, finalization }, locale, 'previous');
+
+        expect(cards(locale)[0]?.[1]).toBe(tracked);
+        const section = within(comparison(locale));
+        expect(section.getByRole('heading', { level: 2, name: COMPARISON[locale] })).toBeVisible();
+        expect(section.getByText(text.previous)).toBeVisible();
+        expect(section.getByText(text.previousText)).toBeVisible();
+        const buttons = screen.getAllByRole('button');
+        expect(buttons.map((button) => button.textContent)).toEqual(text.pills);
+        for (const button of buttons) {
+          expect(button).toBeDisabled();
+          expect(button).toHaveAttribute('aria-pressed', 'false');
+        }
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(links()).toEqual(expected);
+        view.unmount();
       }
-      expect(screen.queryByRole('table')).toBeNull();
-      expect(section.queryByRole('link')).toBeNull();
     },
   );
 });
@@ -335,7 +356,8 @@ describe('DashboardGate Insights (US-07-05-web)', () => {
 
   it('reads no eligible Goal on the Previous Week without time (AC-4, AC-5)', async () => {
     eligible.mockResolvedValue(oneGoal);
-    await renderGate({ ...idleWeek(), period: 'previous' }, 'en', 'previous');
+    const week = { ...idleWeek(), period: 'previous', finalization: 'not_finalized' } as const;
+    await renderGate(week, 'en', 'previous');
 
     expect(
       insights().getByText('That week has a confirmed plan, but no time is recorded.'),
@@ -504,5 +526,112 @@ describe('DashboardGate Empty Dashboard (US-07-06-web)', () => {
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
     expect(screen.queryByRole('region', { name: NAMES.en })).toBeNull();
     expect(links()).toEqual([]);
+  });
+});
+
+const NOTICES = {
+  en: {
+    not_finalized: [
+      'That week is not finalized',
+      'The plan is read-only. Contributions of that week can still change, and the values here change with them.',
+    ],
+    finalized: ['That week is finalized', 'Its plan and recorded time are locked.'],
+  },
+  uk: {
+    not_finalized: [
+      'Той тиждень не фіналізовано',
+      'План доступний лише для перегляду. Внески того тижня ще можна змінювати, і значення тут зміняться разом із ними.',
+    ],
+    finalized: ['Той тиждень фіналізовано', 'Його план і записаний час заблоковано.'],
+  },
+} as const;
+const BEFORE_FIRST_WEEK = {
+  en: 'That week is before your first week in Archipelago, so it has no review.',
+  uk: 'Той тиждень передує вашому першому тижню в Archipelago, тож рефлексії для нього немає.',
+} as const;
+const PLANS = [
+  ['with a plan', {}],
+  ['without a plan', { current: null }],
+] as const;
+
+const follows = (first: HTMLElement, second: HTMLElement) =>
+  expect(first.compareDocumentPosition(second)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+const noLine = (locale: 'en' | 'uk') =>
+  expect(screen.queryByText(BEFORE_FIRST_WEEK[locale])).toBeNull();
+
+/** The one `status` of the body: its title and description, above the Summary. */
+function expectBanner(locale: 'en' | 'uk', finalization: 'not_finalized' | 'finalized') {
+  const banner = screen.getByRole('status');
+  const [title, description] = NOTICES[locale][finalization];
+  expect(within(banner).getByRole('heading', { level: 2 })).toHaveTextContent(title);
+  expect(banner.textContent).toBe(title + description);
+  follows(banner, screen.getByRole('region', { name: NAMES[locale] }));
+}
+
+describe('DashboardGate past week notice (US-07-07-web)', () => {
+  const banners = (['en', 'uk'] as const).flatMap((locale) =>
+    (['not_finalized', 'finalized'] as const).flatMap((finalization) =>
+      PLANS.map(([plan, patch]) => [locale, finalization, plan, patch] as const),
+    ),
+  );
+
+  it.each(banners)(
+    'in %s for a %s week %s shows its banner above the Summary (AC-1, AC-2)',
+    async (locale, finalization, _plan, patch) => {
+      const week = dashboardWeek({ ...PREVIOUS, ...patch });
+      await renderGate({ ...week, finalization }, locale, 'previous');
+
+      expectBanner(locale, finalization);
+      noLine(locale);
+    },
+  );
+
+  it('has no link that edits in a not finalized week with a plan (AC-1)', async () => {
+    const insights = [{ kind: 'underallocated_plan' as const, unallocated: 20 }];
+    const version = dashboardVersion({ insights });
+    await renderGate(dashboardWeek({ ...PREVIOUS, current: version }), 'en', 'previous');
+
+    expectBanner('en', 'not_finalized');
+    for (const name of [NAMES.en, COMPARISON.en, 'Focus Goals (v1)', 'Insights']) {
+      expect(screen.getByRole('region', { name })).toBeVisible();
+    }
+    expect(
+      screen.getByText('20% of Planned Attention is not allocated to any goal.'),
+    ).toBeVisible();
+    expect(new Set(links().map(([, href]) => href))).toEqual(
+      new Set(['/en/goals/goal-1', '/en/goals/goal-2', '/en/goals/goal-9']),
+    );
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'in %s says why a week before the first week of use has no review (AC-4)',
+    async (locale) => {
+      for (const [, patch] of PLANS) {
+        const week = dashboardWeek({ ...PREVIOUS, ...patch });
+        const finalization = 'outside_reflection';
+        const view = await renderGate({ ...week, finalization }, locale, 'previous');
+
+        const line = screen.getByText(BEFORE_FIRST_WEEK[locale]);
+        follows(line, screen.getByRole('region', { name: NAMES[locale] }));
+        expect(screen.queryByRole('status')).toBeNull();
+        view.unmount();
+      }
+    },
+  );
+
+  it.each([
+    ['the Current Week with a plan', dashboardWeek()],
+    ['the Current Week without a plan', dashboardWeek({ current: null })],
+    ['the Load error', null],
+  ])('shows neither banner nor line on %s (AC-5)', async (_name, week) => {
+    // The same page does draw the banner for a previous week.
+    const view = await renderGate(dashboardWeek(PREVIOUS), 'en', 'previous');
+    expectBanner('en', 'not_finalized');
+    view.unmount();
+
+    await renderGate(week);
+
+    expect(screen.queryByRole('status')).toBeNull();
+    noLine('en');
   });
 });
