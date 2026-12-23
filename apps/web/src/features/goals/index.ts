@@ -21,4 +21,6 @@ export { requireToday, requireTodayWeek } from './utils/require-today';
 export { requireAllProjects } from './utils/require-all-projects';
 export { requireGoal } from './utils/require-goal';
 export { requireActiveProjects } from './utils/require-active-projects';
+export { requireHasAnyGoal } from './utils/require-has-any-goal';
+export { goalListHref } from './utils/goal-list-href';
 export { CreateGoalLoadError } from './components/create-goal-load-error';

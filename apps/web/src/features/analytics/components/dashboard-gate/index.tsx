@@ -3,16 +3,22 @@ import { requireEligibleGoals } from '@/features/focus';
 import type { DashboardVersion } from '@/lib/api/get-dashboard';
 import { dashboardQuerySchema } from '../../schemas/dashboard-query-schema';
 import type { DashboardGateProps, DashboardVersionView } from '../../types';
+import { nextStepView } from '../../utils/next-step-view';
 import { requireDashboard } from '../../utils/require-dashboard';
+import { requireNextStep } from '../../utils/require-next-step';
 import { ComparisonTable } from './comparison-table';
 import { DashboardLoadError } from './dashboard-load-error';
 import { DashboardSections } from './dashboard-sections';
+import { EmptyDashboard } from './empty-dashboard';
 import { FocusGoalsSection } from './focus-goals-section';
 import { InsightsSection } from './insights-section';
 import { NoPlanComparison } from './no-plan-comparison';
 import { SummaryCards } from './summary-cards';
 
-/** The body of the Dashboard: cards, comparison, Focus Goals and Insights of one read. */
+/**
+ * The body of the Dashboard: cards, comparison, Focus Goals and Insights of one read, or the Empty
+ * Dashboard of a Current Week with neither a plan nor time.
+ */
 export async function DashboardGate({
   locale,
   searchParams,
@@ -23,10 +29,26 @@ export async function DashboardGate({
 
   const { current, original, trackedMinutes } = week;
   if (!current) {
+    const isCurrent = week.period === 'current';
+    const hasTime = trackedMinutes > 0;
+    // A past week offers no next step, so nothing is read for it.
+    const step = isCurrent ? await requireNextStep(locale, hasTime) : null;
+    const view = step && nextStepView(locale, step, week.weekStart);
+    const summary = <SummaryCards locale={locale} week={week} version={null} />;
+    if (isCurrent && !hasTime) {
+      // Without time the block is all there is, so an unknown step is a failed page.
+      if (!view) return <DashboardLoadError />;
+      return (
+        <>
+          {summary}
+          <EmptyDashboard locale={locale} view={view} canAddContribution={step?.kind === 'plan'} />
+        </>
+      );
+    }
     return (
       <>
-        <SummaryCards locale={locale} week={week} version={null} />
-        <NoPlanComparison locale={locale} period={week.period} hasTime={trackedMinutes > 0} />
+        {summary}
+        <NoPlanComparison locale={locale} period={week.period} link={view?.link ?? null} />
       </>
     );
   }

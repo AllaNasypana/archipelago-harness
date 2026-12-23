@@ -10,3 +10,5 @@ export { ProjectLoadError } from './components/project-load-error';
 export { EditProjectFallback } from './components/edit-project-fallback';
 export { EditProjectGate } from './components/edit-project-gate';
 export { ProjectList } from './components/project-list';
+export { createGoalHref } from './utils/create-goal-href';
+export { projectListHref } from './utils/project-list-href';

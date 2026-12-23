@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
-import { dashboardData } from './dashboard-data';
+import { bffCall, dashboardData } from './dashboard-data';
 import { signUp } from './sign-up';
 
 const t = en.dashboard;
@@ -269,4 +269,83 @@ test('keyboard path from the Focus Goals through the insight links (US-07-05-web
   await tabTo(add, edit);
   await expect(page).toHaveURL(new RegExp(`/en/weekly-focus\\?week=${weekStart}$`));
   await expect(title(page)).toContainText(en.focus.page.heading);
+});
+
+/** A current week without a plan, with the focus on the pill before the block. */
+async function openWithoutPlan(page: Page) {
+  await page.goto('/en/dashboard');
+  // The gate streams in after the pills: the cards mean the block is there too.
+  await expect(summary(page)).toBeVisible();
+  await pill(page, t.period.previous).focus();
+}
+
+test('keyboard path from the pills through the block with time (US-07-06-web AC-1)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await signUp(page);
+  await dashboardData(page, { hasTime: true, hasPlan: false });
+  const { weekStart } = await bffCall(page, 'GET', '/api/weeks/today', 200);
+  // Read inside the test: the tests above still load before the keys exist.
+  const view = t.comparison.noPlan.viewContributions;
+  expect(view, 'dashboard.comparison.noPlan.viewContributions message').toBeDefined();
+  const create = page.getByRole('link', { name: en.focus.plan.empty.create });
+  const contributions = page.getByRole('link', { name: view });
+
+  await openWithoutPlan(page);
+  await page.keyboard.press(tab);
+  await expect(create).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(contributions).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/en\/contributions$/);
+  await expect(title(page)).toBeVisible();
+
+  await openWithoutPlan(page);
+  await page.keyboard.press(tab);
+  await expect(create).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/en/weekly-focus\\?week=${weekStart}$`));
+  await expect(title(page)).toContainText(en.focus.page.heading);
+});
+
+test('keyboard path through the Empty Dashboard to Add Contribution (US-07-06-web AC-2)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await signUp(page);
+  await dashboardData(page, { hasTime: false, hasPlan: false });
+
+  await openWithoutPlan(page);
+  await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: en.focus.plan.empty.create })).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: en.contributions.add.action })).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('dialog', { name: en.contributions.add.action })).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/contributions/);
+});
+
+test('keyboard path to Create First Goal with the one Project chosen (US-07-06-web AC-4)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await signUp(page);
+  const name = `Lonely project ${crypto.randomUUID()}`;
+  const project = await bffCall(page, 'POST', '/api/projects', 201, { name, priority: 'P1' });
+  expect(t.empty, 'dashboard.empty messages').toBeDefined();
+
+  await openWithoutPlan(page);
+  await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: t.empty.createFirstGoal })).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(new RegExp(`/en/goals/create\\?projectId=${project.id}$`));
+  await expect(title(page)).toHaveText(en.goals.create.heading);
+  // The page's back link holds the name too; the chosen Project is the one in the form.
+  await expect(page.locator('main form').getByText(name, { exact: true })).toBeVisible();
 });

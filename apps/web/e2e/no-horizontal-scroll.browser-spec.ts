@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
-import { dashboardData } from './dashboard-data';
+import { bffCall, dashboardData } from './dashboard-data';
 import { signUp } from './sign-up';
 
 const bannerTitles = { en: en.auth.unverifiedBanner.title, uk: uk.auth.unverifiedBanner.title };
@@ -134,11 +134,22 @@ for (const locale of ['en', 'uk'] as const) {
     test(`Dashboard without a plan ${state} has no horizontal scroll at 320 px (${locale}) (US-07-02-web AC-5)`, async ({
       page,
     }) => {
-      const { comparison } = messages[locale].dashboard;
+      const { dashboard, focus } = messages[locale];
       await signUp(page);
       await dashboardData(page, { hasTime, hasPlan: false });
       await page.goto(`/${locale}/dashboard`);
-      await expect(page.getByRole('region', { name: comparison.title })).toBeVisible();
+      if (hasTime) {
+        const section = page.getByRole('region', { name: dashboard.comparison.title });
+        await expect(section.getByRole('link', { name: focus.plan.empty.create })).toBeVisible();
+        const view = dashboard.comparison.noPlan.viewContributions;
+        expect(view, 'dashboard.comparison.noPlan.viewContributions message').toBeDefined();
+        await expect(section.getByRole('link', { name: view })).toBeVisible();
+      } else {
+        expect(dashboard.empty, 'dashboard.empty messages').toBeDefined();
+        await expect(
+          page.getByRole('heading', { level: 2, name: dashboard.empty.ready.title }),
+        ).toBeVisible();
+      }
       await expectNoHorizontalScroll(page);
     });
   }
@@ -271,4 +282,93 @@ for (const locale of ['en', 'uk'] as const) {
     await expect(unplanned).toHaveCount(0);
     await expectNoHorizontalScroll(page);
   });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`Dashboard without a plan and without an eligible Goal has no horizontal scroll at 320 px (${locale}) (US-07-06-web AC-1)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    const { goalId } = await dashboardData(page, { hasTime: true, hasPlan: false });
+    await bffCall(page, 'POST', `/api/goals/${goalId}/archive`, 200);
+    await page.goto(`/${locale}/dashboard`);
+
+    await expect(
+      page.getByRole('link', { name: messages[locale].contributions.list.noGoal.action }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  const createProject = (page: Page, name: string) =>
+    bffCall(page, 'POST', '/api/projects', 201, { name, priority: 'P1' });
+  // The longest name a Project may have, with no place to break it.
+  const longName = () => crypto.randomUUID().replaceAll('-', '').padEnd(100, 'W');
+
+  // Read inside the tests: the tests above still load before the keys exist.
+  const states: {
+    state: string;
+    ac: string;
+    seed: (page: Page) => Promise<unknown>;
+    title: () => string;
+  }[] = [
+    {
+      state: 'noProject',
+      ac: 'AC-3',
+      seed: async () => {},
+      title: () => messages[locale].dashboard.empty.noProject.title,
+    },
+    {
+      state: 'oneProject',
+      ac: 'AC-4',
+      seed: (page) => createProject(page, longName()),
+      // The name is random, so the title is matched by the text after it.
+      title: () => messages[locale].dashboard.empty.oneProject.title.split('{project}')[1]!,
+    },
+    {
+      state: 'severalProjects',
+      ac: 'AC-4',
+      seed: async (page) => {
+        await createProject(page, 'First area');
+        await createProject(page, 'Second area');
+      },
+      title: () => {
+        const { title } = messages[locale].dashboard.empty.severalProjects;
+        return (
+          locale === 'uk' ? uk.dashboard.empty.severalProjects.title.few : title.other
+        ).replace('{count}', '2');
+      },
+    },
+    {
+      state: 'noActiveGoals',
+      ac: 'AC-5',
+      seed: async (page) => {
+        const { goalId } = await dashboardData(page, { hasTime: false, hasPlan: false });
+        await bffCall(page, 'POST', `/api/goals/${goalId}/archive`, 200);
+      },
+      title: () => messages[locale].dashboard.empty.noActiveGoals.title,
+    },
+    {
+      state: 'noActiveProjects',
+      ac: 'AC-5',
+      seed: async (page) => {
+        const { id } = await createProject(page, 'Old area');
+        await bffCall(page, 'POST', `/api/projects/${id}/archive`, 200);
+      },
+      title: () => messages[locale].dashboard.empty.noActiveProjects.title,
+    },
+  ];
+
+  for (const { state, ac, seed, title } of states) {
+    test(`Empty Dashboard ${state} has no horizontal scroll at 320 px (${locale}) (US-07-06-web ${ac})`, async ({
+      page,
+    }) => {
+      await signUp(page);
+      await seed(page);
+      expect(messages[locale].dashboard.empty, 'dashboard.empty messages').toBeDefined();
+      await page.goto(`/${locale}/dashboard`);
+
+      await expect(page.getByRole('heading', { level: 2, name: title() })).toBeVisible();
+      await expectNoHorizontalScroll(page);
+    });
+  }
 }

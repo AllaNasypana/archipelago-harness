@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/features/i18n';
 import type { DashboardPeriod, DashboardWeek } from '@/lib/api/get-dashboard';
+import type { ProjectOption } from '@/types/project';
 
 export type { DashboardPeriod };
 export type DashboardGateProps = {
@@ -16,6 +17,17 @@ export type DashboardVersionView = {
   comparison: ReactNode;
   focusGoals: ReactNode;
   insights: ReactNode;
+};
+/** The step a Current Week without a plan offers, decided by what the Workspace has. */
+export type NextStep =
+  | { kind: 'plan' | 'first_project' | 'goals' | 'projects' }
+  | { kind: 'first_goal'; projects: ProjectOption[] };
+/** The next step as the page draws it. */
+export type NextStepView = {
+  icon: LucideIcon;
+  title: string;
+  text: string;
+  link: { href: string; label: string; isCreate: boolean };
 };
 /** One insight as the page draws it. */
 export type InsightView = {

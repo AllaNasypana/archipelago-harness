@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-07
-version: 4
-updated_at: 2026-12-23T13:51:18Z
+version: 5
+updated_at: 2026-12-23T19:26:34Z
 produced_by: backlog-sync
 ---
 
@@ -65,15 +65,16 @@ leaves open, asked at the clarification of the story they name.
   HUMAN_BACKLOG_APPROVAL
 - **Affects:** US-07-05-web, US-07-06-web
 
-### D-07-04 — Empty Dashboard when every Project is archived and there is no Goal
+### D-07-04 — Empty Dashboard when every Project is archived
 
-- **Status:** OPEN
-- **Question:** D58 offers Create First Goal to a Workspace with at least one Project and no Goal.
-  When all its Projects are archived, no Goal can be created (BR-009). What does the Empty
-  Dashboard offer then? Options: (a) only active Projects count, so the state is that of no
-  Project, but with Create Project instead of Create First Project; (b) a block that links to
-  Projects, where one can be restored or created, like the approved block that links to Goals when
-  no Goal is eligible. Recommendation: (b).
+- **Status:** DECIDED
+- **Decision:** In a Current Week without a plan and without Contributions, a Workspace that has
+  Projects of which none is Active gets one Empty Dashboard block that links to Projects, where a
+  Project can be restored or created. The block stands whether or not Goals exist: with every
+  Project archived no Goal can be created, reopened or restored (BR-009, BR-011), so neither
+  Create First Goal (D58) nor the link to Goals is offered. The block that links to Goals when no
+  Goal is eligible covers only a Workspace with an Active Project. Option (b) of the question,
+  chosen by the owner at the clarification of US-07-06-web (Q1, 2026-12-23).
 - **Affects:** US-07-06-web
 
 ### D-07-05 — Does a save in another tab of the browser show the Updated notice?

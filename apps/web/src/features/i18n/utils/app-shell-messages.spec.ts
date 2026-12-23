@@ -65,9 +65,40 @@ const expected = {
           title: 'No weekly plan',
           withTime:
             'Time is recorded this week, but there is no confirmed plan to compare it with.',
-          withoutTime: 'There is no confirmed plan to compare with yet.',
           previous: 'That week ended without a confirmed plan. A plan cannot be added afterwards.',
+          viewContributions: 'View the contributions of this week',
         },
+      },
+      empty: {
+        ready: {
+          title: 'Nothing is planned or recorded this week',
+          text: 'Choose the goals to focus on this week, or record the time you have already spent.',
+        },
+        noProject: {
+          title: 'Start with your first project',
+          text: 'A project groups your goals. Create one, then add a goal and plan your week.',
+        },
+        oneProject: {
+          title: '“{project}” has no goals yet',
+          text: 'Add a goal to this project to plan your week and record time.',
+        },
+        severalProjects: {
+          title: {
+            one: 'Your {count} project has no goals yet',
+            other: 'Your {count} projects have no goals yet',
+          },
+          text: 'Add a goal to one of them to plan your week and record time.',
+        },
+        noActiveGoals: {
+          title: 'No active goals',
+          text: 'Every goal is completed or archived. Create a goal, or reopen or restore one, to plan your week.',
+        },
+        noActiveProjects: {
+          title: 'No active projects',
+          text: 'Every project is archived. Restore one or create a new one to plan your week.',
+        },
+        createFirstGoal: 'Create First Goal',
+        goToProjects: 'Go to Projects',
       },
       insights: {
         title: 'Insights',
@@ -180,10 +211,43 @@ const expected = {
           title: 'Немає тижневого плану',
           withTime:
             'Цього тижня записано час, але немає підтвердженого плану, з яким його порівняти.',
-          withoutTime: 'Підтвердженого плану для порівняння ще немає.',
           previous:
             'Той тиждень завершився без підтвердженого плану. Додати план пізніше не можна.',
+          viewContributions: 'Переглянути внески цього тижня',
         },
+      },
+      empty: {
+        ready: {
+          title: 'Цього тижня нічого не заплановано й не записано',
+          text: 'Оберіть цілі, на яких зосередитеся цього тижня, або запишіть час, який уже витратили.',
+        },
+        noProject: {
+          title: 'Почніть із першого проєкту',
+          text: 'Проєкт об’єднує ваші цілі. Створіть його, потім додайте ціль і сплануйте тиждень.',
+        },
+        oneProject: {
+          title: '«{project}» ще не має цілей',
+          text: 'Додайте ціль до цього проєкту, щоб спланувати тиждень і записувати час.',
+        },
+        severalProjects: {
+          title: {
+            one: '{count} проєкт ще не має цілей',
+            few: '{count} проєкти ще не мають цілей',
+            many: '{count} проєктів ще не мають цілей',
+            other: '{count} проєкту ще не мають цілей',
+          },
+          text: 'Додайте ціль до одного з них, щоб спланувати тиждень і записувати час.',
+        },
+        noActiveGoals: {
+          title: 'Немає активних цілей',
+          text: 'Усі цілі виконано або заархівовано. Створіть ціль, відкрийте її знову або відновіть, щоб спланувати тиждень.',
+        },
+        noActiveProjects: {
+          title: 'Немає активних проєктів',
+          text: 'Усі проєкти заархівовано. Відновіть один із них або створіть новий, щоб спланувати тиждень.',
+        },
+        createFirstGoal: 'Створити першу ціль',
+        goToProjects: 'Перейти до проєктів',
       },
       insights: {
         title: 'Спостереження',

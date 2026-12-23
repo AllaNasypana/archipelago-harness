@@ -5,10 +5,12 @@ import type { DashboardWeek } from '@/lib/api/get-dashboard';
 import { dashboardVersion, dashboardWeek, noTimeVersion } from '@/test/fixtures/dashboard-week';
 import { renderWithI18n } from '@/test/render-with-i18n';
 import { requireDashboard } from '../../utils/require-dashboard';
+import { requireNextStep } from '../../utils/require-next-step';
 import { DashboardGate } from './index';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock('../../utils/require-dashboard', () => ({ requireDashboard: vi.fn() }));
+vi.mock('../../utils/require-next-step', () => ({ requireNextStep: vi.fn() }));
 vi.mock('@/features/focus', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/focus')>()),
   requireEligibleGoals: vi.fn(),
@@ -16,6 +18,7 @@ vi.mock('@/features/focus', async (importOriginal) => ({
 
 const read = vi.mocked(requireDashboard);
 const eligible = vi.mocked(requireEligibleGoals);
+const nextStep = vi.mocked(requireNextStep);
 const props = (locale: 'en' | 'uk', period?: string) => ({
   locale,
   searchParams: Promise.resolve(period === undefined ? {} : { period }),
@@ -38,6 +41,7 @@ function cards(locale: 'en' | 'uk' = 'en') {
 beforeEach(() => {
   read.mockReset();
   eligible.mockReset();
+  nextStep.mockReset().mockResolvedValue({ kind: 'plan' });
 });
 
 describe('DashboardGate values', () => {
@@ -209,7 +213,6 @@ const NO_PLAN = {
     pills: ['Current Plan', 'Original Plan'],
     current: 'No weekly plan',
     withTime: 'Time is recorded this week, but there is no confirmed plan to compare it with.',
-    withoutTime: 'There is no confirmed plan to compare with yet.',
     previous: 'No confirmed plan',
     previousText: 'That week ended without a confirmed plan. A plan cannot be added afterwards.',
   },
@@ -217,7 +220,6 @@ const NO_PLAN = {
     pills: ['Поточний план', 'Початковий план'],
     current: 'Немає тижневого плану',
     withTime: 'Цього тижня записано час, але немає підтвердженого плану, з яким його порівняти.',
-    withoutTime: 'Підтвердженого плану для порівняння ще немає.',
     previous: 'Немає підтвердженого плану',
     previousText: 'Той тиждень завершився без підтвердженого плану. Додати план пізніше не можна.',
   },
@@ -225,9 +227,7 @@ const NO_PLAN = {
 
 describe('DashboardGate without a plan (AC-5)', () => {
   const cases = (['en', 'uk'] as const).flatMap((locale) =>
-    (['current', 'previous'] as const).flatMap((period) =>
-      [1230, 0].map((minutes) => [locale, period, minutes] as const),
-    ),
+    [1230, 0].map((minutes) => [locale, 'previous', minutes] as const),
   );
 
   it.each(cases)(
@@ -237,13 +237,9 @@ describe('DashboardGate without a plan (AC-5)', () => {
 
       const text = NO_PLAN[locale];
       const section = within(comparison(locale));
-      const [title, body] =
-        period === 'previous'
-          ? [text.previous, text.previousText]
-          : [text.current, trackedMinutes ? text.withTime : text.withoutTime];
       expect(section.getByRole('heading', { level: 2, name: COMPARISON[locale] })).toBeVisible();
-      expect(section.getByText(title)).toBeVisible();
-      expect(section.getByText(body)).toBeVisible();
+      expect(section.getByText(text.previous)).toBeVisible();
+      expect(section.getByText(text.previousText)).toBeVisible();
       const buttons = section.getAllByRole('button');
       expect(buttons.map((button) => button.textContent)).toEqual(text.pills);
       for (const button of buttons) {
@@ -294,15 +290,18 @@ describe('DashboardGate Insights (US-07-05-web)', () => {
     expect(focus.compareDocumentPosition(section)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it.each(['current', 'previous'] as const)(
-    'draws no Insights and reads no eligible Goal without a plan, %s week (AC-3, AC-5)',
-    async (period) => {
-      await renderGate(dashboardWeek({ period, current: null }), 'en', period);
+  it('draws no Insights without a plan in the current week (AC-3)', async () => {
+    await renderGate(dashboardWeek({ current: null }));
 
-      expect(screen.queryByRole('region', { name: 'Insights' })).toBeNull();
-      expect(eligible).not.toHaveBeenCalled();
-    },
-  );
+    expect(screen.queryByRole('region', { name: 'Insights' })).toBeNull();
+  });
+
+  it('draws no Insights and reads no eligible Goal without a plan, previous week (AC-3, AC-5)', async () => {
+    await renderGate(dashboardWeek({ period: 'previous', current: null }), 'en', 'previous');
+
+    expect(screen.queryByRole('region', { name: 'Insights' })).toBeNull();
+    expect(eligible).not.toHaveBeenCalled();
+  });
 
   it('links Missing Activity to Add Contribution under both versions (AC-4, AC-5)', async () => {
     const user = userEvent.setup();
@@ -356,5 +355,154 @@ describe('DashboardGate Insights (US-07-05-web)', () => {
     await renderGate(null);
 
     expect(eligible).not.toHaveBeenCalled();
+  });
+});
+
+/** Name and address of every link of the page, in document order. */
+const links = () =>
+  screen.queryAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]);
+
+describe('DashboardGate next step with tracked time (US-07-06-web)', () => {
+  const contributions = {
+    en: ['View the contributions of this week', '/en/contributions'],
+    uk: ['Переглянути внески цього тижня', '/uk/contributions'],
+  } as const;
+
+  it.each([
+    ['en', 'plan', ['Create Weekly Plan', '/en/weekly-focus?week=2026-11-23']],
+    ['uk', 'plan', ['Створити тижневий план', '/uk/weekly-focus?week=2026-11-23']],
+    ['en', 'goals', ['Go to Goals', '/en/goals?view=all']],
+    ['en', 'projects', ['Go to Projects', '/en/projects?status=all']],
+  ] as const)(
+    'in %s for the step %s shows the block with it and the Contributions link (AC-1)',
+    async (locale, kind, step) => {
+      nextStep.mockResolvedValue({ kind });
+      await renderGate(dashboardWeek({ current: null }), locale);
+
+      expect(links()).toEqual([step, contributions[locale]]);
+      const section = comparison(locale);
+      expect(within(section).getAllByRole('link')).toHaveLength(2);
+      expect(within(section).getByText(NO_PLAN[locale].current)).toBeVisible();
+      expect(within(section).getByText(NO_PLAN[locale].withTime)).toBeVisible();
+      const pills = within(section).getAllByRole('button');
+      expect(pills.map((pill) => pill.textContent)).toEqual(NO_PLAN[locale].pills);
+      for (const pill of pills) {
+        expect(pill).toBeDisabled();
+        expect(pill).toHaveAttribute('aria-pressed', 'false');
+      }
+      const summary = screen.getByRole('region', { name: NAMES[locale] });
+      expect(summary.compareDocumentPosition(section)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(nextStep).toHaveBeenCalledExactlyOnceWith(locale, true);
+    },
+  );
+
+  it('keeps the cards and the Contributions link alone when the step is not known (AC-6)', async () => {
+    nextStep.mockResolvedValue(null);
+    await renderGate(dashboardWeek({ current: null }));
+
+    expect(links()).toEqual([contributions.en]);
+    expect(screen.getByRole('region', { name: NAMES.en })).toBeVisible();
+    expect(within(comparison('en')).getByText(NO_PLAN.en.current)).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('asks for the step only on a current week without a plan (AC-6)', async () => {
+    await renderGate(dashboardWeek({ current: null }));
+    expect(nextStep).toHaveBeenCalledExactlyOnceWith('en', true);
+    nextStep.mockClear();
+
+    await renderGate(dashboardWeek({ period: 'previous', current: null }), 'en', 'previous');
+    await renderGate(dashboardWeek());
+    await renderGate(null);
+
+    expect(nextStep).not.toHaveBeenCalled();
+  });
+});
+
+describe('DashboardGate Empty Dashboard (US-07-06-web)', () => {
+  const idle = () => dashboardWeek({ trackedMinutes: 0, current: null });
+  const heading = (name: string) => screen.getByRole('heading', { level: 2, name });
+
+  /** The cards with no time, then the one block: no comparison and no version pills. */
+  function expectEmptyDashboard(title: string) {
+    const summary = screen.getByRole('region', { name: NAMES.en });
+    expect(cards()[0]?.[1]).toBe('0 min');
+    expect(summary.compareDocumentPosition(heading(title))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByRole('region', { name: COMPARISON.en })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(nextStep).toHaveBeenCalledExactlyOnceWith('en', false);
+  }
+
+  it('offers Create Weekly Plan and Add Contribution for an eligible Goal (AC-2)', async () => {
+    await renderGate(idle());
+
+    expectEmptyDashboard('Nothing is planned or recorded this week');
+    expect(
+      screen.getByText(
+        'Choose the goals to focus on this week, or record the time you have already spent.',
+      ),
+    ).toBeVisible();
+    expect(links()).toEqual([
+      ['Create Weekly Plan', '/en/weekly-focus?week=2026-11-23'],
+      ['Add Contribution', ADD_HREF],
+    ]);
+  });
+
+  const alpha = { id: 'p-1', name: 'Alpha' };
+  const beta = { id: 'p-2', name: 'Beta' };
+
+  it.each([
+    [
+      'no Project (AC-3)',
+      { kind: 'first_project' },
+      'Start with your first project',
+      ['Create First Project', '/en/projects/create'],
+    ],
+    [
+      'one Project without a Goal (AC-4)',
+      { kind: 'first_goal', projects: [alpha] },
+      '“Alpha” has no goals yet',
+      ['Create First Goal', '/en/goals/create?projectId=p-1'],
+    ],
+    [
+      'several Projects without a Goal (AC-4)',
+      { kind: 'first_goal', projects: [alpha, beta] },
+      'Your 2 projects have no goals yet',
+      ['Create First Goal', '/en/goals/create'],
+    ],
+    [
+      'no eligible Goal (AC-5)',
+      { kind: 'goals' },
+      'No active goals',
+      ['Go to Goals', '/en/goals?view=all'],
+    ],
+    [
+      'no Active Project (AC-5)',
+      { kind: 'projects' },
+      'No active projects',
+      ['Go to Projects', '/en/projects?status=all'],
+    ],
+  ] as const)('offers one link with %s', async (_name, step, title, link) => {
+    nextStep.mockResolvedValue(
+      step.kind === 'first_goal' ? { kind: step.kind, projects: [...step.projects] } : step,
+    );
+    await renderGate(idle());
+
+    expectEmptyDashboard(title);
+    expect(links()).toEqual([link]);
+    // Only the single Project is named; a list of Projects is not drawn.
+    expect(document.body.textContent).not.toContain('Beta');
+  });
+
+  it('shows the Load error alone when the step is not known (AC-6)', async () => {
+    nextStep.mockResolvedValue(null);
+    await renderGate(idle());
+
+    expect(heading('The dashboard could not be loaded')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: NAMES.en })).toBeNull();
+    expect(links()).toEqual([]);
   });
 });
