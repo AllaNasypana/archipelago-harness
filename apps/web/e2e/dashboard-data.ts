@@ -7,7 +7,7 @@ type Options = {
   /** `2`: version 1 also plans a second Goal with time, which version 2 drops. */
   versions?: 1 | 2;
 };
-export type DashboardData = { goalId: string; goal: string; secondGoal: string };
+export type DashboardData = { goalId: string; goal: string; secondGoal: string; project: string };
 
 /**
  * Creates, from the signed-in page, a Project, a Goal and this week's confirmed plan on it, with
@@ -31,13 +31,18 @@ export async function dashboardData(page: Page, options: Options): Promise<Dashb
       return (text ? JSON.parse(text) : {}) as Record<string, string>;
     }
 
+    const projectName = `Dashboard project ${unique}`;
     const project = await call('POST', '/api/projects', 201, {
-      name: `Dashboard project ${unique}`,
+      name: projectName,
       priority: 'P1',
     });
     const createGoal = (name: string) =>
       call('POST', '/api/goals', 201, { name, projectId: project.id, priority: 'P1' });
-    const data = { goal: `Dashboard goal ${unique}`, secondGoal: `Second goal ${unique}` };
+    const data = {
+      project: projectName,
+      goal: `Dashboard goal ${unique}`,
+      secondGoal: `Second goal ${unique}`,
+    };
     const goal = await createGoal(data.goal);
     const second = versions === 2 ? await createGoal(data.secondGoal) : null;
     // The api's date, not the browser's clock.

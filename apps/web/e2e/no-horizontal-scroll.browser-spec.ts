@@ -143,3 +143,64 @@ for (const locale of ['en', 'uk'] as const) {
     });
   }
 }
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`Dashboard Focus Goals show every value once at every width (${locale}) (US-07-03-web AC-1)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    const data = await dashboardData(page, { hasTime: true, versions: 2 });
+    await page.goto(`/${locale}/dashboard`);
+    const { dashboard, goals } = messages[locale];
+    // Asserted first: without the texts nothing below can be located.
+    expect(dashboard.focusGoals, 'dashboard.focusGoals messages').toBeDefined();
+    const text = dashboard.focusGoals;
+    const nameOf = (version: number) =>
+      `${text.title} ${text.version.replace('{version}', String(version))}`;
+    const versionPill = (template: string, version: number) =>
+      page.getByRole('button', { name: template.replace('{version}', String(version)) });
+    const duration = messages[locale].common.duration.hoursMinutes
+      .replace('{hours}', '1')
+      .replace('{minutes}', '30');
+    const timesLine = (label: string) =>
+      text.timeLine.replace('{label}', label).replace('{duration}', duration);
+    const count = (all: string, part: string) => all.split(part).length - 1;
+
+    for (const width of [320, 640, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      await versionPill(dashboard.comparison.currentVersion, 2).click();
+      const current = page.getByRole('table', { name: nameOf(2) });
+      await expect(current).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(current);
+
+      await versionPill(dashboard.comparison.originalVersion, 1).click();
+      const table = page.getByRole('table', { name: nameOf(1) });
+      await expect(table).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(table);
+
+      const header = (name: string) => table.getByRole('columnheader', { name, exact: true });
+      await expect(header(text.weekTime.current)).toBeVisible({ visible: width >= 640 });
+      await expect(header(text.allTime)).toBeVisible({ visible: width >= 640 });
+      await expect(header(goals.list.columns.priority)).toBeVisible({ visible: width >= 1024 });
+      await expect(header(goals.list.columns.project)).toBeVisible({ visible: width >= 1280 });
+
+      for (const name of [data.goal, data.secondGoal]) {
+        const row = table.getByRole('row').filter({ hasText: name });
+        // `innerText` leaves out what is not displayed.
+        const shown = await row.innerText();
+        expect(count(shown, data.project), `Project at ${width}`).toBe(1);
+        expect(count(shown, 'P1'), `Priority at ${width}`).toBe(1);
+        expect(shown.match(/\b0%/g), `Progress at ${width}`).toHaveLength(1);
+        expect(count(shown, duration), `both times at ${width}`).toBe(2);
+        for (const label of [text.weekTime.current, text.allTime]) {
+          expect(count(shown, timesLine(label)), `${label} line at ${width}`).toBe(
+            width < 640 ? 1 : 0,
+          );
+        }
+        await expect(row.locator('progress')).toBeVisible({ visible: width >= 1024 });
+      }
+    }
+  });
+}

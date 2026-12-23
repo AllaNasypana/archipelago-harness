@@ -1,5 +1,6 @@
 import 'server-only';
-import type { GetDashboardData } from '@archipelago/api-client';
+import type { DashboardFocusGoalResponseDto, GetDashboardData } from '@archipelago/api-client';
+import { PRIORITIES } from '@/lib/utils/form-fields';
 import { isCalendarDate } from '@/lib/utils/is-calendar-date';
 import { isCount, isShare } from './body-checks';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
@@ -16,7 +17,10 @@ export type DashboardPeriod = NonNullable<NonNullable<GetDashboardData['query']>
 export type DashboardVersion = Omit<VersionAttention, 'goals'> & {
   focus: number | null;
   focusMinutes: number;
-  goals: (AttentionPlannedGoal & { deviation: number | null })[];
+  goals: (AttentionPlannedGoal &
+    Pick<DashboardFocusGoalResponseDto, 'priority' | 'progress' | 'allTimeMinutes'> & {
+      deviation: number | null;
+    })[];
 };
 export type DashboardWeek = {
   period: DashboardPeriod;
@@ -26,6 +30,8 @@ export type DashboardWeek = {
   original: DashboardVersion | null;
   current: DashboardVersion | null;
 };
+
+const priorities: readonly unknown[] = PRIORITIES;
 
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && isCalendarDate(value);
@@ -37,8 +43,14 @@ function toDashboardVersion(value: unknown, hasTime: boolean): DashboardVersion 
   // `toVersion` accepted `goals` as an array of records, row for row the same as its own.
   const rows = value.goals as Record<string, unknown>[];
   const goals = version.goals.map((goal, index) => {
-    const deviation = rows[index]?.deviation;
-    return isShare(deviation, hasTime) ? { ...goal, deviation } : null;
+    const { deviation, priority, progress, allTimeMinutes } = rows[index] ?? {};
+    return isShare(deviation, hasTime) &&
+      priorities.includes(priority) &&
+      isCount(progress) &&
+      progress <= 100 &&
+      isCount(allTimeMinutes)
+      ? { ...goal, deviation, priority, progress, allTimeMinutes }
+      : null;
   });
   if (!isShare(focus, hasTime) || !isCount(focusMinutes) || goals.includes(null)) return null;
   return { ...version, focus, focusMinutes, goals: goals as DashboardVersion['goals'] };

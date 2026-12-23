@@ -12,7 +12,7 @@ type DashboardSectionsProps = {
   original: DashboardVersionView | null;
 };
 
-/** The sections that follow the Current or Original choice, which both of them read. */
+/** The sections that follow the Current or Original choice, which all of them read. */
 export function DashboardSections({ current, original }: DashboardSectionsProps): ReactElement {
   const { locale, messages } = useI18n();
   const { isOriginal, select } = useComparedVersion();
@@ -44,6 +44,7 @@ export function DashboardSections({ current, original }: DashboardSectionsProps)
       >
         {shown.comparison}
       </ComparisonSection>
+      {shown.focusGoals}
     </>
   );
 }

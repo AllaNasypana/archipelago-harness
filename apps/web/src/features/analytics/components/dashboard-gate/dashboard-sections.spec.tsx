@@ -69,8 +69,9 @@ const pill = (name: string) => screen.getByRole('button', { name });
 const card = (index: number) =>
   screen.getByRole('region', { name: 'Summary' }).querySelectorAll<HTMLElement>('dl > div')[index]!;
 const value = (index: number) => card(index).querySelector('dd')?.textContent;
+const comparisonTable = () => within(screen.getByRole('table', { name: 'Attention Comparison' }));
 const goalRows = () =>
-  screen
+  comparisonTable()
     .getAllByRole('rowheader')
     .slice(0, -2)
     .map((header) => within(header).getByRole('link').textContent);
@@ -79,7 +80,7 @@ const outside = () =>
     .getAllByRole('link')
     .map((link) => link.textContent);
 const plannedCells = () =>
-  screen
+  comparisonTable()
     .getAllByRole('row')
     .slice(1, 3)
     .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
@@ -189,5 +190,59 @@ describe('DashboardSections version choice (AC-3)', () => {
     await user.click(pill('Original Plan v1'));
 
     expect(plannedCells()).toEqual(['50%', '30%']);
+  });
+});
+
+const focusSection = (version: number) =>
+  within(screen.getByRole('region', { name: `Focus Goals (v${version})` }));
+const focusNames = (version: number) =>
+  focusSection(version)
+    .getAllByRole('rowheader')
+    .map((header) => within(header).getByRole('link').textContent);
+const focusRow = (version: number, name: string) =>
+  focusSection(version)
+    .getByRole('rowheader', { name: new RegExp(name) })
+    .closest('tr') as HTMLElement;
+const allTime = (version: number, name: string) =>
+  within(focusRow(version, name)).getAllByRole('cell')[3]?.textContent;
+
+describe('DashboardSections Focus Goals (AC-3)', () => {
+  it("shows the chosen version's Goals and number, the shared Goal keeping All time (AC-3)", async () => {
+    const user = userEvent.setup();
+    await renderSections(twoVersions());
+
+    expect(focusNames(2)).toEqual(['Read books', 'Ship the app']);
+    expect(allTime(2, 'Read books')).toBe('8 h 20 min');
+
+    await user.click(pill('Original Plan v1'));
+
+    expect(focusNames(1)).toEqual(['Read books', 'Learn piano']);
+    expect(allTime(1, 'Read books')).toBe('8 h 20 min');
+    expect(screen.queryByRole('region', { name: 'Focus Goals (v2)' })).toBeNull();
+
+    await user.click(pill('Current Plan v2'));
+
+    expect(focusNames(2)).toEqual(['Read books', 'Ship the app']);
+    expect(screen.queryByRole('region', { name: 'Focus Goals (v1)' })).toBeNull();
+  });
+
+  it('shows the new values of a re-read in the chosen version (AC-3)', async () => {
+    const user = userEvent.setup();
+    const view = await renderSections(twoVersions());
+    await user.click(pill('Original Plan v1'));
+    const texts = () => focusRow(1, 'Learn piano').textContent;
+    for (const old of ['20%', '1 h 40 min', '8 h 20 min']) expect(texts()).toContain(old);
+    expect(texts()).not.toContain('Completed');
+
+    const goals = original.goals.map((goal) =>
+      goal.goalId === piano.goalId
+        ? { ...goal, progress: 70, completed: true, minutes: 200, allTimeMinutes: 900 }
+        : goal,
+    );
+    await view.reread(twoVersions({ trackedMinutes: 1100, original: { ...original, goals } }));
+
+    for (const next of ['70%', 'Completed', '3 h 20 min', '15 h']) expect(texts()).toContain(next);
+    for (const old of ['20%', '1 h 40 min', '8 h 20 min']) expect(texts()).not.toContain(old);
+    expect(focusNames(1)).toEqual(['Read books', 'Learn piano']);
   });
 });

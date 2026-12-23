@@ -6,10 +6,11 @@ import { requireDashboard } from '../../utils/require-dashboard';
 import { ComparisonTable } from './comparison-table';
 import { DashboardLoadError } from './dashboard-load-error';
 import { DashboardSections } from './dashboard-sections';
+import { FocusGoalsSection } from './focus-goals-section';
 import { NoPlanComparison } from './no-plan-comparison';
 import { SummaryCards } from './summary-cards';
 
-/** The body of the Dashboard: the Summary Cards and the Attention Comparison of one read. */
+/** The body of the Dashboard: Summary Cards, Attention Comparison and Focus Goals of one read. */
 export async function DashboardGate({
   locale,
   searchParams,
@@ -39,6 +40,7 @@ export async function DashboardGate({
         trackedMinutes={trackedMinutes}
       />
     ),
+    focusGoals: <FocusGoalsSection locale={locale} period={week.period} version={version} />,
   });
 
   return (

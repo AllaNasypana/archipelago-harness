@@ -26,12 +26,14 @@ export function DashboardFallback(): ReactElement {
             </div>
           ))}
         </SummaryGrid>
-        <div className="card section-card">
-          <span className="skeleton h-5 w-48" />
-          {[0, 1, 2].map((row) => (
-            <span key={row} className="skeleton h-10 w-full" />
-          ))}
-        </div>
+        {[0, 1].map((section) => (
+          <div key={section} className="card section-card">
+            <span className="skeleton h-5 w-48" />
+            {[0, 1, 2].map((row) => (
+              <span key={row} className="skeleton h-10 w-full" />
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );

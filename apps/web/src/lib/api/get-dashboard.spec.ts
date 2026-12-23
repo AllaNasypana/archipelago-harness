@@ -18,15 +18,13 @@ const goal = {
   minutes: 60,
   actual: 60,
 };
-const plannedRow = { ...goal, plannedAttention: 100, deviation: -40 };
+const stats = { priority: 'P1', progress: 20, allTimeMinutes: 500 };
+const plannedRow = { ...goal, ...stats, plannedAttention: 100, deviation: -40 };
 const outsideRow = { ...goal, goalId: 'goal-9', name: 'Walk the dog', minutes: 40, actual: 40 };
-/** A row as the api sends it, with the fields the page drops. */
+/** A row as the api sends it, with a field the page drops. */
 const apiRow = <T extends { project: { name: string; archived: boolean } }>(row: T) => ({
   ...row,
   project: { id: 'project-1', ...row.project },
-  priority: 'P1',
-  progress: 20,
-  allTimeMinutes: 500,
 });
 const version = (patch: object = {}) => ({
   version: 2,
@@ -64,7 +62,7 @@ const mapped = (patch: object = {}) => ({
 });
 const noTime = { focus: null, focusMinutes: 0, unplanned: null, unplannedMinutes: 0 };
 const idle = { ...goal, minutes: 0, actual: null };
-const idleRow = { ...idle, plannedAttention: 100, deviation: null };
+const idleRow = { ...idle, ...stats, plannedAttention: 100, deviation: null };
 const idleVersion = { ...noTime, goals: [apiRow(idleRow)], unplannedGoals: [] };
 const idleMapped = { ...noTime, goals: [idleRow], unplannedGoals: [] };
 const badRows = (patch: object) => version({ goals: [{ ...apiRow(plannedRow), ...patch }] });
@@ -138,6 +136,18 @@ describe('getDashboard', () => {
     });
   });
 
+  it.each([
+    ['no progress and no time', { progress: 0, allTimeMinutes: 0, priority: 'P3' }],
+    ['full progress', { progress: 100, priority: 'P2' }],
+  ])('keeps a Focus row with %s (AC-6)', async (_name, patch) => {
+    fetchMock.mockResolvedValue(json(body({ current: badRows(patch) })));
+
+    expect(await getDashboard('current')).toStrictEqual({
+      ok: true,
+      data: mapped({ current: mappedVersion({ goals: [{ ...plannedRow, ...patch }] }) }),
+    });
+  });
+
   it('returns unexpected for a deviation that is not finite (AC-1)', async () => {
     const raw = JSON.stringify(body()).replaceAll('"deviation":-40', '"deviation":1e999');
     fetchMock.mockResolvedValue(new Response(raw));
@@ -171,6 +181,15 @@ describe('getDashboard', () => {
       },
     ],
     ['a bad planned row', { current: badRows({ plannedAttention: 1.5 }) }],
+    ['a missing priority', { current: badRows({ priority: undefined }) }],
+    ['an unknown priority', { current: badRows({ priority: 'P4' }) }],
+    ['a missing progress', { current: badRows({ progress: undefined }) }],
+    ['negative progress', { current: badRows({ progress: -1 }) }],
+    ['progress above 100', { current: badRows({ progress: 101 }) }],
+    ['fractional progress', { current: badRows({ progress: 1.5 }) }],
+    ['a missing all-time value', { current: badRows({ allTimeMinutes: undefined }) }],
+    ['a negative all-time value', { current: badRows({ allTimeMinutes: -1 }) }],
+    ['a fractional all-time value', { original: badRows({ allTimeMinutes: 1.5 }) }],
     ['a bad row of the Original', { original: badRows({ name: 1 }) }],
     ['a bad outside row', { current: version({ unplannedGoals: [{ goalId: 'goal-9' }] }) }],
   ])('returns unexpected for %s (AC-6)', async (_name, patch) => {

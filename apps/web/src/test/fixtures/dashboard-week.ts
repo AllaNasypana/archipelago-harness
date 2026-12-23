@@ -5,7 +5,14 @@ type PlannedRow = DashboardVersion['goals'][number];
 
 /** A planned Goal of a Dashboard version with its deviation. */
 export function dashboardGoal(overrides: Partial<PlannedRow> = {}): PlannedRow {
-  return { ...attentionPlannedGoal(), deviation: 0, ...overrides };
+  return {
+    ...attentionPlannedGoal(),
+    deviation: 0,
+    priority: 'P1',
+    progress: 20,
+    allTimeMinutes: 500,
+    ...overrides,
+  };
 }
 
 /** Version 1 of 1230 tracked minutes: 738 on two planned Goals (60/40), 492 outside. */
@@ -26,6 +33,9 @@ export function dashboardVersion(overrides: Partial<DashboardVersion> = {}): Das
         actual: 20,
         plannedAttention: 40,
         deviation: -20,
+        priority: 'P2',
+        progress: 45,
+        allTimeMinutes: 720,
       }),
     ],
     unplannedGoals: [attentionGoal({ minutes: 492, actual: 40 })],

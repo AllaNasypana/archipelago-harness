@@ -9,7 +9,12 @@ export type DashboardGateProps = {
 };
 export type PeriodPill = { value: DashboardPeriod; href: string; selected: boolean };
 /** The server-rendered parts of the page that follow one plan version. */
-export type DashboardVersionView = { number: number; summary: ReactNode; comparison: ReactNode };
+export type DashboardVersionView = {
+  number: number;
+  summary: ReactNode;
+  comparison: ReactNode;
+  focusGoals: ReactNode;
+};
 /** The figures of the Focus and Unplanned cards, or why there are none. */
 export type SummaryShares =
   | { reason: 'noPlan' | 'noActual' }

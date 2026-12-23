@@ -200,3 +200,32 @@ test('keyboard path through the plan link, the pills and the table (US-07-02-web
   await press('Escape', rounding);
   await expect(page.getByRole('tooltip')).toBeHidden();
 });
+
+test('keyboard path from the comparison through the Focus Goals (US-07-03-web AC-4)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const data = await openTwoVersions(page);
+  const original = versionPill(page, t.comparison.originalVersion, 1);
+  await original.click();
+  await expect(original).toHaveAttribute('aria-pressed', 'true');
+  // Asserted before use: without the texts the table cannot be named.
+  expect(t.focusGoals, 'dashboard.focusGoals messages').toBeDefined();
+  const table = page.getByRole('table', {
+    name: `${t.focusGoals.title} ${t.focusGoals.version.replace('{version}', '1')}`,
+  });
+  const rounding = page
+    .getByRole('table', { name: t.comparison.title })
+    .getByRole('button', { name: en.focus.comparison.aboutRounding });
+  const link = (name: string) => table.getByRole('link', { name, exact: true });
+
+  await rounding.focus();
+  await page.keyboard.press(tab);
+  await expect(link(data.goal)).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(link(data.secondGoal)).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(title(page)).toContainText(data.secondGoal);
+});

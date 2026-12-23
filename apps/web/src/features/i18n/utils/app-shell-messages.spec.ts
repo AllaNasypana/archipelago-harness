@@ -69,6 +69,19 @@ const expected = {
           previous: 'That week ended without a confirmed plan. A plan cannot be added afterwards.',
         },
       },
+      focusGoals: {
+        title: 'Focus Goals',
+        version: '(v{version})',
+        description: {
+          current:
+            'The goals of the compared plan version, with the time recorded on each in this week and in all weeks. Progress is set by hand on each goal and is not part of Actual attention.',
+          previous:
+            'The goals of the compared plan version, with the time recorded on each in that week and in all weeks. Progress is set by hand on each goal and is not part of Actual attention.',
+        },
+        weekTime: { current: 'This week', previous: 'That week' },
+        allTime: 'All time',
+        timeLine: '{label}: {duration}',
+      },
       loadError: {
         title: 'The dashboard could not be loaded',
         text: 'Nothing is shown, so that no outdated value is taken for a current one.',
@@ -144,6 +157,19 @@ const expected = {
           previous:
             'Той тиждень завершився без підтвердженого плану. Додати план пізніше не можна.',
         },
+      },
+      focusGoals: {
+        title: 'Фокусні цілі',
+        version: '(v{version})',
+        description: {
+          current:
+            'Цілі порівнюваної версії плану з часом, записаним на кожну за цей тиждень і за всі тижні. Прогрес задається вручну для кожної цілі й не входить до фактичної уваги.',
+          previous:
+            'Цілі порівнюваної версії плану з часом, записаним на кожну за той тиждень і за всі тижні. Прогрес задається вручну для кожної цілі й не входить до фактичної уваги.',
+        },
+        weekTime: { current: 'Цього тижня', previous: 'Того тижня' },
+        allTime: 'За весь час',
+        timeLine: '{label}: {duration}',
       },
       loadError: {
         title: 'Не вдалося завантажити дашборд',

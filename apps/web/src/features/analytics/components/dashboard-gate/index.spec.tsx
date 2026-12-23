@@ -185,6 +185,13 @@ describe('DashboardGate section order (AC-1, AC-5, AC-7)', () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
+
+  it('draws the Focus Goals after the comparison (AC-1)', async () => {
+    await renderGate(dashboardWeek());
+
+    const focus = screen.getByRole('region', { name: 'Focus Goals (v1)' });
+    expect(comparison('en').compareDocumentPosition(focus)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
 });
 
 const NO_PLAN = {

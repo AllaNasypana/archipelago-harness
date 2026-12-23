@@ -7,7 +7,7 @@ describe('DashboardFallback (AC-7)', () => {
     ['en', 'Loading…'],
     ['uk', 'Завантаження…'],
   ] as const)(
-    'shows three skeleton cards then the section skeleton under one busy status in %s (AC-7)',
+    'shows three skeleton cards then two section skeletons under one busy status in %s (AC-6)',
     (locale, loading) => {
       const { container } = renderWithI18n(<DashboardFallback />, locale);
 
@@ -15,12 +15,13 @@ describe('DashboardFallback (AC-7)', () => {
       expect(screen.getByRole('status')).toHaveTextContent(loading);
       expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
       const cards = [...container.querySelectorAll('.card')];
-      expect(cards).toHaveLength(4);
+      expect(cards).toHaveLength(5);
       for (const card of cards) expect(card.querySelector('.skeleton')).not.toBeNull();
-      const section = cards[3]!;
-      expect(section).toHaveClass('section-card');
-      // The heading bar and three row bars.
-      expect(section.querySelectorAll('.skeleton')).toHaveLength(4);
+      for (const section of cards.slice(3)) {
+        expect(section).toHaveClass('section-card');
+        // The heading bar and three row bars.
+        expect(section.querySelectorAll('.skeleton')).toHaveLength(4);
+      }
     },
   );
 });
