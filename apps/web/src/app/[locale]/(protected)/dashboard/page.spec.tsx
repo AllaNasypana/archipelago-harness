@@ -9,6 +9,7 @@ import {
   PastWeekBadgeGate,
   PeriodPills,
   PlanLinkGate,
+  UpdatedNotice,
   WeekRangeFallback,
   WeekRangeGate,
 } from '@/features/analytics';
@@ -116,6 +117,26 @@ describe('dashboard page', () => {
     expect(badge.props.fallback).toBeNull();
     const inside = only(collect(badge.props.children), PastWeekBadgeGate);
     expect(inside.props).toEqual({ locale: 'en', searchParams });
+  });
+
+  it('draws the Updated region after the pills and before the body, in the static frame (US-07-08-web AC-2)', async () => {
+    const elements = await page('en');
+
+    const notice = only(elements, UpdatedNotice);
+    const gate = only(elements, DashboardGate);
+    const body = elements.find(
+      (element) =>
+        element.type === PeriodBoundary && collect(element.props.children).includes(gate),
+    )!;
+    const at = elements.indexOf(notice);
+    expect(elements.indexOf(only(elements, PeriodPills))).toBeLessThan(at);
+    expect(at).toBeLessThan(elements.indexOf(body));
+    const boundaries = elements.filter(
+      (element) => element.type === Suspense || element.type === PeriodBoundary,
+    );
+    for (const boundary of boundaries) {
+      expect(collect(boundary.props.children)).not.toContain(notice);
+    }
   });
 
   it('resolves its frame while the URL and the reads never settle (AC-5)', async () => {

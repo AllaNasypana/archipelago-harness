@@ -1,7 +1,9 @@
 import { screen } from '@testing-library/react';
 import type { DashboardWeek } from '@/lib/api/get-dashboard';
+import { reportDashboardSave } from '@/lib/utils/dashboard-save-store';
 import { dashboardWeek } from '@/test/fixtures/dashboard-week';
-import { renderWithI18n } from '@/test/render-with-i18n';
+import { renderWithI18n, TestProviders } from '@/test/render-with-i18n';
+import { reportShown } from '@/test/report-shown';
 import { requireDashboard } from '../../utils/require-dashboard';
 import { PlanLinkGate } from './index';
 
@@ -46,6 +48,68 @@ describe('PlanLinkGate (AC-6)', () => {
   ])('renders nothing %s (AC-6)', async (_name, week) => {
     read.mockResolvedValue(week);
 
-    expect(await PlanLinkGate(props('en'))).toBeNull();
+    const { container } = renderWithI18n(<>{await PlanLinkGate(props('en'))}</>);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('PlanLinkGate on a failed re-read (US-07-08-web AC-6)', () => {
+  /** The gate's output on screen, its read reported as the body's reporter would. */
+  async function renderShown(week: DashboardWeek) {
+    read.mockResolvedValue(week);
+    const element = async () => <>{await PlanLinkGate(props('en'))}</>;
+    const view = renderWithI18n(await element());
+    reportShown();
+    return {
+      ...view,
+      reread: async (next: DashboardWeek | null) => {
+        read.mockResolvedValue(next);
+        view.rerender(<TestProviders>{await element()}</TestProviders>);
+      },
+    };
+  }
+  const link = () => screen.queryByRole('link', { name: 'Edit Plan' });
+
+  it('keeps the earlier link', async () => {
+    const view = await renderShown(dashboardWeek());
+
+    await view.reread(null);
+
+    expect(link()).toHaveAttribute('href', '/en/weekly-focus?week=2026-11-23');
+  });
+
+  it('stays empty for a week without a plan', async () => {
+    const view = await renderShown(dashboardWeek({ current: null }));
+
+    await view.reread(null);
+
+    expect(view.container).toBeEmptyDOMElement();
+  });
+
+  it('shows nothing once a save has outdated the link', async () => {
+    const view = await renderShown(dashboardWeek());
+    reportDashboardSave();
+
+    await view.reread(null);
+
+    expect(link()).toBeNull();
+  });
+
+  it('shows nothing when it mounts with a failed read', async () => {
+    reportShown();
+    read.mockResolvedValue(null);
+
+    const { container } = renderWithI18n(<>{await PlanLinkGate(props('en'))}</>);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows the link of a new week', async () => {
+    const view = await renderShown(dashboardWeek());
+
+    await view.reread(dashboardWeek({ weekStart: '2026-11-30', weekEnd: '2026-12-06' }));
+
+    expect(link()).toHaveAttribute('href', '/en/weekly-focus?week=2026-11-30');
   });
 });

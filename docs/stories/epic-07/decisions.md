@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-07
-version: 6
-updated_at: 2026-12-23T20:36:37Z
+version: 7
+updated_at: 2026-12-23T21:56:55Z
 produced_by: backlog-sync
 ---
 
@@ -10,7 +10,7 @@ produced_by: backlog-sync
 
 Seeded at BACKLOG_SYNC (2026-12-23). D-07-01…03 are placements by backlog-sync, in force since the
 owner approved the backlog; the others are product questions the epic left open and answers of the
-owner. One is `OPEN`: D-07-10, asked at the clarification of US-07-08-web.
+owner. None is `OPEN`.
 
 ### D-07-01 — How the Dashboard work is cut and where the risk sits
 
@@ -132,11 +132,14 @@ owner. One is `OPEN`: D-07-10, asked at the clarification of US-07-08-web.
 
 ### D-07-10 — Does a change only in a Goal's time in all weeks show the Updated notice?
 
-- **Status:** OPEN
+- **Status:** DECIDED
 - **Question:** Focus Goals also shows each Goal's time in all weeks (D73, AD-AC-54). A Contribution
   saved for another week changes that figure on the page, while the time, plan and attention of the
-  shown week stay the same. Is that a change of "the data of the shown week" (D-07-09)? Options:
-  (a) yes, any figure shown on the page counts; (b) no, a change only in the time in all weeks gives
-  no notice. Recommendation: (a): the user sees a figure change, and one comparison of everything
-  shown is the simpler rule.
+  shown week stay the same. Is that a change of "the data of the shown week" (D-07-09)?
+- **Decision:** Yes. "The data of the shown week" of D-07-09 are everything the Dashboard shows for
+  that week: its time, plan and attention, and also each Goal's time in all weeks, its progress,
+  name, state and the order of the rows. After a save in this tab (D-07-05) any difference in them
+  gives the notice. Option (a) of the question.
+- **Source:** owner, clarification of US-07-08-web Q1, 2026-12-23: "a"; BRD D56, D73; AD-AC-18,
+  AD-AC-54
 - **Affects:** US-07-08-web

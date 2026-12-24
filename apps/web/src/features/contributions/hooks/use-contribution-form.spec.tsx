@@ -3,6 +3,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { showErrorToast } from '@/components/ui/error-toast';
+import { getDashboardSaves } from '@/lib/utils/dashboard-save-store';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { goOffline, goOnline, flush, resetOnline } from '@/test/offline';
 import {
@@ -503,5 +504,26 @@ describe('a save while offline (US-00-36-web AC-1, AC-2, AC-3)', () => {
     await submit(harness);
 
     await waitFor(() => expect(postCalls(fetchMock)).toHaveLength(2));
+  });
+});
+
+describe('the save signal of the Dashboard (US-07-08-web AC-1, AC-2)', () => {
+  it.each([
+    ['a created Contribution', 1, () => bff(201, { id: 'c-1' })],
+    [
+      'a refusal',
+      0,
+      () => bff(409, { code: 'week_finalized', fieldErrors: { date: ['week_finalized'] } }),
+    ],
+    ['a failure', 0, () => bff(500, { code: 'unexpected' })],
+  ])('raises it for %s %i times', async (_name, raised, answer) => {
+    routeBff(fetchMock, { post: answer });
+    const harness = await ready();
+    const before = getDashboardSaves();
+
+    await submit(harness);
+
+    await waitFor(() => expect(invalidated(harness)).toBe(true));
+    expect(getDashboardSaves() - before).toBe(raised);
   });
 });

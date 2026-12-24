@@ -179,16 +179,20 @@ describe('DashboardSections version choice (AC-3)', () => {
     expectCurrent();
   });
 
-  it('returns to Current after a failed re-read and a later success (AC-3)', async () => {
+  it('keeps the table and Original over a failed re-read and a later success (US-07-08-web AC-6)', async () => {
     const user = userEvent.setup();
     const view = await renderSections(twoVersions());
     await user.click(pill('Original Plan v1'));
+    const expectOriginal = () => {
+      expect(screen.getByRole('table', { name: 'Attention Comparison' })).toBeVisible();
+      expect(pill('Original Plan v1')).toHaveAttribute('aria-pressed', 'true');
+    };
 
     await view.reread(null);
-    expect(screen.queryByRole('table')).toBeNull();
+    expectOriginal();
     await view.reread(twoVersions());
 
-    expectCurrent();
+    expectOriginal();
   });
 
   it('switches the versions of a plan without tracked time (AC-4)', async () => {

@@ -10,6 +10,13 @@ export type DashboardGateProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 export type PeriodPill = { value: DashboardPeriod; href: string; selected: boolean };
+/** A visit of the page: one history entry with one period. */
+export type DashboardEntry = { bfcacheId: string; period: DashboardPeriod };
+/** One answer of the body's read as this tab is told of it; `week: null` is a failed read. */
+export type DashboardRead = {
+  id: string;
+  week: { weekStart: string; snapshot: string } | null;
+};
 /** The server-rendered parts of the page that follow one plan version. */
 export type DashboardVersionView = {
   number: number;

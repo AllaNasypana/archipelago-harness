@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ChangeEvent, ReactNode, RefObject } from 'react';
 import { getMessages, I18nProvider } from '@/features/i18n';
+import { getDashboardSaves } from '@/lib/utils/dashboard-save-store';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { FormDialogContext, type FormDialogValue } from '@/providers/form-dialog-context';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
@@ -1125,5 +1126,24 @@ describe('useUpdateProgressForm save while offline (US-00-36-web AC-1, AC-2, AC-
     });
 
     await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
+  });
+});
+
+describe('the save signal of the Dashboard (US-07-08-web AC-1, AC-2)', () => {
+  it.each([
+    ['an updated progress', 1, () => bff(200, { id: 'g-1' })],
+    ['a conflict', 0, () => bff(409, { code: 'stale_write' })],
+    ['a refusal', 0, () => bff(409, { code: 'goal_archived' })],
+    ['a failure', 0, () => bff(500, { code: 'unexpected' })],
+  ])('raises it for %s %i times', async (_name, raised, answer) => {
+    fetchMock.mockImplementation(async () => answer());
+    const hook = renderForm();
+    await enter(hook, 'progress', '70');
+    const before = getDashboardSaves();
+
+    await submit(hook);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getDashboardSaves() - before).toBe(raised);
   });
 });

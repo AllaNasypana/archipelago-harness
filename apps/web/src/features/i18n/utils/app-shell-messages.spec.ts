@@ -43,6 +43,7 @@ const expected = {
         noActual: 'No actual data',
       },
       viewPlan: 'View Plan',
+      updated: { title: 'Updated.', text: 'The values include your latest changes.' },
       comparison: {
         title: 'Attention Comparison',
         currentPlan: 'Current Plan',
@@ -203,6 +204,7 @@ const expected = {
         noActual: 'Немає фактичних даних',
       },
       viewPlan: 'Переглянути план',
+      updated: { title: 'Оновлено.', text: 'Значення враховують ваші останні зміни.' },
       comparison: {
         title: 'Порівняння уваги',
         currentPlan: 'Поточний план',

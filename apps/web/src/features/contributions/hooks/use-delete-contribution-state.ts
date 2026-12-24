@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
+import { reportDashboardSave } from '@/lib/utils/dashboard-save-store';
 import { focusPageTitle } from '@/lib/utils/focus-page-title';
 import { CONTRIBUTIONS_QUERY_KEY } from '../constants';
 import { deleteRemoveContribution } from '../requests/delete-remove-contribution';
@@ -45,6 +46,7 @@ export function useDeleteContributionState(latest?: DeleteRowSource) {
   const mutation = useMutation({
     mutationFn: (id: string) => deleteRemoveContribution(id, redirectIfEnded),
     onSettled: (outcome: DeleteContributionOutcome | undefined) => {
+      if (outcome?.kind === 'deleted') reportDashboardSave();
       if (outcome?.kind === 'session_ended') return;
       return queryClient.invalidateQueries({ queryKey: CONTRIBUTIONS_QUERY_KEY });
     },

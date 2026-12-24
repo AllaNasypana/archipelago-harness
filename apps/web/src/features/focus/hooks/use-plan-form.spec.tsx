@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode, RefObject } from 'react';
 import { weeklyPlanVectors } from '@archipelago/shared/validation-vectors';
 import { toast } from 'sonner';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
+import { getDashboardSaves } from '@/lib/utils/dashboard-save-store';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { fakeLeaveGuard, guardWrapper } from '@/test/fake-leave-guard';
 import { flush, goOffline, goOnline, networkDown, resetOnline, writeCalls } from '@/test/offline';
@@ -1214,5 +1215,70 @@ describe('usePlanForm opened on a carried plan (US-06-09-web AC-1, AC-2, AC-5)',
     unmount();
 
     expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('the save signal of the Dashboard (US-07-08-web AC-1, AC-2)', () => {
+  async function submitted(
+    hook: Pick<ReturnType<typeof renderPlanForm>, 'result'>,
+    response: Response,
+  ) {
+    act(() => {
+      if (hook.result.current.rows.length === 0) hook.result.current.add('goal-1');
+    });
+    act(() => hook.result.current.change('goal-1', '100'));
+    fetchMock.mockResolvedValue(response);
+    const before = getDashboardSaves();
+    await submit(hook.result);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    return getDashboardSaves() - before;
+  }
+
+  it.each([
+    ['a confirmed plan', 1, () => bff(201)],
+    ['a refusal', 0, () => bff(422, { code: 'week_in_past' })],
+    ['a plan that exists', 0, () => bff(409, { code: 'stale_write' })],
+    ['a failure', 0, () => bff(500, { code: 'unexpected' })],
+  ])('raises it on Confirm for %s %i times', async (_name, raised, response) => {
+    expect(await submitted(renderPlanForm(), response())).toBe(raised);
+  });
+
+  it.each([
+    ['a saved plan', 1, () => bff(200)],
+    ['a conflict', 0, () => bff(409, { code: 'stale_write' })],
+    ['a refusal', 0, () => bff(422, { code: 'week_in_past' })],
+    ['a failure', 0, () => bff(500, { code: 'unexpected' })],
+  ])('raises it on Save Changes for %s %i times', async (_name, raised, response) => {
+    const edit: PlanEdit = {
+      current: planVersion({
+        version: 2,
+        goals: [planGoal({ goalId: 'goal-1', plannedAttention: 60 })],
+      }),
+      isStale: false,
+      isRereading: false,
+      onSaved: vi.fn(),
+      onStale: vi.fn(),
+      onReload: vi.fn(),
+    };
+    const client = new QueryClient();
+    const Guard = guardWrapper(fakeLeaveGuard());
+    const props = {
+      week: '2026-11-23',
+      eligibleGoals: GOALS,
+      onGoalsRefused: vi.fn(),
+      onCancel: vi.fn(),
+      edit,
+    } as unknown as PlanFormProps;
+    const hook = renderHook(() => usePlanForm(props), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestProviders>
+          <Guard>
+            <QueryClientProvider client={client}>{children}</QueryClientProvider>
+          </Guard>
+        </TestProviders>
+      ),
+    });
+
+    expect(await submitted(hook, response())).toBe(raised);
   });
 });

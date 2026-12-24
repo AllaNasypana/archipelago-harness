@@ -9,6 +9,7 @@ import {
   PeriodBoundary,
   PeriodPills,
   PlanLinkGate,
+  UpdatedNotice,
   WeekRangeFallback,
   WeekRangeGate,
 } from '@/features/analytics';
@@ -51,6 +52,7 @@ export default async function DashboardPage({
       <Suspense fallback={<PillLinkSkeletonRow count={2} />}>
         <PeriodPills />
       </Suspense>
+      <UpdatedNotice />
       <PeriodBoundary searchParams={searchParams} fallback={<DashboardFallback />}>
         <DashboardGate {...gateProps} />
       </PeriodBoundary>

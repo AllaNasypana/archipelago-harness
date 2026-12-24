@@ -1,6 +1,8 @@
 import type { DashboardWeek } from '@/lib/api/get-dashboard';
+import { reportDashboardSave } from '@/lib/utils/dashboard-save-store';
 import { dashboardWeek } from '@/test/fixtures/dashboard-week';
-import { renderWithI18n } from '@/test/render-with-i18n';
+import { renderWithI18n, TestProviders } from '@/test/render-with-i18n';
+import { reportShown } from '@/test/report-shown';
 import { requireDashboard } from '../../utils/require-dashboard';
 import { PastWeekBadgeGate } from './index';
 
@@ -69,6 +71,68 @@ describe('PastWeekBadgeGate (US-07-07-web)', () => {
   ])('renders nothing for %s (AC-5)', async (_name, week) => {
     read.mockResolvedValue(week);
 
-    expect(await PastWeekBadgeGate(props('en'))).toBeNull();
+    const { container } = renderWithI18n(<>{await PastWeekBadgeGate(props('en'))}</>);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('PastWeekBadgeGate on a failed re-read (US-07-08-web AC-6)', () => {
+  /** The gate's output on screen, its read reported as the body's reporter would. */
+  async function renderShown(week: DashboardWeek) {
+    read.mockResolvedValue(week);
+    const element = async () => <>{await PastWeekBadgeGate(props('en', 'previous'))}</>;
+    const view = renderWithI18n(await element());
+    reportShown();
+    return {
+      ...view,
+      reread: async (next: DashboardWeek | null) => {
+        read.mockResolvedValue(next);
+        view.rerender(<TestProviders>{await element()}</TestProviders>);
+      },
+    };
+  }
+  const past = () => dashboardWeek({ period: 'previous' });
+
+  it('keeps the earlier badge', async () => {
+    const view = await renderShown(past());
+
+    await view.reread(null);
+
+    expect(view.container.textContent).toBe('Past week · Not finalized');
+  });
+
+  it('stays empty on the Current Week', async () => {
+    const view = await renderShown(dashboardWeek());
+
+    await view.reread(null);
+
+    expect(view.container).toBeEmptyDOMElement();
+  });
+
+  it('shows nothing once a save has outdated the badge', async () => {
+    const view = await renderShown(past());
+    reportDashboardSave();
+
+    await view.reread(null);
+
+    expect(view.container).toBeEmptyDOMElement();
+  });
+
+  it('shows nothing when it mounts with a failed read', async () => {
+    reportShown();
+    read.mockResolvedValue(null);
+
+    const { container } = renderWithI18n(<>{await PastWeekBadgeGate(props('en'))}</>);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows the badge of the new answer', async () => {
+    const view = await renderShown(past());
+
+    await view.reread({ ...past(), weekStart: '2026-11-30', finalization: 'finalized' });
+
+    expect(view.container.textContent).toBe('Past week · Finalized');
   });
 });

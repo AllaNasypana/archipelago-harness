@@ -388,6 +388,10 @@
       "allTime": "All time",
       "timeLine": "{label}: {duration}"
     },
+    "updated": {
+      "title": "Updated.",
+      "text": "The values include your latest changes."
+    },
     "loadError": {
       "title": "The dashboard could not be loaded",
       "text": "Nothing is shown, so that no outdated value is taken for a current one.",
