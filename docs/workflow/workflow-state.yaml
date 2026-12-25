@@ -3,18 +3,28 @@
 version: 2
 epic:
   id: EPIC-07
-  status: IN_DELIVERY
+  status: DONE
   backlog: docs/stories/epic-07/backlog.md
   branch: epic/07-alignment-dashboard
   activated_at: 2026-12-22T22:48:20Z
 story: null
 status: IDLE
 current_stage: null
-previous_stage: HUMAN_ACCEPTANCE
+previous_stage: HUMAN_EPIC_ACCEPTANCE
 attempt: 1
-last_result: null
+last_result:
+  stage: HUMAN_EPIC_ACCEPTANCE
+  verdict: EPIC_ACCEPTED
+  recorded_at: 2026-12-25T11:46:40Z
+  artifacts:
+    - type: epic_review
+      path: docs/stories/epic-07/epic-review.md
+      version: 1
+  loop_back_key: null
+  blocking_issues: []
+  comment: "Approve as is: all epic-review findings left; epic-review.md is the record"
 pending_human_gate: null
 blocking_issues: []
-non_blocking_findings: 0
-updated_at: 2026-12-25T11:36:14Z
-history_events: 4157
+non_blocking_findings: 6
+updated_at: 2026-12-25T11:46:40Z
+history_events: 4161
