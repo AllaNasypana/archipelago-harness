@@ -1,7 +1,7 @@
 # ARCHIPELAGO — Product Description & Business Requirements
 
 **Product Requirements Document (PRD) · Version 1.2 · 9 November 2026 · last revised 25 December 2026**
-**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.17). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
+**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.18). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
 
 ## 1. Executive Summary
 
@@ -152,6 +152,7 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 
 ## 11. Weekly Reflection and Finalization
 
+- The review of a week also shows Weekly Attention: the time recorded on each day of the week by goal, as bars by day or as a grid by goal, with a filter of the goals (BRD D76).
 - Reflection is a short form with three optional answers (What went well? / What didn't go as planned? / What will I change next week?), ≤2,000 characters each, autosaved on the server.
 - Only weeks whose calendar end has passed can be finalized; all past weeks since the user's first week are available.
 - Users may finalize a week even if no weekly focus was confirmed or no time was logged.
@@ -302,3 +303,4 @@ The core concept is settled; the remaining work is specification detail: exact d
 | 1.2 | 2026-12-21 | Header follows BRD v1.12. §6: name comparison (BR-007), priority changes are no longer said to be "recorded" (FR-014), deadline not before today (BR-008), completion keeps a goal in its plans (BR-019, BR-022). CT-02: today by the current week's timezone; CT-05: a contribution of a Completed goal is not edited or deleted. §9: 4-week horizon, reordering writes no version. §10: insight tie-break. §12: week start after a timezone change. §16: measurement profile. §17: settings moved from step 1 to after step 4 (EPIC-09) | D47, D48, D55, D67; D29, D40, D41, D46, D-05-16 |
 | 1.2 | 2026-12-22 | Header follows BRD v1.13. §4: every string has its English and Ukrainian text from the start; "may follow core epics" removed | BR-032 |
 | 1.2 | 2026-12-25 | Header follows BRD v1.17. §4, §15: name, password, email status and account deletion are on the Account page, timezone and language on Settings. §10: a Focus Goal's recorded time in the week and in all weeks | A9 (D17), D73 |
+| 1.2 | 2026-12-25 | Header follows BRD v1.18. §11: Weekly Attention on the Reflection week page | D76 |

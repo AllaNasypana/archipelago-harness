@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EPIC-08 Weekly Reflection — mockups</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+  </head>
+  <body>
+    <script>
+      const O = '01-reflection-overview.html';
+      const W = '02-reflection-week.html';
+      const F = '10-reflection-finalize.html';
+      const SCREENS = [
+        [
+          O,
+          '01 · Pending Weeks Overview',
+          ['overview', 'more', 'loading-more', 'more-error', 'empty', 'loading', 'error'],
+        ],
+        [W, '02 · Pending Week — Review', ['review', 'loading', 'error']],
+        [W, 'Weekly Attention (owner, 2026-12-25)', ['by-day', 'by-goal', 'filtered']],
+        [W, '03 · Original vs Actual', ['original']],
+        [W, '04 · Historical Goal Progress', ['progress']],
+        [W, '05 · Draft — Editing Answers', ['editing', 'limit', 'conflict']],
+        [W, '06 · Autosave — Saving / Saved', ['editing', 'saved']],
+        [W, '07 · Autosave Failed — Retry', ['failed']],
+        [W, '08 · No Confirmed Plan / No Actual Data', ['no-plan-no-data', 'no-actual']],
+        [W, '09 · Ready to Finalize', ['ready']],
+        [F, '10 · Finalize Confirmation Dialog', ['confirm', 'finalizing']],
+        [F, '11 · Finalized — Success', ['finalized']],
+        [F, '12 · Finalized — Read-only', ['finalized', 'finalized-blank']],
+        [F, '13 · Concurrent Changes Conflict', ['conflict']],
+        [F, '14 · Finalization Server Error', ['error']],
+        [W, '15 · No Weekly Plan — Finalize Allowed', ['no-plan']],
+        [O, '16 · Multiple Pending Weeks', ['overview']],
+      ];
+
+      Mockup.page({
+        epic: 'Design foundations',
+        index: '../foundations/index.html',
+        screen: 'EPIC-08 Weekly Reflection · screen index',
+        shell: false,
+        states: [
+          {
+            id: 'index',
+            label: 'Index',
+            url: '',
+            note: 'Screen numbers 01–16 follow EPIC-08 §10. 01 and 16 are the overview, /reflection; every other screen is a state of the one week page, /reflection?week=<Monday>. The first state of a row is the inventory state; the others are states the page also needs. Every link opens one state; use the language control in the page header for Ukrainian. Approved by the owner on 2026-12-25.',
+          },
+        ],
+        render({ ui, lang }) {
+          const row = ([file, screen, states]) =>
+            '<tr class="border-b border-border align-top last:border-0"><td class="px-4 py-3 font-medium">' +
+            screen +
+            '</td><td class="hidden px-4 py-3 font-mono text-xs text-muted-foreground sm:table-cell">/reflection' +
+            (file === O ? '' : '?week=2026-11-16') +
+            '</td><td class="px-4 py-3"><span class="flex flex-wrap gap-x-4 gap-y-1">' +
+            states
+              .map(
+                (s) =>
+                  '<a class="link" href="' +
+                  file +
+                  '?state=' +
+                  s +
+                  '&lang=' +
+                  lang +
+                  '">' +
+                  s +
+                  '</a>',
+              )
+              .join('') +
+            '</span></td></tr>';
+          return (
+            '<div class="page-column">' +
+            ui.pageHeader({
+              title: 'EPIC-08 — Weekly Reflection & Finalization',
+              subtitle:
+                'HTML mockups of every state of the EPIC-08 §10 inventory. Layout reference for the web stories; rules come from the epic and the BRD.',
+            }) +
+            '<div class="card overflow-hidden p-0"><table class="w-full text-sm"><thead><tr class="border-b border-border bg-muted text-left text-xs text-muted-foreground"><th class="px-4 py-2.5 font-medium">Screen</th><th class="hidden px-4 py-2.5 font-medium sm:table-cell">URL</th><th class="px-4 py-2.5 font-medium">States</th></tr></thead><tbody>' +
+            SCREENS.map(row).join('') +
+            '</tbody></table></div></div>'
+          );
+        },
+      });
+    </script>
+  </body>
+</html>

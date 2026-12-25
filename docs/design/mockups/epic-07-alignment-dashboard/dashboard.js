@@ -159,7 +159,9 @@
           '</a>'
         : '',
       view.kind === 'past'
-        ? '<a href="#" class="' +
+        ? '<a href="../epic-08-weekly-reflection/02-reflection-week.html?state=review&lang=' +
+          lang +
+          '" class="' +
           ui.button('outline', 'default', 'w-full whitespace-nowrap sm:w-auto') +
           '">' +
           ui.icon('notebook-pen') +
@@ -891,5 +893,6 @@
     );
   }
 
-  window.Dashboard = { page, WEEK };
+  // model, summary and comparison are also drawn by the EPIC-08 Reflection review (EPIC-08 §5.1).
+  window.Dashboard = { page, WEEK, model, summary, comparison };
 })();

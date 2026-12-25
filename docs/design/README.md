@@ -1,6 +1,6 @@
 # Design — Mockups
 
-Mockups for the MVP, grouped by epic: PNG boards (EPIC-01 and, until redrawn, EPIC-08) and HTML mockups (EPIC-02…07). Light theme, white/gray surfaces with an
+Mockups for the MVP, grouped by epic: PNG boards (EPIC-01) and HTML mockups (EPIC-02…08). Light theme, white/gray surfaces with an
 orange accent, Grafana-inspired compact layout.
 
 **Mockups are visual references, not requirements.** When a mockup disagrees with an epic
@@ -652,8 +652,8 @@ Decisions these mockups make where the epic is silent (owner, 2026-12-15):
 - **History.** A list, newest first, not paged; View opens the read-only snapshot under it (a
   disclosure). Goal names are read live; allocations are the stored ones.
 - **Past weeks.** A banner above the tabs and the title badge tell Not finalized from Finalized;
-  a past week without a plan shows "No confirmed plan"; the link to Reflection is added by
-  EPIC-08.
+  a past week without a plan shows "No confirmed plan". The banner of a week that is not
+  finalized carries a link to its Reflection page (drawn with the EPIC-08 mockups).
 - **Conflict.** `409 stale_write` shows one warning with Reload Current Plan and disables the
   form; the unsaved numbers are lost.
 - **Onboarding wizard.** No sidebar; a card wider than AuthFrame (`max-w-2xl`) with the logo,
@@ -719,18 +719,64 @@ AD-AC-54); Focus Goals does not repeat Planned and Actual (D74).
 
 ## EPIC-08 — Weekly Reflection & Finalization
 
-Spec: [EPIC-08](../epics/EPIC-08_Weekly_Reflection.md) §10 (16 UI states).
-Sets 1–3 use the correct app shell; set 4 still has the old shell. The "History" tab is out of MVP scope; Screen 15's 100% Unplanned
-Attention is corrected in the spec.
+Spec: [EPIC-08](../epics/EPIC-08_Weekly_Reflection.md) §10 (16 UI states) and §5.3 (Weekly Attention).
 
-| File                                                                                         | Source                                        | States                                                                                                                                                                                            |
-| -------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [weekly-reflection-set-1.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-1.png) | `Archipelago Weekly Reflection Dashboard.png` | 1–4 — corrections: (a) the sample week Nov 9–15 is the _current_ week, which cannot be in Reflection (D01) — read it as a past week; (b) state 03 Unplanned Attention Δ must be `—`, not "+12 pp" |
-| [weekly-reflection-set-2.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-2.png) | `Archipelago Weekly Reflection States.png`    | 5–8 — state 5: Finalize must be disabled while edits are unsaved (D20, §6)                                                                                                                        |
-| [weekly-reflection-set-3.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-3.png) | `Weekly Reflection Finalization Flow.png`     | 9–12 — state 12 says "finalized on Nov 8" for the week Nov 2–8; only completed weeks can be finalized, so the date must be ≥ Nov 9                                                                |
-| [weekly-reflection-set-4.png](mockups/epic-08-weekly-reflection/weekly-reflection-set-4.png) | `Archipelago Weekly Reflection Mockups.png`   | 13–16 (old app shell — content only)                                                                                                                                                              |
+**Reference: the HTML mockups**, index [epic-08-weekly-reflection/index.html](mockups/epic-08-weekly-reflection/index.html).
+Approved by the owner on 2026-12-25; the earlier PNG boards were removed.
 
-**Not used:**
+| #         | File                                                                                         | Route                       | States                                                                                                                                                                                                                                                                                                                                                         |
+| --------- | -------------------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01, 16    | [01-reflection-overview.html](mockups/epic-08-weekly-reflection/01-reflection-overview.html) | `/reflection`               | Overview with several pending weeks, Load more (loading, failed), No past week yet, Loading, Load error                                                                                                                                                                                                                                                        |
+| 02–09, 15 | [02-reflection-week.html](mockups/epic-08-weekly-reflection/02-reflection-week.html)         | `/reflection?week=<Monday>` | Pending Week review, Weekly Attention (By day with its tooltip, By goal, a goal filtered out), Original vs Actual, Historical Goal Progress, Editing answers (Saving…), Saved, Answer at the limit, Autosave failed, Draft version conflict, No Confirmed Plan / No Actual Data, Plan + No Actual Data, No Weekly Plan, Ready to Finalize, Loading, Load error |
+| 10–14     | [10-reflection-finalize.html](mockups/epic-08-weekly-reflection/10-reflection-finalize.html) | `/reflection?week=<Monday>` | Finalize Confirmation Dialog, Finalizing…, Finalized read-only (11 and 12), Finalized without a plan and answers, Concurrent Changes Conflict, Finalization Server Error                                                                                                                                                                                       |
 
-- `Archipelago Weekly Reflection UI States.png` (current version, an alternative 5–8) — answers marked required with a 500-char limit, a Save Changes/Cancel form instead of autosave, and Finalize enabled while saving or after a failed save; this contradicts D08, D17, D18, D20 and §6.
-- `Archipelago Weekly Reflection Mockups(1).png` (old 9–12) — replaced by the Finalization Flow set with the correct app shell.
+Numbers follow EPIC-08 §10. The sample dates follow the "today" of the other mockups (Sat,
+Nov 28, 2026): the reviewed week is Nov 16 – 22, the account's first week is Oct 5 – 11. The
+summary cards and the Attention Comparison are drawn by the EPIC-07 functions of
+`dashboard.js` (EPIC-08 §5.1), so their figures follow the same formulas.
+
+Decisions the mockups make where the epic is silent, approved with them:
+
+- **One page, no tabs.** A week is one page read from top to bottom: summary cards, Weekly
+  Attention, Attention Comparison, Goal Progress, Your Reflection, the finalization. The boards' tabs (Plan &
+  Results / Reflection / Summary) and the History tab (A7) are not drawn.
+- **Weekly Attention** (BRD D76, EPIC-08 §5.3, WR-AC-54…57; owner, 2026-12-25). A section between the cards and the Attention Comparison with two views of the time recorded
+  in the week by day and Goal: **By day**, a stacked bar per day with a segment per Goal and a
+  tooltip with the day's times; **By goal**, a grid of Goals and days with the minutes of each
+  cell, also as a step of one hue. The chips under it are the legend and a filter of this
+  section only, with Select all. Drawn in the product with Recharts. Eight Goal colours in a
+  fixed order, checked for colour-vision deficiency; a Goal keeps its colour when others are
+  filtered; from the ninth Goal on, one grey "Other goals". The grid is blue, not the brand
+  orange, which is a Goal colour. The view is not kept in the URL; the section is not drawn
+  for a week with no recorded time.
+- **The title of a week page is the week**, with the status badge **Pending Reflection**
+  (`badge-warning`, hourglass) or **Finalized** (`badge-neutral`, lock) and a back link to the
+  overview. There is no "Ready to Finalize" status.
+- **Overview.** A table of Week, Status and the time of finalization; no Pending / Finalized
+  filter and no figures of the week; 25 weeks, then Load more (ADR-013).
+- **Goal Progress.** Start, End and Change in whole percentage points; the Change is not
+  coloured, a 0 pp is muted; below 640 px Start and End stand under the Goal.
+- **Autosave status** stands in the heading of Your Reflection; each field shows its count
+  against 2,000 and stops at the limit. A draft version conflict is a warning banner in the
+  section with **Load the latest answers**; the fields are read-only until then.
+- **Finalize Week** is the one primary action, in a row under the answers, with a line that
+  says what it locks or why it is disabled. The confirm button of the dialog is primary, not
+  destructive.
+- **Finalized** answers are text, not fields; a blank one reads "No answer". The banner gives
+  the time of finalization. Screens 11 and 12 are one page state (BRD FR-049).
+- **Finalization conflict and server error** are shown on the page, not in the dialog (an
+  exception to Foundations → Messages): a banner above the refreshed review; after a server
+  error the primary action reads **Retry Finalization** and opens no second dialog.
+
+Links from the earlier epics, drawn with these mockups: **Review Week** of the Dashboard
+(EPIC-07 AD-AC-09) and the link of the past-week banner of Weekly Focus (EPIC-06 → Past weeks)
+open the week page.
+
+The chart colours are not theme tokens yet: the eight Goal colours, in this order, are
+`#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647`; the
+grid steps are `#cce3fd`, `#9dc8f7`, `#6aabf1`, `#2370cd`, `#0f4a96` (white text on the last
+two). Four of the Goal colours are below 3:1 on white, which is why the By goal grid and the
+chips always name the Goals. The story that builds the chart adds them to `theme.css`.
+
+Product rule decided at the review and written into the BRD (v1.18) and EPIC-08: Weekly
+Attention on the week page (D76, §5.3).

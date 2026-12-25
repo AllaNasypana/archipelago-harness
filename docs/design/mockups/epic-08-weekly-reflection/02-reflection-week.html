@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>02 Weekly Reflection — Pending Week — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="../epic-06-weekly-focus/weekly-focus.js"></script>
+    <script src="../epic-07-alignment-dashboard/dashboard.js"></script>
+    <script src="reflection.js"></script>
+  </head>
+  <body>
+    <script>
+      const BLANK = [
+        ['', ''],
+        ['', ''],
+        ['', ''],
+      ];
+      const TYPED = [
+        ...Reflection.ANSWERS.slice(0, 2),
+        [
+          'Plan the reading for the mornings, before work.',
+          'Запланувати читання на ранок, до роботи.',
+        ],
+      ];
+      const LONG = [['x'.repeat(2000), 'х'.repeat(2000)], ...Reflection.ANSWERS.slice(1)];
+      const VIEW = {
+        review: { answers: BLANK },
+        'by-day': { answers: BLANK, tooltip: 2 },
+        'by-goal': { answers: BLANK, attention: 'goal' },
+        filtered: { answers: BLANK, hidden: ['g104'] },
+        original: { answers: BLANK, compare: 'original' },
+        progress: { answers: BLANK },
+        editing: { save: 'saving' },
+        saved: { save: 'saved' },
+        limit: { save: 'saved', answers: LONG },
+        failed: { save: 'failed', answers: TYPED },
+        conflict: { save: 'conflict', answers: TYPED },
+        'no-plan-no-data': { answers: BLANK, versions: [], minutes: {}, progressIds: [] },
+        'no-actual': { answers: BLANK, minutes: {}, progressIds: ['g101', 'g104', 'g105', 'g102'] },
+        'no-plan': {
+          answers: BLANK,
+          versions: [],
+          minutes: { g101: 255, g104: 120 },
+          progressIds: ['g101', 'g104', 'g102'],
+        },
+        ready: { save: 'saved', answers: TYPED },
+        loading: { load: 'loading' },
+        error: { load: 'error' },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-08 Weekly Reflection',
+        screen: '02 · Weekly Reflection — Pending Week (incl. 03–09, 15)',
+        nav: 'reflection',
+        states: [
+          {
+            id: 'review',
+            label: '02 Pending Week — Review',
+            url: '/reflection?week=2026-11-16',
+            note: "One page, read from top to bottom: the summary cards, the Attention Comparison, Goal Progress, Your Reflection and the finalization. Decided (owner, 2026-12-25): there are no tabs (the boards drew Plan & Results / Reflection / Summary and a History tab, which is out of scope — A7): a week is short enough to be reviewed on one page, and Finalize Week stands after everything it locks. The title is the week, with the status Pending Reflection; the back link names the overview (Foundations → Page header). The cards and the comparison are the Dashboard's own components with the same formulas and rounding (EPIC-08 §5.1, WR-AC-09). The answers are blank and saved, so Finalize Week is available (D08, WR-AC-20).",
+          },
+          {
+            id: 'by-day',
+            label: 'Weekly Attention — By day',
+            url: '/reflection?week=2026-11-16',
+            note: 'Weekly Attention (owner, 2026-12-25), between the summary cards and the Attention Comparison: the time recorded on each day of the week, a stacked bar per day with one segment per Goal. Drawn in the product with Recharts (a new dependency of apps/web, named by the owner). The Goals are those with time in the week, in the order of the plan and then the Goals outside it; a Goal keeps its colour whatever is filtered. Decided (owner, 2026-12-25): eight colours in a fixed order, checked for colour-vision deficiency; from the ninth Goal on the rest are one grey segment "Other goals". Decided (owner, 2026-12-25): the section is not drawn when the week has no recorded time. The chips under the chart are the legend and the filter. This state shows the pointer or the keyboard focus on Wednesday: the tooltip lists each Goal\'s time of the day and the total.',
+          },
+          {
+            id: 'by-goal',
+            label: 'Weekly Attention — By goal',
+            url: '/reflection?week=2026-11-16',
+            note: 'The second view of the same data: a grid of Goals and days with the minutes of each cell, also shown as a step of one hue (darker is more); a day with no time reads "–". It is the table view of the chart, so nothing is told by colour alone. The scale under the grid runs from 0 to the largest cell. Decided (owner, 2026-12-25): the hue is blue, not the brand orange of the reference picture, because orange is already the colour of a Goal in the By day view. Decided (owner, 2026-12-25): the chosen view is not kept in the URL. Below 640 px the name of a Goal stands above its seven cells.',
+          },
+          {
+            id: 'filtered',
+            label: 'Weekly Attention — goal filtered out',
+            url: '/reflection?week=2026-11-16',
+            note: 'A chip switched off (aria-pressed false, struck through, no colour dot): the Goal leaves the chart and the grid, the axis is fitted again and the other Goals keep their colours. Select all brings every Goal back and is disabled while all are shown. The filter changes only this section: the cards, the comparison and Goal Progress always count every Goal.',
+          },
+          {
+            id: 'original',
+            label: '03 Original vs Actual',
+            url: '/reflection?week=2026-11-16',
+            note: 'The pills of the Dashboard: Current Plan v2 / Original Plan v1 (D05, WR-AC-08). With the Original Plan the time of a Goal added later is Unplanned Attention, so Focus and Unplanned change while Tracked Time does not (WR-AC-10). The Unplanned Attention row has no Planned value and its Δ is "—" (correction to Screen 03). Goal Progress keeps the same Goals whichever pill is chosen (D29, WR-AC-41).',
+          },
+          {
+            id: 'progress',
+            label: '04 Historical Goal Progress',
+            url: '/reflection?week=2026-11-16',
+            note: 'Goal Progress: the Goals of the Original and the Current Plan without duplicates, each with Start, End and Change in percentage points (D06, D13–D15, D29). "Read 12 books" had no progress update in the week: End carries Start and the Change is 0 pp, muted (D30, WR-AC-42). "Run a 10 km race" went down, which is valid (WR-AC-14). The values are those of that week, not the progress of the Goal today (§5.2). Decided (owner, 2026-12-25): the Change is not coloured — a lower value is not an error; below 640 px Start and End stand under the Goal as "30% → 45%".',
+          },
+          {
+            id: 'editing',
+            label: '05 / 06 Editing Answers — Saving…',
+            url: '/reflection?week=2026-11-16',
+            note: 'The user is typing; the answers are saved by themselves and the status in the section heading reads Saving… (D17, D19, WR-AC-22, 24). Finalize Week is disabled while a save is pending, and the line beside it says why (D20, WR-AC-26). There is no Save button and no Discard Changes (§6). Each field shows its count against 2,000 (D18). Leaving the page asks nothing: there is no Unsaved Changes dialog on an autosaved form (BRD FR-050 → Not covered).',
+          },
+          {
+            id: 'saved',
+            label: '06 Autosave — Saved',
+            url: '/reflection?week=2026-11-16',
+            note: 'The save reached the server: Saved, and Finalize Week is enabled again. Reopening the week later shows these answers (D17, WR-AC-23).',
+          },
+          {
+            id: 'limit',
+            label: 'Answer at the limit',
+            url: '/reflection?week=2026-11-16',
+            note: 'An answer of 2,000 characters, line breaks included (D18, WR-AC-21): the field takes no more and the count says that the limit is reached. Decided (owner, 2026-12-25): the field stops at the limit instead of showing an error.',
+          },
+          {
+            id: 'failed',
+            label: '07 Autosave Failed — Retry',
+            url: '/reflection?week=2026-11-16',
+            note: 'The save failed: Save Failed with Retry in the section heading (D19, WR-AC-25). The typed text stays in the fields. Finalize Week stays disabled until the save succeeds (D20); no Discard Changes.',
+          },
+          {
+            id: 'conflict',
+            label: 'Draft version conflict',
+            url: '/reflection?week=2026-11-16',
+            note: 'WR-15, D31, WR-AC-43: the save was rejected because a newer version of the answers exists. A warning banner in the section offers Load the latest answers; nothing is overwritten silently. Decided (owner, 2026-12-25): until then the fields are read-only, so that no more text is typed into a version that cannot be saved. Finalize Week is disabled. This is a different error from the finalization conflict of Screen 13 (§10.1).',
+          },
+          {
+            id: 'no-plan-no-data',
+            label: '08 No Confirmed Plan / No Actual Data',
+            url: '/reflection?week=2026-11-16',
+            note: 'Both states at once (§10.1): Tracked Time is 0 min, Focus and Unplanned are "—", the comparison says No confirmed plan and offers no Create action (a plan is never added afterwards), and Goal Progress says that no Goal had activity. Finalize Week is available (D11, D12, WR-AC-37, 38).',
+          },
+          {
+            id: 'no-actual',
+            label: 'Plan + No Actual Data',
+            url: '/reflection?week=2026-11-16',
+            note: 'WR-11: a confirmed plan and no Contributions. The plan is shown, every Actual and Δ is "—" with the reason No actual data — never a made-up 0% (§5.1). Goal Progress still shows the Goals of the plan.',
+          },
+          {
+            id: 'no-plan',
+            label: '15 No Weekly Plan — Finalize Allowed',
+            url: '/reflection?week=2026-11-16',
+            note: 'Time is recorded and there is no confirmed plan: Tracked Time shows it, Focus Attention and Unplanned Attention are "—", not 100% (correction to Screen 15). Goal Progress lists the Goals with Contributions or progress updates in the week, here one with a progress update and no time (D16, WR-AC-16).',
+          },
+          {
+            id: 'ready',
+            label: '09 Ready to Finalize',
+            url: '/reflection?week=2026-11-16',
+            note: 'The answers are saved: Finalize Week (the one primary action of the page) opens the confirmation of Screen 10. Decided (owner, 2026-12-25): the status stays Pending Reflection; there is no separate "Ready to Finalize" badge, because a pending week with saved answers is always ready.',
+          },
+          {
+            id: 'loading',
+            label: 'Loading',
+            url: '/reflection?week=2026-11-16',
+            note: 'Skeletons of the cards and sections while the week is read; the status badge is not shown before the server gives it (§4).',
+          },
+          {
+            id: 'error',
+            label: 'Load error',
+            url: '/reflection?week=2026-11-16',
+            note: 'The read failed in an expected way: the Error state block. A week value that is invalid (the current or a future week, before the first week of use, not a Monday, unparsable) is not this state: the parameter is dropped and the overview is shown (BRD D60, WR-AC-47).',
+          },
+        ],
+        render: ({ state, t, lang, query }) => {
+          const to = (file, target) => file + '?state=' + target + '&lang=' + lang;
+          const hrefs = {
+            back: to('01-reflection-overview.html', 'overview'),
+            byDay: query({ state: 'by-day' }),
+            byGoal: query({ state: 'by-goal' }),
+            compare: query({ state: 'review' }),
+            compareOriginal: query({ state: 'original' }),
+            finalize: to('10-reflection-finalize.html', 'confirm'),
+          };
+          return Reflection.weekPage({ t, lang, query, view: { ...VIEW[state], hrefs } });
+        },
+      });
+    </script>
+  </body>
+</html>

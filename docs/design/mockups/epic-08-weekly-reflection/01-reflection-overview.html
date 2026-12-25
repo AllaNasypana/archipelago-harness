@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>01 Weekly Reflection — Overview — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="../epic-06-weekly-focus/weekly-focus.js"></script>
+    <script src="../epic-07-alignment-dashboard/dashboard.js"></script>
+    <script src="reflection.js"></script>
+  </head>
+  <body>
+    <script>
+      const VIEW = {
+        overview: {},
+        more: { weeks: 5, more: 'more' },
+        'loading-more': { weeks: 5, more: 'loading-more' },
+        'more-error': { weeks: 5, more: 'more-error' },
+        empty: { empty: true },
+        loading: { load: 'loading' },
+        error: { load: 'error' },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-08 Weekly Reflection',
+        screen: '01 · Weekly Reflection — Overview (incl. 16)',
+        nav: 'reflection',
+        states: [
+          {
+            id: 'overview',
+            label: '01 / 16 Overview — several pending weeks',
+            url: '/reflection',
+            note: 'Every past week from the first week of use, newest first, each Pending Reflection or Finalized (WR-AC-02, 04, 49; BRD D62). The current week is never listed (D01), nor a week before the first week of use (BRD D61). The week is a link to its page; a row is not clickable as a whole (Foundations → Tables). A pending week may be opened and finalized in any order, and one line says so (D28, WR-AC-36). Decided (owner, 2026-12-25): the list has no Pending / Finalized filter and no figures of the week (tracked time, attention): the epic asks only for the week and its status, and figures would need the analytics of every listed week. Decided (owner, 2026-12-25): a finalized week shows when it was finalized, in the timezone of that week. Below 640 px the status stands under the week; below 768 px the finalization time too. Sample: today is Sat, Nov 28, 2026; the account was created in the week of Oct 5.',
+          },
+          {
+            id: 'more',
+            label: 'Load more',
+            url: '/reflection',
+            note: 'ADR-013: the list shows its first page, then Load more adds the next (as the Goals List, D-03-39, D-03-44). Decided (owner, 2026-12-25): a page is 25 weeks, about half a year; the sample shows five rows.',
+          },
+          {
+            id: 'loading-more',
+            label: 'Loading more',
+            url: '/reflection',
+            note: 'The next page is being read: the control shows a spinner and is not pressed twice.',
+          },
+          {
+            id: 'more-error',
+            label: 'Load more failed',
+            url: '/reflection',
+            note: 'The next page failed: the rows already shown stay, an alert stands above the control and it reads Try again.',
+          },
+          {
+            id: 'empty',
+            label: 'No past week yet',
+            url: '/reflection',
+            note: 'An account in its first week (BRD D59, WR-AC-46): the date the first week ends, a line that its reflection appears then, and no action. This is also what an invalid week value leads to for such an account (BRD D60).',
+          },
+          {
+            id: 'loading',
+            label: 'Loading',
+            url: '/reflection',
+            note: 'Skeleton rows while the first page is read.',
+          },
+          {
+            id: 'error',
+            label: 'Load error',
+            url: '/reflection',
+            note: 'The read failed in an expected way: the Error state block of the page with Try again (Foundations → Messages).',
+          },
+        ],
+        render: ({ state, t, lang }) => {
+          const weekHref = (monday, status) =>
+            (status === 'finalized'
+              ? '10-reflection-finalize.html?state=finalized'
+              : '02-reflection-week.html?state=review') +
+            '&lang=' +
+            lang;
+          return Reflection.overview({ t, lang, view: { ...VIEW[state], weekHref } });
+        },
+      });
+    </script>
+  </body>
+</html>

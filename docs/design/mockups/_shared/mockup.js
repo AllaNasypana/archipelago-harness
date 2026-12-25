@@ -101,6 +101,7 @@
   .line-icon { @apply mt-0.5 size-4 shrink-0; }
   .readonly-field { @apply flex gap-2 rounded-md bg-muted px-3 py-2 text-sm; }
   .inline-row { @apply flex flex-wrap items-center gap-2; }
+  .icon-circle { @apply flex shrink-0 items-center justify-center rounded-full; }
   .status-icon { @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full; }
   .state-block { @apply flex flex-col items-center text-center; }
   .state-block .status-icon > svg { @apply size-7; }
@@ -422,7 +423,7 @@
 
     /** A filter that lives in the URL: one pill link of the row (design README → Filters). */
     pill: ({ href, label, selected }) =>
-      `<a href="${href}" ${selected ? 'aria-current="page"' : ''} class="focus-ring inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-sm transition-colors ${
+      `<a href="${href}" ${selected ? 'aria-current="page"' : ''} class="focus-ring inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-sm transition-colors disabled:pointer-events-none disabled:opacity-60 ${
         selected
           ? 'border-primary bg-primary-soft font-medium text-primary'
           : 'border-input bg-card text-foreground hover:bg-muted active:bg-pressed'

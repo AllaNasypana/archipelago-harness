@@ -113,6 +113,19 @@ Reuse the `analytics` contract `WeekAttention.of` (D-06-23, module map) and the 
 - Completed/Archived Goals already present in an applicable historical plan remain visible in the review.
 - Reflection never creates or edits Progress Events and does not derive progress percentages from tracked time.
 
+### 5.3 Weekly Attention (BRD D76; owner, 2026-12-25)
+
+A section of the week page between the summary and the attention comparison, for a Pending and for a Finalized week. It shows how the recorded time of the week fell on its days.
+
+- **Data:** the minutes of the week's Contributions by Goal and by day. A day is the date of the Contribution (ADR-006), Monday to Sunday of the week; the Goals are those with recorded time in the week, in the order of the Current Plan and then the Goals outside it.
+- **By day** (the view the page opens with): one stacked bar per day, one segment per Goal, the axis in hours. The times of a day by Goal and their total are shown for the day under the pointer or the keyboard focus.
+- **By goal:** a grid of Goals and days with the minutes of each cell, also shown as a step of one hue; a day without time reads "–". It is the table view of the same data, so nothing is told by colour alone.
+- **Filter:** a chip per Goal is the legend and switches the Goal on or off in this section only; **Select all** shows every Goal again. The summary, the attention comparison and the Progress Review always count every Goal.
+- **Colours:** a Goal keeps its colour whatever is filtered. At most eight Goals have a colour of their own; further Goals are shown together as **Other goals**.
+- The chosen view and the filter are not kept in the URL.
+- A week with no recorded time does not show the section.
+- It is a display of recorded time: it changes no share, deviation, Progress value or the finalization, and it is read-only in every state.
+
 ## 6. Reflection Answers and Draft Persistence
 
 The following fields are optional, with a maximum of **2,000 characters each**, including newline characters:
@@ -177,7 +190,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | WR-15 | Handle Draft Version Conflict | Reject stale autosave; present conflict and reload-current-draft option. |
 | WR-16 | Handle Finalization Review Conflict | Detect changed review data, cancel prior confirmation, re-review and reconfirm. |
 
-## 9. Acceptance Criteria (53)
+## 9. Acceptance Criteria (57)
 
 ### 9.1 Availability and navigation
 
@@ -262,7 +275,16 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | WR-AC-52 | Around a profile timezone change every Progress Event is reviewed in exactly one week, the one the `weeks` contract gives for its instant; an Event in the hours after a move west is in the new week (D-03-33, D-05-07, BRD D48). |
 | WR-AC-53 | Archive, Restore and Edit of a Project, and Archive, Restore, Complete and Reopen of a Goal, leave a finalized Reflection, its answers and the finalized week's review unchanged (EPIC-02 PRJ-AC-028, 034, 041; EPIC-03 GOAL-AC-36; D-02-04, D-03-05). |
 
-## 10. Approved Desktop Mockups — 16 UI States
+### 9.7 Additions of 2026-12-25 (BRD D76)
+
+| ID | Acceptance criterion |
+|---|---|
+| WR-AC-54 | The week page of a past week with recorded time shows Weekly Attention between the summary and the attention comparison, for a Pending and for a Finalized week; a week with no recorded time does not show it. |
+| WR-AC-55 | By day shows one stacked bar per day of the week with a segment per Goal; the sum of a day's segments is the time of the Contributions dated that day, and the sum of all days is the Tracked Time of the week. The times of a day by Goal and their total can be read with the pointer and with the keyboard. |
+| WR-AC-56 | By goal shows the same minutes as a grid of Goals and days, each cell with its number; a day without time reads "–". |
+| WR-AC-57 | Switching a Goal off removes it from both views and changes nothing else on the page; the other Goals keep their colours; Select all shows every Goal again. More than eight Goals: the ninth and further ones are shown together as Other goals. |
+
+## 10. Approved Mockups — 16 UI States
 
 **Visual language:** Grafana-inspired light UI, predominantly white/gray, restrained orange accent, compact data tables/cards, clear hierarchy, responsive and accessible controls. The images are design examples; example weeks and numbers are not real user data. Each state is approved with the corrections below, even if an earlier generated illustration still displays the pre-correction version.
 
@@ -285,7 +307,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | 15 | `/reflection?week=2026-11-02` | Weekly Reflection | No Weekly Plan — Finalize Allowed; Tracked Time may be nonzero; **Focus Attention = `—`, Unplanned Attention = `—`**, not 100%. |
 | 16 | `/reflection` | Weekly Reflection | Multiple Pending Weeks; any eligible past week may be finalized out of order. |
 
-**States without a mockup** (owner, 2026-12-21; built from the shared styles, nothing inferred from other mockups):
+**HTML mockups** (approved by the owner on 2026-12-25) replace the desktop boards: `docs/design/README.md` → EPIC-08 lists the files, the states and the decisions made with them; Weekly Attention (§5.3) is drawn on the week page. The two states the boards did not have are drawn there too:
 
 - **No past week** on `/reflection`: the empty state of BRD D59 (§4) — the date the first week ends, a line that its reflection appears then, no action.
 - **Invalid `week` value**: no screen of its own; the URL is normalized and the overview (Screen 01) is shown (BRD D60, §4).
@@ -350,14 +372,15 @@ The following are implementation-level recommendations rather than additional ap
 - **Finalized-state checks already exist when this epic starts.** Contributions (EPIC-04), Progress Events (EPIC-05) and Weekly Plans (EPIC-06) are delivered earlier and check "week finalized" through the `weeks` module introduced for EPIC-04 (ADR-014). This epic adds the Reflection, its Draft and the finalization workflow (`workflows/week-finalization/`: Reflection and week state in one Unit of Work); the draft `revision` is the `version` of ADR-012; it does not retrofit checks into the other modules. Its review verifies each of those mutations against a really finalized week (§7.2, WR-AC-39, WR-AC-40).
 - **Carried over** (hand-offs of delivered epics that name this epic; the backlog places each): D-05-02 — the `goals` contract that answers the weekly starting and ending progress does not exist yet and is added by the first story of this epic that reads it (PRG-AC-32, BR-030); D-04-10, D-05-03 — Finalize racing a Contribution mutation and a progress update is proven through the real workflow (CON-AC-41, PRG-AC-33); D-06-02 — WF-AC-31 and the plan versions of a really finalized week (WR-AC-37, WR-AC-40).
 - Draft revisions use the project-wide `version` (ADR-012). Finalization follows ADR-016 §4: a repeat on an already finalized week returns the finalized status with no further effect (D23, WR-AC-30); the web never retries it automatically and re-reads the week status after an unclear failure before offering **Retry Finalization** (§7.2, §7.3).
+- **Weekly Attention (§5.3)** needs the minutes of a week by Goal and by day, which no read returns yet: the story that builds it adds that read through the `contributions` contract. The web draws it with **Recharts**, a new dependency of `apps/web` approved by the owner on 2026-12-25 (the version is pinned by the story that adds it); the colours and the mark rules are in the design README → EPIC-08.
 - Dashboard **Review Week** (EPIC-07 decision 28, AD-AC-09) and the Finalized status of the previous week (EPIC-07 state 10) are completed in this epic.
 
 ## 13. Final Acceptance Checklist
 
 - [x] Product Discovery: **32 approved decisions**.
 - [x] User Flows: **16 defined**.
-- [x] Acceptance Criteria: **53 defined** (45 approved with the mockups; WR-AC-46…53 added on 2026-12-21).
-- [x] Desktop UI States: **16 approved**, with corrections incorporated.
+- [x] Acceptance Criteria: **57 defined** (45 approved with the mockups; WR-AC-46…53 added on 2026-12-21, WR-AC-54…57 on 2026-12-25).
+- [x] UI States: **16 approved**, with corrections incorporated; redrawn as HTML mockups with Weekly Attention on 2026-12-25.
 - [x] Cross-epic compatibility reviewed against EPIC-04–07.
 - [x] Manual-only, atomic, idempotent, irreversible finalization specified.
 - [x] Historical timezone, progress, missing-plan, missing-activity, and conflict rules specified.
@@ -385,3 +408,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-11-28: mobile gate width 360 → 320 px | BRD D33 (NFR-006) |
 | 2026-12-21: §4 — instant week boundaries around a timezone change, weeks before the first week of use, overview order, the no-past-week state, invalid `week` values; §5.1 "<0.1%"; §7.2, WR-09, Screen 11 and §10.1 — a successful finalization shows no notification; Screen 01 and the states without a mockup; §11 EPIC-02 / EPIC-03 invariant; WR-AC-46…53 added. D01–D32 and WR-AC-01…45 unchanged | owner, 2026-12-21: BRD D48, D59–D62; FR-049, BR-026; D-03-33, D-05-07; D-03-20, D-04-25; D-02-04, D-03-05; ADR-013 |
 | 2026-12-22: the `analytics` contract named; hand-offs D-05-02, D-04-10, D-05-03, D-06-02 and the Weekly Focus link to Reflection carried over; each epic delivers its `en` and `uk` texts | D-06-23, BR-032 |
+| 2026-12-25: Weekly Attention on the week page — recorded time by day and Goal, By day and By goal, Goal filter (§5.3, WR-AC-54…57); HTML mockups approved in place of the desktop boards (§10) | owner, 2026-12-25: BRD D76 (FR-041) |

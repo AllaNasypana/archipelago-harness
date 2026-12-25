@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>10 Weekly Reflection — Finalization — mockup</title>
+    <link rel="stylesheet" href="../../../../apps/web/src/styles/theme.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+    <script src="../_shared/mockup.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+    <script src="https://unpkg.com/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+    <script src="../epic-02-projects/projects.js"></script>
+    <script src="../epic-03-goals/goals.js"></script>
+    <script src="../epic-04-contributions/contributions.js"></script>
+    <script src="../epic-06-weekly-focus/weekly-focus.js"></script>
+    <script src="../epic-07-alignment-dashboard/dashboard.js"></script>
+    <script src="reflection.js"></script>
+  </head>
+  <body>
+    <script>
+      const TYPED = [
+        ...Reflection.ANSWERS.slice(0, 2),
+        [
+          'Plan the reading for the mornings, before work.',
+          'Запланувати читання на ранок, до роботи.',
+        ],
+      ];
+      const FINALIZED = { status: 'finalized', finalizedAt: '2026-11-28T10:42' };
+      const VIEW = {
+        confirm: { save: 'saved', dialog: 'confirm' },
+        finalizing: { save: 'saved', dialog: 'finalizing' },
+        finalized: FINALIZED,
+        'finalized-blank': {
+          ...FINALIZED,
+          versions: [],
+          progressIds: ['g101', 'g104'],
+          minutes: { g101: 255, g104: 120 },
+          answers: [
+            ['', ''],
+            ['', ''],
+            ['', ''],
+          ],
+        },
+        conflict: { finalize: 'conflict', minutes: { g101: 420, g104: 180, g102: 60 } },
+        error: { finalize: 'error' },
+      };
+
+      Mockup.page({
+        epic: 'EPIC-08 Weekly Reflection',
+        screen: '10 · Weekly Reflection — Finalization (incl. 11–14)',
+        nav: 'reflection',
+        states: [
+          {
+            id: 'confirm',
+            label: '10 Finalize Confirmation Dialog',
+            url: '/reflection?week=2026-11-16',
+            note: 'Finalize Week opens a confirmation (D09, WR-AC-27) that names the week and lists what becomes read-only: the Contributions, the progress updates, the plan and its versions, the answers (§7.1, WR-AC-28). It says that a finalized week cannot be reopened (D27). The focus opens on Cancel; Esc and a click outside cancel (Foundations → Dialogs). The confirm button is the primary one, not the destructive one: finalizing removes no data (Foundations → Actions).',
+          },
+          {
+            id: 'finalizing',
+            label: 'Finalizing…',
+            url: '/reflection?week=2026-11-16',
+            note: 'The request is on its way: the confirm button shows a spinner, both buttons are disabled and the dialog stays open. The week is shown as Finalized only after the server confirms it (§7.2, §10.1).',
+          },
+          {
+            id: 'finalized',
+            label: '11 / 12 Finalized — Read-only',
+            url: '/reflection?week=2026-11-16',
+            note: 'Screens 11 and 12 are one page state: the success is the page itself — the status Finalized and a read-only review — with no toast and no "Week Finalized!" screen (BRD FR-049, WR-AC-50; this replaces the board of Screen 11). After the dialog closes the focus moves to the page title, because Finalize Week is gone (Foundations → Dialogs). The banner gives the time of finalization and what is read-only. The answers are text, not fields; there is no Finalize Week and no Reopen (D10, D27, WR-AC-34, 35). The review stays as it was: later changes of a Goal or its Project do not alter it (WR-AC-53). Sample: finalized on Sat, Nov 28, a date after the week ended (correction to Screen 12).',
+          },
+          {
+            id: 'finalized-blank',
+            label: 'Finalized — no plan, blank answers',
+            url: '/reflection?week=2026-11-16',
+            note: 'A week finalized without a confirmed plan and with no answer (D08, D11): each question reads No answer, and the review shows what there was.',
+          },
+          {
+            id: 'conflict',
+            label: '13 Concurrent Changes Conflict',
+            url: '/reflection?week=2026-11-16',
+            note: 'D22, D32, WR-AC-31, 44, 45: something of the week changed between the confirmation and the commit (here a Contribution was corrected in another tab). The dialog closes, the week stays Pending, the review is read again and a warning banner says so. Finalize Week needs a new confirmation. Decided (owner, 2026-12-25): the banner does not list what changed (the board did): the server compares one version of the week, not a list of differences. Decided (owner, 2026-12-25): this failure is shown on the page, not inside the dialog — an exception to Foundations → Messages, because the user has to look at the review again.',
+          },
+          {
+            id: 'error',
+            label: '14 Finalization Server Error',
+            url: '/reflection?week=2026-11-16',
+            note: 'D24, WR-AC-32, 33: the commit failed. A destructive banner says the week is still pending and the answers are saved. The one primary action now reads Retry Finalization; there is no second Finalize Week beside it (§7.3). Retry sends the same request again, with no second dialog: it is idempotent and revalidated, and if the data changed in the meantime the result is Screen 13 (§7.3). After an unclear network failure the page first reads the status of the week again: a week that turned out finalized shows Screen 12, not this one (§7.2, §12).',
+          },
+        ],
+        render: ({ state, t, lang, query }) => {
+          const to = (file, target) => file + '?state=' + target + '&lang=' + lang;
+          const hrefs = {
+            back: to('01-reflection-overview.html', 'overview'),
+            compare: query({}),
+            compareOriginal: query({}),
+            finalize: query({ state: 'confirm' }),
+            cancel: to('02-reflection-week.html', 'ready'),
+            confirm: query({ state: 'finalized' }),
+          };
+          const answers = VIEW[state].answers ?? TYPED;
+          return Reflection.weekPage({ t, lang, query, view: { ...VIEW[state], answers, hrefs } });
+        },
+      });
+    </script>
+  </body>
+</html>

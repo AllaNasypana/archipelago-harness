@@ -2,7 +2,7 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.17'
+version: '1.18'
 updated: 2026-12-25
 interview_language: uk
 ---
@@ -645,6 +645,7 @@ erDiagram
   - Given a pending week, then attention uses the same formulas as the Dashboard with an Original/Current toggle.
   - Given a Goal with last event 20% before the week and 35% inside it, then Start 20%, End 35%, Change +15 pp; with no event inside the week, Change 0 pp.
   - Given the toggle is switched, then the Progress Review Goal set does not change.
+  - Given a past week with recorded time, then the week page shows Weekly Attention: the time recorded on each day of the week by Goal, as a stacked bar per day (By day) or as a grid of Goals and days (By goal), with a filter of the Goals shown; it changes no share, deviation or progress value, and it is not shown for a week with no recorded time (D76).
 - **Related rules:** BR-024–BR-026, BR-030 · **Source:** S8 WR-03–04, WR-AC-08–18, 41–42
 
 #### FR-042 — Reflection answers with autosave
@@ -1534,12 +1535,20 @@ Terms of Service / Privacy Policy: the real texts in en and uk are a release con
 - **Answer:** Only a save made in the same tab counts. The notice is shown only when what the Dashboard shows for the selected week really differs from what it showed before the save; that includes each Goal's time in all weeks, its progress, name, state and the order of the rows.
 - **Decision:** D75 — D56 is read as follows. "The same browser session" is the same tab: a save in another tab does not show the notice, although the values are re-read. "The values were recalculated" means that the data the Dashboard shows for the selected week differ from those shown before the save: its time, plan and attention, and each Goal's time in all weeks, progress, name, state and row order. A save that changes none of them shows no notice. Affects FR-039, EPIC-07 (§5, AD-10, AD-AC-47; its decisions D-07-05, D-07-09, D-07-10).
 
+### Q80 [scope] — Weekly Attention on the Reflection week page
+- **Status:** answered
+- **Round:** 18 (review of the EPIC-08 mockups, 2026-12-25)
+- **Question:** The week page of Reflection compares the plan with the recorded time for the whole week. Should it also show how the recorded time fell on the days of the week?
+- **Answer:** Yes: a Weekly Attention section before the attention comparison, with two views, By day and By goal, and a filter of the Goals.
+- **Decision:** D76 — The week page of Reflection shows **Weekly Attention** between the summary and the attention comparison, for a pending and for a finalized week: the time recorded in the week by day and Goal. A day is the date of the Contribution; the Goals are those with recorded time in the week. **By day** is a stacked bar per day with a segment per Goal and the times of a day on demand; **By goal** is a grid of Goals and days with the minutes of each cell. A filter chooses the Goals shown and acts on this section only, with Select all. A Goal keeps its colour whatever is filtered; at most eight Goals have their own colour, the rest are shown together as "Other goals". The chosen view is not kept in the URL. The section is not shown for a week with no recorded time. It is a display of recorded time and changes no share, deviation, progress value or insight. Affects FR-041, EPIC-08 (§5.3, WR-AC-54…57).
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.18 | 2026-12-25 | Q80/D76 recorded at the review of the EPIC-08 mockups: the week page of Reflection shows Weekly Attention, the recorded time by day and Goal in two views with a filter of the Goals (FR-041). |
 | 1.17 | 2026-12-25 | Q79/D75 recorded: the "Updated" notice of D56 follows a save in the same tab and only a real difference in what the Dashboard shows for the selected week (FR-039), as EPIC-07 delivered it. No behaviour change. |
 | 1.16 | 2026-12-23 | Q78/D74 recorded: the Focus Goals panel does not repeat Planned and Actual, which the attention comparison shows (FR-036 corrected to match EPIC-07 §5). |
 | 1.15 | 2026-12-23 | Q77/D73 recorded at the review of the EPIC-07 mockups: each Goal of the Focus Goals section of the Dashboard shows the time recorded on it in the selected week and in all weeks (FR-036). |

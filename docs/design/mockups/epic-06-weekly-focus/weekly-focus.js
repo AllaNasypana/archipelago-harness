@@ -783,6 +783,8 @@
                 'The weekly plan is read-only. The week is not finalized yet, so its time can still be corrected in Contributions.',
                 'Тижневий план доступний лише для перегляду. Тиждень ще не фіналізовано, тож його час можна виправити у Внесках.',
               ),
+              // EPIC-08 §11: the link EPIC-06 left to Reflection.
+              action: `<a href="../epic-08-weekly-reflection/02-reflection-week.html?state=review&lang=${lang}" class="link">${t('Review and finalize this week', 'Переглянути й фіналізувати цей тиждень')}</a>`,
             })
           : '';
     const tabLink = ([id, en, uk]) =>
