@@ -151,6 +151,11 @@ One PostgreSQL database, two isolated schemas (`AGENTS.md` §3, rule 4):
 - Roles and schemas are created by `infra/docker/initdb/01-schemas-and-roles.sh` on the **first**
   start of an empty volume. After changing passwords in `.env`, recreate the volume with `pnpm db:reset`.
 - `app_user` has `CREATEDB` for Prisma's shadow database (development only).
+- **Windows.** `.gitattributes` checks every text file out with LF: with CRLF the container cannot
+  run the init script (`/bin/sh^M: bad interpreter`), the roles are not created and Prisma fails
+  with `P1000`. A clone made before that rule keeps its CRLF files. On a clean tree run
+  `git rm -rq --cached . && git reset --hard` (or clone again), then `pnpm db:reset` and apply the
+  migrations again.
 - Models and migrations are added per approved story; a migration needs its own review before it
   reaches production (`AGENTS.md` §7).
 
