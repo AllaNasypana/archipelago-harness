@@ -3,7 +3,7 @@ artifact_type: context
 story: US-00-40-web
 layer: web
 version: 1
-status: DRAFT
+status: APPROVED
 updated_at: 2026-12-25T14:23:08Z
 produced_by: context-builder
 inputs:

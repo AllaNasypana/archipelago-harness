@@ -3,7 +3,7 @@ artifact_type: test_report
 story: US-00-40-web
 layer: web
 version: 1
-status: DRAFT
+status: APPROVED
 updated_at: 2026-12-25T15:15:46Z
 produced_by: test-writer
 inputs:

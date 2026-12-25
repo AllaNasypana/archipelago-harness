@@ -3,7 +3,7 @@ artifact_type: implementation_plan
 story: US-00-40-web
 layer: web
 version: 1
-status: DRAFT
+status: APPROVED
 updated_at: 2026-12-25T15:09:16Z
 produced_by: implementation-planner
 inputs:

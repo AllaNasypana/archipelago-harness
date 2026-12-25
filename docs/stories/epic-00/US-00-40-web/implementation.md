@@ -2,23 +2,35 @@
 artifact_type: implementation_report
 story: US-00-40-web
 layer: web
-version: 1
-status: DRAFT
-updated_at: 2026-12-25T15:34:30Z
+version: 3
+status: APPROVED
+updated_at: 2026-12-25T17:59:00Z
 produced_by: next-implementor
 inputs:
   - { path: docs/stories/epic-00/US-00-40-web/story.md, version: 2 }
   - { path: docs/stories/epic-00/US-00-40-web/spec.md, version: 3 }
   - { path: docs/stories/epic-00/US-00-40-web/plan.md, version: 1 }
   - { path: docs/stories/epic-00/US-00-40-web/tests.md, version: 1 }
+  - { path: docs/stories/epic-00/US-00-42-api/spec.md, version: 2 }
+feedback:
+  - { at: 2026-12-25T16:57:19Z, from: REVIEW, key: implementation_issues }
+  - { at: 2026-12-25T17:42:03Z, from: HUMAN_INPUT, comment: "A" }
 ---
 
 # US-00-40-web — Implementation
 
 ## Result
 
-**BLOCKED** (spec → Causes: `rate_limited`, C3). The helper is done and green. The search brought back a
-`signUp` failure whose cause is in the api, which this story may not change. **AC-2 is not met.**
+**PASS.** The `429` is gone, the WebKit pointer fault is traced to **the Mac's display being off**,
+and with the display held on the whole search and both proof commands pass (AC-1, AC-2).
+
+## Feedback addressed
+
+| Item | What changed |
+| --- | --- |
+| F8 (owner: **A**) | the browser checks ran under `caffeinate -d -u`: a condition of the run, as the local stack is. No code, config or script change |
+| F2 | the whole search repeated from zero under that condition: 5 full runs and 300 repeats, no failure |
+| F3 | both proof commands run last on the final code: 60 passed and 20 passed |
 
 ## Changes
 
@@ -28,70 +40,78 @@ inputs:
 
 Config and register page unchanged. No `retries`, `force`, second submit or `waitForTimeout`.
 
-## Cause found
+## Causes (AC-1)
 
-| Item | Value |
+### Pointer signature: display off (handled by the run condition)
+
+Seen in the previous round: 8 of 100 WebKit repeat sign-ups. All 8 stopped at the checkbox after
+10 s with `<html> intercepts pointer events`, element `visible, enabled and stable`, box 437,565
+16x16 in a 1280x720 viewport, `topmost: the control`, **`pointer check: not received`**. Chromium
+and Firefox had finished before the display went off, so whether they are affected is not known.
+
+| Evidence (2026-12-25, local time) | Value |
 | --- | --- |
-| Reported | `sign-up: register answered 429 rate_limited after <n> ms` (refused at once) |
-| Seen | 1 of 261 tests in full run 4 (chromium, 53 ms); 1 of 300 sign-ups in the repeat run (webkit, 98 ms) |
-| Component | api registration throttle, client scope |
-| Cause, read in the code (not instrumented) | `AccountRegistration.begin` reads `clock.now()` **before** `AttemptThrottle.reserve` takes the counter row lock. A free reservation writes `waitUntil` = its own `now`. A concurrent request with an earlier `now` that locks later finds `waitUntil - now > 0`, and `decide` (`domain/attempt-counter.ts`) refuses it, however few failures are counted |
-| Race, not used-up failures | each failing run had exactly one refusal while the other workers kept signing up; a real wait (30 s in `.env.example`) would have refused every sign-up of that client. No `REGISTRATION_*` line was found in the local `.env`; the effective defaults were not read |
-| Consistent with | the dev counter, read every 2 s during the repeat run (read-only), showed at most 1 counted failure and no live wait (samples can miss a few ms); 9 workers stay under the 10 free failures of `.env.example` |
-| Effect beyond the tests | two sign-ups from one client within milliseconds: one can get `429`. Sign-in and Google sign-in also read the clock before `reserve`; their behaviour under it was not examined |
+| `pmset -g log` | display off at **19:34:12**; the 8 failures are the last 8 tests, about 11 s each, of a run that ended 19:34:23; every sign-up before them passed |
+| Display off, WebKit `--workers=1` | 0 / 5, then 0 / 2 passed, same facts: not load |
+| Then held on, `caffeinate -d -u`, `--workers=1` | 20 / 20 passed |
+| Why it happens during a run | `displaysleep` is 10 minutes here, and a run is not user activity |
 
-**For the amend** (story Notes: `risk: high`, api): in `apps/api` identity throttle, a concurrent free
-reservation must not refuse another (for example: take `now` after the lock, or have `decide` treat a
-counter within its free failures as not waiting), with a test of two reservations whose clock order
-differs from their lock order. After it: repeat the whole Search and both proof commands.
+- Display off and **screen locked** were not separated.
+- The 4-minute episode of SPEC_REVIEW (F8) is consistent with it, not proven (review
+  16:50:40-16:58:19, display off 16:47:06-16:55:23). The cause in the EPIC-07 reviews is not known.
+- Not covered by the condition: a manual lock or a closed lid.
 
-## Search (AC-1)
+### `429 rate_limited` (fixed by US-00-42-api, `dbc0f72`)
 
-9 workers (default), local stack and dev server up, times local (2026-12-25).
+Seen in version 1: 1 of 261 tests in a full run (chromium, 53 ms) and 1 of 300 repeats (webkit,
+98 ms). Cause: the api throttle refused an attempt that read the clock before another and took the
+counter lock after it, with no wait started (reproduced in US-00-42-api). None since the fix.
 
-| # | Command (`pnpm --filter @archipelago/web ...`) | Start-end | Passed / failed | `signUp` failure |
+`no request sent`, `request failed` and `request pending` never appeared in a search: not reproduced.
+
+## Search (AC-1) and proof commands (AC-2)
+
+Each command: `caffeinate -d -u pnpm --filter @archipelago/web test:browser <arguments>`, one after
+another, default workers unless given. Times local, 2026-12-25.
+
+| Run | Arguments | Start-end | Workers | Passed / failed |
 | --- | --- | --- | --- | --- |
-| 1 | `test:browser` | 17:21:36-17:23:54 | 261 / 0 | none |
-| 2 | `test:browser` | 17:23:54-17:26:20 | 261 / 0 | none |
-| 3 | `test:browser` | 17:26:20-17:28:42 | 261 / 0 | none |
-| 4 | `test:browser` | 17:28:42-17:31:05 | 260 / 1 | chromium, `offline-actions.browser-spec.ts:53`, stopped at the register answer: `429 rate_limited`, 53 ms |
-| 5 | `test:browser sign-up.browser-spec --repeat-each=100` | 17:31:37-17:33:02 | 299 / 1 | webkit, stopped at the register answer: `429 rate_limited`, 98 ms |
+| 1 | none | 19:43:04-19:45:36 | 9 | 261 / 0 |
+| 2 | none | 19:45:36-19:48:14 | 9 | 261 / 0 |
+| 3 | none | 19:48:14-19:50:50 | 9 | 261 / 0 |
+| 4 | none | 19:50:51-19:53:30 | 9 | 261 / 0 |
+| 5 | none | 19:53:30-19:56:11 | 9 | 261 / 0 |
+| 6 | `sign-up.browser-spec --repeat-each=100` | 19:56:11-19:57:44 | 9 | 300 / 0 |
+| Proof 1 | `sign-up.browser-spec --repeat-each=20` | 19:57:44-19:58:04 | 9 | **60 / 0** (20 per browser) |
+| Proof 2 | the same with `--project=webkit --workers=1` | 19:58:05-19:58:25 | 1 | **20 / 0** |
 
-- Full run 5 was not made: the counts restart after a fix.
-- Run 5 of this table was made after the failure, to reproduce it.
-- No pointer fault, `no request sent`, `request failed`, `request pending` or step limit appeared:
-  the signatures of the earlier reviews are **not reproduced**; no fix was made for them. Whether
-  any of them was this throttle is not known.
-- After each failure `test-results/` and the output had no match for the two patterns.
-
-## Proof commands (AC-2)
-
-Not run: AC-2 is not met while `BLOCKED`, and a later fix makes them run again. The repeat run above
-(299 / 300) shows a single pass would not prove it.
+Condition held: `PreventUserIdleDisplaySleep 1` read during run 1; `pmset -g log` has no "Display is
+turned off" after 19:36:16; the console was unlocked after every run. One api process (started
+18:54, after the `dbc0f72` build) served all runs.
 
 ## Test-timeout run (AC-4)
 
-Throwaway `e2e/tmp-sign-up-timeout.browser-spec.ts` (register never answered, then `signUp`), by name,
-17:20:58-17:21:29: 3 failed as expected; each browser prints `Test timeout of 30000ms exceeded` and
-`sign-up: request pending`. Matches of `[0-9a-f]{12}Aa1!` or `__Host-session`: 0 in the output, 0 files
-under `test-results/`. Spec, output and `test-results/` removed.
+Previous round (19:19:42-19:20:13), on the same `sign-up.ts` (SHA-256 `453a8d71…`, unchanged), with
+the throwaway spec of the plan: 3 failed as expected, each browser with `Test timeout of 30000ms
+exceeded` and `sign-up: request pending`. Matches of `[0-9a-f]{12}Aa1!` or `__Host-session`: 0 in the
+output, 0 of 4 files under `test-results/`. Spec and `test-results/` removed.
 
 ## Green run
 
 | Command | Exit | Result |
 | --- | --- | --- |
-| `pnpm --filter @archipelago/web test:browser sign-up` | 0 | 42 passed (6 are the expected `test.fail()` halves) |
-| `pnpm turbo run lint typecheck test --filter=@archipelago/web` | 0 | 5 tasks; 772 files, 14318 tests passed |
-| `pnpm exec eslint e2e`; `pnpm typecheck` (in `apps/web`) | 0; 0 | no findings |
+| `test:browser` (runs 1-5 above) | 0 | 261 passed each (each run includes the 6 expected `test.fail()` halves) |
+| `pnpm turbo run lint typecheck test --filter=@archipelago/web` | 0 | 5 tasks, all from the cache; 772 files, 14318 tests; 3 lint warnings, none in `e2e/` |
+| `eslint e2e`; `prettier --check apps/web/e2e` | 0; 0 | no findings |
 | `pnpm --filter @archipelago/web test:int` | 0 | 22 files, 379 passed |
-| `node scripts/pattern-check.mjs --gate` | 0 | counted 0 files, so it did not check `sign-up.ts`; its width was checked with `awk` (no line over 100), its lint by ESLint |
+| `node scripts/pattern-check.mjs --gate` | 0 | nothing found, but it counted 0 files: it does not check `e2e/` |
 
-Test file hashes equal those in `tests.md`.
+The test files match the hashes in `tests.md`.
 
 ## Deviations from the plan
 
 - The click facts read the box with `boundingBox`; every reading is bounded by 1 s.
-- Order, step 4: ends in `BLOCKED`, so step 5 (proof commands) did not run.
+- Every search and proof command runs under `caffeinate -d -u` (owner's answer A).
 
 ## Test repairs
 
@@ -99,5 +119,8 @@ None.
 
 ## Notes for review
 
-- The runs created local users (about 1,100); they stay until `pnpm db:reset`.
-- The throttle cause is a finding about `apps/api`; nothing there was changed or tested here.
+- **To promote at `HUMAN_ACCEPTANCE`** (patterns §12): browser checks need the display on and
+  unlocked; on macOS run them as `caffeinate -d -u <command>`. A replay without it can fail in WebKit
+  with `pointer check: not received` once the display sleeps.
+- The runs of all rounds created local users (roughly 2,700, estimated); they stay until
+  `pnpm db:reset`. No system setting was changed.
