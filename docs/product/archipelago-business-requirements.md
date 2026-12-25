@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.16'
-updated: 2026-12-23
+version: '1.17'
+updated: 2026-12-25
 interview_language: uk
 ---
 
@@ -626,8 +626,8 @@ erDiagram
 
 #### FR-039 — Auto-refresh with transient "Updated" notice
 - **Priority:** Should · **Phase:** EPIC-07
-- **Acceptance criteria:** Given the user saved a Contribution, a plan or progress, when they return to the Dashboard in the same browser session and the values were recalculated, then a transient "Updated" notice appears and dismisses itself after a few seconds; the first open and a reload never show it (D56).
-- **Source:** S7 D4, §5, AD-AC-47; Q57/D56
+- **Acceptance criteria:** Given the user saved a Contribution, a plan or progress, when they return to the Dashboard in the same tab and what it shows for the selected week differs from what it showed before the save, then a transient "Updated" notice appears and dismisses itself after a few seconds; the first open, a reload and a save made in another tab never show it (D56, D75).
+- **Source:** S7 D4, §5, AD-AC-47; Q57/D56, Q79/D75
 
 ### 8.9 Weekly Reflection (EPIC-08)
 
@@ -1527,12 +1527,20 @@ Terms of Service / Privacy Policy: the real texts in en and uk are a release con
 - **Answer:** No: they stay only in the comparison table.
 - **Decision:** D74 — The Focus Goals panel does not repeat Planned and Actual; they are shown in the attention comparison of FR-035. Affects FR-036, EPIC-07 §5 (no change there).
 
+### Q79 [scope] — "The same browser session" and "the values were recalculated" of the Updated notice
+- **Status:** answered
+- **Round:** 17 (EPIC-07 delivery, 2026-12-23; recorded 2026-12-25)
+- **Question:** D56 shows the "Updated" notice after a save "in the same browser session" when "the values were recalculated". Does a save in another tab count, and what counts as recalculated?
+- **Answer:** Only a save made in the same tab counts. The notice is shown only when what the Dashboard shows for the selected week really differs from what it showed before the save; that includes each Goal's time in all weeks, its progress, name, state and the order of the rows.
+- **Decision:** D75 — D56 is read as follows. "The same browser session" is the same tab: a save in another tab does not show the notice, although the values are re-read. "The values were recalculated" means that the data the Dashboard shows for the selected week differ from those shown before the save: its time, plan and attention, and each Goal's time in all weeks, progress, name, state and row order. A save that changes none of them shows no notice. Affects FR-039, EPIC-07 (§5, AD-10, AD-AC-47; its decisions D-07-05, D-07-09, D-07-10).
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.17 | 2026-12-25 | Q79/D75 recorded: the "Updated" notice of D56 follows a save in the same tab and only a real difference in what the Dashboard shows for the selected week (FR-039), as EPIC-07 delivered it. No behaviour change. |
 | 1.16 | 2026-12-23 | Q78/D74 recorded: the Focus Goals panel does not repeat Planned and Actual, which the attention comparison shows (FR-036 corrected to match EPIC-07 §5). |
 | 1.15 | 2026-12-23 | Q77/D73 recorded at the review of the EPIC-07 mockups: each Goal of the Focus Goals section of the Dashboard shows the time recorded on it in the selected week and in all weeks (FR-036). |
 | 1.14 | 2026-12-22 | Q76/D72 recorded: BR-023 gets a clarification of its existing behaviour (the exact share against its whole-percent form, the order as the tie-break of equal remainders, 0% possible in a plan of many Goals). No rule change, no code change. |

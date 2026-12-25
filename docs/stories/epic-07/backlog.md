@@ -1,9 +1,9 @@
 ---
 artifact_type: backlog
 epic: EPIC-07
-version: 2
+version: 3
 status: APPROVED
-updated_at: 2026-12-23T20:36:37Z
+updated_at: 2026-12-25T12:07:00Z
 produced_by: backlog-sync
 inputs:
   - { path: docs/epics/EPIC-07_Alignment_Dashboard.md, commit: ef81d66c1dff }
@@ -188,16 +188,17 @@ Requirements outside epic §7:
 
 Nothing blocks slicing.
 
-- **OPEN, asked at the clarification of the story:** D-07-10 (does a change only in a Goal's time
-  in all weeks show the Updated notice, US-07-08-web). D-07-04, D-07-05 and D-07-09 are decided:
-  [decisions.md](decisions.md).
+- **Product decisions:** none is `OPEN`. D-07-10 (a change only in a Goal's time in all weeks shows
+  the Updated notice) was decided at the clarification of US-07-08-web, as D-07-04, D-07-05 and
+  D-07-09 were before it: [decisions.md](decisions.md).
 - **Needs ADR:** none. The read of the first week of use that US-07-01-api added to the `weeks`
   contract (A2) does not change the module's ownership (ADR-014).
 - **Size exception:** US-07-08-web touches the success paths of the saves in `contributions`,
   `focus` and `goals` besides `analytics`; split per feature, no part would be visible to a user.
-- **Wording for the owner:** BRD FR-039 and D56 and the epic (§5, AD-10, AD-AC-47) still say "in the
-  same browser session" and "the values were recalculated"; D-07-05 and D-07-09 say how the stories
-  read them. Align the texts if they should stand on their own.
+- **Wording, aligned 2026-12-25:** BRD FR-039 (D75, v1.17) and the epic (§5, AD-10, AD-AC-47) now
+  say "in the same tab" and "what the Dashboard shows differs", as D-07-05, D-07-09 and D-07-10
+  read D56.
+- **After the epic review:** its findings that wait for a later epic are D-07-11.
 - **Mockup against the epic:** the mockup draws Add Contribution in the Missing Activity insight in
   every current week; AD-AC-29 wins, so US-07-05-web shows it only with an eligible Goal.
 - **PRD drift:** none found that contradicts a rule. PRD §10 does not list a Goal's recorded time in

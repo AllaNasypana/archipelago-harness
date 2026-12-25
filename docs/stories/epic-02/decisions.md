@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-02
-version: 24
-updated_at: 2026-11-28T18:20:32Z
+version: 25
+updated_at: 2026-12-25T12:07:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -73,6 +73,9 @@ HUMAN_BACKLOG_APPROVAL.
 - **Source:** EPIC-02 §7; placement proposed by backlog-sync, 2026-11-26; to be confirmed at HUMAN_BACKLOG_APPROVAL
 - **Affects:** US-02-04-api, US-02-05-api; EPIC-06 backlog
 - **Hands off to:** EPIC-06
+- **Superseded in part (2026-12-17):** BRD D43 (BR-009) and EPIC-06 D-06-29 replace "Restore
+  rebuilds nothing": archiving a Project archives its Goals, and Restore Project restores exactly
+  the Goals archived with it. The rest of this decision stands.
 
 ### D-02-04 — Historical records untouched by Project operations
 

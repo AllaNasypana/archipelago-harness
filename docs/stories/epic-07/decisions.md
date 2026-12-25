@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-07
-version: 7
-updated_at: 2026-12-23T21:56:55Z
+version: 8
+updated_at: 2026-12-25T12:07:00Z
 produced_by: backlog-sync
 ---
 
@@ -143,3 +143,35 @@ owner. None is `OPEN`.
 - **Source:** owner, clarification of US-07-08-web Q1, 2026-12-23: "a"; BRD D56, D73; AD-AC-18,
   AD-AC-54
 - **Affects:** US-07-08-web
+
+### D-07-11 — Findings of the epic review that wait for a later epic
+
+- **Status:** DECIDED
+- **Decision:** The epic was accepted with these findings of `epic-review.md` v1 left as they are.
+  Each goes to the epic named; its `backlog-sync` places it or the owner drops it there.
+  1. **EPIC-08, before its first web story:** the browser helper `signUp` (`apps/web/e2e/sign-up.ts`)
+     failed now and then in three story reviews, cause not established: a small maintenance story
+     (F5).
+  2. **EPIC-08, with its change of the Updated notice:** the two Dashboard stores live as long as
+     the tab and may survive a change of account that does not load a new page (a server gate
+     `redirect()`, `router.replace` of sign-in); the next user's first open could then show a
+     false Updated line. Read from the code, not reproduced; no value of the first user can
+     appear. Check it, and clear both stores when the account changes if it is confirmed (F6).
+  3. **EPIC-08:** decide whether a change only in finalization shows the Updated line (now it does
+     not); `WeekAttention.of` takes a resolved `WeekRef`, not a `weekStart`; a save that settles
+     between a link click and the Dashboard's first frame can miss the Updated line and the new
+     values until the next re-read (US-07-08-web review).
+  4. **EPIC-11, the accessibility gate:** in Safari no focus was visible after Enter on several
+     links, after Back and after a reload (US-07-01-ops: DB-1, 4 to 7, 14, 21, OB-9); a press on
+     About rounding that ends without a click can make its text close at once on the next
+     keyboard focus (US-07-02-web review F3); both version pills and the long names at 320 px
+     were not seen in real Safari on a past week.
+  5. **EPIC-11, performance:** the all-time minutes per Goal read the Workspace's whole
+     Contribution history on each Dashboard read with a plan (about 6 ms at 5,200 rows in the plan
+     of US-07-02-api); an index on `(workspace_id, goal_id)` can be added without a code change.
+  6. **Not handed off:** Weekly Focus keeps the old week on screen until the new one is ready,
+     while the Dashboard shows a skeleton (US-07-01-web); it stays as it is unless the owner asks.
+- **Source:** `epic-review.md` v1 (2026-12-25), F5, F6 and "For the human"; owner, 2026-12-25,
+  after the acceptance: record what is still open
+- **Affects:** no story of this epic
+- **Hands off to:** EPIC-08 (items 1 to 3), EPIC-11 (items 4 and 5)

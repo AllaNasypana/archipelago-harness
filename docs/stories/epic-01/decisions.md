@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-01
-version: 30
-updated_at: 2026-11-24T10:45:00Z
+version: 31
+updated_at: 2026-12-25T12:07:00Z
 produced_by: backlog-sync
 feedback:
   - {
@@ -290,7 +290,7 @@ Migrated from the slice's Q1–Q8, accepted by the human on 2026-11-09 (Q8: 2026
 - **Decision:** The production reverse proxy (Caddy) access log must not record the query string of `/api/auth/google/callback`, because it carries the Google `code` and `state` (NFR-004, epic §7.13). Next.js cannot enforce or test this; it belongs in the production deployment configuration and its runbook, and is checked before the first production deploy.
 - **Source:** human, 2026-11-24, EPIC_REVIEW (epic-review v1 F6); US-01-11-web spec-review F8
 - **Affects:** US-01-11-web (origin; unchanged), production deployment
-- **Hands off to:** the deployment/infrastructure work — no epic for it exists yet (EPIC-01…08 are product epics); the owner names the epic or runbook that receives it
+- **Hands off to:** EPIC-11 (REL-04 and REL-AC-04: the access log of a Google callback contains no `code` or `state`)
 
 ### D-01-37 — Protected pages move from `instant = false` to Suspense-streamed session reads
 

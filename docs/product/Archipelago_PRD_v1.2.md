@@ -1,7 +1,7 @@
 # ARCHIPELAGO — Product Description & Business Requirements
 
-**Product Requirements Document (PRD) · Version 1.2 · 9 November 2026 · last revised 21 December 2026**
-**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.16). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
+**Product Requirements Document (PRD) · Version 1.2 · 9 November 2026 · last revised 25 December 2026**
+**Status:** Reconciled draft, aligned with approved EPIC-01–08 and `archipelago-business-requirements.md` (BRD v1.17). Supersedes PRD v1.0 (8 Nov 2026) and the v1.1 reconciled draft. Where this PRD and an approved epic differ, the epic wins; the BRD records every resolution.
 
 ## 1. Executive Summary
 
@@ -39,7 +39,7 @@ Primary audience: individuals balancing personal development, health, learning, 
 | Weekly focus, recommendations, versioning and carry-forward | AI insights and recommendations |
 | Alignment dashboard (current and previous week) and weekly reflection | Advanced historical analytics |
 | Manual finalization and pending reflections | Dark theme |
-| Settings: name, timezone, language, change password, email status, account deletion | Avatar upload; data export |
+| Account: name, change password, email status, account deletion. Settings: timezone, language (BRD A9) | Avatar upload; data export |
 | English and Ukrainian localization in the first MVP release (every string has its English and Ukrainian text from the start; the Ukrainian text is reviewed before launch, EPIC-11) | Gamification |
 
 ## 5. Domain Concepts
@@ -144,6 +144,7 @@ Creating a Contribution requires a currently Active Goal and non-archived Projec
 - Deviation = Actual − Planned, displayed in percentage points (pp), one decimal place, computed from exact minutes.
 - Show Original Plan vs Actual and Current Plan vs Actual using the same whole-week actuals; Unplanned classification is relative to the selected plan version.
 - Goals removed from a later plan remain visible in comparisons to Original Plan.
+- Each Focus Goal also shows the time recorded on it in the selected week and in all weeks; these are display values and change no share, deviation or insight (BRD D73, FR-036).
 - When no time is logged, actual shares are undefined (**No Actual Data**), not 0%.
 - When no confirmed plan exists, Focus/Unplanned and expected-versus-actual comparison are unavailable (never "100% Unplanned").
 - Rule-based insights only (max 4: Missing Activity → Underallocated Plan → Unplanned Attention → deviations ≥ 10.0 pp, by absolute deviation descending, then Goal ID ascending — BRD D55). Do not assign a single productivity or alignment score in MVP.
@@ -209,8 +210,8 @@ Exact HEX colors, typography, spacing tokens and final component styling will be
 - User data is restricted to authorized access.
 - An empty workspace offers a clear first-project action.
 
-**Settings**
-- Users can change name, timezone (from next week), language and password, see email status and delete their account.
+**Account and Settings**
+- On Account users change their name and password, see email status and delete their account; on Settings they change the timezone (from next week) and the language (BRD A9).
 
 **Projects & Goals**
 - Name and priority are required.
@@ -300,3 +301,4 @@ The core concept is settled; the remaining work is specification detail: exact d
 | 1.2 | 2026-12-20 | §3, §4, §6, §9, §15: a weekly plan has at least one goal and no limit of five; at most 100 follows from the 100% total | D46 |
 | 1.2 | 2026-12-21 | Header follows BRD v1.12. §6: name comparison (BR-007), priority changes are no longer said to be "recorded" (FR-014), deadline not before today (BR-008), completion keeps a goal in its plans (BR-019, BR-022). CT-02: today by the current week's timezone; CT-05: a contribution of a Completed goal is not edited or deleted. §9: 4-week horizon, reordering writes no version. §10: insight tie-break. §12: week start after a timezone change. §16: measurement profile. §17: settings moved from step 1 to after step 4 (EPIC-09) | D47, D48, D55, D67; D29, D40, D41, D46, D-05-16 |
 | 1.2 | 2026-12-22 | Header follows BRD v1.13. §4: every string has its English and Ukrainian text from the start; "may follow core epics" removed | BR-032 |
+| 1.2 | 2026-12-25 | Header follows BRD v1.17. §4, §15: name, password, email status and account deletion are on the Account page, timezone and language on Settings. §10: a Focus Goal's recorded time in the week and in all weeks | A9 (D17), D73 |

@@ -134,7 +134,7 @@ Tracked Time is displayed as a duration in the shared locale-aware format (ADR-0
 
 ### Auto-refresh and Updated Notice
 
-Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, or Progress mutations succeed and when the Dashboard is reopened. Changes to Progress update relevant Goal display only; they do not alter tracked time. **Updated** notice is transient and shown only after an actual relevant data recalculation; do not show it on every page visit, reload, or ordinary initial fetch. **When (BRD D56, FR-039):** the notice is shown when the user returns to the Dashboard after saving a Contribution, a plan or progress in the same browser session and the values were recalculated; not on the first open and not on a reload. It dismisses itself after a few seconds; the exact number of seconds is a UI detail.
+Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, or Progress mutations succeed and when the Dashboard is reopened. Changes to Progress update relevant Goal display only; they do not alter tracked time. **Updated** notice is transient and shown only after an actual relevant data recalculation; do not show it on every page visit, reload, or ordinary initial fetch. **When (BRD D56, FR-039):** the notice is shown when the user returns to the Dashboard after saving a Contribution, a plan or progress in the same tab and what the Dashboard shows for the selected week differs from what it showed before the save (BRD D75); not on the first open, not on a reload and not after a save in another tab. It dismisses itself after a few seconds; the exact number of seconds is a UI detail.
 
 ## 6. User Flows (14)
 
@@ -156,7 +156,7 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 
 **AD-09 — Previous Week Status.** Switch to Previous → show Past Week Not Finalized or Finalized; plan read-only in both → Reflection available where appropriate.
 
-**AD-10 — Refresh After Data Changes.** Save/edit/delete permitted Contributions or confirm plan → recalculate dependent values → show transient Updated notice only following actual recalculation, on the return to the Dashboard in the same browser session (BRD D56).
+**AD-10 — Refresh After Data Changes.** Save/edit/delete permitted Contributions or confirm plan → recalculate dependent values → show transient Updated notice only following actual recalculation, on the return to the Dashboard in the same tab (BRD D56, D75).
 
 **AD-11 — Review Insights.** Evaluate deterministic rules on selected week and snapshot → order by approved priority → show up to four valid insights.
 
@@ -231,7 +231,7 @@ Refresh or invalidate dashboard data when relevant Contributions, Weekly Plan, o
 - **AD-AC-44:** Summary percentages derive from exact minutes; tooltip explains independent display rounding differences.
 - **AD-AC-45:** Display no more than four insights, ordered Missing Activity → Underallocated → Unplanned → descending absolute deviations.
 - **AD-AC-46:** Equal absolute deviations resolve through a documented deterministic tie-breaker: absolute deviation descending, then Goal ID ascending (BRD D55).
-- **AD-AC-47:** An `Updated` banner appears only after actual recalculation and is transient, not persistent on reopen: it is shown on the return to the Dashboard after a Contribution, a plan or progress was saved in the same browser session and the values were recalculated, never on the first open or on a reload, and it dismisses itself after a few seconds (BRD D56).
+- **AD-AC-47:** An `Updated` banner appears only after actual recalculation and is transient, not persistent on reopen: it is shown on the return to the Dashboard after a Contribution, a plan or progress was saved in the same tab and what the Dashboard shows for the selected week differs from what it showed before the save, never on the first open, on a reload or after a save in another tab, and it dismisses itself after a few seconds (BRD D56, D75).
 - **AD-AC-48:** An underallocated sample/state must use mathematically consistent Planned values (e.g., 40% + 30% + 20% = 90%, unallocated 10%).
 - **AD-AC-49:** No plan means no Focus/Unplanned classification, even if all recorded Goals might otherwise seem unplanned.
 - **AD-AC-50:** Unconfirmed carry-forward Drafts do not count as confirmed analytics plans.
@@ -385,3 +385,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-23: Focus Goals does not repeat Planned and Actual, which Attention Comparison shows — §5 already said so, BRD FR-036 corrected | BRD D74 |
 | 2026-12-23: HTML mockups approved, PNG boards removed (§8 mockup status) | owner, design README |
 | 2026-12-23: §5 names what a failed re-read shows and that Review Week of the not finalized Previous Week comes with EPIC-08. No business rule changed | EPIC-05 D-05-22, BRD FR-049; §11, D-07-02 |
+| 2026-12-25: Updated notice — "the same browser session" is the same tab, "recalculated" is a real difference in what the Dashboard shows for the selected week (§5, AD-10, AD-AC-47), as delivered | BRD D75; D-07-05, D-07-09, D-07-10 |

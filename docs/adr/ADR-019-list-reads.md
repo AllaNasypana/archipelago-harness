@@ -2,7 +2,11 @@
 
 - **Status:** Accepted (2026-11-27, project owner) — the rule was chosen by the owner; the
   details marked _(detail)_ were added while writing and can be vetoed. Amended 2026-12-05 (owner,
-  D-03-39): the Projects List and the Goals List became paged lists, see Amendment
+  D-03-39): the Projects List and the Goals List became paged lists, see Amendment. Note
+  (2026-12-25): where this ADR says the `<Suspense>` fallback replaces a gate list on a filter
+  change, `apps/web/docs/patterns/06-suspense.md` → Transitions is the current wording: content
+  already on screen stays unless the `<Suspense>` is keyed by the filter (US-07-01-web). The rule
+  of this ADR, where a list is read, is unchanged
 - **Deciders:** project owner
 - **Related:** AGENTS.md §2, §3.3, §3.5; `apps/web/docs/patterns/04-url-filters.md`,
   `06-suspense.md`, `11-bff-session.md`; ADR-013, ADR-016; D-02-05; US-02-02-web clarification

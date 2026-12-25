@@ -35,8 +35,8 @@ Precedence when documents disagree: BRD → epic → PRD (`AGENTS.md` §5.1); `A
 ## Status
 
 EPIC-01 (authentication and onboarding), EPIC-02 (Projects), EPIC-03 (Goals), EPIC-04
-(Contributions), EPIC-05 (progress tracking) and EPIC-06 (Weekly Focus planning) are delivered.
-EPIC-07…11 are specified and not started. The project-wide
+(Contributions), EPIC-05 (progress tracking), EPIC-06 (Weekly Focus planning) and EPIC-07
+(Alignment Dashboard) are delivered. EPIC-08…11 are specified and not started. The project-wide
 conventions are decided (`AGENTS.md` §5), locale-aware date, number and plural formatting in the
 web app included (ADR-020).
 
