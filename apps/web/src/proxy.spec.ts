@@ -22,7 +22,7 @@ describe('proxy without a locale cookie', () => {
     expect(getRedirectUrl(response)).toBe(`${origin}${target}`);
   });
 
-  it.each([['/en'], ['/en/login'], ['/uk/login?x=1']])('passes %s through (AC-1)', async (path) => {
+  it.each([['/en/login'], ['/uk/login?x=1']])('passes %s through (AC-1)', async (path) => {
     const response = await run(path);
 
     expect(getRedirectUrl(response)).toBeNull();
@@ -84,7 +84,7 @@ describe('proxy session redirects', () => {
     expect(response.headers.get('x-middleware-next')).toBe('1');
   });
 
-  it.each([['/en'], ['/en/login'], ['/en/register']])(
+  it.each([['/en/login'], ['/en/register']])(
     'passes public %s through without a session cookie (AC-5)',
     async (path) => {
       const response = await run(path);
@@ -104,6 +104,20 @@ describe('proxy session redirects', () => {
     const response = await run('/en/dashboard', 'session=x');
 
     expect(getRedirectUrl(response)).toBe(`${origin}/en/login`);
+  });
+});
+
+describe('proxy and the home page (temporary)', () => {
+  it.each([
+    ['/en', undefined, '/en/login'],
+    ['/uk', undefined, '/uk/login'],
+    ['/en', '__Host-session=x', '/en/dashboard'],
+    ['/uk?x=1', '__Host-session=x', '/uk/dashboard'],
+  ])('redirects %s with cookie %s to %s', async (path, cookie, target) => {
+    const response = await run(path, cookie);
+
+    expect(response.status).toBe(307);
+    expect(getRedirectUrl(response)).toBe(`${origin}${target}`);
   });
 });
 
