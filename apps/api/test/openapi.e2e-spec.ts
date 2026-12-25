@@ -1752,6 +1752,55 @@ describe('OpenAPI document (e2e, F15)', () => {
     ).not.toHaveProperty('insights');
   });
 
+  it('describes listing the past weeks: optional limit (1 to 100, default 25) and cursor, 200 no-store, 400 and 401 ApiError (US-08-01-api AC-1, AC-2, AC-3, AC-6)', () => {
+    const operation = document.paths['/api/v1/reflections/weeks']?.get as
+      | (Omit<Operation, 'parameters'> & {
+          operationId?: string;
+          tags?: string[];
+          parameters?: { name: string; schema?: object }[];
+        })
+      | undefined;
+    const parameter = (name: string) =>
+      operation?.parameters?.find((candidate) => candidate.name === name);
+
+    expect(operation?.operationId).toBe('listPastWeeks');
+    expect(operation?.tags).toEqual(['reflections']);
+    expect(
+      (operation?.parameters ?? []).map((item) => item.name).sort(),
+    ).toEqual(['cursor', 'limit']);
+    for (const name of ['cursor', 'limit']) {
+      expect(parameter(name)).toMatchObject({ in: 'query', required: false });
+    }
+    expect(parameter('limit')?.schema).toMatchObject({
+      minimum: 1,
+      maximum: 100,
+      default: 25,
+    });
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/PastWeekPageResponseDto');
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    const schemaOf = (name: string) =>
+      document.components.schemas[name] as {
+        required?: string[];
+        properties: Record<string, { enum?: string[]; nullable?: boolean }>;
+      };
+    const week = schemaOf('PastWeekResponseDto');
+    expect(week.properties['status']?.enum).toEqual(['pending', 'finalized']);
+    expect(week.properties['finalizedAt']?.nullable).toBe(true);
+    expect(schemaOf('PastWeekPageResponseDto').required).toContain(
+      'firstWeekEnd',
+    );
+  });
+
   const clientFile = (path: string) =>
     readFileSync(
       new URL(`../../../packages/api-client/${path}`, import.meta.url),

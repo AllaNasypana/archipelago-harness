@@ -9,6 +9,7 @@ import { IdentityModule } from './modules/identity/identity.module.js';
 import { FocusModule } from './modules/focus/focus.module.js';
 import { GoalsModule } from './modules/goals/goals.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
+import { ReflectionsModule } from './modules/reflections/reflections.module.js';
 import { WeeksModule } from './modules/weeks/weeks.module.js';
 import { ProjectArchivingModule } from './workflows/project-archiving/project-archiving.module.js';
 import { RegistrationModule } from './workflows/registration/registration.module.js';
@@ -26,6 +27,7 @@ import { RegistrationModule } from './workflows/registration/registration.module
     FocusModule,
     ContributionsModule,
     AnalyticsModule,
+    ReflectionsModule,
     RegistrationModule,
     ProjectArchivingModule,
   ],

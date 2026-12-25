@@ -1,6 +1,7 @@
 import type { TransactionContext } from '../../src/common/unit-of-work.js';
 import { WeekCalendar } from '../../src/modules/weeks/application/week-calendar.js';
 import { TimeZoneHistoryRepository } from '../../src/modules/weeks/application/time-zone-history-repository.js';
+import { WeekRepository } from '../../src/modules/weeks/application/week-repository.js';
 import type { TimeZoneEntry } from '../../src/modules/weeks/domain/week.js';
 import type { WorkspaceRepository } from '../../src/modules/workspaces/application/workspace-repository.js';
 import { CallerWorkspace } from '../../src/modules/workspaces/contracts/index.js';
@@ -26,6 +27,23 @@ export class RecordingHistory extends TimeZoneHistoryRepository {
   ): Promise<TimeZoneEntry[]> {
     this.listed.push({ workspaceId, tx });
     return Promise.resolve(this.entries[workspaceId] ?? []);
+  }
+}
+
+/** Counts the reads of the finalized weeks; no week is finalized. */
+export class CountingWeekRepository extends WeekRepository {
+  readonly reads: { workspaceId: string; weekStarts: string[] }[] = [];
+
+  finalizedAmong(
+    workspaceId: string,
+    weekStarts: string[],
+  ): Promise<{ weekStart: string; finalizedAt: Date }[]> {
+    this.reads.push({ workspaceId, weekStarts: [...weekStarts] });
+    return Promise.resolve([]);
+  }
+
+  lockShared(): Promise<{ weekStart: string; finalized: boolean }[]> {
+    return Promise.reject(new Error('unused: a list read never locks'));
   }
 }
 

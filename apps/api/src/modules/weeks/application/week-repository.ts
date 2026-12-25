@@ -8,10 +8,10 @@ export abstract class WeekRepository {
     tx: TransactionContext,
   ): Promise<{ weekStart: string; finalized: boolean }[]>;
 
-  /** Unlocked, creates no row: the given `weekStarts` whose week has `finalized_at` set. */
+  /** Unlocked, creates no row: each of `weekStarts` with `finalized_at` set, and that time. */
   abstract finalizedAmong(
     workspaceId: string,
     weekStarts: string[],
     tx: TransactionContext,
-  ): Promise<string[]>;
+  ): Promise<{ weekStart: string; finalizedAt: Date }[]>;
 }

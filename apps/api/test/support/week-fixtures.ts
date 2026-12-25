@@ -5,16 +5,20 @@ export interface WeekRow {
   finalized: boolean;
 }
 
-/** Inserts a week row; `finalized` sets `finalized_at` (only tests write it, D-04-10). */
+/**
+ * Inserts a week row; `finalized` sets `finalized_at` (only tests write it, D-04-10), to
+ * `finalizedAt` when given, else to the database `now()`.
+ */
 export async function insertWeek(
   workspaceId: string,
   weekStart: string,
   finalized = false,
+  finalizedAt?: Date,
 ): Promise<void> {
   await db().query(
     `INSERT INTO app.weeks (workspace_id, week_start, finalized_at)
-     VALUES ($1, $2::date, CASE WHEN $3::boolean THEN now() ELSE NULL END)`,
-    [workspaceId, weekStart, finalized],
+     VALUES ($1, $2::date, CASE WHEN $3::boolean THEN COALESCE($4::timestamptz, now()) END)`,
+    [workspaceId, weekStart, finalized, finalizedAt ?? null],
   );
 }
 

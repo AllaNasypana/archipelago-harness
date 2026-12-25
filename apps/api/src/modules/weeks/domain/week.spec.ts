@@ -5,6 +5,7 @@ import {
   firstWeekOf,
   isMonday,
   mondayOf,
+  pastWeeksOf,
   timeZoneOfWeek,
   todayOf,
   weekAfter,
@@ -598,4 +599,70 @@ describe('firstWeekOf (US-07-01-api AC-4, A2, ADR-014)', () => {
     expect(firstWeekOf(history)).toBe('2026-03-09');
     expect(firstWeekOf([...history].reverse())).toBe('2026-03-09');
   });
+});
+
+describe('pastWeeksOf (US-08-01-api AC-1, AC-2, AC-3, AC-7, BR-018, BR-028)', () => {
+  const NOW = at('2026-03-18T12:00:00Z'); // Wednesday of the week of 2026-03-16.
+  const week = (weekStart: string, weekEnd: string, timeZone: string) => ({
+    weekStart,
+    weekEnd,
+    timeZone,
+  });
+  const page = (before: string | null = null) => ({ before, take: 26 });
+
+  // Kyiv Monday 2026-03-09 00:00 is 2026-03-08T22:00:00Z; the first week ends that instant.
+  const kyiv = [entry('Europe/Kyiv', '2026-03-02')];
+
+  it('lists no week at the last millisecond of the first Sunday, in the local zone (AC-3)', () => {
+    expect(pastWeeksOf(kyiv, at('2026-03-08T21:59:59.999Z'), page())).toEqual({
+      weeks: [],
+      firstWeekEnd: '2026-03-08',
+    });
+  });
+
+  it('lists the first week from the next Monday 00:00, in the local zone (AC-1)', () => {
+    expect(pastWeeksOf(kyiv, at('2026-03-08T22:00:00Z'), page())).toEqual({
+      weeks: [week('2026-03-02', '2026-03-08', 'Europe/Kyiv')],
+      firstWeekEnd: '2026-03-08',
+    });
+  });
+
+  it('keeps the old zone before a change and the new one from its week on (AC-2)', () => {
+    const history = [
+      entry('Europe/Kyiv', '2026-02-16'),
+      entry('Asia/Tokyo', '2026-03-02'),
+    ];
+
+    expect(pastWeeksOf(history, NOW, page()).weeks).toEqual([
+      week('2026-03-09', '2026-03-15', 'Asia/Tokyo'),
+      week('2026-03-02', '2026-03-08', 'Asia/Tokyo'),
+      week('2026-02-23', '2026-03-01', 'Europe/Kyiv'),
+      week('2026-02-16', '2026-02-22', 'Europe/Kyiv'),
+    ]);
+  });
+
+  const utc = [entry('UTC', '2026-03-02')];
+
+  it.each(['2026-03-16', '2026-03-23', '9999-12-27'])(
+    'starts at the week before the current one for the cursor Monday %s (AC-7)',
+    (before) => {
+      expect(pastWeeksOf(utc, NOW, page(before))).toEqual({
+        weeks: [
+          week('2026-03-09', '2026-03-15', 'UTC'),
+          week('2026-03-02', '2026-03-08', 'UTC'),
+        ],
+        firstWeekEnd: '2026-03-08',
+      });
+    },
+  );
+
+  it.each(['2026-03-02', '2026-02-23', '0001-01-01'])(
+    'lists no week and still gives the first week end for the cursor Monday %s (AC-7)',
+    (before) => {
+      expect(pastWeeksOf(utc, NOW, page(before))).toEqual({
+        weeks: [],
+        firstWeekEnd: '2026-03-08',
+      });
+    },
+  );
 });

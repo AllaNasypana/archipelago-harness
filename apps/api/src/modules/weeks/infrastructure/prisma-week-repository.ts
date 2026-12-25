@@ -7,15 +7,20 @@ export class PrismaWeekRepository extends WeekRepository {
     workspaceId: string,
     weekStarts: string[],
     tx: TransactionContext,
-  ): Promise<string[]> {
+  ): Promise<{ weekStart: string; finalizedAt: Date }[]> {
     if (weekStarts.length === 0) return [];
-    const rows = await prismaClientOf(tx).$queryRaw<{ week_start: string }[]>`
-      SELECT to_char(week_start, 'YYYY-MM-DD') AS week_start
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { week_start: string; finalized_at: Date }[]
+    >`
+      SELECT to_char(week_start, 'YYYY-MM-DD') AS week_start, finalized_at
       FROM app.weeks
       WHERE workspace_id = ${workspaceId}::uuid
         AND week_start = ANY(${weekStarts}::date[])
         AND finalized_at IS NOT NULL`;
-    return rows.map((row) => row.week_start);
+    return rows.map((row) => ({
+      weekStart: row.week_start,
+      finalizedAt: row.finalized_at,
+    }));
   }
 
   /**

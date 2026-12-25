@@ -329,20 +329,24 @@ describe('PrismaWeekRepository.finalizedAmong on PostgreSQL (int, US-04-05-api A
 
   it('answers the finalized weeks only; an open week and a week without a row are absent (AC-2)', async () => {
     const user = await createUserWithWorkspace();
-    await insertWeek(user.workspaceId, W1, true);
+    const finalizedAt = new Date('2026-03-16T08:30:15.123Z');
+    await insertWeek(user.workspaceId, W1, true, finalizedAt);
     await insertWeek(user.workspaceId, W2, false);
 
     const result = await among(user.workspaceId, [W1, W2, W3]);
 
-    expect(result).toEqual([W1]);
+    expect(result).toEqual([{ weekStart: W1, finalizedAt }]);
   });
 
   it('answers each week as YYYY-MM-DD for the given weeks only (AC-2)', async () => {
     const user = await createUserWithWorkspace();
+    const finalizedAt = new Date('2026-03-30T23:59:59.999Z');
     await insertWeek(user.workspaceId, W1, true);
-    await insertWeek(user.workspaceId, W3, true);
+    await insertWeek(user.workspaceId, W3, true, finalizedAt);
 
-    expect(await among(user.workspaceId, [W3])).toEqual([W3]);
+    expect(await among(user.workspaceId, [W3])).toEqual([
+      { weekStart: W3, finalizedAt },
+    ]);
   });
 
   it('does not see a finalized week of another Workspace (AC-2)', async () => {

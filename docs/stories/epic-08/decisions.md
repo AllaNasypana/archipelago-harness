@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 4
-updated_at: 2026-12-25T18:20:09Z
+version: 5
+updated_at: 2026-12-25T19:33:45Z
 produced_by: backlog-sync
 ---
 
@@ -151,3 +151,12 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   makes that test pass in its own scope: it adds the table to the move or to the list.
 - **Source:** owner, 2026-12-25, US-00-41-api CLARIFICATION Q9
 - **Affects:** US-00-41-api, US-08-06-api, US-08-10-api
+
+### D-08-10 — The reflection status of a past week is `pending` or `finalized`
+
+- **Status:** DECIDED
+- **Decision:** The Reflection read models name the status of a past week `pending` (Pending
+  Reflection) or `finalized`, with the time of finalization `null` while pending. The Dashboard keeps
+  `not_finalized` / `finalized` / `outside_reflection`.
+- **Source:** owner, 2026-12-25, US-08-01-api CLARIFICATION Q2
+- **Affects:** US-08-01-api, US-08-01-web, US-08-02-api, US-08-02-web

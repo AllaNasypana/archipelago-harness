@@ -4,6 +4,7 @@ import {
   dayBoundsOf,
   firstWeekOf,
   mondayOf,
+  pastWeeksOf,
   timeZoneOfWeek,
   todayOf,
   weekContaining,
@@ -36,6 +37,11 @@ export interface WeekPosition {
   timeZone: string;
   kind: WeekKind;
   currentWeekStart: string;
+}
+
+export interface PastWeeks {
+  weeks: (WeekRef & { weekEnd: string })[];
+  firstWeekEnd: string;
 }
 
 /** What other modules ask of `weeks` (ADR-014): both calls run inside the caller's transaction. */
@@ -144,6 +150,16 @@ export class WeekCalendar {
       timeZone: timeZoneOfWeek(entries, weekStart),
       firstWeekStart: firstWeekOf(entries),
     };
+  }
+
+  /** A page of past weeks from one history read and one `Clock` read; see `pastWeeksOf`. */
+  async pastWeeks(
+    workspaceId: string,
+    page: { before: string | null; take: number },
+    tx: TransactionContext,
+  ): Promise<PastWeeks> {
+    const entries = await this.history.listOf(workspaceId, tx);
+    return pastWeeksOf(entries, this.clock.now(), page);
   }
 
   /** The Sunday of the week starting on the Monday `weekStart`. */

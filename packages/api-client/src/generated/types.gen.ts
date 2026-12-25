@@ -424,6 +424,35 @@ export type MissingActivityInsightResponseDto = {
     kind: 'missing_activity';
 };
 
+export type PastWeekPageResponseDto = {
+    /**
+     * Sunday of the first week of use, `YYYY-MM-DD`.
+     */
+    firstWeekEnd: string;
+    items: Array<PastWeekResponseDto>;
+    nextCursor: string | null;
+};
+
+export type PastWeekResponseDto = {
+    /**
+     * UTC, ms precision; `null` while pending.
+     */
+    finalizedAt: string | null;
+    status: 'pending' | 'finalized';
+    /**
+     * IANA zone fixed for the week.
+     */
+    timeZone: string;
+    /**
+     * Sunday, `YYYY-MM-DD`.
+     */
+    weekEnd: string;
+    /**
+     * Monday, `YYYY-MM-DD`.
+     */
+    weekStart: string;
+};
+
 export type PlanGoalDto = {
     goalId: string;
     plannedAttention: number;
@@ -2178,6 +2207,35 @@ export type RestoreProjectResponses = {
 };
 
 export type RestoreProjectResponse = RestoreProjectResponses[keyof RestoreProjectResponses];
+
+export type ListPastWeeksData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/reflections/weeks';
+};
+
+export type ListPastWeeksErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListPastWeeksError = ListPastWeeksErrors[keyof ListPastWeeksErrors];
+
+export type ListPastWeeksResponses = {
+    200: PastWeekPageResponseDto;
+};
+
+export type ListPastWeeksResponse = ListPastWeeksResponses[keyof ListPastWeeksResponses];
 
 export type GetWeekOfDateData = {
     body?: never;

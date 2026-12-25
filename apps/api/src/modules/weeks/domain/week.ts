@@ -148,6 +148,34 @@ export function weekAfter(weekStart: string, count: number): string {
   return plainDateOf(weekStart).add({ weeks: count }).toString();
 }
 
+/**
+ * At most `take` weeks before the earlier of `before` and the current Monday, newest first, down to
+ * the first week of use (BR-028); throws as `todayOf` on a history without an entry for `now`.
+ */
+export function pastWeeksOf(
+  history: readonly TimeZoneEntry[],
+  now: Date,
+  page: { before: string | null; take: number },
+): {
+  weeks: { weekStart: string; weekEnd: string; timeZone: string }[];
+  firstWeekEnd: string;
+} {
+  const current = mondayOf(todayOf(history, now));
+  const first = firstWeekOf(history);
+  let weekStart =
+    page.before !== null && page.before < current ? page.before : current;
+  const weeks: { weekStart: string; weekEnd: string; timeZone: string }[] = [];
+  while (weekStart > first && weeks.length < page.take) {
+    weekStart = weekAfter(weekStart, -1);
+    weeks.push({
+      weekStart,
+      weekEnd: weekEndOf(weekStart),
+      timeZone: timeZoneOfWeek(history, weekStart),
+    });
+  }
+  return { weeks, firstWeekEnd: weekEndOf(first) };
+}
+
 /** Where the week starting on `weekStart` lies against the current Monday (`YYYY-MM-DD` order). */
 export function weekKindOf(
   weekStart: string,
