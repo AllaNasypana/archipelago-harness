@@ -337,6 +337,8 @@ export class FakeAttemptCounterRepository extends AttemptCounterRepository {
   failDeleteExpired = false;
   /** `lockById` rejects this many times, then works again. */
   lockByIdFailures = 0;
+  /** Awaited before `lockOrCreate` looks the row up: lets a test hold an attempt at the lock. */
+  beforeLock: ((key: CounterKey) => Promise<void> | void) | null = null;
 
   constructor(private readonly log: CallLog) {
     super();
@@ -353,11 +355,15 @@ export class FakeAttemptCounterRepository extends AttemptCounterRepository {
     return this.rows.get(keyOf(key));
   }
 
-  lockOrCreate(key: CounterKey, fresh: CounterState): Promise<StoredCounter> {
+  async lockOrCreate(
+    key: CounterKey,
+    fresh: CounterState,
+  ): Promise<StoredCounter> {
+    await this.beforeLock?.(key);
     this.log.push('counter.lockOrCreate');
     const existing = this.rows.get(keyOf(key));
-    if (existing) return Promise.resolve({ ...existing });
-    return Promise.resolve({ ...this.seed(key, fresh) });
+    if (existing) return { ...existing };
+    return { ...this.seed(key, fresh) };
   }
 
   lockById(id: string): Promise<StoredCounter | null> {
@@ -395,6 +401,28 @@ export class FakeAttemptCounterRepository extends AttemptCounterRepository {
     }
     return Promise.resolve(0);
   }
+}
+
+/**
+ * Holds the first attempt that reaches the lock of `scope`, later ones pass: `arrived` resolves
+ * when it is there, `letGo` lets it take the lock.
+ */
+export function holdFirstAtLock(
+  counters: FakeAttemptCounterRepository,
+  scope: CounterKey['scope'],
+): { arrived: Promise<void>; letGo: () => void } {
+  let arrive!: () => void;
+  let letGo!: () => void;
+  const arrived = new Promise<void>((resolve) => (arrive = resolve));
+  const gate = new Promise<void>((resolve) => (letGo = resolve));
+  let held = false;
+  counters.beforeLock = (key) => {
+    if (held || key.scope !== scope) return;
+    held = true;
+    arrive();
+    return gate;
+  };
+  return { arrived, letGo };
 }
 
 /** Scripted token store: `stored` is what `findForUpdate` answers; `consumeResult` false simulates a lost race. */

@@ -1,0 +1,130 @@
+---
+artifact_type: epic_decisions
+epic: EPIC-08
+version: 2
+updated_at: 2026-12-25T15:47:10Z
+produced_by: backlog-sync
+---
+
+# EPIC-08 — Decisions
+
+Seeded at BACKLOG_SYNC (2026-12-25). D-08-01 and D-08-04…06 are placements by backlog-sync; D-08-02
+and D-08-03 are answers read from the BRD, the epic and the approved mockups. The owner approved them
+with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same day. None is `OPEN`.
+
+### D-08-01 — How the Reflection work is cut and where the risk sits
+
+- **Status:** DECIDED
+- **Decision:**
+  1. The review is read in three steps, each followed by its section of the week page: the attention
+     (US-08-02), the Goals' progress (US-08-03), the time by Goal and day (US-08-04, US-08-05-web).
+     Then the answers (US-08-06, US-08-07-web), the finalization (US-08-08-api to US-08-10-web), the
+     links from the earlier pages, the Updated notice, the manual pass.
+  2. Finalizing is four api stories: the transaction with its eligibility (US-08-08-api), the refusal
+     of a changed week with the races (US-08-09-api), the review kept as it was (US-08-10-api), the
+     proof in the other modules (US-08-11-api). No web story calls the endpoint before the refusal
+     exists.
+  3. `risk: high` for every api story that spans more than one backend module or writes under the week
+     lock (the D-07-01 precedent), and for US-00-41-api, which writes the data of several modules
+     outside their use cases. `normal` for US-08-11-api (tests only), US-08-12-api (one fact in
+     `focus`) and every web story: none touches sessions, authorization or the BFF token boundary.
+  4. Every web story verifies its own keyboard use and 320 px width with browser checks (ADR-021); the
+     pass in real Safari is the last story (US-08-01-ops, `track: manual`).
+- **Source:** backlog-sync, 2026-12-25; `stage-map.yaml` story_rules; D-07-01 precedent; ADR-014,
+  ADR-021; to be confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** every story of this backlog
+
+### D-08-02 — A finalized review keeps the names and states of its Goals and Projects
+
+- **Status:** DECIDED
+- **Question:** The Dashboard and Weekly Focus read Goal and Project names and states live
+  (D-06-03). Does the review of a finalized week do the same, or does it keep them as they were when
+  it was finalized?
+- **Decision:** It keeps them. WR-AC-53 leaves the finalized week's review unchanged by Edit,
+  Archive and Restore of a Project and by Archive, Restore, Complete and Reopen of a Goal; the page
+  approved on 2026-12-25 says of a finalized week "The review of this week and your answers, as they
+  were when it was finalized.", and its note "later changes of a Goal or its Project do not alter it
+  (WR-AC-53)", which covers a new name of a Goal too. A pending week is read live. The Dashboard and
+  Weekly Focus stay live. Finalizing therefore stores what the review shows and could still change;
+  US-08-10-api does it. If the owner wants live names here as well, the gate is the place to say so:
+  US-08-10-api then shrinks to tests.
+- **Source:** EPIC-08 WR-AC-53, §11;
+  `docs/design/mockups/epic-08-weekly-reflection/10-reflection-finalize.html` (Finalized read-only)
+  and `reflection.js`, approved by the owner on 2026-12-25; backlog-sync, 2026-12-25; to be
+  confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-08-02-api, US-08-03-api, US-08-04-api, US-08-10-api, US-08-09-web
+
+### D-08-03 — Finalizing a week does not show Updated on the Dashboard
+
+- **Status:** DECIDED
+- **Question:** D-07-11 item 3: does a change only in the finalization of the week show the Updated
+  line?
+- **Decision:** No, as delivered. FR-039 ties the notice to a saved Contribution, plan or progress,
+  and D75 lists the data whose difference counts: time, plan and attention, each Goal's time in all
+  weeks, progress, name, state and row order. The status of the week is in neither. The Dashboard
+  shows the new status without the notice.
+- **Source:** BRD FR-039, D56, D75; backlog-sync, 2026-12-25; to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-08-13-web
+
+### D-08-04 — Test accounts get past weeks from a local command
+
+- **Status:** DECIDED
+- **Decision:** Proposed placement. The browser checks and the manual pass need an account with past
+  weeks that hold a plan, Contributions and progress. The application cannot make one: a new account
+  starts in the current week (A2, D61), a plan is never made for a past week (BR-020) and a progress
+  update is never backdated (BR-017). US-00-41-api adds a command that moves an account's data back
+  by whole weeks, on a local database only, never as an endpoint and never in the production build.
+  `apps/web` calls it and does not write the `app` tables itself (AGENTS.md §3 rule 4). The runbook
+  uses it for past weeks, where earlier passes made their data through the application only
+  (US-07-01-ops AC-4) or by the owner's own SQL; the data are still made through the application
+  first and only then moved. The owner approves that departure with this decision.
+- **Source:** ADR-021 Decision 4; US-00-38-ops Notes ("an api story … to add by a backlog amend");
+  backlog-sync, 2026-12-25; to be confirmed at HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-00-41-api, every web story of this backlog, US-08-01-ops
+
+### D-08-05 — What a confirmation covers
+
+- **Status:** DECIDED
+- **Decision:** The user confirms the week as the page shows it. The version the finalization is
+  checked against covers all of it, whichever read brought it: the attention of both plan versions,
+  the Goals' progress, the time by Goal and day, the answers and the status of the week. Whether a
+  new name or state of a Goal or Project counts too is left to the CLARIFICATION of US-08-09-api:
+  epic D32 does not name it, and D-08-02 keeps it for good. US-08-09-api settles which response
+  carries it and in what form; US-08-02-api to US-08-04-api and US-08-06-api leave room for it.
+- **Source:** BRD BR-029; EPIC-08 D32, §7.2, WR-AC-44; backlog-sync, 2026-12-25; to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-08-02-api, US-08-03-api, US-08-04-api, US-08-06-api, US-08-09-api, US-08-09-web,
+  US-08-10-web
+
+### D-08-06 — Where the hand-offs of the earlier epics are placed
+
+- **Status:** DECIDED
+- **Decision:**
+  1. D-05-02 (the weekly start and end of progress, PRG-AC-32): US-08-03-api.
+  2. D-04-10, D-05-03 (Finalize racing a Contribution change and a progress update, CON-AC-41,
+     PRG-AC-33): US-08-09-api; the locks after a real finalization: US-08-11-api.
+  3. D-02-04, D-03-05 (PRJ-BR-020, PRJ-AC-028, 034, 041, GOAL-AC-36): US-08-10-api.
+  4. D-06-02 (WF-AC-31): US-08-08-api; the plan versions of a really finalized week: US-08-11-api.
+  5. D-07-02 (Review Week, AD-AC-09, 53, AD-14, state 10): US-08-11-web; AD-AC-32, 34 on a really
+     finalized week: US-08-11-api, US-08-11-web.
+  6. The link of the past-week banner of Weekly Focus (epic §11): US-08-12-web. The banner must not
+     offer it before the first week of use (D61) and the planning state does not tell such a week,
+     so US-08-12-api adds the fact.
+  7. D-07-11: item 1 US-00-40-web; items 2 and 3 US-08-13-web and D-08-03. That `WeekAttention.of`
+     takes a `WeekRef` is a note of US-08-02-api.
+- **Source:** the decisions named; EPIC-08 §11, §12; backlog-sync, 2026-12-25; to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** the stories named
+
+### D-08-07 — The registration throttle is repaired before the sign-up helper
+
+- **Status:** DECIDED
+- **Decision:** US-00-40-web found that a registration within the free attempts can get
+  `429 rate_limited` when another one from the same client runs at the same moment: the throttle reads
+  the time before it locks the counter. A new api story, US-00-42-api, `risk: high` (it touches
+  authentication), repairs it. It is the first story of the backlog and US-00-40-web depends on it;
+  the limits themselves do not change. This adds to D-08-01 item 3.
+- **Source:** owner, 2026-12-25, backlog amend; US-00-40-web `implementation.md` (Cause found) and
+  its C3
+- **Affects:** US-00-42-api, US-00-40-web

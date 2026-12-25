@@ -4,6 +4,7 @@ import { Clock } from '../../src/common/clock.js';
 import { Outbox } from '../../src/common/outbox.js';
 import { JsonLogger } from '../../src/infrastructure/logging/json-logger.js';
 import { OutboxPoller } from '../../src/infrastructure/outbox/outbox-poller.js';
+import { AttemptCounterRepository } from '../../src/modules/identity/application/attempt-counter-repository.js';
 import { AccountRepository } from '../../src/modules/identity/application/account-repository.js';
 import { PasswordHasher } from '../../src/modules/identity/application/password-hasher.js';
 import { EmailVerificationRepository } from '../../src/modules/identity/application/email-verification-repository.js';
@@ -34,6 +35,8 @@ export interface RegistrationOverrides {
   emailVerifications?: EmailVerificationRepository;
   /** US-03-11-api: lets a test fail the timezone history write. */
   timeZoneHistory?: TimeZoneHistoryRepository;
+  /** US-00-42-api: lets a test hold an attempt at the counter lock. */
+  counters?: AttemptCounterRepository;
 }
 
 export interface RegistrationTestApp {
@@ -99,6 +102,11 @@ export async function compileRegistrationTestModule(
     builder
       .overrideProvider(TimeZoneHistoryRepository)
       .useValue(override.timeZoneHistory);
+  }
+  if (override.counters) {
+    builder
+      .overrideProvider(AttemptCounterRepository)
+      .useValue(override.counters);
   }
   if (override.outbox)
     builder.overrideProvider(Outbox).useValue(override.outbox);

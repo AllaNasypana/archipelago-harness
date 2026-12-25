@@ -4,6 +4,7 @@ import {
   FakeAttemptCounterRepository,
   FakeOutbox,
   FakeThrottleKeyHasher,
+  holdFirstAtLock,
   PassThroughUnitOfWork,
   type CallLog,
 } from '../../../../test/support/identity-fakes.js';
@@ -311,5 +312,28 @@ describe('RequestVerificationEmail, Verified user (AC-5)', () => {
     expect(accounts.recordedRequests).toEqual([]);
     expect(outbox.events).toEqual([]);
     expect(counters.row(ACCOUNT_KEY)).toMatchObject({ failureCount: 6 });
+  });
+});
+
+describe('RequestVerificationEmail, two accounts behind one client (US-00-42-api)', () => {
+  it('accepts both when the one that read the time first takes the client lock last (AC-4)', async () => {
+    const { clock, accounts, counters, outbox, execute } = setup();
+    accounts.verificationStates['user-2'] = {
+      emailVerifiedAt: null,
+      verificationEmailRequestedAt: null,
+    };
+    const held = holdFirstAtLock(counters, 'client');
+    const first = execute('uk', USER);
+    await held.arrived;
+    clock.advance(5);
+    await execute('uk', 'user-2');
+    held.letGo();
+
+    await expect(first).resolves.toBeUndefined();
+
+    expect(outbox.events.map(({ event }) => event.ids)).toEqual([
+      { userId: 'user-2' },
+      { userId: USER },
+    ]);
   });
 });
