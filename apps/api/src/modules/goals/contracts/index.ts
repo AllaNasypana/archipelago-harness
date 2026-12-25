@@ -4,6 +4,7 @@ export {
   type EligibleGoal,
   type GoalRef,
   type GoalPriorities,
+  type GoalPriorityAndProgress,
   type GoalRefusal,
   type GoalSummary,
 } from '../application/goal-references.js';

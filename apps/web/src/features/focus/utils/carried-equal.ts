@@ -1,5 +1,5 @@
 import type { CarriedPlan } from '../types';
-import { planGoalState } from './plan-goal-state';
+import { planGoalState } from '@/lib/utils/plan-goal-state';
 
 /** Whether two reads of the carried plan draw the same draft: `weekEnd` follows `weekStart`. */
 export function carriedEqual(a: CarriedPlan, b: CarriedPlan): boolean {

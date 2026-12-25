@@ -6,7 +6,7 @@ import type {
   GoalReferences,
   GoalSummary,
 } from '../../goals/contracts/index.js';
-import type { WeekCalendar } from '../../weeks/contracts/index.js';
+import type { WeekCalendar, WeekRef } from '../../weeks/contracts/index.js';
 import { weekAttentionOf } from '../domain/week-attention.js';
 
 type Project = { id: string; name: string; archived: boolean };
@@ -52,12 +52,12 @@ export class WeekAttention {
   ) {}
 
   async of(
-    input: { caller: Caller; weekStart: string },
+    input: { caller: Caller; week: WeekRef },
     tx: TransactionContext,
   ): Promise<WeekAttentionRead> {
-    const { caller, weekStart } = input;
+    const { caller } = input;
     const { workspaceId } = caller;
-    const { timeZone } = await this.calendar.weekOf(workspaceId, weekStart, tx);
+    const { weekStart, timeZone } = input.week;
     const contributed = await this.minutes.byGoal(
       {
         workspaceId,

@@ -122,4 +122,37 @@ describe('PrismaGoalRepository.prioritiesOf (int, US-06-05-api AC-2, AC-5)', () 
 
     await expect(prioritiesOf([], workspaceId)).resolves.toEqual([]);
   });
+
+  const priorityAndProgressOf = (goalIds: string[], workspaceId: string) =>
+    app.unitOfWork.run((tx) =>
+      app.goals.priorityAndProgressOf(goalIds, workspaceId, tx),
+    );
+
+  it('answers P1, P2 and P3 with the progress as a number, 0 and 100 included (US-07-02-api AC-1)', async () => {
+    const { workspaceId, goal } = await seed();
+    const idle = await goal('Idle', 1);
+    const done = await goal('Done', 2, { status: 'completed', progress: 100 });
+    const gone = await goal('Gone', 3, { archived: true, progress: 45 });
+
+    const rows = await priorityAndProgressOf([idle, done, gone], workspaceId);
+
+    expect(byId(rows)).toEqual(
+      byId([
+        { id: idle, priority: 'P1', progress: 0 },
+        { id: done, priority: 'P2', progress: 100 },
+        { id: gone, priority: 'P3', progress: 45 },
+      ]),
+    );
+  });
+
+  it('answers only the own Goal when asked for a foreign one too (US-07-02-api AC-5)', async () => {
+    const mine = await seed();
+    const theirs = await seed();
+    const own = await mine.goal('Own', 2, { progress: 10 });
+    const foreign = await theirs.goal('Theirs', 1, { progress: 90 });
+
+    await expect(
+      priorityAndProgressOf([own, foreign], mine.workspaceId),
+    ).resolves.toEqual([{ id: own, priority: 'P2', progress: 10 }]);
+  });
 });

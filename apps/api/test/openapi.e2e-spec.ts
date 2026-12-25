@@ -1,4 +1,9 @@
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
 import type { INestApplication } from '@nestjs/common';
 import { buildOpenApiDocument } from '../src/openapi.js';
 import { createE2eApp } from './support/e2e-app.js';
@@ -1345,6 +1350,99 @@ describe('OpenAPI document (e2e, F15)', () => {
     ]);
   });
 
+  it('describes reading the Dashboard: an optional period, 200 no-store, nullable finalization, versions and deviation, 400 and 401 ApiError (US-07-01-api AC-1, AC-2)', () => {
+    const operation = document.paths['/api/v1/analytics/dashboard']?.get as
+      (Operation & { operationId?: string; tags?: string[] }) | undefined;
+
+    expect(operation?.operationId).toBe('getDashboard');
+    expect(operation?.tags).toEqual(['analytics']);
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({
+        name: 'period',
+        in: 'query',
+        required: false,
+        schema: expect.objectContaining({
+          enum: ['current', 'previous'],
+          default: 'current',
+        }),
+      }),
+    ]);
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/DashboardResponseDto');
+    expect(operation?.responses['200']?.headers?.['Cache-Control']).toEqual({
+      schema: { type: 'string', enum: ['no-store'] },
+    });
+    for (const status of ['400', '401']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+
+    type Property = {
+      nullable?: boolean;
+      enum?: (string | null)[];
+      $ref?: string;
+      allOf?: { $ref?: string }[];
+      items?: { $ref?: string };
+    };
+    const propertiesOf = (name: string) =>
+      (
+        document.components.schemas[name] as {
+          properties: Record<string, Property>;
+        }
+      ).properties;
+    const body = propertiesOf('DashboardResponseDto');
+    expect(body['finalization']?.nullable).toBe(true);
+    expect(body['finalization']?.enum).toEqual([
+      'not_finalized',
+      'finalized',
+      'outside_reflection',
+      null,
+    ]);
+    for (const name of ['original', 'current']) {
+      const property = body[name];
+      expect(property?.nullable).toBe(true);
+      expect([
+        property?.$ref,
+        ...(property?.allOf ?? []).map((part) => part.$ref),
+      ]).toContain('#/components/schemas/DashboardVersionResponseDto');
+    }
+    expect(
+      propertiesOf('DashboardVersionResponseDto')['goals']?.items?.$ref,
+    ).toBe('#/components/schemas/DashboardFocusGoalResponseDto');
+    expect(
+      propertiesOf('DashboardFocusGoalResponseDto')['deviation']?.nullable,
+    ).toBe(true);
+    const focusRow = propertiesOf('DashboardFocusGoalResponseDto');
+    expect(focusRow['priority']).toMatchObject({ enum: ['P1', 'P2', 'P3'] });
+    expect(focusRow['progress']).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+      maximum: 100,
+    });
+    expect(focusRow['allTimeMinutes']).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+    });
+    const added = ['priority', 'progress', 'allTimeMinutes'];
+    for (const name of added) {
+      expect(focusRow[name]?.nullable).toBeFalsy();
+    }
+    expect(
+      (
+        document.components.schemas['DashboardFocusGoalResponseDto'] as {
+          required: string[];
+        }
+      ).required,
+    ).toEqual(expect.arrayContaining(added));
+    const attentionRow = propertiesOf('AttentionPlannedGoalResponseDto');
+    for (const name of added) {
+      expect(attentionRow).not.toHaveProperty(name);
+    }
+  });
+
   it('describes reading the carry-forward plan: week in the path, 200 plan no-store, 400 and 401 ApiError (US-06-09-api AC-6)', () => {
     const operation = document.paths['/api/v1/focus/plans/{week}/carry-forward']
       ?.get as (Operation & { operationId?: string }) | undefined;
@@ -1562,6 +1660,158 @@ describe('OpenAPI document (e2e, F15)', () => {
       schemaOf('GoalCompletionImpactResponseDto')?.properties
         ?.staysInCurrentWeek,
     ).toMatchObject({ type: 'boolean' });
+  });
+
+  const INSIGHTS = [
+    {
+      kind: 'missing_activity',
+      schema: 'MissingActivityInsightResponseDto',
+      fields: {},
+    },
+    {
+      kind: 'underallocated_plan',
+      schema: 'UnderallocatedPlanInsightResponseDto',
+      fields: { unallocated: { type: 'integer', minimum: 1, maximum: 99 } },
+    },
+    {
+      kind: 'unplanned_attention',
+      schema: 'UnplannedAttentionInsightResponseDto',
+      fields: { unplanned: { type: 'number' } },
+    },
+    {
+      kind: 'deviation',
+      schema: 'DeviationInsightResponseDto',
+      fields: {
+        goalId: { type: 'string', format: 'uuid' },
+        plannedAttention: { type: 'integer', minimum: 1, maximum: 100 },
+        actual: { type: 'number' },
+        deviation: { type: 'number' },
+      },
+    },
+  ];
+  const refOf = (schema: string) => `#/components/schemas/${schema}`;
+
+  it('describes the Dashboard insights: a required array of at most 4, a oneOf of four schemas told apart by kind (US-07-03-api AC-2, AC-3, AC-4, AC-5)', () => {
+    type Property = {
+      type?: string;
+      format?: string;
+      enum?: string[];
+      nullable?: boolean;
+      minimum?: number;
+      maximum?: number;
+      maxItems?: number;
+      items?: {
+        oneOf?: { $ref: string }[];
+        discriminator?: {
+          propertyName: string;
+          mapping?: Record<string, string>;
+        };
+      };
+    };
+    const schemaOf = (name: string) =>
+      document.components.schemas[name] as
+        | { properties?: Record<string, Property>; required?: string[] }
+        | undefined;
+    const version = schemaOf('DashboardVersionResponseDto');
+    const insights = version?.properties?.['insights'];
+
+    expect(version?.required).toContain('insights');
+    expect(insights).toMatchObject({ type: 'array', maxItems: 4 });
+    expect(insights?.nullable).toBeFalsy();
+    expect(
+      (insights?.items?.oneOf ?? []).map((item) => item.$ref).sort(),
+    ).toEqual(INSIGHTS.map(({ schema }) => refOf(schema)).sort());
+    expect(insights?.items?.discriminator).toEqual({
+      propertyName: 'kind',
+      mapping: Object.fromEntries(
+        INSIGHTS.map(({ kind, schema }) => [kind, refOf(schema)]),
+      ),
+    });
+    for (const { kind, schema, fields } of INSIGHTS) {
+      const properties = schemaOf(schema)?.properties ?? {};
+      const names = ['kind', ...Object.keys(fields)].sort();
+      expect(Object.keys(properties).sort()).toEqual(names);
+      expect([...(schemaOf(schema)?.required ?? [])].sort()).toEqual(names);
+      expect(properties['kind']).toMatchObject({
+        type: 'string',
+        enum: [kind],
+      });
+      for (const property of Object.values(properties)) {
+        expect(property.nullable).toBeFalsy();
+      }
+      for (const [name, expected] of Object.entries(fields)) {
+        expect(properties[name]).toMatchObject(expected);
+        if (!('minimum' in expected)) {
+          expect(properties[name]).not.toHaveProperty('minimum');
+          expect(properties[name]).not.toHaveProperty('maximum');
+        }
+      }
+    }
+    expect(
+      schemaOf('VersionAttentionResponseDto')?.properties,
+    ).not.toHaveProperty('insights');
+  });
+
+  const clientFile = (path: string) =>
+    readFileSync(
+      new URL(`../../../packages/api-client/${path}`, import.meta.url),
+      'utf8',
+    );
+
+  it('keeps the committed generated types current with openapi.json (US-07-03-api AC-5)', async () => {
+    const output = await mkdtemp(join(tmpdir(), 'api-client-'));
+    const generated = (file: string) =>
+      readFileSync(join(output, file), 'utf8');
+    // `-o` drops the config's `importFileExtension`, so compare without it.
+    const exportsOf = (index: string) =>
+      index.replaceAll('./types.gen.js', './types.gen');
+    try {
+      // The pinned generator, in its package; it writes only to the temporary directory.
+      await promisify(execFile)(
+        'pnpm',
+        [
+          '--filter',
+          '@archipelago/api-client',
+          'exec',
+          'openapi-ts',
+          '-i',
+          'openapi.json',
+          '-o',
+          output,
+        ],
+        { cwd: new URL('../../../', import.meta.url) },
+      );
+
+      expect(generated('types.gen.ts')).toBe(
+        clientFile('src/generated/types.gen.ts'),
+      );
+      expect(exportsOf(generated('index.ts'))).toBe(
+        exportsOf(clientFile('src/generated/index.ts')),
+      );
+    } finally {
+      await rm(output, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('generates the Dashboard insights as the union of the four types, each with its literal kind (US-07-03-api AC-5)', () => {
+    const types = clientFile('src/generated/types.gen.ts');
+    const typeOf = (name: string) =>
+      new RegExp(`^export type ${name} = \\{$.*?^\\};$`, 'ms').exec(
+        types,
+      )?.[0] ?? '';
+    const union = /^ {4}insights: Array<([^>]*)>;$/m.exec(
+      typeOf('DashboardVersionResponseDto'),
+    )?.[1];
+    const exported = clientFile('src/generated/index.ts');
+
+    // A member may carry the generator's own `({ kind: '…' } & Dto)` wrapper.
+    expect(union?.match(/\w+InsightResponseDto/g)?.sort()).toEqual(
+      INSIGHTS.map(({ schema }) => schema).sort(),
+    );
+    for (const { kind, schema } of INSIGHTS) {
+      expect(typeOf(schema)).toMatch(new RegExp(`^ {4}kind: '${kind}';$`, 'm'));
+      expect(exported).toMatch(new RegExp(`\\b${schema}\\b`));
+    }
   });
 
   it('equals the committed packages/api-client/openapi.json (drift check)', () => {

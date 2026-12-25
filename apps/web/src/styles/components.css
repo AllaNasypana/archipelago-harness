@@ -84,6 +84,11 @@
     @apply flex w-full max-w-3xl flex-col gap-6;
   }
 
+  /* A round icon holder; the caller adds the size and the color pair. */
+  .icon-circle {
+    @apply flex shrink-0 items-center justify-center rounded-full;
+  }
+
   /* Round state icon above a page heading; the caller adds the color pair. */
   .status-icon {
     @apply mx-auto mb-4 flex size-16 items-center justify-center rounded-full;

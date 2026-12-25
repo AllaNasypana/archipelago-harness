@@ -10,6 +10,8 @@ type PageHeaderProps = {
   backLabel?: string;
   title: string;
   subtitle?: string;
+  /** Under the title as it is, for a subtitle that is read on its own. */
+  subtitleSlot?: ReactNode;
   children?: ReactNode;
   /** Right of the title from `sm`, full width below it on a phone. */
   actions?: ReactNode;
@@ -20,6 +22,7 @@ export function PageHeader({
   backLabel,
   title,
   subtitle,
+  subtitleSlot,
   children,
   actions,
 }: PageHeaderProps) {
@@ -45,6 +48,7 @@ export function PageHeader({
             {children}
           </h1>
           {subtitle ? <p className="page-subtitle">{subtitle}</p> : null}
+          {subtitleSlot}
         </div>
         {actions}
       </div>

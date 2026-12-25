@@ -2,6 +2,7 @@ import type { Clock } from '../../../common/clock.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import {
   dayBoundsOf,
+  firstWeekOf,
   mondayOf,
   timeZoneOfWeek,
   todayOf,
@@ -22,6 +23,11 @@ export interface DayBounds {
 export interface WeekRef {
   weekStart: string;
   timeZone: string;
+}
+
+export interface RelativeWeek extends WeekRef {
+  weekEnd: string;
+  firstWeekStart: string;
 }
 
 export interface WeekPosition {
@@ -120,6 +126,23 @@ export class WeekCalendar {
       timeZone: timeZoneOfWeek(entries, weekStart),
       kind: weekKindOf(weekStart, currentWeekStart),
       currentWeekStart,
+    };
+  }
+
+  /** The week `weeksFromCurrent` calendar weeks from the current one (BR-018, D-04-17). */
+  async relativeWeek(
+    workspaceId: string,
+    weeksFromCurrent: number,
+    tx: TransactionContext,
+  ): Promise<RelativeWeek> {
+    const entries = await this.history.listOf(workspaceId, tx);
+    const currentWeekStart = mondayOf(todayOf(entries, this.clock.now()));
+    const weekStart = weekAfter(currentWeekStart, weeksFromCurrent);
+    return {
+      weekStart,
+      weekEnd: weekEndOf(weekStart),
+      timeZone: timeZoneOfWeek(entries, weekStart),
+      firstWeekStart: firstWeekOf(entries),
     };
   }
 

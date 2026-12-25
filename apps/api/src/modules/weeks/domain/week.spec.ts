@@ -2,6 +2,7 @@ import { WEEK_VECTORS } from '../../../../test/support/week-vectors.js';
 import {
   assertMonday,
   dayBoundsOf,
+  firstWeekOf,
   isMonday,
   mondayOf,
   timeZoneOfWeek,
@@ -581,4 +582,20 @@ describe('weekKindOf (AC-1)', () => {
       expect(weekKindOf(week, current)).toBe(kind);
     },
   );
+});
+
+describe('firstWeekOf (US-07-01-api AC-4, A2, ADR-014)', () => {
+  it('answers the week of the only entry (AC-4)', () => {
+    expect(firstWeekOf([entry('UTC', '2026-03-16')])).toBe('2026-03-16');
+  });
+
+  it('answers the smallest effectiveFromWeek, whatever the order of the entries (AC-4)', () => {
+    const history = [
+      entry('Asia/Tokyo', '2026-06-01'),
+      entry('Europe/Kyiv', '2026-03-09'),
+      entry('UTC', '2026-11-02'),
+    ];
+    expect(firstWeekOf(history)).toBe('2026-03-09');
+    expect(firstWeekOf([...history].reverse())).toBe('2026-03-09');
+  });
 });

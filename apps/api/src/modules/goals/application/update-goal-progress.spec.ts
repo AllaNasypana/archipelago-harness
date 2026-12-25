@@ -63,6 +63,10 @@ type ProgressFields = {
 };
 
 class FakeGoalRepository extends GoalRepository {
+  priorityAndProgressOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   archiveWithProject() {
     return Promise.reject(new Error('unused'));
   }

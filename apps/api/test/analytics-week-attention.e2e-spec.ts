@@ -144,6 +144,16 @@ describe('GET /api/v1/analytics/weeks/{week}/attention (e2e, US-06-11-api)', () 
         ],
       ),
     ).toEqual([[c, 2, 50]]);
+    expect(Object.keys(response.body.current.goals[0]).sort()).toEqual([
+      'actual',
+      'archived',
+      'completed',
+      'goalId',
+      'minutes',
+      'name',
+      'plannedAttention',
+      'project',
+    ]);
     expect(JSON.stringify(response.body)).not.toMatch(/workspace|priority/i);
   });
 

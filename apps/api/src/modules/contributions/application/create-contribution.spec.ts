@@ -19,6 +19,10 @@ const PROJECT_ID = '0b1d6a52-8a6f-4c52-9b1a-2f7f2d0a1c11';
 const REQUEST_ID = '5e6f7a8b-8a6f-4c52-9b1a-2f7f2d0a1c33';
 
 class FakeContributionRepository extends ContributionRepository {
+  allTimeMinutesByGoal(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly created: { input: NewContribution; tx: TransactionContext }[] = [];
   readonly lookups: { requestId: string; tx: TransactionContext }[] = [];
   /** What `findByRequestId` answers, call by call; the last entry repeats. */

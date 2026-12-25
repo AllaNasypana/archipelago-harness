@@ -161,6 +161,24 @@ export class PrismaGoalRepository extends GoalRepository {
     }));
   }
 
+  async priorityAndProgressOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority; progress: number }[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { id: string; priority: number; progress: number }[]
+    >`
+      SELECT id::text AS id, priority, progress
+      FROM app.goals
+      WHERE id = ANY(${goalIds}::uuid[]) AND workspace_id = ${workspaceId}::uuid`;
+    return rows.map((row) => ({
+      id: row.id,
+      priority: priorityFromColumn(row.priority),
+      progress: row.progress,
+    }));
+  }
+
   async latestCompletionsOf(
     goalIds: string[],
     workspaceId: string,

@@ -17,6 +17,7 @@ import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import { reportDashboardSave } from '@/lib/utils/dashboard-save-store';
 import { descriptionLength, NOTE_MAX } from '@/lib/utils/description-length';
 import { GOAL_LIST_QUERY_KEY } from '@/lib/utils/goal-list-query-key';
 import { UPDATE_PROGRESS_FIELDS } from '../constants';
@@ -73,6 +74,7 @@ export function useUpdateProgressForm(goal: UpdateProgressGoal) {
     mutationFn: (body: UpdateGoalProgressBody) =>
       patchUpdateGoalProgress(openingId, body, redirectIfEnded),
     onSettled: (outcome: UpdateGoalProgressOutcome | undefined) => {
+      if (outcome?.kind === 'updated') reportDashboardSave();
       if (outcome?.kind === 'session_ended') return;
       if (outcome?.kind === 'updated') startRefresh(() => router.refresh());
       else if (

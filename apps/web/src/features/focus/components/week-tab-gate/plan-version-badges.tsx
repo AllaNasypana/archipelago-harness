@@ -1,5 +1,5 @@
 import { formatInteger, formatMessage, getMessages, type Locale } from '@/features/i18n';
-import { NeedsReviewBadge } from './needs-review-badge';
+import { NeedsReviewBadge } from '@/components/ui/needs-review-badge';
 
 type PlanVersionBadgesProps = { version: number; needsReview: boolean; locale: Locale };
 

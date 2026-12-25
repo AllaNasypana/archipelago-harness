@@ -9,4 +9,10 @@ describe('PillLinkSkeletonRow', () => {
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(container.textContent).toBe('');
   });
+
+  it('shows two skeleton pills on request (AC-5)', () => {
+    const { container } = render(<PillLinkSkeletonRow count={2} />);
+
+    expect(container.querySelectorAll('.skeleton')).toHaveLength(2);
+  });
 });

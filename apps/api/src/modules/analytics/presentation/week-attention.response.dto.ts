@@ -144,21 +144,19 @@ const shareGoalOf = (goal: AttentionShareGoalRead) =>
     actual: goal.actual,
   }) satisfies AttentionShareGoalResponseDto;
 
-const plannedGoalOf = (
-  goal: AttentionPlannedGoalRead,
-): AttentionPlannedGoalResponseDto => ({
-  ...shareGoalOf(goal),
-  plannedAttention: goal.plannedAttention,
-});
+export const plannedGoalOf = (goal: AttentionPlannedGoalRead) =>
+  ({
+    ...shareGoalOf(goal),
+    plannedAttention: goal.plannedAttention,
+  }) satisfies AttentionPlannedGoalResponseDto;
 
-const versionOf = (
-  version: VersionAttentionRead,
-): VersionAttentionResponseDto => ({
-  version: version.version,
-  focusMinutes: version.focusMinutes,
-  unplannedMinutes: version.unplannedMinutes,
-  focus: version.focus,
-  unplanned: version.unplanned,
-  goals: version.goals.map(plannedGoalOf),
-  unplannedGoals: version.unplannedGoals.map(shareGoalOf),
-});
+export const versionOf = (version: VersionAttentionRead) =>
+  ({
+    version: version.version,
+    focusMinutes: version.focusMinutes,
+    unplannedMinutes: version.unplannedMinutes,
+    focus: version.focus,
+    unplanned: version.unplanned,
+    goals: version.goals.map(plannedGoalOf),
+    unplannedGoals: version.unplannedGoals.map(shareGoalOf),
+  }) satisfies VersionAttentionResponseDto;

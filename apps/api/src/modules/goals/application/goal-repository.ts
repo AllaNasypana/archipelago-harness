@@ -214,6 +214,13 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<(GoalLockView & { id: string })[]>;
 
+  /** Priority and progress of each given Goal of the Workspace, any state, no lock. */
+  abstract priorityAndProgressOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ): Promise<{ id: string; priority: Priority; progress: number }[]>;
+
   /** Goal IDs of one Project in the Workspace: any archive state or status, no lock. */
   abstract idsOfProject(
     projectId: string,

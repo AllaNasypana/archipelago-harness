@@ -22,6 +22,10 @@ const X1 = '5e6f7a8b-8a6f-4c52-9b1a-2f7f2d0a1c01';
 const WEEK = { weekStart: '2026-03-16', weekEnd: '2026-03-22' };
 
 class FakeContributionRepository extends ContributionRepository {
+  allTimeMinutesByGoal(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly calls: {
     filter: ContributionTotalFilter;
     tx: TransactionContext;

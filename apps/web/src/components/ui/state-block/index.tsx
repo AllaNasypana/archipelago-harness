@@ -21,7 +21,7 @@ export function StateBlock({ icon: Icon, tone, title, text, action, inline }: St
       {inline ? (
         <p className="text-sm font-medium">{title}</p>
       ) : (
-        <h2 className="section-title">{title}</h2>
+        <h2 className="section-title wrap-anywhere">{title}</h2>
       )}
       <p className="page-subtitle max-w-sm">{text}</p>
       {action ? <div className="mt-6">{action}</div> : null}

@@ -3,7 +3,6 @@ import type {
   FocusEventHandler,
   KeyboardEventHandler,
   MouseEventHandler,
-  PointerEventHandler,
   ReactNode,
   RefObject,
 } from 'react';
@@ -13,14 +12,13 @@ import type { PlanGoal, PlanVersion } from '@/lib/api/get-weekly-plan';
 import type { PlanningState } from '@/lib/api/get-week-planning-state';
 import type { EligibleGoal } from '@/lib/api/list-eligible-goals';
 import type { PlanHistoryItem } from '@/lib/api/list-weekly-plan-versions';
+import type { PlanGoalState } from '@/types/plan-goal-state';
 import type { confirmPlanBodySchema } from './schemas/confirm-plan-body-schema';
 import type { weeklyFocusQuerySchema } from './schemas/weekly-focus-query-schema';
 
 export type WeeklyFocusTab = 'plan' | 'comparison' | 'history';
 export type WeekBadgeKind = 'current' | 'future' | 'beyond' | 'past' | 'finalized';
 export type WeekFocusMark = 'previous' | 'next' | 'range' | 'current' | 'tab';
-/** The state of an inactive Goal of a plan row (AC-3). */
-export type PlanGoalState = 'project-archived' | 'archived' | 'completed';
 
 /** The api's today beside the planning state of the URL's week. */
 export type WeekView = { today: string } & PlanningState;
@@ -37,16 +35,6 @@ export type UseVersionSnapshot = {
 
 /** One compared version of the Comparison tab: its number and its server-rendered body. */
 export type ComparedVersion = { number: number; body: ReactNode };
-
-/** The Current or Original choice of the Comparison tab. */
-export type UseComparedVersion = { isOriginal: boolean; select: (isOriginal: boolean) => void };
-
-/** The controlled state of a Tooltip that also opens and closes on a tap or a click. */
-export type UseTapTooltip = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  triggerProps: { onPointerDown: PointerEventHandler; onClick: MouseEventHandler };
-};
 
 export type WeeklyFocusQuery = z.infer<typeof weeklyFocusQuerySchema>;
 

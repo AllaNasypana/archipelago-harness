@@ -3,7 +3,7 @@ import type { ContributionRepository } from './contribution-repository.js';
 
 export type GoalMinutes = { goalId: string; minutes: number };
 
-/** Exact minutes per Goal over a date range of one Workspace, whatever the Goal's state. */
+/** Exact minutes per Goal of one Workspace, over a date range or all dates, in any Goal state. */
 export class ContributionMinutes {
   constructor(private readonly contributions: ContributionRepository) {}
 
@@ -12,5 +12,12 @@ export class ContributionMinutes {
     tx: TransactionContext,
   ): Promise<GoalMinutes[]> {
     return this.contributions.minutesByGoal(query, tx);
+  }
+
+  allTimeByGoal(
+    query: { workspaceId: string; goalIds: string[] },
+    tx: TransactionContext,
+  ): Promise<GoalMinutes[]> {
+    return this.contributions.allTimeMinutesByGoal(query, tx);
   }
 }

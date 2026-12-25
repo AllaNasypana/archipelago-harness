@@ -1,10 +1,12 @@
-/** Loading placeholder of a row of three `PillLink`s; hidden from assistive technology. */
-export function PillLinkSkeletonRow() {
+const PILL_WIDTHS = ['w-20', 'w-24', 'w-14'];
+
+/** Loading placeholder of a row of `PillLink`s; hidden from assistive technology. */
+export function PillLinkSkeletonRow({ count = 3 }: { count?: number }) {
   return (
     <div aria-hidden="true" className="flex flex-wrap gap-2">
-      <span className="skeleton h-8 w-20 rounded-full" />
-      <span className="skeleton h-8 w-24 rounded-full" />
-      <span className="skeleton h-8 w-14 rounded-full" />
+      {PILL_WIDTHS.slice(0, count).map((width) => (
+        <span key={width} className={`skeleton h-8 rounded-full ${width}`} />
+      ))}
     </div>
   );
 }

@@ -35,6 +35,10 @@ const STORED: StoredContributionOwned = {
 };
 
 class FakeContributionRepository extends ContributionRepository {
+  allTimeMinutesByGoal(): Promise<never> {
+    return Promise.reject(new Error('unused'));
+  }
+
   readonly loads: { id: string; tx: TransactionContext }[] = [];
   readonly deletes: {
     input: DeleteContributionInput;

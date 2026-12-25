@@ -1,24 +1,392 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
+import { bffCall, dashboardData, previousWeekTime } from './dashboard-data';
 import { signUp } from './sign-up';
 
 const bannerTitles = { en: en.auth.unverifiedBanner.title, uk: uk.auth.unverifiedBanner.title };
 
+const messages = { en, uk };
+
 test.use({ viewport: { width: 320, height: 640 } });
+
+async function expectNoHorizontalScroll(page: Page) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
+/** The card hides its overflow, so a cut-off column never makes the page scroll. */
+async function expectFitsItsCard(table: Locator) {
+  const { scrollWidth, clientWidth } = await table.locator('..').evaluate((card) => ({
+    scrollWidth: card.scrollWidth,
+    clientWidth: card.clientWidth,
+  }));
+
+  expect(scrollWidth, 'the table is wider than its card').toBeLessThanOrEqual(clientWidth);
+}
 
 for (const locale of ['en', 'uk'] as const) {
   test(`Dashboard has no horizontal scroll at 320 px (${locale}) (AC-4)`, async ({ page }) => {
     await signUp(page);
     await page.goto(`/${locale}/dashboard`);
     await expect(page.getByRole('region', { name: bannerTitles[locale] })).toBeVisible();
-
-    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }));
-
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    await expectNoHorizontalScroll(page);
   });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  const summaryName = messages[locale].dashboard.summary.label;
+
+  for (const hasTime of [true, false]) {
+    const state = hasTime ? 'a plan and time' : 'a plan and no time';
+
+    test(`Dashboard with ${state} has no horizontal scroll at 320 px (${locale}) (AC-2, AC-3)`, async ({
+      page,
+    }) => {
+      await signUp(page);
+      await dashboardData(page, { hasTime });
+      const periods = hasTime ? ['current', 'previous'] : ['current'];
+
+      for (const period of periods) {
+        await page.goto(`/${locale}/dashboard?period=${period}`);
+        await expect(page.getByRole('region', { name: summaryName })).toBeVisible();
+        await expectNoHorizontalScroll(page);
+      }
+    });
+  }
+
+  // Without JavaScript the streamed content is never put in place: the skeletons stay.
+  test(`Dashboard loading has no horizontal scroll at 320 px (${locale}) (AC-5)`, async ({
+    page,
+    context,
+    browser,
+    baseURL,
+  }) => {
+    await signUp(page);
+    const still = await browser.newContext({
+      javaScriptEnabled: false,
+      ignoreHTTPSErrors: true,
+      viewport: { width: 320, height: 640 },
+      baseURL,
+    });
+    try {
+      await still.addCookies(await context.cookies());
+      const loading = await still.newPage();
+      await loading.goto(`/${locale}/dashboard`);
+      await expect(
+        loading.getByRole('status').filter({ hasText: messages[locale].common.loading }),
+      ).toBeVisible();
+      await expectNoHorizontalScroll(loading);
+    } finally {
+      await still.close();
+    }
+  });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  // 768 px: all four columns stand beside the sidebar.
+  for (const width of [320, 768]) {
+    test(`Dashboard comparison of two versions has no horizontal scroll at ${width} px (${locale}) (US-07-02-web AC-1, AC-2)`, async ({
+      page,
+    }) => {
+      const { comparison } = messages[locale].dashboard;
+      const { aboutRounding } = messages[locale].focus.comparison;
+      await page.setViewportSize({ width, height: 640 });
+      await signUp(page);
+      await dashboardData(page, { hasTime: true, versions: 2 });
+      await page.goto(`/${locale}/dashboard`);
+      const table = page.getByRole('table', { name: comparison.title });
+      await expect(table).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(table);
+
+      const original = page.getByRole('button', {
+        name: comparison.originalVersion.replace('{version}', '1'),
+      });
+      await original.click();
+      await expect(original).toHaveAttribute('aria-pressed', 'true');
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(table);
+
+      const rounding = table.getByRole('button', { name: aboutRounding });
+      // A click that scrolls first reports the scroll after it, and a scroll closes the Tooltip.
+      await rounding.scrollIntoViewIfNeeded();
+      await rounding.click();
+      const tooltip = page.getByRole('tooltip');
+      await expect(tooltip).toBeVisible();
+      // The visible bubble is the parent of the hidden node that holds the role.
+      const box = (await tooltip.locator('..').boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
+  for (const hasTime of [true, false]) {
+    const state = hasTime ? 'with time' : 'without time';
+
+    test(`Dashboard without a plan ${state} has no horizontal scroll at 320 px (${locale}) (US-07-02-web AC-5)`, async ({
+      page,
+    }) => {
+      const { dashboard, focus } = messages[locale];
+      await signUp(page);
+      await dashboardData(page, { hasTime, hasPlan: false });
+      await page.goto(`/${locale}/dashboard`);
+      if (hasTime) {
+        const section = page.getByRole('region', { name: dashboard.comparison.title });
+        await expect(section.getByRole('link', { name: focus.plan.empty.create })).toBeVisible();
+        const view = dashboard.comparison.noPlan.viewContributions;
+        await expect(section.getByRole('link', { name: view })).toBeVisible();
+      } else {
+        await expect(
+          page.getByRole('heading', { level: 2, name: dashboard.empty.ready.title }),
+        ).toBeVisible();
+      }
+      await expectNoHorizontalScroll(page);
+    });
+  }
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`Dashboard Focus Goals show every value once at every width (${locale}) (US-07-03-web AC-1)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    const data = await dashboardData(page, { hasTime: true, versions: 2 });
+    await page.goto(`/${locale}/dashboard`);
+    const { dashboard, goals } = messages[locale];
+    const text = dashboard.focusGoals;
+    const nameOf = (version: number) =>
+      `${text.title} ${text.version.replace('{version}', String(version))}`;
+    const versionPill = (template: string, version: number) =>
+      page.getByRole('button', { name: template.replace('{version}', String(version)) });
+    const duration = messages[locale].common.duration.hoursMinutes
+      .replace('{hours}', '1')
+      .replace('{minutes}', '30');
+    const timesLine = (label: string) =>
+      text.timeLine.replace('{label}', label).replace('{duration}', duration);
+    const count = (all: string, part: string) => all.split(part).length - 1;
+
+    for (const width of [320, 640, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      await versionPill(dashboard.comparison.currentVersion, 2).click();
+      const current = page.getByRole('table', { name: nameOf(2) });
+      await expect(current).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(current);
+
+      await versionPill(dashboard.comparison.originalVersion, 1).click();
+      const table = page.getByRole('table', { name: nameOf(1) });
+      await expect(table).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(table);
+
+      const header = (name: string) => table.getByRole('columnheader', { name, exact: true });
+      await expect(header(text.weekTime.current)).toBeVisible({ visible: width >= 640 });
+      await expect(header(text.allTime)).toBeVisible({ visible: width >= 640 });
+      await expect(header(goals.list.columns.priority)).toBeVisible({ visible: width >= 1024 });
+      await expect(header(goals.list.columns.project)).toBeVisible({ visible: width >= 1280 });
+
+      for (const name of [data.goal, data.secondGoal]) {
+        const row = table.getByRole('row').filter({ hasText: name });
+        // `innerText` leaves out what is not displayed.
+        const shown = await row.innerText();
+        expect(count(shown, data.project), `Project at ${width}`).toBe(1);
+        expect(count(shown, 'P1'), `Priority at ${width}`).toBe(1);
+        expect(shown.match(/\b0%/g), `Progress at ${width}`).toHaveLength(1);
+        expect(count(shown, duration), `both times at ${width}`).toBe(2);
+        for (const label of [text.weekTime.current, text.allTime]) {
+          expect(count(shown, timesLine(label)), `${label} line at ${width}`).toBe(
+            width < 640 ? 1 : 0,
+          );
+        }
+        await expect(row.locator('progress')).toBeVisible({ visible: width >= 1024 });
+      }
+    }
+  });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`Add Contribution opened by the link has no horizontal scroll at 320 px (${locale}) (US-07-04-web AC-1)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    await dashboardData(page, { hasTime: false, hasPlan: false });
+    await page.goto(`/${locale}/contributions?dialog=add`);
+    await expect(
+      page.getByRole('dialog', { name: messages[locale].contributions.add.action }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  const openInsights = async (page: Page, options: Parameters<typeof dashboardData>[1]) => {
+    await signUp(page);
+    await dashboardData(page, options);
+    await page.goto(`/${locale}/dashboard`);
+    const { insights } = messages[locale].dashboard;
+    const section = page.getByRole('region', { name: insights.title });
+    await expect(section).toBeVisible();
+    return section;
+  };
+
+  test(`Dashboard insights with both links have no horizontal scroll at 320 px (${locale}) (US-07-05-web AC-4)`, async ({
+    page,
+  }) => {
+    const section = await openInsights(page, { hasTime: false, plannedAttention: 60 });
+    const { contributions, focus } = messages[locale];
+    await expect(section.getByRole('link', { name: contributions.add.action })).toBeVisible();
+    await expect(section.getByRole('link', { name: focus.plan.edit })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test(`Dashboard without an insight has no horizontal scroll at 320 px (${locale}) (US-07-05-web AC-3)`, async ({
+    page,
+  }) => {
+    const section = await openInsights(page, { hasTime: true });
+    const { insights } = messages[locale].dashboard;
+    await expect(section.getByText(insights.none.current)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test(`Dashboard insights of two versions have no horizontal scroll at 320 px (${locale}) (US-07-05-web AC-1)`, async ({
+    page,
+  }) => {
+    const section = await openInsights(page, { hasTime: true, versions: 2 });
+    const { comparison, insights } = messages[locale].dashboard;
+    const unplanned = section.getByText(insights.unplannedAttention.title, { exact: true });
+    // Current: Unplanned Attention and one deviation; Original: two deviations.
+    await expect(section.getByRole('listitem')).toHaveCount(2);
+    await expect(unplanned).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    const original = page.getByRole('button', {
+      name: comparison.originalVersion.replace('{version}', '1'),
+    });
+    await original.click();
+    await expect(original).toHaveAttribute('aria-pressed', 'true');
+    await expect(section.getByRole('listitem')).toHaveCount(2);
+    await expect(unplanned).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+  });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`Dashboard without a plan and without an eligible Goal has no horizontal scroll at 320 px (${locale}) (US-07-06-web AC-1)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    const { goalId } = await dashboardData(page, { hasTime: true, hasPlan: false });
+    await bffCall(page, 'POST', `/api/goals/${goalId}/archive`, 200);
+    await page.goto(`/${locale}/dashboard`);
+
+    await expect(
+      page.getByRole('link', { name: messages[locale].contributions.list.noGoal.action }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  const createProject = (page: Page, name: string) =>
+    bffCall(page, 'POST', '/api/projects', 201, { name, priority: 'P1' });
+  // The longest name a Project may have, with no place to break it.
+  const longName = () => crypto.randomUUID().replaceAll('-', '').padEnd(100, 'W');
+
+  const states: {
+    state: string;
+    ac: string;
+    seed: (page: Page) => Promise<unknown>;
+    title: () => string;
+  }[] = [
+    {
+      state: 'noProject',
+      ac: 'AC-3',
+      seed: async () => {},
+      title: () => messages[locale].dashboard.empty.noProject.title,
+    },
+    {
+      state: 'oneProject',
+      ac: 'AC-4',
+      seed: (page) => createProject(page, longName()),
+      // The name is random, so the title is matched by the text after it.
+      title: () => messages[locale].dashboard.empty.oneProject.title.split('{project}')[1]!,
+    },
+    {
+      state: 'severalProjects',
+      ac: 'AC-4',
+      seed: async (page) => {
+        await createProject(page, 'First area');
+        await createProject(page, 'Second area');
+      },
+      title: () => {
+        const { title } = messages[locale].dashboard.empty.severalProjects;
+        return (
+          locale === 'uk' ? uk.dashboard.empty.severalProjects.title.few : title.other
+        ).replace('{count}', '2');
+      },
+    },
+    {
+      state: 'noActiveGoals',
+      ac: 'AC-5',
+      seed: async (page) => {
+        const { goalId } = await dashboardData(page, { hasTime: false, hasPlan: false });
+        await bffCall(page, 'POST', `/api/goals/${goalId}/archive`, 200);
+      },
+      title: () => messages[locale].dashboard.empty.noActiveGoals.title,
+    },
+    {
+      state: 'noActiveProjects',
+      ac: 'AC-5',
+      seed: async (page) => {
+        const { id } = await createProject(page, 'Old area');
+        await bffCall(page, 'POST', `/api/projects/${id}/archive`, 200);
+      },
+      title: () => messages[locale].dashboard.empty.noActiveProjects.title,
+    },
+  ];
+
+  for (const { state, ac, seed, title } of states) {
+    test(`Empty Dashboard ${state} has no horizontal scroll at 320 px (${locale}) (US-07-06-web ${ac})`, async ({
+      page,
+    }) => {
+      await signUp(page);
+      await seed(page);
+      await page.goto(`/${locale}/dashboard`);
+
+      await expect(page.getByRole('heading', { level: 2, name: title() })).toBeVisible();
+      await expectNoHorizontalScroll(page);
+    });
+  }
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  for (const hasTime of [true, false]) {
+    const state = hasTime ? 'with time' : 'without time';
+
+    test(`Dashboard before the first week of use ${state} has no horizontal scroll at 320 px (${locale}) (US-07-07-web AC-3, AC-4)`, async ({
+      page,
+    }) => {
+      await signUp(page);
+      const { goalId } = await dashboardData(page, { hasTime: false, hasPlan: false });
+      if (hasTime) await previousWeekTime(page, goalId);
+      await page.goto(`/${locale}/dashboard?period=previous`);
+      const { dashboard } = messages[locale];
+      await expect(page.getByRole('region', { name: dashboard.summary.label })).toBeVisible();
+
+      await expect(page.getByText(dashboard.pastWeek.beforeFirstWeek)).toBeVisible();
+      const section = page.getByRole('region', { name: dashboard.comparison.title });
+      if (hasTime) {
+        const name = dashboard.comparison.noPlan.viewPreviousContributions;
+        await expect(section.getByRole('link', { name })).toBeVisible();
+      } else {
+        await expect(section.getByRole('link')).toHaveCount(0);
+      }
+      await expectNoHorizontalScroll(page);
+    });
+  }
 }

@@ -15,6 +15,8 @@ import { WeekAttention } from './week-attention.js';
 const WEEK = '2026-03-09';
 const NEXT = '2026-03-16';
 const ZONE = 'Europe/Kyiv';
+// What `weekOf` would answer: another zone, so a second resolution of the week is visible.
+const OTHER_ZONE = 'Asia/Tokyo';
 const caller = { userId: 'user-1', workspaceId: 'ws-1' };
 const tx = { marker: 'caller-tx' } as unknown as TransactionContext;
 
@@ -48,7 +50,7 @@ function setup(
   const weeks = {
     weekOf: vi.fn((_ws: string, date: string, t: TransactionContext) => {
       txs.push(t);
-      return Promise.resolve({ weekStart: date, timeZone: ZONE });
+      return Promise.resolve({ weekStart: date, timeZone: OTHER_ZONE });
     }),
     weekAfter: vi.fn((_week: string, _count: number) => NEXT),
   };
@@ -92,7 +94,8 @@ function setup(
     contributions,
     baselines,
     goals,
-    read: () => attention.of({ caller, weekStart: WEEK }, tx),
+    read: () =>
+      attention.of({ caller, week: { weekStart: WEEK, timeZone: ZONE } }, tx),
   };
 }
 
@@ -105,7 +108,7 @@ describe('WeekAttention.of (unit, US-06-11-api AC-1, AC-7)', () => {
 
     await t.read();
 
-    expect(t.weeks.weekOf).toHaveBeenCalledWith('ws-1', WEEK, tx);
+    expect(t.weeks.weekOf).not.toHaveBeenCalled();
     expect(t.weeks.weekAfter).toHaveBeenCalledWith(WEEK, 1);
     expect(t.contributions.byGoal).toHaveBeenCalledWith(
       { workspaceId: 'ws-1', from: WEEK, before: NEXT },
@@ -119,7 +122,7 @@ describe('WeekAttention.of (unit, US-06-11-api AC-1, AC-7)', () => {
     expect(t.txs.every((seen) => seen === tx)).toBe(true);
   });
 
-  it('answers the week, the zone of weekOf and the tracked minutes (AC-1)', async () => {
+  it('answers the week and zone passed in and the tracked minutes (AC-1)', async () => {
     const t = setup({
       minutes: [
         { goalId: 'a', minutes: 10 },
@@ -242,11 +245,11 @@ describe('WeekAttention.of (unit, US-06-11-api AC-1, AC-7)', () => {
 
     await t.read();
 
-    expect(t.weeks.weekOf).toHaveBeenCalledTimes(1);
+    expect(t.weeks.weekOf).not.toHaveBeenCalled();
     expect(t.contributions.byGoal).toHaveBeenCalledTimes(1);
     expect(t.baselines.of).toHaveBeenCalledTimes(1);
     expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
-    expect(t.txs).toHaveLength(4);
+    expect(t.txs).toHaveLength(3);
     expect(t.txs.every((seen) => seen === tx)).toBe(true);
   });
 });

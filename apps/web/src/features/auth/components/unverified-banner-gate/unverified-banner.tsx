@@ -18,7 +18,7 @@ export function UnverifiedBanner() {
   return (
     <section
       aria-labelledby={titleId}
-      className="mt-4 flex items-start gap-3 rounded-lg border border-border bg-primary-soft p-4"
+      className="flex items-start gap-3 rounded-lg border border-border bg-primary-soft p-4"
     >
       <Mail aria-hidden="true" className="size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">

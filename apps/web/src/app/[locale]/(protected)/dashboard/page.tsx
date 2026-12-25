@@ -1,26 +1,61 @@
 import { Suspense } from 'react';
-import { UnverifiedBannerGate } from '@/features/auth';
+import { PageHeader } from '@/components/ui/page-header';
+import { PillLinkSkeletonRow } from '@/components/ui/pill-link-skeleton-row';
+import {
+  CurrentWeekBadge,
+  DashboardFallback,
+  DashboardGate,
+  PastWeekBadgeGate,
+  PeriodBoundary,
+  PeriodPills,
+  PlanLinkGate,
+  UpdatedNotice,
+  WeekRangeFallback,
+  WeekRangeGate,
+} from '@/features/analytics';
 import { getMessages, resolveLocale } from '@/features/i18n';
 
-type DashboardPageProps = { params: Promise<{ locale: string }> };
-
-export async function generateMetadata({ params }: DashboardPageProps) {
+export async function generateMetadata({ params }: PageProps<'/[locale]/dashboard'>) {
   return { title: getMessages(await resolveLocale(params)).dashboard.pageTitle };
 }
 
-export default async function DashboardPage({ params }: DashboardPageProps) {
+export default async function DashboardPage({
+  params,
+  searchParams,
+}: PageProps<'/[locale]/dashboard'>) {
   const locale = await resolveLocale(params);
   const { dashboard } = getMessages(locale);
+  const gateProps = { locale, searchParams };
 
   return (
     <>
-      <h1 className="page-title" tabIndex={-1}>
-        {dashboard.heading}
-      </h1>
-      <p className="page-subtitle">{dashboard.placeholder}</p>
-      <Suspense fallback={null}>
-        <UnverifiedBannerGate locale={locale} />
+      <PageHeader
+        title={dashboard.heading}
+        subtitleSlot={
+          <PeriodBoundary searchParams={searchParams} fallback={<WeekRangeFallback />}>
+            <WeekRangeGate {...gateProps} />
+          </PeriodBoundary>
+        }
+        actions={
+          <PeriodBoundary searchParams={searchParams} fallback={null}>
+            <PlanLinkGate {...gateProps} />
+          </PeriodBoundary>
+        }
+      >
+        <Suspense fallback={null}>
+          <CurrentWeekBadge {...gateProps} />
+        </Suspense>
+        <PeriodBoundary searchParams={searchParams} fallback={null}>
+          <PastWeekBadgeGate {...gateProps} />
+        </PeriodBoundary>
+      </PageHeader>
+      <Suspense fallback={<PillLinkSkeletonRow count={2} />}>
+        <PeriodPills />
       </Suspense>
+      <UpdatedNotice />
+      <PeriodBoundary searchParams={searchParams} fallback={<DashboardFallback />}>
+        <DashboardGate {...gateProps} />
+      </PeriodBoundary>
     </>
   );
 }

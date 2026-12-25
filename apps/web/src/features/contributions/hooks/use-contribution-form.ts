@@ -11,6 +11,7 @@ import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useRefreshTransition } from '@/hooks/use-refresh-transition';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import { reportDashboardSave } from '@/lib/utils/dashboard-save-store';
 import { descriptionLength, NOTE_MAX } from '@/lib/utils/description-length';
 import {
   CONTRIBUTIONS_QUERY_KEY,
@@ -68,6 +69,7 @@ export function useContributionForm(
     mutationFn: (values: CreateContributionValues) =>
       postCreateContribution({ ...values, requestId }, redirectIfEnded),
     onSettled: (outcome: CreateContributionOutcome | undefined) => {
+      if (outcome?.kind === 'created') reportDashboardSave();
       if (outcome?.kind === 'session_ended') return;
       return queryClient.invalidateQueries({ queryKey: CONTRIBUTIONS_QUERY_KEY });
     },

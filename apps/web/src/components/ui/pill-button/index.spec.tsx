@@ -34,6 +34,21 @@ describe('PillButton (US-06-11-web AC-2)', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('is natively disabled when asked and a click then calls nothing (US-07-02-web AC-5)', async () => {
+    const onClick = vi.fn();
+    render(
+      <PillButton pressed={false} disabled onClick={onClick}>
+        A
+      </PillButton>,
+    );
+
+    const button = screen.getByRole('button', { name: 'A' });
+    await userEvent.setup().click(button);
+
+    expect(button).toBeDisabled();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('marks the pressed pill by fill and weight, not colour alone, as PillLink does (AC-2, NFR-005)', () => {
     render(
       <>

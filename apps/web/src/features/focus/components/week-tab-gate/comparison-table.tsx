@@ -1,5 +1,10 @@
 import Link from 'next/link';
-import { Zap } from 'lucide-react';
+import { ActualCell } from '@/components/ui/actual-cell';
+import { PlanGoalCell } from '@/components/ui/plan-goal-cell';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import { RoundingInfo } from '@/components/ui/rounding-info';
+import { TotalHeaderCell } from '@/components/ui/total-header-cell';
+import { UnplannedHeaderCell } from '@/components/ui/unplanned-header-cell';
 import {
   formatDuration,
   formatInteger,
@@ -11,12 +16,8 @@ import {
 } from '@/features/i18n';
 import type { VersionAttention } from '@/lib/api/get-week-attention';
 import { cn } from '@/lib/utils/cn';
+import { plannedTotalOf } from '@/lib/utils/planned-total-of';
 import { WEEK_TAB_TITLE_ID } from '../../constants';
-import { plannedTotalOf } from '../../utils/planned-total-of';
-import { ActualCell } from './actual-cell';
-import { PlanGoalCell } from './plan-goal-cell';
-import { RoundingInfo } from './rounding-info';
-import { TotalHeaderCell } from './total-header-cell';
 
 type ComparisonTableProps = { locale: Locale; version: VersionAttention; trackedMinutes: number };
 
@@ -31,6 +32,11 @@ export function ComparisonTable({ locale, version, trackedMinutes }: ComparisonT
     </p>
   );
   const total = plannedTotalOf(version.goals);
+  const actualCell = (share: number | null, minutes: number) => (
+    <ActualCell locale={locale} share={share ?? 0} minutes={minutes}>
+      <ProgressBar value={share ?? 0} size="sm" className="hidden md:block" />
+    </ActualCell>
+  );
 
   return (
     <>
@@ -39,13 +45,13 @@ export function ComparisonTable({ locale, version, trackedMinutes }: ComparisonT
         <table className="data-table" aria-labelledby={WEEK_TAB_TITLE_ID}>
           <thead>
             <tr className="data-table-head">
-              <th scope="col" className="px-4 text-left">
+              <th scope="col" className="px-2 text-left sm:px-4 md:px-2 lg:px-4">
                 {focus.plan.columns.goal}
               </th>
               <th scope="col" className="hidden px-4 text-right sm:table-cell">
                 {formatMessage(text.plannedColumn, { number })}
               </th>
-              <th scope="col" className="px-4 text-right">
+              <th scope="col" className="px-2 text-right sm:px-4">
                 {text.actualColumn}
               </th>
             </tr>
@@ -59,28 +65,19 @@ export function ComparisonTable({ locale, version, trackedMinutes }: ComparisonT
                 <td className="numeric hidden px-4 py-3 text-right font-medium sm:table-cell">
                   {formatPercent(locale, goal.plannedAttention)}
                 </td>
-                <td className="px-4 py-3 text-right">
-                  <ActualCell locale={locale} share={goal.actual} minutes={goal.minutes} />
+                <td className="px-2 py-3 text-right sm:px-4">
+                  {actualCell(goal.actual, goal.minutes)}
                 </td>
               </tr>
             ))}
             <tr className="group data-table-row align-top">
-              <th scope="row" className="px-4 py-3 text-left font-normal">
-                <span className="data-table-tags">
-                  <Zap aria-hidden="true" className="mt-0.5 size-4 text-muted-foreground" />
-                  <span className="wrap-anywhere font-medium">{text.unplanned}</span>
-                </span>
-              </th>
+              <UnplannedHeaderCell label={text.unplanned} />
               <td className="hidden px-4 py-3 text-right sm:table-cell">
                 <span aria-hidden="true">—</span>
                 <span className="sr-only">{text.notPlanned}</span>
               </td>
-              <td className="px-4 py-3 text-right">
-                <ActualCell
-                  locale={locale}
-                  share={version.unplanned}
-                  minutes={version.unplannedMinutes}
-                />
+              <td className="px-2 py-3 text-right sm:px-4">
+                {actualCell(version.unplanned, version.unplannedMinutes)}
                 {version.unplannedGoals.length > 0 ? (
                   <ul className="data-table-figures mt-2 flex flex-col gap-1 text-right">
                     {version.unplannedGoals.map((goal) => (
@@ -112,7 +109,7 @@ export function ComparisonTable({ locale, version, trackedMinutes }: ComparisonT
               <td className="numeric hidden px-4 py-3 text-right font-semibold sm:table-cell">
                 {formatPercent(locale, total)}
               </td>
-              <td className="px-4 py-3 text-right">
+              <td className="px-2 py-3 text-right sm:px-4">
                 <span className="inline-flex items-center justify-end gap-1">
                   <span className="numeric font-semibold">{formatShare(locale, 100)}</span>
                   <RoundingInfo />

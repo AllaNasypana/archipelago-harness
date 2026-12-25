@@ -61,6 +61,7 @@ export async function compileAnalyticsTestModule(options: {
     getWeekAttention: new GetWeekAttention(
       app.unitOfWork,
       new CallerWorkspace(app.workspaces),
+      app.weekCalendar,
       weekAttention,
     ),
   };

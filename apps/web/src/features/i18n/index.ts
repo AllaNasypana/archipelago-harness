@@ -21,6 +21,7 @@ export { formatMessage } from './utils/format-message';
 export {
   formatInteger,
   formatPercent,
+  formatPercentagePoints,
   formatShare,
   formatSignedPercent,
 } from './utils/format-number';

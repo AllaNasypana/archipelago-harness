@@ -29,6 +29,11 @@ export type GoalPriorities = {
   projectPriority: Priority;
 };
 
+export type GoalPriorityAndProgress = {
+  priority: Priority;
+  progress: number;
+};
+
 export type EligibleGoal = {
   goalId: string;
   name: string;
@@ -245,6 +250,26 @@ export class GoalReferences {
       });
     }
     return priorities;
+  }
+
+  /** Priority and progress of each Goal, no lock, any state; a missing or foreign ID throws. */
+  async priorityAndProgressOf(
+    ref: { goalIds: string[]; caller: Caller },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, GoalPriorityAndProgress>> {
+    const rows = await this.goals.priorityAndProgressOf(
+      ref.goalIds,
+      ref.caller.workspaceId,
+      tx,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return new Map(
+      ref.goalIds.map((id) => {
+        const goal = byId.get(id);
+        if (!goal) throw new Error(`Goal ${id} is missing`);
+        return [id, { priority: goal.priority, progress: goal.progress }];
+      }),
+    );
   }
 
   /** Active, non-archived Goals of Active Projects, keyset page, no lock (BR-022, US-06-03-api). */

@@ -9,6 +9,7 @@ import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useMountEffect } from '@/hooks/use-mount-effect';
 import { useSessionEndedRedirect } from '@/hooks/use-session-ended-redirect';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import { reportDashboardSave } from '@/lib/utils/dashboard-save-store';
 import { MAX_PLAN_GOALS, WEEK_REFUSAL_TEXT } from '../constants';
 import { postConfirmPlan } from '../requests/post-confirm-plan';
 import { putSavePlan } from '../requests/put-save-plan';
@@ -63,6 +64,9 @@ export function usePlanForm(props: PlanFormProps) {
       edit
         ? putSavePlan(week, body, redirectIfEnded)
         : postConfirmPlan(week, body, redirectIfEnded),
+    onSettled: (outcome) => {
+      if (outcome?.kind === 'confirmed' || outcome?.kind === 'saved') reportDashboardSave();
+    },
   });
 
   const expectedOf = useExpectedAttention(rows.map((row) => row.goalId));

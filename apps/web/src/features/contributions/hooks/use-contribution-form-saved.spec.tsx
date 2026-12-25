@@ -23,6 +23,7 @@ import { useSavedContribution } from './use-saved-contribution';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),

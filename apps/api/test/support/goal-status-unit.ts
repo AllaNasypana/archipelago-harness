@@ -63,6 +63,10 @@ export const goalView = (overrides: Partial<GoalView> = {}): GoalView => ({
 
 /** The port as the guarded UPDATE behaves: a row only from the start state. */
 class FakeGoalRepository extends GoalRepository {
+  priorityAndProgressOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   archiveWithProject() {
     return Promise.reject(new Error('unused'));
   }

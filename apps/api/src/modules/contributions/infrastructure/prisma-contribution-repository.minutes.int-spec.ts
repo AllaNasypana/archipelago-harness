@@ -200,4 +200,91 @@ describe('PrismaContributionRepository.minutesByGoal (int, US-06-11-api AC-1, AC
     ]);
     expect(await byGoal(crypto.randomUUID())).toEqual([]);
   });
+
+  const allTimeByGoal = (workspaceId: string, goalIds: string[]) =>
+    app.unitOfWork.run((tx) =>
+      app.contributions.allTimeMinutesByGoal({ workspaceId, goalIds }, tx),
+    );
+
+  it('sums every date of each asked Goal as a number, one row per Goal with Contributions (US-07-02-api AC-3)', async () => {
+    const { workspaceId, projectId, goal } = await seed();
+    const archived = await goal('Archived', { archived: true });
+    const completed = await insertGoal({
+      workspaceId,
+      projectId,
+      name: 'Done',
+      nameKey: 'done',
+      priority: 2,
+      status: 'completed',
+    });
+    const oldProject = await insertProject({
+      workspaceId,
+      name: 'Old',
+      nameKey: 'old',
+      priority: 2,
+      archived: true,
+    });
+    const legacy = await insertGoal({
+      workspaceId,
+      projectId: oldProject,
+      name: 'Legacy',
+      nameKey: 'legacy',
+      priority: 2,
+    });
+    const idle = await goal('Idle');
+    const notAsked = await goal('Other');
+    for (const [goalId, date, durationMinutes] of [
+      [archived, '2001-01-01', 10],
+      [archived, '2026-03-11', 20],
+      [archived, '2031-12-31', 30],
+      [completed, '2019-06-15', 15],
+      [legacy, '2022-02-02', 25],
+      [notAsked, '2026-03-11', 99],
+    ] as const) {
+      await insertContribution({ workspaceId, goalId, date, durationMinutes });
+    }
+
+    const rows = await allTimeByGoal(workspaceId, [
+      archived,
+      completed,
+      legacy,
+      idle,
+    ]);
+
+    expect(sorted(rows)).toEqual(
+      sorted([
+        { goalId: archived, minutes: 60 },
+        { goalId: completed, minutes: 15 },
+        { goalId: legacy, minutes: 25 },
+      ]),
+    );
+    expect(rows.map((row) => typeof row.minutes)).toEqual([
+      'number',
+      'number',
+      'number',
+    ]);
+  });
+
+  it('answers only the own Goal when asked for a foreign one too (US-07-02-api AC-5)', async () => {
+    const mine = await seed();
+    const theirs = await seed();
+    const own = await mine.goal('Run');
+    const foreign = await theirs.goal('Run');
+    await insertContribution({
+      workspaceId: mine.workspaceId,
+      goalId: own,
+      date: '2026-03-10',
+      durationMinutes: 20,
+    });
+    await insertContribution({
+      workspaceId: theirs.workspaceId,
+      goalId: foreign,
+      date: '2026-03-10',
+      durationMinutes: 99,
+    });
+
+    await expect(
+      allTimeByGoal(mine.workspaceId, [own, foreign]),
+    ).resolves.toEqual([{ goalId: own, minutes: 20 }]);
+  });
 });

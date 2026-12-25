@@ -105,7 +105,7 @@ Tracked Time is displayed as a duration in the shared locale-aware format (ADR-0
 - Attention Comparison: Current Plan (default) / Original Plan toggle; Focus Goal rows with Planned, Actual, and Δ (pp); relevant totals and a rounding explanation tooltip.
 - Focus Goals: all Goals in selected snapshot with Project, status, optional manual Progress (distinct from Actual), and navigation to Goal Details. Each Goal also shows the time recorded on it in the selected week and in all weeks (BRD D73, AD-AC-54).
 - Insights: up to four rule-based, actionable messages; only render those supported by data.
-- Use accessible text alongside color; Completed/Archived badges remain legible; keyboard-accessible toggles and links; loading/empty/error states should not show stale values as current.
+- Use accessible text alongside color; Completed/Archived badges remain legible; keyboard-accessible toggles and links; loading/empty/error states should not show stale values as current. A failed background re-read (the return to the tab, a Workspace revision change) keeps the values already shown and shows no toast; a failed re-read after the tab's own save shows the Load error (EPIC-05 D-05-22, BRD FR-049).
 
 ### Empty and Special States
 
@@ -116,7 +116,7 @@ Tracked Time is displayed as a duration in the shared locale-aware format (ADR-0
 | No plan + no Contributions, current | 0 min | Unavailable | Disabled | Empty Dashboard; Create Weekly Plan; Add Contribution only with eligible Goal |
 | Confirmed plan + no Contributions | 0 min | No Actual Data | Planned shown; Actual/Δ unavailable | No Actual Data; Missing Activity may appear |
 | No confirmed plan, previous | Historical sum | Unavailable | Disabled | No Confirmed Plan; historical Contributions; no Create Plan |
-| Previous Week, not finalized | Historical sum | Computed if eligible | Read-only | Past Week — Not Finalized; Review Week; actual may update |
+| Previous Week, not finalized | Historical sum | Computed if eligible | Read-only | Past Week — Not Finalized; Review Week (delivered with EPIC-08, §11); actual may update |
 | Previous Week, finalized | Historical sum | Computed if eligible | Read-only | Past Week — Finalized; locked historical data |
 | Previous Week before the first week of use (BRD D61, D69) | Historical sum | Unavailable | Disabled | No finalization status and no Review Week: the week is outside Reflection |
 
@@ -384,3 +384,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-23: Focus Goals shows the time recorded on each Goal in the selected week and in all weeks (§5, AD-AC-54) | BRD D73 (FR-036) |
 | 2026-12-23: Focus Goals does not repeat Planned and Actual, which Attention Comparison shows — §5 already said so, BRD FR-036 corrected | BRD D74 |
 | 2026-12-23: HTML mockups approved, PNG boards removed (§8 mockup status) | owner, design README |
+| 2026-12-23: §5 names what a failed re-read shows and that Review Week of the not finalized Previous Week comes with EPIC-08. No business rule changed | EPIC-05 D-05-22, BRD FR-049; §11, D-07-02 |

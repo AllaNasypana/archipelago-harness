@@ -1,6 +1,7 @@
 export {
   WeekCalendar,
   type DayBounds,
+  type RelativeWeek,
   type WeekPosition,
   type WeekRef,
 } from '../application/week-calendar.js';

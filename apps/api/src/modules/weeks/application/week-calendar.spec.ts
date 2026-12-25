@@ -722,3 +722,83 @@ describe('WeekCalendar.weekEndOf (US-06-18-api AC-3)', () => {
     expect(() => calendar.weekEndOf('2026-03-17')).toThrow(RangeError);
   });
 });
+
+describe('WeekCalendar.relativeWeek (US-07-01-api AC-1, AC-4, BR-018, D-04-17)', () => {
+  const rowsOf = (history: InMemoryHistory, ...entries: [string, string][]) =>
+    history.rows.push(
+      ...entries.map(([timeZone, effectiveFromWeek]) => ({
+        workspaceId: 'ws-1',
+        timeZone,
+        effectiveFromWeek,
+      })),
+    );
+
+  it.each([
+    [0, '2026-03-16', '2026-03-22'],
+    [-1, '2026-03-09', '2026-03-15'],
+  ])(
+    'answers the Monday, Sunday, zone and first week at offset %i (AC-1, AC-4)',
+    async (offset, weekStart, weekEnd) => {
+      const { history, calendar } = setup(new Date('2026-03-18T12:00:00Z'));
+      rowsOf(history, ['UTC', '2026-02-02'], ['UTC', '2026-01-05']);
+
+      await expect(calendar.relativeWeek('ws-1', offset, TX)).resolves.toEqual({
+        weekStart,
+        weekEnd,
+        timeZone: 'UTC',
+        firstWeekStart: '2026-01-05',
+      });
+    },
+  );
+
+  // Kyiv Monday 2026-03-16 00:00 is 2026-03-15T22:00:00Z.
+  it.each([
+    ['the last instant of Sunday', '2026-03-15T21:59:59.999Z', '2026-03-09'],
+    ['Monday 00:00', '2026-03-15T22:00:00Z', '2026-03-16'],
+  ])(
+    'judges the current week in the local zone at %s (AC-1)',
+    async (_name, instant, weekStart) => {
+      const { history, calendar } = setup(new Date(instant));
+      rowsOf(history, ['Europe/Kyiv', '2000-01-03']);
+
+      await expect(calendar.relativeWeek('ws-1', 0, TX)).resolves.toMatchObject(
+        { weekStart },
+      );
+    },
+  );
+
+  it('keeps the old zone for the previous week when the new zone starts with the current week (AC-1)', async () => {
+    const { history, calendar } = setup(new Date('2026-03-18T12:00:00Z'));
+    rowsOf(
+      history,
+      ['Europe/Kyiv', '2000-01-03'],
+      ['Asia/Tokyo', '2026-03-16'],
+    );
+
+    await expect(calendar.relativeWeek('ws-1', 0, TX)).resolves.toMatchObject({
+      weekStart: '2026-03-16',
+      timeZone: 'Asia/Tokyo',
+    });
+    await expect(calendar.relativeWeek('ws-1', -1, TX)).resolves.toMatchObject({
+      weekStart: '2026-03-09',
+      timeZone: 'Europe/Kyiv',
+    });
+  });
+
+  it('reads the history of that Workspace once, in the caller transaction (AC-1)', async () => {
+    const { history, calendar } = setup(new Date('2026-03-18T12:00:00Z'));
+    rowsOf(history, ['UTC', '2000-01-03']);
+
+    await calendar.relativeWeek('ws-1', -1, OTHER_TX);
+
+    expect(history.listed).toEqual([{ workspaceId: 'ws-1', tx: OTHER_TX }]);
+  });
+
+  it('rejects for a Workspace without an entry (AC-1)', async () => {
+    const { calendar } = setup();
+
+    await expect(calendar.relativeWeek('ws-1', 0, TX)).rejects.toThrow(
+      NO_ENTRY,
+    );
+  });
+});

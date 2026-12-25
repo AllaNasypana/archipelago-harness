@@ -155,6 +155,89 @@ export type CreateProjectRequestDto = {
     priority: 'P1' | 'P2' | 'P3';
 };
 
+export type DashboardFocusGoalResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    actual: number | null;
+    /**
+     * Minutes of all Contributions of the Goal, in every week.
+     */
+    allTimeMinutes: number;
+    archived: boolean;
+    completed: boolean;
+    /**
+     * Unrounded `actual − plannedAttention` in percentage points; null when `actual` is (BR-027).
+     */
+    deviation: number | null;
+    goalId: string;
+    minutes: number;
+    name: string;
+    plannedAttention: number;
+    /**
+     * The Goal's own priority now.
+     */
+    priority: 'P1' | 'P2' | 'P3';
+    /**
+     * The manual progress now; independent of `actual` (BR-016).
+     */
+    progress: number;
+    project: AttentionProjectResponseDto;
+};
+
+export type DashboardResponseDto = {
+    /**
+     * The latest confirmed version; null exactly when `original` is.
+     */
+    current: DashboardVersionResponseDto | null;
+    /**
+     * Null for the current week only.
+     */
+    finalization: 'not_finalized' | 'finalized' | 'outside_reflection' | null;
+    /**
+     * Version 1; null for No Confirmed Plan.
+     */
+    original: DashboardVersionResponseDto | null;
+    period: 'current' | 'previous';
+    trackedMinutes: number;
+    weekEnd: string;
+    weekStart: string;
+};
+
+export type DashboardVersionResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    focus: number | null;
+    focusMinutes: number;
+    goals: Array<DashboardFocusGoalResponseDto>;
+    /**
+     * In display order: Missing Activity, Underallocated Plan, Unplanned Attention, deviations (FR-037).
+     */
+    insights: Array<MissingActivityInsightResponseDto | UnderallocatedPlanInsightResponseDto | UnplannedAttentionInsightResponseDto | DeviationInsightResponseDto>;
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    unplanned: number | null;
+    unplannedGoals: Array<AttentionShareGoalResponseDto>;
+    unplannedMinutes: number;
+    version: number;
+};
+
+export type DeviationInsightResponseDto = {
+    /**
+     * Unrounded Actual share.
+     */
+    actual: number;
+    /**
+     * Unrounded `actual − plannedAttention` in percentage points, at least 10 either way.
+     */
+    deviation: number;
+    goalId: string;
+    kind: 'deviation';
+    plannedAttention: number;
+};
+
 export type EligibleGoalPageResponseDto = {
     items: Array<EligibleGoalResponseDto>;
     nextCursor: string | null;
@@ -337,6 +420,10 @@ export type GoogleSignInResponseDto = {
     sessionExpiresAt: string;
 };
 
+export type MissingActivityInsightResponseDto = {
+    kind: 'missing_activity';
+};
+
 export type PlanGoalDto = {
     goalId: string;
     plannedAttention: number;
@@ -454,6 +541,22 @@ export type TodayResponseDto = {
     today: string;
     weekEnd: string;
     weekStart: string;
+};
+
+export type UnderallocatedPlanInsightResponseDto = {
+    kind: 'underallocated_plan';
+    /**
+     * 100 minus the Planned Attention total of the version.
+     */
+    unallocated: number;
+};
+
+export type UnplannedAttentionInsightResponseDto = {
+    kind: 'unplanned_attention';
+    /**
+     * The version's unrounded Unplanned share, above 0.
+     */
+    unplanned: number;
 };
 
 export type UpdateContributionRequestDto = {
@@ -679,6 +782,31 @@ export type RequestVerificationEmailResponses = {
 };
 
 export type RequestVerificationEmailResponse = RequestVerificationEmailResponses[keyof RequestVerificationEmailResponses];
+
+export type GetDashboardData = {
+    body?: never;
+    path?: never;
+    query?: {
+        period?: 'current' | 'previous';
+    };
+    url: '/api/v1/analytics/dashboard';
+};
+
+export type GetDashboardErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetDashboardError = GetDashboardErrors[keyof GetDashboardErrors];
+
+export type GetDashboardResponses = {
+    200: DashboardResponseDto;
+};
+
+export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
 
 export type GetWeekAttentionData = {
     body?: never;

@@ -68,6 +68,15 @@ describe('PageHeader', () => {
     expect(container.querySelector('p')).toBeNull();
   });
 
+  it('renders the subtitle slot as given, after the h1, with no wrapper of its own (AC-1)', () => {
+    render(<PageHeader title="Dashboard" subtitleSlot={<span data-testid="slot">week</span>} />);
+
+    const title = screen.getByRole('heading', { level: 1 });
+    const slot = screen.getByTestId('slot');
+    expect(slot.parentElement).toBe(title.parentElement);
+    expect(title.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('keeps the children inside the h1 (AC-4)', () => {
     renderHeader('en');
 

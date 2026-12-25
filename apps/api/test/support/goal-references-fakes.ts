@@ -68,6 +68,12 @@ export interface ReferencesOptions {
   priorityRows?: { id: string; priority: Priority; projectId: string }[];
   /** The Project priorities the fake `ProjectReferences.prioritiesOf` knows, by ID. */
   projectPriorities?: Record<string, Priority>;
+  /** The rows the fake `GoalRepository.priorityAndProgressOf` knows, by ID. */
+  priorityAndProgressRows?: {
+    id: string;
+    priority: Priority;
+    progress: number;
+  }[];
   /** The latest `completed` transition per Goal ID the fake `latestCompletionsOf` knows. */
   completions?: Record<string, Date>;
   /** What the fake `GoalRepository.eligibleIn` answers. */
@@ -235,6 +241,24 @@ class FakeGoalRepository extends GoalRepository {
     });
     return Promise.resolve(
       (this.options.priorityRows ?? []).filter((row) =>
+        goalIds.includes(row.id),
+      ),
+    );
+  }
+
+  priorityAndProgressOf(
+    goalIds: string[],
+    workspaceId: string,
+    tx: TransactionContext,
+  ) {
+    this.log.push('repo.priorityAndProgressOf');
+    this.calls.push({
+      method: 'repo.priorityAndProgressOf',
+      args: [goalIds, workspaceId],
+      tx,
+    });
+    return Promise.resolve(
+      (this.options.priorityAndProgressRows ?? []).filter((row) =>
         goalIds.includes(row.id),
       ),
     );

@@ -1,4 +1,10 @@
-import { formatInteger, formatPercent, formatShare, formatSignedPercent } from './format-number';
+import {
+  formatInteger,
+  formatPercent,
+  formatPercentagePoints,
+  formatShare,
+  formatSignedPercent,
+} from './format-number';
 
 const plain = (text: string) => text.replace(/\s/g, '');
 
@@ -70,5 +76,21 @@ describe('formatShare (US-06-11-web AC-3)', () => {
         expect(formatShare(locale, value)).not.toMatch(/[\xa0\u{202f}]/u);
       }
     }
+  });
+});
+
+describe('formatPercentagePoints (US-07-02-web AC-1)', () => {
+  it.each([
+    [15, '+15.0 pp', '+15,0 в. п.'],
+    [-10, '−10.0 pp', '−10,0 в. п.'],
+    [0, '0.0 pp', '0,0 в. п.'],
+    [0.04, '0.0 pp', '0,0 в. п.'],
+    [-0.04, '0.0 pp', '0,0 в. п.'],
+    [0.05, '+0.1 pp', '+0,1 в. п.'],
+    [-0.05, '−0.1 pp', '−0,1 в. п.'],
+    [100 / 3, '+33.3 pp', '+33,3 в. п.'],
+  ])('formats %d as %s in en and %s in uk, with plain spaces (AC-1)', (value, en, uk) => {
+    expect(formatPercentagePoints('en', value)).toBe(en);
+    expect(formatPercentagePoints('uk', value)).toBe(uk);
   });
 });

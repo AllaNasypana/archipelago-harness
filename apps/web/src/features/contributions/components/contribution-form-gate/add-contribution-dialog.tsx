@@ -2,6 +2,7 @@
 
 import { useFormDialog } from '@/hooks/use-form-dialog';
 import type { ContributionFormData } from '../../types';
+import { useAddContributionLink } from '../../hooks/use-add-contribution-link';
 import { useSavedContribution } from '../../hooks/use-saved-contribution';
 import { ContributionForm } from '../contribution-form';
 
@@ -9,6 +10,7 @@ import { ContributionForm } from '../contribution-form';
 export function AddContributionDialog({ form }: { form: ContributionFormData | null }) {
   const { isOpen } = useFormDialog();
   const { report } = useSavedContribution();
+  useAddContributionLink(form !== null && form.goals.length > 0);
 
   return isOpen ? <ContributionForm form={form} onSaved={report} /> : null;
 }

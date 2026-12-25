@@ -1,5 +1,6 @@
 import { GOAL_REFUSAL_STATE } from '../constants';
-import type { ConfirmPlanBody, GoalRefusal, PlanGoalState } from '../types';
+import type { PlanGoalState } from '@/types/plan-goal-state';
+import type { ConfirmPlanBody, GoalRefusal } from '../types';
 
 function stateOf(code: unknown): PlanGoalState | undefined {
   return typeof code === 'string' && Object.hasOwn(GOAL_REFUSAL_STATE, code)

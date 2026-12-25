@@ -524,6 +524,264 @@
         ],
         "type": "object"
       },
+      "DashboardFocusGoalResponseDto": {
+        "properties": {
+          "actual": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "allTimeMinutes": {
+            "description": "Minutes of all Contributions of the Goal, in every week.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "deviation": {
+            "description": "Unrounded `actual − plannedAttention` in percentage points; null when `actual` is (BR-027).",
+            "nullable": true,
+            "type": "number"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minutes": {
+            "example": 90,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plannedAttention": {
+            "example": 40,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "priority": {
+            "description": "The Goal's own priority now.",
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "type": "string"
+          },
+          "progress": {
+            "description": "The manual progress now; independent of `actual` (BR-016).",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "minutes",
+          "actual",
+          "plannedAttention",
+          "deviation",
+          "priority",
+          "progress",
+          "allTimeMinutes"
+        ],
+        "type": "object"
+      },
+      "DashboardResponseDto": {
+        "properties": {
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardVersionResponseDto"
+              }
+            ],
+            "description": "The latest confirmed version; null exactly when `original` is.",
+            "nullable": true,
+            "type": "object"
+          },
+          "finalization": {
+            "description": "Null for the current week only.",
+            "enum": [
+              "not_finalized",
+              "finalized",
+              "outside_reflection",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "original": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardVersionResponseDto"
+              }
+            ],
+            "description": "Version 1; null for No Confirmed Plan.",
+            "nullable": true,
+            "type": "object"
+          },
+          "period": {
+            "enum": [
+              "current",
+              "previous"
+            ],
+            "type": "string"
+          },
+          "trackedMinutes": {
+            "example": 150,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "weekEnd": {
+            "example": "2026-03-22",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "weekStart": {
+            "example": "2026-03-16",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "weekStart",
+          "weekEnd",
+          "finalization",
+          "trackedMinutes",
+          "original",
+          "current"
+        ],
+        "type": "object"
+      },
+      "DashboardVersionResponseDto": {
+        "properties": {
+          "focus": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "focusMinutes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardFocusGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "insights": {
+            "description": "In display order: Missing Activity, Underallocated Plan, Unplanned Attention, deviations (FR-037).",
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "deviation": "#/components/schemas/DeviationInsightResponseDto",
+                  "missing_activity": "#/components/schemas/MissingActivityInsightResponseDto",
+                  "underallocated_plan": "#/components/schemas/UnderallocatedPlanInsightResponseDto",
+                  "unplanned_attention": "#/components/schemas/UnplannedAttentionInsightResponseDto"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/MissingActivityInsightResponseDto"
+                },
+                {
+                  "$ref": "#/components/schemas/UnderallocatedPlanInsightResponseDto"
+                },
+                {
+                  "$ref": "#/components/schemas/UnplannedAttentionInsightResponseDto"
+                },
+                {
+                  "$ref": "#/components/schemas/DeviationInsightResponseDto"
+                }
+              ]
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "unplanned": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "unplannedGoals": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionShareGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "unplannedMinutes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "example": 1,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "focusMinutes",
+          "unplannedMinutes",
+          "focus",
+          "unplanned",
+          "unplannedGoals",
+          "goals",
+          "insights"
+        ],
+        "type": "object"
+      },
+      "DeviationInsightResponseDto": {
+        "properties": {
+          "actual": {
+            "description": "Unrounded Actual share.",
+            "type": "number"
+          },
+          "deviation": {
+            "description": "Unrounded `actual − plannedAttention` in percentage points, at least 10 either way.",
+            "type": "number"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "deviation"
+            ],
+            "type": "string"
+          },
+          "plannedAttention": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "goalId",
+          "plannedAttention",
+          "actual",
+          "deviation"
+        ],
+        "type": "object"
+      },
       "EligibleGoalPageResponseDto": {
         "properties": {
           "items": {
@@ -1089,6 +1347,20 @@
         ],
         "type": "object"
       },
+      "MissingActivityInsightResponseDto": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "missing_activity"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "PlanGoalDto": {
         "properties": {
           "goalId": {
@@ -1421,6 +1693,46 @@
           "weekStart",
           "weekEnd",
           "today"
+        ],
+        "type": "object"
+      },
+      "UnderallocatedPlanInsightResponseDto": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "underallocated_plan"
+            ],
+            "type": "string"
+          },
+          "unallocated": {
+            "description": "100 minus the Planned Attention total of the version.",
+            "maximum": 99,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "unallocated"
+        ],
+        "type": "object"
+      },
+      "UnplannedAttentionInsightResponseDto": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "unplanned_attention"
+            ],
+            "type": "string"
+          },
+          "unplanned": {
+            "description": "The version's unrounded Unplanned share, above 0.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "unplanned"
         ],
         "type": "object"
       },
@@ -2155,6 +2467,78 @@
         "summary": "",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/analytics/dashboard": {
+      "get": {
+        "description": "The current or the previous week: its finalization, Tracked Time and, against the Original and the Current version, Focus and Unplanned Attention, each deviation and at most four insights, unrounded; `original` and `current` are null for No Confirmed Plan (FR-034, FR-035, FR-037, BR-024, BR-025, BR-027).",
+        "operationId": "getDashboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "current",
+              "enum": [
+                "current",
+                "previous"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "analytics"
         ]
       }
     },

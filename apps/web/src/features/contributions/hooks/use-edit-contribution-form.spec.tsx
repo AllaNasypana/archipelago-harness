@@ -3,6 +3,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { showErrorToast } from '@/components/ui/error-toast';
+import { getDashboardSaves } from '@/lib/utils/dashboard-save-store';
 import { bff, fails } from '@/test/contribution-form-harness';
 import {
   editButton,
@@ -679,5 +680,23 @@ describe('leaving the dialog (US-04-07-web AC-6)', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'Contributions' })).toHaveFocus(),
     );
+  });
+});
+
+describe('the save signal of the Dashboard (US-07-08-web AC-1, AC-2)', () => {
+  it.each([
+    ['an updated entry', 1, 200, { id: 'c-1' }],
+    ['a refusal', 0, 409, { code: 'week_finalized', fieldErrors: { date: ['week_finalized'] } }],
+    ['a failure', 0, 500, { code: 'unexpected' }],
+    ['an entry already deleted', 0, 404, { code: 'contribution_not_found' }],
+  ])('raises it for %s %i times', async (_name, raised, status, body) => {
+    patchWith(status, body);
+    const harness = await ready();
+    const before = getDashboardSaves();
+
+    await save(harness);
+
+    await waitFor(() => expect(invalidated(harness)).toBe(true));
+    expect(getDashboardSaves() - before).toBe(raised);
   });
 });
