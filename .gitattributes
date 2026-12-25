@@ -1,0 +1,3 @@
+# Linux containers and Prettier need LF: a CRLF checkout on Windows breaks
+# infra/docker/initdb/*.sh ("/bin/sh^M: bad interpreter") and format:check.
+* text=auto eol=lf
