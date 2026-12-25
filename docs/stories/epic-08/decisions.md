@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 2
-updated_at: 2026-12-25T15:47:10Z
+version: 4
+updated_at: 2026-12-25T18:20:09Z
 produced_by: backlog-sync
 ---
 
@@ -128,3 +128,26 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
 - **Source:** owner, 2026-12-25, backlog amend; US-00-40-web `implementation.md` (Cause found) and
   its C3
 - **Affects:** US-00-42-api, US-00-40-web
+
+### D-08-08 — The local command may move Progress Events past the append-only trigger
+
+- **Status:** DECIDED
+- **Decision:** The command of US-00-41-api (D-08-04) may change `occurred_at` of stored Progress
+  Events, on a local database only. This extends D-05-09, which allowed a way past the trigger for
+  test cleanup only, to this one command. Its limits: the code is never in `apps/api/src`; only the
+  row trigger is switched off, the `TRUNCATE` trigger of D-05-11 stays on; it goes off and on again
+  inside the one transaction of the move, so a failure leaves the trigger on and nothing moved; only
+  Events of the named account are updated; a `lock_timeout` is set. D-05-10 is unchanged: `src` has
+  no bypass.
+- **Source:** owner, 2026-12-25, US-00-41-api CLARIFICATION Q2
+- **Affects:** US-00-41-api
+
+### D-08-09 — A story that adds a table with a week decides whether the local command moves it
+
+- **Status:** DECIDED
+- **Decision:** US-00-41-api adds a test that reads the catalog and fails for an `app` table with
+  `workspace_id` that the command of D-08-04 neither moves nor lists as having no week. A later
+  story that adds such a table (Reflection drafts, US-08-06-api; the kept review, US-08-10-api)
+  makes that test pass in its own scope: it adds the table to the move or to the list.
+- **Source:** owner, 2026-12-25, US-00-41-api CLARIFICATION Q9
+- **Affects:** US-00-41-api, US-08-06-api, US-08-10-api

@@ -15,7 +15,7 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "oxlint --type-aware src/ test/",
+    "lint": "oxlint --type-aware src/ test/ scripts/",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
@@ -23,6 +23,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "test:int": "vitest run --config ./vitest.config.integration.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test-account:move-back": "node scripts/move-test-account-back.ts",
     "prisma:generate": "prisma generate",
     "openapi:generate": "nest build && node dist/generate-openapi.js && pnpm --filter @archipelago/api-client generate"
   },
