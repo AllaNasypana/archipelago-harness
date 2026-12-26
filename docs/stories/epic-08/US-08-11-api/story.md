@@ -19,7 +19,7 @@ epic_refs:
     D-06-02,
     D-07-02,
   ]
-version: 1
+version: 2
 ---
 
 # US-08-11-api — Prove that a finalized week refuses every change
@@ -34,10 +34,16 @@ its record can be trusted.
   progress update in the current week is accepted. _(WR-AC-40; BR-029; D-05-03)_
 - **AC-3** Given the same week, then its plan can be neither created nor changed, and every version
   reads as before. _(WR-AC-40; D-06-02)_
-- **AC-4** Given the same week as the Previous Week, then the Dashboard reads it as Finalized with
-  the same attention as before. _(AD-AC-32, 34; D-07-02)_
-- **AC-5** Given the finalized Reflection, then no save, finalize or other request changes its
-  answers or its time. _(WR-AC-34, 35)_
+- **AC-4** Given the same week as the Previous Week, when the Dashboard is read before and after
+  Finalize and after every refused request, then it differs only in `finalization`
+  (`not_finalized` → `finalized`); and when a Contribution and a progress update are added in the
+  current week, then only `allTimeMinutes` and `progress` of that Goal differ. _(AD-AC-32, 34, 54;
+  D73; D-07-02)_
+- **AC-5** Given the finalized Reflection, when its answers are saved, Finalize is repeated with the
+  first or an outdated confirmation, or `DELETE` is sent to the week, its answers or `finalize`,
+  then the save is refused, Finalize returns the first `finalizedAt`, the `DELETE`s answer
+  `404 route_not_found`, and the review, the answers and the time are unchanged, also after the
+  requests of AC-1 to AC-3. _(WR-AC-34, 35)_
 
 Notes:
 
