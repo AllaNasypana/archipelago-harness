@@ -7,7 +7,7 @@ const date = (example: string) => ({
   pattern: '^\\d{4}-\\d{2}-\\d{2}$',
 });
 
-/** What a week of the Workspace is and whether it is open for planning (BR-020 D40). */
+/** A week of the Workspace: open for planning (BR-020 D40), reviewable by Reflection (BR-028). */
 export class WeekPlanningStateResponseDto {
   @ApiProperty(date('2026-03-16'))
   weekStart!: string;
@@ -23,6 +23,9 @@ export class WeekPlanningStateResponseDto {
 
   @ApiProperty()
   finalized!: boolean;
+
+  @ApiProperty()
+  reviewable!: boolean;
 
   @ApiProperty()
   plannable!: boolean;

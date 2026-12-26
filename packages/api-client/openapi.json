@@ -2158,6 +2158,9 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
+          "reviewable": {
+            "type": "boolean"
+          },
           "timeZone": {
             "example": "Europe/Kyiv",
             "type": "string"
@@ -2179,6 +2182,7 @@
           "timeZone",
           "kind",
           "finalized",
+          "reviewable",
           "plannable",
           "currentWeekStart",
           "lastPlannableWeekStart",

@@ -700,6 +700,7 @@ export type WeekPlanningStateResponseDto = {
     nextWeekStart: string | null;
     plannable: boolean;
     previousWeekStart: string | null;
+    reviewable: boolean;
     timeZone: string;
     weekEnd: string;
     weekStart: string;

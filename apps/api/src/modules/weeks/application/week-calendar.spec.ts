@@ -604,12 +604,12 @@ describe('WeekCalendar.positionOf (AC-1, AC-3, AC-5, AC-6)', () => {
   };
 
   it.each([
-    ['past', '2026-03-09', '2026-03-15'],
-    ['current', '2026-03-16', '2026-03-22'],
-    ['future', '2026-03-23', '2026-03-29'],
+    ['past', '2026-03-09', '2026-03-15', true],
+    ['current', '2026-03-16', '2026-03-22', false],
+    ['future', '2026-03-23', '2026-03-29', false],
   ])(
     'answers a %s week with its Sunday, zone and the current Monday (AC-1)',
-    async (kind, weekStart, weekEnd) => {
+    async (kind, weekStart, weekEnd, reviewable) => {
       const { calendar } = seed('2026-03-18T12:00:00Z');
 
       await expect(calendar.positionOf('ws-1', weekStart, TX)).resolves.toEqual(
@@ -619,6 +619,7 @@ describe('WeekCalendar.positionOf (AC-1, AC-3, AC-5, AC-6)', () => {
           timeZone: 'UTC',
           kind,
           currentWeekStart: '2026-03-16',
+          reviewable,
         },
       );
     },
@@ -690,6 +691,74 @@ describe('WeekCalendar.positionOf (AC-1, AC-3, AC-5, AC-6)', () => {
       /no timezone entry/,
     );
   });
+});
+
+describe('WeekCalendar.positionOf reviewable (US-08-12-api, BR-028, D61)', () => {
+  const NOW = new Date('2026-03-18T12:00:00Z');
+  const since = (effectiveFromWeek: string, timeZone = 'UTC') => ({
+    workspaceId: 'ws-1',
+    timeZone,
+    effectiveFromWeek,
+  });
+
+  // The expected literal is also what Reflection does: `pastWeek` answers only those weeks.
+  it.each([
+    ['the week before the current one', '2026-02-09', '2026-03-09', true],
+    ['the first week of use, past', '2026-02-09', '2026-02-09', true],
+    [
+      'the week before the first week of use',
+      '2026-02-09',
+      '2026-02-02',
+      false,
+    ],
+    ['the current week', '2026-02-09', '2026-03-16', false],
+    ['the first week of use while current', '2026-03-16', '2026-03-16', false],
+    ['a future week', '2026-02-09', '2026-03-23', false],
+  ])(
+    'answers %s as Reflection does (AC-1, AC-2)',
+    async (_name, firstWeek, week, expected) => {
+      const { calendar, history } = setup(NOW);
+      history.rows.push(since(firstWeek));
+
+      await expect(
+        calendar.positionOf('ws-1', week, TX),
+      ).resolves.toMatchObject({ reviewable: expected });
+      expect((await calendar.pastWeek('ws-1', week, TX)) !== null).toBe(
+        expected,
+      );
+    },
+  );
+
+  it('turns reviewable when the clock moves into the next week (AC-2)', async () => {
+    const { calendar, clock, history } = setup(NOW);
+    history.rows.push(since('2026-02-09'));
+
+    await expect(
+      calendar.positionOf('ws-1', '2026-03-16', TX),
+    ).resolves.toMatchObject({ kind: 'current', reviewable: false });
+    clock.set(new Date('2026-03-23T00:00:00Z'));
+    await expect(
+      calendar.positionOf('ws-1', '2026-03-16', TX),
+    ).resolves.toMatchObject({ kind: 'past', reviewable: true });
+  });
+
+  it.each([
+    ['the earliest entry week', '2026-02-09', true],
+    ['the week before it', '2026-02-02', false],
+  ])(
+    'takes the first week of use from the earliest of several entries, not listed first: %s (AC-1, AC-2)',
+    async (_name, week, expected) => {
+      const { calendar, history } = setup(NOW);
+      history.rows.push(since('2026-03-02', 'Asia/Tokyo'), since('2026-02-09'));
+
+      await expect(
+        calendar.positionOf('ws-1', week, TX),
+      ).resolves.toMatchObject({ reviewable: expected });
+      expect((await calendar.pastWeek('ws-1', week, TX)) !== null).toBe(
+        expected,
+      );
+    },
+  );
 });
 
 describe('WeekCalendar.weekAfter (AC-3)', () => {

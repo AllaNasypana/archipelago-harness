@@ -3,6 +3,7 @@ import type { TransactionContext } from '../../../common/unit-of-work.js';
 import {
   dayBoundsOf,
   firstWeekOf,
+  isReviewableWeek,
   mondayOf,
   pastWeeksOf,
   timeZoneOfWeek,
@@ -39,6 +40,7 @@ export interface WeekPosition {
   timeZone: string;
   kind: WeekKind;
   currentWeekStart: string;
+  reviewable: boolean;
 }
 
 export interface PastWeek extends WeekRef {
@@ -125,7 +127,7 @@ export class WeekCalendar {
     return dayBoundsOf(date, timeZone);
   }
 
-  /** The week, its kind and the current Monday from one history read; throws as `today`. */
+  /** The week, its kind, whether it is reviewable and the current Monday; throws as `today`. */
   async positionOf(
     workspaceId: string,
     weekStart: string,
@@ -139,6 +141,7 @@ export class WeekCalendar {
       timeZone: timeZoneOfWeek(entries, weekStart),
       kind: weekKindOf(weekStart, currentWeekStart),
       currentWeekStart,
+      reviewable: isReviewableWeek(entries, weekStart, currentWeekStart),
     };
   }
 

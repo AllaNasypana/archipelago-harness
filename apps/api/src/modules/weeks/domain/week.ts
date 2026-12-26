@@ -115,6 +115,15 @@ export function firstWeekOf(history: readonly TimeZoneEntry[]): string {
     .reduce((first, week) => (week < first ? week : first));
 }
 
+/** Reflection reviews it: past, and not before the first week of use (BR-028, D61). */
+export function isReviewableWeek(
+  history: readonly TimeZoneEntry[],
+  weekStart: string,
+  currentWeekStart: string,
+): boolean {
+  return weekStart < currentWeekStart && weekStart >= firstWeekOf(history);
+}
+
 /** The Sunday of the week that starts on `weekStart`: Monday + 6 calendar days, DST-safe (BR-018). */
 export function weekEndOf(weekStart: string): string {
   assertMonday(weekStart);

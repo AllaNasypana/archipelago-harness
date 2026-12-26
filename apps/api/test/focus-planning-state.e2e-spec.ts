@@ -18,6 +18,7 @@ const KEYS = [
   'nextWeekStart',
   'plannable',
   'previousWeekStart',
+  'reviewable',
   'timeZone',
   'weekEnd',
   'weekStart',
@@ -45,7 +46,7 @@ describe('GET /api/v1/focus/planning-state (e2e, US-06-01-api)', () => {
     getWith(app, `${PATH}${query}`, token);
 
   describe('the answer (AC-1, AC-3)', () => {
-    it('answers 200 with exactly the eleven fields for the current week (AC-1, AC-3, AC-4)', async () => {
+    it('answers 200 with exactly the twelve fields for the current week (AC-1, AC-3, AC-4; US-08-12-api AC-2, AC-3)', async () => {
       const user = await weekCaller(app);
 
       const response = await read(user.token, `?week=${C}`);
@@ -63,9 +64,29 @@ describe('GET /api/v1/focus/planning-state (e2e, US-06-01-api)', () => {
         previousWeekStart: '2026-03-09',
         nextWeekStart: '2026-03-23',
         lastPlannableWeekEnd: '2026-04-19',
+        reviewable: false,
       });
       expect(Object.keys(response.body).sort()).toEqual(KEYS);
     });
+
+    it.each([
+      ['the first week of use, past', '2026-03-09', true],
+      ['the week before the first week of use', '2026-03-02', false],
+      ['the current week', C, false],
+    ])(
+      'says whether Reflection reviews %s (%s): %s (US-08-12-api AC-1, AC-2, AC-3)',
+      async (_name, week, reviewable) => {
+        const user = await weekCaller(app, [
+          { timeZone: 'UTC', effectiveFromWeek: '2026-03-09' },
+        ]);
+
+        const response = await read(user.token, `?week=${week}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body).toMatchObject({ reviewable });
+        expect(Object.keys(response.body).sort()).toEqual(KEYS);
+      },
+    );
 
     it.each([
       ['the first Monday', '0001-01-01', null, '0001-01-08'],
