@@ -132,6 +132,7 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
         const {
           weeks: _weeks,
           workspaces: _workspaces,
+          reflection_goals: _keptGoals,
           ...rows
         } = await accountRowsOf(caller.workspaceId);
         return rows;

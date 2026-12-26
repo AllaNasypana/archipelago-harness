@@ -6,6 +6,7 @@ import { ReviewableWeek } from '../../src/modules/reflections/application/review
 import { SaveWeekAnswers } from '../../src/modules/reflections/application/save-week-answers.js';
 import { WeekConfirmation } from '../../src/modules/reflections/application/week-confirmation.js';
 import { WeekReview } from '../../src/modules/reflections/application/week-review.js';
+import { PrismaKeptGoalsRepository } from '../../src/modules/reflections/infrastructure/prisma-kept-goals-repository.js';
 import { PrismaReflectionAnswersRepository } from '../../src/modules/reflections/infrastructure/prisma-reflection-answers-repository.js';
 import { WeekFinalization } from '../../src/modules/weeks/application/week-finalization.js';
 import {
@@ -39,6 +40,7 @@ export function weekFinalizationOf(
   );
   const callerWorkspace = new CallerWorkspace(app.workspaces);
   const reviewableWeek = new ReviewableWeek(calendar);
+  const keptGoals = new PrismaKeptGoalsRepository();
   const weekReview = new WeekReview(
     new WeekAttention(
       calendar,
@@ -48,6 +50,7 @@ export function weekFinalizationOf(
     ),
     app.goalReferences,
     calendar,
+    keptGoals,
   );
   const getWeekReview = new GetWeekReview(
     app.unitOfWork,
@@ -68,7 +71,7 @@ export function weekFinalizationOf(
       callerWorkspace,
       reviewableWeek,
       new WeekFinalization(weeks, clock),
-      new WeekConfirmation(weekReview, answers),
+      new WeekConfirmation(weekReview, answers, keptGoals),
     ),
     saveWeekAnswers: new SaveWeekAnswers(
       app.unitOfWork,
@@ -77,6 +80,8 @@ export function weekFinalizationOf(
       new WeekLock(weeks),
       answers,
     ),
+    reviewOf: (userId: string, week: string) =>
+      getWeekReview.execute({ userId, week }),
     async confirmationOf(userId: string, week: string) {
       const { reviewVersion } = await getWeekReview.execute({ userId, week });
       const { version } = await getWeekAnswers.execute({ userId, week });

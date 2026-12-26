@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import type { FakeClock } from './fake-clock.js';
 import { db } from './identity-fixtures.js';
 import { createUserWithWorkspace } from './project-fixtures.js';
 import { uniqueClientIp } from './throttle-fixtures.js';
@@ -58,6 +59,29 @@ export async function confirmationOf(
   expect(answers.status).toBe(200);
   const { version } = answers.body as { version: number };
   return { reviewVersion, answersVersion: version };
+}
+
+/** Confirms version 1 of `week` with the clock on its Wednesday, then sets the clock back. */
+export async function confirmIn(
+  app: INestApplication,
+  clock: FakeClock,
+  token: string,
+  week: string,
+  goals: { goalId: string; plannedAttention: number }[],
+): Promise<void> {
+  const before = clock.now();
+  const wednesday = new Date(`${week}T12:00:00.000Z`);
+  wednesday.setUTCDate(wednesday.getUTCDate() + 2);
+  clock.set(wednesday);
+  try {
+    const response = await request(app.getHttpServer())
+      .post(`/api/v1/focus/plans/${week}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ version: 0, goals });
+    expect(response.status).toBe(201);
+  } finally {
+    clock.set(before);
+  }
 }
 
 export const getWith = (

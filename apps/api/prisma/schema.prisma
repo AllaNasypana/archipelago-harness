@@ -187,6 +187,7 @@ model Workspace {
   weeklyPlanVersionGoals  WeeklyPlanVersionGoal[]
   weeklyPlanGoalPositions WeeklyPlanGoalPosition[]
   reflectionAnswers       ReflectionAnswers[]
+  reflectionGoals         ReflectionGoal[]
 
   @@map("workspaces")
 }
@@ -259,6 +260,7 @@ model Goal {
   progressEvents      GoalProgressEvent[]
   planVersionGoals    WeeklyPlanVersionGoal[]
   planPositions       WeeklyPlanGoalPosition[]
+  reflectionGoals     ReflectionGoal[]
 
   @@unique([projectId, nameKey], map: "goals_project_id_name_key_key")
   @@unique([id, workspaceId], map: "goals_id_workspace_id_key")
@@ -424,4 +426,25 @@ model ReflectionAnswers {
 
   @@unique([workspaceId, weekStart], map: "reflection_answers_workspace_id_week_start_key")
   @@map("reflection_answers")
+}
+
+/// A Goal of a finalized week as its review showed it (D-08-02). Owner: `reflections`. The Monday
+/// CHECK is in SQL. `projectId` has no relation: locking the Project after the Goal would
+/// deadlock with Archive.
+model ReflectionGoal {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  workspaceId     String    @map("workspace_id") @db.Uuid
+  weekStart       DateTime  @map("week_start") @db.Date
+  goalId          String    @map("goal_id") @db.Uuid
+  goalName        String    @map("goal_name")
+  goalCompleted   Boolean   @map("goal_completed")
+  goalArchived    Boolean   @map("goal_archived")
+  projectId       String    @map("project_id") @db.Uuid
+  projectName     String    @map("project_name")
+  projectArchived Boolean   @map("project_archived")
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  goal            Goal      @relation(fields: [goalId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+
+  @@unique([workspaceId, weekStart, goalId], map: "reflection_goals_workspace_id_week_start_goal_id_key")
+  @@map("reflection_goals")
 }

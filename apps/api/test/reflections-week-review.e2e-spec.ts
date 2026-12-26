@@ -11,7 +11,13 @@ import {
   closeIdentityDb,
   db,
 } from './support/identity-fixtures.js';
-import { getWith, weekCaller, type WeekCaller } from './support/week-e2e.js';
+import { insertKeptGoals } from './support/reflection-goals-fixtures.js';
+import {
+  confirmIn as confirmInWeek,
+  getWith,
+  weekCaller,
+  type WeekCaller,
+} from './support/week-e2e.js';
 import {
   finalizeWeek,
   insertWeek,
@@ -118,21 +124,8 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send(body);
 
-  /** Confirms version 1 with the clock on the Wednesday of `week`. */
-  async function confirmIn(token: string, week: string, goals: Entry[]) {
-    const wednesday = new Date(`${week}T12:00:00.000Z`);
-    wednesday.setUTCDate(wednesday.getUTCDate() + 2);
-    clock.set(wednesday);
-    try {
-      const response = await send(token, 'post', `/focus/plans/${week}`, {
-        version: 0,
-        goals,
-      });
-      expect(response.status).toBe(201);
-    } finally {
-      clock.set(START);
-    }
-  }
+  const confirmIn = (token: string, week: string, goals: Entry[]) =>
+    confirmInWeek(app, clock, token, week, goals);
 
   const secondVersion = (user: Seeded, week: string, goals: Entry[]) =>
     insertPlanVersion({
@@ -322,6 +315,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
       await confirmIn(user.token, PAST, [entry(a, 40)]);
       await track(user, a, 30);
       await finalizeWeek(user.workspaceId, PAST, new Date(FINALIZED_AT));
+      await insertKeptGoals({ ...user, weekStart: PAST, goalIds: [a] });
 
       const body = await reviewOf(user, PAST);
 
@@ -543,6 +537,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
       await confirmIn(other.token, PAST, [entry(a, 40)]);
       await track(other, a, 25);
       await finalizeWeek(other.workspaceId, PAST);
+      await insertKeptGoals({ ...other, weekStart: PAST, goalIds: [a] });
       await progressed(other, a, 0, 30, '2026-03-04T12:00:00.000Z');
       const user = await weekCaller(app);
 
@@ -708,6 +703,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
       const [a] = user.goalIds as [string];
       await track(user, a, 30);
       await insertWeek(user.workspaceId, PAST, true);
+      await insertKeptGoals({ ...user, weekStart: PAST, goalIds: [a] });
       const live = await liveRowsOf(user);
 
       const body = await reviewOf(user, PAST);

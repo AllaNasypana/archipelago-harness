@@ -20,8 +20,10 @@ epic_refs:
     D-02-04,
     D-03-05,
     D-08-02,
+    D-08-17,
+    D-08-18,
   ]
-version: 1
+version: 2
 ---
 
 # US-08-10-api — Keep the review of a finalized week as it was
@@ -46,10 +48,12 @@ Notes:
   (`WeekAttention.of`), so finalizing has to keep what the review shows and that can still change
   (D-08-02); the figures come from records that are locked. What is stored, and in which module, is
   for the spec.
-- For CLARIFICATION, together with US-08-09-api: a name or state changed after the review the user
-  confirmed would be kept without having been seen. It is refused as a change, or accepted as the
-  state at the finalization.
+- A name or state changed after the review the user confirmed refuses the finalization (D-08-17,
+  US-08-09-api); this story keeps the very values that were compared.
+- `reflections` stores the kept names and states in the finalization transaction; D-08-16 speaks of
+  the answers only (D-08-18).
 - The Dashboard and Weekly Focus keep reading names and states live, as delivered (D-06-03,
   AD-AC-54).
-- Weeks finalized by a developer between US-08-08-api and this story have no kept names: local data
-  only.
+- A finalized week with no kept names exists only in local data (finalized between US-08-08-api and
+  this story, or by SQL): its review answers `500 internal_error`, with no fallback to live names
+  (D-08-18).

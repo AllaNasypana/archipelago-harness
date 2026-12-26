@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 12
-updated_at: 2026-12-26T12:09:10Z
+version: 13
+updated_at: 2026-12-26T19:47:37Z
 produced_by: backlog-sync
 ---
 
@@ -238,3 +238,18 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   states that were compared; the conflict banner of US-08-10-web mentions Goals and Projects.
 - **Source:** owner, 2026-12-26, US-08-09-api CLARIFICATION Q1, Q2
 - **Affects:** US-08-09-api, US-08-10-api, US-08-09-web, US-08-10-web
+
+### D-08-18 — The kept review of a finalized week is stored by `reflections`, with no live fallback
+
+- **Status:** DECIDED
+- **Decision:** "`reflections` writes nothing" in D-08-16 means nothing to the answers. In the
+  finalization transaction `reflections` stores, through its contract, the names and states of the
+  Goals and Projects that were compared (D-08-02, D-08-17). The review of a finalized week reads only
+  those kept values: a Goal of it without them is a broken invariant and answers
+  `500 internal_error`, never the live name. Such a week exists only in local data finalized before
+  US-08-10-api or by SQL; tests seed kept values or finalize through the application, and the manual
+  pass finalizes its week on the page (step P-13 of `docs/runbooks/keyboard-verification.md`). The
+  module map rows `reflections` and `week-finalization` are corrected at the acceptance of
+  US-08-10-api.
+- **Source:** owner, 2026-12-26, US-08-10-api CLARIFICATION Q1, Q2
+- **Affects:** US-08-10-api, US-08-01-ops

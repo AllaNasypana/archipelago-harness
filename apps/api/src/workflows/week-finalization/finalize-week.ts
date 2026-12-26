@@ -34,8 +34,9 @@ export class FinalizeWeek {
       const ref = { workspaceId, weekStart };
       let finalizedAt = await this.weekFinalization.lock(ref, tx);
       if (finalizedAt === null) {
-        // Only under the lock: no writer of the week can then commit before the mark.
-        await this.weekConfirmation.assertCurrent(
+        // Only under the lock: no writer of the week can then commit before the mark. It also
+        // keeps the names and states it compared.
+        await this.weekConfirmation.confirm(
           {
             caller: { userId: command.userId, workspaceId },
             week,

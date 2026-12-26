@@ -1,4 +1,6 @@
 import type { TransactionContext } from '../../common/unit-of-work.js';
+import { accountRowsOf } from '../../../test/support/account-rows.js';
+import { insertContribution } from '../../../test/support/contribution-fixtures.js';
 import { FakeClock } from '../../../test/support/fake-clock.js';
 import {
   cleanIdentity,
@@ -6,6 +8,7 @@ import {
 } from '../../../test/support/identity-fixtures.js';
 import { expectWaiting, track } from '../../../test/support/lock-wait.js';
 import { createUserWithWorkspace } from '../../../test/support/project-fixtures.js';
+import { seedGoals } from '../../../test/support/weekly-plan-fixtures.js';
 import {
   compileAnalyticsTestModule,
   type AnalyticsTestApp,
@@ -190,4 +193,36 @@ describe('FinalizeWeek (integration, US-08-08-api AC-1, AC-4, AC-5)', () => {
       ).resolves.toMatchObject(finalizedAt(LATER));
     },
   );
+
+  it('keeps nothing when a failure follows the mark, and keeps on the next call (US-08-10-api AC-6)', async () => {
+    const user = await createUserWithWorkspace();
+    const [goalId] = (await seedGoals(user.workspaceId, 1)).goalIds as [string];
+    await insertContribution({
+      workspaceId: user.workspaceId,
+      goalId,
+      date: '2026-03-10',
+    });
+    const keptRows = async () =>
+      (await accountRowsOf(user.workspaceId)).reflection_goals ?? [];
+    const failure = new Error('failed after the mark');
+    const confirmation = await confirmationOf(user.id);
+
+    await expect(
+      finalize(
+        user.id,
+        confirmation,
+        new FakeClock(NOW),
+        new WatchedWeeks({ failure }),
+      ),
+    ).rejects.toBe(failure);
+
+    expect(await keptRows()).toEqual([]);
+    expect(await weekTimesOf(user.workspaceId)).toEqual([]);
+    await expect(
+      finalize(user.id, confirmation, new FakeClock(LATER)),
+    ).resolves.toMatchObject(finalizedAt(LATER));
+    expect(await keptRows()).toMatchObject([
+      { week_start: PAST, goal_id: goalId, goal_name: 'Goal 1' },
+    ]);
+  });
 });

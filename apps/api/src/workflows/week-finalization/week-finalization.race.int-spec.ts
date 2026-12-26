@@ -405,4 +405,110 @@ describe('FinalizeWeek against concurrent writers (int, US-08-09-api AC-3, AC-4,
     expect(await writing.outcome).toBeInstanceOf(WeekFinalizedError);
     expect(await answersRowsOf(seeded.workspaceId)).toEqual(before);
   }, 20_000);
+
+  /** The names and states the finalized review shows for its Goals. */
+  const shownGoals = async (
+    finalization: ReturnType<typeof weekFinalizationOf>,
+    userId: string,
+  ) => {
+    const review = await finalization.reviewOf(userId, PAST);
+    return review.attention.goals.map(({ name, archived, project }) => ({
+      name,
+      archived,
+      projectArchived: project.archived,
+    }));
+  };
+
+  it('keeps the compared name when a rename commits before the values are stored (US-08-10-api AC-5)', async () => {
+    const seeded = await seed();
+    const answers = new PrismaReflectionAnswersRepository();
+    const finalization = weekFinalizationOf(app, {
+      clock: new FakeClock(NOW),
+      answers,
+    });
+    const confirmation = await finalization.confirmationOf(seeded.userId, PAST);
+    // The comparison reads the review, then the answers: held between that and the keeping.
+    const held = holdAfter(answers, 'find');
+    const finalizing = finalization.finalizeWeek.execute({
+      userId: seeded.userId,
+      week: PAST,
+      confirmation,
+    });
+    finalizing.catch(() => undefined);
+    await Promise.race([held.written, finalizing]);
+    try {
+      await app.updateGoal.execute({
+        userId: seeded.userId,
+        goalId: seeded.goalId,
+        name: 'Sprint',
+        description: null,
+        priority: 'P2',
+        deadline: null,
+        version: 1,
+      });
+    } finally {
+      held.proceed();
+    }
+
+    await expect(finalizing).resolves.toMatchObject({ status: 'finalized' });
+    expect(await shownGoals(finalization, seeded.userId)).toEqual([
+      { name: 'Run', archived: false, projectArchived: false },
+    ]);
+    expect(await goalRowsOf(seeded.projectId)).toMatchObject([
+      { name: 'Sprint' },
+    ]);
+  }, 20_000);
+
+  it('finalizes without waiting for a running Archive of the Project and keeps the Goals not archived (US-08-10-api AC-5)', async () => {
+    const seeded = await seed();
+    const second = await insertGoal({
+      workspaceId: seeded.workspaceId,
+      projectId: seeded.projectId,
+      name: 'Swim',
+      nameKey: 'swim',
+      priority: 2,
+      createdAt: new Date('2026-01-02T00:00:00.000Z'),
+    });
+    await insertContribution({
+      workspaceId: seeded.workspaceId,
+      goalId: second,
+      date: IN_PAST,
+      durationMinutes: 10,
+    });
+    const finalization = weekFinalizationOf(app, { clock: new FakeClock(NOW) });
+    const confirmation = await finalization.confirmationOf(seeded.userId, PAST);
+    // Held after the Project half: its row is updated, its Goals are not yet.
+    const held = holdAfter(app.projectLifecycle, 'archive');
+    const archiving = app.archiveProject.execute({
+      userId: seeded.userId,
+      projectId: seeded.projectId,
+    });
+    archiving.catch(() => undefined);
+    await Promise.race([held.written, archiving]);
+    const finalizing = track(
+      finalization.finalizeWeek.execute({
+        userId: seeded.userId,
+        week: PAST,
+        confirmation,
+      }),
+    );
+    try {
+      // Within the default transaction timeout, while the Archive is still held.
+      await vi.waitFor(() => expect(finalizing.settled).toBe(true), 3_000);
+    } finally {
+      held.proceed();
+    }
+
+    expect(await finalizing.outcome).toMatchObject({ status: 'finalized' });
+    await archiving;
+    expect(await goalRowsOf(seeded.projectId)).toMatchObject([
+      { archived_at: expect.any(Date) as unknown },
+      { archived_at: expect.any(Date) as unknown },
+    ]);
+    const open = { archived: false, projectArchived: false };
+    expect(await shownGoals(finalization, seeded.userId)).toEqual([
+      { name: 'Run', ...open },
+      { name: 'Swim', ...open },
+    ]);
+  }, 20_000);
 });

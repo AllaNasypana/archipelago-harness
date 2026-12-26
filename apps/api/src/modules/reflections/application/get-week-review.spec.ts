@@ -24,11 +24,16 @@ const CURRENT = '2026-03-16';
 /** Answers the finalized read only once `gate` has resolved. */
 class GatedWeekRepository extends CountingWeekRepository {
   gate: Promise<void> = Promise.resolve();
+  /** Set: the week asked for is finalized at this instant. */
+  finalizedAt: Date | null = null;
 
   override async finalizedAmong(workspaceId: string, weekStarts: string[]) {
     const rows = await super.finalizedAmong(workspaceId, weekStarts);
     await this.gate;
-    return rows;
+    const { finalizedAt } = this;
+    return finalizedAt
+      ? weekStarts.map((weekStart) => ({ weekStart, finalizedAt }))
+      : rows;
   }
 }
 
@@ -103,6 +108,20 @@ function setup(options: SetupOptions = {}) {
       ),
     ),
   };
+  const keptGoals = {
+    insertAll: vi.fn(() => Promise.resolve()),
+    find: vi.fn(() =>
+      Promise.resolve(
+        ['a', 'd', 'y', 'z'].map((goalId) => ({
+          goalId,
+          name: `Kept ${goalId}`,
+          archived: false,
+          completed: false,
+          project: { id: 'p', name: 'Health', archived: false },
+        })),
+      ),
+    ),
+  };
   const getWeekReview = new GetWeekReview(
     unitOfWork,
     callerWorkspace,
@@ -117,10 +136,12 @@ function setup(options: SetupOptions = {}) {
       ),
       goals as unknown as GoalReferences,
       calendar,
+      keptGoals,
     ),
   );
   return {
     ...base,
+    keptGoals,
     weeks,
     minutes,
     baselines,
@@ -176,6 +197,23 @@ describe('GetWeekReview.execute (US-08-02-api)', () => {
     expect(t.goals.summariesOf).toHaveBeenCalledTimes(2);
     const [second] = t.goals.summariesOf.mock.calls[1]!;
     expect([...second.goalIds].sort()).toEqual(['y', 'z']);
+  });
+
+  it('reads the kept values once and no Event-only summaries for a finalized week without a plan (US-08-10-api AC-1, AC-2)', async () => {
+    const t = setup({ plan: false, withEvent: ['z', 'a', 'y'] });
+    t.weeks.finalizedAt = new Date('2026-03-16T08:00:00Z');
+
+    const read = await t.read(PAST);
+
+    expect(t.keptGoals.find).toHaveBeenCalledTimes(1);
+    // The one call of the attention read, for the Goals with time.
+    expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
+    expect(read.progress.map((goal) => goal.name).sort()).toEqual([
+      'Kept a',
+      'Kept d',
+      'Kept y',
+      'Kept z',
+    ]);
   });
 
   it('reads no second summaries without a plan when every Goal with an Event has time (Persistence)', async () => {

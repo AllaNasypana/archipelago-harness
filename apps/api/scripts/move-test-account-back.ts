@@ -24,11 +24,15 @@ export const MOVED_COLUMNS = {
   { dates: readonly string[]; instants: readonly string[] }
 >;
 
-/** The other tables with `workspace_id`: no week is read from them, so they stay. */
+/**
+ * The other tables with `workspace_id`, which stay: no week is read from them, or, as
+ * `reflection_goals`, they have rows only for a finalized week, and such an account is refused.
+ */
 export const TABLES_WITHOUT_WEEK: readonly string[] = [
   'memberships',
   'weekly_plan_version_goals',
   'weekly_plan_goal_positions',
+  'reflection_goals',
 ];
 
 export interface MoveResult {

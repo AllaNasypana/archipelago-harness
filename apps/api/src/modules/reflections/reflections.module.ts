@@ -17,12 +17,14 @@ import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { GetWeekAnswers } from './application/get-week-answers.js';
 import { GetWeekReview } from './application/get-week-review.js';
+import { KeptGoalsRepository } from './application/kept-goals-repository.js';
 import { ListPastWeeks } from './application/list-past-weeks.js';
 import { ReflectionAnswersRepository } from './application/reflection-answers-repository.js';
 import { ReviewableWeek } from './application/reviewable-week.js';
 import { SaveWeekAnswers } from './application/save-week-answers.js';
 import { WeekConfirmation } from './application/week-confirmation.js';
 import { WeekReview } from './application/week-review.js';
+import { PrismaKeptGoalsRepository } from './infrastructure/prisma-kept-goals-repository.js';
 import { PrismaReflectionAnswersRepository } from './infrastructure/prisma-reflection-answers-repository.js';
 import { ReflectionsController } from './presentation/reflections.controller.js';
 
@@ -44,7 +46,13 @@ import { ReflectionsController } from './presentation/reflections.controller.js'
       WeekStatus,
     ]),
     provide(ReviewableWeek, [WeekCalendar]),
-    provide(WeekReview, [WeekAttention, GoalReferences, WeekCalendar]),
+    { provide: KeptGoalsRepository, useClass: PrismaKeptGoalsRepository },
+    provide(WeekReview, [
+      WeekAttention,
+      GoalReferences,
+      WeekCalendar,
+      KeptGoalsRepository,
+    ]),
     provide(GetWeekReview, [
       UnitOfWork,
       CallerWorkspace,
@@ -56,7 +64,11 @@ import { ReflectionsController } from './presentation/reflections.controller.js'
       provide: ReflectionAnswersRepository,
       useClass: PrismaReflectionAnswersRepository,
     },
-    provide(WeekConfirmation, [WeekReview, ReflectionAnswersRepository]),
+    provide(WeekConfirmation, [
+      WeekReview,
+      ReflectionAnswersRepository,
+      KeptGoalsRepository,
+    ]),
     provide(GetWeekAnswers, [
       UnitOfWork,
       CallerWorkspace,

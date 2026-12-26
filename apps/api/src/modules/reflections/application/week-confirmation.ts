@@ -2,24 +2,29 @@ import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type { Caller } from '../../goals/contracts/index.js';
 import type { PastWeek } from '../../weeks/contracts/index.js';
 import { WeekReviewChangedError } from '../domain/errors.js';
+import type { KeptGoalsRepository } from './kept-goals-repository.js';
 import type { ReflectionAnswersRepository } from './reflection-answers-repository.js';
 import { reviewFingerprintOf } from './review-fingerprint.js';
-import type { WeekReview } from './week-review.js';
+import type { ReviewedGoal, WeekReview } from './week-review.js';
 
 export type ReviewConfirmation = {
   reviewVersion: string;
   answersVersion: number;
 };
 
-/** Whether what the user confirmed is still what the week holds (BR-029, D32). */
+/**
+ * Whether what the user confirmed is still what the week holds (BR-029, D32), keeping the names and
+ * states of exactly what was compared (D-08-17).
+ */
 export class WeekConfirmation {
   constructor(
     private readonly weekReview: WeekReview,
     private readonly answers: ReflectionAnswersRepository,
+    private readonly keptGoals: KeptGoalsRepository,
   ) {}
 
   /** Only for an open week, under its exclusive lock. */
-  async assertCurrent(
+  async confirm(
     input: {
       caller: Caller;
       week: PastWeek;
@@ -32,15 +37,24 @@ export class WeekConfirmation {
       { caller, week, finalizedAt: null },
       tx,
     );
-    const stored = await this.answers.find(
-      { workspaceId: caller.workspaceId, weekStart: week.weekStart },
-      tx,
-    );
+    const ref = {
+      workspaceId: caller.workspaceId,
+      weekStart: week.weekStart,
+    };
+    const stored = await this.answers.find(ref, tx);
     if (
       reviewFingerprintOf(read) !== confirmation.reviewVersion ||
       (stored?.version ?? 0) !== confirmation.answersVersion
     ) {
       throw new WeekReviewChangedError();
     }
+    // Between them they hold every Goal the review shows.
+    const shown = new Map<string, ReviewedGoal>(
+      [...read.attention.goals, ...read.progress].map((goal) => [
+        goal.goalId,
+        goal,
+      ]),
+    );
+    await this.keptGoals.insertAll({ ...ref, goals: [...shown.values()] }, tx);
   }
 }

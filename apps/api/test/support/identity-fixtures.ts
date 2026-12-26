@@ -395,6 +395,14 @@ export async function cleanIdentity(): Promise<void> {
           [workspaceIds],
         );
       }
+      // Guarded only because TEST_FIRST of US-08-10-api runs before the migration creates it.
+      // Kept values reference Goals and Workspaces with RESTRICT, so they go before both.
+      if (await tableExists('reflection_goals')) {
+        await db().query(
+          'DELETE FROM app.reflection_goals WHERE workspace_id = ANY($1::uuid[])',
+          [workspaceIds],
+        );
+      }
       // Guarded only because TEST_FIRST of US-04-01-api runs before the migration creates the table.
       if (await tableExists('weeks')) {
         await db().query(
