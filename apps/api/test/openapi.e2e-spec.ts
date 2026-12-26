@@ -2028,6 +2028,57 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it('describes finalizing a week: a required week, no body, 200 PastWeekResponseDto, 400 and 401 ApiError (US-08-08-api AC-1, AC-4)', () => {
+    const operation = document.paths[
+      '/api/v1/reflections/weeks/{week}/finalize'
+    ]?.['post'] as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          requestBody?: unknown;
+        })
+      | undefined;
+    const refOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('finalizeWeek');
+    expect(operation?.tags).toEqual(['reflections']);
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(operation).not.toHaveProperty('requestBody');
+    expect(Object.keys(operation?.responses ?? {}).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+    ]);
+    expect(refOf('200')).toBe('#/components/schemas/PastWeekResponseDto');
+    expect(refOf('400')).toBe('#/components/schemas/ApiError');
+    expect(refOf('401')).toBe('#/components/schemas/ApiError');
+  });
+
+  it('writes a week only by the plan, answers and finalize operations, so none reopens it (US-08-08-api AC-4)', () => {
+    const notByWeek = ['auth', 'account', 'projects', 'goals', 'contributions'];
+    const writes = Object.entries(document.paths)
+      .filter(
+        ([path]) =>
+          path.includes('{week}') ||
+          !notByWeek.includes(path.split('/')[3] ?? ''),
+      )
+      .flatMap(([path, operations]) =>
+        Object.keys(operations)
+          .filter((method) => method !== 'get')
+          .map((method) => method + ' ' + path),
+      );
+
+    expect(writes.sort()).toEqual([
+      'post /api/v1/focus/plans/{week}',
+      'post /api/v1/reflections/weeks/{week}/finalize',
+      'put /api/v1/focus/plans/{week}',
+      'put /api/v1/reflections/weeks/{week}/answers',
+    ]);
+  });
+
   const clientFile = (path: string) =>
     readFileSync(
       new URL(`../../../packages/api-client/${path}`, import.meta.url),

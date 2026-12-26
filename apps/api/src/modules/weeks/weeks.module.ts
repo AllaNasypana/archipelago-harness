@@ -10,6 +10,7 @@ import { GetToday } from './application/get-today.js';
 import { GetWeekOfDate } from './application/get-week-of-date.js';
 import { TimeZoneHistoryRepository } from './application/time-zone-history-repository.js';
 import { WeekCalendar } from './application/week-calendar.js';
+import { WeekFinalization } from './application/week-finalization.js';
 import { WeekLock } from './application/week-lock.js';
 import { WeekRepository } from './application/week-repository.js';
 import { WeekStatus } from './application/week-status.js';
@@ -31,9 +32,10 @@ import { WeeksController } from './presentation/weeks.controller.js';
     { provide: WeekRepository, useClass: PrismaWeekRepository },
     provide(WeekLock, [WeekRepository]),
     provide(WeekStatus, [WeekRepository]),
+    provide(WeekFinalization, [WeekRepository, Clock]),
     provide(GetToday, [UnitOfWork, CallerWorkspace, WeekCalendar]),
     provide(GetWeekOfDate, [UnitOfWork, CallerWorkspace, WeekCalendar]),
   ],
-  exports: [WeekCalendar, WeekLock, WeekStatus],
+  exports: [WeekCalendar, WeekLock, WeekStatus, WeekFinalization],
 })
 export class WeeksModule {}

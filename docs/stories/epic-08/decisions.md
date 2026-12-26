@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 10
-updated_at: 2026-12-26T09:57:48Z
+version: 11
+updated_at: 2026-12-26T10:56:43Z
 produced_by: backlog-sync
 ---
 
@@ -214,3 +214,14 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   finalization reads this row through the `reflections` contract (ADR-014).
 - **Source:** owner, 2026-12-26, US-08-06-api CLARIFICATION Q6
 - **Affects:** US-08-06-api, US-08-08-api, US-08-10-api
+
+### D-08-16 — The finalization writes nothing to the answers
+
+- **Status:** DECIDED
+- **Decision:** In the finalization transaction `reflections` writes nothing. The saved answers row,
+  untouched, is the stored Reflection once its week is finalized (D-08-15). A week with no answers
+  row gets none: its answers read keeps giving three empty answers at `version: 0` (D-08-14). The
+  one write of US-08-08-api is the mark on the week row; "stores the Reflection" (epic D21, ADR-014)
+  means this.
+- **Source:** owner, 2026-12-26, US-08-08-api CLARIFICATION Q1
+- **Affects:** US-08-08-api, US-08-09-api, US-08-10-api, US-08-09-web

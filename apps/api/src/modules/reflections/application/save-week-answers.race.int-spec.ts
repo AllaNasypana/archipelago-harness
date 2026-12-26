@@ -1,11 +1,12 @@
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import { FakeClock } from '../../../../test/support/fake-clock.js';
-import { waitsForLock } from '../../../../test/support/goal-status-race.js';
 import {
   cleanIdentity,
   closeIdentityDb,
   db,
 } from '../../../../test/support/identity-fixtures.js';
+import { waitsForLock } from '../../../../test/support/goal-status-race.js';
+import { expectWaiting, track } from '../../../../test/support/lock-wait.js';
 import { createUserWithWorkspace } from '../../../../test/support/project-fixtures.js';
 import {
   compileProjectsTestModule,
@@ -123,16 +124,6 @@ describe('SaveWeekAnswers against a concurrent save and finalization (int race, 
     ).execute({ userId, week: PAST, version, answers: answersOf(who) });
   };
 
-  /** Settled state of a promise, and its value or reason. */
-  function track(promise: Promise<unknown>) {
-    const state = { settled: false, outcome: Promise.resolve<unknown>(null) };
-    state.outcome = promise.then(
-      (value) => ((state.settled = true), value),
-      (reason: unknown) => ((state.settled = true), reason),
-    );
-    return state;
-  }
-
   /** A first save held open after its write; rejects when the save fails before that. */
   async function heldSave(userId: string, version: number) {
     const answers = new WatchedAnswers(true);
@@ -140,12 +131,6 @@ describe('SaveWeekAnswers against a concurrent save and finalization (int race, 
     saving.catch(() => undefined);
     await Promise.race([answers.written, saving]);
     return { answers, saving };
-  }
-
-  async function expectWaiting(rival: { settled: boolean }) {
-    const waiting = await waitsForLock(0, () => rival.settled);
-    expect(rival.settled, 'the rival must not end first').toBe(false);
-    expect(waiting, 'the rival must wait for a lock').toBe(true);
   }
 
   it('two first saves with the week row there: the second waits at the insert, then is stale (AC-3)', async () => {

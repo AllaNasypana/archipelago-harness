@@ -69,5 +69,6 @@ import { ReflectionsController } from './presentation/reflections.controller.js'
       ReflectionAnswersRepository,
     ]),
   ],
+  exports: [ReviewableWeek],
 })
 export class ReflectionsModule {}

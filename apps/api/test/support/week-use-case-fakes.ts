@@ -34,6 +34,14 @@ export class RecordingHistory extends TimeZoneHistoryRepository {
 export class CountingWeekRepository extends WeekRepository {
   readonly reads: { workspaceId: string; weekStarts: string[] }[] = [];
 
+  lockForFinalization(): Promise<Date | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  markFinalized(): Promise<void> {
+    return Promise.reject(new Error('unused'));
+  }
+
   finalizedAmong(
     workspaceId: string,
     weekStarts: string[],

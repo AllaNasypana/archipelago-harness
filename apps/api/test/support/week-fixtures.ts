@@ -6,8 +6,8 @@ export interface WeekRow {
 }
 
 /**
- * Inserts a week row; `finalized` sets `finalized_at` (only tests write it, D-04-10), to
- * `finalizedAt` when given, else to the database `now()`.
+ * Inserts a week row; `finalized` sets `finalized_at`, to `finalizedAt` when given, else to the
+ * database `now()`.
  */
 export async function insertWeek(
   workspaceId: string,
@@ -40,6 +40,21 @@ export async function weekRowsOf(workspaceId: string): Promise<WeekRow[]> {
   const result = await db().query<WeekRow>(
     `SELECT to_char(week_start, 'YYYY-MM-DD') AS week_start,
             finalized_at IS NOT NULL AS finalized
+       FROM app.weeks WHERE workspace_id = $1 ORDER BY week_start`,
+    [workspaceId],
+  );
+  return result.rows;
+}
+
+/** The week rows of one Workspace with their time of finalization, ascending. */
+export async function weekTimesOf(
+  workspaceId: string,
+): Promise<{ week_start: string; finalized_at: Date | null }[]> {
+  const result = await db().query<{
+    week_start: string;
+    finalized_at: Date | null;
+  }>(
+    `SELECT to_char(week_start, 'YYYY-MM-DD') AS week_start, finalized_at
        FROM app.weeks WHERE workspace_id = $1 ORDER BY week_start`,
     [workspaceId],
   );

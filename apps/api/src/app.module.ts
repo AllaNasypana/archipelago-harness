@@ -13,6 +13,7 @@ import { ReflectionsModule } from './modules/reflections/reflections.module.js';
 import { WeeksModule } from './modules/weeks/weeks.module.js';
 import { ProjectArchivingModule } from './workflows/project-archiving/project-archiving.module.js';
 import { RegistrationModule } from './workflows/registration/registration.module.js';
+import { WeekFinalizationModule } from './workflows/week-finalization/week-finalization.module.js';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { RegistrationModule } from './workflows/registration/registration.module
     ReflectionsModule,
     RegistrationModule,
     ProjectArchivingModule,
+    WeekFinalizationModule,
   ],
 })
 export class AppModule {}

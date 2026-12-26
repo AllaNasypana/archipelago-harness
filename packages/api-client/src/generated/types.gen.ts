@@ -2463,6 +2463,31 @@ export type SaveWeekAnswersResponses = {
 
 export type SaveWeekAnswersResponse = SaveWeekAnswersResponses[keyof SaveWeekAnswersResponses];
 
+export type FinalizeWeekData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/reflections/weeks/{week}/finalize';
+};
+
+export type FinalizeWeekErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type FinalizeWeekError = FinalizeWeekErrors[keyof FinalizeWeekErrors];
+
+export type FinalizeWeekResponses = {
+    200: PastWeekResponseDto;
+};
+
+export type FinalizeWeekResponse = FinalizeWeekResponses[keyof FinalizeWeekResponses];
+
 export type GetWeekOfDateData = {
     body?: never;
     path?: never;

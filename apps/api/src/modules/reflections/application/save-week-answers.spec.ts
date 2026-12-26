@@ -14,6 +14,14 @@ class OpenWeeks extends WeekRepository {
     );
   }
 
+  lockForFinalization(): Promise<Date | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  markFinalized(): Promise<void> {
+    return Promise.reject(new Error('unused'));
+  }
+
   finalizedAmong() {
     return Promise.resolve([]);
   }
