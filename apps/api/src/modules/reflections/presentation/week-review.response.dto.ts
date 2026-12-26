@@ -4,11 +4,13 @@ import {
   AttentionPlannedGoalResponseDto,
   VersionAttentionResponseDto,
   goalOf,
+  liveGoalOf,
   plannedGoalOf,
   versionOf,
 } from '../../analytics/contracts/index.js';
 import type {
   ReviewVersionRead,
+  WeekReviewGoalProgressRead,
   WeekReviewRead,
 } from '../application/get-week-review.js';
 import { PastWeekResponseDto } from './past-week.response.dto.js';
@@ -55,10 +57,40 @@ export class WeekReviewAttentionResponseDto {
   current!: WeekReviewVersionResponseDto | null;
 }
 
-/** A past week, as in the list of past weeks, with its attention (FR-041). */
+const PERCENT = { type: 'integer', minimum: 0, maximum: 100 } as const;
+
+/** One reviewed Goal's progress at the start and at the end of the week (BR-030). */
+export class WeekReviewGoalProgressResponseDto extends OmitType(
+  AttentionGoalResponseDto,
+  ['minutes'],
+) {
+  @ApiProperty({ ...PERCENT, example: 20 })
+  start!: number;
+
+  @ApiProperty({ ...PERCENT, example: 35 })
+  end!: number;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: -100,
+    maximum: 100,
+    example: 15,
+    description: '`end − start` in percentage points; negative after a fall.',
+  })
+  change!: number;
+}
+
+/** A past week, as in the list of past weeks, with its attention and progress (FR-041, BR-030). */
 export class WeekReviewResponseDto extends PastWeekResponseDto {
   @ApiProperty({ type: () => WeekReviewAttentionResponseDto })
   attention!: WeekReviewAttentionResponseDto;
+
+  @ApiProperty({
+    type: () => [WeekReviewGoalProgressResponseDto],
+    description:
+      'The planned Goals in plan order; without a plan, the Goals with time or a Progress Event.',
+  })
+  progress!: WeekReviewGoalProgressResponseDto[];
 
   static override from(read: WeekReviewRead): WeekReviewResponseDto {
     const { trackedMinutes, goals, original, current } = read.attention;
@@ -72,6 +104,7 @@ export class WeekReviewResponseDto extends PastWeekResponseDto {
           original: original && reviewVersionOf(original),
           current: current && reviewVersionOf(current),
         },
+        progress: read.progress.map(progressItemOf),
       },
     );
   }
@@ -85,4 +118,13 @@ const reviewVersionOf = (
     ...plannedGoalOf(goal),
     deviation: goal.deviation,
   })),
+});
+
+const progressItemOf = (
+  goal: WeekReviewGoalProgressRead,
+): WeekReviewGoalProgressResponseDto => ({
+  ...liveGoalOf(goal),
+  start: goal.start,
+  end: goal.end,
+  change: goal.change,
 });

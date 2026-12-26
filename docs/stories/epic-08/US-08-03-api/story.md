@@ -24,7 +24,7 @@ epic_refs:
     D-05-07,
     D48,
   ]
-version: 1
+version: 2
 ---
 
 # US-08-03-api — Read the Goals' progress at the start and end of a past week
@@ -54,3 +54,9 @@ Notes:
   computes no week boundary of its own (epic §4).
 - The second timezone entry is written by the test until EPIC-09. The number of queries does not
   grow with the number of Goals (AGENTS.md §5.2).
+- The progress part is one list `progress` beside `attention`: each item has the live Goal fields of
+  the `attention` Goals and the whole numbers `start`, `end` and `change`; it is `[]` without a plan
+  and activity, and the current progress is not sent (C2).
+- Order of `progress`: with a plan, the Current Plan's Goals in plan order, then those only in the
+  Original Plan in its order; without a plan, the Goals with time, most minutes first, then those with
+  only an Event, ties by Goal ID (C1).

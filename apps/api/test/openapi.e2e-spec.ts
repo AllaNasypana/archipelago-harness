@@ -1855,6 +1855,59 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it('describes the progress of the week review: a required list of items with required integer start, end and change and no minutes (US-08-03-api AC-1)', () => {
+    type Schema = {
+      required?: string[];
+      properties: Record<
+        string,
+        {
+          type?: string;
+          nullable?: boolean;
+          minimum?: number;
+          maximum?: number;
+          items?: { $ref: string };
+        }
+      >;
+    };
+    const schemaAt = (ref: string | undefined) =>
+      document.components.schemas[ref?.split('/').at(-1) ?? ''] as
+        Schema | undefined;
+    const review = schemaAt(
+      document.paths['/api/v1/reflections/weeks/{week}']?.get?.responses['200']
+        ?.content?.['application/json']?.schema?.$ref,
+    );
+
+    expect(review?.required).toContain('progress');
+    expect(review?.properties['progress']?.type).toBe('array');
+    const item = schemaAt(review?.properties['progress']?.items?.$ref);
+    const fields = [
+      'archived',
+      'change',
+      'completed',
+      'end',
+      'goalId',
+      'name',
+      'project',
+      'start',
+    ];
+    expect(Object.keys(item?.properties ?? {}).sort()).toEqual(fields);
+    expect([...(item?.required ?? [])].sort()).toEqual(fields);
+    for (const property of Object.values(item?.properties ?? {})) {
+      expect(property.nullable ?? false).toBe(false);
+    }
+    for (const [name, minimum] of [
+      ['start', 0],
+      ['end', 0],
+      ['change', -100],
+    ] as const) {
+      expect(item?.properties[name]).toMatchObject({
+        type: 'integer',
+        minimum,
+        maximum: 100,
+      });
+    }
+  });
+
   const clientFile = (path: string) =>
     readFileSync(
       new URL(`../../../packages/api-client/${path}`, import.meta.url),

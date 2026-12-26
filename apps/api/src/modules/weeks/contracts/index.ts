@@ -1,6 +1,7 @@
 export {
   WeekCalendar,
   type DayBounds,
+  type PastWeek,
   type RelativeWeek,
   type WeekPosition,
   type WeekRef,

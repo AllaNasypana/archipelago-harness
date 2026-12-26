@@ -2172,6 +2172,56 @@
         ],
         "type": "object"
       },
+      "WeekReviewGoalProgressResponseDto": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "change": {
+            "description": "`end − start` in percentage points; negative after a fall.",
+            "example": 15,
+            "maximum": 100,
+            "minimum": -100,
+            "type": "integer"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "end": {
+            "example": 35,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          },
+          "start": {
+            "example": 20,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "start",
+          "end",
+          "change"
+        ],
+        "type": "object"
+      },
       "WeekReviewPlannedGoalResponseDto": {
         "properties": {
           "actual": {
@@ -2236,6 +2286,13 @@
             "nullable": true,
             "type": "string"
           },
+          "progress": {
+            "description": "The planned Goals in plan order; without a plan, the Goals with time or a Progress Event.",
+            "items": {
+              "$ref": "#/components/schemas/WeekReviewGoalProgressResponseDto"
+            },
+            "type": "array"
+          },
           "status": {
             "enum": [
               "pending",
@@ -2264,7 +2321,8 @@
           "timeZone",
           "status",
           "finalizedAt",
-          "attention"
+          "attention",
+          "progress"
         ],
         "type": "object"
       },
@@ -6313,7 +6371,7 @@
     },
     "/api/v1/reflections/weeks/{week}": {
       "get": {
-        "description": "One past week since the first week of use: its status, Tracked Time and attention against the Original and the Current Plan (FR-041, BR-027).",
+        "description": "One past week since the first week of use: its status, Tracked Time, attention against the Original and the Current Plan, and the Goals’ progress at its start and end (FR-041, BR-027, BR-030).",
         "operationId": "getWeekReview",
         "parameters": [
           {

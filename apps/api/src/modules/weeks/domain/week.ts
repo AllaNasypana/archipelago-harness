@@ -132,6 +132,31 @@ export function dayBoundsOf(
   return { start: instantOf(day), end: instantOf(day.add({ days: 1 })) };
 }
 
+/**
+ * The earlier of the two local Mondays: in the zone of the week before and in the week's own. They
+ * differ only when a timezone entry takes effect in that week, so no instant falls between weeks.
+ */
+function weekStartInstant(
+  history: readonly TimeZoneEntry[],
+  weekStart: string,
+): Date {
+  const [previous, own] = [weekAfter(weekStart, -1), weekStart].map((week) =>
+    dayBoundsOf(weekStart, timeZoneOfWeek(history, week)).start.getTime(),
+  );
+  return new Date(Math.min(previous!, own!));
+}
+
+/** The first instant of the week and of the next one, as `weekOfInstant` splits them (D-05-07). */
+export function weekBoundsOf(
+  history: readonly TimeZoneEntry[],
+  weekStart: string,
+): { start: Date; end: Date } {
+  return {
+    start: weekStartInstant(history, weekStart),
+    end: weekStartInstant(history, weekAfter(weekStart, 1)),
+  };
+}
+
 export type WeekKind = 'past' | 'current' | 'future';
 
 /** True only for a valid `YYYY-MM-DD` Monday; never throws. */

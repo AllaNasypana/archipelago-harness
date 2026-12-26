@@ -128,13 +128,19 @@ const projectOf = (
   archived: project.archived,
 });
 
-export const goalOf = (goal: AttentionGoalRead) =>
+/** A Goal's live fields, without its minutes. */
+export const liveGoalOf = (goal: Omit<AttentionGoalRead, 'minutes'>) =>
   ({
     goalId: goal.goalId,
     name: goal.name,
     completed: goal.completed,
     archived: goal.archived,
     project: projectOf(goal.project),
+  }) satisfies Omit<AttentionGoalResponseDto, 'minutes'>;
+
+export const goalOf = (goal: AttentionGoalRead) =>
+  ({
+    ...liveGoalOf(goal),
     minutes: goal.minutes,
   }) satisfies AttentionGoalResponseDto;
 

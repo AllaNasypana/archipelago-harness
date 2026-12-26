@@ -5,6 +5,7 @@ import { insertContribution } from './support/contribution-fixtures.js';
 import { createE2eApp } from './support/e2e-app.js';
 import { FakeClock } from './support/fake-clock.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
+import { insertProgressEvent } from './support/goal-fixtures.js';
 import {
   cleanIdentity,
   closeIdentityDb,
@@ -142,6 +143,22 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
       durationMinutes,
     });
 
+  /** One Progress Event of a Goal; the two values must differ. */
+  const progressed = (
+    user: Seeded,
+    goalId: string,
+    previousProgress: number,
+    newProgress: number,
+    occurredAt: string,
+  ) =>
+    insertProgressEvent({
+      workspaceId: user.workspaceId,
+      goalId,
+      previousProgress,
+      newProgress,
+      occurredAt: new Date(occurredAt),
+    });
+
   /** The live fields of a Goal of `seeded`: active, in the active Project. */
   async function liveRowsOf(user: Seeded) {
     const goals = await db().query<{ id: string; name: string }>(
@@ -179,6 +196,14 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
       await track(user, a, 10);
       await track(user, b, 20);
       await track(user, c, 15);
+      await progressed(user, a, 0, 20, '2026-02-25T12:00:00.000Z');
+      await progressed(user, a, 20, 35, '2026-03-04T12:00:00.000Z');
+      await progressed(user, a, 35, 80, '2026-03-10T12:00:00.000Z');
+      await db().query('UPDATE app.goals SET progress = 90 WHERE id = $1', [a]);
+      await progressed(user, b, 0, 60, '2026-02-25T12:00:00.000Z');
+      await progressed(user, b, 60, 45, '2026-03-04T12:00:00.000Z');
+      await progressed(user, c, 0, 10, '2026-03-04T12:00:00.000Z');
+      await progressed(user, d, 0, 55, '2026-02-25T12:00:00.000Z');
       const live = await liveRowsOf(user);
       const goalA = { ...live(a), minutes: 10 };
       const goalB = { ...live(b), completed: true, minutes: 20 };
@@ -229,6 +254,11 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
             unplannedGoals: [outside(goalB), outside(goalC)],
           },
         },
+        progress: [
+          { ...live(a), start: 20, end: 35, change: 15 },
+          { ...live(d), archived: true, start: 55, end: 55, change: 0 },
+          { ...live(b), completed: true, start: 60, end: 45, change: -15 },
+        ],
       });
     });
 
@@ -361,6 +391,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
           original: null,
           current: null,
         },
+        progress: [],
       });
       expect(await weekRowsOf(user.workspaceId)).toEqual([]);
     });
@@ -493,6 +524,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
       await confirmIn(other.token, PAST, [entry(a, 40)]);
       await track(other, a, 25);
       await finalizeWeek(other.workspaceId, PAST);
+      await progressed(other, a, 0, 30, '2026-03-04T12:00:00.000Z');
       const user = await weekCaller(app);
 
       const own = await reviewOf(other, PAST);
@@ -501,6 +533,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
       expect(own).toMatchObject({
         status: 'finalized',
         attention: { trackedMinutes: 25, current: { version: 1 } },
+        progress: [{ goalId: a, start: 0, end: 30, change: 30 }],
       });
       expect(body).toEqual({
         ...PENDING_PAST,
@@ -510,8 +543,83 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
           original: null,
           current: null,
         },
+        progress: [],
       });
     });
+  });
+
+  describe('the progress of the Goals (US-08-03-api)', () => {
+    it('carries the Start of a Goal without an Event in the week to its End, and 0 without any Event (AC-2)', async () => {
+      const user = await seeded(2);
+      const [a, b] = user.goalIds as [string, string];
+      await confirmIn(user.token, PAST, [entry(a, 40), entry(b, 30)]);
+      await progressed(user, a, 0, 40, '2026-02-25T12:00:00.000Z');
+      const live = await liveRowsOf(user);
+
+      const body = await reviewOf(user, PAST);
+
+      expect(body.progress).toEqual([
+        { ...live(a), start: 40, end: 40, change: 0 },
+        { ...live(b), start: 0, end: 0, change: 0 },
+      ]);
+    });
+
+    it('lists without a plan the Goals with time, then those with only an Event, with their live state (AC-4)', async () => {
+      const user = await seeded(4);
+      const [completed, archived, outside, timed] = user.goalIds as [
+        string,
+        string,
+        string,
+        string,
+      ];
+      await track(user, timed, 10);
+      await progressed(user, completed, 0, 10, '2026-02-25T12:00:00.000Z');
+      await progressed(user, completed, 10, 25, '2026-03-04T12:00:00.000Z');
+      await progressed(user, archived, 0, 5, '2026-03-04T12:00:00.000Z');
+      await progressed(user, outside, 0, 70, '2026-02-25T12:00:00.000Z');
+      await progressed(user, outside, 70, 75, '2026-03-10T12:00:00.000Z');
+      await db().query(
+        `UPDATE app.goals SET status = 'completed' WHERE id = $1`,
+        [completed],
+      );
+      await db().query(
+        'UPDATE app.goals SET archived_at = now() WHERE id = $1',
+        [archived],
+      );
+      const live = await liveRowsOf(user);
+
+      const body = await reviewOf(user, PAST);
+
+      expect(body.progress).toEqual([
+        { ...live(timed), start: 0, end: 0, change: 0 },
+        { ...live(completed), completed: true, start: 10, end: 25, change: 15 },
+        { ...live(archived), archived: true, start: 0, end: 5, change: 5 },
+      ]);
+    });
+
+    // Both changes take effect on 2026-03-09; Kyiv's Monday, 2026-03-08T22:00Z, is the earlier one.
+    it.each([
+      ['east', 'America/New_York', 'Europe/Kyiv', '2026-03-08T23:00:00.000Z'],
+      ['west', 'Europe/Kyiv', 'America/New_York', '2026-03-09T00:00:00.000Z'],
+    ])(
+      'counts an Event at a timezone change to the %s in one week only (AC-5)',
+      async (_name, before, after, instant) => {
+        const user = await seeded(1, [
+          { timeZone: before, effectiveFromWeek: '2000-01-03' },
+          { timeZone: after, effectiveFromWeek: PREVIOUS },
+        ]);
+        const [a] = user.goalIds as [string];
+        await progressed(user, a, 0, 30, instant);
+
+        const owner = await reviewOf(user, PREVIOUS);
+        const neighbour = await reviewOf(user, PAST);
+
+        expect(owner.progress).toMatchObject([
+          { goalId: a, start: 0, end: 30, change: 30 },
+        ]);
+        expect(neighbour.progress).toEqual([]);
+      },
+    );
   });
 
   describe('session and server errors (E4, E5)', () => {

@@ -683,6 +683,20 @@ export type WeekReviewAttentionResponseDto = {
     trackedMinutes: number;
 };
 
+export type WeekReviewGoalProgressResponseDto = {
+    archived: boolean;
+    /**
+     * `end − start` in percentage points; negative after a fall.
+     */
+    change: number;
+    completed: boolean;
+    end: number;
+    goalId: string;
+    name: string;
+    project: AttentionProjectResponseDto;
+    start: number;
+};
+
 export type WeekReviewPlannedGoalResponseDto = {
     /**
      * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
@@ -707,6 +721,10 @@ export type WeekReviewResponseDto = {
      * UTC, ms precision; `null` while pending.
      */
     finalizedAt: string | null;
+    /**
+     * The planned Goals in plan order; without a plan, the Goals with time or a Progress Event.
+     */
+    progress: Array<WeekReviewGoalProgressResponseDto>;
     status: 'pending' | 'finalized';
     /**
      * IANA zone fixed for the week.

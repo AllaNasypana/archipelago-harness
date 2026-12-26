@@ -36,7 +36,17 @@ const version = (number: number, goalIds: string[]): PlanBaseline => ({
   goals: goalIds.map((goalId) => ({ goalId, plannedAttention: 10 })),
 });
 
-function setup() {
+interface SetupOptions {
+  /** `false`: the week has no confirmed plan. */
+  plan?: boolean;
+  /** The Goals with time, most minutes last. */
+  timed?: string[];
+  /** The Goals with a Progress Event in the week. */
+  withEvent?: string[];
+}
+
+function setup(options: SetupOptions = {}) {
+  const { plan = true, timed = ['a', 'd'], withEvent = [] } = options;
   const base = weekReadSetup({
     history: [{ timeZone: 'UTC', effectiveFromWeek: '2000-01-03' }],
   });
@@ -44,21 +54,30 @@ function setup() {
   const weeks = new GatedWeekRepository();
   const minutes = {
     byGoal: vi.fn(() =>
-      Promise.resolve([
-        { goalId: 'a', minutes: 10 },
-        { goalId: 'd', minutes: 20 },
-      ]),
+      Promise.resolve(
+        timed.map((goalId, index) => ({ goalId, minutes: 10 * (index + 1) })),
+      ),
     ),
   };
   const baselines = {
     of: vi.fn(() =>
-      Promise.resolve({
-        original: version(1, ['a', 'b']),
-        current: version(2, ['a', 'c']),
-      }),
+      Promise.resolve(
+        plan
+          ? {
+              original: version(1, ['a', 'b']),
+              current: version(2, ['a', 'c']),
+            }
+          : null,
+      ),
     ),
   };
   const goals = {
+    goalIdsWithProgressIn: vi.fn(() => Promise.resolve(withEvent)),
+    startAndEndProgressOf: vi.fn((ref: { goalIds: string[] }) =>
+      Promise.resolve(
+        new Map(ref.goalIds.map((id) => [id, { start: 0, end: 0 }])),
+      ),
+    ),
     summariesOf: vi.fn((ref: { goalIds: string[] }, _tx: TransactionContext) =>
       Promise.resolve(
         new Map(
@@ -87,6 +106,7 @@ function setup() {
       baselines as unknown as PlanBaselines,
       goals as unknown as GoalReferences,
     ),
+    goals as unknown as GoalReferences,
   );
   return {
     ...base,
@@ -111,7 +131,7 @@ describe('GetWeekReview.execute (US-08-02-api)', () => {
     expect(t.minutes.byGoal).not.toHaveBeenCalled();
   });
 
-  it('reads the Workspace, history, clock, week row, minutes, plan and Goal summaries once each (Persistence)', async () => {
+  it('reads the Workspace, history, clock, week row, minutes, plan, Goal summaries and start and end progress once each, and no Event IDs with a plan (Persistence)', async () => {
     const t = setup();
     const now = vi.spyOn(t.clock, 'now');
 
@@ -126,6 +146,79 @@ describe('GetWeekReview.execute (US-08-02-api)', () => {
     expect(t.minutes.byGoal).toHaveBeenCalledTimes(1);
     expect(t.baselines.of).toHaveBeenCalledTimes(1);
     expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
+    expect(t.goals.startAndEndProgressOf).toHaveBeenCalledTimes(1);
+    expect(t.goals.goalIdsWithProgressIn).not.toHaveBeenCalled();
+  });
+
+  it('reads the summaries of the Event-only Goals alone, once, without a plan (Persistence)', async () => {
+    const t = setup({ plan: false, withEvent: ['z', 'a', 'y'] });
+
+    await t.read(PAST);
+
+    expect(t.history.listed).toHaveLength(1);
+    expect(t.goals.goalIdsWithProgressIn).toHaveBeenCalledTimes(1);
+    expect(t.goals.startAndEndProgressOf).toHaveBeenCalledTimes(1);
+    const [asked] = t.goals.startAndEndProgressOf.mock.calls[0]!;
+    expect([...asked.goalIds].sort()).toEqual(['a', 'd', 'y', 'z']);
+    expect(t.goals.summariesOf).toHaveBeenCalledTimes(2);
+    const [second] = t.goals.summariesOf.mock.calls[1]!;
+    expect([...second.goalIds].sort()).toEqual(['y', 'z']);
+  });
+
+  it('reads no second summaries without a plan when every Goal with an Event has time (Persistence)', async () => {
+    const t = setup({ plan: false, withEvent: ['a'] });
+
+    await t.read(PAST);
+
+    expect(t.goals.goalIdsWithProgressIn).toHaveBeenCalledTimes(1);
+    expect(t.goals.startAndEndProgressOf).toHaveBeenCalledTimes(1);
+    expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads only the Event IDs without a plan, time or Event (Persistence)', async () => {
+    const t = setup({ plan: false, timed: [] });
+
+    await t.read(PAST);
+
+    expect(t.goals.goalIdsWithProgressIn).toHaveBeenCalledTimes(1);
+    expect(t.goals.startAndEndProgressOf).not.toHaveBeenCalled();
+    expect(t.goals.summariesOf).not.toHaveBeenCalled();
+  });
+
+  it('reads no progress until the finalized state has resolved (AC-1)', async () => {
+    const t = setup({ plan: false, withEvent: ['z'] });
+    let release = (): void => undefined;
+    t.weeks.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const pending = t.read(PAST);
+    // A rejection before the gate opens must fail the test, not go unhandled.
+    pending.catch(() => undefined);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(t.weeks.reads).toHaveLength(1);
+    expect(t.goals.goalIdsWithProgressIn).not.toHaveBeenCalled();
+    expect(t.goals.startAndEndProgressOf).not.toHaveBeenCalled();
+
+    release();
+    await pending;
+    expect(t.goals.goalIdsWithProgressIn).toHaveBeenCalledTimes(1);
+    expect(t.goals.startAndEndProgressOf).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads no progress for a week it refuses (AC-4)', async () => {
+    const t = setup({ plan: false, withEvent: ['z'] });
+    await t.read(PAST);
+    expect(t.goals.goalIdsWithProgressIn).toHaveBeenCalledTimes(1);
+    expect(t.goals.startAndEndProgressOf).toHaveBeenCalledTimes(1);
+
+    await expect(t.read(CURRENT)).rejects.toBeInstanceOf(
+      WeekNotReviewableError,
+    );
+
+    expect(t.goals.goalIdsWithProgressIn).toHaveBeenCalledTimes(1);
+    expect(t.goals.startAndEndProgressOf).toHaveBeenCalledTimes(1);
   });
 
   it('does not read the minutes until the finalized state has resolved (AC-1)', async () => {

@@ -9,6 +9,7 @@ import {
   timeZoneOfWeek,
   todayOf,
   weekAfter,
+  weekBoundsOf,
   weekContaining,
   weekEndOf,
   weekKindOf,
@@ -21,6 +22,88 @@ const at = (iso: string) => new Date(iso);
 const entry = (timeZone: string, effectiveFromWeek: string): TimeZoneEntry => ({
   timeZone,
   effectiveFromWeek,
+});
+
+describe('weekBoundsOf (US-08-03-api, BR-018, D-05-07, D48)', () => {
+  const kyiv = [entry('Europe/Kyiv', '2026-01-05')];
+  const east = [
+    entry('America/New_York', '2026-01-05'),
+    entry('Europe/Kyiv', '2026-11-02'),
+  ];
+  const west = [
+    entry('Europe/Kyiv', '2026-01-05'),
+    entry('America/New_York', '2026-11-02'),
+  ];
+  const firstUse = [entry('Europe/Kyiv', '2026-03-02')];
+
+  it.each([
+    [
+      'a DST change inside one timezone',
+      kyiv,
+      '2026-03-23',
+      '2026-03-22T22:00:00.000Z',
+      '2026-03-29T21:00:00.000Z',
+      '2026-03-16',
+    ],
+    [
+      'the week before a change to the east',
+      east,
+      '2026-10-26',
+      '2026-10-26T04:00:00.000Z',
+      '2026-11-01T22:00:00.000Z',
+      '2026-10-19',
+    ],
+    [
+      'the week of a change to the east',
+      east,
+      '2026-11-02',
+      '2026-11-01T22:00:00.000Z',
+      '2026-11-08T22:00:00.000Z',
+      '2026-10-26',
+    ],
+    [
+      'the week before a change to the west',
+      west,
+      '2026-10-26',
+      '2026-10-25T22:00:00.000Z',
+      '2026-11-01T22:00:00.000Z',
+      '2026-10-19',
+    ],
+    [
+      'the week of a change to the west',
+      west,
+      '2026-11-02',
+      '2026-11-01T22:00:00.000Z',
+      '2026-11-09T05:00:00.000Z',
+      '2026-10-26',
+    ],
+    [
+      'the first week of use',
+      firstUse,
+      '2026-03-02',
+      '2026-03-01T22:00:00.000Z',
+      '2026-03-08T22:00:00.000Z',
+      null,
+    ],
+  ])(
+    'bounds %s as weekOfInstant does, up to the start of the next week (AC-5)',
+    (_name, history, weekStart, start, end, previous) => {
+      const bounds = weekBoundsOf(history, weekStart);
+      const weekAt = (ms: number) =>
+        weekOfInstant(history, new Date(ms)).weekStart;
+
+      expect(bounds).toEqual({ start: at(start), end: at(end) });
+      expect(weekBoundsOf(history, weekAfter(weekStart, 1)).start).toEqual(
+        at(end),
+      );
+      expect(weekAt(bounds.start.getTime())).toBe(weekStart);
+      expect(weekAt(bounds.end.getTime() - 1)).toBe(weekStart);
+      // Before the first week of use no entry owns the instant.
+      if (previous !== null) {
+        expect(weekAt(bounds.start.getTime() - 1)).toBe(previous);
+      }
+    },
+  );
 });
 
 describe('weekContaining (BR-018, A2, ADR-017 Tests)', () => {

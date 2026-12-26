@@ -9,6 +9,7 @@ import {
   todayOf,
   weekContaining,
   weekAfter,
+  weekBoundsOf,
   weekEndOf,
   weekKindOf,
   weekOfInstant,
@@ -37,6 +38,11 @@ export interface WeekPosition {
   timeZone: string;
   kind: WeekKind;
   currentWeekStart: string;
+}
+
+export interface PastWeek extends WeekRef {
+  weekEnd: string;
+  bounds: { start: Date; end: Date };
 }
 
 export interface PastWeeks {
@@ -160,6 +166,26 @@ export class WeekCalendar {
   ): Promise<PastWeeks> {
     const entries = await this.history.listOf(workspaceId, tx);
     return pastWeeksOf(entries, this.clock.now(), page);
+  }
+
+  /**
+   * The asked week with its bounds as instants, from one history read and one `Clock` read; `null`
+   * unless it is a past week from the first week of use on. Throws as `today`.
+   */
+  async pastWeek(
+    workspaceId: string,
+    weekStart: string,
+    tx: TransactionContext,
+  ): Promise<PastWeek | null> {
+    const entries = await this.history.listOf(workspaceId, tx);
+    // The latest past week before the next Monday is the asked one only if it is such a week.
+    const { weeks } = pastWeeksOf(entries, this.clock.now(), {
+      before: weekAfter(weekStart, 1),
+      take: 1,
+    });
+    const [found] = weeks;
+    if (found?.weekStart !== weekStart) return null;
+    return { ...found, bounds: weekBoundsOf(entries, weekStart) };
   }
 
   /** The Sunday of the week starting on the Monday `weekStart`. */

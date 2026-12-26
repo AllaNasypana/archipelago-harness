@@ -17,16 +17,21 @@ const setup = () => {
 
 describe('ReviewableWeek.of (US-08-02-api AC-4, E3)', () => {
   it.each([
-    ['the first week of use', '2026-02-09', '2026-02-15'],
-    ['a week between', '2026-02-23', '2026-03-01'],
-    ['the latest past week', '2026-03-09', '2026-03-15'],
+    ['the first week of use', '2026-02-09', '2026-02-15', '2026-02-08'],
+    ['a week between', '2026-02-23', '2026-03-01', '2026-02-22'],
+    ['the latest past week', '2026-03-09', '2026-03-15', '2026-03-08'],
   ])(
     'accepts %s with its Sunday and timezone (AC-4, AC-5)',
-    async (_name, weekStart, weekEnd) => {
+    async (_name, weekStart, weekEnd, sundayBefore) => {
       await expect(setup()(weekStart)).resolves.toEqual({
         weekStart,
         weekEnd,
         timeZone: 'Europe/Kyiv',
+        // Monday 00:00 in Kyiv winter time is Sunday 22:00 UTC.
+        bounds: {
+          start: new Date(`${sundayBefore}T22:00:00.000Z`),
+          end: new Date(`${weekEnd}T22:00:00.000Z`),
+        },
       });
     },
   );

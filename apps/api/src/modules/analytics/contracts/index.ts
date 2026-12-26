@@ -1,5 +1,6 @@
 export {
   WeekAttention,
+  type AttentionGoalRead,
   type AttentionPlannedGoalRead,
   type VersionAttentionRead,
   type WeekAttentionRead,
@@ -10,6 +11,7 @@ export {
   AttentionPlannedGoalResponseDto,
   VersionAttentionResponseDto,
   goalOf,
+  liveGoalOf,
   plannedGoalOf,
   versionOf,
 } from '../presentation/week-attention.response.dto.js';

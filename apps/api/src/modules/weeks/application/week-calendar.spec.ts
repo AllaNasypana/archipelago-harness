@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { FakeClock } from '../../../../test/support/fake-clock.js';
 import { WEEK_VECTORS } from '../../../../test/support/week-vectors.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
@@ -800,5 +801,46 @@ describe('WeekCalendar.relativeWeek (US-07-01-api AC-1, AC-4, BR-018, D-04-17)',
     await expect(calendar.relativeWeek('ws-1', 0, TX)).rejects.toThrow(
       NO_ENTRY,
     );
+  });
+});
+
+describe('WeekCalendar.pastWeek (US-08-03-api)', () => {
+  function seeded() {
+    const reads = setup(new Date('2026-03-18T12:00:00Z'));
+    reads.history.rows.push({
+      workspaceId: 'ws-1',
+      timeZone: 'Europe/Kyiv',
+      effectiveFromWeek: '2026-02-09',
+    });
+    return reads;
+  }
+
+  it('answers the week with its Sunday, zone and bounds from one history and one clock read (AC-5)', async () => {
+    const { clock, history, calendar } = seeded();
+    const now = vi.spyOn(clock, 'now');
+
+    await expect(
+      calendar.pastWeek('ws-1', '2026-03-02', OTHER_TX),
+    ).resolves.toEqual({
+      weekStart: '2026-03-02',
+      weekEnd: '2026-03-08',
+      timeZone: 'Europe/Kyiv',
+      bounds: {
+        start: new Date('2026-03-01T22:00:00.000Z'),
+        end: new Date('2026-03-08T22:00:00.000Z'),
+      },
+    });
+
+    expect(history.listed).toEqual([{ workspaceId: 'ws-1', tx: OTHER_TX }]);
+    expect(now).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the current week', '2026-03-16'],
+    ['the week before the first', '2026-02-02'],
+  ])('answers null for %s (AC-5)', async (_name, week) => {
+    const { calendar } = seeded();
+
+    await expect(calendar.pastWeek('ws-1', week, TX)).resolves.toBeNull();
   });
 });
