@@ -1,4 +1,29 @@
+import { vi } from 'vitest';
 import { waitsForLock } from './goal-status-race.js';
+
+/**
+ * Holds the transaction of the next `method` call open: the real method runs, `written`
+ * resolves, and the call returns only after `proceed()`.
+ */
+export function holdAfter<T extends object>(
+  target: T,
+  method: keyof T & string,
+) {
+  let markWritten!: () => void;
+  let proceed!: () => void;
+  const written = new Promise<void>((resolve) => (markWritten = resolve));
+  const released = new Promise<void>((resolve) => (proceed = resolve));
+  type Method = (...args: unknown[]) => Promise<unknown>;
+  const methods = target as Record<string, Method>;
+  const real = methods[method]!.bind(target);
+  vi.spyOn(methods, method).mockImplementationOnce(async (...args) => {
+    const result = await real(...args);
+    markWritten();
+    await released;
+    return result;
+  });
+  return { written, proceed: () => proceed() };
+}
 
 /** Settled state of a promise, and its value or reason. */
 export function track(promise: Promise<unknown>) {

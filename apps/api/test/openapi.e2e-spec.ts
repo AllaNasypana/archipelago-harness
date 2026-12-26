@@ -1836,6 +1836,8 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
     const review = schemaAt(responseRef('200'));
     expect(review?.required).toContain('attention');
+    // US-08-09-api AC-2: what Finalize is sent back.
+    expect(review?.required).toContain('reviewVersion');
     expect(review?.properties['finalizedAt']?.nullable).toBe(true);
     const attentionProperty = review?.properties['attention'];
     const attention = schemaAt(
@@ -2028,30 +2030,44 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
-  it('describes finalizing a week: a required week, no body, 200 PastWeekResponseDto, 400 and 401 ApiError (US-08-08-api AC-1, AC-4)', () => {
+  it('describes finalizing a week: a required week and confirmation, 200 PastWeekResponseDto, 400, 401 and 409 ApiError (US-08-09-api AC-1, AC-7)', () => {
     const operation = document.paths[
       '/api/v1/reflections/weeks/{week}/finalize'
     ]?.['post'] as
       | (Operation & {
           operationId?: string;
           tags?: string[];
-          requestBody?: unknown;
+          requestBody?: {
+            required?: boolean;
+            content?: { 'application/json'?: { schema?: { $ref?: string } } };
+          };
         })
       | undefined;
     const refOf = (status: string) =>
       operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+    const bodyRef =
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref;
 
     expect(operation?.operationId).toBe('finalizeWeek');
     expect(operation?.tags).toEqual(['reflections']);
     expect(operation?.parameters).toEqual([
       expect.objectContaining({ name: 'week', in: 'path', required: true }),
     ]);
-    expect(operation).not.toHaveProperty('requestBody');
+    expect(operation?.requestBody?.required).toBe(true);
+    expect(bodyRef).toBe('#/components/schemas/FinalizeWeekRequestDto');
+    const body = document.components.schemas['FinalizeWeekRequestDto'] as
+      { required?: string[] } | undefined;
+    expect([...(body?.required ?? [])].sort()).toEqual([
+      'answersVersion',
+      'reviewVersion',
+    ]);
     expect(Object.keys(operation?.responses ?? {}).sort()).toEqual([
       '200',
       '400',
       '401',
+      '409',
     ]);
+    expect(refOf('409')).toBe('#/components/schemas/ApiError');
     expect(refOf('200')).toBe('#/components/schemas/PastWeekResponseDto');
     expect(refOf('400')).toBe('#/components/schemas/ApiError');
     expect(refOf('401')).toBe('#/components/schemas/ApiError');

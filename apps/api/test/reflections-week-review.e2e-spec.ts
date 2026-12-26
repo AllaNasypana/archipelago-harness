@@ -56,6 +56,7 @@ const PENDING_PAST = {
   timeZone: 'UTC',
   status: 'pending',
   finalizedAt: null,
+  reviewVersion: expect.stringMatching(/^[0-9a-f]{64}$/) as unknown,
 };
 
 interface GoalFigures {

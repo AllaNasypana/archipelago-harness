@@ -7,9 +7,9 @@ import {
 import { expectWaiting, track } from '../../../test/support/lock-wait.js';
 import { createUserWithWorkspace } from '../../../test/support/project-fixtures.js';
 import {
-  compileProjectsTestModule,
-  type ProjectsTestApp,
-} from '../../../test/support/projects-test-module.js';
+  compileAnalyticsTestModule,
+  type AnalyticsTestApp,
+} from '../../../test/support/analytics-test-module.js';
 import {
   answersRowsOf,
   insertAnswers,
@@ -18,13 +18,10 @@ import {
   insertWeek,
   weekTimesOf,
 } from '../../../test/support/week-fixtures.js';
-import { ReviewableWeek } from '../../modules/reflections/application/reviewable-week.js';
-import { WeekFinalization } from '../../modules/weeks/application/week-finalization.js';
-import { WeekCalendar, WeekLock } from '../../modules/weeks/contracts/index.js';
-import { PrismaTimeZoneHistoryRepository } from '../../modules/weeks/infrastructure/prisma-time-zone-history-repository.js';
+import { ANY_CONFIRMATION } from '../../../test/support/week-e2e.js';
+import { weekFinalizationOf } from '../../../test/support/week-finalization-test-module.js';
+import { WeekLock } from '../../modules/weeks/contracts/index.js';
 import { PrismaWeekRepository } from '../../modules/weeks/infrastructure/prisma-week-repository.js';
-import { CallerWorkspace } from '../../modules/workspaces/application/caller-workspace.js';
-import { FinalizeWeek } from './finalize-week.js';
 
 const NOW = new Date('2026-03-18T12:00:00.123Z');
 const LATER = new Date('2026-03-18T12:05:00.456Z');
@@ -68,10 +65,10 @@ class WatchedWeeks extends PrismaWeekRepository {
 }
 
 describe('FinalizeWeek (integration, US-08-08-api AC-1, AC-4, AC-5)', () => {
-  let app: ProjectsTestApp;
+  let app: AnalyticsTestApp;
 
   beforeEach(async () => {
-    app = await compileProjectsTestModule();
+    app = await compileAnalyticsTestModule({ clock: new FakeClock(NOW) });
   });
 
   afterEach(async () => {
@@ -81,22 +78,23 @@ describe('FinalizeWeek (integration, US-08-08-api AC-1, AC-4, AC-5)', () => {
 
   afterAll(closeIdentityDb);
 
+  const confirmationOf = (userId: string) =>
+    weekFinalizationOf(app, { clock: new FakeClock(NOW) }).confirmationOf(
+      userId,
+      PAST,
+    );
+
   const finalize = (
     userId: string,
+    confirmation: { reviewVersion: string; answersVersion: number },
     clock = new FakeClock(NOW),
     weeks = new WatchedWeeks(),
-  ) => {
-    const calendar = new WeekCalendar(
-      clock,
-      new PrismaTimeZoneHistoryRepository(),
-    );
-    return new FinalizeWeek(
-      app.unitOfWork,
-      new CallerWorkspace(app.workspaces),
-      new ReviewableWeek(calendar),
-      new WeekFinalization(weeks, clock),
-    ).execute({ userId, week: PAST });
-  };
+  ) =>
+    weekFinalizationOf(app, { clock, weeks }).finalizeWeek.execute({
+      userId,
+      week: PAST,
+      confirmation,
+    });
 
   const finalizedAt = (at: Date) => ({
     weekStart: PAST,
@@ -108,6 +106,7 @@ describe('FinalizeWeek (integration, US-08-08-api AC-1, AC-4, AC-5)', () => {
     const user = await createUserWithWorkspace();
     await insertWeek(user.workspaceId, PAST);
     const clock = new FakeClock(NOW);
+    const confirmation = await confirmationOf(user.id);
     let rival: ReturnType<typeof track> | undefined;
 
     await app.unitOfWork.run(async (tx) => {
@@ -116,7 +115,7 @@ describe('FinalizeWeek (integration, US-08-08-api AC-1, AC-4, AC-5)', () => {
         [PAST],
         tx,
       );
-      rival = track(finalize(user.id, clock));
+      rival = track(finalize(user.id, confirmation, clock));
       await expectWaiting(rival);
       clock.set(LATER);
     });
@@ -136,11 +135,15 @@ describe('FinalizeWeek (integration, US-08-08-api AC-1, AC-4, AC-5)', () => {
       const user = await createUserWithWorkspace();
       if (seeded) await insertWeek(user.workspaceId, PAST);
       const held = new WatchedWeeks({ pauses: true });
-      const first = finalize(user.id, new FakeClock(NOW), held);
+      const confirmation = await confirmationOf(user.id);
+      const first = finalize(user.id, confirmation, new FakeClock(NOW), held);
       first.catch(() => undefined);
       await Promise.race([held.written, first]);
       const weeks = new WatchedWeeks();
-      const second = track(finalize(user.id, new FakeClock(LATER), weeks));
+      // Not current: after a finalization nothing is compared.
+      const second = track(
+        finalize(user.id, ANY_CONFIRMATION, new FakeClock(LATER), weeks),
+      );
       try {
         await expectWaiting(second);
       } finally {
@@ -169,15 +172,21 @@ describe('FinalizeWeek (integration, US-08-08-api AC-1, AC-4, AC-5)', () => {
       const weeksBefore = await weekTimesOf(user.workspaceId);
       const answersBefore = await answersRowsOf(user.workspaceId);
       const failure = new Error('failed after the mark');
+      const confirmation = await confirmationOf(user.id);
 
       await expect(
-        finalize(user.id, new FakeClock(NOW), new WatchedWeeks({ failure })),
+        finalize(
+          user.id,
+          confirmation,
+          new FakeClock(NOW),
+          new WatchedWeeks({ failure }),
+        ),
       ).rejects.toBe(failure);
 
       expect(await weekTimesOf(user.workspaceId)).toEqual(weeksBefore);
       expect(await answersRowsOf(user.workspaceId)).toEqual(answersBefore);
       await expect(
-        finalize(user.id, new FakeClock(LATER)),
+        finalize(user.id, confirmation, new FakeClock(LATER)),
       ).resolves.toMatchObject(finalizedAt(LATER));
     },
   );

@@ -21,6 +21,8 @@ import { ListPastWeeks } from './application/list-past-weeks.js';
 import { ReflectionAnswersRepository } from './application/reflection-answers-repository.js';
 import { ReviewableWeek } from './application/reviewable-week.js';
 import { SaveWeekAnswers } from './application/save-week-answers.js';
+import { WeekConfirmation } from './application/week-confirmation.js';
+import { WeekReview } from './application/week-review.js';
 import { PrismaReflectionAnswersRepository } from './infrastructure/prisma-reflection-answers-repository.js';
 import { ReflectionsController } from './presentation/reflections.controller.js';
 
@@ -42,19 +44,19 @@ import { ReflectionsController } from './presentation/reflections.controller.js'
       WeekStatus,
     ]),
     provide(ReviewableWeek, [WeekCalendar]),
+    provide(WeekReview, [WeekAttention, GoalReferences, WeekCalendar]),
     provide(GetWeekReview, [
       UnitOfWork,
       CallerWorkspace,
       ReviewableWeek,
       WeekStatus,
-      WeekAttention,
-      GoalReferences,
-      WeekCalendar,
+      WeekReview,
     ]),
     {
       provide: ReflectionAnswersRepository,
       useClass: PrismaReflectionAnswersRepository,
     },
+    provide(WeekConfirmation, [WeekReview, ReflectionAnswersRepository]),
     provide(GetWeekAnswers, [
       UnitOfWork,
       CallerWorkspace,
@@ -69,6 +71,6 @@ import { ReflectionsController } from './presentation/reflections.controller.js'
       ReflectionAnswersRepository,
     ]),
   ],
-  exports: [ReviewableWeek],
+  exports: [ReviewableWeek, WeekConfirmation],
 })
 export class ReflectionsModule {}

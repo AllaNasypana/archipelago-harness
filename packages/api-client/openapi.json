@@ -885,6 +885,26 @@
         ],
         "type": "object"
       },
+      "FinalizeWeekRequestDto": {
+        "properties": {
+          "answersVersion": {
+            "description": "The `version` of the answers that were confirmed; 0 when none were saved.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reviewVersion": {
+            "description": "The `reviewVersion` of the week review that was confirmed.",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reviewVersion",
+          "answersVersion"
+        ],
+        "type": "object"
+      },
       "GoalArchiveImpactResponseDto": {
         "properties": {
           "weeks": {
@@ -2407,6 +2427,11 @@
             },
             "type": "array"
           },
+          "reviewVersion": {
+            "description": "The version of this review, to send when the week is finalized. Opaque: compare or send it, never interpret it.",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "pending",
@@ -2442,6 +2467,7 @@
           "timeZone",
           "status",
           "finalizedAt",
+          "reviewVersion",
           "attention",
           "progress",
           "weeklyAttention"
@@ -6708,7 +6734,7 @@
     },
     "/api/v1/reflections/weeks/{week}/finalize": {
       "post": {
-        "description": "Finalizes one past week since the first week of use. It cannot be undone; a repeat answers the first time and changes nothing (FR-043, BR-028, BR-029).",
+        "description": "Finalizes one past week since the first week of use. It takes the confirmed versions of the review and the answers, cannot be undone, and a repeat answers the first time and changes nothing (FR-043, BR-028, BR-029).",
         "operationId": "finalizeWeek",
         "parameters": [
           {
@@ -6722,6 +6748,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizeWeekRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -6752,6 +6788,16 @@
               }
             },
             "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`week_review_changed`: the review or the answers are no longer the confirmed ones."
           }
         },
         "security": [

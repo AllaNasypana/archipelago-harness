@@ -8,12 +8,13 @@ import {
   plannedGoalOf,
   versionOf,
 } from '../../analytics/contracts/index.js';
+import type { VersionedWeekReview } from '../application/get-week-review.js';
+import { REVIEW_VERSION_PATTERN } from '../application/review-fingerprint.js';
 import type {
   ReviewVersionRead,
   WeekReviewGoalDaysRead,
   WeekReviewGoalProgressRead,
-  WeekReviewRead,
-} from '../application/get-week-review.js';
+} from '../application/week-review.js';
 import { PastWeekResponseDto } from './past-week.response.dto.js';
 
 export class WeekReviewPlannedGoalResponseDto extends AttentionPlannedGoalResponseDto {
@@ -105,6 +106,13 @@ export class WeekReviewGoalDaysResponseDto extends OmitType(
 
 /** A past week, as in the list, with its attention, time by day and progress (FR-041, BR-030). */
 export class WeekReviewResponseDto extends PastWeekResponseDto {
+  @ApiProperty({
+    pattern: REVIEW_VERSION_PATTERN.source,
+    description:
+      'The version of this review, to send when the week is finalized. Opaque: compare or send it, never interpret it.',
+  })
+  reviewVersion!: string;
+
   @ApiProperty({ type: () => WeekReviewAttentionResponseDto })
   attention!: WeekReviewAttentionResponseDto;
 
@@ -122,12 +130,13 @@ export class WeekReviewResponseDto extends PastWeekResponseDto {
   })
   weeklyAttention!: WeekReviewGoalDaysResponseDto[];
 
-  static override from(read: WeekReviewRead): WeekReviewResponseDto {
+  static override from(read: VersionedWeekReview): WeekReviewResponseDto {
     const { trackedMinutes, goals, original, current } = read.attention;
     return Object.assign(
       new WeekReviewResponseDto(),
       PastWeekResponseDto.from(read),
       {
+        reviewVersion: read.reviewVersion,
         attention: {
           trackedMinutes,
           goals: goals.map(goalOf),

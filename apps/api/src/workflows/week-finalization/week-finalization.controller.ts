@@ -1,7 +1,15 @@
-import { Controller, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -16,9 +24,11 @@ import {
 import {
   PastWeekResponseDto,
   WeekNotReviewableError,
+  WeekReviewChangedError,
   WeekReviewParamsDto,
 } from '../../modules/reflections/contracts/index.js';
 import { FinalizeWeek } from './finalize-week.js';
+import { FinalizeWeekRequestDto } from './finalize-week.request.dto.js';
 
 @ApiTags('reflections')
 @Controller('reflections')
@@ -32,10 +42,15 @@ export class WeekFinalizationController {
   @ApiOperation({
     operationId: 'finalizeWeek',
     description:
-      'Finalizes one past week since the first week of use. It cannot be undone; a repeat answers the first time and changes nothing (FR-043, BR-028, BR-029).',
+      'Finalizes one past week since the first week of use. It takes the confirmed versions of the review and the answers, cannot be undone, and a repeat answers the first time and changes nothing (FR-043, BR-028, BR-029).',
   })
   @ApiOkResponse({ type: PastWeekResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`week_review_changed`: the review or the answers are no longer the confirmed ones.',
+  })
   @ApiUnauthorizedResponse({
     type: ApiErrorBody,
     description:
@@ -44,12 +59,14 @@ export class WeekFinalizationController {
   async finalize(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
     @Param() params: WeekReviewParamsDto,
+    @Body() body: FinalizeWeekRequestDto,
   ): Promise<PastWeekResponseDto> {
     try {
       return PastWeekResponseDto.from(
         await this.finalizeWeekUseCase.execute({
           userId: principal.userId,
           week: params.week,
+          confirmation: body,
         }),
       );
     } catch (error) {
@@ -57,6 +74,9 @@ export class WeekFinalizationController {
         throw new ApiErrorException(400, 'validation_failed', {
           week: [error.code],
         });
+      }
+      if (error instanceof WeekReviewChangedError) {
+        throw new ApiErrorException(409, error.code);
       }
       throw error;
     }

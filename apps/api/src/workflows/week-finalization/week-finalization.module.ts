@@ -3,7 +3,10 @@ import { provide } from '../../common/provide.js';
 import { UnitOfWork } from '../../common/unit-of-work.js';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { IdentityModule } from '../../modules/identity/identity.module.js';
-import { ReviewableWeek } from '../../modules/reflections/contracts/index.js';
+import {
+  ReviewableWeek,
+  WeekConfirmation,
+} from '../../modules/reflections/contracts/index.js';
 import { ReflectionsModule } from '../../modules/reflections/reflections.module.js';
 import { WeekFinalization } from '../../modules/weeks/contracts/index.js';
 import { WeeksModule } from '../../modules/weeks/weeks.module.js';
@@ -28,6 +31,7 @@ import { WeekFinalizationController } from './week-finalization.controller.js';
       CallerWorkspace,
       ReviewableWeek,
       WeekFinalization,
+      WeekConfirmation,
     ]),
   ],
 })

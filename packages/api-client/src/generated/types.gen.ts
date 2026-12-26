@@ -265,6 +265,17 @@ export type ExpectedAttentionResponseDto = {
     items: Array<ExpectedAttentionItemResponseDto>;
 };
 
+export type FinalizeWeekRequestDto = {
+    /**
+     * The `version` of the answers that were confirmed; 0 when none were saved.
+     */
+    answersVersion: number;
+    /**
+     * The `reviewVersion` of the week review that was confirmed.
+     */
+    reviewVersion: string;
+};
+
 export type GoalArchiveImpactResponseDto = {
     weeks: Array<AffectedWeekResponseDto>;
 };
@@ -782,6 +793,10 @@ export type WeekReviewResponseDto = {
      * The planned Goals in plan order; without a plan, the Goals with time or a Progress Event.
      */
     progress: Array<WeekReviewGoalProgressResponseDto>;
+    /**
+     * The version of this review, to send when the week is finalized. Opaque: compare or send it, never interpret it.
+     */
+    reviewVersion: string;
     status: 'pending' | 'finalized';
     /**
      * IANA zone fixed for the week.
@@ -2464,7 +2479,7 @@ export type SaveWeekAnswersResponses = {
 export type SaveWeekAnswersResponse = SaveWeekAnswersResponses[keyof SaveWeekAnswersResponses];
 
 export type FinalizeWeekData = {
-    body?: never;
+    body: FinalizeWeekRequestDto;
     path: {
         week: string;
     };
@@ -2478,6 +2493,10 @@ export type FinalizeWeekErrors = {
      * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
      */
     401: ApiError;
+    /**
+     * `week_review_changed`: the review or the answers are no longer the confirmed ones.
+     */
+    409: ApiError;
 };
 
 export type FinalizeWeekError = FinalizeWeekErrors[keyof FinalizeWeekErrors];

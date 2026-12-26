@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 11
-updated_at: 2026-12-26T10:56:43Z
+version: 12
+updated_at: 2026-12-26T12:09:10Z
 produced_by: backlog-sync
 ---
 
@@ -225,3 +225,16 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   means this.
 - **Source:** owner, 2026-12-26, US-08-08-api CLARIFICATION Q1
 - **Affects:** US-08-08-api, US-08-09-api, US-08-10-api, US-08-09-web
+
+### D-08-17 — A confirmation covers the week as the page shows it, names and states included
+
+- **Status:** DECIDED
+- **Decision:** The finalization compares the confirmation with the review as the page shows it, not
+  with every change of the records behind it: a change the review does not show (a Contribution's
+  note), changes that cancel out and a change undone before Finalize do not refuse it. Every save
+  of the answers counts, through their `version`. A new name or state (completed, archived) of a
+  Goal or Project in the review, made after the user read it, counts as a change and refuses the
+  finalization until the review is read and confirmed again. US-08-10-api keeps the very names and
+  states that were compared; the conflict banner of US-08-10-web mentions Goals and Projects.
+- **Source:** owner, 2026-12-26, US-08-09-api CLARIFICATION Q1, Q2
+- **Affects:** US-08-09-api, US-08-10-api, US-08-09-web, US-08-10-web

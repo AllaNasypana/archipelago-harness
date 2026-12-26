@@ -15,6 +15,7 @@ import { WeekStatus } from '../../weeks/contracts/index.js';
 import { WeekNotReviewableError } from '../domain/errors.js';
 import { GetWeekReview } from './get-week-review.js';
 import { ReviewableWeek } from './reviewable-week.js';
+import { WeekReview } from './week-review.js';
 
 // The clock is Wednesday 2026-03-18, so 2026-03-09 is the latest past week.
 const PAST = '2026-03-09';
@@ -107,14 +108,16 @@ function setup(options: SetupOptions = {}) {
     callerWorkspace,
     new ReviewableWeek(calendar),
     new WeekStatus(weeks),
-    new WeekAttention(
-      calendar,
-      minutes as unknown as ContributionMinutes,
-      baselines as unknown as PlanBaselines,
+    new WeekReview(
+      new WeekAttention(
+        calendar,
+        minutes as unknown as ContributionMinutes,
+        baselines as unknown as PlanBaselines,
+        goals as unknown as GoalReferences,
+      ),
       goals as unknown as GoalReferences,
+      calendar,
     ),
-    goals as unknown as GoalReferences,
-    calendar,
   );
   return {
     ...base,

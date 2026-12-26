@@ -12,7 +12,13 @@ import {
   answersRowsOf,
   insertAnswers,
 } from './support/reflection-answers-fixtures.js';
-import { getWith, weekCaller, type WeekCaller } from './support/week-e2e.js';
+import {
+  ANY_CONFIRMATION,
+  confirmationOf,
+  getWith,
+  weekCaller,
+  type WeekCaller,
+} from './support/week-e2e.js';
 import { insertWeek, weekTimesOf } from './support/week-fixtures.js';
 
 // Wednesday: the current week starts on 2026-03-16.
@@ -103,8 +109,9 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
       const rows = await answersRowsOf(caller.workspaceId);
       const read = await answersOf(caller, PAST);
       const revision = await revisionOf(caller);
+      const confirmation = await confirmationOf(app, caller, PAST);
 
-      const response = await finalize(caller.token, PAST);
+      const response = await finalize(caller.token, PAST, confirmation);
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual(finalizedPast);
@@ -140,29 +147,36 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
       ]) {
         expect(before[table]?.length, table).toBeGreaterThan(0);
       }
+      const confirmation = await confirmationOf(app, caller, PAST);
 
-      const response = await finalize(caller.token, PAST);
+      const response = await finalize(caller.token, PAST, confirmation);
 
       expect(response.status).toBe(200);
       expect(await unchanged()).toEqual(before);
     });
 
-    it('does not read a JSON body that is sent (AC-1)', async () => {
+    it('refuses a confirmation with an unknown field and stores nothing (US-08-09-api AC-7)', async () => {
       const caller = await user();
+      const confirmation = await confirmationOf(app, caller, PAST);
 
       const response = await finalize(caller.token, PAST, {
-        version: 7,
+        ...confirmation,
         unknown: 'x',
       });
 
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual(finalizedPast);
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        code: 'validation_failed',
+        fieldErrors: { unknown: ['whitelist_validation'] },
+      });
+      expect(await weekTimesOf(caller.workspaceId)).toEqual([]);
     });
 
     it('finalizes a bare week with an older one still pending, then the older one (AC-3)', async () => {
       const caller = await user();
+      const confirmation = await confirmationOf(app, caller, PAST);
 
-      const response = await finalize(caller.token, PAST);
+      const response = await finalize(caller.token, PAST, confirmation);
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual(finalizedPast);
@@ -177,7 +191,11 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
         status: 'pending',
       });
 
-      const older = await finalize(caller.token, OLDER);
+      const older = await finalize(
+        caller.token,
+        OLDER,
+        await confirmationOf(app, caller, OLDER),
+      );
 
       expect(older.status).toBe(200);
       expect(older.body).toMatchObject({
@@ -189,13 +207,14 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
 
   it('answers a repeat with the first status and time and writes nothing (AC-4)', async () => {
     const caller = await user();
-    const first = await finalize(caller.token, PAST);
+    const confirmation = await confirmationOf(app, caller, PAST);
+    const first = await finalize(caller.token, PAST, confirmation);
     expect(first.status).toBe(200);
     const rows = await weekTimesOf(caller.workspaceId);
     const revision = await revisionOf(caller);
     clock.set(new Date(START.getTime() + 60_000));
 
-    const second = await finalize(caller.token, PAST);
+    const second = await finalize(caller.token, PAST, confirmation);
 
     expect(second.status).toBe(200);
     expect(second.body).toEqual(first.body);
@@ -227,7 +246,7 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
       }
       const revision = await revisionOf(caller);
 
-      const response = await finalize(caller.token, week);
+      const response = await finalize(caller.token, week, ANY_CONFIRMATION);
 
       expect(response.status).toBe(400);
       expect(response.body).toEqual({
@@ -243,7 +262,11 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
       await insertWeek(caller.workspaceId, BEFORE_FIRST, true, START);
       const rows = await weekTimesOf(caller.workspaceId);
 
-      const response = await finalize(caller.token, BEFORE_FIRST);
+      const response = await finalize(
+        caller.token,
+        BEFORE_FIRST,
+        ANY_CONFIRMATION,
+      );
 
       expect(response.status).toBe(400);
       expect(response.body).toEqual({
@@ -257,8 +280,9 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
   it("finalizes only the caller's week (AC-1)", async () => {
     const caller = await user();
     const other = await user();
+    const confirmation = await confirmationOf(app, caller, PAST);
 
-    const response = await finalize(caller.token, PAST);
+    const response = await finalize(caller.token, PAST, confirmation);
 
     expect(response.status).toBe(200);
     expect(await overviewItem(other, PAST)).toMatchObject({
@@ -283,7 +307,7 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize (e2e, US-08-08-api)', (
   it('answers 500 internal_error for a Workspace without a timezone entry and stores nothing (AC-5)', async () => {
     const caller = await weekCaller(app, []);
 
-    const response = await finalize(caller.token, PAST);
+    const response = await finalize(caller.token, PAST, ANY_CONFIRMATION);
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({ code: 'internal_error' });
