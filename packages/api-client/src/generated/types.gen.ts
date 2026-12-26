@@ -537,6 +537,25 @@ export type RequestVerificationEmailDto = {
     locale?: 'en' | 'uk';
 };
 
+export type SaveWeekAnswersRequestDto = {
+    /**
+     * What didn't go as planned?
+     */
+    didNotGoAsPlanned: string;
+    /**
+     * The `version` read; 0 when no answers are stored yet.
+     */
+    version: number;
+    /**
+     * What went well?
+     */
+    wentWell: string;
+    /**
+     * What will I change next week?
+     */
+    willChangeNextWeek: string;
+};
+
 export type SaveWeeklyPlanRequestDto = {
     /**
      * In plan order; distinct Goals; the total of `plannedAttention` is at most 100.
@@ -634,6 +653,16 @@ export type VersionAttentionResponseDto = {
     unplannedGoals: Array<AttentionShareGoalResponseDto>;
     unplannedMinutes: number;
     version: number;
+};
+
+export type WeekAnswersResponseDto = {
+    didNotGoAsPlanned: string;
+    /**
+     * 0 when no answers are stored yet.
+     */
+    version: number;
+    wentWell: string;
+    willChangeNextWeek: string;
 };
 
 export type WeekAttentionResponseDto = {
@@ -2379,6 +2408,60 @@ export type GetWeekReviewResponses = {
 };
 
 export type GetWeekReviewResponse = GetWeekReviewResponses[keyof GetWeekReviewResponses];
+
+export type GetWeekAnswersData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/reflections/weeks/{week}/answers';
+};
+
+export type GetWeekAnswersErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekAnswersError = GetWeekAnswersErrors[keyof GetWeekAnswersErrors];
+
+export type GetWeekAnswersResponses = {
+    200: WeekAnswersResponseDto;
+};
+
+export type GetWeekAnswersResponse = GetWeekAnswersResponses[keyof GetWeekAnswersResponses];
+
+export type SaveWeekAnswersData = {
+    body: SaveWeekAnswersRequestDto;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/reflections/weeks/{week}/answers';
+};
+
+export type SaveWeekAnswersErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `week_finalized` (BR-029); `stale_write`: `version` is not the stored one (ADR-012).
+     */
+    409: ApiError;
+};
+
+export type SaveWeekAnswersError = SaveWeekAnswersErrors[keyof SaveWeekAnswersErrors];
+
+export type SaveWeekAnswersResponses = {
+    200: WeekAnswersResponseDto;
+};
+
+export type SaveWeekAnswersResponse = SaveWeekAnswersResponses[keyof SaveWeekAnswersResponses];
 
 export type GetWeekOfDateData = {
     body?: never;

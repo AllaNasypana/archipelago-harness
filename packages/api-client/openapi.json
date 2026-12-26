@@ -1667,6 +1667,38 @@
         },
         "type": "object"
       },
+      "SaveWeekAnswersRequestDto": {
+        "properties": {
+          "didNotGoAsPlanned": {
+            "description": "What didn't go as planned?",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "version": {
+            "description": "The `version` read; 0 when no answers are stored yet.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "wentWell": {
+            "description": "What went well?",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "willChangeNextWeek": {
+            "description": "What will I change next week?",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "wentWell",
+          "didNotGoAsPlanned",
+          "willChangeNextWeek",
+          "version"
+        ],
+        "type": "object"
+      },
       "SaveWeeklyPlanRequestDto": {
         "properties": {
           "goals": {
@@ -1982,6 +2014,31 @@
           "unplanned",
           "goals",
           "unplannedGoals"
+        ],
+        "type": "object"
+      },
+      "WeekAnswersResponseDto": {
+        "properties": {
+          "didNotGoAsPlanned": {
+            "type": "string"
+          },
+          "version": {
+            "description": "0 when no answers are stored yet.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "wentWell": {
+            "type": "string"
+          },
+          "willChangeNextWeek": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "wentWell",
+          "didNotGoAsPlanned",
+          "willChangeNextWeek",
+          "version"
         ],
         "type": "object"
       },
@@ -6490,6 +6547,152 @@
               }
             },
             "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "reflections"
+        ]
+      }
+    },
+    "/api/v1/reflections/weeks/{week}/answers": {
+      "get": {
+        "description": "The reflection answers of one past week: three empty strings and `version` 0 before the first save (FR-042, BR-028).",
+        "operationId": "getWeekAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekAnswersResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "reflections"
+        ]
+      },
+      "put": {
+        "description": "Saves the three reflection answers of one past week that is not finalized, exactly as sent, and raises `version` (FR-042, BR-029, BR-031).",
+        "operationId": "saveWeekAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWeekAnswersRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekAnswersResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`week_finalized` (BR-029); `stale_write`: `version` is not the stored one (ADR-012)."
           }
         },
         "security": [

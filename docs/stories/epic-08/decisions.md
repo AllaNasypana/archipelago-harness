@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 8
-updated_at: 2026-12-26T08:53:32Z
+version: 10
+updated_at: 2026-12-26T09:57:48Z
 produced_by: backlog-sync
 ---
 
@@ -192,3 +192,25 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   list are the ones with a colour of their own.
 - **Source:** owner, 2026-12-26, US-08-04-api CLARIFICATION Q1
 - **Affects:** US-08-04-api, US-08-04-web, US-08-05-web, US-08-10-api
+
+### D-08-14 — The answers of a past week are a read of their own
+
+- **Status:** DECIDED
+- **Decision:** The three answers of a past week and their `version` are read by
+  `GET /reflections/weeks/{week}/answers`; the review read `GET /reflections/weeks/{week}`
+  (D-08-11) does not carry them. A week with no saved draft answers `200` with three empty answers
+  and `version: 0`, the value the first save sends. A reload after a conflict reads the answers
+  only; what a confirmation covers (D-08-05) takes the draft `version` from this read.
+- **Source:** owner, 2026-12-26, US-08-06-api CLARIFICATION Q3
+- **Affects:** US-08-06-api, US-08-06-web, US-08-07-web, US-08-08-api, US-08-09-api
+
+### D-08-15 — The answers of a week stay one row after the finalization
+
+- **Status:** DECIDED
+- **Decision:** The answers of a past week are one row per Workspace and week, written by
+  US-08-06-api. The finalization does not copy them: the same row is the finalized Reflection's
+  answers, read-only because its week is finalized (`WeekLock.assertOpen`). The state of the week
+  is held by `weeks` only. US-08-08-api adds no second table of answers and settles how the
+  finalization reads this row through the `reflections` contract (ADR-014).
+- **Source:** owner, 2026-12-26, US-08-06-api CLARIFICATION Q6
+- **Affects:** US-08-06-api, US-08-08-api, US-08-10-api

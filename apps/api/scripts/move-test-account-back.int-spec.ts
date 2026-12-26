@@ -21,6 +21,10 @@ import {
   createUserWithWorkspace,
   insertProject,
 } from '../test/support/project-fixtures.js';
+import {
+  answersRowsOf,
+  insertAnswers,
+} from '../test/support/reflection-answers-fixtures.js';
 import { finalizeWeek, insertWeek } from '../test/support/week-fixtures.js';
 import { weekAfter, weekOfInstant } from '../src/modules/weeks/domain/week.js';
 import { MoveRefusal } from './move-test-account-back.js';
@@ -32,6 +36,7 @@ const W = '2026-03-16';
 const MOVED: Record<string, { dates?: string[]; instants?: string[] }> = {
   workspace_time_zones: { dates: ['effective_from_week'] },
   weeks: { dates: ['week_start'] },
+  reflection_answers: { dates: ['week_start'] },
   weekly_plans: { dates: ['week_start'], instants: ['created_at'] },
   weekly_plan_versions: { instants: ['confirmed_at'] },
   contributions: { dates: ['date'], instants: ['created_at', 'updated_at'] },
@@ -163,7 +168,7 @@ describe('moveAccountBack (integration, US-00-41-api)', () => {
       const account = await seedFullAccount({ firstWeek: W });
       const before = await accountRowsOf(account.workspaceId);
       for (const table of Object.keys(MOVED))
-        expect(before[table]).not.toEqual([]);
+        expect(before[table] ?? []).not.toEqual([]);
 
       const result = await moveBack(account.email, 2, NOW);
 
@@ -185,6 +190,24 @@ describe('moveAccountBack (integration, US-00-41-api)', () => {
         },
       });
     });
+  });
+
+  it('moves the answers of two neighbouring weeks by one week (US-08-06-api, D-08-09)', async () => {
+    const account = await seedFullAccount({ firstWeek: W });
+    const { workspaceId } = account;
+    // The later week's row is the older one, so a single UPDATE in heap order would collide.
+    await insertAnswers({
+      workspaceId,
+      weekStart: '2026-03-09',
+      wentWell: 'Earlier',
+    });
+
+    await moveBack(account.email, 1, NOW);
+
+    expect(await answersRowsOf(workspaceId)).toMatchObject([
+      { week_start: '2026-03-02', went_well: 'Earlier' },
+      { week_start: '2026-03-09', went_well: 'Well' },
+    ]);
   });
 
   describe('place in the week', () => {

@@ -10,6 +10,7 @@ export const MOVED_COLUMNS = {
   weeks: { dates: ['week_start'], instants: [] },
   weekly_plans: { dates: ['week_start'], instants: ['created_at'] },
   weekly_plan_versions: { dates: [], instants: ['confirmed_at'] },
+  reflection_answers: { dates: ['week_start'], instants: [] },
   contributions: { dates: ['date'], instants: ['created_at', 'updated_at'] },
   projects: {
     dates: [],
@@ -159,6 +160,10 @@ async function moveInTransaction(
        FROM app.weekly_plans WHERE workspace_id = $1 ORDER BY week_start`,
     [workspaceId, weeks, now, timeZone],
   );
+  const answers = await client.query<{ id: string }>(
+    'SELECT id FROM app.reflection_answers WHERE workspace_id = $1 ORDER BY week_start',
+    [workspaceId],
+  );
   if (weekRows.some((week) => week.finalized)) {
     throw new MoveRefusal('the account has a finalized week');
   }
@@ -174,6 +179,8 @@ async function moveInTransaction(
   for (const week of weekRows) await shift(client, 'weeks', move, week.id);
   for (const plan of plans.rows)
     await shift(client, 'weekly_plans', move, plan.id);
+  for (const row of answers.rows)
+    await shift(client, 'reflection_answers', move, row.id);
   const planVersions = await shift(client, 'weekly_plan_versions', move);
   const contributions = await shift(client, 'contributions', move);
   const projects = await shift(client, 'projects', move);

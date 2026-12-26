@@ -1969,6 +1969,65 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(day?.properties['minutes']).not.toHaveProperty('maximum');
   });
 
+  it('describes reading and saving the answers of a week: statuses, the request limits and the required response fields (US-08-06-api AC-1, AC-2, AC-4)', () => {
+    type Body = { content?: Record<string, { schema?: { $ref?: string } }> };
+    type Documented = Operation & {
+      operationId?: string;
+      tags?: string[];
+      requestBody?: Body;
+    };
+    const path = document.paths['/api/v1/reflections/weeks/{week}/answers'];
+    const read = path?.['get'] as Documented | undefined;
+    const save = path?.['put'] as Documented | undefined;
+    const refOf = (body: Body | undefined) =>
+      body?.content?.['application/json']?.schema?.$ref;
+    const schemaAt = (ref: string | undefined) =>
+      document.components.schemas[ref?.split('/').at(-1) ?? ''] as
+        { required?: string[]; properties: Record<string, object> } | undefined;
+    const answers = ['didNotGoAsPlanned', 'wentWell', 'willChangeNextWeek'];
+    const fields = [...answers, 'version'].sort();
+
+    expect(read?.operationId).toBe('getWeekAnswers');
+    expect(save?.operationId).toBe('saveWeekAnswers');
+    for (const operation of [read, save]) {
+      expect(operation?.tags).toEqual(['reflections']);
+      expect(operation?.parameters).toEqual([
+        expect.objectContaining({ name: 'week', in: 'path', required: true }),
+      ]);
+    }
+    expect(Object.keys(read?.responses ?? {}).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+    ]);
+    expect(Object.keys(save?.responses ?? {}).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+      '409',
+    ]);
+    expect(read?.responses['200']?.headers).toHaveProperty('Cache-Control');
+    expect(refOf(save?.responses['409'])).toBe('#/components/schemas/ApiError');
+
+    const body = schemaAt(refOf(save?.requestBody));
+    expect([...(body?.required ?? [])].sort()).toEqual(fields);
+    for (const name of answers) {
+      expect(body?.properties[name]).toMatchObject({
+        type: 'string',
+        maxLength: 2000,
+      });
+    }
+    expect(body?.properties['version']).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+      maximum: 2147483647,
+    });
+    for (const operation of [read, save]) {
+      const response = schemaAt(refOf(operation?.responses['200']));
+      expect([...(response?.required ?? [])].sort()).toEqual(fields);
+    }
+  });
+
   const clientFile = (path: string) =>
     readFileSync(
       new URL(`../../../packages/api-client/${path}`, import.meta.url),

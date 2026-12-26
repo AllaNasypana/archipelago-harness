@@ -7,13 +7,21 @@ import { WeekAttention } from '../analytics/contracts/index.js';
 import { GoalReferences } from '../goals/contracts/index.js';
 import { GoalsModule } from '../goals/goals.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
-import { WeekCalendar, WeekStatus } from '../weeks/contracts/index.js';
+import {
+  WeekCalendar,
+  WeekLock,
+  WeekStatus,
+} from '../weeks/contracts/index.js';
 import { WeeksModule } from '../weeks/weeks.module.js';
 import { CallerWorkspace } from '../workspaces/contracts/index.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
+import { GetWeekAnswers } from './application/get-week-answers.js';
 import { GetWeekReview } from './application/get-week-review.js';
 import { ListPastWeeks } from './application/list-past-weeks.js';
+import { ReflectionAnswersRepository } from './application/reflection-answers-repository.js';
 import { ReviewableWeek } from './application/reviewable-week.js';
+import { SaveWeekAnswers } from './application/save-week-answers.js';
+import { PrismaReflectionAnswersRepository } from './infrastructure/prisma-reflection-answers-repository.js';
 import { ReflectionsController } from './presentation/reflections.controller.js';
 
 @Module({
@@ -42,6 +50,23 @@ import { ReflectionsController } from './presentation/reflections.controller.js'
       WeekAttention,
       GoalReferences,
       WeekCalendar,
+    ]),
+    {
+      provide: ReflectionAnswersRepository,
+      useClass: PrismaReflectionAnswersRepository,
+    },
+    provide(GetWeekAnswers, [
+      UnitOfWork,
+      CallerWorkspace,
+      ReviewableWeek,
+      ReflectionAnswersRepository,
+    ]),
+    provide(SaveWeekAnswers, [
+      UnitOfWork,
+      CallerWorkspace,
+      ReviewableWeek,
+      WeekLock,
+      ReflectionAnswersRepository,
     ]),
   ],
 })

@@ -10,6 +10,7 @@ import {
   insertProgressEvent,
 } from './goal-fixtures.js';
 import { db, insertSession } from './identity-fixtures.js';
+import { insertAnswers } from './reflection-answers-fixtures.js';
 import { createUserWithWorkspace, insertProject } from './project-fixtures.js';
 import { insertWeek } from './week-fixtures.js';
 import { insertPlanVersion } from './weekly-plan-fixtures.js';
@@ -80,7 +81,7 @@ export interface Account {
   goalId: string;
 }
 
-/** One week's rows: week, plan with two versions and a position, Contribution and two Events. */
+/** One week's rows: week, plan (two versions, a position), Contribution, two Events, answers. */
 export async function addWeekData(
   account: Account,
   weekStart: string,
@@ -90,6 +91,7 @@ export async function addWeekData(
   const at = (days: number) =>
     new Date(`${shiftDate(weekStart, days)}T09:00:00.000Z`);
   await insertWeek(workspaceId, weekStart);
+  await insertAnswers({ workspaceId, weekStart });
   const plan = await db().query<{ id: string }>(
     `INSERT INTO app.weekly_plans (workspace_id, week_start) VALUES ($1, $2::date) RETURNING id`,
     [workspaceId, weekStart],

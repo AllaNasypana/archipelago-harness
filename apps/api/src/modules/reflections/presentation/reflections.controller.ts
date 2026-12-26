@@ -1,14 +1,17 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
   Param,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -20,12 +23,20 @@ import {
   SessionGuard,
   type AuthenticatedPrincipal,
 } from '../../identity/contracts/index.js';
+import { WeekFinalizedError } from '../../weeks/contracts/index.js';
+import { GetWeekAnswers } from '../application/get-week-answers.js';
 import { GetWeekReview } from '../application/get-week-review.js';
 import { ListPastWeeks } from '../application/list-past-weeks.js';
 import { parsePastWeekCursor } from '../application/past-week-cursor.js';
-import { WeekNotReviewableError } from '../domain/errors.js';
+import { SaveWeekAnswers } from '../application/save-week-answers.js';
+import {
+  StaleAnswersWriteError,
+  WeekNotReviewableError,
+} from '../domain/errors.js';
 import { ListPastWeeksQueryDto } from './list-past-weeks.query.dto.js';
 import { PastWeekPageResponseDto } from './past-week.response.dto.js';
+import { SaveWeekAnswersRequestDto } from './save-week-answers.request.dto.js';
+import { WeekAnswersResponseDto } from './week-answers.response.dto.js';
 import { WeekReviewParamsDto } from './week-review.params.dto.js';
 import { WeekReviewResponseDto } from './week-review.response.dto.js';
 
@@ -41,6 +52,8 @@ export class ReflectionsController {
   constructor(
     private readonly listPastWeeksUseCase: ListPastWeeks,
     private readonly getWeekReviewUseCase: GetWeekReview,
+    private readonly getWeekAnswersUseCase: GetWeekAnswers,
+    private readonly saveWeekAnswersUseCase: SaveWeekAnswers,
   ) {}
 
   @Get('weeks')
@@ -93,12 +106,87 @@ export class ReflectionsController {
         }),
       );
     } catch (error) {
-      if (error instanceof WeekNotReviewableError) {
-        throw new ApiErrorException(400, 'validation_failed', {
-          week: [error.code],
-        });
-      }
-      throw error;
+      throw toApiError(error);
     }
   }
+
+  @Get('weeks/:week/answers')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getWeekAnswers',
+    description:
+      'The reflection answers of one past week: three empty strings and `version` 0 before the first save (FR-042, BR-028).',
+  })
+  @ApiOkResponse({ type: WeekAnswersResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  async getWeekAnswers(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: WeekReviewParamsDto,
+  ): Promise<WeekAnswersResponseDto> {
+    try {
+      return WeekAnswersResponseDto.from(
+        await this.getWeekAnswersUseCase.execute({
+          userId: principal.userId,
+          week: params.week,
+        }),
+      );
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  @Put('weeks/:week/answers')
+  @UseGuards(SessionGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'saveWeekAnswers',
+    description:
+      'Saves the three reflection answers of one past week that is not finalized, exactly as sent, and raises `version` (FR-042, BR-029, BR-031).',
+  })
+  @ApiOkResponse({ type: WeekAnswersResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  @ApiConflictResponse({
+    type: ApiErrorBody,
+    description:
+      '`week_finalized` (BR-029); `stale_write`: `version` is not the stored one (ADR-012).',
+  })
+  async saveWeekAnswers(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: WeekReviewParamsDto,
+    @Body() body: SaveWeekAnswersRequestDto,
+  ): Promise<WeekAnswersResponseDto> {
+    const { version, ...answers } = body;
+    try {
+      return WeekAnswersResponseDto.from(
+        await this.saveWeekAnswersUseCase.execute({
+          userId: principal.userId,
+          week: params.week,
+          version,
+          answers,
+        }),
+      );
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+}
+
+/** The refusals of one week's endpoints; any other error is returned as it is. */
+function toApiError(error: unknown): unknown {
+  if (error instanceof WeekNotReviewableError) {
+    return new ApiErrorException(400, 'validation_failed', {
+      week: [error.code],
+    });
+  }
+  if (error instanceof WeekFinalizedError) {
+    return new ApiErrorException(409, 'week_finalized');
+  }
+  if (error instanceof StaleAnswersWriteError) {
+    return new ApiErrorException(409, 'stale_write');
+  }
+  return error;
 }

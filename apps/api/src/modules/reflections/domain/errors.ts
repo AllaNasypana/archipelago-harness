@@ -2,3 +2,9 @@
 export class WeekNotReviewableError {
   readonly code = 'week_not_reviewable';
 }
+
+/** The sent version is not the stored one (ADR-012). Carries no answer text. */
+export class StaleAnswersWriteError extends Error {}
+
+/** An answer is over the limit (BR-031). Carries no answer text. */
+export class AnswerTooLongError extends Error {}
