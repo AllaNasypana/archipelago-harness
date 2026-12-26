@@ -74,11 +74,11 @@ export abstract class ContributionRepository {
     tx: TransactionContext,
   ): Promise<{ totalMinutes: number; count: number }>;
 
-  /** Minutes per Goal over `from` (inclusive) .. `before` (exclusive), no Goal-state filter. */
-  abstract minutesByGoal(
+  /** Minutes per Goal and day over `from` (inclusive) .. `before` (exclusive), any Goal state. */
+  abstract minutesByGoalAndDay(
     query: { workspaceId: string; from: string; before: string },
     tx: TransactionContext,
-  ): Promise<{ goalId: string; minutes: number }[]>;
+  ): Promise<{ goalId: string; date: string; minutes: number }[]>;
 
   /** Minutes per Goal over all dates, no Goal-state filter; a Goal without any has no row. */
   abstract allTimeMinutesByGoal(

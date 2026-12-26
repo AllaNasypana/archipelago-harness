@@ -11,6 +11,7 @@ import {
   weekAfter,
   weekBoundsOf,
   weekContaining,
+  weekDaysOf,
   weekEndOf,
   weekKindOf,
   weekOfInstant,
@@ -353,6 +354,72 @@ describe('weekEndOf (BR-018, AC-1)', () => {
     '',
   ])('throws RangeError for %j, which is not a Monday date (AC-1)', (value) => {
     expect(() => weekEndOf(value)).toThrow(RangeError);
+  });
+});
+
+describe('weekDaysOf (US-08-04-api AC-1)', () => {
+  it.each([
+    [
+      'across a month end',
+      '2026-03-30',
+      [
+        '2026-03-30',
+        '2026-03-31',
+        '2026-04-01',
+        '2026-04-02',
+        '2026-04-03',
+        '2026-04-04',
+        '2026-04-05',
+      ],
+    ],
+    [
+      'across a year end',
+      '2026-12-28',
+      [
+        '2026-12-28',
+        '2026-12-29',
+        '2026-12-30',
+        '2026-12-31',
+        '2027-01-01',
+        '2027-01-02',
+        '2027-01-03',
+      ],
+    ],
+    [
+      'with Feb 29',
+      '2024-02-26',
+      [
+        '2024-02-26',
+        '2024-02-27',
+        '2024-02-28',
+        '2024-02-29',
+        '2024-03-01',
+        '2024-03-02',
+        '2024-03-03',
+      ],
+    ],
+    [
+      'of the last week',
+      '9999-12-20',
+      [
+        '9999-12-20',
+        '9999-12-21',
+        '9999-12-22',
+        '9999-12-23',
+        '9999-12-24',
+        '9999-12-25',
+        '9999-12-26',
+      ],
+    ],
+  ])(
+    'gives the seven dates, Monday to Sunday, %s (AC-1)',
+    (_name, monday, dates) => {
+      expect(weekDaysOf(monday)).toEqual(dates);
+    },
+  );
+
+  it('throws RangeError for a Tuesday (AC-1)', () => {
+    expect(() => weekDaysOf('2026-03-17')).toThrow(RangeError);
   });
 });
 

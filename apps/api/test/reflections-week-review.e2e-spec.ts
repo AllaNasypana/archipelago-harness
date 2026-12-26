@@ -30,6 +30,18 @@ const PAST = '2026-03-02';
 const PAST_END = '2026-03-08';
 const IN_PAST = '2026-03-03';
 const FINALIZED_AT = '2026-03-09T08:30:15.123Z';
+const PAST_DAYS = [
+  '2026-03-02',
+  '2026-03-03',
+  '2026-03-04',
+  '2026-03-05',
+  '2026-03-06',
+  '2026-03-07',
+  '2026-03-08',
+];
+/** The seven cells of the PAST week, from the minutes of Monday to Sunday. */
+const cells = (...minutes: number[]) =>
+  PAST_DAYS.map((date, index) => ({ date, minutes: minutes[index] ?? 0 }));
 
 type Entry = { goalId: string; plannedAttention: number };
 const entry = (goalId: string, plannedAttention: number): Entry => ({
@@ -259,6 +271,11 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
           { ...live(d), archived: true, start: 55, end: 55, change: 0 },
           { ...live(b), completed: true, start: 60, end: 45, change: -15 },
         ],
+        weeklyAttention: [
+          { ...live(a), days: cells(0, 10) },
+          { ...live(b), completed: true, days: cells(0, 20) },
+          { ...live(c), days: cells(0, 15) },
+        ],
       });
     });
 
@@ -392,6 +409,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
           current: null,
         },
         progress: [],
+        weeklyAttention: [],
       });
       expect(await weekRowsOf(user.workspaceId)).toEqual([]);
     });
@@ -544,6 +562,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
           current: null,
         },
         progress: [],
+        weeklyAttention: [],
       });
     });
   });
@@ -620,6 +639,110 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
         expect(neighbour.progress).toEqual([]);
       },
     );
+  });
+
+  describe('the time by Goal and day (US-08-04-api)', () => {
+    it('gives the seven cells of each Goal with time, the Current Plan order first, adding up to the Tracked Time (AC-1, AC-2, AC-3)', async () => {
+      const user = await seeded(4);
+      const [a, b, c, d] = user.goalIds as [string, string, string, string];
+      await confirmIn(user.token, PAST, [
+        entry(d, 10),
+        entry(a, 20),
+        entry(c, 30),
+        entry(b, 40),
+      ]);
+      await secondVersion(user, PAST, [
+        entry(d, 10),
+        entry(a, 20),
+        entry(c, 30),
+      ]);
+      await track(user, d, 10, '2026-03-02');
+      await track(user, a, 10, '2026-03-03');
+      await track(user, a, 15, '2026-03-03');
+      await track(user, a, 5, PAST_END);
+      await track(user, b, 60, '2026-03-04');
+      await db().query(
+        `UPDATE app.goals SET status = 'completed' WHERE id = $1`,
+        [d],
+      );
+      await db().query(
+        'UPDATE app.goals SET archived_at = now() WHERE id = $1',
+        [b],
+      );
+      const live = await liveRowsOf(user);
+
+      const body = await reviewOf(user, PAST);
+
+      expect(body.weeklyAttention).toEqual([
+        { ...live(d), completed: true, days: cells(10) },
+        { ...live(a), days: cells(0, 25, 0, 0, 0, 0, 5) },
+        { ...live(b), archived: true, days: cells(0, 0, 60) },
+      ]);
+      const totals = Object.fromEntries(
+        (
+          body.weeklyAttention as {
+            goalId: string;
+            days: { minutes: number }[];
+          }[]
+        ).map(({ goalId, days }) => [
+          goalId,
+          days.reduce((sum, day) => sum + day.minutes, 0),
+        ]),
+      );
+      expect(body.attention.trackedMinutes).toBe(100);
+      expect(Object.values(totals).reduce((sum, value) => sum + value, 0)).toBe(
+        100,
+      );
+      expect(totals).toEqual(
+        Object.fromEntries(
+          (body.attention.goals as { goalId: string; minutes: number }[]).map(
+            ({ goalId, minutes }) => [goalId, minutes],
+          ),
+        ),
+      );
+    });
+
+    it('gives the cells of a finalized week (AC-1)', async () => {
+      const user = await seeded(1);
+      const [a] = user.goalIds as [string];
+      await track(user, a, 30);
+      await insertWeek(user.workspaceId, PAST, true);
+      const live = await liveRowsOf(user);
+
+      const body = await reviewOf(user, PAST);
+
+      expect(body.status).toBe('finalized');
+      expect(body.weeklyAttention).toEqual([
+        { ...live(a), days: cells(0, 30) },
+      ]);
+    });
+
+    it('orders the Goals without a plan by most minutes, equal ones by Goal ID (AC-3)', async () => {
+      const user = await seeded(3);
+      const [a, b, c] = user.goalIds as [string, string, string];
+      await track(user, b, 20);
+      await track(user, c, 50);
+      await track(user, a, 20);
+      const live = await liveRowsOf(user);
+
+      const body = await reviewOf(user, PAST);
+
+      expect(body.weeklyAttention).toEqual([
+        { ...live(c), days: cells(0, 50) },
+        { ...live(a), days: cells(0, 20) },
+        { ...live(b), days: cells(0, 20) },
+      ]);
+    });
+
+    it('gives no Goal for a week with a plan and no time (AC-4)', async () => {
+      const user = await seeded(1);
+      const [a] = user.goalIds as [string];
+      await confirmIn(user.token, PAST, [entry(a, 40)]);
+
+      const body = await reviewOf(user, PAST);
+
+      expect(body.weeklyAttention).toEqual([]);
+    });
   });
 
   describe('session and server errors (E4, E5)', () => {

@@ -1,5 +1,8 @@
 import type { TransactionContext } from '../../../common/unit-of-work.js';
-import type { ContributionMinutes } from '../../contributions/contracts/index.js';
+import type {
+  ContributionMinutes,
+  GoalDayMinutes,
+} from '../../contributions/contracts/index.js';
 import type { PlanBaselines } from '../../focus/contracts/index.js';
 import type {
   Caller,
@@ -7,7 +10,7 @@ import type {
   GoalSummary,
 } from '../../goals/contracts/index.js';
 import type { WeekCalendar, WeekRef } from '../../weeks/contracts/index.js';
-import { weekAttentionOf } from '../domain/week-attention.js';
+import { minutesPerGoalOf, weekAttentionOf } from '../domain/week-attention.js';
 
 type Project = { id: string; name: string; archived: boolean };
 export type AttentionGoalRead = {
@@ -40,6 +43,8 @@ export type WeekAttentionRead = {
   goals: AttentionGoalRead[];
   original: VersionAttentionRead | null;
   current: VersionAttentionRead | null;
+  /** The minutes read behind every figure: no order, no row for a day without time. */
+  dayMinutes: GoalDayMinutes[];
 };
 
 /** The attention of one week of the caller's Workspace (FR-033, BR-024); one week per call. */
@@ -58,7 +63,7 @@ export class WeekAttention {
     const { caller } = input;
     const { workspaceId } = caller;
     const { weekStart, timeZone } = input.week;
-    const contributed = await this.minutes.byGoal(
+    const dayMinutes = await this.minutes.byGoalAndDay(
       {
         workspaceId,
         from: weekStart,
@@ -66,6 +71,7 @@ export class WeekAttention {
       },
       tx,
     );
+    const contributed = minutesPerGoalOf(dayMinutes);
     const baselines = await this.baselines.of({ workspaceId, weekStart }, tx);
     const figures = weekAttentionOf(contributed, baselines);
     const goalIds = new Set([
@@ -97,6 +103,7 @@ export class WeekAttention {
       goals: figures.goals.map(withLive),
       original: versionOf(figures.original),
       current: versionOf(figures.current),
+      dayMinutes,
     };
   }
 }

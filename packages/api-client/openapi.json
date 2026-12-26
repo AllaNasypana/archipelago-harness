@@ -2172,6 +2172,63 @@
         ],
         "type": "object"
       },
+      "WeekReviewDayResponseDto": {
+        "properties": {
+          "date": {
+            "description": "The day, `YYYY-MM-DD`.",
+            "format": "date",
+            "type": "string"
+          },
+          "minutes": {
+            "example": 45,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "WeekReviewGoalDaysResponseDto": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "days": {
+            "description": "Monday to Sunday.",
+            "items": {
+              "$ref": "#/components/schemas/WeekReviewDayResponseDto"
+            },
+            "maxItems": 7,
+            "minItems": 7,
+            "type": "array"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "days"
+        ],
+        "type": "object"
+      },
       "WeekReviewGoalProgressResponseDto": {
         "properties": {
           "archived": {
@@ -2313,6 +2370,13 @@
             "description": "Monday, `YYYY-MM-DD`.",
             "format": "date",
             "type": "string"
+          },
+          "weeklyAttention": {
+            "description": "The Goals with time: with a plan those of the Current Plan in plan order first, then the others, most minutes first.",
+            "items": {
+              "$ref": "#/components/schemas/WeekReviewGoalDaysResponseDto"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -2322,7 +2386,8 @@
           "status",
           "finalizedAt",
           "attention",
-          "progress"
+          "progress",
+          "weeklyAttention"
         ],
         "type": "object"
       },
@@ -6371,7 +6436,7 @@
     },
     "/api/v1/reflections/weeks/{week}": {
       "get": {
-        "description": "One past week since the first week of use: its status, Tracked Time, attention against the Original and the Current Plan, and the Goals’ progress at its start and end (FR-041, BR-027, BR-030).",
+        "description": "One past week since the first week of use: its status, Tracked Time, attention against the Original and the Current Plan, the time by Goal and day, and the Goals’ progress at its start and end (FR-041, BR-027, BR-030).",
         "operationId": "getWeekReview",
         "parameters": [
           {

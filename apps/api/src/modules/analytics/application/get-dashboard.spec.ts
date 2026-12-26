@@ -3,6 +3,7 @@ import { weekReadSetup } from '../../../../test/support/week-use-case-fakes.js';
 import type { TransactionContext } from '../../../common/unit-of-work.js';
 import type {
   ContributionMinutes,
+  GoalDayMinutes,
   GoalMinutes,
 } from '../../contributions/contracts/index.js';
 import type {
@@ -30,7 +31,7 @@ function setup(
     finalized?: string[];
     gate?: Promise<void>;
     baselines?: { original: PlanBaseline; current: PlanBaseline };
-    contributed?: GoalMinutes[];
+    contributed?: GoalDayMinutes[];
     allTime?: GoalMinutes[];
   } = {},
 ) {
@@ -39,7 +40,7 @@ function setup(
   });
   const [unitOfWork, callerWorkspace, calendar] = base.collaborators;
   const minutes = {
-    byGoal: vi.fn(() => Promise.resolve(options.contributed ?? [])),
+    byGoalAndDay: vi.fn(() => Promise.resolve(options.contributed ?? [])),
     allTimeByGoal: vi.fn(
       (
         _query: { workspaceId: string; goalIds: string[] },
@@ -184,11 +185,11 @@ describe('GetDashboard.execute reads (US-07-01-api AC-1)', () => {
     await new Promise((resolve) => setImmediate(resolve));
 
     expect(t.status.finalizedOf).toHaveBeenCalledTimes(1);
-    expect(t.minutes.byGoal).not.toHaveBeenCalled();
+    expect(t.minutes.byGoalAndDay).not.toHaveBeenCalled();
 
     release();
     await pending;
-    expect(t.minutes.byGoal).toHaveBeenCalledTimes(1);
+    expect(t.minutes.byGoalAndDay).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -206,8 +207,8 @@ describe('GetDashboard.execute Focus Goal reads (US-07-02-api AC-1, AC-3)', () =
       },
       // `d` has minutes in the week and is in no version.
       contributed: [
-        { goalId: 'a', minutes: 10 },
-        { goalId: 'd', minutes: 20 },
+        { goalId: 'a', date: CURRENT, minutes: 10 },
+        { goalId: 'd', date: CURRENT, minutes: 20 },
       ],
       allTime: [{ goalId: 'a', minutes: 70 }],
     });
@@ -234,7 +235,9 @@ describe('GetDashboard.execute Focus Goal reads (US-07-02-api AC-1, AC-3)', () =
       { goalId: 'c', priority: 'P1', progress: 0, allTimeMinutes: 0 },
     ]);
 
-    const without = setup({ contributed: [{ goalId: 'd', minutes: 20 }] });
+    const without = setup({
+      contributed: [{ goalId: 'd', date: CURRENT, minutes: 20 }],
+    });
 
     await expect(without.read('current')).resolves.toMatchObject({
       original: null,

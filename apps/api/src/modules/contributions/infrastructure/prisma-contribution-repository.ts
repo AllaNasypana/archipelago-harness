@@ -70,20 +70,22 @@ export class PrismaContributionRepository extends ContributionRepository {
     return rows.map(toStored);
   }
 
-  async minutesByGoal(
+  async minutesByGoalAndDay(
     query: { workspaceId: string; from: string; before: string },
     tx: TransactionContext,
-  ): Promise<{ goalId: string; minutes: number }[]> {
+  ): Promise<{ goalId: string; date: string; minutes: number }[]> {
     const rows = await prismaClientOf(tx).$queryRaw<
-      { goal_id: string; minutes: bigint }[]
+      { goal_id: string; date: string; minutes: bigint }[]
     >`
-      SELECT goal_id::text AS goal_id, SUM(duration_minutes)::bigint AS minutes
+      SELECT goal_id::text AS goal_id, to_char(date, 'YYYY-MM-DD') AS date,
+        SUM(duration_minutes)::bigint AS minutes
       FROM app.contributions
       WHERE workspace_id = ${query.workspaceId}::uuid
         AND date >= ${query.from}::date AND date < ${query.before}::date
-      GROUP BY goal_id`;
+      GROUP BY goal_id, app.contributions.date`;
     return rows.map((row) => ({
       goalId: row.goal_id,
+      date: row.date,
       minutes: Number(row.minutes),
     }));
   }

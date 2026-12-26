@@ -683,6 +683,34 @@ export type WeekReviewAttentionResponseDto = {
     trackedMinutes: number;
 };
 
+export type WeekReviewDayResponseDto = {
+    /**
+     * The day, `YYYY-MM-DD`.
+     */
+    date: string;
+    minutes: number;
+};
+
+export type WeekReviewGoalDaysResponseDto = {
+    archived: boolean;
+    completed: boolean;
+    /**
+     * Monday to Sunday.
+     */
+    days: [
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto
+    ];
+    goalId: string;
+    name: string;
+    project: AttentionProjectResponseDto;
+};
+
 export type WeekReviewGoalProgressResponseDto = {
     archived: boolean;
     /**
@@ -738,6 +766,10 @@ export type WeekReviewResponseDto = {
      * Monday, `YYYY-MM-DD`.
      */
     weekStart: string;
+    /**
+     * The Goals with time: with a plan those of the Current Plan in plan order first, then the others, most minutes first.
+     */
+    weeklyAttention: Array<WeekReviewGoalDaysResponseDto>;
 };
 
 export type WeekReviewVersionResponseDto = {

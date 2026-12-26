@@ -57,6 +57,7 @@ const read = (patch: Partial<WeekAttentionRead> = {}): WeekAttentionRead => ({
   goals: [goalRow()],
   original: version({ version: 1 }),
   current: version(),
+  dayMinutes: [{ goalId: goalRow().goalId, date: '2026-03-16', minutes: 40 }],
   ...patch,
 });
 const plain = (dto: object) =>

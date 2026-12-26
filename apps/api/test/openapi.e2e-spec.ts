@@ -1908,6 +1908,67 @@ describe('OpenAPI document (e2e, F15)', () => {
     }
   });
 
+  it('describes the time by Goal and day of the week review: a required list of items with exactly seven days (US-08-04-api AC-1)', () => {
+    type Schema = {
+      required?: string[];
+      properties: Record<
+        string,
+        {
+          type?: string;
+          format?: string;
+          nullable?: boolean;
+          minimum?: number;
+          maximum?: number;
+          minItems?: number;
+          maxItems?: number;
+          items?: { $ref: string };
+        }
+      >;
+    };
+    const schemaAt = (ref: string | undefined) =>
+      document.components.schemas[ref?.split('/').at(-1) ?? ''] as
+        Schema | undefined;
+    const review = schemaAt(
+      document.paths['/api/v1/reflections/weeks/{week}']?.get?.responses['200']
+        ?.content?.['application/json']?.schema?.$ref,
+    );
+    const expectFields = (schema: Schema | undefined, fields: string[]) => {
+      expect(Object.keys(schema?.properties ?? {}).sort()).toEqual(fields);
+      expect([...(schema?.required ?? [])].sort()).toEqual(fields);
+      for (const property of Object.values(schema?.properties ?? {})) {
+        expect(property.nullable ?? false).toBe(false);
+      }
+    };
+
+    expect(review?.required).toContain('weeklyAttention');
+    expect(review?.properties['weeklyAttention']?.type).toBe('array');
+    const item = schemaAt(review?.properties['weeklyAttention']?.items?.$ref);
+    expectFields(item, [
+      'archived',
+      'completed',
+      'days',
+      'goalId',
+      'name',
+      'project',
+    ]);
+    expect(item?.properties['days']).toMatchObject({
+      type: 'array',
+      minItems: 7,
+      maxItems: 7,
+    });
+    const day = schemaAt(item?.properties['days']?.items?.$ref);
+    expectFields(day, ['date', 'minutes']);
+    expect(day?.properties['date']).toMatchObject({
+      type: 'string',
+      format: 'date',
+    });
+    expect(day?.properties['minutes']).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+    });
+    expect(day?.properties['minutes']).not.toHaveProperty('maximum');
+  });
+
   const clientFile = (path: string) =>
     readFileSync(
       new URL(`../../../packages/api-client/${path}`, import.meta.url),

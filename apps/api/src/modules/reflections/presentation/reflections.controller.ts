@@ -76,7 +76,7 @@ export class ReflectionsController {
   @ApiOperation({
     operationId: 'getWeekReview',
     description:
-      'One past week since the first week of use: its status, Tracked Time, attention against the Original and the Current Plan, and the Goals’ progress at its start and end (FR-041, BR-027, BR-030).',
+      'One past week since the first week of use: its status, Tracked Time, attention against the Original and the Current Plan, the time by Goal and day, and the Goals’ progress at its start and end (FR-041, BR-027, BR-030).',
   })
   @ApiOkResponse({ type: WeekReviewResponseDto, headers: NO_STORE })
   @ApiBadRequestResponse({ type: ApiErrorBody })

@@ -10,6 +10,7 @@ import {
   weekContaining,
   weekAfter,
   weekBoundsOf,
+  weekDaysOf,
   weekEndOf,
   weekKindOf,
   weekOfInstant,
@@ -191,6 +192,11 @@ export class WeekCalendar {
   /** The Sunday of the week starting on the Monday `weekStart`. */
   weekEndOf(weekStart: string): string {
     return weekEndOf(weekStart);
+  }
+
+  /** The seven dates of the week starting on the Monday `weekStart`. */
+  weekDaysOf(weekStart: string): string[] {
+    return weekDaysOf(weekStart);
   }
 
   /** `weekStart` plus `count` calendar weeks. */

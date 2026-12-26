@@ -121,6 +121,15 @@ export function weekEndOf(weekStart: string): string {
   return plainDateOf(weekStart).add({ days: 6 }).toString();
 }
 
+/** The seven dates of the week, Monday to Sunday. */
+export function weekDaysOf(weekStart: string): string[] {
+  assertMonday(weekStart);
+  const monday = plainDateOf(weekStart);
+  return Array.from({ length: 7 }, (_, days) =>
+    monday.add({ days }).toString(),
+  );
+}
+
 /** The first instants of `date` and of the next day in `timeZone`; a day may last 23 or 25 hours (ADR-017). */
 export function dayBoundsOf(
   date: string,

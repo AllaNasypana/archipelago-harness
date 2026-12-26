@@ -1,4 +1,14 @@
 export type MinutesRow = { goalId: string; minutes: number };
+
+/** One row per Goal with the sum of its rows. */
+export function minutesPerGoalOf(rows: readonly MinutesRow[]): MinutesRow[] {
+  const minutesOf = new Map<string, number>();
+  for (const { goalId, minutes } of rows) {
+    minutesOf.set(goalId, (minutesOf.get(goalId) ?? 0) + minutes);
+  }
+  return Array.from(minutesOf, ([goalId, minutes]) => ({ goalId, minutes }));
+}
+
 export type Baseline = {
   number: number;
   goals: { goalId: string; plannedAttention: number }[];

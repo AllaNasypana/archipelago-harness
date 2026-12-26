@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 7
-updated_at: 2026-12-25T20:49:51Z
+version: 8
+updated_at: 2026-12-26T08:53:32Z
 produced_by: backlog-sync
 ---
 
@@ -181,3 +181,14 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   these weeks the same way.
 - **Source:** owner, 2026-12-25, US-08-02-api CLARIFICATION Q2
 - **Affects:** US-08-02-api, US-08-02-web, US-08-06-api, US-08-08-api
+
+### D-08-13 — Weekly Attention orders the Goals outside the plan by their minutes
+
+- **Status:** DECIDED
+- **Decision:** In the Weekly Attention of a past week the Goals of the Current Plan come first, in
+  plan order; the Goals outside it follow, most minutes in the week first, ties by Goal ID, as the
+  Dashboard's Unplanned Attention orders them. A week without a confirmed plan orders all its Goals
+  that way. The api gives the list in this order; the web keeps it, so the first eight Goals of the
+  list are the ones with a colour of their own.
+- **Source:** owner, 2026-12-26, US-08-04-api CLARIFICATION Q1
+- **Affects:** US-08-04-api, US-08-04-web, US-08-05-web, US-08-10-api

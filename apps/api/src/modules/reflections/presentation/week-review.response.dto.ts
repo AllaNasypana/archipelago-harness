@@ -10,6 +10,7 @@ import {
 } from '../../analytics/contracts/index.js';
 import type {
   ReviewVersionRead,
+  WeekReviewGoalDaysRead,
   WeekReviewGoalProgressRead,
   WeekReviewRead,
 } from '../application/get-week-review.js';
@@ -80,7 +81,29 @@ export class WeekReviewGoalProgressResponseDto extends OmitType(
   change!: number;
 }
 
-/** A past week, as in the list of past weeks, with its attention and progress (FR-041, BR-030). */
+export class WeekReviewDayResponseDto {
+  @ApiProperty({ format: 'date', description: 'The day, `YYYY-MM-DD`.' })
+  date!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 0, example: 45 })
+  minutes!: number;
+}
+
+/** One Goal with time and its minutes on each day of the week (FR-041). */
+export class WeekReviewGoalDaysResponseDto extends OmitType(
+  AttentionGoalResponseDto,
+  ['minutes'],
+) {
+  @ApiProperty({
+    type: () => [WeekReviewDayResponseDto],
+    minItems: 7,
+    maxItems: 7,
+    description: 'Monday to Sunday.',
+  })
+  days!: WeekReviewDayResponseDto[];
+}
+
+/** A past week, as in the list, with its attention, time by day and progress (FR-041, BR-030). */
 export class WeekReviewResponseDto extends PastWeekResponseDto {
   @ApiProperty({ type: () => WeekReviewAttentionResponseDto })
   attention!: WeekReviewAttentionResponseDto;
@@ -91,6 +114,13 @@ export class WeekReviewResponseDto extends PastWeekResponseDto {
       'The planned Goals in plan order; without a plan, the Goals with time or a Progress Event.',
   })
   progress!: WeekReviewGoalProgressResponseDto[];
+
+  @ApiProperty({
+    type: () => [WeekReviewGoalDaysResponseDto],
+    description:
+      'The Goals with time: with a plan those of the Current Plan in plan order first, then the others, most minutes first.',
+  })
+  weeklyAttention!: WeekReviewGoalDaysResponseDto[];
 
   static override from(read: WeekReviewRead): WeekReviewResponseDto {
     const { trackedMinutes, goals, original, current } = read.attention;
@@ -105,6 +135,7 @@ export class WeekReviewResponseDto extends PastWeekResponseDto {
           current: current && reviewVersionOf(current),
         },
         progress: read.progress.map(progressItemOf),
+        weeklyAttention: read.weeklyAttention.map(goalDaysItemOf),
       },
     );
   }
@@ -118,6 +149,13 @@ const reviewVersionOf = (
     ...plannedGoalOf(goal),
     deviation: goal.deviation,
   })),
+});
+
+const goalDaysItemOf = (
+  goal: WeekReviewGoalDaysRead,
+): WeekReviewGoalDaysResponseDto => ({
+  ...liveGoalOf(goal),
+  days: goal.days.map(({ date, minutes }) => ({ date, minutes })),
 });
 
 const progressItemOf = (

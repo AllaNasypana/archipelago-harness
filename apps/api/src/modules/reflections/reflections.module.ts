@@ -41,6 +41,7 @@ import { ReflectionsController } from './presentation/reflections.controller.js'
       WeekStatus,
       WeekAttention,
       GoalReferences,
+      WeekCalendar,
     ]),
   ],
 })

@@ -11,7 +11,11 @@ import {
   type WeekAttentionRead,
 } from '../../analytics/contracts/index.js';
 import type { Caller, GoalReferences } from '../../goals/contracts/index.js';
-import type { PastWeek, WeekStatus } from '../../weeks/contracts/index.js';
+import type {
+  PastWeek,
+  WeekCalendar,
+  WeekStatus,
+} from '../../weeks/contracts/index.js';
 import type { CallerWorkspace } from '../../workspaces/contracts/index.js';
 import {
   activeGoalIdsOf,
@@ -19,6 +23,7 @@ import {
   progressChangeOf,
 } from '../domain/goal-progress.js';
 import { reflectionStatusOf } from '../domain/reflection-status.js';
+import { daysOf, goalsWithTimeOf } from '../domain/weekly-attention.js';
 import type { PastWeekItem } from './list-past-weeks.js';
 import type { ReviewableWeek } from './reviewable-week.js';
 
@@ -34,7 +39,12 @@ export type WeekReviewGoalProgressRead = ReviewedGoal & {
   change: number;
 };
 
+export type WeekReviewGoalDaysRead = ReviewedGoal & {
+  days: { date: string; minutes: number }[];
+};
+
 export type WeekReviewRead = PastWeekItem & {
+  weeklyAttention: WeekReviewGoalDaysRead[];
   progress: WeekReviewGoalProgressRead[];
   attention: Pick<WeekAttentionRead, 'trackedMinutes' | 'goals'> & {
     original: ReviewVersionRead | null;
@@ -51,6 +61,7 @@ export class GetWeekReview {
     private readonly weekStatus: WeekStatus,
     private readonly attention: WeekAttention,
     private readonly goals: GoalReferences,
+    private readonly calendar: WeekCalendar,
   ) {}
 
   execute(query: { userId: string; week: string }): Promise<WeekReviewRead> {
@@ -83,6 +94,10 @@ export class GetWeekReview {
           current: current && withDeviations(current),
         },
         progress,
+        weeklyAttention: weeklyAttentionOf(
+          attention,
+          this.calendar.weekDaysOf(week),
+        ),
       };
     });
   }
@@ -136,6 +151,15 @@ export class GetWeekReview {
     return ids.map((id) => live.get(id)!);
   }
 }
+
+const weeklyAttentionOf = (
+  attention: WeekAttentionRead,
+  dates: string[],
+): WeekReviewGoalDaysRead[] =>
+  goalsWithTimeOf<AttentionGoalRead>(attention).map((goal) => ({
+    ...goal,
+    days: daysOf(goal.goalId, dates, attention.dayMinutes),
+  }));
 
 const plannedGoals = (
   current: ReviewedGoal[],

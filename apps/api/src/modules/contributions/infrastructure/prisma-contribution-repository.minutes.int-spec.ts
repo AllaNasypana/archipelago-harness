@@ -16,7 +16,7 @@ import {
 const FROM = '2026-03-09';
 const BEFORE = '2026-03-16';
 
-describe('PrismaContributionRepository.minutesByGoal (int, US-06-11-api AC-1, AC-5)', () => {
+describe('PrismaContributionRepository.minutesByGoalAndDay (int, US-08-04-api AC-1, AC-4)', () => {
   let app: ContributionsTestApp;
 
   beforeEach(async () => {
@@ -50,17 +50,42 @@ describe('PrismaContributionRepository.minutesByGoal (int, US-06-11-api AC-1, AC
     return { workspaceId: user.workspaceId, projectId, goal };
   }
 
-  const byGoal = (
+  const byGoalAndDay = (
     workspaceId: string,
     range: { from: string; before: string } = { from: FROM, before: BEFORE },
   ) =>
     app.unitOfWork.run((tx) =>
-      app.contributions.minutesByGoal({ workspaceId, ...range }, tx),
+      app.contributions.minutesByGoalAndDay({ workspaceId, ...range }, tx),
     );
-  const sorted = (rows: { goalId: string; minutes: number }[]) =>
-    [...rows].sort((a, b) => (a.goalId < b.goalId ? -1 : 1));
+  const sorted = <T extends { goalId: string; date?: string }>(rows: T[]) => {
+    const key = (row: T) => `${row.goalId} ${row.date ?? ''}`;
+    return [...rows].sort((a, b) => (key(a) < key(b) ? -1 : 1));
+  };
 
-  it('sums the minutes of each Goal as a number, one row per Goal (AC-1)', async () => {
+  it('gives two days of a Goal as two rows with their dates, and two Goals on one day as two rows (AC-1)', async () => {
+    const { workspaceId, goal } = await seed();
+    const run = await goal('Run');
+    const read = await goal('Read');
+    for (const [goalId, date, durationMinutes] of [
+      [run, '2026-03-10', 30],
+      [run, '2026-03-12', 45],
+      [read, '2026-03-12', 15],
+    ] as const) {
+      await insertContribution({ workspaceId, goalId, date, durationMinutes });
+    }
+
+    const rows = await byGoalAndDay(workspaceId);
+
+    expect(sorted(rows)).toEqual(
+      sorted([
+        { goalId: run, date: '2026-03-10', minutes: 30 },
+        { goalId: run, date: '2026-03-12', minutes: 45 },
+        { goalId: read, date: '2026-03-12', minutes: 15 },
+      ]),
+    );
+  });
+
+  it('sums the minutes of each Goal and day as a number, one row per Goal and day (AC-1)', async () => {
     const { workspaceId, goal } = await seed();
     const run = await goal('Run');
     const read = await goal('Read');
@@ -77,12 +102,12 @@ describe('PrismaContributionRepository.minutesByGoal (int, US-06-11-api AC-1, AC
       });
     }
 
-    const rows = await byGoal(workspaceId);
+    const rows = await byGoalAndDay(workspaceId);
 
     expect(sorted(rows)).toEqual(
       sorted([
-        { goalId: run, minutes: 75 },
-        { goalId: read, minutes: 15 },
+        { goalId: run, date: '2026-03-11', minutes: 75 },
+        { goalId: read, date: '2026-03-11', minutes: 15 },
       ]),
     );
     expect(typeof rows[0]!.minutes).toBe('number');
@@ -99,7 +124,7 @@ describe('PrismaContributionRepository.minutesByGoal (int, US-06-11-api AC-1, AC
       durationMinutes: 20,
     });
 
-    const rows = await byGoal(workspaceId);
+    const rows = await byGoalAndDay(workspaceId);
 
     expect(rows).toEqual([]);
     expect(idle).toBeTruthy();
@@ -122,9 +147,9 @@ describe('PrismaContributionRepository.minutesByGoal (int, US-06-11-api AC-1, AC
         durationMinutes: 25,
       });
 
-      const rows = await byGoal(workspaceId);
+      const rows = await byGoalAndDay(workspaceId);
 
-      expect(rows).toEqual(counted ? [{ goalId, minutes: 25 }] : []);
+      expect(rows).toEqual(counted ? [{ goalId, date, minutes: 25 }] : []);
     },
   );
 
@@ -162,12 +187,13 @@ describe('PrismaContributionRepository.minutesByGoal (int, US-06-11-api AC-1, AC
       });
     }
 
-    const rows = await byGoal(workspaceId);
+    const rows = await byGoalAndDay(workspaceId);
 
     expect(sorted(rows)).toEqual(
       sorted(
         [archived, completed, legacy].map((goalId) => ({
           goalId,
+          date: '2026-03-12',
           minutes: 10,
         })),
       ),
@@ -192,13 +218,13 @@ describe('PrismaContributionRepository.minutesByGoal (int, US-06-11-api AC-1, AC
       durationMinutes: 99,
     });
 
-    expect(await byGoal(mine.workspaceId)).toEqual([
-      { goalId: myGoal, minutes: 20 },
+    expect(await byGoalAndDay(mine.workspaceId)).toEqual([
+      { goalId: myGoal, date: '2026-03-10', minutes: 20 },
     ]);
-    expect(await byGoal(theirs.workspaceId)).toEqual([
-      { goalId: theirGoal, minutes: 99 },
+    expect(await byGoalAndDay(theirs.workspaceId)).toEqual([
+      { goalId: theirGoal, date: '2026-03-10', minutes: 99 },
     ]);
-    expect(await byGoal(crypto.randomUUID())).toEqual([]);
+    expect(await byGoalAndDay(crypto.randomUUID())).toEqual([]);
   });
 
   const allTimeByGoal = (workspaceId: string, goalIds: string[]) =>

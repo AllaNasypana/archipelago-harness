@@ -55,9 +55,11 @@ function setup(
     weekAfter: vi.fn((_week: string, _count: number) => NEXT),
   };
   const contributions = {
-    byGoal: vi.fn((_query: object, t: TransactionContext) => {
+    byGoalAndDay: vi.fn((_query: object, t: TransactionContext) => {
       txs.push(t);
-      return Promise.resolve(options.minutes ?? []);
+      return Promise.resolve(
+        (options.minutes ?? []).map((row) => ({ ...row, date: WEEK })),
+      );
     }),
   };
   const baselines = {
@@ -110,7 +112,7 @@ describe('WeekAttention.of (unit, US-06-11-api AC-1, AC-7)', () => {
 
     expect(t.weeks.weekOf).not.toHaveBeenCalled();
     expect(t.weeks.weekAfter).toHaveBeenCalledWith(WEEK, 1);
-    expect(t.contributions.byGoal).toHaveBeenCalledWith(
+    expect(t.contributions.byGoalAndDay).toHaveBeenCalledWith(
       { workspaceId: 'ws-1', from: WEEK, before: NEXT },
       tx,
     );
@@ -175,6 +177,7 @@ describe('WeekAttention.of (unit, US-06-11-api AC-1, AC-7)', () => {
       goals: [],
       original: null,
       current: null,
+      dayMinutes: [],
     });
   });
 
@@ -246,7 +249,7 @@ describe('WeekAttention.of (unit, US-06-11-api AC-1, AC-7)', () => {
     await t.read();
 
     expect(t.weeks.weekOf).not.toHaveBeenCalled();
-    expect(t.contributions.byGoal).toHaveBeenCalledTimes(1);
+    expect(t.contributions.byGoalAndDay).toHaveBeenCalledTimes(1);
     expect(t.baselines.of).toHaveBeenCalledTimes(1);
     expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
     expect(t.txs).toHaveLength(3);

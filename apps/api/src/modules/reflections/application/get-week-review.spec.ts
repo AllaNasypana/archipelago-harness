@@ -43,6 +43,8 @@ interface SetupOptions {
   timed?: string[];
   /** The Goals with a Progress Event in the week. */
   withEvent?: string[];
+  /** The rows of the minutes read, instead of one per Goal of `timed`. */
+  rows?: { goalId: string; date: string; minutes: number }[];
 }
 
 function setup(options: SetupOptions = {}) {
@@ -53,9 +55,14 @@ function setup(options: SetupOptions = {}) {
   const [unitOfWork, callerWorkspace, calendar] = base.collaborators;
   const weeks = new GatedWeekRepository();
   const minutes = {
-    byGoal: vi.fn(() =>
+    byGoalAndDay: vi.fn(() =>
       Promise.resolve(
-        timed.map((goalId, index) => ({ goalId, minutes: 10 * (index + 1) })),
+        options.rows ??
+          timed.map((goalId, index) => ({
+            goalId,
+            date: PAST,
+            minutes: 10 * (index + 1),
+          })),
       ),
     ),
   };
@@ -107,6 +114,7 @@ function setup(options: SetupOptions = {}) {
       goals as unknown as GoalReferences,
     ),
     goals as unknown as GoalReferences,
+    calendar,
   );
   return {
     ...base,
@@ -128,7 +136,9 @@ describe('GetWeekReview.execute (US-08-02-api)', () => {
     );
 
     expect(t.weeks.reads).toEqual([]);
-    expect(t.minutes.byGoal).not.toHaveBeenCalled();
+    expect(t.minutes.byGoalAndDay).not.toHaveBeenCalled();
+    await t.read(PAST);
+    expect(t.minutes.byGoalAndDay).toHaveBeenCalledTimes(1);
   });
 
   it('reads the Workspace, history, clock, week row, minutes, plan, Goal summaries and start and end progress once each, and no Event IDs with a plan (Persistence)', async () => {
@@ -143,7 +153,7 @@ describe('GetWeekReview.execute (US-08-02-api)', () => {
     expect(t.history.listed).toHaveLength(1);
     expect(now).toHaveBeenCalledTimes(1);
     expect(t.weeks.reads).toHaveLength(1);
-    expect(t.minutes.byGoal).toHaveBeenCalledTimes(1);
+    expect(t.minutes.byGoalAndDay).toHaveBeenCalledTimes(1);
     expect(t.baselines.of).toHaveBeenCalledTimes(1);
     expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
     expect(t.goals.startAndEndProgressOf).toHaveBeenCalledTimes(1);
@@ -234,10 +244,47 @@ describe('GetWeekReview.execute (US-08-02-api)', () => {
     await new Promise((resolve) => setImmediate(resolve));
 
     expect(t.weeks.reads).toHaveLength(1);
-    expect(t.minutes.byGoal).not.toHaveBeenCalled();
+    expect(t.minutes.byGoalAndDay).not.toHaveBeenCalled();
 
     release();
     await pending;
-    expect(t.minutes.byGoal).toHaveBeenCalledTimes(1);
+    expect(t.minutes.byGoalAndDay).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the Tracked Time, the Goal totals and the days of weeklyAttention from the rows of one minutes read (US-08-04-api AC-2)', async () => {
+    const t = setup({
+      rows: [
+        { goalId: 'a', date: '2026-03-09', minutes: 10 },
+        { goalId: 'd', date: '2026-03-15', minutes: 20 },
+        { goalId: 'a', date: '2026-03-11', minutes: 5 },
+      ],
+    });
+    const week = (...minutes: number[]) =>
+      [
+        '2026-03-09',
+        '2026-03-10',
+        '2026-03-11',
+        '2026-03-12',
+        '2026-03-13',
+        '2026-03-14',
+        '2026-03-15',
+      ].map((date, index) => ({ date, minutes: minutes[index] }));
+
+    const read = await t.read(PAST);
+
+    expect(t.minutes.byGoalAndDay).toHaveBeenCalledTimes(1);
+    expect(read).toMatchObject({
+      attention: {
+        trackedMinutes: 35,
+        goals: [
+          { goalId: 'd', minutes: 20 },
+          { goalId: 'a', minutes: 15 },
+        ],
+      },
+      weeklyAttention: [
+        { goalId: 'a', days: week(10, 0, 5, 0, 0, 0, 0) },
+        { goalId: 'd', days: week(0, 0, 0, 0, 0, 0, 20) },
+      ],
+    });
   });
 });
