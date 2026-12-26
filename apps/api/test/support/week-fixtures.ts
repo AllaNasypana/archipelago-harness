@@ -22,14 +22,16 @@ export async function insertWeek(
   );
 }
 
+/** Finalizes an existing week row at `finalizedAt` when given, else at the database `now()`. */
 export async function finalizeWeek(
   workspaceId: string,
   weekStart: string,
+  finalizedAt?: Date,
 ): Promise<void> {
   await db().query(
-    `UPDATE app.weeks SET finalized_at = now()
+    `UPDATE app.weeks SET finalized_at = COALESCE($3::timestamptz, now())
       WHERE workspace_id = $1 AND week_start = $2::date`,
-    [workspaceId, weekStart],
+    [workspaceId, weekStart, finalizedAt ?? null],
   );
 }
 

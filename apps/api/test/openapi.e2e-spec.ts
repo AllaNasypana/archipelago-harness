@@ -1801,6 +1801,60 @@ describe('OpenAPI document (e2e, F15)', () => {
     );
   });
 
+  it('describes the week review: a required week, 200 no-store, 400 and 401 ApiError, its nullable fields and no deviation of an outside Goal (US-08-02-api AC-1, AC-2, AC-4)', () => {
+    const operation = document.paths['/api/v1/reflections/weeks/{week}']
+      ?.get as
+      | (Omit<Operation, 'parameters'> & {
+          operationId?: string;
+          tags?: string[];
+          parameters?: { name: string; in: string; required?: boolean }[];
+        })
+      | undefined;
+    type Property = {
+      $ref?: string;
+      nullable?: boolean;
+      allOf?: { $ref: string }[];
+      items?: { $ref: string };
+    };
+    const schemaAt = (ref: string | undefined) =>
+      document.components.schemas[ref?.split('/').at(-1) ?? ''] as
+        | { required?: string[]; properties: Record<string, Property> }
+        | undefined;
+    const responseRef = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('getWeekReview');
+    expect(operation?.tags).toEqual(['reflections']);
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401']) {
+      expect(responseRef(status)).toBe('#/components/schemas/ApiError');
+    }
+    const review = schemaAt(responseRef('200'));
+    expect(review?.required).toContain('attention');
+    expect(review?.properties['finalizedAt']?.nullable).toBe(true);
+    const attentionProperty = review?.properties['attention'];
+    const attention = schemaAt(
+      attentionProperty?.$ref ?? attentionProperty?.allOf?.[0]?.$ref,
+    );
+    for (const name of ['original', 'current']) {
+      const property = attention?.properties[name];
+      expect(property?.nullable).toBe(true);
+      const version = schemaAt(property?.allOf?.[0]?.$ref);
+      const planned = schemaAt(version?.properties['goals']?.items?.$ref);
+      const outside = schemaAt(
+        version?.properties['unplannedGoals']?.items?.$ref,
+      );
+      expect(planned?.properties['deviation']?.nullable).toBe(true);
+      expect(outside?.properties).toHaveProperty('actual');
+      expect(outside?.properties).not.toHaveProperty('deviation');
+    }
+  });
+
   const clientFile = (path: string) =>
     readFileSync(
       new URL(`../../../packages/api-client/${path}`, import.meta.url),

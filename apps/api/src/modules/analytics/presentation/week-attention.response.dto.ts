@@ -128,7 +128,7 @@ const projectOf = (
   archived: project.archived,
 });
 
-const goalOf = (goal: AttentionGoalRead) =>
+export const goalOf = (goal: AttentionGoalRead) =>
   ({
     goalId: goal.goalId,
     name: goal.name,

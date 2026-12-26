@@ -670,6 +670,74 @@ export type WeekResponseDto = {
     weekStart: string;
 };
 
+export type WeekReviewAttentionResponseDto = {
+    /**
+     * The latest confirmed version; null exactly when `original` is.
+     */
+    current: WeekReviewVersionResponseDto | null;
+    goals: Array<AttentionGoalResponseDto>;
+    /**
+     * Version 1; null for No Confirmed Plan.
+     */
+    original: WeekReviewVersionResponseDto | null;
+    trackedMinutes: number;
+};
+
+export type WeekReviewPlannedGoalResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    actual: number | null;
+    archived: boolean;
+    completed: boolean;
+    /**
+     * Unrounded `actual − plannedAttention` in percentage points; null when `actual` is (BR-027).
+     */
+    deviation: number | null;
+    goalId: string;
+    minutes: number;
+    name: string;
+    plannedAttention: number;
+    project: AttentionProjectResponseDto;
+};
+
+export type WeekReviewResponseDto = {
+    attention: WeekReviewAttentionResponseDto;
+    /**
+     * UTC, ms precision; `null` while pending.
+     */
+    finalizedAt: string | null;
+    status: 'pending' | 'finalized';
+    /**
+     * IANA zone fixed for the week.
+     */
+    timeZone: string;
+    /**
+     * Sunday, `YYYY-MM-DD`.
+     */
+    weekEnd: string;
+    /**
+     * Monday, `YYYY-MM-DD`.
+     */
+    weekStart: string;
+};
+
+export type WeekReviewVersionResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    focus: number | null;
+    focusMinutes: number;
+    goals: Array<WeekReviewPlannedGoalResponseDto>;
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    unplanned: number | null;
+    unplannedGoals: Array<AttentionShareGoalResponseDto>;
+    unplannedMinutes: number;
+    version: number;
+};
+
 export type WeeklyPlanGoalResponseDto = {
     archived: boolean;
     /**
@@ -2236,6 +2304,31 @@ export type ListPastWeeksResponses = {
 };
 
 export type ListPastWeeksResponse = ListPastWeeksResponses[keyof ListPastWeeksResponses];
+
+export type GetWeekReviewData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/reflections/weeks/{week}';
+};
+
+export type GetWeekReviewErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekReviewError = GetWeekReviewErrors[keyof GetWeekReviewErrors];
+
+export type GetWeekReviewResponses = {
+    200: WeekReviewResponseDto;
+};
+
+export type GetWeekReviewResponse = GetWeekReviewResponses[keyof GetWeekReviewResponses];
 
 export type GetWeekOfDateData = {
     body?: never;

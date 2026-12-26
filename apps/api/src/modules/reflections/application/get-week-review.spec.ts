@@ -1,0 +1,150 @@
+import { vi } from 'vitest';
+import {
+  CountingWeekRepository,
+  weekReadSetup,
+} from '../../../../test/support/week-use-case-fakes.js';
+import type { TransactionContext } from '../../../common/unit-of-work.js';
+import { WeekAttention } from '../../analytics/contracts/index.js';
+import type { ContributionMinutes } from '../../contributions/contracts/index.js';
+import type {
+  PlanBaseline,
+  PlanBaselines,
+} from '../../focus/contracts/index.js';
+import type { GoalReferences } from '../../goals/contracts/index.js';
+import { WeekStatus } from '../../weeks/contracts/index.js';
+import { WeekNotReviewableError } from '../domain/errors.js';
+import { GetWeekReview } from './get-week-review.js';
+import { ReviewableWeek } from './reviewable-week.js';
+
+// The clock is Wednesday 2026-03-18, so 2026-03-09 is the latest past week.
+const PAST = '2026-03-09';
+const CURRENT = '2026-03-16';
+
+/** Answers the finalized read only once `gate` has resolved. */
+class GatedWeekRepository extends CountingWeekRepository {
+  gate: Promise<void> = Promise.resolve();
+
+  override async finalizedAmong(workspaceId: string, weekStarts: string[]) {
+    const rows = await super.finalizedAmong(workspaceId, weekStarts);
+    await this.gate;
+    return rows;
+  }
+}
+
+const version = (number: number, goalIds: string[]): PlanBaseline => ({
+  number,
+  goals: goalIds.map((goalId) => ({ goalId, plannedAttention: 10 })),
+});
+
+function setup() {
+  const base = weekReadSetup({
+    history: [{ timeZone: 'UTC', effectiveFromWeek: '2000-01-03' }],
+  });
+  const [unitOfWork, callerWorkspace, calendar] = base.collaborators;
+  const weeks = new GatedWeekRepository();
+  const minutes = {
+    byGoal: vi.fn(() =>
+      Promise.resolve([
+        { goalId: 'a', minutes: 10 },
+        { goalId: 'd', minutes: 20 },
+      ]),
+    ),
+  };
+  const baselines = {
+    of: vi.fn(() =>
+      Promise.resolve({
+        original: version(1, ['a', 'b']),
+        current: version(2, ['a', 'c']),
+      }),
+    ),
+  };
+  const goals = {
+    summariesOf: vi.fn((ref: { goalIds: string[] }, _tx: TransactionContext) =>
+      Promise.resolve(
+        new Map(
+          ref.goalIds.map((id) => [
+            id,
+            {
+              id,
+              name: id,
+              archived: false,
+              completed: false,
+              project: { id: 'p', name: 'Health', archived: false },
+            },
+          ]),
+        ),
+      ),
+    ),
+  };
+  const getWeekReview = new GetWeekReview(
+    unitOfWork,
+    callerWorkspace,
+    new ReviewableWeek(calendar),
+    new WeekStatus(weeks),
+    new WeekAttention(
+      calendar,
+      minutes as unknown as ContributionMinutes,
+      baselines as unknown as PlanBaselines,
+      goals as unknown as GoalReferences,
+    ),
+  );
+  return {
+    ...base,
+    weeks,
+    minutes,
+    baselines,
+    goals,
+    read: (week: string) =>
+      getWeekReview.execute({ userId: base.userId, week }),
+  };
+}
+
+describe('GetWeekReview.execute (US-08-02-api)', () => {
+  it('reads neither week rows nor minutes for a week it refuses (AC-4)', async () => {
+    const t = setup();
+
+    await expect(t.read(CURRENT)).rejects.toBeInstanceOf(
+      WeekNotReviewableError,
+    );
+
+    expect(t.weeks.reads).toEqual([]);
+    expect(t.minutes.byGoal).not.toHaveBeenCalled();
+  });
+
+  it('reads the Workspace, history, clock, week row, minutes, plan and Goal summaries once each (Persistence)', async () => {
+    const t = setup();
+    const now = vi.spyOn(t.clock, 'now');
+
+    const read = await t.read(PAST);
+
+    expect(read.attention.original?.goals).toHaveLength(2);
+    expect(read.attention.current?.goals).toHaveLength(2);
+    expect(t.lookups).toHaveLength(1);
+    expect(t.history.listed).toHaveLength(1);
+    expect(now).toHaveBeenCalledTimes(1);
+    expect(t.weeks.reads).toHaveLength(1);
+    expect(t.minutes.byGoal).toHaveBeenCalledTimes(1);
+    expect(t.baselines.of).toHaveBeenCalledTimes(1);
+    expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not read the minutes until the finalized state has resolved (AC-1)', async () => {
+    const t = setup();
+    let release = (): void => undefined;
+    t.weeks.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const pending = t.read(PAST);
+    // A rejection before the gate opens must fail the test, not go unhandled.
+    pending.catch(() => undefined);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(t.weeks.reads).toHaveLength(1);
+    expect(t.minutes.byGoal).not.toHaveBeenCalled();
+
+    release();
+    await pending;
+    expect(t.minutes.byGoal).toHaveBeenCalledTimes(1);
+  });
+});

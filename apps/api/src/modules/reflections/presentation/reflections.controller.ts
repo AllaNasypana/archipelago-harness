@@ -1,4 +1,11 @@
-import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -7,16 +14,20 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ApiErrorBody } from '../../../common/api-error.js';
+import { ApiErrorBody, ApiErrorException } from '../../../common/api-error.js';
 import {
   CurrentPrincipal,
   SessionGuard,
   type AuthenticatedPrincipal,
 } from '../../identity/contracts/index.js';
+import { GetWeekReview } from '../application/get-week-review.js';
 import { ListPastWeeks } from '../application/list-past-weeks.js';
 import { parsePastWeekCursor } from '../application/past-week-cursor.js';
+import { WeekNotReviewableError } from '../domain/errors.js';
 import { ListPastWeeksQueryDto } from './list-past-weeks.query.dto.js';
 import { PastWeekPageResponseDto } from './past-week.response.dto.js';
+import { WeekReviewParamsDto } from './week-review.params.dto.js';
+import { WeekReviewResponseDto } from './week-review.response.dto.js';
 
 const NO_STORE = {
   'Cache-Control': { schema: { type: 'string', enum: ['no-store'] } },
@@ -27,7 +38,10 @@ const SESSION_CODES =
 @ApiTags('reflections')
 @Controller('reflections')
 export class ReflectionsController {
-  constructor(private readonly listPastWeeksUseCase: ListPastWeeks) {}
+  constructor(
+    private readonly listPastWeeksUseCase: ListPastWeeks,
+    private readonly getWeekReviewUseCase: GetWeekReview,
+  ) {}
 
   @Get('weeks')
   @UseGuards(SessionGuard)
@@ -53,5 +67,38 @@ export class ReflectionsController {
           query.cursor === undefined ? null : parsePastWeekCursor(query.cursor),
       }),
     );
+  }
+
+  @Get('weeks/:week')
+  @UseGuards(SessionGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiBearerAuth()
+  @ApiOperation({
+    operationId: 'getWeekReview',
+    description:
+      'One past week since the first week of use: its status, Tracked Time and attention against the Original and the Current Plan (FR-041, BR-027).',
+  })
+  @ApiOkResponse({ type: WeekReviewResponseDto, headers: NO_STORE })
+  @ApiBadRequestResponse({ type: ApiErrorBody })
+  @ApiUnauthorizedResponse({ type: ApiErrorBody, description: SESSION_CODES })
+  async getWeekReview(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param() params: WeekReviewParamsDto,
+  ): Promise<WeekReviewResponseDto> {
+    try {
+      return WeekReviewResponseDto.from(
+        await this.getWeekReviewUseCase.execute({
+          userId: principal.userId,
+          week: params.week,
+        }),
+      );
+    } catch (error) {
+      if (error instanceof WeekNotReviewableError) {
+        throw new ApiErrorException(400, 'validation_failed', {
+          week: [error.code],
+        });
+      }
+      throw error;
+    }
   }
 }

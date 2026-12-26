@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 5
-updated_at: 2026-12-25T19:33:45Z
+version: 7
+updated_at: 2026-12-25T20:49:51Z
 produced_by: backlog-sync
 ---
 
@@ -160,3 +160,24 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   `not_finalized` / `finalized` / `outside_reflection`.
 - **Source:** owner, 2026-12-25, US-08-01-api CLARIFICATION Q2
 - **Affects:** US-08-01-api, US-08-01-web, US-08-02-api, US-08-02-web
+
+### D-08-11 — The review of a past week is one read that later stories extend
+
+- **Status:** DECIDED
+- **Decision:** The review of a past week is one read, `GET /reflections/weeks/{week}`. US-08-02-api
+  gives it with the attention; US-08-03-api (the Goals' progress) and US-08-04-api (the time by day)
+  extend that read and add no read of their own. The week is checked once, and a confirmation
+  (D-08-05) covers one response. The answers of US-08-06-api may stay a separate read.
+- **Source:** owner, 2026-12-25, US-08-02-api CLARIFICATION Q1
+- **Affects:** US-08-02-api, US-08-02-web, US-08-03-api, US-08-04-api, US-08-09-api
+
+### D-08-12 — One code for a Monday that Reflection does not review
+
+- **Status:** DECIDED
+- **Decision:** A `week` that is a Monday but is the current week, a future week or a week before
+  the first week of use is answered `400 validation_failed` with `fieldErrors.week` =
+  `week_not_reviewable`, one code for the three cases. `calendar_date` and `monday` stay for a
+  value that is not a date or not a Monday. Every Reflection endpoint that takes a week refuses
+  these weeks the same way.
+- **Source:** owner, 2026-12-25, US-08-02-api CLARIFICATION Q2
+- **Affects:** US-08-02-api, US-08-02-web, US-08-06-api, US-08-08-api
