@@ -2,16 +2,16 @@ import 'server-only';
 import { isCount, isShare } from './body-checks';
 import { isRecord } from './get-weekly-plan';
 
-/** A Goal of the attention read; `actual` is the unrounded share, `null` without tracked time. */
-export type AttentionGoal = {
+/** The fields every read of a reviewed Goal shows. */
+export type GoalFields = {
   goalId: string;
   name: string;
   completed: boolean;
   archived: boolean;
   project: { name: string; archived: boolean };
-  minutes: number;
-  actual: number | null;
 };
+/** A Goal of the attention read; `actual` is the unrounded share, `null` without tracked time. */
+export type AttentionGoal = GoalFields & { minutes: number; actual: number | null };
 export type AttentionPlannedGoal = AttentionGoal & { plannedAttention: number };
 export type VersionAttention = {
   version: number;
@@ -28,18 +28,17 @@ export type ComparedVersion = Omit<VersionAttention, 'goals'> & {
   goals: ComparedGoal[];
 };
 
-function toGoal(value: unknown, hasTime: boolean): AttentionGoal | null {
+/** Only the common fields of a Goal, `null` for another shape. */
+export function toGoalFields(value: unknown): GoalFields | null {
   if (!isRecord(value) || !isRecord(value.project)) return null;
-  const { goalId, name, completed, archived, minutes, actual, project } = value;
+  const { goalId, name, completed, archived, project } = value;
   if (
     typeof goalId !== 'string' ||
     typeof name !== 'string' ||
     typeof completed !== 'boolean' ||
     typeof archived !== 'boolean' ||
     typeof project.name !== 'string' ||
-    typeof project.archived !== 'boolean' ||
-    !isCount(minutes) ||
-    !isShare(actual, hasTime)
+    typeof project.archived !== 'boolean'
   ) {
     return null;
   }
@@ -49,9 +48,14 @@ function toGoal(value: unknown, hasTime: boolean): AttentionGoal | null {
     completed,
     archived,
     project: { name: project.name, archived: project.archived },
-    minutes,
-    actual,
   };
+}
+
+function toGoal(value: unknown, hasTime: boolean): AttentionGoal | null {
+  const goal = toGoalFields(value);
+  if (!goal || !isRecord(value)) return null;
+  const { minutes, actual } = value;
+  return isCount(minutes) && isShare(actual, hasTime) ? { ...goal, minutes, actual } : null;
 }
 
 function toPlannedGoal(value: unknown, hasTime: boolean): AttentionPlannedGoal | null {

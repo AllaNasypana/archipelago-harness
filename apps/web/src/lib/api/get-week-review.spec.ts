@@ -1,5 +1,11 @@
 // @vitest-environment node
-import { originalVersion, currentVersion, weekReview } from '@/test/fixtures/week-review';
+import {
+  currentVersion,
+  goalProgress,
+  originalVersion,
+  weekProgress,
+  weekReview,
+} from '@/test/fixtures/week-review';
 import { getWeekReview } from './get-week-review';
 import { getLiveAccessToken } from './live-access-token';
 
@@ -29,6 +35,12 @@ const attention = (extra: object = {}) => ({
   current: apiVersion(currentVersion()),
   ...extra,
 });
+/** A Goal's progress as the api sends it: a Project ID and a field the web does not read. */
+const apiProgress = (goal = goalProgress()) => ({
+  ...goal,
+  project: { id: 'project-1', ...goal.project },
+  note: 'not read',
+});
 const body = (extra: object = {}) => ({
   weekStart: '2026-11-16',
   weekEnd: '2026-11-22',
@@ -36,6 +48,7 @@ const body = (extra: object = {}) => ({
   status: 'pending',
   finalizedAt: null,
   attention: attention(),
+  progress: weekProgress().map(apiProgress),
   ...extra,
 });
 const answer = (value: unknown, status = 200) =>
@@ -87,6 +100,36 @@ describe('getWeekReview request and body (AC-1, AC-2, AC-4)', () => {
   });
 });
 
+describe('getWeekReview progress (US-08-03-web AC-1, AC-3)', () => {
+  const noPlan = attention({ original: null, current: null });
+  const reversed = [...weekProgress()].reverse();
+
+  it.each([
+    ['with a plan', attention()],
+    ['without a plan', noPlan],
+  ])('keeps the order of the api %s (AC-1)', async (_name, read) => {
+    answer(body({ attention: read, progress: reversed.map(apiProgress) }));
+
+    expect(await getWeekReview('2026-11-16')).toMatchObject({ data: { progress: reversed } });
+  });
+
+  it('keeps an empty list empty (AC-3)', async () => {
+    answer(body({ attention: noPlan, progress: [] }));
+
+    expect(await getWeekReview('2026-11-16')).toStrictEqual({
+      ok: true,
+      data: weekReview({ original: null, current: null, progress: [] }),
+    });
+  });
+
+  it('passes on a change that is not end minus start (AC-1)', async () => {
+    const goal = goalProgress({ start: 20, end: 35, change: -7 });
+    answer(body({ progress: [apiProgress(goal)] }));
+
+    expect(await getWeekReview('2026-11-16')).toMatchObject({ data: { progress: [goal] } });
+  });
+});
+
 describe('getWeekReview failures (AC-5, AC-6)', () => {
   it.each(['session_invalid', 'session_expired'])('keeps the code %s (AC-6)', async (code) => {
     answer({ code }, 401);
@@ -125,6 +168,26 @@ describe('getWeekReview failures (AC-5, AC-6)', () => {
     ['no attention', body({ attention: undefined }), 200],
   ])('answers unexpected for %s (AC-6)', async (_name, value, status) => {
     answer(value, status);
+
+    expect(await getWeekReview('2026-11-16')).toEqual(unexpected);
+  });
+
+  const patched = (patch: object) => ({ progress: [{ ...apiProgress(), ...patch }] });
+
+  it.each([
+    ['no progress', { progress: undefined }],
+    ['progress that is no array', { progress: {} }],
+    ['an item without name', patched({ name: undefined })],
+    ['an item without project', patched({ project: undefined })],
+    ['a start of 7.5', patched({ start: 7.5 })],
+    ['a negative end', patched({ end: -1 })],
+    ['a change that is null', patched({ change: null })],
+    [
+      'no progress without a plan',
+      { progress: undefined, attention: attention({ original: null, current: null }) },
+    ],
+  ])('answers unexpected for %s (US-08-03-web AC-5)', async (_name, extra) => {
+    answer(body(extra));
 
     expect(await getWeekReview('2026-11-16')).toEqual(unexpected);
   });

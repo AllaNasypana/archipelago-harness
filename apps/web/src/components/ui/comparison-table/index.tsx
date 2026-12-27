@@ -19,8 +19,8 @@ import {
 } from '@/features/i18n';
 import type { ComparedVersion } from '@/lib/api/version-attention';
 import { cn } from '@/lib/utils/cn';
+import { deviationTone } from '@/lib/utils/deviation-tone';
 import { plannedTotalOf } from '@/lib/utils/planned-total-of';
-import { deviationTone } from './deviation-tone';
 
 type ComparisonTableProps = {
   locale: Locale;

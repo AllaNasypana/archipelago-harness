@@ -7,24 +7,54 @@ import { isRecord } from './get-weekly-plan';
 import { toWeek } from './list-past-weeks';
 import { getLiveAccessToken } from './live-access-token';
 import type { Result } from './types';
-import { toComparedVersion, type ComparedVersion } from './version-attention';
+import {
+  toComparedVersion,
+  toGoalFields,
+  type ComparedVersion,
+  type GoalFields,
+} from './version-attention';
 
 const WEEK_REVIEW_PATH = '/api/v1/reflections/weeks/{week}' satisfies GetWeekReviewData['url'];
+
+/** A reviewed Goal's progress over the week, as the api gives it. */
+export type WeekGoalProgress = GoalFields & {
+  start: number;
+  end: number;
+  change: number;
+};
 
 /** The review of one past week; both versions are `null` without a confirmed plan. */
 export type WeekReview = Pick<PastWeekResponseDto, 'weekStart' | 'weekEnd' | 'status'> & {
   trackedMinutes: number;
   original: ComparedVersion | null;
   current: ComparedVersion | null;
+  progress: WeekGoalProgress[];
 };
+
+function toGoalProgress(value: unknown): WeekGoalProgress | null {
+  const goal = toGoalFields(value);
+  if (!goal || !isRecord(value)) return null;
+  const { start, end, change } = value;
+  return isCount(start) && isCount(end) && Number.isInteger(change)
+    ? { ...goal, start, end, change: change as number }
+    : null;
+}
 
 function toWeekReview(body: unknown): WeekReview | null {
   const week = toWeek(body);
   if (!week || !isRecord(body) || !isRecord(body.attention)) return null;
   const { trackedMinutes, original, current } = body.attention;
-  if (!isCount(trackedMinutes)) return null;
+  if (!isCount(trackedMinutes) || !Array.isArray(body.progress)) return null;
+  const progress = body.progress.map(toGoalProgress);
+  if (progress.includes(null)) return null;
   const { weekStart, weekEnd, status } = week;
-  const review = { weekStart, weekEnd, status, trackedMinutes };
+  const review = {
+    weekStart,
+    weekEnd,
+    status,
+    trackedMinutes,
+    progress: progress as WeekGoalProgress[],
+  };
   if (original === null && current === null) return { ...review, original, current };
   const hasTime = trackedMinutes > 0;
   const comparedOriginal = toComparedVersion(original, hasTime);

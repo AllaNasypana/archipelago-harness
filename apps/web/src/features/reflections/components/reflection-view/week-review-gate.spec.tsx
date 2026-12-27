@@ -3,7 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { Toaster } from '@/components/ui/toaster';
 import { getWeekReview, type WeekReview } from '@/lib/api/get-week-review';
-import { currentVersion, originalVersion, weekReview } from '@/test/fixtures/week-review';
+import { attentionGoal } from '@/test/fixtures/week-attention';
+import {
+  currentVersion,
+  goalProgress,
+  originalVersion,
+  weekProgress,
+  weekReview,
+} from '@/test/fixtures/week-review';
 import { TestProviders } from '@/test/render-with-i18n';
 import { WeekReviewGate } from './week-review-gate';
 
@@ -61,12 +68,30 @@ const cards = (region = summary()) =>
     [...card.children].map((child) => child.textContent),
   );
 const pill = (name: string) => screen.getByRole('button', { name });
+const comparison = () => screen.getByRole('region', { name: 'Attention Comparison' });
+const compared = () => within(comparison());
+const progress = () => screen.getByRole('region', { name: 'Goal Progress' });
 const rowOf = (name: RegExp) =>
-  screen.getByRole('rowheader', { name }).closest('tr') as HTMLElement;
+  compared().getByRole('rowheader', { name }).closest('tr') as HTMLElement;
 const cellsOf = (name: RegExp) => within(rowOf(name)).getAllByRole('cell');
 const retryButton = () => screen.getByRole('button', { name: /Try again/ });
 const readAs = (cell: HTMLElement) => cell.querySelector('.sr-only')?.textContent;
-const comparison = () => screen.getByRole('region', { name: 'Attention Comparison' });
+
+/** The Current Plan of a week without recorded time. */
+const versionWithoutTime = () =>
+  currentVersion({
+    focus: null,
+    focusMinutes: 0,
+    unplanned: null,
+    unplannedMinutes: 0,
+    goals: currentVersion().goals.map((goal) => ({
+      ...goal,
+      minutes: 0,
+      actual: null,
+      deviation: null,
+    })),
+    unplannedGoals: [],
+  });
 
 const HEADER = {
   en: {
@@ -129,13 +154,13 @@ describe('WeekReviewGate versions (AC-2)', () => {
     await show();
     const user = userEvent.setup();
     expect(pill('Current Plan v2')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('rowheader', { name: /Ship the app/ })).toBeInTheDocument();
+    expect(compared().getByRole('rowheader', { name: /Ship the app/ })).toBeInTheDocument();
     expect(cellsOf(/Read books/)[0]).toHaveTextContent('50%');
 
     await user.click(pill('Original Plan v1'));
 
     expect(pill('Original Plan v1')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('rowheader', { name: /^Ship the app/ })).toBeNull();
+    expect(compared().queryByRole('rowheader', { name: /^Ship the app/ })).toBeNull();
     const [planned, , delta] = cellsOf(/Read books/);
     expect(planned).toHaveTextContent('100%');
     expect(delta).toHaveTextContent('−60.0 pp');
@@ -148,7 +173,7 @@ describe('WeekReviewGate versions (AC-2)', () => {
   it('has no pills when both versions have one number (AC-2)', async () => {
     await show(weekReview({ original: currentVersion() }));
 
-    expect(screen.getByRole('rowheader', { name: /Ship the app/ })).toBeInTheDocument();
+    expect(compared().getByRole('rowheader', { name: /Ship the app/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Current Plan|Original Plan/ })).toBeNull();
   });
 
@@ -198,7 +223,7 @@ describe('WeekReviewGate without a value (AC-4)', () => {
   ])(
     'without a plan and with %d minutes says so (AC-4)',
     async (trackedMinutes, tracked, hrefs) => {
-      await show(weekReview({ trackedMinutes, ...noPlan }));
+      await show(weekReview({ trackedMinutes, ...noPlan, progress: [goalProgress()] }));
 
       const none = ['—No confirmed plan', 'No confirmed plan'];
       expect(cards().map((card) => card.slice(1))).toEqual([
@@ -217,24 +242,12 @@ describe('WeekReviewGate without a value (AC-4)', () => {
       expect(section.queryAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(
         hrefs,
       );
-      expect(screen.queryByRole('table')).toBeNull();
+      expect(section.queryByRole('table')).toBeNull();
     },
   );
 
   it('keeps Planned and dashes the rest of a plan without time (AC-4)', async () => {
-    const empty = currentVersion({
-      focus: null,
-      focusMinutes: 0,
-      unplanned: null,
-      unplannedMinutes: 0,
-      goals: currentVersion().goals.map((goal) => ({
-        ...goal,
-        minutes: 0,
-        actual: null,
-        deviation: null,
-      })),
-      unplannedGoals: [],
-    });
+    const empty = versionWithoutTime();
     const { container } = await show(
       weekReview({ trackedMinutes: 0, original: empty, current: empty }),
     );
@@ -246,7 +259,7 @@ describe('WeekReviewGate without a value (AC-4)', () => {
     const [, unplannedActual, unplannedDelta] = cellsOf(/Unplanned Attention/);
     expect(readAs(unplannedActual!)).toBe('No actual data');
     expect(readAs(unplannedDelta!)).toBe('Not compared');
-    const total = within(screen.getAllByRole('row').at(-1)!).getAllByRole('cell');
+    const total = within(compared().getAllByRole('row').at(-1)!).getAllByRole('cell');
     expect(total.slice(1).map(readAs)).toEqual(['No actual data', 'No actual data']);
     expect(
       screen.getByText('No time is recorded for that week, so only the plan is shown.'),
@@ -360,5 +373,67 @@ describe('WeekReviewGate focus after Try again (AC-7)', () => {
 
     expect(title()).toHaveTextContent(HEADER.en.dates);
     expect(elsewhere).toHaveFocus();
+  });
+});
+
+describe('WeekReviewGate Goal Progress (US-08-03-web)', () => {
+  const noPlan = { original: null, current: null };
+  const WITH_PLAN = /^The goals of the Original and the Current Plan\./;
+  const WITHOUT_PLAN = /^The goals with time recorded or progress updated in that week\./;
+  const progressRows = () =>
+    within(progress())
+      .getAllByRole('row')
+      .map((row) => row.textContent);
+
+  it.each([
+    ['pending', 'a plan', {}],
+    ['finalized', 'a plan', {}],
+    ['pending', 'no plan', noPlan],
+    ['finalized', 'no plan', noPlan],
+  ] as const)(
+    'stands after the comparison of a %s week with %s (AC-1)',
+    async (status, _name, versions) => {
+      await show(weekReview({ status, ...versions }));
+
+      const order = comparison().compareDocumentPosition(progress());
+      expect(order).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    },
+  );
+
+  it('keeps its Goals and values when the Original is chosen (AC-2)', async () => {
+    const dropped = attentionGoal({ goalId: 'goal-3', name: 'Run', minutes: 0, actual: 0 });
+    const original = originalVersion({
+      goals: [{ ...dropped, plannedAttention: 100, deviation: -100 }],
+    });
+    await show(
+      weekReview({
+        original,
+        progress: [...weekProgress(), goalProgress({ goalId: 'goal-3', name: 'Run' })],
+      }),
+    );
+    const before = progressRows();
+    expect(before).toHaveLength(4);
+    expect(before[3]).toContain('Run');
+    const comparedBefore = comparison().textContent;
+
+    await userEvent.setup().click(pill('Original Plan v1'));
+
+    expect(comparison().textContent).not.toBe(comparedBefore);
+    expect(progressRows()).toEqual(before);
+  });
+
+  it('describes the Goals of a week without a plan and without time (AC-3)', async () => {
+    await show(weekReview({ trackedMinutes: 0, ...noPlan }));
+
+    expect(within(progress()).getByText(WITHOUT_PLAN)).toBeInTheDocument();
+    expect(within(progress()).getByRole('table')).toBeInTheDocument();
+  });
+
+  it('describes the Goals of the plans in a week without time (AC-3)', async () => {
+    const empty = versionWithoutTime();
+    await show(weekReview({ trackedMinutes: 0, original: empty, current: empty }));
+
+    expect(within(progress()).getByText(WITH_PLAN)).toBeInTheDocument();
+    expect(within(progress()).getByRole('table')).toBeInTheDocument();
   });
 });

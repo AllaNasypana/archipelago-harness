@@ -1,4 +1,4 @@
-import type { WeekReview } from '@/lib/api/get-week-review';
+import type { WeekGoalProgress, WeekReview } from '@/lib/api/get-week-review';
 import type { ComparedGoal, ComparedVersion } from '@/lib/api/version-attention';
 import { attentionGoal, attentionPlannedGoal } from './week-attention';
 
@@ -43,6 +43,26 @@ export function currentVersion(overrides: Partial<ComparedVersion> = {}): Compar
   };
 }
 
+/** A reviewed Goal that rose from 20% to 35% in the week. */
+export function goalProgress(overrides: Partial<WeekGoalProgress> = {}): WeekGoalProgress {
+  return {
+    goalId: 'goal-1',
+    name: 'Read books',
+    completed: false,
+    archived: false,
+    project: { name: 'Learning', archived: false },
+    start: 20,
+    end: 35,
+    change: 15,
+    ...overrides,
+  };
+}
+
+/** The progress of the two Goals of the plan: one rise, one fall. */
+export function weekProgress(): WeekGoalProgress[] {
+  return [goalProgress(), goalProgress({ ...ship, start: 55, end: 45, change: -10 })];
+}
+
 /** The pending week 16-22 November 2026: 100 tracked minutes, two versions of its plan. */
 export function weekReview(overrides: Partial<WeekReview> = {}): WeekReview {
   return {
@@ -52,6 +72,7 @@ export function weekReview(overrides: Partial<WeekReview> = {}): WeekReview {
     trackedMinutes: 100,
     original: originalVersion(),
     current: currentVersion(),
+    progress: weekProgress(),
     ...overrides,
   };
 }

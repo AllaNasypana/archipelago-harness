@@ -12,7 +12,7 @@ describe('ReflectionFallback by URL (AC-6)', () => {
     ['en', 'Loading…'],
     ['uk', 'Завантаження…'],
   ] as const)(
-    'shows two bars, three cards and one section for a date in %s (AC-6)',
+    'shows two bars, three cards and two sections for a date in %s (AC-6)',
     (locale, loading) => {
       search = 'week=2026-11-16';
       const { container } = renderWithI18n(<ReflectionFallback />, locale);
@@ -20,8 +20,8 @@ describe('ReflectionFallback by URL (AC-6)', () => {
       expect(screen.getAllByRole('status')).toHaveLength(1);
       expect(screen.getByRole('status')).toHaveTextContent(loading);
       const cards = [...container.querySelectorAll('.card')];
-      expect(cards).toHaveLength(4);
-      expect(cards.filter((card) => card.classList.contains('section-card'))).toHaveLength(1);
+      expect(cards).toHaveLength(5);
+      expect(cards.filter((card) => card.classList.contains('section-card'))).toHaveLength(2);
       const bars = [...container.querySelectorAll('.skeleton')];
       expect(bars.filter((bar) => !bar.closest('.card'))).toHaveLength(2);
       expect(screen.queryByRole('heading')).toBeNull();

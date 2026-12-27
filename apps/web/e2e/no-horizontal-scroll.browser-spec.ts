@@ -12,6 +12,7 @@ import {
   moveBackWeeks,
   pastWeek,
   pastWeekData,
+  updateProgress,
   WEEKS_ROUTE,
 } from './past-weeks';
 import { signUp } from './sign-up';
@@ -502,8 +503,16 @@ for (const locale of ['en', 'uk'] as const) {
 }
 
 for (const locale of ['en', 'uk'] as const) {
-  const { dashboard, contributions, focus, common } = messages[locale];
+  const { dashboard, contributions, focus, common, goals, reflections } = messages[locale];
   const { comparison, summary } = dashboard;
+  const { goalProgress } = reflections.week;
+  const progressOf = (page: Page) => page.getByRole('region', { name: goalProgress.title });
+  const expectProgressFits = async (page: Page) => {
+    const table = progressOf(page).getByRole('table', { name: goalProgress.title });
+    await expect(table).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectFitsItsCard(table);
+  };
 
   /** A past week made through the application, opened at 320 px. */
   const openWeek = async (page: Page, ...[options, beforeMove]: PastWeekSeed) => {
@@ -514,10 +523,13 @@ for (const locale of ['en', 'uk'] as const) {
     return page.getByRole('region', { name: comparison.title });
   };
 
-  test(`Reflection week of two versions has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+  test(`Reflection week of two versions has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7) (US-08-03-web AC-4)`, async ({
     page,
   }) => {
-    await openWeek(page, { hasTime: true, versions: 2 });
+    await openWeek(page, { hasTime: true, versions: 2 }, (data) =>
+      updateProgress(page, data.goalId, 100),
+    );
+    await expectProgressFits(page);
     const table = page.getByRole('table', { name: comparison.title });
     await expect(table).toBeVisible();
     await expectNoHorizontalScroll(page);
@@ -530,31 +542,36 @@ for (const locale of ['en', 'uk'] as const) {
     await expect(original).toHaveAttribute('aria-pressed', 'true');
     await expectNoHorizontalScroll(page);
     await expectFitsItsCard(table);
+    await expectProgressFits(page);
   });
 
   for (const hasTime of [true, false]) {
     const state = hasTime ? 'with time' : 'without time';
 
-    test(`Reflection week without a plan ${state} has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+    test(`Reflection week without a plan ${state} has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7) (US-08-03-web AC-4)`, async ({
       page,
     }) => {
       const section = await openWeek(page, { hasTime, hasPlan: false });
       await expect(section.getByText(summary.noPlan, { exact: true })).toBeVisible();
       await expect(section.getByRole('link')).toHaveCount(hasTime ? 1 : 0);
       await expectNoHorizontalScroll(page);
+      if (hasTime) await expectProgressFits(page);
+      else await expect(progressOf(page).getByText(goalProgress.empty)).toBeVisible();
+      await expectNoHorizontalScroll(page);
     });
   }
 
-  test(`Reflection week without actual data has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+  test(`Reflection week without actual data has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7) (US-08-03-web AC-4)`, async ({
     page,
   }) => {
     const section = await openWeek(page, { hasTime: false });
     await expect(section.getByText(comparison.noTime.previous)).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expectFitsItsCard(section.getByRole('table'));
+    await expectProgressFits(page);
   });
 
-  test(`Reflection week with Needs Review and an archived Project has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+  test(`Reflection week with Needs Review and an archived Project has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7) (US-08-03-web AC-4)`, async ({
     page,
   }) => {
     const section = await openWeek(page, { hasTime: true, plannedAttention: 60 }, (data) =>
@@ -564,6 +581,54 @@ for (const locale of ['en', 'uk'] as const) {
     await expect(section.getByText(contributions.list.restriction.projectArchived)).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expectFitsItsCard(section.getByRole('table'));
+    await expectProgressFits(page);
+  });
+
+  test(`Reflection week with the progress of a long name has no horizontal scroll at 320 px (${locale}) (US-08-03-web AC-4)`, async ({
+    page,
+  }) => {
+    // The longest name a Goal may have, with no place to break it.
+    const name = crypto.randomUUID().replaceAll('-', '').padEnd(100, 'W');
+    await openWeek(page, { hasTime: false, hasPlan: false }, async (data) => {
+      const goal = await bffCall(page, 'POST', '/api/goals', 201, {
+        name,
+        projectId: data.projectId,
+        priority: 'P1',
+      });
+      await updateProgress(page, goal.id!, 100);
+    });
+
+    await expect(progressOf(page).getByRole('link', { name })).toBeVisible();
+    await expectProgressFits(page);
+  });
+
+  test(`Reflection Goal Progress shows each value once at every width (${locale}) (US-08-03-web AC-4)`, async ({
+    page,
+  }) => {
+    await openWeek(page, { hasTime: true }, (data) => updateProgress(page, data.goalId, 40));
+    const progress = progressOf(page);
+    const header = (name: string) => progress.getByRole('columnheader', { name, exact: true });
+    const line = progress.getByRole('rowheader').getByText(goalProgress.start, { exact: true });
+
+    for (const width of [320, 640, 768]) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect(
+        header(goals.details.history.columns.change),
+        `Change at ${width}`,
+      ).toBeVisible();
+      if (width < 640) {
+        await expect(line, `line at ${width}`).toBeVisible();
+        for (const name of [goalProgress.start, goalProgress.end]) {
+          await expect(header(name), `${name} column at ${width}`).toBeHidden();
+        }
+      } else {
+        await expect(line, `line at ${width}`).toBeHidden();
+        for (const name of [goalProgress.start, goalProgress.end]) {
+          await expect(header(name), `${name} column at ${width}`).toBeVisible();
+        }
+      }
+      await expectProgressFits(page);
+    }
   });
 
   test(`Reflection week loading has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({

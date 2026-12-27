@@ -1187,7 +1187,17 @@
         "pending": "Compare the plan with the recorded time, look at the progress of the goals and write your reflection.",
         "finalized": "The review of this week and your answers, as they were when it was finalized."
       },
-      "loadErrorTitle": "Couldn't load the week"
+      "loadErrorTitle": "Couldn't load the week",
+      "goalProgress": {
+        "title": "Goal Progress",
+        "start": "Start",
+        "end": "End",
+        "description": {
+          "withPlan": "The goals of the Original and the Current Plan. Start and End are the progress recorded before the week began and before it ended, not the progress of the goal today.",
+          "withoutPlan": "The goals with time recorded or progress updated in that week. Start and End are the progress recorded before the week began and before it ended, not the progress of the goal today."
+        },
+        "empty": "No goal had time recorded or progress updated in that week."
+      }
     }
   }
 }

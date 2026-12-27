@@ -7,13 +7,20 @@ import type { Locale } from '@/features/i18n';
 import type { WeekReview } from '@/lib/api/get-week-review';
 import type { ComparedVersion } from '@/lib/api/version-attention';
 import type { WeekVersionView } from '../../types';
+import { GoalProgressSection } from './goal-progress-section';
 import { WeekSections } from './week-sections';
 
 type WeekContentProps = { locale: Locale; review: WeekReview };
 
-/** The cards and comparison of a week that was read. Synchronous: it reads nothing. */
+/**
+ * The cards, comparison and Goal Progress of a week that was read. Synchronous: it reads nothing.
+ * Goal Progress is the same for both plan versions, so it stands outside them.
+ */
 export function WeekContent({ locale, review }: WeekContentProps): ReactElement {
-  const { weekStart, weekEnd, trackedMinutes, original, current } = review;
+  const { weekStart, weekEnd, trackedMinutes, original, current, progress } = review;
+  const goalProgress = (
+    <GoalProgressSection locale={locale} hasPlan={current !== null} goals={progress} />
+  );
   const summaryOf = (version: ComparedVersion | null) => (
     <SummaryCards locale={locale} isPast trackedMinutes={trackedMinutes} version={version} />
   );
@@ -31,6 +38,7 @@ export function WeekContent({ locale, review }: WeekContentProps): ReactElement 
               : null
           }
         />
+        {goalProgress}
       </>
     );
   }
@@ -44,9 +52,12 @@ export function WeekContent({ locale, review }: WeekContentProps): ReactElement 
   });
 
   return (
-    <WeekSections
-      current={viewOf(current)}
-      original={original && original.version !== current.version ? viewOf(original) : null}
-    />
+    <>
+      <WeekSections
+        current={viewOf(current)}
+        original={original && original.version !== current.version ? viewOf(original) : null}
+      />
+      {goalProgress}
+    </>
   );
 }

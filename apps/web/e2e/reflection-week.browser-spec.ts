@@ -2,15 +2,17 @@ import { expect, test, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import { bffCall, previousWeekTime } from './dashboard-data';
-import { pastWeekData } from './past-weeks';
+import { pastWeekData, updateProgress } from './past-weeks';
 import { signUp } from './sign-up';
 
 const t = en.reflections.overview;
 const { comparison, summary } = en.dashboard;
+const { goalProgress } = en.reflections.week;
 
 /** The sidebar also links to Reflection, so the back link is looked for in the page. */
 const backLink = (page: Page) =>
   page.getByRole('main').getByRole('link', { name: t.heading, exact: true });
+const progressSection = (page: Page) => page.getByRole('region', { name: goalProgress.title });
 const trackedTime = (page: Page) =>
   page.getByRole('region', { name: summary.label }).locator('dd').first();
 const pill = (page: Page, template: string, version: number) =>
@@ -32,13 +34,15 @@ for (const name of ['a value that is no date', 'the current week']) {
   });
 }
 
-test('opens a past week and compares its versions with the keyboard (AC-1, AC-2, AC-7)', async ({
+test('opens a past week and compares its versions with the keyboard (AC-1, AC-2, AC-7) (US-08-03-web AC-1, AC-2)', async ({
   page,
   browserName,
 }) => {
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   const email = await signUp(page);
-  const data = await pastWeekData(page, email, { hasTime: true, versions: 2 });
+  const data = await pastWeekData(page, email, { hasTime: true, versions: 2 }, (made) =>
+    updateProgress(page, made.goalId, 40),
+  );
   await page.goto('/en/reflection');
   const weekLink = page.getByRole('table', { name: t.heading }).getByRole('link');
   const dates = await weekLink.innerText();
@@ -55,6 +59,7 @@ test('opens a past week and compares its versions with the keyboard (AC-1, AC-2,
   const table = page.getByRole('table', { name: comparison.title });
   const current = pill(page, comparison.currentVersion, 2);
   const original = pill(page, comparison.originalVersion, 1);
+  const progress = progressSection(page);
   await backLink(page).focus();
   for (const control of [
     current,
@@ -62,11 +67,16 @@ test('opens a past week and compares its versions with the keyboard (AC-1, AC-2,
     table.getByRole('link', { name: data.goal }),
     table.getByRole('link', { name: data.secondGoal }),
     table.getByRole('button', { name: en.focus.comparison.aboutRounding }),
+    progress.getByRole('link', { name: data.goal }),
+    progress.getByRole('link', { name: data.secondGoal }),
   ]) {
     await page.keyboard.press(tab);
     await expect(control).toBeFocused();
   }
 
+  const updated = progress.getByRole('row').filter({ hasText: data.goal }).getByRole('cell');
+  await expect(updated).toHaveText(['0%', '40%', '+40 pp']);
+  const progressRows = await progress.getByRole('row').allInnerTexts();
   const goalRow = table.getByRole('row').filter({ hasText: data.goal });
   await expect(goalRow).toContainText('100%');
   await original.focus();
@@ -75,14 +85,20 @@ test('opens a past week and compares its versions with the keyboard (AC-1, AC-2,
   await expect(original).toBeFocused();
   await expect(goalRow).toContainText('60%');
   await expect(trackedTime(page)).toHaveText('3 h');
+  expect(await progress.getByRole('row').allInnerTexts()).toEqual(progressRows);
 
   await backLink(page).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/en\/reflection$/);
   await expect(weekLink).toHaveCount(1);
+
+  await page.goto(`/en/reflection?week=${data.weekStart}`);
+  await progress.getByRole('link', { name: data.goal }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(`/en/goals/${data.goalId}`);
 });
 
-test('reaches the contributions of a week without a plan by keyboard (AC-4, AC-7)', async ({
+test('reaches the contributions of a week without a plan by keyboard (AC-4, AC-7) (US-08-03-web AC-3)', async ({
   page,
   browserName,
 }) => {
@@ -96,6 +112,9 @@ test('reaches the contributions of a week without a plan by keyboard (AC-4, AC-7
   await backLink(page).focus();
   await page.keyboard.press(tab);
   await expect(link).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(progressSection(page).getByRole('link', { name: data.goal })).toBeFocused();
+  await link.focus();
   await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(`/en/contributions?from=${data.weekStart}&to=${data.weekEnd}`);

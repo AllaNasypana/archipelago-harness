@@ -71,6 +71,12 @@ export async function holdLoading(page: Page, path: string) {
   );
 }
 
+/** The first progress update of a Goal made in this week; it still has version 1. */
+export function updateProgress(page: Page, goalId: string, progress: number) {
+  const body = { progress, note: null, version: 1 };
+  return bffCall(page, 'PATCH', `/api/goals/${goalId}/progress`, 200, body);
+}
+
 /** The week `n` weeks before 2026-11-23, as the BFF answers it. */
 export function pastWeek(n: number, extra: object = {}) {
   const day = (offset: number) =>
