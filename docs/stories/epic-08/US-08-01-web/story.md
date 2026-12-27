@@ -20,7 +20,7 @@ epic_refs:
     D59,
     D62,
   ]
-version: 1
+version: 2
 ---
 
 # US-08-01-web — Choose a past week on the Reflection page
@@ -37,14 +37,15 @@ still wait for my reflection.
   ADR-013)_
 - **AC-3** Given an account in its first week, then an empty state gives the date the first week
   ends and says that its reflection appears then, with no action. _(WR-AC-46; D59)_
-- **AC-4** Given several pending weeks, then one line says that they can be finalized in any order,
-  and every row links to its week whatever the status of the weeks before it. _(WR-AC-36; Screen 16)_
+- **AC-4** Given the table has at least one row, then one line above it says that weeks can be
+  finalized in any order and that a pending week does not block the current week, and every row
+  links to its week whatever the status of the weeks before it. _(WR-AC-36; Screen 16)_
 - **AC-5** Given the first page is being read or its read failed, then skeleton rows or the error
   block with Try again is shown. _(Screen 01; Foundations → Messages)_
 
 UI: `docs/design/mockups/epic-08-weekly-reflection/01-reflection-overview.html` — Overview, Load
 more, Loading more, Load more failed, No past week yet, Loading, Load error. Corrections: README →
-EPIC-08 (Overview), Foundations → Tables, Badges, Messages, Dates, Mobile. Strings: `en` + `uk`.
+EPIC-08 (Overview), Foundations → Tables, Badges, Messages, Mobile. Strings: `en` + `uk`.
 
 Notes:
 

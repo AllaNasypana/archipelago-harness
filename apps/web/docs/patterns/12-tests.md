@@ -23,6 +23,10 @@
     fails at the checkbox with `pointer check: not received`. On macOS run them as
     `caffeinate -d -u pnpm --filter @archipelago/web test:browser`, with the screen unlocked and the
     lid open. (US-00-40-web)
+  - Past weeks: `moveBackWeeks(email, weeks)` (`e2e/past-weeks.ts`) with the email `signUp` returns,
+    called while no signed-in page is open (`page.goto('about:blank')` first). It runs the api's local
+    `test-account:move-back`, the one approved departure from "never a seed or a table write"
+    (D-08-04). Data is made through the application first, then moved. (US-08-01-web)
 - `sonner` keeps toasts in a module-level store: a spec that shows a toast dismisses all in `afterEach` (`act(() => { toast.dismiss(); })`) and waits with `waitFor`/`findBy`, because dismissal runs in an animation frame. A spec that switches back from fake timers first advances them (`act(() => vi.advanceTimersByTimeAsync(50))`), otherwise jsdom's animation-frame loop stops and later dismissals never reach the DOM. (US-00-05-web) A spec that waits for a toast to expire renders the real `<Toaster />` and uses `vi.useFakeTimers({ shouldAdvanceTime: true })`, advancing past 10 s and then 300 ms before `waitFor` its removal; a spec that crosses 10 s asserts its toast before then. (US-00-12-web)
 - A spec of an open `DropdownMenu` (modal: `body` has `pointer-events: none`) clicks outside with `userEvent.setup({ pointerEventsCheck: 0 })`. It asserts the focus after a close with `waitFor`, because `onCloseAutoFocus` runs in a `setTimeout(0)`. Radix menus need no jsdom stub beyond `ResizeObserver`. (US-00-13-web)
 - A `Select` spec uses `userEvent.setup({ pointerEventsCheck: 0 })`. Radix hides the rest of the page while the list is open, so the spec queries the trigger with `hidden: true`. Inside a `<form>`, option queries are scoped to the listbox, because Radix also renders native options. With more than 8 options the spec renders inside an `I18nProvider`. The jsdom stubs live in `src/test/setup.ts`. (US-03-18-web)

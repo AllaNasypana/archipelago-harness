@@ -13,8 +13,10 @@ const POINTER = { x: 10, y: 10 };
 /** The full name the form is filled with: the accessible name of the profile menu trigger. */
 export const SIGN_UP_FULL_NAME = 'Browser Check';
 
-export async function signUp(page: Page): Promise<void> {
+/** Returns the email it typed: the move-back command takes it. */
+export async function signUp(page: Page): Promise<string> {
   const password = `${crypto.randomUUID()}Aa1!`;
+  const email = `browser-check-${crypto.randomUUID()}@example.test`;
   // The page snapshot of a failed test holds the value of a password field. Playwright takes it
   // after the test function ended, so this is removed only when the sign-up succeeded.
   process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
@@ -37,7 +39,7 @@ export async function signUp(page: Page): Promise<void> {
       .fill(SIGN_UP_FULL_NAME, { timeout: STEP_LIMIT_MS });
     await page
       .getByRole('textbox', { name: t.email, exact: true })
-      .fill(`browser-check-${crypto.randomUUID()}@example.test`, { timeout: STEP_LIMIT_MS });
+      .fill(email, { timeout: STEP_LIMIT_MS });
     const consent = page.getByRole('checkbox');
     await clickWithFacts(page, consent, () => consent.check({ timeout: STEP_LIMIT_MS }));
     await submitRegistration(page);
@@ -46,6 +48,7 @@ export async function signUp(page: Page): Promise<void> {
     throw redacted(error, password);
   }
   delete process.env.PLAYWRIGHT_NO_COPY_PROMPT;
+  return email;
 }
 
 /** Submits once and returns on `204`; every other outcome throws and says what happened. */

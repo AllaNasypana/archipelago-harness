@@ -1155,5 +1155,32 @@
       "noGoalsLeft": "This is your only goal so far. You can add more goals to the plan later in Weekly Focus.",
       "planExistsText": "It was confirmed elsewhere, so your numbers weren't saved."
     }
+  },
+  "reflections": {
+    "overview": {
+      "pageTitle": "Weekly Reflection · Archipelago",
+      "heading": "Weekly Reflection",
+      "subtitle": "Review a past week, write your reflection and finalize it.",
+      "anyOrder": "Weeks can be finalized in any order. A pending week does not block your current week.",
+      "columns": {
+        "week": "Week",
+        "status": "Status",
+        "finalized": "Finalized"
+      },
+      "pending": "Pending Reflection",
+      "notFinalized": "Not finalized",
+      "empty": {
+        "title": "No week to reflect on yet",
+        "text": "Your first week ends on {date}. Its reflection will appear here after that."
+      },
+      "loadError": {
+        "title": "Couldn't load the weeks",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "loadMore": {
+        "failed": "Couldn't load more weeks."
+      }
+    }
   }
 }

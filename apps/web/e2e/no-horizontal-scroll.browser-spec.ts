@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
 import { bffCall, dashboardData, previousWeekTime } from './dashboard-data';
+import { answerWeeks, failWeeks, finalizedWeek, pastWeek, WEEKS_ROUTE } from './past-weeks';
 import { signUp } from './sign-up';
 
 const bannerTitles = { en: en.auth.unverifiedBanner.title, uk: uk.auth.unverifiedBanner.title };
@@ -389,4 +390,101 @@ for (const locale of ['en', 'uk'] as const) {
       await expectNoHorizontalScroll(page);
     });
   }
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  const { overview } = messages[locale].reflections;
+  const { loadMore } = messages[locale].common;
+
+  test(`Reflection overview, Load more and its failure have no horizontal scroll at 320 px (${locale}) (US-08-01-web AC-7)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    const next = Promise.withResolvers<void>();
+    await page.route(WEEKS_ROUTE, async (route) => {
+      if (!route.request().url().includes('cursor=')) {
+        return answerWeeks(route, [pastWeek(0), finalizedWeek(1)], 'C1');
+      }
+      await next.promise;
+      return failWeeks(route);
+    });
+    await page.goto(`/${locale}/reflection`);
+    const table = page.getByRole('table', { name: overview.heading });
+    await expect(table.getByRole('link')).toHaveCount(2);
+    await expectNoHorizontalScroll(page);
+    await expectFitsItsCard(table);
+
+    const more = page.getByRole('button', { name: loadMore.label });
+    await more.click();
+    await expect(more).toHaveAttribute('aria-busy', 'true');
+    await expectNoHorizontalScroll(page);
+
+    next.resolve();
+    await expect(page.getByRole('button', { name: loadMore.retry })).toBeVisible();
+    await expect(page.getByText(overview.loadMore.failed)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test(`Reflection in the first week has no horizontal scroll at 320 px (${locale}) (US-08-01-web AC-7)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    await page.goto(`/${locale}/reflection`);
+    await expect(page.getByRole('heading', { name: overview.empty.title })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test(`Reflection loading, load error and retrying have no horizontal scroll at 320 px (${locale}) (US-08-01-web AC-7)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    let held = Promise.withResolvers<void>();
+    await page.route(WEEKS_ROUTE, async (route) => {
+      await held.promise;
+      await failWeeks(route);
+    });
+    await page.goto(`/${locale}/reflection`);
+    await expect(
+      page.getByRole('status').filter({ hasText: messages[locale].common.loading }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    held.resolve();
+    const retry = page.getByRole('button', { name: overview.loadError.retry });
+    await expect(page.getByRole('heading', { name: overview.loadError.title })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    held = Promise.withResolvers();
+    await retry.click();
+    await expect(retry).toHaveAttribute('aria-busy', 'true');
+    await expectNoHorizontalScroll(page);
+    held.resolve();
+    await expect(retry).not.toHaveAttribute('aria-busy');
+  });
+
+  test(`Reflection table fits its card and shows each value once at every width (${locale}) (US-08-01-web AC-1, AC-7)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    // A week over two years, the longest range a row can hold.
+    const overYears = pastWeek(0, { weekStart: '2026-12-28', weekEnd: '2027-01-03' });
+    await page.route(WEEKS_ROUTE, (route) => answerWeeks(route, [overYears, finalizedWeek(1)]));
+    await page.goto(`/${locale}/reflection`);
+    const table = page.getByRole('table', { name: overview.heading });
+    const rows = table.locator('tbody tr');
+    const badges = [overview.pending, messages[locale].common.finalized];
+
+    for (const width of [320, 640, 768]) {
+      await page.setViewportSize({ width, height: 640 });
+      await expect(rows).toHaveCount(2);
+      await expectNoHorizontalScroll(page);
+      await expectFitsItsCard(table);
+      for (const [index, badge] of badges.entries()) {
+        const shown = rows.nth(index).getByText(badge, { exact: true }).filter({ visible: true });
+        await expect(shown, `badge of row ${index + 1} at ${width}`).toHaveCount(1);
+      }
+      const time = rows.nth(1).locator('time').filter({ visible: true });
+      await expect(time, `time at ${width}`).toHaveCount(1);
+    }
+  });
 }
