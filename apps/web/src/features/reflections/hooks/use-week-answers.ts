@@ -15,6 +15,8 @@ import { weekAnswersKey } from '../utils/week-answers-key';
 export function useWeekAnswers({ week, isEnabled }: { week: string; isEnabled: boolean }): {
   outcome: ReadAnswersOutcome | undefined;
   retry: () => void;
+  /** A new read, whose result goes to the caller. */
+  readAgain: () => Promise<ReadAnswersOutcome | undefined>;
   isPending: boolean;
 } {
   const openingId = useId();
@@ -32,5 +34,10 @@ export function useWeekAnswers({ week, isEnabled }: { week: string; isEnabled: b
     networkMode: 'always',
   });
 
-  return { outcome: data, retry: () => void refetch(), isPending: isFetching };
+  return {
+    outcome: data,
+    retry: () => void refetch(),
+    readAgain: async () => (await refetch()).data,
+    isPending: isFetching,
+  };
 }

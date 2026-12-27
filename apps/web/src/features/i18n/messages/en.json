@@ -1226,7 +1226,13 @@
         "retry": "Retry",
         "limitReached": "The limit is reached.",
         "loadErrorTitle": "Couldn't load your answers",
-        "finalizedDescription": "It was finalized in another tab or on another device, so your last change was not saved. You can still copy your text from here."
+        "finalizedDescription": "It was finalized in another tab or on another device, so your last change was not saved. You can still copy your text from here.",
+        "conflict": {
+          "title": "These answers were changed somewhere else",
+          "description": "Your last change was not saved, because a newer version of the answers exists (another tab or device). Loading it replaces all the text here, including your unsaved change. Copy anything you want to keep first.",
+          "load": "Load the latest answers",
+          "loadFailed": "Couldn't load the latest answers. Try again."
+        }
       }
     }
   }

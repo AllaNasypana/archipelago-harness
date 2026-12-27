@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
+import { ANSWERS_ROUTE, raiseConflict } from './answers-conflict';
 import { bffCall } from './dashboard-data';
 import { lastWeek, moveBackWeeks, pastWeekData } from './past-weeks';
 import { SIGN_UP_FULL_NAME, signIn, signUp } from './sign-up';
 
 const t = en.reflections.week.answers;
-const ANSWERS_ROUTE = '**/api/reflections/weeks/*/answers';
 
 const field = (page: Page, name = t.wentWell) => page.getByRole('textbox', { name, exact: true });
 const retry = (page: Page) => page.getByRole('button', { name: t.retry });
@@ -180,4 +180,68 @@ test('is reached and retried with the keyboard, and Enter adds a line (NFR-005)'
   await page.keyboard.press('Enter');
   await expect(page.getByText(t.saved, { exact: true })).toBeVisible();
   await expect(heading(page)).toBeFocused();
+});
+
+test('loads the latest answers with the keyboard after a conflict (US-08-07-web NFR-005)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const email = await signUp(page);
+  const data = await pastWeekData(page, email, { hasTime: true });
+  await page.goto(`/en/reflection?week=${data.weekStart}`);
+  const before = page
+    .getByRole('region', { name: en.reflections.week.goalProgress.title })
+    .getByRole('link', { name: data.goal });
+  const load = page.getByRole('button', { name: t.conflict.load });
+  const fields = [t.wentWell, t.didNotGoAsPlanned, t.willChangeNextWeek].map((name) =>
+    field(page, name),
+  );
+  await expect(fields[0]!).toBeEditable();
+  await raiseConflict(page, data.weekStart, fields[0]!, 'typed here');
+  await expect(load).toBeVisible();
+
+  await before.focus();
+  for (const next of [load, ...fields]) {
+    await page.keyboard.press(tab);
+    await expect(next).toBeFocused();
+  }
+  await load.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(heading(page)).toBeFocused();
+  await expect(fields[0]!).toHaveValue('changed elsewhere');
+  await page.keyboard.press(tab);
+  await expect(fields[0]!).toBeFocused();
+  await page.keyboard.type('!');
+  await expect(page.getByText(t.saved, { exact: true })).toBeVisible();
+});
+
+test('lets the text of a read-only field be copied in a conflict (US-08-07-web AC-1)', async ({
+  page,
+}) => {
+  const { weekStart } = await openPastWeek(page);
+  const box = field(page);
+  const load = page.getByRole('button', { name: t.conflict.load });
+  // Unique per run: parallel browsers may share a clipboard, and stale content must not pass.
+  const typed = `typed here ${crypto.randomUUID()}`;
+  await raiseConflict(page, weekStart, box, typed);
+  await expect(load).toBeVisible();
+  await expect(box).not.toBeEditable();
+  await expect(box).toHaveValue(typed);
+  await page.evaluate(() => {
+    const target = document.createElement('textarea');
+    target.setAttribute('aria-label', 'Paste target');
+    document.body.append(target);
+  });
+  const target = page.getByRole('textbox', { name: 'Paste target' });
+
+  await box.focus();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('ControlOrMeta+C');
+  await target.focus();
+  await page.keyboard.press('ControlOrMeta+V');
+
+  await expect(target).toHaveValue(typed);
+  await expect(box).toHaveValue(typed);
 });

@@ -8,6 +8,7 @@ import { useYourReflection } from '../../hooks/use-your-reflection';
 import { focusTitleWhenGone } from '../../utils/focus-title-when-gone';
 import { ReflectionLoadError } from '../reflection-load-error';
 import { AnswerField } from './answer-field';
+import { DraftConflict } from './draft-conflict';
 import { SaveStatus } from './save-status';
 
 type ReflectionAnswersProps = { week: string; status: 'pending' | 'finalized' | null };
@@ -25,10 +26,12 @@ export function ReflectionAnswers({ week, status }: ReflectionAnswersProps): Rea
     change,
     flush,
     retry,
+    loadLatest,
     headingRef,
   } = useYourReflection({ week, status });
   if (!isShown) return null;
   const isLocked = saveState === 'locked';
+  const isInConflict = saveState === 'conflict';
 
   return (
     <section
@@ -61,13 +64,14 @@ export function ReflectionAnswers({ week, status }: ReflectionAnswersProps): Rea
       ) : (
         <p className="text-sm text-muted-foreground">{text.description}</p>
       )}
+      {isInConflict ? <DraftConflict onLoad={loadLatest} headingRef={headingRef} /> : null}
       {answers ? (
         ANSWER_FIELDS.map((field) => (
           <AnswerField
             key={field}
             label={text[field]}
             value={answers[field]}
-            isReadOnly={isLocked}
+            isReadOnly={isLocked || isInConflict}
             onChange={(value) => change(field, value)}
             onBlur={flush}
           />

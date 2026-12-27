@@ -1,18 +1,23 @@
 import { act, screen } from '@testing-library/react';
 import { getMessages } from '@/features/i18n';
 import { setSigningOut } from '@/lib/utils/running-saves';
-import { answers, answersBff, failure, networkError, type Answers } from '@/test/answers-bff';
-import { goOffline, resetOnline } from '@/test/offline';
+import { answers, failure, networkError } from '@/test/answers-bff';
+import { goOffline } from '@/test/offline';
 import {
+  bff,
   field,
+  focusWindow,
   heading,
+  open,
   querySection,
   queryRetry,
-  renderReflection,
   retryButton,
   saveStatus,
+  serve,
+  setUpReflectionPage,
   tick,
-  useManualClock,
+  typeAndSave,
+  user,
   WEEK,
   type PageProps,
 } from '@/test/your-reflection-harness';
@@ -21,60 +26,10 @@ const replace = vi.fn<(url: string) => void>();
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 
-const original = window.location;
-let bff: ReturnType<typeof answersBff>;
-let user: ReturnType<typeof useManualClock>;
-
-function serve(initial?: Answers) {
-  bff = answersBff(initial);
-  vi.stubGlobal('fetch', bff.fetch);
-  return bff;
-}
-
-async function open(props: PageProps = {}) {
-  const page = renderReflection(props);
-  await tick();
-  return page;
-}
-
-beforeEach(() => {
-  user = useManualClock();
-  replace.mockReset();
-  refresh.mockReset();
-  serve();
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    value: {
-      pathname: '/en/reflection',
-      search: `?week=${WEEK}`,
-      origin: original.origin,
-      href: original.href,
-      replace,
-    },
-  });
-});
-afterEach(async () => {
-  bff.releaseAll();
-  await tick(10_000);
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  resetOnline();
-  Reflect.deleteProperty(document, 'visibilityState');
-  Object.defineProperty(window, 'location', { configurable: true, value: original });
-});
+setUpReflectionPage(replace, refresh);
 
 const NEXT = 'What will I change next week?';
 const bodies = () => bff.puts().map((call) => call.body);
-const focusWindow = async () => {
-  act(() => void window.dispatchEvent(new Event('focus')));
-  await tick();
-};
-
-/** Types, lets the second end and leaves the save answered by `reply`. */
-async function typeAndSave(text: string) {
-  await user.type(field(), text);
-  await tick(1000);
-}
 
 async function failedSave(props: PageProps = {}) {
   bff.reply('PUT', failure(500, 'unexpected'));
@@ -227,19 +182,17 @@ describe('Your Reflection failed save (AC-3)', () => {
     expect(saveStatus()).toBe('Saved');
   });
 
-  it('never overwrites answers changed elsewhere (AC-3, C3)', async () => {
+  it('never overwrites answers changed elsewhere (US-08-07-web AC-1)', async () => {
     await open();
     bff.store(answers('theirs', 5));
 
     await typeAndSave('mine');
 
-    expect(saveStatus()).toBe('Save Failed');
+    expect(saveStatus()).toBeNull();
+    expect(queryRetry()).toBeNull();
     expect(field().value).toBe('mine');
-    await user.click(retryButton());
-    await tick();
-    expect(bodies().map((body) => body.version)).toEqual([3, 3]);
+    expect(bodies().map((body) => body.version)).toEqual([3]);
     expect(bff.stored()).toEqual(answers('theirs', 5));
-    expect(saveStatus()).toBe('Save Failed');
   });
 });
 

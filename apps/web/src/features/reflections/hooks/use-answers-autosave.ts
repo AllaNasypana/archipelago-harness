@@ -22,14 +22,16 @@ import { createAnswersAutosave } from '../utils/answers-autosave';
 
 /**
  * The fields of one opening that save themselves: after a second without typing, on blur and when
- * the page or the document is left. Unsaved text holds the page re-read.
+ * the page or the document is left. Text still to be saved holds the page re-read.
  */
 export function useAnswersAutosave({
   week,
   outcome,
+  isFinalized,
 }: {
   week: string;
   outcome: ReadAnswersOutcome | undefined;
+  isFinalized: boolean;
 }): UseAnswersAutosave {
   const router = useRouter();
   const redirectAfterSave = useSessionEndedRedirect();
@@ -67,6 +69,11 @@ export function useAnswersAutosave({
     if (outcome?.kind === 'answers') store.receive(outcome.answers);
   }, [outcome, store]);
 
+  // A layout effect: a Load that ends before a passive one would still replace the text.
+  useLayoutEffect(() => {
+    if (isFinalized) store.markFinalized();
+  }, [isFinalized, store]);
+
   // A layout cleanup runs when Activity hides the page, and when it unmounts.
   useLayoutEffect(() => {
     store.enter();
@@ -91,5 +98,11 @@ export function useAnswersAutosave({
     timer.current = window.setTimeout(store.flush, AUTOSAVE_DELAY_MS);
   }
 
-  return { ...snapshot, change, flush: store.flush, retry: store.retry };
+  return {
+    ...snapshot,
+    change,
+    flush: store.flush,
+    retry: store.retry,
+    takeLatest: store.takeLatest,
+  };
 }

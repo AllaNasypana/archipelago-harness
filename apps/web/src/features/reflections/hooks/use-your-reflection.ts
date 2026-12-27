@@ -18,9 +18,21 @@ export function useYourReflection({
   if (status !== null && status !== lastStatus) setLastStatus(status);
   const weekStatus = status ?? lastStatus;
   const read = useWeekAnswers({ week, isEnabled: weekStatus === 'pending' });
-  const autosave = useAnswersAutosave({ week, outcome: read.outcome });
+  const autosave = useAnswersAutosave({
+    week,
+    outcome: read.outcome,
+    isFinalized: weekStatus === 'finalized',
+  });
   const headingRef = useRef<HTMLHeadingElement>(null);
   const isUnsaved = autosave.status !== 'untouched' && autosave.status !== 'saved';
+
+  async function loadLatest() {
+    const latest = await read.readAgain();
+    if (latest?.kind === 'answers') autosave.takeLatest(latest.answers);
+    // A failure counts only while the conflict is still shown.
+    else if (latest?.kind === 'failed' && autosave.takeLatest(null)) return 'failed';
+    return 'done';
+  }
 
   return {
     isShown: weekStatus === 'pending' || (weekStatus === 'finalized' && isUnsaved),
@@ -32,6 +44,7 @@ export function useYourReflection({
     change: autosave.change,
     flush: autosave.flush,
     retry: autosave.retry,
+    loadLatest,
     headingRef,
   };
 }

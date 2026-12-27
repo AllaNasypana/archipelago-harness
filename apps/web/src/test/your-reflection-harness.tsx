@@ -2,12 +2,16 @@ import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Activity } from 'react';
+import type { Mock } from 'vitest';
+import { toast } from 'sonner';
 import { PageRereadListener } from '@/components/layout/page-reread-listener';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { Toaster } from '@/components/ui/toaster';
 import { YourReflection } from '@/features/reflections/components/reflection-view/your-reflection';
 import type { Locale } from '@/features/i18n';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
+import { answers, answersBff, type Answers } from './answers-bff';
+import { resetOnline } from './offline';
 import { TestProviders } from './render-with-i18n';
 
 export const WEEK = '2026-11-16';
@@ -47,6 +51,12 @@ export const tick = (milliseconds = 0) =>
     await vi.advanceTimersByTimeAsync(milliseconds);
   });
 
+/** The window gets the focus back, which re-reads the page. */
+export const focusWindow = async () => {
+  act(() => void window.dispatchEvent(new Event('focus')));
+  await tick();
+};
+
 /**
  * Fake timers that Testing Library and user-event can wait with: both look for a `jest` global.
  * `vi.unstubAllGlobals` removes it. TanStack Query tells React in a microtask: its 0 ms timer, set
@@ -77,4 +87,64 @@ export function saveStatus(): string | null {
     }
   }
   return null;
+}
+
+/** The BFF and the user of the running test, set by `setUpReflectionPage` and `serve`. */
+export let bff: ReturnType<typeof answersBff>;
+export let user: ReturnType<typeof useManualClock>;
+
+export function serve(initial?: Answers) {
+  bff = answersBff(initial);
+  vi.stubGlobal('fetch', bff.fetch);
+  return bff;
+}
+
+export async function open(props: PageProps = {}) {
+  const page = renderReflection(props);
+  await tick();
+  return page;
+}
+
+/** Types, lets the second end and leaves the save answered by `reply`. */
+export async function typeAndSave(text: string) {
+  await user.type(field(), text);
+  await tick(1000);
+}
+
+/**
+ * For a spec of the week page: a manual clock, a served week and a `window.location` whose
+ * `replace` is the spec's. The spec mocks `next/navigation` itself.
+ */
+export function setUpReflectionPage(replace: Mock<(url: string) => void>, refresh: Mock) {
+  const original = window.location;
+
+  beforeEach(() => {
+    user = useManualClock();
+    replace.mockReset();
+    refresh.mockReset();
+    serve(answers());
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        pathname: '/en/reflection',
+        search: `?week=${WEEK}`,
+        origin: original.origin,
+        href: original.href,
+        replace,
+      },
+    });
+  });
+  afterEach(async () => {
+    bff.releaseAll();
+    await tick();
+    act(() => {
+      toast.dismiss();
+    });
+    await tick(10_000);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    resetOnline();
+    Reflect.deleteProperty(document, 'visibilityState');
+    Object.defineProperty(window, 'location', { configurable: true, value: original });
+  });
 }

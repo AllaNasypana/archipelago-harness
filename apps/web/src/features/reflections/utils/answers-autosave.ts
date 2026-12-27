@@ -24,6 +24,8 @@ export function createAnswersAutosave({
   let isFollowing = false;
   let isSaving = false;
   let isLeft = false;
+  /** The review says Finalized; a conflict then becomes the lock. */
+  let isFinalized = false;
   /** The saves sent with the present base version; the server may hold any of them. */
   let sent: WeekAnswers[] = [];
 
@@ -56,7 +58,14 @@ export function createAnswersAutosave({
       return false;
     }
     const current = outcome.kind === 'stale' ? outcome.current : null;
-    if (!current || !sent.some((save) => hasSameTexts(save, current))) return end('failed');
+    if (!current) return end('failed');
+    if (!sent.some((save) => hasSameTexts(save, current))) {
+      // Changed elsewhere: the text stays in the fields, and nothing of it is sent any more.
+      isWaiting = false;
+      isFollowing = false;
+      update({ status: isFinalized ? 'locked' : 'conflict', isRetrying: false });
+      return false;
+    }
     // The server holds a save of this page (C4): its version is safe to take.
     takeBase({ ...answers, version: current.version });
     isWaiting = !hasSameTexts(answers, current);
@@ -106,7 +115,8 @@ export function createAnswersAutosave({
     },
     change(field, text) {
       const { answers, status } = snapshot;
-      if (!answers || status === 'locked' || answers[field] === text) return;
+      const isReadOnly = status === 'conflict' || status === 'locked';
+      if (!answers || isReadOnly || answers[field] === text) return;
       isWaiting = true;
       isFollowing = false;
       update({ answers: { ...answers, [field]: text }, status: isSaving ? 'saving' : 'waiting' });
@@ -116,6 +126,18 @@ export function createAnswersAutosave({
       if (snapshot.status !== 'failed') return;
       update({ isRetrying: true });
       save();
+    },
+    takeLatest(read) {
+      if (isLeft || snapshot.status !== 'conflict') return false;
+      if (read) {
+        takeBase(read);
+        update({ status: 'untouched' });
+      }
+      return true;
+    },
+    markFinalized() {
+      isFinalized = true;
+      if (snapshot.status === 'conflict') update({ status: 'locked' });
     },
     enter() {
       isLeft = false;

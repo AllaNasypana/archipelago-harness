@@ -79,7 +79,8 @@ export type PutAnswersOutcome =
 /** A refused save carries the answers read after it, or `null` when that read failed. */
 export type SaveAnswersOutcome =
   Exclude<PutAnswersOutcome, { kind: 'stale' }> | { kind: 'stale'; current: WeekAnswers | null };
-export type AutosaveStatus = 'untouched' | 'waiting' | 'saving' | 'saved' | 'failed' | 'locked';
+export type AutosaveStatus =
+  'untouched' | 'waiting' | 'saving' | 'saved' | 'failed' | 'conflict' | 'locked';
 export type AutosaveSnapshot = {
   answers: WeekAnswers | null;
   status: AutosaveStatus;
@@ -92,6 +93,8 @@ export type AnswersAutosave = {
   change(field: AnswerField, text: string): void;
   flush(): void;
   retry(): void;
+  takeLatest(read: WeekAnswers | null): boolean;
+  markFinalized(): void;
   enter(): void;
   leave(): void;
 };
@@ -99,6 +102,7 @@ export type UseAnswersAutosave = AutosaveSnapshot & {
   change: (field: AnswerField, text: string) => void;
   flush: () => void;
   retry: () => void;
+  takeLatest: AnswersAutosave['takeLatest'];
 };
 export type UseYourReflection = {
   /** Also a finalized week's section, while it holds unsaved or locked text. */
@@ -111,5 +115,12 @@ export type UseYourReflection = {
   change: (field: AnswerField, text: string) => void;
   flush: () => void;
   retry: () => void;
+  /** Reads the answers anew for a conflict; `failed` asks for the toast. */
+  loadLatest: () => Promise<'failed' | 'done'>;
   headingRef: RefObject<HTMLHeadingElement | null>;
+};
+export type UseLoadLatest = {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  isLoading: boolean;
+  load: () => void;
 };

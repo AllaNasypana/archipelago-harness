@@ -278,22 +278,19 @@ describe('save states: the read after stale_write (AC-3)', () => {
     expect(all.sent()[2]).toEqual(answers('AB', 4));
   });
 
-  it('matches no save sent with an older base version (AC-3, C3)', async () => {
+  it('matches no save sent with an older base version (US-08-07-web AC-1)', async () => {
     const all = await savedOnce(saved(4));
     await all.type('B');
     await all.flush();
 
     await all.end(stale(answers('A', 6)));
 
-    expect(all.status()).toBe('failed');
+    expect(all.status()).toBe('conflict');
     expect(all.sent()).toHaveLength(2);
   });
 
-  it.each([
-    ['gives other answers', stale(answers('theirs', 8))],
-    ['fails', stale(null)],
-  ])('keeps the base version when the read %s (AC-3, C3)', async (_name, outcome) => {
-    const all = await savedOnce(outcome);
+  it('keeps the base version when the read fails (AC-3, C3)', async () => {
+    const all = await savedOnce(stale(null));
     expect(all.status()).toBe('failed');
     expect(all.text()).toBe('A');
 
@@ -301,6 +298,175 @@ describe('save states: the read after stale_write (AC-3)', () => {
     await settle();
 
     expect(all.sent()[1]).toEqual(answers('A', 3));
+  });
+});
+
+/** A store whose save of "A" was refused and whose read gave other answers. */
+const conflicted = () => savedOnce(stale(answers('theirs', 8)));
+
+describe('save states: the conflict (US-08-07-web AC-1)', () => {
+  it('starts on a read of other answers and keeps the text (AC-1)', async () => {
+    const all = await conflicted();
+
+    expect(all.status()).toBe('conflict');
+    expect(all.text()).toBe('A');
+    expect(all.sent()).toHaveLength(1);
+  });
+
+  it.each([
+    ['waiting', false],
+    ['due to follow at once', true],
+  ])('keeps text %s and does not send it (AC-1)', async (_name, isFlushed) => {
+    const all = start();
+    await all.type('a');
+    await all.flush();
+    await all.type('ab');
+    if (isFlushed) await all.flush();
+
+    await all.end(stale(answers('theirs', 8)));
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(all.status()).toBe('conflict');
+    expect(all.text()).toBe('ab');
+    expect(all.sent()).toHaveLength(1);
+  });
+
+  it('sends nothing and changes no text on a change, flush, Retry, leave or read (AC-1)', async () => {
+    const all = await conflicted();
+    expect(all.status()).toBe('conflict');
+
+    await all.type('typed');
+    await all.flush();
+    all.store.retry();
+    all.store.receive(answers('newer', 9));
+    all.store.leave();
+    await settle();
+
+    expect(all.status()).toBe('conflict');
+    expect(all.text()).toBe('A');
+    expect(all.sent()).toHaveLength(1);
+  });
+
+  it('waits after a failed read and finds the conflict with the next save (AC-1, C1)', async () => {
+    const all = start();
+    await all.type('a');
+    await all.flush();
+    await all.type('ab');
+    await all.end(stale(null));
+    expect(all.status()).toBe('waiting');
+
+    await all.flush();
+    expect(all.sent()[1]).toEqual(answers('ab', 3));
+    await all.end(stale(answers('theirs', 8)));
+
+    expect(all.status()).toBe('conflict');
+  });
+});
+
+describe('save states: Load (US-08-07-web AC-2, AC-4)', () => {
+  it.each([8, 3, 2])(
+    'takes the answers read, of version %i, as the base of the next save (AC-2)',
+    async (version) => {
+      const all = await conflicted();
+
+      expect(all.store.takeLatest(answers('latest', version))).toBe(true);
+
+      expect(all.status()).toBe('untouched');
+      expect(all.text()).toBe('latest');
+      await all.type('next');
+      await all.flush();
+      expect(all.sent()[1]).toEqual(answers('next', version));
+    },
+  );
+
+  it('matches no save sent before the Load (AC-2)', async () => {
+    const all = await conflicted();
+    all.store.takeLatest(answers('theirs', 8));
+    await all.type('B');
+    await all.flush();
+
+    await all.end(stale(answers('A', 9)));
+
+    expect(all.status()).toBe('conflict');
+    expect(all.text()).toBe('B');
+  });
+
+  it.each([
+    ['untouched', []],
+    ['waiting', ['type']],
+    ['failed', ['type', 'flush', 'fail']],
+    ['locked', ['type', 'flush', 'finalize']],
+  ] as const)('changes nothing while %s (AC-2)', async (status, steps) => {
+    const all = start();
+    for (const step of steps) {
+      if (step === 'type') await all.type('mine');
+      else if (step === 'flush') await all.flush();
+      else await all.end(step === 'fail' ? FAILED : { kind: 'finalized' });
+    }
+    const text = all.text();
+
+    expect(all.store.takeLatest(answers('latest', 9))).toBe(false);
+
+    expect(all.status()).toBe(status);
+    expect(all.text()).toBe(text);
+  });
+
+  it('accepts a failed read and stays in the conflict (AC-4)', async () => {
+    const all = await conflicted();
+
+    expect(all.store.takeLatest(null)).toBe(true);
+
+    expect(all.status()).toBe('conflict');
+    expect(all.text()).toBe('A');
+  });
+
+  it.each([
+    ['answers', answers('latest', 9)],
+    ['a failure', null],
+  ])('refuses %s after the page was left (AC-4)', async (_name, read) => {
+    const all = await conflicted();
+    all.store.leave();
+
+    expect(all.store.takeLatest(read)).toBe(false);
+
+    expect(all.text()).toBe('A');
+  });
+});
+
+describe('save states: the review says finalized (US-08-07-web AC-5)', () => {
+  it('locks when the conflict starts after it, without onLocked (AC-5)', async () => {
+    const all = start();
+    await all.type('A');
+    await all.flush();
+    all.store.markFinalized();
+
+    await all.end(stale(answers('theirs', 8)));
+
+    expect(all.status()).toBe('locked');
+    expect(all.text()).toBe('A');
+    expect(all.onLocked).not.toHaveBeenCalled();
+    expect(all.sent()).toHaveLength(1);
+  });
+
+  it('turns a conflict into the lock, which a later Load cannot change (AC-5)', async () => {
+    const all = await conflicted();
+
+    all.store.markFinalized();
+
+    expect(all.status()).toBe('locked');
+    expect(all.onLocked).not.toHaveBeenCalled();
+    expect(all.store.takeLatest(answers('latest', 9))).toBe(false);
+    expect(all.store.takeLatest(null)).toBe(false);
+    expect(all.status()).toBe('locked');
+    expect(all.text()).toBe('A');
+  });
+
+  it('leaves a failed save as it is (AC-5)', async () => {
+    const all = await savedOnce(FAILED);
+
+    all.store.markFinalized();
+
+    expect(all.status()).toBe('failed');
   });
 });
 

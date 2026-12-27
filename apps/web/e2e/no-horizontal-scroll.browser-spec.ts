@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
+import { ANSWERS_ROUTE, raiseConflict } from './answers-conflict';
 import { bffCall, dashboardData, previousWeekTime } from './dashboard-data';
 import {
   answerWeeks,
@@ -660,10 +661,9 @@ for (const locale of ['en', 'uk'] as const) {
     const { weekStart } = await lastWeek(page);
     await page.goto('about:blank');
     await moveBackWeeks(email, 1);
-    const route = '**/api/reflections/weeks/*/answers';
     const fail = { status: 500, json: { code: 'unexpected' } };
     const loaded = Promise.withResolvers<void>();
-    await page.route(route, async (request) => {
+    await page.route(ANSWERS_ROUTE, async (request) => {
       await loaded.promise;
       await request.fulfill(fail);
     });
@@ -677,11 +677,11 @@ for (const locale of ['en', 'uk'] as const) {
     await expect(section.getByText(text.loadErrorTitle)).toBeVisible();
     await expectNoHorizontalScroll(page);
 
-    await page.unroute(route);
+    await page.unroute(ANSWERS_ROUTE);
     await section.getByRole('button', { name: reflections.overview.loadError.retry }).click();
     const box = section.getByRole('textbox', { name: text.wentWell, exact: true });
     const saved = Promise.withResolvers<void>();
-    await page.route(route, async (request) => {
+    await page.route(ANSWERS_ROUTE, async (request) => {
       if (request.request().method() === 'PUT') await saved.promise;
       await request.continue();
     });
@@ -696,8 +696,8 @@ for (const locale of ['en', 'uk'] as const) {
     await expect(section.getByText(text.saved, { exact: true })).toBeVisible();
     await expectNoHorizontalScroll(page);
 
-    await page.unroute(route);
-    await page.route(route, (request) =>
+    await page.unroute(ANSWERS_ROUTE);
+    await page.route(ANSWERS_ROUTE, (request) =>
       request.request().method() === 'PUT' ? request.fulfill(fail) : request.continue(),
     );
     await box.fill('failed');
@@ -705,14 +705,65 @@ for (const locale of ['en', 'uk'] as const) {
     await expect(section.getByText(text.saveFailed, { exact: true })).toBeVisible();
     await expectNoHorizontalScroll(page);
 
-    await page.unroute(route);
+    await page.unroute(ANSWERS_ROUTE);
     const refused = { status: 409, json: { code: 'week_finalized' } };
-    await page.route(route, (request) =>
+    await page.route(ANSWERS_ROUTE, (request) =>
       request.request().method() === 'PUT' ? request.fulfill(refused) : request.continue(),
     );
     await box.fill('locked');
     await expect(section.getByText(focus.page.finalizedBanner.title)).toBeVisible();
     await expect(box).not.toBeEditable();
+    await expectNoHorizontalScroll(page);
+  });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  const text = messages[locale].reflections.week.answers;
+
+  test(`Your Reflection in a draft conflict has no horizontal scroll at 320 px (${locale}) (US-08-07-web NFR-006)`, async ({
+    page,
+  }) => {
+    const email = await signUp(page);
+    const { weekStart } = await lastWeek(page);
+    await page.goto('about:blank');
+    await moveBackWeeks(email, 1);
+    await page.goto(`/${locale}/reflection?week=${weekStart}`);
+    const section = page.getByRole('region', { name: text.title });
+    const box = section.getByRole('textbox', { name: text.wentWell, exact: true });
+    const load = section.getByRole('button', { name: text.conflict.load });
+    const expectLabelInside = async () => {
+      const size = await load.evaluate((button) => ({
+        width: button.scrollWidth - button.clientWidth,
+        height: button.scrollHeight - button.clientHeight,
+      }));
+      expect(size.width, 'the label is wider than the button').toBeLessThanOrEqual(0);
+      expect(size.height, 'the label is taller than the button').toBeLessThanOrEqual(0);
+    };
+    await expect(box).toBeEditable();
+    await raiseConflict(page, weekStart, box, 'typed here');
+
+    await expect(load).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectLabelInside();
+
+    const held = Promise.withResolvers<void>();
+    await page.route(ANSWERS_ROUTE, async (route) => {
+      await held.promise;
+      await route.fulfill({ status: 500, json: { code: 'unexpected' } });
+    });
+    await load.click();
+    await expect(load).toHaveAttribute('aria-busy', 'true');
+    await expectNoHorizontalScroll(page);
+    await expectLabelInside();
+
+    held.resolve();
+    const toast = page.locator('[data-sonner-toast]').filter({ hasText: text.conflict.loadFailed });
+    await expect(toast).toBeVisible();
+    await expect(async () => {
+      const bounds = (await toast.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+    }).toPass();
     await expectNoHorizontalScroll(page);
   });
 }
