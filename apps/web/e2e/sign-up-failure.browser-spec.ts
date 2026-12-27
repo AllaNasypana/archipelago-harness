@@ -8,7 +8,8 @@ import { signUp } from './sign-up';
 
 const REGISTER_PATH = '/api/auth/register';
 const REGISTER_ROUTE = `**${REGISTER_PATH}`;
-const PASSWORD = /[0-9a-f]{12}Aa1!/;
+// Raw or form-encoded, as a URL holds it after a native submit.
+const PASSWORD = /[0-9a-f]{12}Aa1(?:!|%21)/;
 // Built from parts: the error context quotes this file, so the literal must not be in it.
 const SESSION_COOKIE_NAME = ['__Host', 'session'].join('-');
 const MARKER = 'MARKER-never-reported';

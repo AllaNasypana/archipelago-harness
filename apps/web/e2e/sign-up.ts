@@ -179,7 +179,10 @@ async function reading(name: string, read: () => Promise<string>): Promise<strin
 /** A new error with the message and stack only: a Playwright error also carries page content. */
 function redacted(error: unknown, password: string): Error {
   const { message, stack } = error instanceof Error ? error : new Error(String(error));
-  const hide = (text: string) => text.replaceAll(password, '<password>');
+  // A native form submit puts the password in the URL form-encoded: `!` becomes `%21`.
+  const encoded = new URLSearchParams({ p: password }).toString().slice(2);
+  const hide = (text: string) =>
+    text.replaceAll(password, '<password>').replaceAll(encoded, '<password>');
   const safe = new Error(hide(message));
   if (stack) safe.stack = hide(stack);
   return safe;
