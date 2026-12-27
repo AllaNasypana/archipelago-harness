@@ -381,3 +381,30 @@ describe('line-icon box (US-06-28-web AC-2)', () => {
     expect(users).toEqual([]);
   });
 });
+
+describe('chart tokens (US-08-04-web AC-3)', () => {
+  it.each([
+    ['chart-1', '#257de0'],
+    ['chart-2', '#f47230'],
+    ['chart-3', '#00b894'],
+    ['chart-4', '#f2a600'],
+    ['chart-5', '#ee7fac'],
+    ['chart-6', '#008a17'],
+    ['chart-7', '#6a4ce2'],
+    ['chart-8', '#ec4647'],
+    ['chart-other', '#868e96'],
+    ['chart-step-1', '#cce3fd'],
+    ['chart-step-2', '#9dc8f7'],
+    ['chart-step-3', '#6aabf1'],
+    ['chart-step-4', '#2370cd'],
+    ['chart-step-5', '#0f4a96'],
+  ])('defines --%s as %s with its utility colour (AC-3)', (name, value) => {
+    expect(css).toMatch(new RegExp(`--${name}:\\s*${value};`, 'i'));
+    expect(css).toMatch(new RegExp(`--color-${name}:\\s*var\\(--${name}\\);`));
+  });
+
+  it('draws Other goals at 3:1 or more on the card (AC-3)', () => {
+    expect(css).toMatch(/--chart-other:/);
+    expect(contrastRatio(token('chart-other'), token('card'))).toBeGreaterThanOrEqual(3);
+  });
+});

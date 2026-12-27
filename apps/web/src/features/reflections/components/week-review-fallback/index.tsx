@@ -11,7 +11,7 @@ export function WeekReviewFallback(): ReactElement {
         <span className="skeleton h-4 w-32" />
         <span className="skeleton h-8 w-64" />
       </div>
-      <SummarySkeleton sections={2} />
+      <SummarySkeleton sections={3} />
     </>
   );
 }

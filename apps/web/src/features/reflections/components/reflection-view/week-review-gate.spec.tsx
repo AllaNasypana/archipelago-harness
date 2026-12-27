@@ -8,6 +8,8 @@ import {
   currentVersion,
   goalProgress,
   originalVersion,
+  weekDays,
+  weekGoalDays,
   weekProgress,
   weekReview,
 } from '@/test/fixtures/week-review';
@@ -435,5 +437,59 @@ describe('WeekReviewGate Goal Progress (US-08-03-web)', () => {
 
     expect(within(progress()).getByText(WITH_PLAN)).toBeInTheDocument();
     expect(within(progress()).getByRole('table')).toBeInTheDocument();
+  });
+});
+
+describe('WeekReviewGate Weekly Attention (US-08-04-web AC-1)', () => {
+  const noPlan = { original: null, current: null };
+  const weeklyAttention = [weekGoalDays({ days: weekDays(60, 30) })];
+  const attention = () => screen.getByRole('region', { name: 'Weekly Attention' });
+  const queryAttention = () => screen.queryByRole('region', { name: 'Weekly Attention' });
+  const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+
+  it.each([
+    ['pending', 'a plan', {}],
+    ['finalized', 'a plan', {}],
+    ['pending', 'no plan', noPlan],
+    ['finalized', 'no plan', noPlan],
+  ] as const)(
+    'stands between the cards and the comparison of a %s week with %s (AC-1)',
+    async (status, _name, versions) => {
+      await show(weekReview({ status, ...versions, weeklyAttention }));
+
+      expect(summary().compareDocumentPosition(attention())).toBe(follows);
+      expect(attention().compareDocumentPosition(comparison())).toBe(follows);
+    },
+  );
+
+  it.each([
+    ['a plan', {}],
+    ['no plan', noPlan],
+  ] as const)('is gone from a week with %s once it has no time (AC-1)', async (_name, versions) => {
+    const { reread } = await show(weekReview({ ...versions, weeklyAttention }));
+    expect(attention()).toBeInTheDocument();
+
+    await reread(weekReview({ ...versions, weeklyAttention: [] }));
+
+    expect(queryAttention()).toBeNull();
+    expect(comparison()).toBeInTheDocument();
+  });
+
+  it('keeps its days and legend when the Original is chosen (AC-1)', async () => {
+    await show(weekReview({ weeklyAttention }));
+    const shown = () => [
+      ...within(attention())
+        .getAllByRole('button')
+        .map((day) => day.getAttribute('aria-label')),
+      ...within(attention())
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ];
+    const before = shown();
+    expect(before).toHaveLength(8);
+
+    await userEvent.setup().click(pill('Original Plan v1'));
+
+    expect(shown()).toEqual(before);
   });
 });

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 13
-updated_at: 2026-12-26T19:47:37Z
+version: 14
+updated_at: 2026-12-27T14:00:52Z
 produced_by: backlog-sync
 ---
 
@@ -253,3 +253,15 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   US-08-10-api.
 - **Source:** owner, 2026-12-26, US-08-10-api CLARIFICATION Q1, Q2
 - **Affects:** US-08-10-api, US-08-01-ops
+
+### D-08-19 — Weekly Attention tells Goals of one name apart by their Project, and groups Other goals everywhere
+
+- **Status:** DECIDED
+- **Decision:** In Weekly Attention a Goal whose name occurs more than once among the Goals of the
+  week shows the name of its Project after its own, wherever the Goal is named (the legend, the
+  tooltip of a day, and the chips and the By goal grid of US-08-05-web); every other Goal shows its
+  name alone. The ninth and further Goals are one item Other goals / «Інші цілі» in every place too:
+  one segment, one legend entry, one tooltip row with their sum, in the grey `#868e96`, a chart
+  token of its own.
+- **Source:** owner, 2026-12-27, US-08-04-web CLARIFICATION Q2, Q3, Q4, Q5
+- **Affects:** US-08-04-web, US-08-05-web

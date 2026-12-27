@@ -3,6 +3,8 @@ import {
   currentVersion,
   goalProgress,
   originalVersion,
+  weekDays,
+  weekGoalDays,
   weekProgress,
   weekReview,
 } from '@/test/fixtures/week-review';
@@ -41,6 +43,13 @@ const apiProgress = (goal = goalProgress()) => ({
   project: { id: 'project-1', ...goal.project },
   note: 'not read',
 });
+/** A Goal's days as the api sends them: a Project ID and fields the web does not read. */
+const apiGoalDays = (goal = weekGoalDays()) => ({
+  ...goal,
+  project: { id: 'project-1', ...goal.project },
+  days: goal.days.map((day) => ({ ...day, note: 'not read' })),
+  note: 'not read',
+});
 const body = (extra: object = {}) => ({
   weekStart: '2026-11-16',
   weekEnd: '2026-11-22',
@@ -49,6 +58,7 @@ const body = (extra: object = {}) => ({
   finalizedAt: null,
   attention: attention(),
   progress: weekProgress().map(apiProgress),
+  weeklyAttention: [],
   ...extra,
 });
 const answer = (value: unknown, status = 200) =>
@@ -196,5 +206,47 @@ describe('getWeekReview failures (AC-5, AC-6)', () => {
     fetchMock.mockRejectedValue(new Error('down'));
 
     expect(await getWeekReview('2026-11-16')).toEqual(unexpected);
+  });
+});
+
+describe('getWeekReview cells (US-08-04-web AC-5)', () => {
+  it('keeps the order of the api and only the fields of the type (AC-5)', async () => {
+    const goals = [
+      weekGoalDays({ goalId: 'goal-2', name: 'Ship the app', days: weekDays(0, 5) }),
+      weekGoalDays({ days: weekDays(90, 0, 0, 0, 0, 0, 1) }),
+    ];
+    answer(body({ weeklyAttention: goals.map(apiGoalDays) }));
+
+    expect(await getWeekReview('2026-11-16')).toStrictEqual({
+      ok: true,
+      data: weekReview({ weeklyAttention: goals }),
+    });
+  });
+
+  const item = (patch: object) => ({ weeklyAttention: [{ ...apiGoalDays(), ...patch }] });
+  const sunday = (patch: object) =>
+    item({ days: weekDays().map((day, index) => (index === 6 ? { ...day, ...patch } : day)) });
+
+  it.each([
+    ['no weeklyAttention', { weeklyAttention: undefined }],
+    ['weeklyAttention that is no array', { weeklyAttention: {} }],
+    ['an item that is null', { weeklyAttention: [null] }],
+    ['an item without name', item({ name: undefined })],
+    ['an item without project', item({ project: undefined })],
+    ['an item without days', item({ days: undefined })],
+    ['six days', item({ days: weekDays().slice(1) })],
+    ['eight days', item({ days: [...weekDays(), { date: '2026-11-23', minutes: 0 }] })],
+    ['a date of another shape', sunday({ date: '22.11.2026' })],
+    ['negative minutes', sunday({ minutes: -1 })],
+    ['a fraction of a minute', sunday({ minutes: 1.5 })],
+    ['minutes as a string', sunday({ minutes: '5' })],
+  ])('answers unexpected for %s (AC-5)', async (_name, extra) => {
+    answer(body(extra));
+
+    expect(await getWeekReview('2026-11-16')).toEqual({
+      ok: false,
+      status: 500,
+      error: { code: 'unexpected' },
+    });
   });
 });

@@ -26,3 +26,21 @@ export type ReflectionViewProps = {
 };
 /** The server-rendered parts of the week page that follow one plan version. */
 export type WeekVersionView = { number: number; summary: ReactNode; comparison: ReactNode };
+/** One day of the chart, every text formatted; `minutes` is by series index. */
+export type WeekChartDay = {
+  date: string;
+  weekday: string;
+  title: string;
+  name: string;
+  total: string;
+  minutes: number[];
+  rows: { series: number; label: string; time: string }[];
+};
+export type WeekChartTick = { minutes: number; label: string };
+/** `series` holds the labels; the index of a series is its colour. */
+export type WeekChartView = {
+  series: string[];
+  days: WeekChartDay[];
+  ticks: WeekChartTick[];
+  totalLabel: string;
+};

@@ -1222,6 +1222,15 @@
         "finalized": "Огляд цього тижня та ваші відповіді — такими, якими вони були на момент фіналізації."
       },
       "loadErrorTitle": "Не вдалося завантажити тиждень",
+      "weeklyAttention": {
+        "title": "Увага за тиждень",
+        "description": "Час, записаний у кожен день тижня, за цілями.",
+        "otherGoals": "Інші цілі",
+        "goalInProject": "{goal} ({project})",
+        "goalTime": "{goal}: {time}",
+        "dayName": "{day}: {total}. {goals}",
+        "emptyDayName": "{day}: {total}"
+      },
       "goalProgress": {
         "title": "Прогрес цілей",
         "start": "Початок",

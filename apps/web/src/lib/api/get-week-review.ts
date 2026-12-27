@@ -1,5 +1,6 @@
 import 'server-only';
 import type { GetWeekReviewData, PastWeekResponseDto } from '@archipelago/api-client';
+import { isDateShape } from '@/lib/utils/is-date-shape';
 import { isCount } from './body-checks';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
@@ -23,12 +24,16 @@ export type WeekGoalProgress = GoalFields & {
   change: number;
 };
 
+/** A Goal with time in the week and its minutes on each of the seven days. */
+export type WeekGoalDays = GoalFields & { days: { date: string; minutes: number }[] };
+
 /** The review of one past week; both versions are `null` without a confirmed plan. */
 export type WeekReview = Pick<PastWeekResponseDto, 'weekStart' | 'weekEnd' | 'status'> & {
   trackedMinutes: number;
   original: ComparedVersion | null;
   current: ComparedVersion | null;
   progress: WeekGoalProgress[];
+  weeklyAttention: WeekGoalDays[];
 };
 
 function toGoalProgress(value: unknown): WeekGoalProgress | null {
@@ -40,13 +45,30 @@ function toGoalProgress(value: unknown): WeekGoalProgress | null {
     : null;
 }
 
+function toDay(value: unknown): WeekGoalDays['days'][number] | null {
+  if (!isRecord(value)) return null;
+  const { date, minutes } = value;
+  return isDateShape(date) && isCount(minutes) ? { date, minutes } : null;
+}
+
+function toGoalDays(value: unknown): WeekGoalDays | null {
+  const goal = toGoalFields(value);
+  if (!goal || !isRecord(value) || !Array.isArray(value.days) || value.days.length !== 7) {
+    return null;
+  }
+  const days = value.days.map(toDay);
+  return days.includes(null) ? null : { ...goal, days: days as WeekGoalDays['days'] };
+}
+
 function toWeekReview(body: unknown): WeekReview | null {
   const week = toWeek(body);
   if (!week || !isRecord(body) || !isRecord(body.attention)) return null;
   const { trackedMinutes, original, current } = body.attention;
   if (!isCount(trackedMinutes) || !Array.isArray(body.progress)) return null;
   const progress = body.progress.map(toGoalProgress);
-  if (progress.includes(null)) return null;
+  if (progress.includes(null) || !Array.isArray(body.weeklyAttention)) return null;
+  const weeklyAttention = body.weeklyAttention.map(toGoalDays);
+  if (weeklyAttention.includes(null)) return null;
   const { weekStart, weekEnd, status } = week;
   const review = {
     weekStart,
@@ -54,6 +76,7 @@ function toWeekReview(body: unknown): WeekReview | null {
     status,
     trackedMinutes,
     progress: progress as WeekGoalProgress[],
+    weeklyAttention: weeklyAttention as WeekGoalDays[],
   };
   if (original === null && current === null) return { ...review, original, current };
   const hasTime = trackedMinutes > 0;

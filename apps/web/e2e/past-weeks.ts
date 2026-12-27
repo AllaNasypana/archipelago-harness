@@ -71,6 +71,24 @@ export async function holdLoading(page: Page, path: string) {
   );
 }
 
+/** One Contribution on a day of the week that starts on `weekStart`; `0` is Monday. */
+export function addTime(
+  page: Page,
+  goalId: string,
+  weekStart: string,
+  weekday: number,
+  durationMinutes: number,
+) {
+  const date = new Date(`${weekStart}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + weekday);
+  return bffCall(page, 'POST', '/api/contributions', 201, {
+    goalId,
+    date: date.toISOString().slice(0, 10),
+    durationMinutes,
+    requestId: crypto.randomUUID(),
+  });
+}
+
 /** The first progress update of a Goal made in this week; it still has version 1. */
 export function updateProgress(page: Page, goalId: string, progress: number) {
   const body = { progress, note: null, version: 1 };

@@ -9,15 +9,20 @@ import type { ComparedVersion } from '@/lib/api/version-attention';
 import type { WeekVersionView } from '../../types';
 import { GoalProgressSection } from './goal-progress-section';
 import { WeekSections } from './week-sections';
+import { WeeklyAttentionSection } from './weekly-attention-section';
 
 type WeekContentProps = { locale: Locale; review: WeekReview };
 
 /**
- * The cards, comparison and Goal Progress of a week that was read. Synchronous: it reads nothing.
- * Goal Progress is the same for both plan versions, so it stands outside them.
+ * The cards, Weekly Attention, comparison and Goal Progress of a week that was read. Synchronous:
+ * it reads nothing. Weekly Attention and Goal Progress are the same for both plan versions.
  */
 export function WeekContent({ locale, review }: WeekContentProps): ReactElement {
   const { weekStart, weekEnd, trackedMinutes, original, current, progress } = review;
+  const weeklyAttention =
+    review.weeklyAttention.length > 0 ? (
+      <WeeklyAttentionSection locale={locale} goals={review.weeklyAttention} />
+    ) : null;
   const goalProgress = (
     <GoalProgressSection locale={locale} hasPlan={current !== null} goals={progress} />
   );
@@ -29,6 +34,7 @@ export function WeekContent({ locale, review }: WeekContentProps): ReactElement 
     return (
       <>
         {summaryOf(null)}
+        {weeklyAttention}
         <NoPlanComparison
           locale={locale}
           isPast
@@ -54,6 +60,7 @@ export function WeekContent({ locale, review }: WeekContentProps): ReactElement 
   return (
     <>
       <WeekSections
+        weeklyAttention={weeklyAttention}
         current={viewOf(current)}
         original={original && original.version !== current.version ? viewOf(original) : null}
       />

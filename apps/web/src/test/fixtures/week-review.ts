@@ -1,4 +1,4 @@
-import type { WeekGoalProgress, WeekReview } from '@/lib/api/get-week-review';
+import type { WeekGoalDays, WeekGoalProgress, WeekReview } from '@/lib/api/get-week-review';
 import type { ComparedGoal, ComparedVersion } from '@/lib/api/version-attention';
 import { attentionGoal, attentionPlannedGoal } from './week-attention';
 
@@ -63,6 +63,27 @@ export function weekProgress(): WeekGoalProgress[] {
   return [goalProgress(), goalProgress({ ...ship, start: 55, end: 45, change: -10 })];
 }
 
+/** The seven days from Monday 16 November 2026 with these minutes; a day left out is 0. */
+export function weekDays(...minutes: number[]): WeekGoalDays['days'] {
+  return [16, 17, 18, 19, 20, 21, 22].map((day, index) => ({
+    date: `2026-11-${day}`,
+    minutes: minutes[index] ?? 0,
+  }));
+}
+
+/** A Goal with an hour on Monday. */
+export function weekGoalDays(overrides: Partial<WeekGoalDays> = {}): WeekGoalDays {
+  return {
+    goalId: 'goal-1',
+    name: 'Read books',
+    completed: false,
+    archived: false,
+    project: { name: 'Learning', archived: false },
+    days: weekDays(60),
+    ...overrides,
+  };
+}
+
 /** The pending week 16-22 November 2026: 100 tracked minutes, two versions of its plan. */
 export function weekReview(overrides: Partial<WeekReview> = {}): WeekReview {
   return {
@@ -73,6 +94,7 @@ export function weekReview(overrides: Partial<WeekReview> = {}): WeekReview {
     original: originalVersion(),
     current: currentVersion(),
     progress: weekProgress(),
+    weeklyAttention: [],
     ...overrides,
   };
 }

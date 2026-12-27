@@ -1188,6 +1188,15 @@
         "finalized": "The review of this week and your answers, as they were when it was finalized."
       },
       "loadErrorTitle": "Couldn't load the week",
+      "weeklyAttention": {
+        "title": "Weekly Attention",
+        "description": "The time recorded on each day of the week, by goal.",
+        "otherGoals": "Other goals",
+        "goalInProject": "{goal} ({project})",
+        "goalTime": "{goal}: {time}",
+        "dayName": "{day}: {total}. {goals}",
+        "emptyDayName": "{day}: {total}"
+      },
       "goalProgress": {
         "title": "Goal Progress",
         "start": "Start",

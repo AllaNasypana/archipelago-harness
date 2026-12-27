@@ -18,6 +18,17 @@ const trackedTime = (page: Page) =>
 const pill = (page: Page, template: string, version: number) =>
   page.getByRole('button', { name: template.replace('{version}', String(version)) });
 
+/** The seven days of Weekly Attention are the next stops. */
+async function tabThroughDays(page: Page, tab: string) {
+  const region = page.getByRole('region', { name: en.reflections.week.weeklyAttention.title });
+  const days = region.getByRole('button');
+  await expect(days).toHaveCount(7);
+  for (let index = 0; index < 7; index += 1) {
+    await page.keyboard.press(tab);
+    await expect(days.nth(index)).toBeFocused();
+  }
+}
+
 for (const name of ['a value that is no date', 'the current week']) {
   test(`replaces ${name} with the overview, and Back leaves (AC-5)`, async ({ page }) => {
     await signUp(page);
@@ -61,6 +72,7 @@ test('opens a past week and compares its versions with the keyboard (AC-1, AC-2,
   const original = pill(page, comparison.originalVersion, 1);
   const progress = progressSection(page);
   await backLink(page).focus();
+  await tabThroughDays(page, tab);
   for (const control of [
     current,
     original,
@@ -110,6 +122,7 @@ test('reaches the contributions of a week without a plan by keyboard (AC-4, AC-7
   await expect(link).toBeVisible();
 
   await backLink(page).focus();
+  await tabThroughDays(page, tab);
   await page.keyboard.press(tab);
   await expect(link).toBeFocused();
   await page.keyboard.press(tab);

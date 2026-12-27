@@ -744,7 +744,7 @@ Decisions the mockups make where the epic is silent, approved with them:
   in the week by day and Goal: **By day**, a stacked bar per day with a segment per Goal and a
   tooltip with the day's times; **By goal**, a grid of Goals and days with the minutes of each
   cell, also as a step of one hue. The chips under it are the legend and a filter of this
-  section only, with Select all. Drawn in the product with Recharts. Eight Goal colours in a
+  section only, with Select all. Drawn in the product with Recharts. The bars are 24 px wide below a 960 px viewport and 40 px from it on (owner, at the acceptance of US-08-04-web), not the mockup's 28 px. Eight Goal colours in a
   fixed order, checked for colour-vision deficiency; a Goal keeps its colour when others are
   filtered; from the ninth Goal on, one grey "Other goals". The grid is blue, not the brand
   orange, which is a Goal colour. The view is not kept in the URL; the section is not drawn
