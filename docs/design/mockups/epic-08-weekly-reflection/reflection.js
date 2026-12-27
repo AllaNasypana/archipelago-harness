@@ -537,7 +537,11 @@
         '</td><td class="numeric hidden px-4 py-3 text-right sm:table-cell">' +
         formatPercent(lang, end) +
         '</td><td class="numeric py-3 pr-4 pl-2 text-right font-medium whitespace-nowrap sm:pl-4 ' +
-        (end === start ? 'font-normal text-muted-foreground' : '') +
+        (end > start
+          ? 'text-info'
+          : end < start
+            ? 'text-warning-text'
+            : 'font-normal text-muted-foreground') +
         '">' +
         change +
         '</td></tr>'

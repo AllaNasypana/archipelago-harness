@@ -986,8 +986,10 @@ effective_from_week)` where `effective_from_week` is a local Monday (`date`, ADR
 >   overview. There is no "Ready to Finalize" status.
 > - **Overview.** A table of Week, Status and the time of finalization; no Pending / Finalized
 >   filter and no figures of the week; 25 weeks, then Load more (ADR-013).
-> - **Goal Progress.** Start, End and Change in whole percentage points; the Change is not
->   coloured, a 0 pp is muted; below 640 px Start and End stand under the Goal.
+> - **Goal Progress.** Start, End and Change in whole percentage points; the Change is coloured
+>   by its sign as the Δ of the Attention Comparison (owner, 2026-12-27; it replaces the
+>   uncoloured Change of 2026-12-25): a rise `text-info`, a fall `text-warning-text`, a 0 pp
+>   muted; below 640 px Start and End stand under the Goal.
 > - **Autosave status** stands in the heading of Your Reflection; each field shows its count
 >   against 2,000 and stops at the limit. A draft version conflict is a warning banner in the
 >   section with **Load the latest answers**; the fields are read-only until then.

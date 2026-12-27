@@ -29,7 +29,8 @@ version: 1
 progress apart from time.
 
 - **AC-1** Given the week page, then Goal Progress stands under the comparison with Goal, Start, End
-  and Change in whole percentage points with a sign; the Change has no colour and 0 pp is muted.
+  and Change in whole percentage points with a sign; the Change is coloured by its sign as the Δ of
+  the comparison (a rise `text-info`, a fall `text-warning-text`) and 0 pp is muted.
   _(WR-AC-11…14, 42; Screen 04)_
 - **AC-2** Given the version pills, when the other plan is chosen, then the Goals and values of this
   section do not change. _(WR-AC-15, 41)_
