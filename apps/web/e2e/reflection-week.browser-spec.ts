@@ -18,14 +18,26 @@ const trackedTime = (page: Page) =>
 const pill = (page: Page, template: string, version: number) =>
   page.getByRole('button', { name: template.replace('{version}', String(version)) });
 
-/** The seven days of Weekly Attention are the next stops. */
+/** The view pills, the seven days, Select all and the chips are the next stops. */
 async function tabThroughDays(page: Page, tab: string) {
-  const region = page.getByRole('region', { name: en.reflections.week.weeklyAttention.title });
-  const days = region.getByRole('button');
+  const text = en.reflections.week.weeklyAttention;
+  const region = page.getByRole('region', { name: text.title });
+  const button = (name: string) => region.getByRole('button', { name, exact: true });
+  const days = region.getByRole('button', { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day:/ });
   await expect(days).toHaveCount(7);
-  for (let index = 0; index < 7; index += 1) {
+  await expect(button(text.byDay)).toBeVisible();
+  const chips = region.getByRole('group', { name: text.goalsShown }).getByRole('button');
+  await expect(chips.first()).toBeVisible();
+  const stops = [
+    button(text.byDay),
+    button(text.byGoal),
+    ...(await days.all()),
+    button(text.selectAll),
+    ...(await chips.all()),
+  ];
+  for (const stop of stops) {
     await page.keyboard.press(tab);
-    await expect(days.nth(index)).toBeFocused();
+    await expect(stop).toBeFocused();
   }
 }
 

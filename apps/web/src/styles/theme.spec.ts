@@ -408,3 +408,15 @@ describe('chart tokens (US-08-04-web AC-3)', () => {
     expect(contrastRatio(token('chart-other'), token('card'))).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('grid step contrast (US-08-05-web AC-1)', () => {
+  it.each([
+    ['foreground', 'chart-step-1'],
+    ['foreground', 'chart-step-2'],
+    ['foreground', 'chart-step-3'],
+    ['primary-foreground', 'chart-step-4'],
+    ['primary-foreground', 'chart-step-5'],
+  ])('draws --%s on --%s at 4.5:1 or more (AC-1)', (text, surface) => {
+    expect(contrastRatio(token(text), token(surface))).toBeGreaterThanOrEqual(4.5);
+  });
+});

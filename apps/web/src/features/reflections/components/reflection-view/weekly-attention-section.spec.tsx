@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { formatWeekdayLong } from '@/features/i18n';
+import { formatWeekdayLong, formatWeekdayShort } from '@/features/i18n';
 import { weekDays, weekGoalDays } from '@/test/fixtures/week-review';
 import { TestProviders } from '@/test/render-with-i18n';
 import { WeeklyAttentionSection } from './weekly-attention-section';
@@ -29,6 +29,9 @@ const tenGoals = () =>
     }),
   );
 
+const isDayName = (locale: Locale) => (name: string) =>
+  [0, 1, 2, 3, 4, 5, 6].some((index) => name.startsWith(`${weekday(index, locale)}:`));
+
 function show(goals = twoGoals(), locale: Locale = 'en') {
   const user = userEvent.setup();
   render(
@@ -38,8 +41,8 @@ function show(goals = twoGoals(), locale: Locale = 'en') {
     </TestProviders>,
   );
   const region = screen.getByRole('region', { name: /Weekly Attention|Увага за тиждень/ });
-  const days = within(region).getAllByRole('button');
-  return { user, days, monday: days[0]!, tuesday: days[1]! };
+  const days = within(region).getAllByRole('button', { name: isDayName(locale) });
+  return { user, region, days, monday: days[0]!, tuesday: days[1]! };
 }
 
 const weekday = (index: number, locale: Locale = 'en') =>
@@ -196,10 +199,7 @@ describe('WeeklyAttentionSection days (AC-2)', () => {
 
 describe('WeeklyAttentionSection series (AC-3)', () => {
   const eight = ['Read (Work)', ...[2, 3, 4, 5, 6, 7, 8].map((n) => `Goal ${n}`)];
-  const legend = () =>
-    within(screen.getByRole('list', { name: 'Goals' }))
-      .getAllByRole('listitem')
-      .map((item) => item.textContent);
+  const legend = () => chips().map((chip) => chip.textContent);
 
   it('names each Goal of the week in the legend (AC-3)', () => {
     show();
@@ -226,5 +226,297 @@ describe('WeeklyAttentionSection series (AC-3)', () => {
 
     await opened();
     expect(cardText()).toBe(card(weekday(0), ...rows.flat(), 'Total', '1 h 40 min'));
+  });
+});
+
+const region = () => screen.getByRole('region', { name: /Weekly Attention|Увага за тиждень/ });
+const button = (name: string) => within(region()).getByRole('button', { name });
+const chips = () =>
+  within(within(region()).getByRole('group', { name: 'Goals shown' })).getAllByRole('button');
+const table = () => within(region()).getByRole('table', { name: 'Weekly Attention' });
+const bodyRows = () => within(table()).getAllByRole('row').slice(1);
+const rowNames = () => bodyRows().map((row) => within(row).getByRole('rowheader').textContent);
+const visible = (cell: Element) => cell.querySelector('[aria-hidden="true"]')?.textContent;
+const dayButtons = (locale: Locale = 'en') =>
+  within(region()).queryAllByRole('button', { name: isDayName(locale) });
+const has = (text: string) => within(region()).queryByText(text) !== null;
+const pressed = () => chips().map((chip) => chip.getAttribute('aria-pressed'));
+const readAndShip = (project: string, goalId: string) =>
+  weekGoalDays({
+    goalId,
+    name: 'Read',
+    project: { name: project, archived: false },
+    days: weekDays(10),
+  });
+const threeGoals = () => [
+  ...twoGoals(),
+  weekGoalDays({ goalId: 'goal-3', name: 'Run', days: weekDays(15) }),
+];
+/** Eight Goals of 10 minutes on Monday, then these for the ninth and further ones. */
+const withRest = (rest: number[]) =>
+  [...Array.from({ length: 8 }, () => 10), ...rest].map((minutes, index) =>
+    weekGoalDays({
+      goalId: `g${index + 1}`,
+      name: `Goal ${index + 1}`,
+      days: weekDays(minutes),
+    }),
+  );
+
+describe('WeeklyAttentionSection By goal (US-08-05-web AC-1)', () => {
+  const TEXT = {
+    en: {
+      title: 'Weekly Attention',
+      byDay: 'By day',
+      byGoal: 'By goal',
+      goal: 'Goal',
+      byDayText: 'The time recorded on each day of the week, by goal.',
+      byGoalText: 'The minutes recorded on each goal on each day of the week.',
+      group: 'Goals shown',
+      monday: '1 h 30 min',
+      empty: '0 min',
+    },
+    uk: {
+      title: 'Увага за тиждень',
+      byDay: 'За днями',
+      byGoal: 'За цілями',
+      goal: 'Ціль',
+      byDayText: 'Час, записаний у кожен день тижня, за цілями.',
+      byGoalText: 'Хвилини, записані на кожну ціль у кожен день тижня.',
+      group: 'Показані цілі',
+      monday: '1 год 30 хв',
+      empty: '0 хв',
+    },
+  } as const;
+
+  it.each(['en', 'uk'] as const)(
+    'shows a table of Goals and days in %s and brings the chart back (AC-1)',
+    async (locale) => {
+      const text = TEXT[locale];
+      const { user } = show(
+        [
+          weekGoalDays({ days: weekDays(90, 0, 20) }),
+          weekGoalDays({ goalId: 'goal-2', name: 'Ship the app', days: weekDays(0, 30) }),
+        ],
+        locale,
+      );
+      expect(button(text.byDay)).toHaveAttribute('aria-pressed', 'true');
+
+      await user.click(button(text.byGoal));
+
+      expect(button(text.byGoal)).toHaveAttribute('aria-pressed', 'true');
+      expect(button(text.byDay)).toHaveAttribute('aria-pressed', 'false');
+      expect(has(text.byGoalText)).toBe(true);
+      expect(has(text.byDayText)).toBe(false);
+      expect(dayButtons(locale)).toEqual([]);
+      const grid = within(region()).getByRole('table', { name: text.title });
+      const columns = within(grid).getAllByRole('columnheader');
+      expect(columns).toHaveLength(8);
+      expect(columns[0]).toHaveAccessibleName(text.goal);
+      columns.slice(1).forEach((column, index) => {
+        expect(column).toHaveAccessibleName(weekday(index, locale));
+        expect(visible(column)).toBe(formatWeekdayShort(locale, `2026-11-${16 + index}`));
+      });
+      const rows = within(grid).getAllByRole('row').slice(1);
+      expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
+        'Read books',
+        'Ship the app',
+      ]);
+      const cells = within(rows[0]!).getAllByRole('cell');
+      expect(cells.map(visible)).toEqual(['90', '–', '20', '–', '–', '–', '–']);
+      expect(cells[0]).toHaveAccessibleName(`${weekday(0, locale)}: ${text.monday}`);
+      expect(cells[1]).toHaveAccessibleName(`${weekday(1, locale)}: ${text.empty}`);
+      const roles = (selector: string) =>
+        new Set([...grid.querySelectorAll(selector)].map((node) => node.getAttribute('role')));
+      expect(grid).toHaveAttribute('role', 'table');
+      expect(roles('thead, tbody')).toEqual(new Set(['rowgroup']));
+      expect(roles('tr')).toEqual(new Set(['row']));
+      expect(roles('th[scope="col"]')).toEqual(new Set(['columnheader']));
+      expect(roles('th[scope="row"]')).toEqual(new Set(['rowheader']));
+      expect(roles('td')).toEqual(new Set(['cell']));
+
+      await user.click(button(text.byDay));
+
+      expect(dayButtons(locale)).toHaveLength(7);
+      expect(within(region()).queryByRole('table')).toBeNull();
+    },
+  );
+
+  it('closes an open card when the view changes (AC-1)', async () => {
+    const { user, monday } = show();
+    await user.hover(monday);
+    await opened();
+    focus(button('By goal'));
+
+    await user.keyboard('{Enter}');
+
+    await closed();
+    focus(button('By day'));
+    await user.keyboard('{Enter}');
+    expect(dayButtons()).toHaveLength(7);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('stands a scale from 0 to the largest cell under the table (AC-1)', async () => {
+    const { user } = show();
+
+    await user.click(button('By goal'));
+
+    expect(has('0 min')).toBe(true);
+    expect(has('2 h')).toBe(true);
+    expect(within(table()).queryByText('2 h')).toBeNull();
+  });
+
+  it.each([
+    ['en', 'By goal', /^1,440$/],
+    ['uk', 'За цілями', /^1\s440$/],
+  ] as const)('writes four digits grouped in %s (AC-1)', async (locale, pill, text) => {
+    const { user } = show([weekGoalDays({ days: weekDays(1440) })], locale);
+
+    await user.click(button(pill));
+
+    const cell = within(region()).getAllByRole('cell')[0]!;
+    expect(visible(cell)).toMatch(text);
+  });
+});
+
+describe('WeeklyAttentionSection filter (US-08-05-web AC-2)', () => {
+  it('removes a series from the table, keeps the focus and restores it (AC-2)', async () => {
+    const { user } = show();
+    await user.click(button('By goal'));
+    expect(pressed()).toEqual(['true', 'true']);
+
+    await user.click(button('Read books'));
+
+    expect(button('Read books')).toHaveAttribute('aria-pressed', 'false');
+    expect(button('Read books')).toHaveFocus();
+    expect(rowNames()).toEqual(['Ship the app']);
+    expect([has('1 h'), has('2 h')]).toEqual([true, false]);
+
+    await user.click(button('Read books'));
+
+    expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+    expect(has('2 h')).toBe(true);
+  });
+
+  it('removes a series from the names of the days (AC-2)', async () => {
+    const { user } = show();
+
+    await user.click(button('Read books'));
+
+    expect(dayButtons()[0]).toHaveAccessibleName('Monday: 30 min. Ship the app: 30 min');
+    expect(dayButtons()[4]).toHaveAccessibleName('Friday: 0 min');
+  });
+
+  it('keeps the Project of a repeated name when the other is off (AC-2)', async () => {
+    const { user } = show([readAndShip('Home', 'a'), readAndShip('Work', 'b')]);
+    await user.click(button('By goal'));
+
+    await user.click(button('Read (Home)'));
+
+    expect(rowNames()).toEqual(['Read (Work)']);
+  });
+
+  it('is carried over both views (AC-2)', async () => {
+    const { user } = show(threeGoals());
+    await user.click(button('Read books'));
+    await user.click(button('By goal'));
+    expect(rowNames()).toEqual(['Ship the app', 'Run']);
+    expect(pressed()).toEqual(['false', 'true', 'true']);
+
+    await user.click(button('Ship the app'));
+    await user.click(button('By day'));
+
+    expect(dayButtons()[0]).toHaveAccessibleName('Monday: 15 min. Run: 15 min');
+    expect(pressed()).toEqual(['false', 'false', 'true']);
+  });
+});
+
+describe('WeeklyAttentionSection Select all (US-08-05-web AC-3)', () => {
+  it('is disabled and does nothing while every series is shown (AC-3)', async () => {
+    const { user } = show();
+    expect(button('Select all')).toHaveAttribute('aria-disabled', 'true');
+    focus(button('Select all'));
+
+    await user.keyboard('{Enter}');
+
+    expect(pressed()).toEqual(['true', 'true']);
+    expect(button('Select all')).toHaveFocus();
+  });
+
+  it('shows every series again, keeps the focus and is disabled (AC-3)', async () => {
+    const { user } = show(threeGoals());
+    await user.click(button('Read books'));
+    await user.click(button('Run'));
+    expect(button('Select all')).not.toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(button('Select all'));
+
+    expect(pressed()).toEqual(['true', 'true', 'true']);
+    expect(button('Select all')).toHaveFocus();
+    expect(button('Select all')).toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+describe('WeeklyAttentionSection Other goals (US-08-05-web AC-4)', () => {
+  it.each([
+    [[40], '40', '40 min'],
+    [[40, 50], '90', '1 h 30 min'],
+  ])(
+    'is one row and chip for the Goals after eight, of %j minutes (AC-4)',
+    async (rest, sum, largest) => {
+      const { user } = show(withRest(rest));
+      await user.click(button('By goal'));
+      expect(chips()).toHaveLength(9);
+      expect(chips()[8]).toHaveTextContent('Other goals');
+      expect(rowNames()).toHaveLength(9);
+      expect(rowNames()[8]).toBe('Other goals');
+      expect(visible(within(bodyRows()[8]!).getAllByRole('cell')[0]!)).toBe(sum);
+      expect(has(largest)).toBe(true);
+
+      await user.click(button('Other goals'));
+
+      expect(rowNames()).toHaveLength(8);
+      expect(rowNames()).not.toContain('Other goals');
+      expect([has('10 min'), has(largest)]).toEqual([true, false]);
+      await user.click(button('By day'));
+      expect(dayButtons()[0]!.getAttribute('aria-label')).not.toContain('Other goals');
+
+      await user.click(button('Other goals'));
+
+      expect(dayButtons()[0]!.getAttribute('aria-label')).toContain(`Other goals: ${largest}`);
+      await user.click(button('By goal'));
+      expect(rowNames()[8]).toBe('Other goals');
+    },
+  );
+});
+
+describe('WeeklyAttentionSection with every series off (US-08-05-web AC-6)', () => {
+  it.each([
+    ['By day', 'By goal'],
+    ['By goal', 'By day'],
+  ])('says so in place of %s, also after %s is chosen (AC-6)', async (view, other) => {
+    const { user } = show();
+    await user.click(button(view));
+    await user.click(button('Read books'));
+
+    await user.click(button('Ship the app'));
+
+    const nothing = () => {
+      expect(has('No goal is selected.')).toBe(true);
+      expect(dayButtons()).toEqual([]);
+      expect(within(region()).queryByRole('table')).toBeNull();
+      expect(has('0 min')).toBe(false);
+    };
+    nothing();
+    expect(chips()).toHaveLength(2);
+
+    await user.click(button(other));
+
+    nothing();
+    expect(button('Select all')).not.toHaveAttribute('aria-disabled', 'true');
+    await user.click(button('Select all'));
+    expect(has('No goal is selected.')).toBe(false);
+    if (other === 'By goal') expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+    else expect(dayButtons()).toHaveLength(7);
   });
 });

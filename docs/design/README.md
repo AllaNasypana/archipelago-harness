@@ -83,8 +83,9 @@ the app shell from EPIC-02 on.
   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
-  semantics. The one exception is the Plan form below 400 px (EPIC-06): its parts change display
-  and each carries its explicit table role.
+  semantics. The two exceptions are the Plan form below 400 px (EPIC-06) and Weekly Attention By
+  goal below 640 px (EPIC-08): their parts change display and each carries its explicit table
+  role.
 - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
   is inert (the Radix modal behaviour; no `inert` attribute, D-03-08). A confirmation opens with the focus on Cancel. On close the focus returns to the
   control that opened the dialog, or to the page title when the action removed that control;
@@ -774,11 +775,10 @@ Links from the earlier epics, drawn with these mockups: **Review Week** of the D
 (EPIC-07 AD-AC-09) and the link of the past-week banner of Weekly Focus (EPIC-06 → Past weeks)
 open the week page.
 
-The chart colours are not theme tokens yet: the eight Goal colours, in this order, are
+The chart colours are tokens in `theme.css`: the eight Goal colours, in this order, are
 `#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647`; the
 grid steps are `#cce3fd`, `#9dc8f7`, `#6aabf1`, `#2370cd`, `#0f4a96` (white text on the last
 two). Four of the Goal colours are below 3:1 on white, which is why the By goal grid and the
-chips always name the Goals. The story that builds the chart adds them to `theme.css`.
-
+chips always name the Goals.
 Product rule decided at the review and written into the BRD (v1.18) and EPIC-08: Weekly
 Attention on the week page (D76, §5.3).

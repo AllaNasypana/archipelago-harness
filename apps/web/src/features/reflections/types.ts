@@ -37,7 +37,24 @@ export type WeekChartDay = {
   rows: { series: number; label: string; time: string }[];
 };
 export type WeekChartTick = { minutes: number; label: string };
-/** `series` holds the labels; the index of a series is its colour. */
+export type AttentionWeekday = { date: string; weekday: string; title: string };
+export type AttentionSeries = { key: string; label: string; minutes: number[] };
+export type FilteredSeries = AttentionSeries & { isShown: boolean };
+export type GoalTable = {
+  columns: AttentionWeekday[];
+  rows: {
+    key: string;
+    position: number;
+    label: string;
+    cells: { step: number; text: string; name: string }[];
+  }[];
+  smallest: string;
+  largest: string;
+};
+/**
+ * `series` holds the labels; the index of a series is its colour. A switched-off series keeps its
+ * index and has zero minutes.
+ */
 export type WeekChartView = {
   series: string[];
   days: WeekChartDay[];

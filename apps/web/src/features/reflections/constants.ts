@@ -7,6 +7,22 @@ export const GOAL_PROGRESS_TITLE_ID = 'reflections-goal-progress-title';
 /** The `id` of the Weekly Attention heading, which names its section. */
 export const WEEKLY_ATTENTION_TITLE_ID = 'reflections-weekly-attention-title';
 
+/** The `id` of the Goals shown heading, which names the group of filter chips. */
+export const GOALS_SHOWN_TITLE_ID = 'reflections-goals-shown-title';
+
+/** The key of the Other goals series; a Goal ID is a UUID, so none equals it. */
+export const OTHER_SERIES_KEY = 'other';
+
+/** By step of a By goal cell; 0 is a day without time. Full class names. */
+export const CELL_COLORS = [
+  'bg-muted text-foreground',
+  'bg-chart-step-1 text-foreground',
+  'bg-chart-step-2 text-foreground',
+  'bg-chart-step-3 text-foreground',
+  'bg-chart-step-4 text-primary-foreground',
+  'bg-chart-step-5 text-primary-foreground',
+];
+
 /** By series index: eight Goals in the approved order, then Other goals. Full class names. */
 export const SERIES_COLORS = [
   { fill: 'var(--chart-1)', dot: 'bg-chart-1' },

@@ -1,6 +1,13 @@
 // @vitest-environment node
+import { getMessages } from '@/features/i18n';
 import { weekDays, weekGoalDays } from '@/test/fixtures/week-review';
-import { axisHours, toWeekChartView, toWeekSeries } from './week-chart';
+import {
+  axisHours,
+  toAttentionSeries,
+  toWeekChartView,
+  toWeekdays,
+  toWeekSeries,
+} from './week-chart';
 
 /** Goals g1 to gN; Goal n has n minutes on Monday and 10n on Sunday. */
 const goals = (count: number) =>
@@ -59,7 +66,8 @@ describe('toWeekSeries (AC-3)', () => {
 describe('toWeekChartView labels (AC-3)', () => {
   const goal = (goalId: string, name: string, project: string) =>
     weekGoalDays({ goalId, name, project: { name: project, archived: false } });
-  const labels = (...list: ReturnType<typeof goal>[]) => toWeekChartView('en', list).series;
+  const labels = (...list: ReturnType<typeof goal>[]) =>
+    toAttentionSeries('en', list).map((one) => one.label);
 
   it.each([
     ['the same name', 'Read', 'Read'],
@@ -86,5 +94,39 @@ describe('toWeekChartView labels (AC-3)', () => {
 
     expect(series[0]).toBe('Read (Home)');
     expect(series.at(-1)).toBe('Other goals');
+  });
+});
+
+describe('toWeekChartView without a series (US-08-05-web AC-2)', () => {
+  const list = [
+    weekGoalDays({ days: weekDays(600, 0, 0, 0, 45) }),
+    weekGoalDays({ goalId: 'goal-2', name: 'Ship the app', days: weekDays(30, 0, 60) }),
+  ];
+  /** The By day view with the first of the two Goals switched off. */
+  const withoutFirst = () => {
+    const series = toAttentionSeries('en', list).map((one, index) => ({
+      ...one,
+      isShown: index > 0,
+    }));
+    return toWeekChartView('en', getMessages('en'), toWeekdays('en', list), series);
+  };
+
+  it('fits the axis, the totals, the names and the rows to the rest (AC-2)', () => {
+    const { days, ticks } = withoutFirst();
+
+    expect(ticks.map((tick) => tick.minutes)).toEqual([0, 60]);
+    expect(days[0]).toMatchObject({
+      total: '30 min',
+      name: 'Monday: 30 min. Ship the app: 30 min',
+      rows: [{ series: 1, label: 'Ship the app', time: '30 min' }],
+    });
+    expect(days[0]!.minutes).toEqual([0, 30]);
+    expect(days[2]!.minutes).toEqual([0, 60]);
+  });
+
+  it('names a day left without time as an empty day (AC-2)', () => {
+    const friday = withoutFirst().days[4]!;
+
+    expect(friday).toMatchObject({ total: '0 min', name: 'Friday: 0 min', rows: [] });
   });
 });

@@ -7,9 +7,11 @@ import {
   formatWeekdayShort,
   getMessages,
   type Locale,
+  type Messages,
 } from '@/features/i18n';
 import type { WeekGoalDays } from '@/lib/api/get-week-review';
-import type { WeekChartView } from '../types';
+import { OTHER_SERIES_KEY } from '../constants';
+import type { AttentionSeries, AttentionWeekday, FilteredSeries, WeekChartView } from '../types';
 
 /** The Goals with their own colour; the ninth and further ones are one series. */
 const OWN_SERIES = 8;
@@ -51,24 +53,47 @@ function repeatedNameIds(goals: Pick<WeekGoalDays, 'goalId' | 'name'>[]): Set<st
   return new Set(repeats.map((goal) => goal.goalId));
 }
 
-/** The chart of a week with time, every text formatted for the server to hand over. */
-export function toWeekChartView(locale: Locale, goals: WeekGoalDays[]): WeekChartView {
-  const { reflections, focus } = getMessages(locale);
-  const text = reflections.week.weeklyAttention;
+/** The weekdays of the week, as the dates of the api name them. */
+export function toWeekdays(locale: Locale, goals: WeekGoalDays[]): AttentionWeekday[] {
+  return goals
+    .slice(0, 1)
+    .flatMap((goal) => goal.days)
+    .map(({ date }) => ({
+      date,
+      weekday: formatWeekdayShort(locale, date),
+      title: formatWeekdayLong(locale, date),
+    }));
+}
+
+/** The series of the whole week with their labels, before any is switched off. */
+export function toAttentionSeries(locale: Locale, goals: WeekGoalDays[]): AttentionSeries[] {
+  const text = getMessages(locale).reflections.week.weeklyAttention;
   const repeated = repeatedNameIds(goals);
-  const series = toWeekSeries(goals).map(({ goal, minutes }) => {
-    if (!goal) return { label: text.otherGoals, minutes };
+  return toWeekSeries(goals).map(({ goal, minutes }) => {
+    if (!goal) return { key: OTHER_SERIES_KEY, label: text.otherGoals, minutes };
     const label = repeated.has(goal.goalId)
       ? formatMessage(text.goalInProject, { goal: goal.name, project: goal.project.name })
       : goal.name;
-    return { label, minutes };
+    return { key: goal.goalId, label, minutes };
   });
-  const week = goals.slice(0, 1).flatMap((goal) => goal.days);
-  const days = week.map(({ date }, day) => {
-    const minutes = minutesOn(series, day);
-    const title = formatWeekdayLong(locale, date);
+}
+
+/** The By day chart of the shown series, every text formatted. */
+export function toWeekChartView(
+  locale: Locale,
+  messages: Messages,
+  weekdays: AttentionWeekday[],
+  series: FilteredSeries[],
+): WeekChartView {
+  const text = messages.reflections.week.weeklyAttention;
+  const drawn = series.map(({ label, minutes, isShown }) => ({
+    label,
+    minutes: isShown ? minutes : minutes.map(() => 0),
+  }));
+  const days = weekdays.map(({ date, weekday, title }, day) => {
+    const minutes = minutesOn(drawn, day);
     const total = formatDuration(locale, sum(minutes));
-    const rows = series.flatMap(({ label, minutes }, position) =>
+    const rows = drawn.flatMap(({ label, minutes }, position) =>
       minutes
         .slice(day, day + 1)
         .filter((time) => time > 0)
@@ -82,12 +107,16 @@ export function toWeekChartView(locale: Locale, goals: WeekGoalDays[]): WeekChar
       total,
       goals: formatList(locale, times),
     });
-    const weekday = formatWeekdayShort(locale, date);
     return { date, weekday, title, name, total, minutes, rows };
   });
   const ticks = axisHours(Math.max(...days.map((day) => sum(day.minutes)))).map((hour) => ({
     minutes: hour * 60,
     label: hour === 0 ? formatInteger(locale, 0) : formatDuration(locale, hour * 60),
   }));
-  return { series: series.map((one) => one.label), days, ticks, totalLabel: focus.plan.total };
+  return {
+    series: drawn.map((one) => one.label),
+    days,
+    ticks,
+    totalLabel: messages.focus.plan.total,
+  };
 }

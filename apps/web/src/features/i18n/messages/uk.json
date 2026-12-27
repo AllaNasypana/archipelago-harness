@@ -1229,7 +1229,14 @@
         "goalInProject": "{goal} ({project})",
         "goalTime": "{goal}: {time}",
         "dayName": "{day}: {total}. {goals}",
-        "emptyDayName": "{day}: {total}"
+        "emptyDayName": "{day}: {total}",
+        "viewGroup": "Вигляд",
+        "byDay": "За днями",
+        "byGoal": "За цілями",
+        "descriptionByGoal": "Хвилини, записані на кожну ціль у кожен день тижня.",
+        "goalsShown": "Показані цілі",
+        "selectAll": "Вибрати всі",
+        "noneSelected": "Не вибрано жодної цілі."
       },
       "goalProgress": {
         "title": "Прогрес цілей",

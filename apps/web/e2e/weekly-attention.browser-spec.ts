@@ -44,12 +44,52 @@ async function openWeek(
   }
   const path = `/${locale}/reflection?week=${data.weekStart}`;
   await page.goto(path);
-  return { ...data, path };
+  return { ...data, ids, path };
 }
 
 const section = (page: Page, locale: 'en' | 'uk' = 'en') =>
   page.getByRole('region', { name: messages[locale].reflections.week.weeklyAttention.title });
-const days = (page: Page, locale: 'en' | 'uk' = 'en') => section(page, locale).getByRole('button');
+const tags = { en: 'en-US', uk: 'uk-UA' } as const;
+/** Monday 16 to Sunday 22 November 2026, only to name the weekdays. */
+const weekdayNames = (locale: 'en' | 'uk', weekday: 'long' | 'short') =>
+  [16, 17, 18, 19, 20, 21, 22].map((day) =>
+    new Intl.DateTimeFormat(tags[locale], { weekday, timeZone: 'UTC' }).format(
+      new Date(Date.UTC(2026, 10, day)),
+    ),
+  );
+const days = (page: Page, locale: 'en' | 'uk' = 'en') =>
+  section(page, locale).getByRole('button', {
+    name: new RegExp(`^(${weekdayNames(locale, 'long').join('|')}):`),
+  });
+const text = (locale: 'en' | 'uk' = 'en') => messages[locale].reflections.week.weeklyAttention;
+const button = (page: Page, name: string, locale: 'en' | 'uk' = 'en') =>
+  section(page, locale).getByRole('button', { name, exact: true });
+const chips = (page: Page, locale: 'en' | 'uk' = 'en') =>
+  section(page, locale)
+    .getByRole('group', { name: text(locale).goalsShown })
+    .getByRole('button');
+const table = (page: Page, locale: 'en' | 'uk' = 'en') => section(page, locale).getByRole('table');
+const row = (page: Page, label: string, locale: 'en' | 'uk' = 'en') =>
+  table(page, locale)
+    .getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: label, exact: true }) });
+/** The visible text of a cell; the other one is read to assistive technology. */
+const shown = (cell: Locator) => cell.locator('[aria-hidden="true"]').first();
+const dotColor = (dot: Locator) =>
+  dot.evaluate((element) => getComputedStyle(element).backgroundColor);
+const dotColors = (elements: Locator) =>
+  elements
+    .locator('[aria-hidden="true"]')
+    .evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).backgroundColor));
+
+/** Chooses By goal once the drawing is there, which says that the page takes presses. */
+async function chooseByGoal(page: Page, locale: 'en' | 'uk' = 'en') {
+  const pill = button(page, text(locale).byGoal, locale);
+  await expect(pill).toBeVisible();
+  await expect.poll(() => section(page, locale).locator('svg rect').count()).toBeGreaterThan(0);
+  await pill.click();
+  await expect(table(page, locale)).toBeVisible();
+}
 /** The visible card: Radix also renders a hidden copy of its text inside it. */
 const card = (page: Page) => page.locator('[data-radix-popper-content-wrapper] > div');
 
@@ -161,14 +201,9 @@ test('draws 24 px bars below 960 px and follows the viewport (AC-1)', async ({ p
 test('gives each series its colour in the bar and in the legend (AC-3)', async ({ page }) => {
   const goals = Array.from({ length: 8 }, (_, index) => `Goal ${index + 2}`);
   await openWeek(page, { goals, times: COLORS.map((_, goal): Time => [goal, 0, 30]) });
-  const legend = section(page).getByRole('list', { name: en.goals.list.heading });
-  await expect(legend.getByRole('listitem')).toHaveCount(9);
+  await expect(chips(page)).toHaveCount(9);
 
-  const dots = await legend
-    .getByRole('listitem')
-    .locator('[aria-hidden="true"]')
-    .evaluateAll((elements) => elements.map((dot) => getComputedStyle(dot).backgroundColor));
-  expect(dots).toEqual(COLORS);
+  expect(await dotColors(chips(page))).toEqual(COLORS);
   await expect.poll(async () => (await segments(page)).map(({ fill }) => fill)).toEqual(COLORS);
 });
 
@@ -176,7 +211,7 @@ test('keeps the place of what is under the plot when the drawing appears (AC-1)'
   page,
 }) => {
   const { path } = await openWeek(page, { goals: [], times: [[0, 0, 60]] });
-  const legend = section(page).getByRole('list', { name: en.goals.list.heading });
+  const legend = section(page).getByRole('group', { name: text().goalsShown });
   const heading = page.getByRole('heading', { name: en.dashboard.comparison.title });
   const place = async () => {
     // Not `fonts.ready`: WebKit settles it only on load, which the held scripts delay.
@@ -232,6 +267,10 @@ test('opens and closes each day by keyboard; the drawing is no stop (AC-2)', asy
   const monday = days(page).first();
 
   await page.getByRole('main').getByRole('link', { name: en.reflections.overview.heading }).focus();
+  for (const pill of [text().byDay, text().byGoal]) {
+    await page.keyboard.press(tab);
+    await expect(button(page, pill)).toBeFocused();
+  }
   await page.keyboard.press(tab);
   await expect(monday).toBeFocused();
   await expect(card(page)).toHaveCount(0);
@@ -252,9 +291,16 @@ test('opens and closes each day by keyboard; the drawing is no stop (AC-2)', asy
     await expect(days(page).nth(index)).toBeFocused();
     await expect(card(page)).toHaveCount(0);
   }
-  await page.keyboard.press(tab);
-  const table = page.getByRole('table', { name: en.dashboard.comparison.title });
-  await expect(table.getByRole('link', { name: data.goal })).toBeFocused();
+  for (const control of [
+    button(page, text().selectAll),
+    chips(page).first(),
+    page
+      .getByRole('table', { name: en.dashboard.comparison.title })
+      .getByRole('link', { name: data.goal }),
+  ]) {
+    await page.keyboard.press(tab);
+    await expect(control).toBeFocused();
+  }
 });
 
 test.describe('with touch', () => {
@@ -357,11 +403,11 @@ for (const locale of ['en', 'uk'] as const) {
       });
       const region = section(page, locale);
       await expect(days(page, locale)).toHaveCount(7);
-      const legend = region.getByRole('list', { name: messages[locale].goals.list.heading });
-      await expect(legend.getByRole('listitem')).toHaveCount(count);
+      const legend = region.getByRole('group', { name: text(locale).goalsShown });
+      await expect(legend.getByRole('button')).toHaveCount(count);
       await expectNoHorizontalScroll(page);
       await expectNothingCutOff(legend);
-      await expectNothingCutOff(legend.getByRole('listitem'));
+      await expectNothingCutOff(legend.getByRole('button'));
       const box = (await legend.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(320);
 
@@ -374,4 +420,270 @@ for (const locale of ['en', 'uk'] as const) {
       await expectCardInViewport(page, days(page, locale).last());
     });
   }
+}
+
+/** The first colour behind a cell's text, from the cell itself or what it holds. */
+const surfaceOf = (cell: Locator) =>
+  cell.evaluate((element) => {
+    const colors = [element, ...element.querySelectorAll('*')].map(
+      (node) => getComputedStyle(node).backgroundColor,
+    );
+    return colors.find((color) => color !== 'rgba(0, 0, 0, 0)');
+  });
+
+test('draws each cell of a row in its step of one hue (US-08-05-web AC-1)', async ({ page }) => {
+  const data = await openWeek(page, {
+    goals: [],
+    times: [10, 20, 40, 60, 100].map((minutes, weekday): Time => [0, weekday, minutes]),
+  });
+  await chooseByGoal(page);
+
+  const cells = await row(page, data.goal).getByRole('cell').all();
+
+  expect(await Promise.all(cells.slice(0, 6).map(surfaceOf))).toEqual([
+    'rgb(204, 227, 253)',
+    'rgb(157, 200, 247)',
+    'rgb(106, 171, 241)',
+    'rgb(35, 112, 205)',
+    'rgb(15, 74, 150)',
+    'rgb(243, 244, 246)',
+  ]);
+});
+
+/** The boxes of the section, of the name of the first row and of its seven cells. */
+async function firstRowBoxes(page: Page, goal: string) {
+  const line = row(page, goal);
+  const name = (await line.getByRole('rowheader').boundingBox())!;
+  const cells = await Promise.all(
+    (await line.getByRole('cell').all()).map(async (cell) => (await cell.boundingBox())!),
+  );
+  return { bounds: (await section(page).boundingBox())!, name, cells };
+}
+
+test('puts the name above its cells only below 640 px (US-08-05-web AC-1)', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 720 });
+  const data = await openWeek(page, { goals: [], times: [[0, 0, 60]] });
+  await chooseByGoal(page);
+
+  for (const width of [768, 640, 639]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect(row(page, data.goal).getByRole('cell')).toHaveCount(7);
+    const { bounds, name, cells } = await firstRowBoxes(page, data.goal);
+
+    expect(new Set(cells.map((cell) => Math.round(cell.y))).size).toBe(1);
+    for (const box of [name, ...cells]) {
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+    }
+    if (width >= 640) {
+      expect(name.x + name.width).toBeLessThanOrEqual(cells[0]!.x + 1);
+      expect(cells[0]!.y).toBeLessThan(name.y + name.height);
+      expect(name.y).toBeLessThan(cells[0]!.y + cells[0]!.height);
+    } else {
+      expect(name.y + name.height).toBeLessThanOrEqual(cells[0]!.y + 1);
+    }
+  }
+});
+
+test('keeps the colour of each series when one is switched off (US-08-05-web AC-2)', async ({
+  page,
+}) => {
+  const data = await openWeek(page, {
+    goals: ['Second goal', 'Third goal'],
+    times: [
+      [0, 0, 60],
+      [1, 0, 60],
+      [2, 0, 30],
+    ],
+  });
+  const [first, second, third] = COLORS;
+  const fills = async () => (await segments(page)).map(({ fill }) => fill);
+  await expect(chips(page)).toHaveCount(3);
+  await expect.poll(fills).toEqual([first, second, third]);
+
+  await button(page, data.goal).click();
+
+  await expect.poll(fills).toEqual([second, third]);
+  const others = [chips(page).nth(1), chips(page).nth(2)];
+  expect(await Promise.all(others.map((chip) => dotColors(chip).then(([color]) => color)))).toEqual(
+    [second, third],
+  );
+  await chooseByGoal(page);
+  for (const [label, color] of [
+    ['Second goal', second],
+    ['Third goal', third],
+  ] as const) {
+    const dot = row(page, label).getByRole('rowheader').locator('[aria-hidden="true"]').first();
+    expect(await dotColor(dot)).toBe(color);
+  }
+  await button(page, text().byDay).click();
+  await button(page, data.goal).click();
+  await expect.poll(fills).toEqual([first, second, third]);
+  expect(await dotColors(chips(page))).toEqual([first, second, third]);
+});
+
+test('keeps view and filter over a re-read, not in the URL nor over a reload (US-08-05-web AC-5)', async ({
+  page,
+}) => {
+  const data = await openWeek(page, {
+    goals: ['Second goal'],
+    times: [
+      [0, 0, 120],
+      [1, 0, 60],
+    ],
+  });
+  await chooseByGoal(page);
+  await button(page, 'Second goal').click();
+  await expect(page).toHaveURL(data.path);
+  const monday = shown(row(page, data.goal).getByRole('cell').first());
+  await expect(monday).toHaveText('120');
+
+  await addTime(page, data.goalId, data.weekStart, 0, 30);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+  await expect(monday).toHaveText('150');
+  await expect(button(page, text().byGoal)).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Second goal')).toHaveAttribute('aria-pressed', 'false');
+  await expect(row(page, 'Second goal')).toHaveCount(0);
+  await expect(page).toHaveURL(data.path);
+
+  await page.reload();
+
+  await expect(button(page, text().byDay)).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Second goal')).toHaveAttribute('aria-pressed', 'true');
+  await expect(table(page)).toHaveCount(0);
+});
+
+test('reaches the pills, Select all and the chips by keyboard (US-08-05-web AC-2, AC-3)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const data = await openWeek(page, {
+    goals: ['Second goal'],
+    times: [
+      [0, 0, 60],
+      [1, 0, 30],
+    ],
+  });
+  const byDay = button(page, text().byDay);
+  const byGoal = button(page, text().byGoal);
+  const selectAll = button(page, text().selectAll);
+  const first = button(page, data.goal);
+  const second = button(page, 'Second goal');
+  await expect(byGoal).toBeVisible();
+  await expect.poll(async () => (await segments(page)).length).toBe(2);
+
+  async function expectStops(stops: Locator[]) {
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: en.reflections.overview.heading })
+      .focus();
+    for (const stop of stops) {
+      await page.keyboard.press(tab);
+      await expect(stop).toBeFocused();
+    }
+  }
+  const after = page
+    .getByRole('table', { name: en.dashboard.comparison.title })
+    .getByRole('link', { name: data.goal });
+  const stops = [byDay, byGoal, selectAll, first, second, after];
+  async function press(control: Locator, key: string) {
+    await control.focus();
+    await page.keyboard.press(key);
+    await expect(control).toBeFocused();
+  }
+
+  await press(byGoal, 'Enter');
+  await expect(table(page)).toBeVisible();
+  await expectStops(stops);
+
+  await press(first, 'Space');
+  await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await press(second, 'Enter');
+  await expect(section(page).getByText(text().noneSelected)).toBeVisible();
+  await expectStops(stops);
+
+  for (const key of ['Space', 'Enter']) {
+    await press(selectAll, key);
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(second).toHaveAttribute('aria-pressed', 'true');
+    await expect(selectAll).toHaveAttribute('aria-disabled', 'true');
+    if (key === 'Space') await press(first, 'Enter');
+  }
+  await press(byDay, 'Space');
+  await expect(days(page)).toHaveCount(7);
+});
+
+/** Every box of the section but the drawing and the texts for assistive technology only. */
+async function expectNothingWiderThanItsBox(region: Locator) {
+  const wider = await region.evaluate((element) =>
+    [element, ...element.querySelectorAll('*')]
+      .filter((node) => node instanceof HTMLElement && !node.closest('.sr-only, .recharts-wrapper'))
+      .filter((node) => node.clientWidth > 0 && node.scrollWidth > node.clientWidth)
+      .map((node) => `${node.tagName} ${node.textContent}`),
+  );
+
+  expect(wider).toEqual([]);
+}
+
+async function expectOneLineInside(cell: Locator, expected: RegExp) {
+  await expect(shown(cell)).toHaveText(expected);
+  const drawn = await shown(cell).evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const rects = [...range.getClientRects()];
+    const { left, right } = range.getBoundingClientRect();
+    return { lines: new Set(rects.map((rect) => Math.round(rect.top))).size, left, right };
+  });
+  const box = (await cell.boundingBox())!;
+
+  expect(drawn.lines).toBe(1);
+  expect(drawn.left).toBeGreaterThanOrEqual(box.x - 0.5);
+  expect(drawn.right).toBeLessThanOrEqual(box.x + box.width + 0.5);
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`fits 320 px in both views and with a filter (${locale}) (US-08-05-web AC-7)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const names = Array.from({ length: 8 }, (_, index) => `Goal ${index + 2}`);
+    names[0] = LONG_NAME;
+    // Goals 1 to 7 have more time in the week than the ninth, which is then Other goals.
+    const middle = [1, 2, 3, 4, 5, 6, 7].flatMap((goal): Time[] => [
+      [goal, 0, 10],
+      [goal, 3, 1440],
+    ]);
+    const data = await openWeek(page, {
+      goals: names,
+      times: [[0, 0, 10], [0, 2, 1440], ...middle, [8, 1, 1440]],
+      locale,
+    });
+    const fits = async () => {
+      await expectNoHorizontalScroll(page);
+      await expectNothingWiderThanItsBox(section(page, locale));
+    };
+    const four = locale === 'en' ? /^1,440$/ : /^1\s440$/;
+    await expect(button(page, text(locale).byGoal, locale)).toBeVisible();
+    await expect(chips(page, locale)).toHaveCount(9);
+    await expect.poll(() => section(page, locale).locator('svg rect').count()).toBeGreaterThan(0);
+    await fits();
+
+    await chooseByGoal(page, locale);
+
+    await fits();
+    const own = row(page, data.goal, locale).getByRole('cell').nth(2);
+    await expectOneLineInside(own, four);
+    const other = row(page, text(locale).otherGoals, locale).getByRole('cell').nth(1);
+    await expectOneLineInside(other, four);
+
+    const all = await chips(page, locale).all();
+    await all[0]!.click();
+    await expect(all[0]!).toHaveAttribute('aria-pressed', 'false');
+    await fits();
+    for (const chip of all.slice(1)) await chip.click();
+    await expect(section(page, locale).getByText(text(locale).noneSelected)).toBeVisible();
+    await fits();
+  });
 }

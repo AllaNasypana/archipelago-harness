@@ -479,11 +479,11 @@ describe('WeekReviewGate Weekly Attention (US-08-04-web AC-1)', () => {
     await show(weekReview({ weeklyAttention }));
     const shown = () => [
       ...within(attention())
-        .getAllByRole('button')
+        .getAllByRole('button', { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day:/ })
         .map((day) => day.getAttribute('aria-label')),
-      ...within(attention())
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
+      ...within(within(attention()).getByRole('group', { name: 'Goals shown' }))
+        .getAllByRole('button')
+        .map((chip) => chip.textContent),
     ];
     const before = shown();
     expect(before).toHaveLength(8);
@@ -491,5 +491,175 @@ describe('WeekReviewGate Weekly Attention (US-08-04-web AC-1)', () => {
     await userEvent.setup().click(pill('Original Plan v1'));
 
     expect(shown()).toEqual(before);
+  });
+});
+
+describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
+  const attention = () => screen.getByRole('region', { name: 'Weekly Attention' });
+  const button = (name: string) => within(attention()).getByRole('button', { name });
+  const chips = () =>
+    within(within(attention()).getByRole('group', { name: 'Goals shown' })).getAllByRole('button');
+  const chipStates = () =>
+    chips().map((chip) => [chip.textContent, chip.getAttribute('aria-pressed')]);
+  const bodyRows = () =>
+    within(within(attention()).getByRole('table')).getAllByRole('row').slice(1);
+  const rowNames = () => bodyRows().map((row) => within(row).getByRole('rowheader').textContent);
+  const mondayOf = (row: number) =>
+    within(bodyRows()[row]!).getAllByRole('cell')[0]!.querySelector('[aria-hidden="true"]')
+      ?.textContent;
+  const goal = (name: string, minutes = 10) =>
+    weekGoalDays({ goalId: name, name, days: weekDays(minutes) });
+  const eight = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const review = (...names: string[]) =>
+    weekReview({ weeklyAttention: names.map((name) => goal(name)) });
+  const isOn = (name: string) => button(name).getAttribute('aria-pressed') === 'true';
+  const selectAll = () => button('Select all');
+
+  async function showByGoal(...names: string[]) {
+    const view = await show(review(...names));
+    const user = userEvent.setup();
+    await user.click(button('By goal'));
+    return { ...view, user };
+  }
+
+  it('leaves the cards, the comparison and Goal Progress as they are (AC-2)', async () => {
+    await show(review('Read books', 'Ship the app'));
+    const rest = () => [summary(), comparison(), progress()].map((part) => part.textContent);
+    const before = rest();
+
+    await userEvent.setup().click(button('Read books'));
+
+    expect(isOn('Read books')).toBe(false);
+    expect(rest()).toEqual(before);
+  });
+
+  it('keeps By goal and a switched-off Goal over new data (AC-5)', async () => {
+    const { user, reread } = await showByGoal('A', 'B');
+    await user.click(button('A'));
+
+    await reread(weekReview({ weeklyAttention: [goal('A'), goal('B', 25)] }));
+
+    expect(button('By goal')).toHaveAttribute('aria-pressed', 'true');
+    expect(isOn('A')).toBe(false);
+    expect(rowNames()).toEqual(['B']);
+    expect(mondayOf(0)).toBe('25');
+  });
+
+  it('keeps a Goal off in its new place among the first eight (AC-5)', async () => {
+    const { user, reread } = await showByGoal('A', 'B', 'C');
+    await user.click(button('A'));
+
+    await reread(review('B', 'C', 'A'));
+
+    expect(chipStates()).toEqual([
+      ['B', 'true'],
+      ['C', 'true'],
+      ['A', 'false'],
+    ]);
+    expect(rowNames()).toEqual(['B', 'C']);
+  });
+
+  it('lets Other goals decide for a Goal inside it, and keeps its own mark (AC-5)', async () => {
+    const { user, reread } = await showByGoal('X', ...eight);
+    await user.click(button('X'));
+
+    await reread(review(...eight, 'X'));
+
+    expect(isOn('Other goals')).toBe(true);
+    expect(rowNames()).toEqual([...eight, 'Other goals']);
+    expect(mondayOf(8)).toBe('10');
+
+    await reread(review('X', ...eight));
+
+    expect(isOn('X')).toBe(false);
+  });
+
+  it('shows a Goal that moves out of a switched-off Other goals (AC-5)', async () => {
+    const { user, reread } = await showByGoal(...eight, 'X');
+    await user.click(button('Other goals'));
+
+    await reread(review('X', ...eight));
+
+    expect(isOn('X')).toBe(true);
+    expect(isOn('Other goals')).toBe(false);
+  });
+
+  it('shows a Goal that is new to the week (AC-5)', async () => {
+    const { user, reread } = await showByGoal('A', 'B');
+    await user.click(button('A'));
+
+    await reread(review('N', 'A', 'B'));
+
+    expect(chipStates()).toEqual([
+      ['N', 'true'],
+      ['A', 'false'],
+      ['B', 'true'],
+    ]);
+  });
+
+  it('applies the mark of a Goal and of Other goals that left and came back (AC-5)', async () => {
+    const { user, reread } = await showByGoal(...eight, 'X');
+    await user.click(button('A'));
+    await user.click(button('Other goals'));
+
+    await reread(review(...eight.slice(1)));
+    await reread(review(...eight, 'X'));
+
+    expect(isOn('A')).toBe(false);
+    expect(isOn('Other goals')).toBe(false);
+  });
+
+  it('keeps the focus on a chip that moves (AC-5)', async () => {
+    const { reread } = await show(review('A', 'B', 'C'));
+    const chip = button('A');
+    act(() => chip.focus());
+
+    await reread(review('B', 'C', 'A'));
+
+    expect(chips().at(-1)).toBe(chip);
+    expect(chip).toHaveFocus();
+  });
+
+  it('leaves Select all disabled for a mark without a chip, and keeps it (AC-3, AC-5)', async () => {
+    const { user, reread } = await showByGoal('X', ...eight);
+    await user.click(button('X'));
+    await reread(review(...eight, 'X'));
+    expect(selectAll()).toHaveAttribute('aria-disabled', 'true');
+    act(() => selectAll().focus());
+
+    await user.keyboard('{Enter}');
+    await reread(review('X', ...eight));
+
+    expect(isOn('X')).toBe(false);
+  });
+
+  it('removes with Select all also a mark without a chip (AC-3)', async () => {
+    const { user, reread } = await showByGoal('X', ...eight);
+    await user.click(button('X'));
+    await reread(review(...eight, 'X'));
+    await user.click(button('A'));
+
+    await user.click(selectAll());
+    await reread(review('X', ...eight));
+
+    expect(isOn('X')).toBe(true);
+    expect(rowNames()[0]).toBe('X');
+  });
+
+  it.each([
+    ['a failed re-read', null],
+    ['a re-read without time', weekReview({ weeklyAttention: [] })],
+  ])('opens By day with every chip on after %s (AC-5)', async (_name, gone) => {
+    const { user, reread } = await showByGoal('A', 'B');
+    await user.click(button('A'));
+
+    await reread(gone);
+    await reread(review('A', 'B'));
+
+    expect(button('By day')).toHaveAttribute('aria-pressed', 'true');
+    expect(chipStates()).toEqual([
+      ['A', 'true'],
+      ['B', 'true'],
+    ]);
   });
 });
