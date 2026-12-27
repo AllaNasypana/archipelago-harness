@@ -108,6 +108,11 @@
     @apply mx-auto flex w-full max-w-6xl flex-col gap-6;
   }
 
+  /* The character count under a text field; the caller adds `numeric` and a tone. */
+  .field-counter {
+    @apply text-right text-xs text-muted-foreground;
+  }
+
   /* A fieldset of related controls (Priority, Duration) and its legend. */
   .field-group {
     @apply flex flex-col gap-1.5;

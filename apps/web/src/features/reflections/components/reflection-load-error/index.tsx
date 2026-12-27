@@ -7,16 +7,26 @@ import { useI18n } from '@/features/i18n';
 import { useRetryButton } from '@/hooks/use-retry-button';
 import type { UsePastWeeks } from '../../types';
 
-type ReflectionLoadErrorProps = UsePastWeeks['retry'] & { title: string };
+type ReflectionLoadErrorProps = UsePastWeeks['retry'] & {
+  title: string;
+  /** Inside a section card. */
+  inline?: boolean;
+};
 
 /** The load error of a Reflection view, with Try again. */
-export function ReflectionLoadError({ title, onRetry, isPending }: ReflectionLoadErrorProps) {
+export function ReflectionLoadError({
+  title,
+  onRetry,
+  isPending,
+  inline,
+}: ReflectionLoadErrorProps) {
   const { messages } = useI18n();
   const { loadError } = messages.reflections.overview;
   const { buttonRef, retry } = useRetryButton({ onRetry, isPending });
 
   return (
     <StateBlock
+      inline={inline}
       icon={CircleAlert}
       tone="bg-muted text-destructive"
       title={title}

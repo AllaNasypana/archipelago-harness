@@ -1,7 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PAGE_TITLE_ID } from '@/components/ui/page-header';
 import { Toaster } from '@/components/ui/toaster';
+import { getMessages } from '@/features/i18n';
+import { QUERY_DEFAULTS } from '@/providers/query-provider';
 import { getWeekReview, type WeekReview } from '@/lib/api/get-week-review';
 import { attentionGoal } from '@/test/fixtures/week-attention';
 import {
@@ -13,6 +16,7 @@ import {
   weekProgress,
   weekReview,
 } from '@/test/fixtures/week-review';
+import { answers, answersBff, failure } from '@/test/answers-bff';
 import { TestProviders } from '@/test/render-with-i18n';
 import { WeekReviewGate } from './week-review-gate';
 
@@ -27,8 +31,14 @@ vi.mock('@/lib/api/get-week-review', () => ({ getWeekReview: vi.fn() }));
 
 type Locale = 'en' | 'uk';
 let finishRefresh: () => Promise<void>;
+let bff: ReturnType<typeof answersBff>;
+
+afterEach(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
+  // Your Reflection reads its answers in the browser.
+  bff = answersBff(answers('stored'));
+  vi.stubGlobal('fetch', bff.fetch);
   vi.mocked(getWeekReview).mockReset();
   // A refresh that stays pending until the test ends it.
   refresh.mockReset().mockImplementation(() => {
@@ -47,11 +57,14 @@ async function output(review: WeekReview | null, locale: Locale) {
 }
 
 async function show(review: WeekReview | null = weekReview(), locale: Locale = 'en') {
+  const client = new QueryClient({ defaultOptions: QUERY_DEFAULTS });
   const page = (gate: Awaited<ReturnType<typeof output>>) => (
     <TestProviders locale={locale}>
-      <button type="button">Elsewhere</button>
-      {gate}
-      <Toaster />
+      <QueryClientProvider client={client}>
+        <button type="button">Elsewhere</button>
+        {gate}
+        <Toaster />
+      </QueryClientProvider>
     </TestProviders>
   );
   const view = render(page(await output(review, locale)));
@@ -661,5 +674,90 @@ describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
       ['A', 'true'],
       ['B', 'true'],
     ]);
+  });
+});
+
+describe('WeekReviewGate Your Reflection (US-08-06-web AC-1, AC-5, AC-7)', () => {
+  const reflection = () => screen.findByRole('region', { name: 'Your Reflection' });
+  const noPlan = { original: null, current: null };
+
+  it.each([
+    ['en', 'a plan', {}],
+    ['uk', 'a plan', {}],
+    ['en', 'no plan', noPlan],
+    ['uk', 'no plan', noPlan],
+  ] as const)(
+    'ends a pending week in %s with %s with three stored answers (AC-1)',
+    async (locale, _name, versions) => {
+      await show(weekReview(versions), locale);
+      const messages = getMessages(locale).reflections.week;
+      const text = messages.answers;
+
+      const region = await screen.findByRole('region', { name: text.title });
+
+      const box = await within(region).findByRole('textbox', { name: text.wentWell });
+      expect(box).toHaveValue('stored');
+      expect(within(region).getAllByRole('textbox')).toEqual([
+        box,
+        within(region).getByRole('textbox', { name: text.didNotGoAsPlanned }),
+        within(region).getByRole('textbox', { name: text.willChangeNextWeek }),
+      ]);
+      expect(within(region).getByText(text.description)).toBeInTheDocument();
+      const goals = screen.getByRole('region', { name: messages.goalProgress.title });
+      expect(goals.compareDocumentPosition(region)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(within(region).queryByText(text.saved, { exact: true })).toBeNull();
+      expect(within(region).queryByText(text.saving, { exact: true })).toBeNull();
+    },
+  );
+
+  it('is not on a finalized week, and leaves a week re-read as finalized (AC-7)', async () => {
+    const { reread } = await show(weekReview({ status: 'finalized' }));
+    expect(screen.queryByRole('region', { name: 'Your Reflection' })).toBeNull();
+    expect(bff.gets()).toHaveLength(0);
+
+    await reread(weekReview());
+    const box = await screen.findByRole('textbox', { name: 'What went well?' });
+    act(() => box.focus());
+    await reread(weekReview({ status: 'finalized' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Your Reflection' })).toBeNull(),
+    );
+    expect(title()).toHaveFocus();
+  });
+
+  it('keeps the fields and the text under the load error of a failed re-read (AC-5)', async () => {
+    const { reread } = await show();
+    await reflection();
+    const box = await screen.findByRole('textbox', { name: 'What went well?' });
+    await userEvent.setup().type(box, ' typed');
+
+    await reread(null);
+
+    expect(screen.getByRole('heading', { name: "Couldn't load the week" })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'What went well?' })).toBe(box);
+    expect(box).toHaveValue('stored typed');
+  });
+
+  it('keeps the review when the answers cannot be read (AC-4)', async () => {
+    bff.reply('GET', failure(500, 'unexpected'));
+    await show();
+
+    const region = await reflection();
+
+    expect(await within(region).findByText("Couldn't load your answers")).toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: /Try again/ })).toBeInTheDocument();
+    expect(within(region).queryByRole('textbox')).toBeNull();
+    expect(progress()).toBeInTheDocument();
+  });
+
+  it('is not there when the first read of the review fails (AC-1)', async () => {
+    const { reread } = await show(null);
+    expect(screen.queryByRole('region', { name: 'Your Reflection' })).toBeNull();
+    expect(bff.gets()).toHaveLength(0);
+
+    await reread(weekReview());
+
+    expect(await reflection()).toBeInTheDocument();
   });
 });

@@ -13,9 +13,11 @@ const POINTER = { x: 10, y: 10 };
 /** The full name the form is filled with: the accessible name of the profile menu trigger. */
 export const SIGN_UP_FULL_NAME = 'Browser Check';
 
-/** Returns the email it typed: the move-back command takes it. */
-export async function signUp(page: Page): Promise<string> {
-  const password = `${crypto.randomUUID()}Aa1!`;
+/**
+ * Returns the email it typed: the move-back command takes it. A check that signs in again passes
+ * the password; it is kept out of failure output.
+ */
+export async function signUp(page: Page, password = `${crypto.randomUUID()}Aa1!`): Promise<string> {
   const email = `browser-check-${crypto.randomUUID()}@example.test`;
   // The page snapshot of a failed test holds the value of a password field. Playwright takes it
   // after the test function ended, so this is removed only when the sign-up succeeded.
@@ -49,6 +51,23 @@ export async function signUp(page: Page): Promise<string> {
   }
   delete process.env.PLAYWRIGHT_NO_COPY_PROMPT;
   return email;
+}
+
+/** Signs in from the Sign In page, with the password kept out of failure output as above. */
+export async function signIn(page: Page, email: string, password: string): Promise<void> {
+  const text = en.auth.signIn;
+  process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
+  try {
+    await page.goto('/en/login');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('textbox', { name: text.email, exact: true }).fill(email);
+    await page.getByRole('textbox', { name: text.password, exact: true }).fill(password);
+    await page.getByRole('button', { name: text.submit, exact: true }).click();
+    await page.waitForURL((url) => !url.pathname.endsWith('/login'));
+  } catch (error) {
+    throw redacted(error, password);
+  }
+  delete process.env.PLAYWRIGHT_NO_COPY_PROMPT;
 }
 
 /** Submits once and returns on `204`; every other outcome throws and says what happened. */

@@ -6,6 +6,7 @@ import { requireWeekReview } from '../../utils/require-week-review';
 import { WeekStatusBadge } from '../week-status-badge';
 import { WeekContent } from './week-content';
 import { WeekLoadError } from './week-load-error';
+import { YourReflection } from './your-reflection';
 
 type WeekReviewGateProps = { locale: Locale; week: string };
 
@@ -32,6 +33,8 @@ export async function WeekReviewGate({ locale, week }: WeekReviewGateProps): Pro
         {review ? <WeekStatusBadge status={review.status} /> : null}
       </PageHeader>
       {review ? <WeekContent locale={locale} review={review} /> : <WeekLoadError />}
+      {/* Outside both branches: a failed re-read must keep its text. */}
+      <YourReflection week={week} status={review?.status ?? null} />
     </>
   );
 }

@@ -41,13 +41,7 @@ export function DescriptionField({
           <Textarea {...control} {...registration} placeholder={placeholder} readOnly={readOnly} />
         )}
       </Field>
-      <p
-        id={counterId}
-        className={cn(
-          'numeric text-right text-xs text-muted-foreground',
-          isOverLimit && 'text-destructive',
-        )}
-      >
+      <p id={counterId} className={cn('numeric field-counter', isOverLimit && 'text-destructive')}>
         {formatMessage(messages.fields.descriptionCounter, { count: length, max })}
       </p>
     </div>

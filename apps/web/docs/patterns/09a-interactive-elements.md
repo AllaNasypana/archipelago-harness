@@ -59,6 +59,8 @@ States, the same for every element of a kind:
 - Try again of a load Error block that keeps the focus: `Button keepFocus isLoading` with
   `useRetryButton({ onRetry, isPending })` (`src/hooks`). It ignores a press while pending and moves
   a focus left on the button to the page title when the block is replaced; never copied per feature.
+  A spec that names another target for that focus passes `focusTarget` (a ref), as Retry of a save does
+  with its section heading. (US-08-06-web)
   (US-07-01-web, US-08-01-web)
 - A header menu is a menu button (D38): opening focuses the first option; arrows stop at the ends; Home/End and typeahead work; Escape or an outside click returns the focus to the button; Tab closes the menu and moves on from the button. A choice runs after the menu closes, with the focus on the button, so the leave guard records the button. A list of links (the sidebar) is navigation, not a menu. (US-00-13-web)
 - Motion: state changes use `transition-colors` only; nothing animates size or position.

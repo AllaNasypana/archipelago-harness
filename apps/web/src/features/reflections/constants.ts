@@ -13,6 +13,18 @@ export const GOALS_SHOWN_TITLE_ID = 'reflections-goals-shown-title';
 /** The key of the Other goals series; a Goal ID is a UUID, so none equals it. */
 export const OTHER_SERIES_KEY = 'other';
 
+/** The answers of Your Reflection, in the order of their fields. */
+export const ANSWER_FIELDS = ['wentWell', 'didNotGoAsPlanned', 'willChangeNextWeek'] as const;
+
+/** The longest answer, in UTF-16 units (BR-031). */
+export const ANSWER_MAX = 2000;
+
+/** How long after the last key the answers are saved. */
+export const AUTOSAVE_DELAY_MS = 1000;
+
+/** The `id` of the Your Reflection heading, which names its section. */
+export const YOUR_REFLECTION_TITLE_ID = 'reflections-your-reflection-title';
+
 /** By step of a By goal cell; 0 is a day without time. Full class names. */
 export const CELL_COLORS = [
   'bg-muted text-foreground',

@@ -1213,6 +1213,20 @@
           "withoutPlan": "The goals with time recorded or progress updated in that week. Start and End are the progress recorded before the week began and before it ended, not the progress of the goal today."
         },
         "empty": "No goal had time recorded or progress updated in that week."
+      },
+      "answers": {
+        "title": "Your Reflection",
+        "description": "Every answer is optional and is saved as you type. You can leave and come back to it.",
+        "wentWell": "What went well?",
+        "didNotGoAsPlanned": "What didn't go as planned?",
+        "willChangeNextWeek": "What will I change next week?",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "saveFailed": "Save Failed",
+        "retry": "Retry",
+        "limitReached": "The limit is reached.",
+        "loadErrorTitle": "Couldn't load your answers",
+        "finalizedDescription": "It was finalized in another tab or on another device, so your last change was not saved. You can still copy your text from here."
       }
     }
   }

@@ -648,3 +648,71 @@ for (const locale of ['en', 'uk'] as const) {
     await expectNoHorizontalScroll(page);
   });
 }
+
+for (const locale of ['en', 'uk'] as const) {
+  const { common, reflections, focus } = messages[locale];
+  const text = reflections.week.answers;
+
+  test(`Your Reflection has no horizontal scroll at 320 px in any state (${locale}) (US-08-06-web NFR-006)`, async ({
+    page,
+  }) => {
+    const email = await signUp(page);
+    const { weekStart } = await lastWeek(page);
+    await page.goto('about:blank');
+    await moveBackWeeks(email, 1);
+    const route = '**/api/reflections/weeks/*/answers';
+    const fail = { status: 500, json: { code: 'unexpected' } };
+    const loaded = Promise.withResolvers<void>();
+    await page.route(route, async (request) => {
+      await loaded.promise;
+      await request.fulfill(fail);
+    });
+    await page.goto(`/${locale}/reflection?week=${weekStart}`);
+    const section = page.getByRole('region', { name: text.title });
+
+    await expect(section.getByRole('status').filter({ hasText: common.loading })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    loaded.resolve();
+    await expect(section.getByText(text.loadErrorTitle)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await page.unroute(route);
+    await section.getByRole('button', { name: reflections.overview.loadError.retry }).click();
+    const box = section.getByRole('textbox', { name: text.wentWell, exact: true });
+    const saved = Promise.withResolvers<void>();
+    await page.route(route, async (request) => {
+      if (request.request().method() === 'PUT') await saved.promise;
+      await request.continue();
+    });
+    // A word with no place to break it, up to the limit.
+    await box.fill('W'.repeat(2000));
+    await expect(section.getByText(text.saving, { exact: true })).toBeVisible();
+    await expect(section.getByText(text.limitReached)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await box.blur();
+    saved.resolve();
+    await expect(section.getByText(text.saved, { exact: true })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await page.unroute(route);
+    await page.route(route, (request) =>
+      request.request().method() === 'PUT' ? request.fulfill(fail) : request.continue(),
+    );
+    await box.fill('failed');
+    await expect(section.getByRole('button', { name: text.retry })).toBeVisible();
+    await expect(section.getByText(text.saveFailed, { exact: true })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await page.unroute(route);
+    const refused = { status: 409, json: { code: 'week_finalized' } };
+    await page.route(route, (request) =>
+      request.request().method() === 'PUT' ? request.fulfill(refused) : request.continue(),
+    );
+    await box.fill('locked');
+    await expect(section.getByText(focus.page.finalizedBanner.title)).toBeVisible();
+    await expect(box).not.toBeEditable();
+    await expectNoHorizontalScroll(page);
+  });
+}

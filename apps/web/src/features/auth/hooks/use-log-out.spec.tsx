@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { useLogOut } from './use-log-out';
+import { isSigningOut, trackSave } from '@/lib/utils/running-saves';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
@@ -376,5 +377,127 @@ describe('useLogOut while offline (US-00-36-web AC-4)', () => {
     });
 
     await waitFor(() => expect(writeCalls(fetchMock)).toHaveLength(2));
+  });
+});
+
+describe('useLogOut with saves running (US-08-06-web AC-6)', () => {
+  const running = new Set<PromiseWithResolvers<void>>();
+  const save = () => {
+    const one = Promise.withResolvers<void>();
+    running.add(one);
+    trackSave(one.promise);
+    return one;
+  };
+  const run = (milliseconds = 0) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(milliseconds);
+    });
+  const call = (hook: ReturnType<typeof renderLogOut>) =>
+    act(() => {
+      void hook.result.current.handleLogOut();
+    });
+  const sentWithKeepalive = () => {
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', keepalive: true });
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    reply(204);
+  });
+  afterEach(async () => {
+    for (const one of running) one.resolve();
+    running.clear();
+    await run(10_000);
+    vi.useRealTimers();
+  });
+
+  it('sends the sign-out after the save and its follow-up (AC-6)', async () => {
+    const first = save();
+    const hook = renderLogOut();
+    call(hook);
+    await run(100);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(isSigningOut()).toBe(true);
+    const followUp = save();
+    first.resolve();
+    await run();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    followUp.resolve();
+    await run();
+
+    sentWithKeepalive();
+  });
+
+  it('sends it also when the save fails (AC-6)', async () => {
+    const one = save();
+    call(renderLogOut());
+    await run(100);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    one.reject(new Error('save failed'));
+    await run();
+
+    sentWithKeepalive();
+  });
+
+  it('sends it at once when no save runs (AC-6)', async () => {
+    call(renderLogOut());
+    await run();
+
+    sentWithKeepalive();
+  });
+
+  it('sends it once at 5 s when a save never ends (AC-6)', async () => {
+    save();
+    call(renderLogOut());
+    await run(4999);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await run(1);
+    await run(5000);
+
+    sentWithKeepalive();
+  });
+
+  it('sends it at once on pagehide during the wait (AC-6)', async () => {
+    save();
+    call(renderLogOut());
+    await run(100);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    await run();
+
+    sentWithKeepalive();
+  });
+
+  it('sends one for two calls during the wait (AC-6)', async () => {
+    const one = save();
+    const hook = renderLogOut();
+    call(hook);
+    call(hook);
+    await run(100);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    one.resolve();
+    await run();
+
+    sentWithKeepalive();
+  });
+
+  it('clears "signing out" when the sign-out fails (AC-6)', async () => {
+    reply(403);
+    const one = save();
+    call(renderLogOut());
+    await run();
+    expect(isSigningOut()).toBe(true);
+
+    one.resolve();
+    await run();
+
+    expect(isSigningOut()).toBe(false);
+    expect(showErrorToast).toHaveBeenCalledTimes(1);
   });
 });
