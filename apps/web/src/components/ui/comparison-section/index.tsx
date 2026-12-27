@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
-import { COMPARISON_TITLE_ID } from '../../constants';
+
+export const COMPARISON_TITLE_ID = 'dashboard-comparison-title';
 
 type ComparisonSectionProps = {
   title: string;

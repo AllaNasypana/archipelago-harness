@@ -9,7 +9,13 @@ type Options = {
   /** Planned Attention of the one-Goal plan; under 100 leaves the plan underallocated. */
   plannedAttention?: number;
 };
-export type DashboardData = { goalId: string; goal: string; secondGoal: string; project: string };
+export type DashboardData = {
+  goalId: string;
+  goal: string;
+  secondGoal: string;
+  project: string;
+  projectId: string;
+};
 
 /** One same-origin BFF call from the signed-in page, its status checked. */
 export async function bffCall(
@@ -103,5 +109,5 @@ export async function dashboardData(page: Page, options: Options): Promise<Dashb
       goals: [{ goalId: goal.id, plannedAttention: 100 }],
     });
   }
-  return { goalId: goal.id!, ...data };
+  return { goalId: goal.id!, projectId: project.id!, ...data };
 }

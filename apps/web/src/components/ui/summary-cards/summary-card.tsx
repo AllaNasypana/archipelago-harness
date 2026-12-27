@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { NoValue } from '@/components/ui/no-value';
 import { cn } from '@/lib/utils/cn';
-import { NoValue } from './no-value';
 
 type SummaryCardProps = {
   icon: LucideIcon;

@@ -1,5 +1,6 @@
 import { Clock, Target, Zap } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { SummaryGrid } from '@/components/ui/summary-grid';
 import {
   formatDuration,
   formatMessage,
@@ -7,19 +8,25 @@ import {
   getMessages,
   type Locale,
 } from '@/features/i18n';
-import type { DashboardVersion, DashboardWeek } from '@/lib/api/get-dashboard';
-import { summaryShares } from '../../utils/summary-shares';
-import { SummaryGrid } from '../summary-grid';
+import type { ComparedVersion } from '@/lib/api/version-attention';
 import { SummaryCard } from './summary-card';
+import { summaryShares } from './summary-shares';
 
 type SummaryCardsProps = {
   locale: Locale;
-  week: DashboardWeek;
+  /** A week that ended: its texts say "that week". */
+  isPast: boolean;
+  trackedMinutes: number;
   /** The plan version the Focus and Unplanned cards follow, `null` without a plan. */
-  version: DashboardVersion | null;
+  version: ComparedVersion | null;
 };
 
-export function SummaryCards({ locale, week, version }: SummaryCardsProps): ReactElement {
+export function SummaryCards({
+  locale,
+  isPast,
+  trackedMinutes,
+  version,
+}: SummaryCardsProps): ReactElement {
   const text = getMessages(locale).dashboard.summary;
   const shares = summaryShares(version);
 
@@ -30,8 +37,8 @@ export function SummaryCards({ locale, week, version }: SummaryCardsProps): Reac
           icon={Clock}
           tone="bg-primary-soft text-accent-foreground"
           label={text.tracked}
-          value={formatDuration(locale, week.trackedMinutes)}
-          line={text.trackedLine[week.period]}
+          value={formatDuration(locale, trackedMinutes)}
+          line={text.trackedLine[isPast ? 'previous' : 'current']}
         />
         <SummaryCard
           icon={Target}

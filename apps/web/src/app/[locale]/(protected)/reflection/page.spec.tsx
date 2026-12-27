@@ -1,6 +1,5 @@
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
-import { PageHeader } from '@/components/ui/page-header';
-import { ReflectionOverview, WeekTableFallback } from '@/features/reflections';
+import { ReflectionFallback, ReflectionView } from '@/features/reflections';
 import ReflectionPage, { generateMetadata } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -9,12 +8,7 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-type Props = {
-  children?: ReactNode;
-  fallback?: ReactElement;
-  title?: string;
-  subtitle?: ReactNode;
-};
+type Props = { children?: ReactNode; fallback?: ReactElement | null };
 
 function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
   if (!isValidElement<Props>(node)) return found;
@@ -23,27 +17,25 @@ function collect(node: ReactNode, found: ReactElement<Props>[] = []): ReactEleme
   return found;
 }
 
-const props = (locale: string) => ({ params: Promise.resolve({ locale }) }) as never;
-const ofType = (elements: ReactElement<Props>[], type: unknown) =>
-  elements.find((element) => element.type === type);
+const searchParams = Promise.resolve({ week: '2026-11-16' });
+const props = (locale: string) => ({ params: Promise.resolve({ locale }), searchParams }) as never;
 
 describe('reflection page (AC-1, AC-5)', () => {
-  it.each([
-    ['en', 'Weekly Reflection', 'Review a past week, write your reflection and finalize it.'],
-    [
-      'uk',
-      'Тижнева рефлексія',
-      'Перегляньте минулий тиждень, запишіть рефлексію та фіналізуйте його.',
-    ],
-  ])('shows the header above the overview in %s (AC-1)', async (locale, title, subtitle) => {
-    const elements = collect(await ReflectionPage(props(locale)));
+  it.each(['en', 'uk'])(
+    'passes searchParams unawaited to the view inside two boundaries in %s (AC-1, AC-5)',
+    async (locale) => {
+      const elements = collect(await ReflectionPage(props(locale)));
 
-    const header = ofType(elements, PageHeader);
-    expect(header?.props).toMatchObject({ title, subtitle });
-    const boundary = ofType(elements, Suspense);
-    expect(boundary?.props.fallback?.type).toBe(WeekTableFallback);
-    expect(ofType(collect(boundary?.props.children), ReflectionOverview)).toBeDefined();
-  });
+      const [outer, inner] = elements.filter((element) => element.type === Suspense);
+      expect(outer?.props.fallback).toBeNull();
+      expect(outer?.props.children).toBe(inner);
+      expect(inner?.props.fallback?.type).toBe(ReflectionFallback);
+      const view = inner?.props.children as ReactElement<{ searchParams: unknown }>;
+      expect(view.type).toBe(ReflectionView);
+      expect(view.props).toEqual({ locale, searchParams });
+      expect(view.props.searchParams).toBe(searchParams);
+    },
+  );
 
   it.each([
     ['en', 'Weekly Reflection · Archipelago'],

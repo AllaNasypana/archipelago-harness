@@ -55,9 +55,14 @@ test('pages through a year of past weeks with the keyboard (AC-1, AC-7)', async 
 
   const href = await links.nth(50).getAttribute('href');
   expect(href).toMatch(/^\/en\/reflection\?week=\d{4}-\d{2}-\d{2}$/);
+  const dates = await links.nth(50).innerText();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL((url) => url.pathname + url.search === href);
-  await expect(table).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(dates);
+  await expect(
+    page.getByRole('main').getByRole('link', { name: t.heading, exact: true }),
+  ).toBeVisible();
+  await expect(table).toHaveCount(0);
 });
 
 test('keeps the focus on Try again of a failed next page (AC-7)', async ({ page }) => {

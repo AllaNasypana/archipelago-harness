@@ -1181,6 +1181,13 @@
       "loadMore": {
         "failed": "Couldn't load more weeks."
       }
+    },
+    "week": {
+      "subtitle": {
+        "pending": "Compare the plan with the recorded time, look at the progress of the goals and write your reflection.",
+        "finalized": "The review of this week and your answers, as they were when it was finalized."
+      },
+      "loadErrorTitle": "Couldn't load the week"
     }
   }
 }

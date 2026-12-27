@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
-import type { Route } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
+
+import { bffCall, dashboardData, type DashboardData } from './dashboard-data';
 
 /** The BFF read of the Reflection overview, first page and next pages. */
 export const WEEKS_ROUTE = '**/api/reflections/weeks*';
@@ -21,6 +23,52 @@ export async function moveBackWeeks(email: string, weeks: number): Promise<void>
       reject(new Error(`move-back exited with ${error.code}: ${line ?? 'no stderr line'}`));
     });
   });
+}
+
+/** The Monday and Sunday of last week, by the api's date. */
+export async function lastWeek(page: Page) {
+  const { weekStart } = await bffCall(page, 'GET', '/api/weeks/today', 200);
+  const day = (offset: number) => {
+    const date = new Date(`${weekStart}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  };
+  return { weekStart: day(-7), weekEnd: day(-1) };
+}
+
+/**
+ * `dashboardData`, then the account moved one week back: the data is in the returned past week. The
+ * page is left blank. `beforeMove` changes the data while the week is still the current one.
+ */
+export async function pastWeekData(
+  page: Page,
+  email: string,
+  options: Parameters<typeof dashboardData>[1],
+  beforeMove?: (data: DashboardData) => Promise<unknown>,
+) {
+  const data = await dashboardData(page, options);
+  await beforeMove?.(data);
+  const week = await lastWeek(page);
+  await page.goto('about:blank');
+  await moveBackWeeks(email, 1);
+  return { ...data, ...week };
+}
+
+/**
+ * Keeps the page at `path` in its loading state: its document ends before the streamed segment that
+ * holds the page title, and no script file runs.
+ */
+export async function holdLoading(page: Page, path: string) {
+  await page.route('**/*.js*', (route) => route.abort());
+  await page.route(
+    (url) => url.pathname + url.search === path,
+    async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const cut = html.lastIndexOf('<div hidden id="S:', html.indexOf('id="page-title"'));
+      await route.fulfill({ response, body: cut < 0 ? html : html.slice(0, cut) });
+    },
+  );
 }
 
 /** The week `n` weeks before 2026-11-23, as the BFF answers it. */

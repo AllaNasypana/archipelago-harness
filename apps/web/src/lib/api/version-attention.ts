@@ -20,6 +20,14 @@ export type VersionAttention = {
   goals: AttentionPlannedGoal[];
   unplannedGoals: AttentionGoal[];
 };
+export type ComparedGoal = AttentionPlannedGoal & { deviation: number | null };
+/** A version of a week's plan against its recorded time, as both comparisons draw it. */
+export type ComparedVersion = Omit<VersionAttention, 'goals'> & {
+  focus: number | null;
+  focusMinutes: number;
+  goals: ComparedGoal[];
+};
+
 function toGoal(value: unknown, hasTime: boolean): AttentionGoal | null {
   if (!isRecord(value) || !isRecord(value.project)) return null;
   const { goalId, name, completed, archived, minutes, actual, project } = value;
@@ -77,4 +85,19 @@ export function toVersion(value: unknown, hasTime: boolean): VersionAttention | 
     goals: goals as AttentionPlannedGoal[],
     unplannedGoals: unplannedGoals as AttentionGoal[],
   };
+}
+
+/** A version with its Focus share and a deviation per planned Goal, `null` for another shape. */
+export function toComparedVersion(value: unknown, hasTime: boolean): ComparedVersion | null {
+  const version = toVersion(value, hasTime);
+  if (!version || !isRecord(value)) return null;
+  const { focus, focusMinutes } = value;
+  // `toVersion` accepted `goals` as an array of records, row for row the same as its own.
+  const rows = value.goals as Record<string, unknown>[];
+  const goals = version.goals.map((goal, index) => {
+    const deviation = rows[index]?.deviation;
+    return isShare(deviation, hasTime) ? { ...goal, deviation } : null;
+  });
+  if (!isShare(focus, hasTime) || !isCount(focusMinutes) || goals.includes(null)) return null;
+  return { ...version, focus, focusMinutes, goals: goals as ComparedGoal[] };
 }

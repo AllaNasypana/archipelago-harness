@@ -26,7 +26,7 @@ epic_refs:
     Screen 15,
     D60,
   ]
-version: 1
+version: 2
 ---
 
 # US-08-02-web — Review the attention of a past week
@@ -35,8 +35,8 @@ version: 1
 I see how the week went before I write about it.
 
 - **AC-1** Given `/reflection?week=<Monday>` of a past week, then the title is the week with its
-  status badge and a back link to the overview, and the cards show Tracked Time, Focus and Unplanned
-  Attention from the server. _(WR-AC-02, 04, 07, 17; Screen 02)_
+  status badge, a back link to the overview and the subtitle of its status, and the cards show
+  Tracked Time, Focus and Unplanned Attention from the server. _(WR-AC-02, 04, 07, 17; Screen 02)_
 - **AC-2** Given a plan with more than one version, then the pills choose Current Plan or Original
   Plan and change Planned, Δ, Focus and Unplanned, and Tracked Time stays; the Unplanned Attention
   row has "—" as Δ. _(WR-AC-08, 10; Screen 03)_
@@ -46,8 +46,9 @@ I see how the week went before I write about it.
   confirmed plan with no Create action; given a plan and no Contributions, then Actual and Δ say No
   actual data; both can stand together. _(BR-025; Screens 08, 15)_
 - **AC-5** Given an invalid `week`, then the parameter is dropped from the URL and the overview is
-  shown; while a valid week is read there are skeletons without a status, and a failed read shows
-  the error block. _(WR-AC-47, 48; D60)_
+  shown; while a valid week is read there are skeletons, also for the back link and the title, without
+  a status; a failed read, the first or a re-read of a shown week, shows the back link, the title
+  "Past week", no status and the error block with Try again. _(WR-AC-47, 48; D60)_
 
 UI: `docs/design/mockups/epic-08-weekly-reflection/02-reflection-week.html` — Review, Original vs
 Actual, No Confirmed Plan / No Actual Data, Plan + No Actual Data, No Weekly Plan, Loading, Load

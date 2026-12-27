@@ -3,7 +3,17 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
 import { bffCall, dashboardData, previousWeekTime } from './dashboard-data';
-import { answerWeeks, failWeeks, finalizedWeek, pastWeek, WEEKS_ROUTE } from './past-weeks';
+import {
+  answerWeeks,
+  failWeeks,
+  finalizedWeek,
+  holdLoading,
+  lastWeek,
+  moveBackWeeks,
+  pastWeek,
+  pastWeekData,
+  WEEKS_ROUTE,
+} from './past-weeks';
 import { signUp } from './sign-up';
 
 const bannerTitles = { en: en.auth.unverifiedBanner.title, uk: uk.auth.unverifiedBanner.title };
@@ -11,6 +21,8 @@ const bannerTitles = { en: en.auth.unverifiedBanner.title, uk: uk.auth.unverifie
 const messages = { en, uk };
 
 test.use({ viewport: { width: 320, height: 640 } });
+
+type PastWeekSeed = [Parameters<typeof pastWeekData>[2], Parameters<typeof pastWeekData>[3]?];
 
 async function expectNoHorizontalScroll(page: Page) {
   const { scrollWidth, clientWidth } = await page.evaluate(() => ({
@@ -486,5 +498,88 @@ for (const locale of ['en', 'uk'] as const) {
       const time = rows.nth(1).locator('time').filter({ visible: true });
       await expect(time, `time at ${width}`).toHaveCount(1);
     }
+  });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  const { dashboard, contributions, focus, common } = messages[locale];
+  const { comparison, summary } = dashboard;
+
+  /** A past week made through the application, opened at 320 px. */
+  const openWeek = async (page: Page, ...[options, beforeMove]: PastWeekSeed) => {
+    const email = await signUp(page);
+    const data = await pastWeekData(page, email, options, beforeMove);
+    await page.goto(`/${locale}/reflection?week=${data.weekStart}`);
+    await expect(page.getByRole('region', { name: summary.label })).toBeVisible();
+    return page.getByRole('region', { name: comparison.title });
+  };
+
+  test(`Reflection week of two versions has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+    page,
+  }) => {
+    await openWeek(page, { hasTime: true, versions: 2 });
+    const table = page.getByRole('table', { name: comparison.title });
+    await expect(table).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectFitsItsCard(table);
+
+    const original = page.getByRole('button', {
+      name: comparison.originalVersion.replace('{version}', '1'),
+    });
+    await original.click();
+    await expect(original).toHaveAttribute('aria-pressed', 'true');
+    await expectNoHorizontalScroll(page);
+    await expectFitsItsCard(table);
+  });
+
+  for (const hasTime of [true, false]) {
+    const state = hasTime ? 'with time' : 'without time';
+
+    test(`Reflection week without a plan ${state} has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+      page,
+    }) => {
+      const section = await openWeek(page, { hasTime, hasPlan: false });
+      await expect(section.getByText(summary.noPlan, { exact: true })).toBeVisible();
+      await expect(section.getByRole('link')).toHaveCount(hasTime ? 1 : 0);
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
+  test(`Reflection week without actual data has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+    page,
+  }) => {
+    const section = await openWeek(page, { hasTime: false });
+    await expect(section.getByText(comparison.noTime.previous)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectFitsItsCard(section.getByRole('table'));
+  });
+
+  test(`Reflection week with Needs Review and an archived Project has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+    page,
+  }) => {
+    const section = await openWeek(page, { hasTime: true, plannedAttention: 60 }, (data) =>
+      bffCall(page, 'POST', `/api/projects/${data.projectId}/archive`, 200),
+    );
+    await expect(section.getByText(focus.plan.needsReview)).toBeVisible();
+    await expect(section.getByText(contributions.list.restriction.projectArchived)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectFitsItsCard(section.getByRole('table'));
+  });
+
+  test(`Reflection week loading has no horizontal scroll at 320 px (${locale}) (US-08-02-web AC-7)`, async ({
+    page,
+  }) => {
+    const email = await signUp(page);
+    const { weekStart } = await lastWeek(page);
+    await page.goto('about:blank');
+    await moveBackWeeks(email, 1);
+    const path = `/${locale}/reflection?week=${weekStart}`;
+    await holdLoading(page, path);
+
+    await page.goto(path);
+
+    await expect(page.getByRole('status').filter({ hasText: common.loading })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
   });
 }

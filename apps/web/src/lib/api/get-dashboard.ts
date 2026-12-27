@@ -10,13 +10,13 @@ import type {
 } from '@archipelago/api-client';
 import { PRIORITIES } from '@/lib/utils/form-fields';
 import { isCalendarDate } from '@/lib/utils/is-calendar-date';
-import { isCount, isNumber, isShare } from './body-checks';
+import { isCount, isNumber } from './body-checks';
 import { API_TIMEOUT_MS, parseApiBaseUrl } from './config';
 import { apiFailure, unexpectedFailure } from './errors';
 import { isRecord } from './get-weekly-plan';
 import { getLiveAccessToken } from './live-access-token';
 import type { Result } from './types';
-import { toVersion, type AttentionPlannedGoal, type VersionAttention } from './version-attention';
+import { toComparedVersion, type ComparedGoal, type ComparedVersion } from './version-attention';
 
 const DASHBOARD_PATH = '/api/v1/analytics/dashboard' satisfies GetDashboardData['url'];
 
@@ -28,14 +28,10 @@ export type DashboardInsight =
   | UnplannedAttentionInsightResponseDto
   | (DeviationInsightResponseDto & { goalName: string });
 /** A version of the week's plan against its recorded time; shares and deviations unrounded. */
-export type DashboardVersion = Omit<VersionAttention, 'goals'> & {
-  focus: number | null;
-  focusMinutes: number;
+export type DashboardVersion = Omit<ComparedVersion, 'goals'> & {
   insights: DashboardInsight[];
-  goals: (AttentionPlannedGoal &
-    Pick<DashboardFocusGoalResponseDto, 'priority' | 'progress' | 'allTimeMinutes'> & {
-      deviation: number | null;
-    })[];
+  goals: (ComparedGoal &
+    Pick<DashboardFocusGoalResponseDto, 'priority' | 'progress' | 'allTimeMinutes'>)[];
 };
 export type DashboardWeek = {
   period: DashboardPeriod;
@@ -96,33 +92,24 @@ function toInsight(value: unknown, goals: DashboardVersion['goals']): DashboardI
 }
 
 function toDashboardVersion(value: unknown, hasTime: boolean): DashboardVersion | null {
-  const version = toVersion(value, hasTime);
-  if (!version || !isRecord(value)) return null;
-  const { focus, focusMinutes } = value;
-  // `toVersion` accepted `goals` as an array of records, row for row the same as its own.
+  const version = toComparedVersion(value, hasTime);
+  if (!version || !isRecord(value) || !Array.isArray(value.insights)) return null;
+  // `toComparedVersion` accepted `goals` as an array of records, row for row the same as its own.
   const rows = value.goals as Record<string, unknown>[];
   const goals = version.goals.map((goal, index) => {
-    const { deviation, priority, progress, allTimeMinutes } = rows[index] ?? {};
-    return isShare(deviation, hasTime) &&
-      priorities.includes(priority) &&
+    const { priority, progress, allTimeMinutes } = rows[index] ?? {};
+    return priorities.includes(priority) &&
       isCount(progress) &&
       progress <= 100 &&
       isCount(allTimeMinutes)
-      ? { ...goal, deviation, priority, progress, allTimeMinutes }
+      ? { ...goal, priority, progress, allTimeMinutes }
       : null;
   });
-  if (!isShare(focus, hasTime) || !isCount(focusMinutes) || goals.includes(null)) return null;
+  if (goals.includes(null)) return null;
   const accepted = goals as DashboardVersion['goals'];
-  if (!Array.isArray(value.insights)) return null;
   const insights = value.insights.map((insight) => toInsight(insight, accepted));
   if (insights.includes(null)) return null;
-  return {
-    ...version,
-    focus,
-    focusMinutes,
-    insights: insights as DashboardInsight[],
-    goals: accepted,
-  };
+  return { ...version, insights: insights as DashboardInsight[], goals: accepted };
 }
 
 function toDashboardWeek(body: unknown, asked: DashboardPeriod): DashboardWeek | null {

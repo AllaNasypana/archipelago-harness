@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import type { Locale } from '@/features/i18n';
 import type { PagedList, PagedListPage } from '@/types/paged-list';
 
 export type PastWeek = {
@@ -17,3 +19,10 @@ export type UsePastWeeks = Pick<PagedList<PastWeek>, 'view' | 'loadMore' | 'retr
   weeks: PastWeek[];
   firstWeekEnd: string | null;
 };
+
+export type ReflectionViewProps = {
+  locale: Locale;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+/** The server-rendered parts of the week page that follow one plan version. */
+export type WeekVersionView = { number: number; summary: ReactNode; comparison: ReactNode };

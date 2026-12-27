@@ -1,2 +1,2 @@
-export { ReflectionOverview } from './components/reflection-overview';
-export { WeekTableFallback } from './components/week-table-fallback';
+export { ReflectionView } from './components/reflection-view';
+export { ReflectionFallback } from './components/reflection-fallback';

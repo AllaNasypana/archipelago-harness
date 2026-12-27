@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { ActualCell } from '@/components/ui/actual-cell';
+import { COMPARISON_TITLE_ID } from '@/components/ui/comparison-section';
+import { NoValue } from '@/components/ui/no-value';
 import { NeedsReviewBadge } from '@/components/ui/needs-review-badge';
 import { PlanGoalCell } from '@/components/ui/plan-goal-cell';
 import { RoundingInfo } from '@/components/ui/rounding-info';
@@ -15,25 +17,23 @@ import {
   getMessages,
   type Locale,
 } from '@/features/i18n';
-import type { DashboardVersion } from '@/lib/api/get-dashboard';
+import type { ComparedVersion } from '@/lib/api/version-attention';
 import { cn } from '@/lib/utils/cn';
 import { plannedTotalOf } from '@/lib/utils/planned-total-of';
-import { COMPARISON_TITLE_ID } from '../../constants';
-import type { DashboardPeriod } from '../../types';
-import { deviationTone } from '../../utils/deviation-tone';
-import { NoValue } from './no-value';
+import { deviationTone } from './deviation-tone';
 
 type ComparisonTableProps = {
   locale: Locale;
-  period: DashboardPeriod;
-  version: DashboardVersion;
+  /** A week that ended: its texts say "that week". */
+  isPast: boolean;
+  version: ComparedVersion;
   trackedMinutes: number;
 };
 
 /** One version's Planned, Actual and Δ per Goal, the Unplanned Attention row and the Total. */
 export function ComparisonTable({
   locale,
-  period,
+  isPast,
   version,
   trackedMinutes,
 }: ComparisonTableProps): ReactElement {
@@ -43,6 +43,7 @@ export function ComparisonTable({
   const noActual = dashboard.summary.noActual;
   const hasTime = trackedMinutes > 0;
   const total = plannedTotalOf(version.goals);
+  const tense = isPast ? 'previous' : 'current';
   const mutedNoActual = (
     <span className="text-muted-foreground group-hover:text-foreground">
       <NoValue label={noActual} />
@@ -54,7 +55,7 @@ export function ComparisonTable({
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        {hasTime ? text.description[period] : text.noTime[period]}
+        {hasTime ? text.description[tense] : text.noTime[tense]}
       </p>
       <div className="card data-table-card">
         <table className="data-table" aria-labelledby={COMPARISON_TITLE_ID}>

@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { formatCalendarRange, formatDateTime, useI18n } from '@/features/i18n';
 import type { PastWeek } from '../../types';
 import { reflectionWeekHref } from '../../utils/reflection-week-href';
+import { WeekStatusBadge } from '../week-status-badge';
 import { WeekTableFrame } from '../week-table-frame';
-import { WeekStatusBadge } from './week-status-badge';
 
 /** The past weeks as given: the week as a link, its status and when it was finalized. */
 export function WeekTable({ weeks }: { weeks: PastWeek[] }) {

@@ -4,10 +4,10 @@ import { Info } from 'lucide-react';
 import { LoadMore } from '@/components/ui/load-more';
 import { useI18n } from '@/features/i18n';
 import { usePastWeeks } from '../../hooks/use-past-weeks';
+import { ReflectionLoadError } from '../reflection-load-error';
 import { WeekTableFallback } from '../week-table-fallback';
 import { NoPastWeek } from './no-past-week';
 import { WeekTable } from './week-table';
-import { WeeksLoadError } from './weeks-load-error';
 
 /** The past weeks of the signed-in user in the state their read is in. */
 export function ReflectionOverview() {
@@ -18,7 +18,9 @@ export function ReflectionOverview() {
   return (
     <>
       {view === 'loading' ? <WeekTableFallback /> : null}
-      {view === 'error' ? <WeeksLoadError {...retry} /> : null}
+      {view === 'error' ? (
+        <ReflectionLoadError title={overview.loadError.title} {...retry} />
+      ) : null}
       {view === 'none' && firstWeekEnd !== null ? <NoPastWeek firstWeekEnd={firstWeekEnd} /> : null}
       {view === 'rows' ? (
         <>

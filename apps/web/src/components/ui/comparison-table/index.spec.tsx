@@ -1,12 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatDuration, getMessages } from '@/features/i18n';
-import type { DashboardPeriod, DashboardVersion } from '@/lib/api/get-dashboard';
+import { COMPARISON_TITLE_ID } from '@/components/ui/comparison-section';
+import type { DashboardVersion } from '@/lib/api/get-dashboard';
 import { dashboardGoal, dashboardVersion, noTimeVersion } from '@/test/fixtures/dashboard-week';
 import { attentionGoal } from '@/test/fixtures/week-attention';
 import { TestProviders } from '@/test/render-with-i18n';
-import { COMPARISON_TITLE_ID } from '../../constants';
-import { ComparisonTable } from './comparison-table';
+import { ComparisonTable } from '.';
 
 type Locale = 'en' | 'uk';
 const THIRD = 100 / 3;
@@ -101,15 +101,15 @@ const noTime = (overrides: Partial<DashboardVersion> = {}) =>
     ...overrides,
   });
 
-type Show = { version?: DashboardVersion; tracked?: number; period?: DashboardPeriod };
+type Show = { version?: DashboardVersion; tracked?: number; isPast?: boolean };
 
-function show(locale: Locale = 'en', { version = planned(), tracked = 100, period }: Show = {}) {
+function show(locale: Locale = 'en', { version = planned(), tracked = 100, isPast }: Show = {}) {
   return render(
     <TestProviders locale={locale}>
       <h2 id={COMPARISON_TITLE_ID}>{TEXT[locale].title}</h2>
       <ComparisonTable
         locale={locale}
-        period={period ?? 'current'}
+        isPast={isPast ?? false}
         version={version}
         trackedMinutes={tracked}
       />
@@ -151,7 +151,7 @@ describe('ComparisonTable rows (AC-1)', () => {
   );
 
   it.each(['en', 'uk'] as const)('says "that week" on the Previous Week in %s (AC-1)', (locale) => {
-    show(locale, { period: 'previous' });
+    show(locale, { isPast: true });
 
     expect(screen.getByText(TEXT[locale].description.previous)).toBeVisible();
     expect(screen.queryByText(TEXT[locale].description.current)).toBeNull();
@@ -386,7 +386,7 @@ describe('ComparisonTable without tracked time (AC-4)', () => {
     ['uk', 'current'],
     ['uk', 'previous'],
   ] as const)('says in %s on the %s week that only the plan is shown (AC-4)', (locale, period) => {
-    show(locale, { version: noTime(), tracked: 0, period });
+    show(locale, { version: noTime(), tracked: 0, isPast: period === 'previous' });
 
     expect(screen.getByText(TEXT[locale].noTime[period])).toBeVisible();
     expect(screen.queryByText(TEXT[locale].description[period])).toBeNull();

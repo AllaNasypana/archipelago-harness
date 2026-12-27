@@ -12,7 +12,8 @@ import type { Result } from './types';
 
 const PAGE_SIZE = 25;
 
-function toWeek(item: unknown): PastWeekResponseDto | null {
+/** One past week with only its fields, `null` for another shape. */
+export function toWeek(item: unknown): PastWeekResponseDto | null {
   if (!isRecord(item)) return null;
   const { weekStart, weekEnd, timeZone, status, finalizedAt } = item;
   if (

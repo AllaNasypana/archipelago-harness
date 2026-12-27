@@ -1,3 +1,5 @@
+'use client';
+
 import { Hourglass } from 'lucide-react';
 import { FinalizedBadge } from '@/components/ui/finalized-badge';
 import { useI18n } from '@/features/i18n';

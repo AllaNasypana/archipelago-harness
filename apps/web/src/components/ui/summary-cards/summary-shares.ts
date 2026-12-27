@@ -1,7 +1,7 @@
-import type { DashboardVersion } from '@/lib/api/get-dashboard';
-import type { SummaryShares } from '../types';
+import type { ComparedVersion } from '@/lib/api/version-attention';
+import type { SummaryShares } from './types';
 
-export function summaryShares(version: DashboardVersion | null): SummaryShares {
+export function summaryShares(version: ComparedVersion | null): SummaryShares {
   if (version === null) return { reason: 'noPlan' };
   const { focus, focusMinutes, unplanned, unplannedMinutes } = version;
   // The shares are `null` exactly when no time is tracked (BR-025).
