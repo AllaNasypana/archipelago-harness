@@ -45,7 +45,7 @@ export const CELL_COLORS = [
   'bg-chart-step-5 text-primary-foreground',
 ];
 
-/** By series index: eight Goals in the approved order, then Other goals. Full class names. */
+/** The Goal colours in the approved order, repeated from the twelfth Goal. Full class names. */
 export const SERIES_COLORS = [
   { fill: 'var(--chart-1)', dot: 'bg-chart-1' },
   { fill: 'var(--chart-2)', dot: 'bg-chart-2' },
@@ -55,5 +55,10 @@ export const SERIES_COLORS = [
   { fill: 'var(--chart-6)', dot: 'bg-chart-6' },
   { fill: 'var(--chart-7)', dot: 'bg-chart-7' },
   { fill: 'var(--chart-8)', dot: 'bg-chart-8' },
-  { fill: 'var(--chart-other)', dot: 'bg-chart-other' },
+  { fill: 'var(--chart-9)', dot: 'bg-chart-9' },
+  { fill: 'var(--chart-10)', dot: 'bg-chart-10' },
+  { fill: 'var(--chart-11)', dot: 'bg-chart-11' },
 ];
+
+/** The grey of Other goals, which no Goal has. */
+export const OTHER_SERIES_COLOR = { fill: 'var(--chart-other)', dot: 'bg-chart-other' };

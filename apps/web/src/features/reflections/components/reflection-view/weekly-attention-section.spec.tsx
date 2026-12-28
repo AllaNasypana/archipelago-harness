@@ -30,14 +30,35 @@ const tenGoals = () =>
     }),
   );
 
+/** Twelve Goals on Monday, 10 minutes each; the first and the twelfth are both "Read". */
+const twelveGoals = () =>
+  Array.from({ length: 12 }, (_, index) =>
+    weekGoalDays({
+      goalId: `g${index + 1}`,
+      name: index === 0 || index === 11 ? 'Read' : `Goal ${index + 1}`,
+      project: { name: index === 0 ? 'Work' : 'Home', archived: false },
+      days: weekDays(10),
+    }),
+  );
+
 const isDayName = (locale: Locale) => (name: string) =>
   [0, 1, 2, 3, 4, 5, 6].some((index) => name.startsWith(`${weekday(index, locale)}:`));
 
-function show(goals = twoGoals(), locale: Locale = 'en', progress: WeekGoalProgress[] = []) {
+function show(
+  goals = twoGoals(),
+  locale: Locale = 'en',
+  progress: WeekGoalProgress[] = [],
+  plannedGoalIds: string[] = [],
+) {
   const user = userEvent.setup();
   render(
     <TestProviders locale={locale}>
-      <WeeklyAttentionSection locale={locale} goals={goals} progress={progress} />
+      <WeeklyAttentionSection
+        locale={locale}
+        goals={goals}
+        progress={progress}
+        plannedGoalIds={plannedGoalIds}
+      />
       <button type="button">Elsewhere</button>
     </TestProviders>,
   );
@@ -199,7 +220,7 @@ describe('WeeklyAttentionSection days (AC-2)', () => {
 });
 
 describe('WeeklyAttentionSection series (AC-3)', () => {
-  const eight = ['Read (Work)', ...[2, 3, 4, 5, 6, 7, 8].map((n) => `Goal ${n}`)];
+  const others = [2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `Goal ${n}`);
   const legend = () => chips().map((chip) => chip.textContent);
 
   it('names each Goal of the week in the legend (AC-3)', () => {
@@ -208,25 +229,82 @@ describe('WeeklyAttentionSection series (AC-3)', () => {
     expect(legend()).toEqual(['Read books', 'Ship the app']);
   });
 
-  it('has nine entries for ten Goals, the last one Other goals (AC-3)', () => {
-    show(tenGoals());
+  it('has eleven chips and rows for twelve Goals, Other goals last (AC-2)', async () => {
+    const { user } = show(twelveGoals());
 
-    expect(legend()).toEqual([...eight, 'Other goals']);
+    expect(legend()).toEqual(['Read Work', ...others, 'Other goals']);
+    await user.click(button('By goal'));
+    expect(rowNames()).toEqual(['Read (Work)', ...others, 'Other goals']);
   });
 
-  it('has one row Other goals, last, with the sum, and names the Project (AC-3)', async () => {
-    const { user, monday } = show(tenGoals());
-    const rows = [...eight.map((name) => [name, '10 min']), ['Other goals', '20 min']];
+  it('has the sum of Other goals in the card and the name of the day (AC-2)', async () => {
+    const { user, monday } = show(twelveGoals());
+    const rows = [
+      ...['Read (Work)', ...others].map((name) => [name, '10 min']),
+      ['Other goals', '20 min'],
+    ];
     const list = rows.map(([name, time]) => `${name}: ${time}`);
 
     expect(monday).toHaveAccessibleName(
-      `${weekday(0)}: 1 h 40 min. ${list.slice(0, -1).join(', ')}, and ${list.at(-1)}`,
+      `${weekday(0)}: 2 h. ${list.slice(0, -1).join(', ')}, and ${list.at(-1)}`,
     );
     focus(monday);
     await user.keyboard('{Enter}');
 
     await opened();
-    expect(cardText()).toBe(card(weekday(0), ...rows.flat(), 'Total', '1 h 40 min'));
+    expect(cardText()).toBe(card(weekday(0), ...rows.flat(), 'Total', '2 h'));
+  });
+});
+
+describe('WeeklyAttentionSection a repeated name (US-08-15-web AC-4)', () => {
+  it('has the Project under the chip and "Goal (Project)" elsewhere (AC-4)', async () => {
+    const { user } = show([readAndShip('Home', 'a'), readAndShip('Work', 'b')]);
+    const expectFullName = async () => {
+      const monday = dayButtons()[0]!;
+      expect(monday.getAttribute('aria-label')).toContain('Read (Home): 10 min');
+      focus(monday);
+      await user.keyboard('{Enter}');
+      await opened();
+      expect(cardText()).toContain(card('Read (Home)', '10 min'));
+      await user.click(button('By goal'));
+      expect(rowNames()).toContain('Read (Home)');
+      await user.click(button('By day'));
+    };
+
+    expect(chips().map((chip) => chip.textContent)).toEqual(['Read Home', 'Read Work']);
+    expect(button('Read Home')).not.toHaveAttribute('title');
+    expect(button('Read Home')).not.toHaveAttribute('aria-label');
+    await expectFullName();
+
+    await user.click(button('Read Work'));
+
+    await expectFullName();
+  });
+});
+
+describe('WeeklyAttentionSection filter of twelve Goals (US-08-15-web AC-5)', () => {
+  it('keeps the other chips, rows and names when series are switched off (AC-5)', async () => {
+    const { user } = show(twelveGoals());
+    const others = [3, 4, 5, 6, 7, 8, 9, 10].map((n) => `Goal ${n}`);
+    const all = ['Read Work', 'Goal 2', ...others, 'Other goals'];
+    const texts = () => chips().map((chip) => chip.textContent);
+    const times = (names: string[]) => names.map((name) => `${name}: 10 min`);
+    const dayName = () => dayButtons()[0]!.getAttribute('aria-label');
+    expect(texts()).toEqual(all);
+
+    await user.click(button('Goal 2'));
+
+    expect(texts()).toEqual(all);
+    expect(dayName()).toContain(times(['Read (Work)', ...others]).join(', '));
+    expect(dayName()).toContain('Other goals: 20 min');
+    expect(dayName()).not.toContain('Goal 2:');
+
+    await user.click(button('Other goals'));
+
+    expect(texts()).toEqual(all);
+    expect(dayName()).not.toContain('Other goals');
+    await user.click(button('By goal'));
+    expect(rowNames()).toEqual(['Read (Work)', ...others]);
   });
 });
 
@@ -253,9 +331,9 @@ const threeGoals = () => [
   ...twoGoals(),
   weekGoalDays({ goalId: 'goal-3', name: 'Run', days: weekDays(15) }),
 ];
-/** Eight Goals of 10 minutes on Monday, then these for the ninth and further ones. */
+/** Twelve Goals on Monday: 10 minutes each, and these for the last ones. */
 const withRest = (rest: number[]) =>
-  [...Array.from({ length: 8 }, () => 10), ...rest].map((minutes, index) =>
+  [...Array.from({ length: 12 - rest.length }, () => 10), ...rest].map((minutes, index) =>
     weekGoalDays({
       goalId: `g${index + 1}`,
       name: `Goal ${index + 1}`,
@@ -410,9 +488,10 @@ describe('WeeklyAttentionSection filter (US-08-05-web AC-2)', () => {
 
   it('keeps the Project of a repeated name when the other is off (AC-2)', async () => {
     const { user } = show([readAndShip('Home', 'a'), readAndShip('Work', 'b')]);
+    expect(chips().map((chip) => chip.textContent)).toEqual(['Read Home', 'Read Work']);
     await user.click(button('By goal'));
 
-    await user.click(button('Read (Home)'));
+    await user.click(button('Read Home'));
 
     expect(rowNames()).toEqual(['Read (Work)']);
   });
@@ -460,23 +539,25 @@ describe('WeeklyAttentionSection Select all (US-08-05-web AC-3)', () => {
 
 describe('WeeklyAttentionSection Other goals (US-08-05-web AC-4)', () => {
   it.each([
-    [[40], '40', '40 min'],
-    [[40, 50], '90', '1 h 30 min'],
+    [[40], 11, '40', '40 min', 11],
+    [[40, 50], 0, '90', '1 h 30 min', 10],
   ])(
-    'is one row and chip for the Goals after eight, of %j minutes (AC-4)',
-    async (rest, sum, largest) => {
-      const { user } = show(withRest(rest));
+    'is one row and chip for the rest of twelve Goals, of %j minutes, %d planned (AC-4)',
+    async (rest, planned, sum, largest, named) => {
+      const goals = withRest(rest);
+      const plannedIds = goals.slice(0, planned).map((goal) => goal.goalId);
+      const { user } = show(goals, 'en', [], plannedIds);
       await user.click(button('By goal'));
-      expect(chips()).toHaveLength(9);
-      expect(chips()[8]).toHaveTextContent('Other goals');
-      expect(rowNames()).toHaveLength(9);
-      expect(rowNames()[8]).toBe('Other goals');
-      expect(visible(within(bodyRows()[8]!).getAllByRole('cell')[0]!)).toBe(sum);
+      expect(chips()).toHaveLength(named + 1);
+      expect(chips()[named]).toHaveTextContent('Other goals');
+      expect(rowNames()).toHaveLength(named + 1);
+      expect(rowNames()[named]).toBe('Other goals');
+      expect(visible(within(bodyRows()[named]!).getAllByRole('cell')[0]!)).toBe(sum);
       expect(has(largest)).toBe(true);
 
       await user.click(button('Other goals'));
 
-      expect(rowNames()).toHaveLength(8);
+      expect(rowNames()).toHaveLength(named);
       expect(rowNames()).not.toContain('Other goals');
       expect([has('10 min'), has(largest)]).toEqual([true, false]);
       await user.click(button('By day'));
@@ -486,7 +567,7 @@ describe('WeeklyAttentionSection Other goals (US-08-05-web AC-4)', () => {
 
       expect(dayButtons()[0]!.getAttribute('aria-label')).toContain(`Other goals: ${largest}`);
       await user.click(button('By goal'));
-      expect(rowNames()[8]).toBe('Other goals');
+      expect(rowNames()[named]).toBe('Other goals');
     },
   );
 });
@@ -670,5 +751,58 @@ describe('WeeklyAttentionSection Goal progress filter (US-08-14-web AC-3)', () =
 
     expect(rowNames()).toEqual(names);
     expect(has('Other goals')).toBe(false);
+  });
+});
+
+describe('WeeklyAttentionSection names of the rows (US-08-15-web AC-7)', () => {
+  const long = 'W'.repeat(100);
+  const project = 'P'.repeat(100);
+  const rows = [
+    { goalId: 'a', name: 'Read', project: 'Home' },
+    { goalId: 'b', name: 'Read', project },
+    { goalId: 'c', name: long, project: 'Work' },
+  ];
+  const expectNothingAdded = (header: HTMLElement) => {
+    for (const node of [header, ...header.querySelectorAll('*')]) {
+      expect(node).not.toHaveAttribute('title');
+    }
+    expect(header).not.toHaveAttribute('aria-label');
+  };
+
+  it('keeps the full name and Project in each row header, with no title (AC-7)', async () => {
+    const goals = rows.map(({ goalId, name, project }) =>
+      weekGoalDays({
+        goalId,
+        name,
+        project: { name: project, archived: false },
+        days: weekDays(10),
+      }),
+    );
+    const progress = rows.map(({ goalId, name, project }) => ({
+      ...progressOf(goalId, name),
+      project: { name: project, archived: false },
+    }));
+    const { user } = show(goals, 'en', progress);
+
+    await user.click(button('By goal'));
+
+    const byGoal = rowHeaders();
+    expect(byGoal).toHaveLength(3);
+    [`Read (Home)`, `Read (${project})`, long].forEach((name, index) => {
+      expect(byGoal[index]).toHaveAccessibleName(name);
+      expectNothingAdded(byGoal[index]!);
+    });
+
+    await user.click(button('Goal progress'));
+
+    const [home, other, once] = rowHeaders();
+    for (const [header, texts] of [
+      [home!, ['Read', 'Home']],
+      [other!, ['Read', project]],
+      [once!, [long]],
+    ] as const) {
+      for (const text of texts) expect(header).toHaveTextContent(text);
+      expectNothingAdded(header);
+    }
   });
 });

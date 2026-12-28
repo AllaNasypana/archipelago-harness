@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority';
 
 /** The one home of the filter chip's look: a switched-off one is dashed and struck through. */
 export const filterChipVariants = cva(
-  'focus-ring inline-flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-3 py-1 text-left text-sm transition-colors hover:bg-muted active:bg-pressed',
+  'group focus-ring inline-flex min-h-8 max-w-[min(15rem,100%)] cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-3 py-1 text-left text-sm transition-colors hover:bg-muted active:bg-pressed',
   {
     variants: {
       pressed: {

@@ -13,6 +13,7 @@ import {
   weekDays,
   weekGoalDays,
   weekProgress,
+  comparedGoal,
   weekReview,
 } from '@/test/fixtures/week-review';
 import { answers, answersBff, failure } from '@/test/answers-bff';
@@ -581,7 +582,7 @@ describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
       ?.textContent;
   const goal = (name: string, minutes = 10) =>
     weekGoalDays({ goalId: name, name, days: weekDays(minutes) });
-  const eight = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const ten = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
   const review = (...names: string[]) =>
     weekReview({ weeklyAttention: names.map((name) => goal(name)) });
   const isOn = (name: string) => button(name).getAttribute('aria-pressed') === 'true';
@@ -593,6 +594,8 @@ describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
     await user.click(button('By goal'));
     return { ...view, user };
   }
+  const expectCut = (...named: string[]) =>
+    expect(chips().map((chip) => chip.textContent)).toEqual([...named, 'Other goals']);
 
   it('leaves the cards and the comparison as they are (AC-2)', async () => {
     await show(review('Read books', 'Ship the app'));
@@ -617,7 +620,7 @@ describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
     expect(mondayOf(0)).toBe('25');
   });
 
-  it('keeps a Goal off in its new place among the first eight (AC-5)', async () => {
+  it('keeps a Goal off in its new place among the named ones (AC-5)', async () => {
     const { user, reread } = await showByGoal('A', 'B', 'C');
     await user.click(button('A'));
 
@@ -632,25 +635,27 @@ describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
   });
 
   it('lets Other goals decide for a Goal inside it, and keeps its own mark (AC-5)', async () => {
-    const { user, reread } = await showByGoal('X', ...eight);
+    const { user, reread } = await showByGoal('X', ...ten, 'Z');
+    expectCut('X', ...ten.slice(0, 9));
     await user.click(button('X'));
 
-    await reread(review(...eight, 'X'));
+    await reread(review(...ten, 'X', 'Z'));
 
     expect(isOn('Other goals')).toBe(true);
-    expect(rowNames()).toEqual([...eight, 'Other goals']);
-    expect(mondayOf(8)).toBe('10');
+    expect(rowNames()).toEqual([...ten, 'Other goals']);
+    expect(mondayOf(10)).toBe('20');
 
-    await reread(review('X', ...eight));
+    await reread(review('X', ...ten, 'Z'));
 
     expect(isOn('X')).toBe(false);
   });
 
   it('shows a Goal that moves out of a switched-off Other goals (AC-5)', async () => {
-    const { user, reread } = await showByGoal(...eight, 'X');
+    const { user, reread } = await showByGoal(...ten, 'X', 'Z');
+    expectCut(...ten);
     await user.click(button('Other goals'));
 
-    await reread(review('X', ...eight));
+    await reread(review('X', ...ten, 'Z'));
 
     expect(isOn('X')).toBe(true);
     expect(isOn('Other goals')).toBe(false);
@@ -670,12 +675,13 @@ describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
   });
 
   it('applies the mark of a Goal and of Other goals that left and came back (AC-5)', async () => {
-    const { user, reread } = await showByGoal(...eight, 'X');
+    const { user, reread } = await showByGoal(...ten, 'X', 'Z');
+    expectCut(...ten);
     await user.click(button('A'));
     await user.click(button('Other goals'));
 
-    await reread(review(...eight.slice(1)));
-    await reread(review(...eight, 'X'));
+    await reread(review(...ten.slice(1)));
+    await reread(review(...ten, 'X', 'Z'));
 
     expect(isOn('A')).toBe(false);
     expect(isOn('Other goals')).toBe(false);
@@ -693,26 +699,28 @@ describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
   });
 
   it('leaves Select all disabled for a mark without a chip, and keeps it (AC-3, AC-5)', async () => {
-    const { user, reread } = await showByGoal('X', ...eight);
+    const { user, reread } = await showByGoal('X', ...ten, 'Z');
+    expectCut('X', ...ten.slice(0, 9));
     await user.click(button('X'));
-    await reread(review(...eight, 'X'));
+    await reread(review(...ten, 'X', 'Z'));
     expect(selectAll()).toHaveAttribute('aria-disabled', 'true');
     act(() => selectAll().focus());
 
     await user.keyboard('{Enter}');
-    await reread(review('X', ...eight));
+    await reread(review('X', ...ten, 'Z'));
 
     expect(isOn('X')).toBe(false);
   });
 
   it('removes with Select all also a mark without a chip (AC-3)', async () => {
-    const { user, reread } = await showByGoal('X', ...eight);
+    const { user, reread } = await showByGoal('X', ...ten, 'Z');
+    expectCut('X', ...ten.slice(0, 9));
     await user.click(button('X'));
-    await reread(review(...eight, 'X'));
+    await reread(review(...ten, 'X', 'Z'));
     await user.click(button('A'));
 
     await user.click(selectAll());
-    await reread(review('X', ...eight));
+    await reread(review('X', ...ten, 'Z'));
 
     expect(isOn('X')).toBe(true);
     expect(rowNames()[0]).toBe('X');
@@ -733,6 +741,42 @@ describe('WeekReviewGate Weekly Attention filter (US-08-05-web)', () => {
       ['A', 'true'],
       ['B', 'true'],
     ]);
+  });
+});
+
+describe('WeekReviewGate named Goals (US-08-15-web AC-2, AC-3)', () => {
+  const attention = () => screen.getByRole('region', { name: 'Weekly Attention' });
+  const chips = () =>
+    within(within(attention()).getByRole('group', { name: 'Goals shown' }))
+      .getAllByRole('button')
+      .map((chip) => chip.textContent);
+  /** Twelve Goals with time, in the order of the api. */
+  const names = 'ABCDEFGHIJKL'.split('');
+  const weeklyAttention = names.map((name) =>
+    weekGoalDays({ goalId: name, name, days: weekDays(10) }),
+  );
+  const planned = (...ids: string[]) => ids.map((goalId) => comparedGoal({ goalId, name: goalId }));
+
+  it('names all eleven Goals of the Current Plan, also with the Original chosen (AC-3)', async () => {
+    const eleven = names.slice(0, 11);
+    await show(
+      weekReview({
+        weeklyAttention,
+        current: currentVersion({ goals: planned(...eleven) }),
+        original: originalVersion({ goals: planned('L') }),
+      }),
+    );
+    expect(chips()).toEqual([...eleven, 'Other goals']);
+
+    await userEvent.setup().click(pill('Original Plan v1'));
+
+    expect(chips()).toEqual([...eleven, 'Other goals']);
+  });
+
+  it('names ten Goals of twelve in a week without a plan (AC-2)', async () => {
+    await show(weekReview({ weeklyAttention, original: null, current: null }));
+
+    expect(chips()).toEqual([...names.slice(0, 10), 'Other goals']);
   });
 });
 

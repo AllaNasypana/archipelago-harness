@@ -20,7 +20,12 @@ export function WeekContent({ locale, review }: WeekContentProps): ReactElement 
   const { weekStart, weekEnd, trackedMinutes, original, current, progress } = review;
   const weeklyAttention =
     review.weeklyAttention.length > 0 ? (
-      <WeeklyAttentionSection locale={locale} goals={review.weeklyAttention} progress={progress} />
+      <WeeklyAttentionSection
+        locale={locale}
+        goals={review.weeklyAttention}
+        plannedGoalIds={current?.goals.map((goal) => goal.goalId) ?? []}
+        progress={progress}
+      />
     ) : null;
   const summaryOf = (version: ComparedVersion | null) => (
     <SummaryCards locale={locale} isPast trackedMinutes={trackedMinutes} version={version} />

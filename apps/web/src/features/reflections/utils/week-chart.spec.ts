@@ -19,6 +19,14 @@ const goals = (count: number) =>
     }),
   );
 
+/** A Goal colour by its token number, and the grey of Other goals, as literals. */
+const colour = (token: number | 'other') => ({
+  fill: `var(--chart-${token})`,
+  dot: `bg-chart-${token}`,
+});
+const eleven = Array.from({ length: 11 }, (_, index) => colour(index + 1));
+const idsOf = (list: { goalId: string }[]) => list.map((goal) => goal.goalId);
+
 describe('axisHours (AC-1)', () => {
   it.each([
     [1, [0, 1]],
@@ -34,11 +42,11 @@ describe('axisHours (AC-1)', () => {
   });
 });
 
-describe('toWeekSeries (AC-3)', () => {
-  it.each([1, 8])('keeps %d Goals in their order, each its own series (AC-3)', (count) => {
+describe('toWeekSeries (US-08-15-web AC-1, AC-2, AC-3)', () => {
+  it.each([1, 11])('keeps %d Goals in their order, each its own series (AC-1)', (count) => {
     const list = goals(count);
 
-    const series = toWeekSeries(list);
+    const series = toWeekSeries(list, []);
 
     expect(series.map((one) => one.goal)).toEqual(list);
     expect(series.map((one) => one.minutes)).toEqual(
@@ -47,18 +55,58 @@ describe('toWeekSeries (AC-3)', () => {
   });
 
   it.each([
-    [9, 9, 90],
-    [10, 19, 190],
-  ])(
-    'of %d Goals shows the ninth and further ones as one last series (AC-3)',
-    (count, monday, sunday) => {
+    [12, 0, 10, [23, 230]],
+    [12, 10, 10, [23, 230]],
+    [12, 11, 11, [12, 120]],
+    [12, 12, 12, null],
+    [14, 12, 12, [27, 270]],
+  ] as const)(
+    'of %d Goals, %d of them planned, names the first %d (AC-2, AC-3)',
+    (count, planned, named, rest) => {
       const list = goals(count);
 
-      const series = toWeekSeries(list);
+      const series = toWeekSeries(list, idsOf(list.slice(0, planned)));
 
-      expect(series).toHaveLength(9);
-      expect(series.slice(0, 8).map((one) => one.goal)).toEqual(list.slice(0, 8));
-      expect(series[8]).toEqual({ goal: null, minutes: [monday, 0, 0, 0, 0, 0, sunday] });
+      expect(series.slice(0, named).map((one) => one.goal)).toEqual(list.slice(0, named));
+      expect(series.slice(named)).toEqual(
+        rest ? [{ goal: null, minutes: [rest[0], 0, 0, 0, 0, 0, rest[1]] }] : [],
+      );
+    },
+  );
+
+  it('does not count a planned Goal without time (AC-2)', () => {
+    const list = goals(12);
+
+    const series = toWeekSeries(list, [...idsOf(list.slice(0, 10)), 'without-time']);
+
+    expect(series.map((one) => one.goal)).toEqual([...list.slice(0, 10), null]);
+  });
+});
+
+describe('toAttentionSeries colours (US-08-15-web AC-1, AC-3)', () => {
+  it('gives the places the eleven colours and starts again from the twelfth (AC-3)', () => {
+    const list = goals(13);
+
+    const series = toAttentionSeries('en', list, idsOf(list));
+
+    expect(series.map((one) => one.color)).toEqual([...eleven, colour(1), colour(2)]);
+  });
+
+  it.each([
+    [12, 0, 10],
+    [12, 11, 11],
+    [14, 12, 12],
+  ])(
+    'of %d Goals with %d planned draws Other goals grey after %d named ones (AC-1, AC-3)',
+    (count, planned, named) => {
+      const list = goals(count);
+
+      const series = toAttentionSeries('en', list, idsOf(list.slice(0, planned)));
+
+      expect(series.map((one) => one.color)).toEqual([
+        ...[...eleven, colour(1)].slice(0, named),
+        colour('other'),
+      ]);
     },
   );
 });
@@ -67,7 +115,7 @@ describe('toWeekChartView labels (AC-3)', () => {
   const goal = (goalId: string, name: string, project: string) =>
     weekGoalDays({ goalId, name, project: { name: project, archived: false } });
   const labels = (...list: ReturnType<typeof goal>[]) =>
-    toAttentionSeries('en', list).map((one) => one.label);
+    toAttentionSeries('en', list, []).map((one) => one.label);
 
   it.each([
     ['the same name', 'Read', 'Read'],
@@ -82,18 +130,25 @@ describe('toWeekChartView labels (AC-3)', () => {
     ).toEqual([`${first} (Home)`, `${second} (Work)`, 'Run']);
   });
 
-  it('names the Project when the other Goal is inside Other goals (AC-3)', () => {
-    const between = goals(8).slice(1);
+  it('names the Project when the other Goal is inside Other goals (AC-4)', () => {
+    const between = goals(10).slice(1);
 
-    const series = labels(
-      goal('a', 'Read', 'Home'),
-      ...between,
-      goal('x', 'Run', 'Home'),
-      goal('b', 'read', 'Work'),
+    const series = toAttentionSeries(
+      'en',
+      [goal('a', 'Read', 'Home'), ...between, goal('x', 'Run', 'Home'), goal('b', 'read', 'Work')],
+      [],
     );
 
-    expect(series[0]).toBe('Read (Home)');
-    expect(series.at(-1)).toBe('Other goals');
+    expect(series).toHaveLength(11);
+    expect(series[0]).toMatchObject({ name: 'Read', project: 'Home', label: 'Read (Home)' });
+    expect(series.slice(1, -1).map(({ name, project, label }) => [name, project, label])).toEqual(
+      between.map((one) => [one.name, null, one.name]),
+    );
+    expect(series.at(-1)).toMatchObject({
+      name: 'Other goals',
+      project: null,
+      label: 'Other goals',
+    });
   });
 });
 
@@ -104,7 +159,7 @@ describe('toWeekChartView without a series (US-08-05-web AC-2)', () => {
   ];
   /** The By day view with the first of the two Goals switched off. */
   const withoutFirst = () => {
-    const series = toAttentionSeries('en', list).map((one, index) => ({
+    const series = toAttentionSeries('en', list, []).map((one, index) => ({
       ...one,
       isShown: index > 0,
     }));
@@ -118,7 +173,7 @@ describe('toWeekChartView without a series (US-08-05-web AC-2)', () => {
     expect(days[0]).toMatchObject({
       total: '30 min',
       name: 'Monday: 30 min. Ship the app: 30 min',
-      rows: [{ series: 1, label: 'Ship the app', time: '30 min' }],
+      rows: [{ series: 1, color: colour(2), label: 'Ship the app', time: '30 min' }],
     });
     expect(days[0]!.minutes).toEqual([0, 30]);
     expect(days[2]!.minutes).toEqual([0, 60]);

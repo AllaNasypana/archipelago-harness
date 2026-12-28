@@ -761,6 +761,9 @@ Decisions the mockups make where the epic is silent, approved with them:
   - In a chip the name of a Goal stays on one line and is cut with an ellipsis (`truncate`); a
     name that occurs more than once has the name of its Project under it, in the muted small
     text, not after it.
+  - In the rows of By goal and Goal progress a name is on one line too, cut with an ellipsis: in By goal as
+    "Goal (Project)" for a repeated name, in Goal progress with the Project under it, cut in the same way.
+    From 1024 px the name in Goal progress has at least 240 px. In the card of a day a name still wraps.
   - A third view, **Goal progress**, after By day and By goal, replaces the Goal Progress table.
     One row per Goal: the name (the Project under it for a repeated name) on the left; a track
     from 0% to 100% with dashed guides at every 25%; a hollow dot at Start and a filled dot at
@@ -791,8 +794,8 @@ Links from the earlier epics, drawn with these mockups: **Review Week** of the D
 (EPIC-07 AD-AC-09) and the link of the past-week banner of Weekly Focus (EPIC-06 → Past weeks)
 open the week page.
 
-The chart colours are tokens in `theme.css`: the eight Goal colours, in this order, are
-`#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647`; the
+The chart colours are tokens in `theme.css`: the eleven Goal colours, in this order, are
+`#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647`, `#5c3b1e`, `#123f8c`, `#8a1250` (repeated from the twelfth named Goal; Other goals is `#868e96`); the
 grid steps are `#cce3fd`, `#9dc8f7`, `#6aabf1`, `#2370cd`, `#0f4a96` (white text on the last
 two). Four of the Goal colours are below 3:1 on white, which is why the By goal grid and the
 chips always name the Goals.

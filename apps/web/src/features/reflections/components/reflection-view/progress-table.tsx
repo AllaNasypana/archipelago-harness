@@ -30,7 +30,7 @@ export function ProgressTable({ rows }: ProgressTableProps): ReactElement {
             role="row"
             className="sr-only text-xs text-muted-foreground sm:not-sr-only sm:table-row"
           >
-            <th role="columnheader" scope="col" className="text-left font-normal sm:w-36">
+            <th role="columnheader" scope="col" className="text-left font-normal sm:w-36 lg:w-62">
               {messages.contributions.list.columns.goal}
             </th>
             <th role="columnheader" scope="col" className="text-center font-normal">
@@ -51,10 +51,12 @@ export function ProgressTable({ rows }: ProgressTableProps): ReactElement {
               <th
                 role="rowheader"
                 scope="row"
-                className="col-start-1 row-start-1 py-2 text-left align-top font-normal wrap-anywhere sm:pr-2"
+                className="col-start-1 row-start-1 py-2 text-left align-top font-normal sm:pr-2"
               >
-                {row.name}
-                {row.project && <span className="data-table-meta block">{row.project}</span>}
+                <span className="block truncate">{row.name}</span>
+                {row.project && (
+                  <span className="data-table-meta block truncate">{row.project}</span>
+                )}
               </th>
               <td role="cell" className="relative col-span-2 row-start-2 py-1.5 align-top">
                 <span className="sr-only">{row.progressText}</span>

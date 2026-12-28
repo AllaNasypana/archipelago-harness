@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { SERIES_COLORS } from '../../constants';
 import type { WeekChartDay, WeekChartView } from '../../types';
 import { WeekChartSegment } from './week-chart-segment';
 
@@ -50,12 +49,12 @@ export function WeekChartDrawing({ view }: WeekChartDrawingProps): ReactElement 
         tickMargin={4}
         tick={TICK}
       />
-      {view.series.map((_, series) => (
+      {view.series.map((color, series) => (
         <Bar
           key={series}
           dataKey={(day: WeekChartDay) => day.minutes[series]}
           stackId="day"
-          fill={SERIES_COLORS[series]?.fill}
+          fill={color.fill}
           barSize={24}
           isAnimationActive={false}
           shape={WeekChartSegment}

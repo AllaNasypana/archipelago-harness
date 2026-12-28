@@ -7,7 +7,7 @@ import { addTime, pastWeekData, progressWeek, type SeededGoal } from './past-wee
 import { signUp } from './sign-up';
 
 const messages = { en, uk };
-/** The approved order of the Goal colours, from the bottom of a bar up; the last is Other goals. */
+/** The approved order of the eleven Goal colours, from the bottom of a bar up, then Other goals. */
 const COLORS = [
   'rgb(37, 125, 224)',
   'rgb(244, 114, 48)',
@@ -17,25 +17,52 @@ const COLORS = [
   'rgb(0, 138, 23)',
   'rgb(106, 76, 226)',
   'rgb(236, 70, 71)',
+  'rgb(92, 59, 30)',
+  'rgb(18, 63, 140)',
+  'rgb(138, 18, 80)',
   'rgb(134, 142, 150)',
 ] as const;
 const [FIRST, SECOND] = COLORS;
+const GREY = COLORS[11];
 const LONG_NAME = 'W'.repeat(100);
 
 type Time = [goal: number, weekday: number, minutes: number];
 
-/** A past week with `goals` Goals and these Contributions, opened; Goal 0 is the planned one. */
-async function openWeek(
-  page: Page,
-  { goals, times, locale = 'en' }: { goals: string[]; times: Time[]; locale?: 'en' | 'uk' },
-) {
+type Week = {
+  goals: string[];
+  times: Time[];
+  locale?: 'en' | 'uk';
+  /** How many of the first Goals the plan has. */
+  planned?: number;
+  /** A second Project and its Goals, which follow `goals`. */
+  elsewhere?: { project: string; goals: string[] };
+};
+
+/** A past week with these Goals and Contributions, opened; Goal 0 is always planned. */
+async function openWeek(page: Page, { goals, times, locale = 'en', planned = 1, elsewhere }: Week) {
   const email = await signUp(page);
   const ids: string[] = [];
-  const data = await pastWeekData(page, email, { hasTime: false }, async (made: DashboardData) => {
+  const options = { hasTime: false, hasPlan: planned === 1 };
+  const data = await pastWeekData(page, email, options, async (made: DashboardData) => {
     ids.push(made.goalId);
-    for (const name of goals) {
-      const body = { name, projectId: made.projectId, priority: 'P1' };
-      ids.push((await bffCall(page, 'POST', '/api/goals', 201, body)).id!);
+    const createGoals = async (names: string[], projectId: string) => {
+      for (const name of names) {
+        const body = { name, projectId, priority: 'P1' };
+        ids.push((await bffCall(page, 'POST', '/api/goals', 201, body)).id!);
+      }
+    };
+    await createGoals(goals, made.projectId);
+    if (elsewhere) {
+      const body = { name: elsewhere.project, priority: 'P1' };
+      const project = await bffCall(page, 'POST', '/api/projects', 201, body);
+      await createGoals(elsewhere.goals, project.id!);
+    }
+    if (planned > 1) {
+      const { weekStart } = await bffCall(page, 'GET', '/api/weeks/today', 200);
+      // The api keeps this order as the order of the plan.
+      const plan = ids.slice(0, planned).map((goalId) => ({ goalId, plannedAttention: 8 }));
+      const body = { version: 0, goals: plan };
+      await bffCall(page, 'POST', `/api/focus/plans/${weekStart}`, 201, body);
     }
   });
   await page.goto('/en/dashboard');
@@ -198,13 +225,55 @@ test('draws 24 px bars below 960 px and follows the viewport (AC-1)', async ({ p
   }
 });
 
-test('gives each series its colour in the bar and in the legend (AC-3)', async ({ page }) => {
-  const goals = Array.from({ length: 8 }, (_, index) => `Goal ${index + 2}`);
-  await openWeek(page, { goals, times: COLORS.map((_, goal): Time => [goal, 0, 30]) });
-  await expect(chips(page)).toHaveCount(9);
+/** A Radix card closes on a scroll, whose event comes with the next frame. */
+const settle = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
 
-  expect(await dotColors(chips(page))).toEqual(COLORS);
-  await expect.poll(async () => (await segments(page)).map(({ fill }) => fill)).toEqual(COLORS);
+/** Twelve planned Goals and one outside the plan, all with 30 minutes on Monday. */
+async function openThirteen(page: Page) {
+  const goals = Array.from({ length: 12 }, (_, index) => `Goal ${index + 2}`);
+  const times = Array.from({ length: 13 }, (_, goal): Time => [goal, 0, 30]);
+  return openWeek(page, { goals, times, planned: 12 });
+}
+
+/** The eleven colours, the first again for the twelfth Goal, then Other goals. */
+const THIRTEEN = [...COLORS.slice(0, 11), FIRST, GREY];
+const segmentFills = async (page: Page) => (await segments(page)).map(({ fill }) => fill);
+const rowDots = (page: Page) => dotColors(table(page).locator('tbody th'));
+
+test('gives each series its colour in every view and keeps it when others are off (AC-1, AC-3, AC-5)', async ({
+  page,
+}) => {
+  test.slow();
+  await openThirteen(page);
+  await expect(chips(page)).toHaveCount(13);
+
+  expect(await dotColors(chips(page))).toEqual(THIRTEEN);
+  await expect.poll(() => segmentFills(page)).toEqual(THIRTEEN);
+  await days(page).first().scrollIntoViewIfNeeded();
+  await settle(page);
+  await days(page).first().focus();
+  await page.keyboard.press('Enter');
+  await expect(card(page)).toBeVisible();
+  expect(await dotColors(card(page).locator(':scope > ul > li'))).toEqual(THIRTEEN);
+  await page.keyboard.press('Escape');
+  await chooseByGoal(page);
+  expect(await rowDots(page)).toEqual(THIRTEEN);
+
+  await chips(page).nth(0).click();
+  await chips(page).nth(10).click();
+
+  const isKept = (_: unknown, place: number) => place !== 0 && place !== 10;
+  const kept = THIRTEEN.filter(isKept);
+  await expect(table(page).locator('tbody tr')).toHaveCount(11);
+  expect(await rowDots(page)).toEqual(kept);
+  await button(page, text().byDay).click();
+  await expect.poll(() => segmentFills(page)).toEqual(kept);
+  const others = (await chips(page).all()).filter(isKept);
+  const chipDots = await Promise.all(others.map((chip) => dotColors(chip)));
+  expect(chipDots.flat()).toEqual(kept);
 });
 
 test('keeps the place of what is under the plot when the drawing appears (AC-1)', async ({
@@ -616,11 +685,19 @@ test('reaches the pills, Select all and the chips by keyboard (US-08-05-web AC-2
   await expect(days(page)).toHaveCount(7);
 });
 
-/** Every box of the section but the drawing and the texts for assistive technology only. */
+/**
+ * Every box of the section but the drawing, the texts for assistive technology only and the texts
+ * that are cut: those of a chip and of a row header.
+ */
 async function expectNothingWiderThanItsBox(region: Locator) {
   const wider = await region.evaluate((element) =>
     [element, ...element.querySelectorAll('*')]
       .filter((node) => node instanceof HTMLElement && !node.closest('.sr-only, .recharts-wrapper'))
+      .filter(
+        (node) =>
+          getComputedStyle(node).textOverflow !== 'ellipsis' ||
+          !node.closest('[aria-pressed], [role="rowheader"]'),
+      )
       .filter((node) => node.clientWidth > 0 && node.scrollWidth > node.clientWidth)
       .map((node) => `${node.tagName} ${node.textContent}`),
   );
@@ -644,30 +721,46 @@ async function expectOneLineInside(cell: Locator, expected: RegExp) {
   expect(drawn.right).toBeLessThanOrEqual(box.x + box.width + 0.5);
 }
 
+const LONG_PROJECT = 'P'.repeat(100);
+
+/** Each of these elements lies inside the section from side to side. */
+async function expectInsideSection(page: Page, elements: Locator, locale: 'en' | 'uk') {
+  const bounds = (await section(page, locale).boundingBox())!;
+  for (const element of await elements.all()) {
+    const box = (await element.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(bounds.x - 0.5);
+    expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 0.5);
+  }
+}
+
 for (const locale of ['en', 'uk'] as const) {
-  test(`fits 320 px in both views and with a filter (${locale}) (US-08-05-web AC-7)`, async ({
+  test(`fits 320 px in both views and with a filter, 12 Goals (${locale}) (AC-5)`, async ({
     page,
   }) => {
+    test.slow();
     await page.setViewportSize({ width: 320, height: 640 });
-    const names = Array.from({ length: 8 }, (_, index) => `Goal ${index + 2}`);
-    names[0] = LONG_NAME;
-    // Goals 1 to 7 have more time in the week than the ninth, which is then Other goals.
-    const middle = [1, 2, 3, 4, 5, 6, 7].flatMap((goal): Time[] => [
+    const goals = [LONG_NAME, ...Array.from({ length: 9 }, (_, index) => `Goal ${index + 2}`)];
+    // Nine Goals have more than 1,440 minutes; Goals 9 and 10 are then Other goals.
+    const nine = [1, 2, 3, 4, 5, 6, 7, 8, 11].flatMap((goal): Time[] => [
       [goal, 0, 10],
       [goal, 3, 1440],
     ]);
     const data = await openWeek(page, {
-      goals: names,
-      times: [[0, 0, 10], [0, 2, 1440], ...middle, [8, 1, 1440]],
+      goals,
+      elsewhere: { project: LONG_PROJECT, goals: [LONG_NAME] },
+      times: [[0, 0, 10], [0, 2, 1440], ...nine, [9, 1, 1440], [10, 0, 10]],
       locale,
     });
     const fits = async () => {
       await expectNoHorizontalScroll(page);
       await expectNothingWiderThanItsBox(section(page, locale));
+      await expectInsideSection(page, chips(page, locale), locale);
+      const headers = section(page, locale).getByRole('rowheader');
+      await expectInsideSection(page, headers, locale);
     };
     const four = locale === 'en' ? /^1,440$/ : /^1\s440$/;
     await expect(button(page, text(locale).byGoal, locale)).toBeVisible();
-    await expect(chips(page, locale)).toHaveCount(9);
+    await expect(chips(page, locale)).toHaveCount(11);
     await expect.poll(() => section(page, locale).locator('svg rect').count()).toBeGreaterThan(0);
     await fits();
 
@@ -686,6 +779,238 @@ for (const locale of ['en', 'uk'] as const) {
     for (const chip of all.slice(1)) await chip.click();
     await expect(section(page, locale).getByText(text(locale).noneSelected)).toBeVisible();
     await fits();
+  });
+}
+
+/** The box of a text of a chip, and whether it is one line that is cut with an ellipsis. */
+const lineOf = (element: Locator) =>
+  element.evaluate((node) => {
+    const { top, bottom, height } = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    return {
+      top,
+      bottom,
+      isOneLine: height < 1.5 * Number.parseFloat(style.lineHeight),
+      isWider: node.scrollWidth > node.clientWidth,
+      overflow: style.textOverflow,
+    };
+  });
+
+for (const width of [320, 1280]) {
+  test(`keeps a chip at most 240 px wide and cuts its texts at ${width} px (AC-4)`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.setViewportSize({ width, height: 720 });
+    const data = await openWeek(page, {
+      goals: [LONG_NAME, 'Run'],
+      elsewhere: { project: LONG_PROJECT, goals: [LONG_NAME] },
+      times: [0, 1, 2, 3].map((goal): Time => [goal, 0, 30]),
+    });
+    await expect(chips(page)).toHaveCount(4);
+    const chip = button(page, `${LONG_NAME} ${LONG_PROJECT}`);
+    await expect(chip).toHaveCount(1);
+    await expect(button(page, `${LONG_NAME} ${data.project}`)).toHaveCount(1);
+
+    const group = (await section(page)
+      .getByRole('group', { name: text().goalsShown })
+      .boundingBox())!;
+    for (const one of await chips(page).all()) {
+      const box = (await one.boundingBox())!;
+      expect(box.width).toBeLessThanOrEqual(Math.min(240, group.width) + 0.5);
+      await expect(one).not.toHaveAttribute('title');
+    }
+    const name = await lineOf(chip.getByText(LONG_NAME, { exact: true }));
+    const project = await lineOf(chip.getByText(LONG_PROJECT, { exact: true }));
+    for (const line of [name, project]) {
+      expect(line).toMatchObject({ isOneLine: true, isWider: true, overflow: 'ellipsis' });
+    }
+    expect(project.top).toBeGreaterThanOrEqual(name.bottom - 1);
+    const short = button(page, 'Run');
+    await expect(short).toHaveText('Run');
+    expect(await lineOf(short.getByText('Run', { exact: true }))).toMatchObject({
+      isOneLine: true,
+      isWider: false,
+    });
+  });
+}
+
+test('colours the Project of a chip for rest, hover and press (AC-4)', async ({ page }) => {
+  await openWeek(page, {
+    goals: ['Twin'],
+    elsewhere: { project: 'Elsewhere', goals: ['Twin'] },
+    times: [0, 1, 2].map((goal): Time => [goal, 0, 30]),
+  });
+  await expect(chips(page)).toHaveCount(3);
+  const chip = button(page, 'Twin Elsewhere');
+  await expect(chip).toHaveCount(1);
+  const project = chip.getByText('Elsewhere', { exact: true });
+  const [muted, foreground] = await Promise.all(
+    ['muted-foreground', 'foreground'].map((name) => token(page, name)),
+  );
+
+  await expect(project).toHaveCSS('color', muted!);
+  await chip.hover();
+  await expect(project).toHaveCSS('color', foreground!);
+  await page.mouse.down();
+  await page.mouse.move(1, 1);
+
+  expect(await chip.evaluate((node) => [node.matches(':active'), node.matches(':hover')])).toEqual([
+    true,
+    false,
+  ]);
+  await expect(project).toHaveCSS('color', foreground!);
+  await page.mouse.up();
+});
+
+test('reaches and switches every chip of thirteen Goals by keyboard at 320 px (AC-5)', async ({
+  page,
+  browserName,
+}) => {
+  test.slow();
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openThirteen(page);
+  await expect(chips(page)).toHaveCount(13);
+  await expect.poll(async () => (await segments(page)).length).toBe(13);
+
+  await button(page, text().selectAll).focus();
+  for (let index = 0; index < 13; index += 1) {
+    await page.keyboard.press(tab);
+    await expect(chips(page).nth(index)).toBeFocused();
+  }
+  await page.keyboard.press(tab);
+  await expect(page.locator(':focus')).toHaveCount(1);
+  await expect(section(page).locator(':focus')).toHaveCount(0);
+
+  const last = chips(page).last();
+  await last.focus();
+  for (const [key, pressed] of [
+    ['Enter', 'false'],
+    ['Space', 'true'],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(last).toHaveAttribute('aria-pressed', pressed);
+    await expect(last).toBeFocused();
+  }
+});
+
+/** The card of Monday of the thirteen Goals, Monday in the middle of a 320 px wide viewport. */
+async function openTallCard(page: Page, height: number) {
+  await page.setViewportSize({ width: 320, height });
+  await openThirteen(page);
+  await expect.poll(async () => (await segments(page)).length).toBeGreaterThan(0);
+  const monday = days(page).first();
+  await monday.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await settle(page);
+  await monday.focus();
+  await page.keyboard.press('Enter');
+  await expect(card(page)).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = (await card(page).boundingBox())!;
+      return box.y >= 0 && box.y + box.height <= height;
+    })
+    .toBe(true);
+  return {
+    monday,
+    day: card(page).locator(':scope > p').first(),
+    total: card(page).locator(':scope > p').last(),
+    lines: card(page).locator(':scope > ul > li'),
+    scrollY: await page.evaluate(() => window.scrollY),
+  };
+}
+
+const boxOf = async (element: Locator) => {
+  const { x, y, width, height } = (await element.boundingBox())!;
+  return { x, y, width, height, bottom: y + height };
+};
+
+test('keeps the day and the total in view while the Goals of a tall card scroll (AC-6)', async ({
+  page,
+  browserName,
+}) => {
+  test.slow();
+  const { monday, day, total, lines, scrollY } = await openTallCard(page, 640);
+  const tall = card(page);
+  expect(await tall.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  const before = [await boxOf(day), await boxOf(total)];
+  const over = await boxOf(tall);
+  await page.mouse.move(over.x + over.width / 2, over.y + over.height / 2);
+  const rest = () =>
+    tall.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
+
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(rest).toBeLessThan(1);
+  await page.mouse.wheel(0, 200);
+  await page.waitForTimeout(500);
+
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+  await expect(tall).toBeVisible();
+  const after = [await boxOf(day), await boxOf(total)];
+  for (const [index, box] of after.entries()) {
+    expect(Math.abs(box.y - before[index]!.y)).toBeLessThanOrEqual(1);
+  }
+  const frame = await boxOf(tall);
+  const [top, bottom] = after;
+  expect(top!.y).toBeGreaterThanOrEqual(frame.y - 0.5);
+  expect(bottom!.bottom).toBeLessThanOrEqual(frame.bottom + 0.5);
+  const last = await boxOf(lines.last());
+  expect(last.y).toBeGreaterThanOrEqual(top!.bottom - 0.5);
+  expect(last.bottom).toBeLessThanOrEqual(bottom!.y + 0.5);
+  await expect(monday).toBeFocused();
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(days(page).nth(1)).toBeFocused();
+});
+
+/** The total is whole inside the card and the viewport, with nothing over it. */
+async function expectTotalInView(page: Page, total: Locator, height: number) {
+  const frame = await boxOf(card(page));
+  const box = await boxOf(total);
+  expect(box.y).toBeGreaterThanOrEqual(Math.max(frame.y, 0) - 0.5);
+  expect(box.bottom).toBeLessThanOrEqual(Math.min(frame.bottom, height) + 0.5);
+  const isOnTop = await total.evaluate((node) => {
+    const { left, right, top, bottom } = node.getBoundingClientRect();
+    // At the right edge WebKit may answer with the card: the hit area of its overlay scrollbar.
+    return [left + 2, (left + right) / 2, right - 2].every((x) =>
+      [top + 2, (top + bottom) / 2, bottom - 2].every((y) => {
+        const hit = document.elementFromPoint(x, y);
+        return node.contains(hit) || (x === right - 2 && hit === node.parentElement);
+      }),
+    );
+  });
+  expect(isOnTop).toBe(true);
+}
+
+for (const height of [420, 360]) {
+  test(`keeps the total in view in a card with no room for the Goals, 320 x ${height} (AC-6)`, async ({
+    page,
+  }) => {
+    test.slow();
+    const { day, total, scrollY } = await openTallCard(page, height);
+    await expectTotalInView(page, total, height);
+    const frame = await boxOf(card(page));
+    const top = await boxOf(day);
+    const bottom = await boxOf(total);
+    // At 420 px a part of the list shows between them; at 360 px the two do not both fit.
+    const part = bottom.y - top.bottom;
+    if (height === 420) expect(part).toBeGreaterThan(0);
+    else expect(part).toBeLessThan(0);
+    const y = height === 420 ? top.bottom + part / 2 : frame.y + frame.height / 2;
+    await page.mouse.move(frame.x + frame.width / 2, y);
+
+    await page.mouse.wheel(0, 2000);
+    await expect
+      .poll(() =>
+        card(page).evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop),
+      )
+      .toBeLessThan(1);
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(500);
+
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    await expect(card(page)).toBeVisible();
+    await expectTotalInView(page, total, height);
   });
 }
 
@@ -1044,3 +1369,125 @@ test('keeps Goal progress out of the URL and over no reload (US-08-14-web AC-7)'
   await expect(button(page, text().goalProgress)).toHaveAttribute('aria-pressed', 'false');
   await expect(table(page)).toHaveCount(0);
 });
+
+/** How the text `value` of a row header is drawn: its lines, its cut and its element. */
+const textIn = (header: Locator, value: string) =>
+  header.evaluate((cell, wanted) => {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node && node.textContent !== wanted) node = walker.nextNode();
+    const element = node!.parentElement!;
+    const range = document.createRange();
+    range.selectNodeContents(node!);
+    const box = element.getBoundingClientRect();
+    const own = cell.getBoundingClientRect();
+    return {
+      lines: new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size,
+      isWider: element.scrollWidth > element.clientWidth,
+      overflow: getComputedStyle(element).textOverflow,
+      isInside: box.left >= own.left - 0.5 && box.right <= own.right + 0.5,
+      width: box.width,
+      top: box.top,
+      bottom: box.bottom,
+    };
+  }, value);
+
+/** Switches between the two tables of a page that already takes presses. */
+async function switchTo(page: Page, view: 'byGoal' | 'goalProgress', locale: 'en' | 'uk') {
+  await button(page, text(locale)[view], locale).click();
+  const columns = view === 'byGoal' ? 8 : 3;
+  await expect(table(page, locale).getByRole('columnheader')).toHaveCount(columns);
+}
+
+const CUT = { lines: 1, isWider: true, overflow: 'ellipsis', isInside: true };
+const WHOLE = { lines: 1, isWider: false, isInside: true };
+/** A name of 100 characters that two Goals share. */
+const TWIN_NAME = 'M'.repeat(100);
+const dotWidth = (header: Locator) =>
+  header
+    .locator('[aria-hidden="true"]')
+    .evaluate((element) => element.getBoundingClientRect().width);
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`keeps each name of a row on one line at every width (${locale}) (AC-7)`, async ({
+    page,
+  }) => {
+    test.slow();
+    const data = await openWeek(page, {
+      goals: ['Run', LONG_NAME, TWIN_NAME],
+      elsewhere: { project: LONG_PROJECT, goals: [TWIN_NAME] },
+      times: [0, 1, 2, 3, 4].map((goal): Time => [goal, 0, 30]),
+      locale,
+    });
+    const view = table(page, locale);
+    const header = (name: string) => view.getByRole('rowheader', { name, exact: true });
+    const withText = (value: string) => view.getByRole('rowheader').filter({ hasText: value });
+
+    await chooseByGoal(page, locale);
+
+    for (const width of [320, 640, 768, 1280]) {
+      await test.step(`By goal at ${width} px`, async () => {
+        await page.setViewportSize({ width, height: 720 });
+        await switchTo(page, 'byGoal', locale);
+        for (const name of [
+          LONG_NAME,
+          `${TWIN_NAME} (${data.project})`,
+          `${TWIN_NAME} (${LONG_PROJECT})`,
+        ]) {
+          expect(await textIn(header(name), name)).toMatchObject(CUT);
+          expect(await dotWidth(header(name))).toBe(await dotWidth(header('Run')));
+        }
+        expect(await textIn(header('Run'), 'Run')).toMatchObject(WHOLE);
+        await expectNoHorizontalScroll(page);
+      });
+
+      await test.step(`Goal progress at ${width} px`, async () => {
+        await switchTo(page, 'goalProgress', locale);
+        expect(await textIn(withText(LONG_NAME), LONG_NAME)).toMatchObject(CUT);
+        const twin = withText(LONG_PROJECT);
+        const name = await textIn(twin, TWIN_NAME);
+        const project = await textIn(twin, LONG_PROJECT);
+        expect(name).toMatchObject(CUT);
+        expect(project).toMatchObject(CUT);
+        expect(project.top).toBeGreaterThanOrEqual(name.bottom - 1);
+        expect(await textIn(header('Run'), 'Run')).toMatchObject(WHOLE);
+        await expectNoHorizontalScroll(page);
+      });
+    }
+  });
+
+  test(`keeps a usual name whole from 1024 px (${locale}) (AC-7)`, async ({ page }) => {
+    test.slow();
+    const usual = 'Prepare the spring conference!';
+    const email = await signUp(page);
+    // The first Goal gets the time of the week, so it alone is in By goal.
+    const { weekStart } = await progressWeek(page, email, [
+      { name: usual, before: 20, after: 35 },
+      { name: 'Fall', before: 55, after: 45 },
+      { name: 'Close', before: 45, after: 46 },
+      { name: 'Whole', after: 100 },
+    ]);
+    await page.goto(`/${locale}/reflection?week=${weekStart}`);
+    const view = table(page, locale);
+    const header = view.getByRole('rowheader', { name: usual, exact: true });
+
+    await chooseByGoal(page, locale);
+
+    for (const width of [1024, 1280]) {
+      await test.step(`at ${width} px`, async () => {
+        await page.setViewportSize({ width, height: 720 });
+        await switchTo(page, 'byGoal', locale);
+        expect(await textIn(header, usual)).toMatchObject(WHOLE);
+
+        await switchTo(page, 'goalProgress', locale);
+        const name = await textIn(header, usual);
+        expect(name).toMatchObject(WHOLE);
+        expect(name.width).toBeGreaterThanOrEqual(239.5);
+        const rows = await percentsOf(view);
+        expect(rows).toHaveLength(4);
+        expect(rows.filter(({ areApart, areInside }) => !areApart || !areInside)).toEqual([]);
+        await expectNoHorizontalScroll(page);
+      });
+    }
+  });
+}

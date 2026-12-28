@@ -32,22 +32,22 @@ export function WeekDay({ day, totalLabel, open, onOpenChange }: WeekDayProps): 
         collisionPadding={8}
         className={cn(
           popoverSurface,
-          'flex max-h-(--radix-tooltip-content-available-height) w-48 flex-col gap-1 overflow-y-auto p-3 text-sm sm:w-56',
+          'flex max-h-(--radix-tooltip-content-available-height) w-48 flex-col gap-1 overflow-y-auto overscroll-contain px-3 py-0 text-sm sm:w-56',
         )}
       >
-        <p className="font-medium">{day.title}</p>
+        <p className="sticky top-0 bg-card pt-3 font-medium">{day.title}</p>
         {day.rows.length > 0 ? (
           <ul className="flex flex-col gap-1">
             {day.rows.map((row) => (
               <li key={row.series} className="flex items-baseline gap-2">
-                <SeriesDot series={row.series} />
+                <SeriesDot color={row.color} />
                 <span className="min-w-0 grow wrap-anywhere">{row.label}</span>
                 <span className="shrink-0 whitespace-nowrap tabular-nums">{row.time}</span>
               </li>
             ))}
           </ul>
         ) : null}
-        <p className="split-row mt-1 border-t border-border pt-1 font-medium">
+        <p className="split-row sticky bottom-0 mt-1 border-t border-border bg-card pt-1 pb-3 font-medium">
           <span>{totalLabel}</span>
           <span className="tabular-nums">{day.total}</span>
         </p>

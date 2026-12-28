@@ -51,8 +51,8 @@ export function GoalGrid({ table }: GoalGridProps): ReactElement {
             <tr key={row.key} role="row" className="grid grid-cols-7 gap-1 sm:table-row">
               <th role="rowheader" scope="row" className="col-span-7 text-left font-normal sm:pr-2">
                 <span className="flex items-baseline gap-2">
-                  <SeriesDot series={row.position} />
-                  <span className="min-w-0 wrap-anywhere">{row.label}</span>
+                  <SeriesDot color={row.color} />
+                  <span className="min-w-0 truncate">{row.label}</span>
                 </span>
               </th>
               {row.cells.map((cell, day) => (

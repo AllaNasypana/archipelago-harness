@@ -10,11 +10,13 @@ import {
   type Messages,
 } from '@/features/i18n';
 import type { WeekGoalDays } from '@/lib/api/get-week-review';
-import { OTHER_SERIES_KEY } from '../constants';
+import { OTHER_SERIES_COLOR, OTHER_SERIES_KEY, SERIES_COLORS } from '../constants';
 import type { AttentionSeries, AttentionWeekday, FilteredSeries, WeekChartView } from '../types';
 
-/** The Goals with their own colour; the ninth and further ones are one series. */
-const OWN_SERIES = 8;
+/** Up to this many Goals with time, each is named. */
+const ALL_NAMED = 11;
+/** How many are named beyond it, unless the Current Plan has more of them. */
+const NAMED_WITH_OTHERS = 10;
 
 /** The labels of the hour axis: at most four whole steps that reach the longest day. */
 export function axisHours(longestMinutes: number): number[] {
@@ -29,16 +31,22 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 const minutesOn = (rows: { minutes: number[] }[], day: number) =>
   rows.flatMap(({ minutes }) => minutes.slice(day, day + 1));
 
-/** The Goals in the order of the api; `goal: null` is Other goals, the sum of the rest. */
+/**
+ * The named Goals in the order of the api, which puts those of the Current Plan first; `goal: null`
+ * is Other goals, the sum of the rest.
+ */
 export function toWeekSeries(
   goals: WeekGoalDays[],
+  plannedGoalIds: string[],
 ): { goal: WeekGoalDays | null; minutes: number[] }[] {
   const all = goals.map((goal) => ({ goal, minutes: goal.days.map((day) => day.minutes) }));
-  const own = all.slice(0, OWN_SERIES);
-  const rest = all.slice(OWN_SERIES);
-  const [ninth] = rest;
-  if (!ninth) return own;
-  const minutes = ninth.minutes.map((_, day) => sum(minutesOn(rest, day)));
+  const planned = goals.filter((goal) => plannedGoalIds.includes(goal.goalId)).length;
+  const named = goals.length <= ALL_NAMED ? goals.length : Math.max(NAMED_WITH_OTHERS, planned);
+  const own = all.slice(0, named);
+  const rest = all.slice(named);
+  const [first] = rest;
+  if (!first) return own;
+  const minutes = first.minutes.map((_, day) => sum(minutesOn(rest, day)));
   return [...own, { goal: null, minutes }];
 }
 
@@ -66,15 +74,26 @@ export function toWeekdays(locale: Locale, goals: WeekGoalDays[]): AttentionWeek
 }
 
 /** The series of the whole week with their labels, before any is switched off. */
-export function toAttentionSeries(locale: Locale, goals: WeekGoalDays[]): AttentionSeries[] {
+export function toAttentionSeries(
+  locale: Locale,
+  goals: WeekGoalDays[],
+  plannedGoalIds: string[],
+): AttentionSeries[] {
   const text = getMessages(locale).reflections.week.weeklyAttention;
   const repeated = repeatedNameIds(goals);
-  return toWeekSeries(goals).map(({ goal, minutes }) => {
-    if (!goal) return { key: OTHER_SERIES_KEY, label: text.otherGoals, minutes };
-    const label = repeated.has(goal.goalId)
-      ? formatMessage(text.goalInProject, { goal: goal.name, project: goal.project.name })
-      : goal.name;
-    return { key: goal.goalId, label, minutes };
+  return toWeekSeries(goals, plannedGoalIds).map(({ goal, minutes }, index) => {
+    if (!goal) {
+      const label = text.otherGoals;
+      const color = OTHER_SERIES_COLOR;
+      return { key: OTHER_SERIES_KEY, label, name: label, project: null, color, minutes };
+    }
+    const { goalId: key, name } = goal;
+    const project = repeated.has(key) ? goal.project.name : null;
+    const label =
+      project === null ? name : formatMessage(text.goalInProject, { goal: name, project });
+    // The fallback never applies: the remainder is always an index of the list.
+    const color = SERIES_COLORS[index % SERIES_COLORS.length] ?? OTHER_SERIES_COLOR;
+    return { key, label, name, project, color, minutes };
   });
 }
 
@@ -86,18 +105,19 @@ export function toWeekChartView(
   series: FilteredSeries[],
 ): WeekChartView {
   const text = messages.reflections.week.weeklyAttention;
-  const drawn = series.map(({ label, minutes, isShown }) => ({
+  const drawn = series.map(({ label, color, minutes, isShown }) => ({
     label,
+    color,
     minutes: isShown ? minutes : minutes.map(() => 0),
   }));
   const days = weekdays.map(({ date, weekday, title }, day) => {
     const minutes = minutesOn(drawn, day);
     const total = formatDuration(locale, sum(minutes));
-    const rows = drawn.flatMap(({ label, minutes }, position) =>
+    const rows = drawn.flatMap(({ label, color, minutes }, position) =>
       minutes
         .slice(day, day + 1)
         .filter((time) => time > 0)
-        .map((time) => ({ series: position, label, time: formatDuration(locale, time) })),
+        .map((time) => ({ series: position, color, label, time: formatDuration(locale, time) })),
     );
     const times = rows.map(({ label, time }) =>
       formatMessage(text.goalTime, { goal: label, time }),
@@ -114,7 +134,7 @@ export function toWeekChartView(
     label: hour === 0 ? formatInteger(locale, 0) : formatDuration(locale, hour * 60),
   }));
   return {
-    series: drawn.map((one) => one.label),
+    series: drawn.map((one) => one.color),
     days,
     ticks,
     totalLabel: messages.focus.plan.total,

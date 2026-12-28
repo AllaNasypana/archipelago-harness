@@ -9,6 +9,8 @@ import { WeeklyAttentionContent } from './weekly-attention-content';
 type WeeklyAttentionSectionProps = {
   locale: Locale;
   goals: WeekGoalDays[];
+  /** The Goals of the Current Plan, which Other goals never holds. */
+  plannedGoalIds: string[];
   progress: WeekGoalProgress[];
 };
 
@@ -16,13 +18,14 @@ type WeeklyAttentionSectionProps = {
 export function WeeklyAttentionSection({
   locale,
   goals,
+  plannedGoalIds,
   progress,
 }: WeeklyAttentionSectionProps): ReactElement {
   return (
     <section className="card section-card" aria-labelledby={WEEKLY_ATTENTION_TITLE_ID}>
       <WeeklyAttentionContent
         weekdays={toWeekdays(locale, goals)}
-        series={toAttentionSeries(locale, goals)}
+        series={toAttentionSeries(locale, goals, plannedGoalIds)}
         progress={toProgressRows(locale, progress)}
       />
     </section>

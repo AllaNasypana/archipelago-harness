@@ -16,7 +16,7 @@ export function cellStep(minutes: number, largest: number): number {
   return Math.min(STEPS, Math.floor((minutes * STEPS) / largest) + 1);
 }
 
-/** The By goal table of the shown series; `position` is the place in the whole list, its colour. */
+/** The By goal table of the shown series. */
 export function toGoalTable(
   locale: Locale,
   messages: Messages,
@@ -24,11 +24,11 @@ export function toGoalTable(
   series: FilteredSeries[],
 ): GoalTable {
   const text = messages.reflections.week.weeklyAttention;
-  const shown = series.map((one, position) => ({ ...one, position })).filter((one) => one.isShown);
+  const shown = series.filter((one) => one.isShown);
   const largest = Math.max(...shown.flatMap((one) => one.minutes));
-  const rows = shown.map(({ key, position, label, minutes }) => ({
+  const rows = shown.map(({ key, color, label, minutes }) => ({
     key,
-    position,
+    color,
     label,
     cells: weekdays.map(({ title }, day) => {
       const time = minutes[day] ?? 0;

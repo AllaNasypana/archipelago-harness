@@ -9,9 +9,12 @@ const goal = (n: number, ...minutes: number[]) =>
   weekGoalDays({ goalId: `g${n}`, name: `Goal ${n}`, days: weekDays(...minutes) });
 const compact = (text: string) => text.replace(/\s+/g, ' ');
 
+/** A Goal colour by its token number, as a literal. */
+const colour = (token: number) => ({ fill: `var(--chart-${token})`, dot: `bg-chart-${token}` });
+
 /** The table of these Goals with the series at the `hidden` indexes switched off. */
 function table(goals: WeekGoalDays[], hidden: number[] = [], locale: Locale = 'en') {
-  const series = toAttentionSeries(locale, goals).map((one, index) => ({
+  const series = toAttentionSeries(locale, goals, []).map((one, index) => ({
     ...one,
     isShown: !hidden.includes(index),
   }));
@@ -54,9 +57,9 @@ describe('toGoalTable (US-08-05-web AC-1)', () => {
   it('has a row per Goal in order, with minutes, "–", names and the scale (AC-1)', () => {
     const { rows, smallest, largest } = table([goal(1, 135, 0, 20), goal(2, 30)]);
 
-    expect(rows.map(({ key, position, label }) => [key, position, label])).toEqual([
-      ['g1', 0, 'Goal 1'],
-      ['g2', 1, 'Goal 2'],
+    expect(rows.map(({ key, color, label }) => [key, color, label])).toEqual([
+      ['g1', colour(1), 'Goal 1'],
+      ['g2', colour(2), 'Goal 2'],
     ]);
     expect(rows[0]!.cells.map((cell) => cell.text)).toEqual(['135', '–', '20', '–', '–', '–', '–']);
     expect(rows[0]!.cells.slice(0, 3).map((cell) => compact(cell.name))).toEqual([
@@ -76,25 +79,30 @@ describe('toGoalTable (US-08-05-web AC-1)', () => {
   });
 
   it('fits the scale again when Other goals is switched off (AC-1, AC-4)', () => {
-    const goals = [...Array.from({ length: 8 }, (_, i) => goal(i + 1, 60)), goal(9, 300)];
+    const goals = [
+      ...Array.from({ length: 10 }, (_, i) => goal(i + 1, 60)),
+      goal(11, 150),
+      goal(12, 150),
+    ];
 
     const all = table(goals);
-    const without = table(goals, [8]);
+    const without = table(goals, [10]);
 
+    expect(all.rows).toHaveLength(11);
     expect(all.rows.at(-1)!.label).toBe('Other goals');
     expect(all.rows[0]!.cells[0]!.step).toBe(2);
     expect(compact(all.largest)).toBe('5 h');
-    expect(without.rows).toHaveLength(8);
+    expect(without.rows).toHaveLength(10);
     expect(without.rows[0]!.cells[0]!.step).toBe(5);
     expect(compact(without.largest)).toBe('1 h');
   });
 
-  it('keeps the position of a series when an earlier one is switched off (AC-2)', () => {
+  it('keeps the colour of a series when an earlier one is switched off (AC-2)', () => {
     const { rows } = table([goal(1, 60), goal(2, 30), goal(3, 15)], [0]);
 
-    expect(rows.map(({ position, label }) => [position, label])).toEqual([
-      [1, 'Goal 2'],
-      [2, 'Goal 3'],
+    expect(rows.map(({ color, label }) => [color, label])).toEqual([
+      [colour(2), 'Goal 2'],
+      [colour(3), 'Goal 3'],
     ]);
   });
 });

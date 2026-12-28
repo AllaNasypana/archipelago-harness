@@ -41,10 +41,20 @@ export function WeekFilter({
         </Button>
       </div>
       <div role="group" aria-labelledby={GOALS_SHOWN_TITLE_ID} className="flex flex-wrap gap-2">
-        {series.map((one, index) => (
+        {series.map((one) => (
           <FilterChip key={one.key} pressed={one.isShown} onClick={() => onToggle(one.key)}>
-            <SeriesDot series={index} isOff={!one.isShown} />
-            <span className="min-w-0 wrap-anywhere">{one.label}</span>
+            <SeriesDot color={one.color} isOff={!one.isShown} />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate">{one.name}</span>
+              {one.project !== null && (
+                <>
+                  {' '}
+                  <span className="truncate text-xs text-muted-foreground group-hover:text-foreground group-active:text-foreground">
+                    {one.project}
+                  </span>
+                </>
+              )}
+            </span>
           </FilterChip>
         ))}
       </div>
