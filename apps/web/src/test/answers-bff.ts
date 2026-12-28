@@ -19,7 +19,7 @@ export const networkError = (): Response => {
   throw new TypeError('Failed to fetch');
 };
 
-type Method = 'GET' | 'PUT';
+type Method = 'GET' | 'PUT' | 'POST';
 /** Answers one request; `apply` is what the BFF does when nothing goes wrong. */
 type Reply = (apply: () => Response) => Response;
 
@@ -27,8 +27,8 @@ type Reply = (apply: () => Response) => Response;
 export function answersBff(initial: Answers = answers()) {
   let stored = initial;
   const calls: { method: Method; url: string; init: RequestInit; body: Answers }[] = [];
-  const replies: Record<Method, Reply[]> = { GET: [], PUT: [] };
-  const holds: Record<Method, Promise<Reply>[]> = { GET: [], PUT: [] };
+  const replies: Record<Method, Reply[]> = { GET: [], PUT: [], POST: [] };
+  const holds: Record<Method, Promise<Reply>[]> = { GET: [], PUT: [], POST: [] };
   const open = new Set<(reply?: Reply) => void>();
 
   const fetchMock = vi.fn<typeof fetch>(async (input, init = {}) => {
@@ -39,6 +39,8 @@ export function answersBff(initial: Answers = answers()) {
     calls.push({ method, url, init, body });
     const apply = () => {
       if (method === 'GET') return json(stored);
+      // The only POST of the page is Finalize Week, which changes no answer.
+      if (method === 'POST') return new Response(null, { status: 204 });
       if (body.version !== stored.version) return json({ code: 'stale_write' }, 409);
       stored = { ...body, version: stored.version + 1 };
       return json({ version: stored.version });
@@ -52,6 +54,10 @@ export function answersBff(initial: Answers = answers()) {
     fetch: fetchMock,
     puts: () => calls.filter((call) => call.method === 'PUT'),
     gets: () => calls.filter((call) => call.method === 'GET'),
+    posts: () =>
+      calls
+        .filter((call) => call.method === 'POST')
+        .map(({ url, init, body }) => ({ url, init, body: body as unknown })),
     stored: () => stored,
     /** A change made elsewhere. */
     store: (next: Answers) => {

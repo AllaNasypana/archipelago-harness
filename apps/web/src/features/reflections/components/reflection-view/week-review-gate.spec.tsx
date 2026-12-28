@@ -710,19 +710,26 @@ describe('WeekReviewGate Your Reflection (US-08-06-web AC-1, AC-5, AC-7)', () =>
     },
   );
 
-  it('is not on a finalized week, and leaves a week re-read as finalized (AC-7)', async () => {
-    const { reread } = await show(weekReview({ status: 'finalized' }));
-    expect(screen.queryByRole('region', { name: 'Your Reflection' })).toBeNull();
-    expect(bff.gets()).toHaveLength(0);
+  it('shows the answers of a finalized week as text (US-08-09-web AC-4)', async () => {
+    await show(weekReview({ status: 'finalized' }));
 
-    await reread(weekReview());
+    const region = await screen.findByRole('region', { name: 'Your Reflection' });
+
+    expect(await within(region).findByText('stored')).toBeInTheDocument();
+    expect(within(region).queryByRole('textbox')).toBeNull();
+    expect(bff.gets()).toHaveLength(1);
+  });
+
+  it('turns the fields into text on a week re-read as finalized (US-08-09-web AC-4)', async () => {
+    const { reread } = await show();
     const box = await screen.findByRole('textbox', { name: 'What went well?' });
     act(() => box.focus());
+
     await reread(weekReview({ status: 'finalized' }));
 
-    await waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'Your Reflection' })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    const region = screen.getByRole('region', { name: 'Your Reflection' });
+    expect(within(region).getByText('stored')).toBeInTheDocument();
     expect(title()).toHaveFocus();
   });
 

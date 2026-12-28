@@ -17,11 +17,15 @@ import { TestProviders } from './render-with-i18n';
 export const WEEK = '2026-11-16';
 
 export type PageProps = {
+  /** The status of the review the page passes on; `null` is a failed read. */
   status?: 'pending' | 'finalized' | null;
   isHidden?: boolean;
   isMounted?: boolean;
   locale?: Locale;
 };
+
+export const reviewOf = (status: 'pending' | 'finalized' | null) =>
+  status && { weekStart: WEEK, weekEnd: '2026-11-22', status, reviewVersion: 'review-1' };
 
 /** Your Reflection on a page with a title, the re-read listener and the toasts. */
 export function renderReflection(first: PageProps = {}) {
@@ -35,7 +39,7 @@ export function renderReflection(first: PageProps = {}) {
         </h1>
         <button type="button">Elsewhere</button>
         <Activity mode={isHidden ? 'hidden' : 'visible'}>
-          {isMounted && <YourReflection week={WEEK} status={status} />}
+          {isMounted && <YourReflection week={WEEK} review={reviewOf(status)} />}
         </Activity>
         <Toaster />
       </QueryClientProvider>

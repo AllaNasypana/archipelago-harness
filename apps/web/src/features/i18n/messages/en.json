@@ -1214,7 +1214,32 @@
         },
         "empty": "No goal had time recorded or progress updated in that week."
       },
+      "finalize": {
+        "label": "Finalization",
+        "action": "Finalize Week",
+        "ready": "Finalizing locks this week for good: its contributions, progress updates, plan versions and your answers. It cannot be undone.",
+        "loading": "Finalize Week is available when your answers are loaded.",
+        "saving": "Finalize Week is available when your answers are saved.",
+        "failed": "Your last change is not saved. Retry the save to finalize the week.",
+        "conflict": "Load the latest answers to finalize the week.",
+        "dialog": {
+          "title": "Finalize this week?",
+          "description": "The week of {week} will be locked for good. A finalized week cannot be reopened.",
+          "locked": "These can no longer be changed:",
+          "contributions": "The contributions of this week",
+          "progress": "The progress updates of this week",
+          "plan": "The weekly plan and its versions",
+          "answers": "Your reflection answers",
+          "cancel": "Cancel",
+          "finalizing": "Finalizing…",
+          "errorTitle": "The week could not be finalized",
+          "errorText": "Close this dialog, check the week and your answers, and finalize it again."
+        }
+      },
+      "finalizedDescription": "Finalized on {time}. Its contributions, progress updates, plan versions and answers are read-only.",
       "answers": {
+        "noAnswer": "No answer.",
+        "finalizedTitle": "Your last change was not saved",
         "title": "Your Reflection",
         "description": "Every answer is optional and is saved as you type. You can leave and come back to it.",
         "wentWell": "What went well?",
@@ -1226,7 +1251,7 @@
         "retry": "Retry",
         "limitReached": "The limit is reached.",
         "loadErrorTitle": "Couldn't load your answers",
-        "finalizedDescription": "It was finalized in another tab or on another device, so your last change was not saved. You can still copy your text from here.",
+        "finalizedDescription": "The week was finalized in another tab or on another device. You can still copy your text from here.",
         "conflict": {
           "title": "These answers were changed somewhere else",
           "description": "Your last change was not saved, because a newer version of the answers exists (another tab or device). Loading it replaces all the text here, including your unsaved change. Copy anything you want to keep first.",

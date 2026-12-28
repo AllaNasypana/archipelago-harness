@@ -7,6 +7,7 @@ import { formatInteger, formatMessage, useI18n } from '@/features/i18n';
 import { cn } from '@/lib/utils/cn';
 import { ANSWER_MAX } from '../../constants';
 import { cleanTextarea } from '../../utils/answer-text';
+import { focusTitleWhenGone } from '../../utils/focus-title-when-gone';
 
 type AnswerFieldProps = {
   label: string;
@@ -29,7 +30,7 @@ export function AnswerField({
   const isFull = value.length >= ANSWER_MAX;
 
   return (
-    <div className="field-group">
+    <div ref={focusTitleWhenGone} className="field-group">
       <Field label={label} describedBy={countId}>
         {(control) => (
           <Textarea

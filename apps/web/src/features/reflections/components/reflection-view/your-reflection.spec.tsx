@@ -13,6 +13,7 @@ import {
   heading,
   querySection,
   renderReflection,
+  reviewOf,
   saveStatus,
   section,
   tick,
@@ -205,7 +206,7 @@ describe('Your Reflection opened again (AC-4)', () => {
         {mounted.map((locale) => (
           <Activity key={locale} mode={locale === shown ? 'visible' : 'hidden'}>
             <TestProviders locale={locale}>
-              <YourReflection week={WEEK} status="pending" />
+              <YourReflection week={WEEK} review={reviewOf('pending')} />
             </TestProviders>
           </Activity>
         ))}

@@ -56,6 +56,7 @@ const body = (extra: object = {}) => ({
   timeZone: 'Europe/Kyiv',
   status: 'pending',
   finalizedAt: null,
+  reviewVersion: 'review-1',
   attention: attention(),
   progress: weekProgress().map(apiProgress),
   weeklyAttention: [],
@@ -106,6 +107,32 @@ describe('getWeekReview request and body (AC-1, AC-2, AC-4)', () => {
     expect(await getWeekReview('2026-11-16')).toStrictEqual({
       ok: true,
       data: weekReview({ original: null, current: null }),
+    });
+  });
+});
+
+describe('getWeekReview fields of Finalize Week (US-08-09-web AC-3, AC-4)', () => {
+  it('gives the version, the zone and the time of finalization (AC-3, AC-4)', async () => {
+    const finalizedAt = '2026-11-27T23:30:00.000Z';
+    const fields = { status: 'finalized', finalizedAt, timeZone: 'Pacific/Auckland' };
+    answer(body({ ...fields, reviewVersion: 'b'.repeat(64) }));
+
+    expect(await getWeekReview('2026-11-16')).toMatchObject({
+      data: { ...fields, reviewVersion: 'b'.repeat(64) },
+    });
+  });
+
+  it.each([
+    ['is missing', undefined],
+    ['is null', null],
+    ['is a number', 7],
+  ])('answers unexpected when reviewVersion %s (AC-3)', async (_name, reviewVersion) => {
+    answer(body({ reviewVersion }));
+
+    expect(await getWeekReview('2026-11-16')).toEqual({
+      ok: false,
+      status: 500,
+      error: { code: 'unexpected' },
     });
   });
 });

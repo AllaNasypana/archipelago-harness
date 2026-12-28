@@ -31,7 +31,7 @@ const THEIRS = answers('theirs', 5, {
 });
 const stringsOf = (locale: Locale = 'en') => getMessages(locale).reflections.week.answers;
 const text = stringsOf();
-const finalized = getMessages('en').focus.page.finalizedBanner.title;
+const finalized = text.finalizedTitle;
 
 const loadButton = (locale: Locale = 'en') =>
   screen.getByRole('button', { name: new RegExp(`^${stringsOf(locale).conflict.load}`) });

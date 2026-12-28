@@ -359,6 +359,11 @@ describe('Your Reflection leaving (AC-6)', () => {
 
 describe('Your Reflection locked (AC-7)', () => {
   const finalized = failure(409, 'week_finalized');
+  const LOCKED = {
+    en: 'The week was finalized in another tab or on another device. You can still copy your text from here.',
+    uk: 'Тиждень фіналізовано в іншій вкладці або на іншому пристрої. Текст звідси ще можна скопіювати.',
+  };
+  const lockedTitle = getMessages('en').reflections.week.answers.finalizedTitle;
 
   it.each(['en', 'uk'] as const)(
     'makes the fields read-only under a banner in %s, without Retry (AC-7)',
@@ -377,8 +382,9 @@ describe('Your Reflection locked (AC-7)', () => {
         expect(each).toBeEnabled();
       }
       expect(textbox).toHaveValue('kept');
-      expect(screen.getByText(messages.focus.page.finalizedBanner.title)).toBeInTheDocument();
-      expect(screen.getByText(text.finalizedDescription)).toBeInTheDocument();
+      expect(screen.getByText(text.finalizedTitle)).toBeInTheDocument();
+      expect(screen.getByText(LOCKED[locale])).toBeInTheDocument();
+      expect(screen.queryByText(messages.focus.page.finalizedBanner.title)).toBeNull();
       expect(screen.queryByText(text.description)).toBeNull();
       for (const state of [text.saving, text.saved, text.saveFailed]) {
         expect(screen.queryByText(state, { exact: true })).toBeNull();
@@ -424,7 +430,42 @@ describe('Your Reflection locked (AC-7)', () => {
     expect(field().value).toBe('kept');
     await user.click(retryButton());
     await tick();
-    expect(querySection()).toBeNull();
+
+    expect(querySection()).not.toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText('kept')).toBeInTheDocument();
+  });
+
+  it('locks a failed save that the finalized week refuses on Retry (AC-7)', async () => {
+    const page = await failedSave();
+    page.update({ status: 'finalized' });
+    await tick();
+    bff.reply('PUT', finalized);
+
+    await user.click(retryButton());
+    await tick();
+
+    expect(screen.getByText(lockedTitle)).toBeInTheDocument();
+    expect(field().value).toBe('kept');
+    expect(field()).toHaveAttribute('readonly');
+    expect(queryRetry()).toBeNull();
+  });
+
+  it('shows the stored answers as text once the page was left and opened again (AC-7)', async () => {
+    serve(answers('stored'));
+    bff.reply('PUT', finalized);
+    const page = await open();
+    await typeAndSave(' lost');
+    expect(screen.getByText(lockedTitle)).toBeInTheDocument();
+
+    page.update({ status: 'finalized', isHidden: true });
+    await tick();
+    page.update({ status: 'finalized' });
+    await tick();
+
+    expect(screen.getByText('stored')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByText(lockedTitle)).toBeNull();
   });
 });
 

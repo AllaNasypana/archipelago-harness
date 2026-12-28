@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useSessionClearRedirect } from '@/hooks/use-session-clear-redirect';
 import { savesEnded } from '@/lib/utils/running-saves';
 import { getWeekAnswers } from '../requests/get-week-answers';
@@ -18,15 +18,23 @@ export function useWeekAnswers({ week, isEnabled }: { week: string; isEnabled: b
   /** A new read, whose result goes to the caller. */
   readAgain: () => Promise<ReadAnswersOutcome | undefined>;
   isPending: boolean;
+  /** No read started since `markUnread` has succeeded. */
+  isUnread: boolean;
+  markUnread: () => void;
 } {
+  const [isUnread, setIsUnread] = useState(false);
+  const marks = useRef(0);
   const openingId = useId();
   const redirectIfEnded = useSessionClearRedirect();
   const { data, isFetching, refetch } = useQuery({
     queryKey: weekAnswersKey(week, openingId),
     queryFn: async () => {
       // Here and not in the request: the read inside a save would wait for that save.
+      const mark = marks.current;
       await savesEnded();
-      return getWeekAnswers(week, redirectIfEnded);
+      const outcome = await getWeekAnswers(week, redirectIfEnded);
+      if (outcome.kind === 'answers' && mark === marks.current) setIsUnread(false);
+      return outcome;
     },
     enabled: isEnabled,
     gcTime: 0,
@@ -39,5 +47,10 @@ export function useWeekAnswers({ week, isEnabled }: { week: string; isEnabled: b
     retry: () => void refetch(),
     readAgain: async () => (await refetch()).data,
     isPending: isFetching,
+    isUnread,
+    markUnread: () => {
+      marks.current += 1;
+      setIsUnread(true);
+    },
   };
 }

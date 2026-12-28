@@ -651,7 +651,7 @@ for (const locale of ['en', 'uk'] as const) {
 }
 
 for (const locale of ['en', 'uk'] as const) {
-  const { common, reflections, focus } = messages[locale];
+  const { common, reflections } = messages[locale];
   const text = reflections.week.answers;
 
   test(`Your Reflection has no horizontal scroll at 320 px in any state (${locale}) (US-08-06-web NFR-006)`, async ({
@@ -711,7 +711,7 @@ for (const locale of ['en', 'uk'] as const) {
       request.request().method() === 'PUT' ? request.fulfill(refused) : request.continue(),
     );
     await box.fill('locked');
-    await expect(section.getByText(focus.page.finalizedBanner.title)).toBeVisible();
+    await expect(section.getByText(text.finalizedTitle, { exact: true })).toBeVisible();
     await expect(box).not.toBeEditable();
     await expectNoHorizontalScroll(page);
   });
@@ -766,4 +766,115 @@ for (const locale of ['en', 'uk'] as const) {
     }).toPass();
     await expectNoHorizontalScroll(page);
   });
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  const { common, reflections } = messages[locale];
+  const { answers, finalize } = reflections.week;
+  const fail = { status: 500, json: { code: 'unexpected' } };
+  const open = async (page: Page) => {
+    const email = await signUp(page);
+    const { weekStart } = await lastWeek(page);
+    await page.goto('about:blank');
+    await moveBackWeeks(email, 1);
+    return {
+      weekStart,
+      path: `/${locale}/reflection?week=${weekStart}`,
+      row: page.getByRole('region', { name: finalize.label }),
+      box: page.getByRole('textbox', { name: answers.wentWell, exact: true }),
+    };
+  };
+  const expectLine = async (page: Page, line: string) => {
+    await expect(page.getByRole('region', { name: finalize.label }).getByText(line)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  };
+
+  test(`Finalize row and dialog have no horizontal scroll at 320 px (${locale}) (US-08-09-web NFR-006)`, async ({
+    page,
+  }) => {
+    const { path, row, box } = await open(page);
+    const loaded = Promise.withResolvers<void>();
+    await page.route(ANSWERS_ROUTE, async (route) => {
+      await loaded.promise;
+      await route.continue();
+    });
+    await page.goto(path);
+    await expectLine(page, finalize.loading);
+    loaded.resolve();
+    await expectLine(page, finalize.ready);
+    await page.unroute(ANSWERS_ROUTE);
+
+    const saved = Promise.withResolvers<void>();
+    await page.route(ANSWERS_ROUTE, async (route) => {
+      if (route.request().method() !== 'PUT') return route.continue();
+      await saved.promise;
+      await route.fulfill(fail);
+    });
+    await box.fill('typed');
+    await expectLine(page, finalize.saving);
+    saved.resolve();
+    await expectLine(page, finalize.failed);
+    await page.unroute(ANSWERS_ROUTE);
+    await page.getByRole('button', { name: answers.retry }).click();
+    await expectLine(page, finalize.ready);
+
+    const finalized = Promise.withResolvers<void>();
+    await page.route('**/api/reflections/weeks/*/finalize', async (route) => {
+      await finalized.promise;
+      await route.fulfill(fail);
+    });
+    await expect(row.getByRole('button', { name: finalize.action })).toBeEnabled();
+    await row.getByRole('button', { name: finalize.action }).click();
+    const dialog = page.getByRole('dialog', { name: finalize.dialog.title });
+    await expect(dialog).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await dialog.getByRole('button', { name: finalize.action }).click();
+    await expect(
+      dialog.getByRole('status').filter({ hasText: finalize.dialog.finalizing }),
+    ).toHaveCount(1);
+    await expectNoHorizontalScroll(page);
+    finalized.resolve();
+    await expect(dialog.getByRole('alert')).toContainText(finalize.dialog.errorTitle);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test(`Finalize row in a conflict has no horizontal scroll at 320 px (${locale}) (US-08-09-web NFR-006)`, async ({
+    page,
+  }) => {
+    const { weekStart, path, box } = await open(page);
+    await page.goto(path);
+    await expect(box).toBeEditable();
+
+    await raiseConflict(page, weekStart, box, 'typed here');
+
+    await expectLine(page, finalize.conflict);
+  });
+
+  for (const content of ['a long answer', 'no plan and no answers'] as const) {
+    test(`A finalized week with ${content} has no horizontal scroll at 320 px (${locale}) (US-08-09-web NFR-006)`, async ({
+      page,
+    }) => {
+      const { path, row, box } = await open(page);
+      await page.goto(path);
+      await expect(box).toBeEditable();
+      // A word with no place to break it, up to the limit.
+      const text = content === 'a long answer' ? 'W'.repeat(2000) : '';
+      if (text) {
+        await box.fill(text);
+        await box.blur();
+        await expect(page.getByText(answers.saved, { exact: true })).toBeVisible();
+      }
+
+      await expect(row.getByRole('button', { name: finalize.action })).toBeEnabled();
+      await row.getByRole('button', { name: finalize.action }).click();
+      await page
+        .getByRole('dialog', { name: finalize.dialog.title })
+        .getByRole('button', { name: finalize.action })
+        .click();
+
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(common.finalized);
+      await expect(page.getByText(text || answers.noAnswer, { exact: true }).first()).toBeVisible();
+      await expectNoHorizontalScroll(page);
+    });
+  }
 }

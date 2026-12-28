@@ -84,12 +84,22 @@ export function weekGoalDays(overrides: Partial<WeekGoalDays> = {}): WeekGoalDay
   };
 }
 
+/** The read with the three fields that Finalize Week needs (US-08-09-web). */
+export type ReviewFixture = WeekReview & {
+  timeZone: string;
+  finalizedAt: string | null;
+  reviewVersion: string;
+};
+
 /** The pending week 16-22 November 2026: 100 tracked minutes, two versions of its plan. */
-export function weekReview(overrides: Partial<WeekReview> = {}): WeekReview {
+export function weekReview(overrides: Partial<ReviewFixture> = {}): ReviewFixture {
   return {
     weekStart: '2026-11-16',
     weekEnd: '2026-11-22',
     status: 'pending',
+    timeZone: 'Europe/Kyiv',
+    finalizedAt: null,
+    reviewVersion: 'review-1',
     trackedMinutes: 100,
     original: originalVersion(),
     current: currentVersion(),

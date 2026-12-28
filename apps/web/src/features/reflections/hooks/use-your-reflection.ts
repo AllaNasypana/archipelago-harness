@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type { UseYourReflection } from '../types';
+import type { PastWeek, UseYourReflection } from '../types';
 import { useAnswersAutosave } from './use-answers-autosave';
 import { useWeekAnswers } from './use-week-answers';
 
@@ -11,20 +11,27 @@ export function useYourReflection({
   status,
 }: {
   week: string;
-  status: 'pending' | 'finalized' | null;
+  status: PastWeek['status'] | null;
 }): UseYourReflection {
+  const [isHeld, setIsHeld] = useState(false);
+  const [isConfirmed, setIsConfirmed] = useState(false);
   // A re-read that fails keeps the section as the review last had it.
   const [lastStatus, setLastStatus] = useState(status);
-  if (status !== null && status !== lastStatus) setLastStatus(status);
-  const weekStatus = status ?? lastStatus;
-  const read = useWeekAnswers({ week, isEnabled: weekStatus === 'pending' });
+  if (!isHeld && status !== null && status !== lastStatus) setLastStatus(status);
+  const reviewStatus = isHeld ? lastStatus : (status ?? lastStatus);
+  const weekStatus = isConfirmed && !isHeld ? 'finalized' : reviewStatus;
+  const read = useWeekAnswers({ week, isEnabled: weekStatus !== null });
   const autosave = useAnswersAutosave({
     week,
-    outcome: read.outcome,
+    // Held back while held; the latest read arrives at the release.
+    outcome: isHeld ? undefined : read.outcome,
     isFinalized: weekStatus === 'finalized',
   });
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const isUnsaved = autosave.status !== 'untouched' && autosave.status !== 'saved';
+  const isText =
+    weekStatus === 'finalized' && (autosave.status === 'untouched' || autosave.status === 'saved');
+  // Answers not read again since the finalization are never shown as final.
+  const isUnread = isText && !isHeld && read.isUnread;
 
   async function loadLatest() {
     const latest = await read.readAgain();
@@ -35,16 +42,31 @@ export function useYourReflection({
   }
 
   return {
-    isShown: weekStatus === 'pending' || (weekStatus === 'finalized' && isUnsaved),
+    isShown: weekStatus !== null,
+    isText,
     status: autosave.status,
     isRetrying: autosave.isRetrying,
-    answers: autosave.answers,
+    answers: isUnread ? null : autosave.answers,
     loadError:
-      read.outcome?.kind === 'failed' ? { onRetry: read.retry, isPending: read.isPending } : null,
+      isUnread || read.outcome?.kind === 'failed'
+        ? { onRetry: read.retry, isPending: read.isPending }
+        : null,
     change: autosave.change,
     flush: autosave.flush,
     retry: autosave.retry,
     loadLatest,
     headingRef,
+    finalization: {
+      isConfirmed,
+      answersVersion: autosave.answers?.version ?? null,
+      saveState: autosave.status,
+      hold: () => setIsHeld(true),
+      confirm: () => {
+        setIsConfirmed(true);
+        read.markUnread();
+      },
+      release: () => setIsHeld(false),
+      readAgain: read.readAgain,
+    },
   };
 }

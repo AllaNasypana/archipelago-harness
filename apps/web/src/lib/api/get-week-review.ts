@@ -28,7 +28,12 @@ export type WeekGoalProgress = GoalFields & {
 export type WeekGoalDays = GoalFields & { days: { date: string; minutes: number }[] };
 
 /** The review of one past week; both versions are `null` without a confirmed plan. */
-export type WeekReview = Pick<PastWeekResponseDto, 'weekStart' | 'weekEnd' | 'status'> & {
+export type WeekReview = Pick<
+  PastWeekResponseDto,
+  'weekStart' | 'weekEnd' | 'status' | 'timeZone' | 'finalizedAt'
+> & {
+  /** What Finalize Week confirms; the form of the value is the api's. */
+  reviewVersion: string;
   trackedMinutes: number;
   original: ComparedVersion | null;
   current: ComparedVersion | null;
@@ -63,17 +68,17 @@ function toGoalDays(value: unknown): WeekGoalDays | null {
 function toWeekReview(body: unknown): WeekReview | null {
   const week = toWeek(body);
   if (!week || !isRecord(body) || !isRecord(body.attention)) return null;
+  const { reviewVersion } = body;
+  if (typeof reviewVersion !== 'string') return null;
   const { trackedMinutes, original, current } = body.attention;
   if (!isCount(trackedMinutes) || !Array.isArray(body.progress)) return null;
   const progress = body.progress.map(toGoalProgress);
   if (progress.includes(null) || !Array.isArray(body.weeklyAttention)) return null;
   const weeklyAttention = body.weeklyAttention.map(toGoalDays);
   if (weeklyAttention.includes(null)) return null;
-  const { weekStart, weekEnd, status } = week;
   const review = {
-    weekStart,
-    weekEnd,
-    status,
+    ...week,
+    reviewVersion,
     trackedMinutes,
     progress: progress as WeekGoalProgress[],
     weeklyAttention: weeklyAttention as WeekGoalDays[],

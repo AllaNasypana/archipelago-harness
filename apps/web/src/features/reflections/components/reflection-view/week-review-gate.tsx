@@ -4,6 +4,7 @@ import { formatCalendarRange, getMessages, type Locale } from '@/features/i18n';
 import { reflectionHref } from '../../utils/reflection-href';
 import { requireWeekReview } from '../../utils/require-week-review';
 import { WeekStatusBadge } from '../week-status-badge';
+import { FinalizedBanner } from './finalized-banner';
 import { WeekContent } from './week-content';
 import { WeekLoadError } from './week-load-error';
 import { YourReflection } from './your-reflection';
@@ -32,9 +33,28 @@ export async function WeekReviewGate({ locale, week }: WeekReviewGateProps): Pro
       >
         {review ? <WeekStatusBadge status={review.status} /> : null}
       </PageHeader>
+      {review?.finalizedAt ? (
+        <FinalizedBanner
+          locale={locale}
+          finalizedAt={review.finalizedAt}
+          timeZone={review.timeZone}
+        />
+      ) : null}
       {review ? <WeekContent locale={locale} review={review} /> : <WeekLoadError />}
       {/* Outside both branches: a failed re-read must keep its text. */}
-      <YourReflection week={week} status={review?.status ?? null} />
+      <YourReflection
+        week={week}
+        review={
+          review
+            ? {
+                weekStart: review.weekStart,
+                weekEnd: review.weekEnd,
+                status: review.status,
+                reviewVersion: review.reviewVersion,
+              }
+            : null
+        }
+      />
     </>
   );
 }

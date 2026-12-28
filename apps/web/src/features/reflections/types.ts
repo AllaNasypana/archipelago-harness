@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import type { Locale } from '@/features/i18n/server';
 import type { PagedList, PagedListPage } from '@/types/paged-list';
 import type { ANSWER_FIELDS } from './constants';
+import type { finalizeWeekBodySchema } from './schemas/finalize-week-body-schema';
 import type { saveAnswersBodySchema } from './schemas/save-answers-body-schema';
 
 export type PastWeek = {
@@ -104,13 +105,53 @@ export type UseAnswersAutosave = AutosaveSnapshot & {
   retry: () => void;
   takeLatest: AnswersAutosave['takeLatest'];
 };
+export type FinalizeReview = Pick<PastWeek, 'weekStart' | 'weekEnd' | 'status'> & {
+  reviewVersion: string;
+};
+export type FinalizeWeekBody = z.infer<typeof finalizeWeekBodySchema>;
+export type FinalizeWeekOutcome = { kind: 'finalized' | 'session_ended' | 'failed' };
+export type FinalizeRowState = 'none' | 'loading' | 'saving' | 'failed' | 'conflict' | 'ready';
+/** What Finalize Week asks of the answers of the opening. */
+export type FinalizableAnswers = {
+  /** The server has finalized the week. */
+  isConfirmed: boolean;
+  /** `null` while no answers are held. */
+  answersVersion: number | null;
+  saveState: AutosaveStatus;
+  /** Keeps what the section shows, whatever is read, until `release`. */
+  hold: () => void;
+  /** The week counts as finalized, and its answers as not read until the next read. */
+  confirm: () => void;
+  release: () => void;
+  readAgain: () => Promise<ReadAnswersOutcome | undefined>;
+};
+export type FinalizeDialogState = {
+  step: 'open' | 'finalizing' | 'error';
+  /** Taken at the press, as the dates of the week are. */
+  confirmation: FinalizeWeekBody;
+  weekStart: string;
+  weekEnd: string;
+};
+export type UseFinalizeWeek = {
+  rowState: FinalizeRowState;
+  dialog: FinalizeDialogState | null;
+  open: () => void;
+  cancel: () => void;
+  confirm: () => void;
+  onCloseFocus: (event: Event) => void;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  cancelRef: RefObject<HTMLButtonElement | null>;
+};
 export type UseYourReflection = {
-  /** Also a finalized week's section, while it holds unsaved or locked text. */
+  /** Once a status of the week is known. */
   isShown: boolean;
+  /** A finalized week with nothing unsaved: the answers are text. */
+  isText: boolean;
+  finalization: FinalizableAnswers;
   status: AutosaveStatus;
   isRetrying: boolean;
   answers: Record<AnswerField, string> | null;
-  /** Set while this opening has read no answers and its read has failed. */
+  /** Set while the answers to show have not been read and a read has failed or is due. */
   loadError: { onRetry: () => void; isPending: boolean } | null;
   change: (field: AnswerField, text: string) => void;
   flush: () => void;
