@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import { SignInForm } from './index';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -15,9 +15,11 @@ function renderForm(locale: Locale = 'en') {
   const client = new QueryClient();
   return render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <SignInForm />
-      </QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <SignInForm />
+        </QueryClientProvider>
+      </LeaveGuardProvider>
       <Toaster />
     </I18nProvider>,
   );
@@ -70,6 +72,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('location', { ...window.location, replace });
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -173,7 +176,7 @@ describe('SignInForm submit (AC-2)', () => {
     ['en', '/en/dashboard'],
     ['uk', '/uk/dashboard'],
   ] as const)(
-    'replaces the URL with %s dashboard on 204 and stays loading (AC-2)',
+    'replaces the URL with %s dashboard on 204 and stays loading (US-08-13-web AC-1)',
     async (locale, target) => {
       fetchMock.mockResolvedValue(bff(204));
       const user = userEvent.setup();
@@ -599,9 +602,11 @@ describe('SignInForm recovery prop (AC-2)', () => {
     const client = new QueryClient();
     return render(
       <I18nProvider locale="en" messages={getMessages('en')}>
-        <QueryClientProvider client={client}>
-          <SignInForm recovery={recovery} />
-        </QueryClientProvider>
+        <LeaveGuardProvider>
+          <QueryClientProvider client={client}>
+            <SignInForm recovery={recovery} />
+          </QueryClientProvider>
+        </LeaveGuardProvider>
       </I18nProvider>,
     );
   }

@@ -9,7 +9,6 @@ import { SessionRecovery } from './index';
 import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -143,7 +142,12 @@ describe('SessionRecovery initial state (AC-2)', () => {
   });
 });
 
+/** Per group: the Google group takes its own copy of `location` after changing the URL. */
+const stubLocation = () => vi.stubGlobal('location', { ...window.location, replace });
+
 describe('SessionRecovery destination (AC-3, AC-4)', () => {
+  beforeEach(stubLocation);
+
   it('goes to returnTo with the current locale after sign-in (AC-3)', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     const user = userEvent.setup();
@@ -168,6 +172,8 @@ describe('SessionRecovery destination (AC-3, AC-4)', () => {
 });
 
 describe('SessionRecovery submit lock (AC-5)', () => {
+  beforeEach(stubLocation);
+
   it('shows "Signing In…" disabled and sends one request for a second Enter and click (AC-5)', async () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     const user = userEvent.setup();

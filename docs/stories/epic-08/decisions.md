@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 15
-updated_at: 2026-12-28T09:15:24Z
+version: 16
+updated_at: 2026-12-28T14:12:03Z
 produced_by: backlog-sync
 ---
 
@@ -276,3 +276,15 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   dialog that is cancelled returns the focus to Finalize Week as the rule says.
 - **Source:** owner, 2026-12-28, US-08-10-web CLARIFICATION Q5
 - **Affects:** US-08-10-web, US-08-01-ops
+
+### D-08-21 — A sign-in through the form opens the next page as a new document
+
+- **Status:** DECIDED
+- **Decision:** After a successful sign-in or registration through the form, the next page is opened
+  as a new document, not by a client navigation; the destinations stay (FR-001, FR-034). Nothing the
+  tab kept for the previous account survives it: the two Dashboard stores, and the kept lists and
+  pages. This is how item 2 of D-07-11 is repaired, instead of clearing the two stores. A sign-in is
+  therefore a first open for whoever signs in, the same user after an ended session included: no
+  Updated notice for a save not yet seen on the Dashboard.
+- **Source:** owner, 2026-12-28, US-08-13-web CLARIFICATION Q1, Q2
+- **Affects:** US-08-13-web, US-08-01-ops

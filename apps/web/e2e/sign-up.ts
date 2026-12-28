@@ -17,13 +17,33 @@ export const SIGN_UP_FULL_NAME = 'Browser Check';
  * Returns the email it typed: the move-back command takes it. A check that signs in again passes
  * the password; it is kept out of failure output.
  */
-export async function signUp(page: Page, password = `${crypto.randomUUID()}Aa1!`): Promise<string> {
+export async function signUp(page: Page, password = newPassword()): Promise<string> {
+  return registerOn(page, password, () => page.goto('/en/register'));
+}
+
+/** The same on a Register page that is already open. `beforeSubmit` runs after the last field. */
+export async function registerHere(
+  page: Page,
+  password = newPassword(),
+  beforeSubmit?: () => Promise<void>,
+): Promise<string> {
+  return registerOn(page, password, async () => {}, beforeSubmit);
+}
+
+const newPassword = () => `${crypto.randomUUID()}Aa1!`;
+
+async function registerOn(
+  page: Page,
+  password: string,
+  open: () => Promise<unknown>,
+  beforeSubmit?: () => Promise<void>,
+): Promise<string> {
   const email = `browser-check-${crypto.randomUUID()}@example.test`;
   // The page snapshot of a failed test holds the value of a password field. Playwright takes it
   // after the test function ended, so this is removed only when the sign-up succeeded.
   process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
   try {
-    await page.goto('/en/register');
+    await open();
     const checklist = page.getByRole('list', { name: t.checklistLabel });
     // The checklist updates only after hydration; an earlier submit would put the password in
     // the URL.
@@ -44,6 +64,7 @@ export async function signUp(page: Page, password = `${crypto.randomUUID()}Aa1!`
       .fill(email, { timeout: STEP_LIMIT_MS });
     const consent = page.getByRole('checkbox');
     await clickWithFacts(page, consent, () => consent.check({ timeout: STEP_LIMIT_MS }));
+    await beforeSubmit?.();
     await submitRegistration(page);
     await page.waitForURL('**/en/welcome');
   } catch (error) {
@@ -55,13 +76,36 @@ export async function signUp(page: Page, password = `${crypto.randomUUID()}Aa1!`
 
 /** Signs in from the Sign In page, with the password kept out of failure output as above. */
 export async function signIn(page: Page, email: string, password: string): Promise<void> {
+  await signInOn(page, email, password, async () => {
+    await page.goto('/en/login');
+    await page.waitForLoadState('networkidle');
+  });
+}
+
+/** The same on a Sign In page that is already open. `beforeSubmit` runs after the last field. */
+export async function signInHere(
+  page: Page,
+  email: string,
+  password: string,
+  beforeSubmit?: () => Promise<void>,
+): Promise<void> {
+  await signInOn(page, email, password, async () => {}, beforeSubmit);
+}
+
+async function signInOn(
+  page: Page,
+  email: string,
+  password: string,
+  open: () => Promise<unknown>,
+  beforeSubmit?: () => Promise<void>,
+): Promise<void> {
   const text = en.auth.signIn;
   process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
   try {
-    await page.goto('/en/login');
-    await page.waitForLoadState('networkidle');
+    await open();
     await page.getByRole('textbox', { name: text.email, exact: true }).fill(email);
     await page.getByRole('textbox', { name: text.password, exact: true }).fill(password);
+    await beforeSubmit?.();
     await page.getByRole('button', { name: text.submit, exact: true }).click();
     await page.waitForURL((url) => !url.pathname.endsWith('/login'));
   } catch (error) {

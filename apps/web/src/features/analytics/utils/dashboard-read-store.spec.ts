@@ -401,3 +401,107 @@ describe('dashboard-read-store: the outdated read (US-07-08-web AC-1, AC-4)', ()
     expect(claim(show(read('b')))).toBe(false);
   });
 });
+
+describe('dashboard-read-store: a new entry and the navigation (US-08-13-web AC-2)', () => {
+  const note = (type: 'push' | 'replace' | 'traverse') => saves.noteNavigationStart(type);
+
+  /** Week shown with `a` at an entry, then left. */
+  async function shownAndLeft() {
+    const release = open('e1');
+    show(read('a'));
+    await leave(release);
+  }
+
+  /** An outdated read gives no line and is read again; the next differing read gives it. */
+  function expectLateThenLine() {
+    const late = show(read('a'));
+    expect(claim(late)).toBe(true);
+    expect(line()).toBeNull();
+    expect(onScreen()).toBe(false);
+    show(read('b'));
+    expect(line()).not.toBeNull();
+  }
+
+  it('dates a new entry before a save that settled after the press (AC-2)', async () => {
+    await shownAndLeft();
+    note('push');
+    save();
+    open('e2');
+
+    expectLateThenLine();
+  });
+
+  it('is not outdated after a save that settled before the press (AC-2)', async () => {
+    await shownAndLeft();
+    note('push');
+    save();
+    note('push');
+    open('e2');
+
+    const fresh = show(read('b'));
+
+    expect(claim(fresh)).toBe(false);
+    expect(line()).not.toBeNull();
+  });
+
+  it('keeps the date of a known entry over a later push (AC-2)', async () => {
+    await shownAndLeft();
+    save();
+    note('push');
+    open('e1');
+
+    expect(claim(show(read('b')))).toBe(true);
+  });
+
+  it('keeps the date of a known entry over a later traverse (AC-2)', async () => {
+    save();
+    note('push');
+    await shownAndLeft();
+    note('traverse');
+    open('e1');
+
+    expect(claim(show(read('b')))).toBe(false);
+  });
+
+  it('is outdated by Back to a Dashboard pressed and never shown (AC-2)', async () => {
+    await shownAndLeft();
+    note('push');
+    save();
+    note('push');
+    note('traverse');
+    open('e2');
+
+    expectLateThenLine();
+  });
+
+  it('is not outdated by Back without a save in the document (AC-2)', () => {
+    note('traverse');
+    open('e1');
+
+    const answer = show(read('a'));
+
+    expect(claim(answer)).toBe(false);
+    expect(onScreen()).toBe(true);
+  });
+
+  it('gives no line on the first switch to the other period after a late save (AC-2)', async () => {
+    const lastWeek = '2026-11-16';
+    const releasePast = open('e0', 'previous');
+    show(read('p', lastWeek));
+    await leave(releasePast);
+    const release = open('e1');
+    show(read('a'));
+    note('push');
+    save();
+    release();
+    open('e1', 'previous');
+    await Promise.resolve();
+
+    const late = show(read('p', lastWeek));
+    expect(claim(late)).toBe(true);
+    expect(line()).toBeNull();
+    show(read('q', lastWeek));
+
+    expect(line()).toBeNull();
+  });
+});

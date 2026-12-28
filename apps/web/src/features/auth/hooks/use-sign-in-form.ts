@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegister } from 'react-hook-form';
 import { useMountEffect } from '@/hooks/use-mount-effect';
@@ -14,11 +13,12 @@ import { recoveryDestination } from '../utils/recovery-destination';
 import { toastOf } from '../utils/sign-in-toast';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import { useErrorToast } from '@/hooks/use-error-toast';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useRetryCountdown } from './use-retry-countdown';
 
 export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) {
   const { locale, messages } = useI18n();
-  const router = useRouter();
+  const { disarm } = useLeaveGuard();
   const countdown = useRetryCountdown();
   const errorToast = useErrorToast();
   const isLocked = useRef(false);
@@ -53,7 +53,9 @@ export function useSignInForm({ recovery }: { recovery?: SignInRecovery } = {}) 
     const outcome = await mutation.mutateAsync(values);
     if (outcome.ok) {
       hasSucceeded.current = true;
-      router.replace(
+      // A new document: nothing the tab kept for the previous session stays (D-08-21).
+      disarm();
+      window.location.replace(
         recovery ? recoveryDestination(recovery.returnTo, locale) : `/${locale}/dashboard`,
       );
       return;

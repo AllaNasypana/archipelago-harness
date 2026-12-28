@@ -3,10 +3,12 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
 import { getMessages, I18nProvider } from '@/features/i18n';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { isUnloadPrevented } from '@/test/is-unload-prevented';
 import { useRegisterForm } from './use-register-form';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),
   dismissErrorToast: vi.fn(),
@@ -20,29 +22,33 @@ function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient();
   return (
     <I18nProvider locale="en" messages={getMessages('en')}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </LeaveGuardProvider>
     </I18nProvider>
   );
 }
 
 async function renderFilled() {
   const hook = renderHook(() => useRegisterForm(), { wrapper });
+  await fill(hook.result.current.register);
+  return hook;
+}
+
+async function fill(register: ReturnType<typeof useRegisterForm>['register']) {
   const text = { fullName: 'Ada Lovelace', email: 'ada@example.com', password: 'Abcdef1!' };
   await act(async () => {
     for (const [name, value] of Object.entries({
       ...text,
       passwordConfirmation: text.password,
     })) {
-      await hook.result.current
-        .register(name as 'fullName')
-        .onChange({ target: { name, value }, type: 'change' });
+      await register(name as 'fullName').onChange({ target: { name, value }, type: 'change' });
     }
-    await hook.result.current.register('acceptTerms').onChange({
+    await register('acceptTerms').onChange({
       target: { name: 'acceptTerms', value: true },
       type: 'change',
     });
   });
-  return hook;
 }
 
 const bff = (status: number, body?: unknown, headers: Record<string, string> = {}) =>
@@ -54,6 +60,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('location', { ...window.location, replace });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -147,5 +154,28 @@ describe('useRegisterForm outcomes (AC-5, AC-6)', () => {
       tone: 'destructive',
       title: 'Something went wrong. Please try again.',
     });
+  });
+});
+
+describe('useRegisterForm and the leave guard (US-08-13-web AC-1)', () => {
+  it('disarms the guard before the new document is opened (AC-1)', async () => {
+    fetchMock.mockResolvedValue(bff(204));
+    const { result } = renderHook(() => ({ form: useRegisterForm(), guard: useLeaveGuard() }), {
+      wrapper,
+    });
+    await fill(result.current.form.register);
+    act(() => result.current.guard.arm(() => {}));
+    expect(isUnloadPrevented()).toBe(true);
+    let wasPrevented: boolean | null = null;
+    replace.mockImplementationOnce(() => {
+      wasPrevented = isUnloadPrevented();
+    });
+
+    await act(async () => {
+      await result.current.form.onSubmit();
+    });
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(wasPrevented).toBe(false);
   });
 });

@@ -3,10 +3,12 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { getMessages, I18nProvider } from '@/features/i18n';
 import { dismissErrorToast, showErrorToast } from '@/components/ui/error-toast';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
+import { isUnloadPrevented } from '@/test/is-unload-prevented';
 import { useSignInForm } from './use-sign-in-form';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('@/components/ui/error-toast', () => ({
   showErrorToast: vi.fn(),
   dismissErrorToast: vi.fn(),
@@ -18,7 +20,9 @@ function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient();
   return (
     <I18nProvider locale="en" messages={getMessages('en')}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </LeaveGuardProvider>
     </I18nProvider>
   );
 }
@@ -47,6 +51,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('location', { ...window.location, replace });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -365,7 +370,7 @@ describe('useSignInForm recovery mode (AC-3, AC-5)', () => {
     ['a rejected returnTo', { recovery: { returnTo: '//evil.example' } }, '/en/dashboard'],
     ['no recovery option (Login)', undefined, '/en/dashboard'],
   ] as const)(
-    'goes to the right path after 204 with %s (AC-3, AC-4)',
+    'opens the right path as a new document after 204 with %s (US-08-13-web AC-1)',
     async (_name, options, expected) => {
       fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
       const { result } = await renderRecovery(options);
@@ -401,5 +406,38 @@ describe('useSignInForm recovery mode (AC-3, AC-5)', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useSignInForm and the leave guard (US-08-13-web AC-1)', () => {
+  it('disarms the guard before the new document is opened (AC-1)', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const { result } = renderHook(() => ({ form: useSignInForm(), guard: useLeaveGuard() }), {
+      wrapper,
+    });
+    await act(async () => {
+      for (const [name, value] of [
+        ['email', 'a@b.c'],
+        ['password', 'secret'],
+      ] as const) {
+        await result.current.form.register(name).onChange({
+          target: { name, value },
+          type: 'change',
+        });
+      }
+    });
+    act(() => result.current.guard.arm(() => {}));
+    expect(isUnloadPrevented()).toBe(true);
+    let wasPrevented: boolean | null = null;
+    replace.mockImplementationOnce(() => {
+      wasPrevented = isUnloadPrevented();
+    });
+
+    await act(async () => {
+      await result.current.form.onSubmit();
+    });
+
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(wasPrevented).toBe(false);
   });
 });

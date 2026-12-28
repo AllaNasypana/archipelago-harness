@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import { RegisterForm } from './index';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
 const fetchMock = vi.fn<typeof fetch>();
 type User = ReturnType<typeof userEvent.setup>;
@@ -16,9 +16,11 @@ function renderForm(locale: Locale = 'en') {
   const client = new QueryClient();
   return render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={client}>
-        <RegisterForm />
-      </QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={client}>
+          <RegisterForm />
+        </QueryClientProvider>
+      </LeaveGuardProvider>
       <Toaster />
     </I18nProvider>,
   );
@@ -118,6 +120,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('location', { ...window.location, replace });
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -523,7 +526,7 @@ describe('RegisterForm submit (AC-4)', () => {
     ['en', '/en/welcome', 'Create account'],
     ['uk', '/uk/welcome', 'Створити обліковий запис'],
   ] as const)(
-    'replaces the URL with the %s welcome page on 204 (AC-4)',
+    'replaces the URL with the %s welcome page on 204 (US-08-13-web AC-1)',
     async (locale, target, name) => {
       fetchMock.mockResolvedValue(bff(204));
       const user = userEvent.setup();

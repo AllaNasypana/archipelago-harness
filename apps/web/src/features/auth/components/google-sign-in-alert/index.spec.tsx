@@ -4,10 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { Suspense } from 'react';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { GOOGLE_BUTTON_ID } from '../../constants';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import { GoogleSignInAlert } from './index';
 import { SignInForm } from '../sign-in-form';
-
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -32,15 +31,17 @@ async function renderAlert(query: Query, locale: Locale = 'en', url = '/en/login
   await act(async () => {
     render(
       <I18nProvider locale={locale} messages={getMessages(locale)}>
-        <QueryClientProvider client={new QueryClient()}>
-          <Suspense fallback={null}>
-            <GoogleSignInAlert query={Promise.resolve(query)} />
-          </Suspense>
-          <button type="button" id={GOOGLE_BUTTON_ID}>
-            Stand-in Google button
-          </button>
-          <SignInForm />
-        </QueryClientProvider>
+        <LeaveGuardProvider>
+          <QueryClientProvider client={new QueryClient()}>
+            <Suspense fallback={null}>
+              <GoogleSignInAlert query={Promise.resolve(query)} />
+            </Suspense>
+            <button type="button" id={GOOGLE_BUTTON_ID}>
+              Stand-in Google button
+            </button>
+            <SignInForm />
+          </QueryClientProvider>
+        </LeaveGuardProvider>
       </I18nProvider>,
     );
   });
