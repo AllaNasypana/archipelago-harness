@@ -83,9 +83,9 @@ the app shell from EPIC-02 on.
   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
-  semantics. The two exceptions are the Plan form below 400 px (EPIC-06) and Weekly Attention By
-  goal below 640 px (EPIC-08): their parts change display and each carries its explicit table
-  role.
+  semantics. The exceptions are the Plan form below 400 px (EPIC-06) and Weekly Attention By
+  goal and Goal progress below 640 px (EPIC-08): their parts change display and each carries
+  its explicit table role.
 - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
   is inert (the Radix modal behaviour; no `inert` attribute, D-03-08). A confirmation opens with the focus on Cancel. On close the focus returns to the
   control that opened the dialog, or to the page title when the action removed that control;
@@ -764,8 +764,8 @@ Decisions the mockups make where the epic is silent, approved with them:
   - A third view, **Goal progress**, after By day and By goal, replaces the Goal Progress table.
     One row per Goal: the name (the Project under it for a repeated name) on the left; a track
     from 0% to 100% with dashed guides at every 25%; a hollow dot at Start and a filled dot at
-    End, joined by a line, each with its percent, one dot when they are equal; the Change in pp
-    on the right. A rise is `text-info` with its line in the same blue, 0 pp is muted, a fall
+    End, joined by a line, each with its percent, one dot when they are equal; the Change in
+    whole pp on the right. A rise is `text-info` with its line in the same blue, 0 pp is muted, a fall
     is red (`text-destructive`, line and Change) and keeps its minus sign. A legend names the
     two dots, Start and End. Every Goal of the view is a row; there is no "Other goals", and
     the chips are not shown with this view. Not drawn in the mockup: the owner's sketch of
@@ -775,11 +775,6 @@ Decisions the mockups make where the epic is silent, approved with them:
   overview. There is no "Ready to Finalize" status.
 - **Overview.** A table of Week, Status and the time of finalization; no Pending / Finalized
   filter and no figures of the week; 25 weeks, then Load more (ADR-013).
-- **Goal Progress** (a table until 2026-12-28; now the Goal progress view above, which keeps
-  the whole percentage points). Start, End and Change in whole percentage points; the Change is coloured
-  by its sign as the Δ of the Attention Comparison (owner, 2026-12-27; it replaces the
-  uncoloured Change of 2026-12-25): a rise `text-info`, a fall `text-warning-text`, a 0 pp
-  muted; below 640 px Start and End stand under the Goal.
 - **Autosave status** stands in the heading of Your Reflection; each field shows its count
   against 2,000 and stops at the limit. A draft version conflict is a warning banner in the
   section with **Load the latest answers**; the fields are read-only until then.

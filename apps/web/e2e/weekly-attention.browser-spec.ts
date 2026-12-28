@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
 import { bffCall, type DashboardData } from './dashboard-data';
-import { addTime, pastWeekData } from './past-weeks';
+import { addTime, pastWeekData, progressWeek, type SeededGoal } from './past-weeks';
 import { signUp } from './sign-up';
 
 const messages = { en, uk };
@@ -267,7 +267,7 @@ test('opens and closes each day by keyboard; the drawing is no stop (AC-2)', asy
   const monday = days(page).first();
 
   await page.getByRole('main').getByRole('link', { name: en.reflections.overview.heading }).focus();
-  for (const pill of [text().byDay, text().byGoal]) {
+  for (const pill of [text().byDay, text().byGoal, text().goalProgress]) {
     await page.keyboard.press(tab);
     await expect(button(page, pill)).toBeFocused();
   }
@@ -587,7 +587,8 @@ test('reaches the pills, Select all and the chips by keyboard (US-08-05-web AC-2
   const after = page
     .getByRole('table', { name: en.dashboard.comparison.title })
     .getByRole('link', { name: data.goal });
-  const stops = [byDay, byGoal, selectAll, first, second, after];
+  const progress = button(page, text().goalProgress);
+  const stops = [byDay, byGoal, progress, selectAll, first, second, after];
   async function press(control: Locator, key: string) {
     await control.focus();
     await page.keyboard.press(key);
@@ -687,3 +688,359 @@ for (const locale of ['en', 'uk'] as const) {
     await fits();
   });
 }
+
+/** Every state of a row, a 100-character name, a repeated name and more than eight Goals. */
+const PROGRESS: SeededGoal[] = [
+  { name: 'Rise', before: 20, after: 35 },
+  { name: 'Fall', before: 55, after: 45 },
+  { name: 'Zero' },
+  { name: 'Forty', before: 40 },
+  { name: 'Full', before: 100 },
+  { name: 'Whole', after: 100 },
+  { name: 'Step', after: 1 },
+  { name: LONG_NAME, after: 50 },
+  { name: 'Twin' },
+  { name: 'twin', isInOtherProject: true },
+];
+const UNEQUAL = 5;
+
+/** Chooses Goal progress once the drawing is there, which says that the page takes presses. */
+async function chooseProgress(page: Page, locale: 'en' | 'uk' = 'en') {
+  const pill = button(page, text(locale).goalProgress, locale);
+  await expect(pill).toBeVisible();
+  await expect.poll(() => section(page, locale).locator('svg rect').count()).toBeGreaterThan(0);
+  await pill.click();
+  await expect(table(page, locale).getByRole('columnheader')).toHaveCount(3);
+}
+
+async function openProgress(page: Page, locale: 'en' | 'uk' = 'en') {
+  const email = await signUp(page);
+  const { weekStart } = await progressWeek(page, email, PROGRESS);
+  await page.goto(`/${locale}/reflection?week=${weekStart}`);
+  await chooseProgress(page, locale);
+}
+
+/** A colour token of the theme as the browser computes it. */
+const token = (page: Page, name: string) =>
+  page.evaluate((property) => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = `var(--${property})`;
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  }, name);
+const part = (within: Locator, name: string) => within.locator(`[data-part="${name}"]`);
+const paint = (element: Locator) =>
+  element.evaluate((node) => {
+    const { fill, stroke, strokeDasharray } = getComputedStyle(node);
+    return { fill, stroke, strokeDasharray };
+  });
+/** The horizontal middle of an element; an SVG line may have no width or height. */
+const middle = (element: Locator) =>
+  element.evaluate((node) => {
+    const { x, width } = node.getBoundingClientRect();
+    return x + width / 2;
+  });
+/** The colour of the innermost element of a cell. */
+const textColor = (cell: Locator) =>
+  cell.evaluate((element) => {
+    let node: Element = element;
+    while (node.firstElementChild) node = node.firstElementChild;
+    return getComputedStyle(node).color;
+  });
+
+async function expectAt(element: Locator, scale: Locator, percent: number) {
+  const box = await scale.evaluate((node) => {
+    const { x, width } = node.getBoundingClientRect();
+    return { x, width };
+  });
+
+  expect(Math.abs((await middle(element)) - (box.x + (box.width * percent) / 100))).toBeLessThan(1);
+}
+
+test('draws each row on its scale, in its tone, and the legend (US-08-14-web AC-1, AC-2)', async ({
+  page,
+}) => {
+  await openProgress(page);
+  const [info, destructive, muted, card] = await Promise.all(
+    ['info', 'destructive', 'muted-foreground', 'card'].map((name) => token(page, name)),
+  );
+
+  for (const [name, start, end, tone] of [
+    ['Rise', 20, 35, info],
+    ['Fall', 55, 45, destructive],
+  ] as const) {
+    const line = row(page, name);
+    const scale = part(line, 'scale');
+    expect((await paint(part(line, 'line'))).stroke).toBe(tone);
+    expect((await paint(part(line, 'end'))).fill).toBe(tone);
+    expect(await paint(part(line, 'start'))).toMatchObject({ fill: card, stroke: tone });
+    expect(await textColor(line.getByRole('cell').nth(1))).toBe(tone);
+    await expectAt(part(line, 'start'), scale, start);
+    await expectAt(part(line, 'end'), scale, end);
+  }
+  for (const [name, value] of [
+    ['Zero', 0],
+    ['Forty', 40],
+    ['Full', 100],
+  ] as const) {
+    const line = row(page, name);
+    await expect(part(line, 'line')).toHaveCount(0);
+    await expect(part(line, 'start')).toHaveCount(0);
+    await expect(part(line, 'end')).toHaveCount(1);
+    await expect(part(line, 'percent')).toHaveText([`${value}%`]);
+    expect((await paint(part(line, 'end'))).fill).toBe(muted);
+    expect(await textColor(line.getByRole('cell').nth(1))).toBe(muted);
+    await expectAt(part(line, 'end'), part(line, 'scale'), value);
+  }
+
+  const guides = part(row(page, 'Rise'), 'guide');
+  await expect(guides).toHaveCount(5);
+  for (const [index, percent] of [0, 25, 50, 75, 100].entries()) {
+    const guide = guides.nth(index);
+    expect((await paint(guide)).strokeDasharray).not.toBe('none');
+    await expect(guide).toHaveText('');
+    await expectAt(guide, part(row(page, 'Rise'), 'scale'), percent);
+  }
+
+  await expect(part(table(page), 'start')).toHaveCount(UNEQUAL);
+  await expect(part(section(page), 'start')).toHaveCount(UNEQUAL + 1);
+  const legendStart = await paint(part(section(page), 'start').last());
+  expect(legendStart.stroke).toBe(muted);
+  expect(legendStart.fill).not.toBe(muted);
+  expect((await paint(part(section(page), 'end').last())).fill).toBe(muted);
+  await expect(section(page).getByText(text().start, { exact: true })).toBeVisible();
+  await expect(section(page).getByText(text().end, { exact: true })).toBeVisible();
+});
+
+test('gives a percent over the scale a ground of its own (US-08-14-web AC-5)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openProgress(page);
+  const card = await token(page, 'card');
+
+  const overGuides = await table(page).evaluate((element) => {
+    const rect = (node: Element) => node.getBoundingClientRect();
+    return [...element.querySelectorAll('[data-part="percent"]')].flatMap((ground) => {
+      const line = ground.closest('tr')!;
+      const box = rect(ground);
+      const guides = [...line.querySelectorAll('[data-part="guide"]')].filter((guide) => {
+        const x = rect(guide).x + rect(guide).width / 2;
+        return x > box.left && x < box.right;
+      });
+      if (guides.length === 0) return [];
+      const range = document.createRange();
+      range.selectNodeContents(ground);
+      const digits = range.getBoundingClientRect();
+      const under = [...guides, line.querySelector('[data-part="scale"]')!];
+      const drawn = line.querySelectorAll(
+        '[data-part="start"], [data-part="end"], [data-part="line"]',
+      );
+      return {
+        background: getComputedStyle(ground).backgroundColor,
+        holdsText: digits.left >= box.left - 0.5 && digits.right <= box.right + 0.5,
+        isAbove: under.every(
+          (node) => node.compareDocumentPosition(ground) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+        met: [...drawn].filter((node) => {
+          const other = rect(node);
+          return (
+            other.left < box.right - 0.5 &&
+            other.right > box.left + 0.5 &&
+            other.top < box.bottom - 0.5 &&
+            other.bottom > box.top + 0.5
+          );
+        }).length,
+      };
+    });
+  });
+
+  expect(overGuides.length).toBeGreaterThan(0);
+  for (const ground of overGuides) {
+    expect(ground).toEqual({ background: card, holdsText: true, isAbove: true, met: 0 });
+  }
+});
+
+/** Each row's percents from left to right, and whether they meet or leave the Progress cell. */
+const percentsOf = (view: Locator) =>
+  view.evaluate((element) =>
+    [...element.querySelectorAll('tbody tr')].map((line) => {
+      const cell = line.querySelector('[role="cell"]')!.getBoundingClientRect();
+      const boxes = [...line.querySelectorAll('[data-part="percent"]')]
+        .map((node) => ({ text: node.textContent, box: node.getBoundingClientRect() }))
+        .sort((a, b) => a.box.left - b.box.left);
+      return {
+        texts: boxes.map(({ text }) => text),
+        areApart: boxes.every(
+          ({ box }, index) => index === 0 || box.left >= boxes[index - 1]!.box.right,
+        ),
+        areInside: boxes.every(
+          ({ box }) => box.left >= cell.left - 0.5 && box.right <= cell.right + 0.5,
+        ),
+      };
+    }),
+  );
+
+/** What is wrong with the placing of name, track and Change in the rows at this width. */
+const misplaced = (view: Locator, width: number) =>
+  view.evaluate((element, viewport) => {
+    return [...element.querySelectorAll('tbody tr')].flatMap((line) => {
+      const [name, track, change] = [...line.children].map((cell) => cell.getBoundingClientRect());
+      const range = document.createRange();
+      range.selectNodeContents(line.children[2]!);
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      const rules =
+        viewport < 640
+          ? {
+              'Change beside the name': change!.left >= name!.right - 1,
+              'Change at the top': Math.abs(change!.top - name!.top) <= 1,
+              'track under both': track!.top >= Math.max(name!.bottom, change!.bottom) - 1,
+              'track over the width':
+                track!.left <= name!.left + 1 && track!.right >= change!.right - 1,
+            }
+          : {
+              'name, then track': name!.right <= track!.left + 1,
+              'track, then Change': track!.right <= change!.left + 1,
+              'side by side': track!.top < name!.bottom && change!.top < track!.bottom,
+            };
+      return Object.entries({ ...rules, 'Change on one line': lines === 1 })
+        .filter(([, holds]) => !holds)
+        .map(([rule]) => `${rule}: ${line.textContent?.slice(0, 20)}`);
+    });
+  }, width);
+
+for (const locale of ['en', 'uk'] as const) {
+  test(`keeps the column headers of the view at every width (${locale}) (US-08-14-web AC-2)`, async ({
+    page,
+  }) => {
+    await openProgress(page, locale);
+    const { columns } = messages[locale].goals.details.history;
+    const names = [
+      messages[locale].contributions.list.columns.goal,
+      columns.progress,
+      columns.change,
+    ];
+
+    for (const width of [320, 639, 640, 768]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const name of names) {
+        const header = table(page, locale).getByRole('columnheader', { name, exact: true });
+        await expect(header).toHaveCount(1);
+        const box = await header.evaluate((element) => {
+          const own = element.getBoundingClientRect().width;
+          const line = element.closest('tr')!.getBoundingClientRect().width;
+          return {
+            isClipped: Math.min(own, line) <= 1,
+            holdsText: own > 1 && element.scrollWidth <= element.clientWidth,
+          };
+        });
+        expect(width < 640 ? box.isClipped : box.holdsText, `${name} at ${width}`).toBe(true);
+      }
+    }
+  });
+
+  test(`keeps the percents apart and inside the track at 320 px (${locale}) (US-08-14-web AC-5)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openProgress(page, locale);
+    const view = table(page, locale);
+
+    const rows = await percentsOf(view);
+
+    expect(rows.filter(({ areApart, areInside }) => !areApart || !areInside)).toEqual([]);
+    expect(rows.map(({ texts }) => texts.join(' ')).sort()).toEqual(
+      ['20% 35%', '45% 55%', '0%', '40%', '100%', '0% 100%', '0% 1%', '0% 50%', '0%', '0%'].sort(),
+    );
+  });
+
+  test(`places name, track and Change at every width (${locale}) (US-08-14-web AC-5)`, async ({
+    page,
+  }) => {
+    await openProgress(page, locale);
+    const view = table(page, locale);
+
+    for (const width of [320, 639, 640, 768]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect(view.getByRole('rowheader', { name: LONG_NAME })).toBeVisible();
+      expect(await misplaced(view, width), `at ${width}`).toEqual([]);
+      const rows = await percentsOf(view);
+      expect(rows.filter(({ areApart, areInside }) => !areApart || !areInside)).toEqual([]);
+      await expectNothingWiderThanItsBox(section(page, locale));
+    }
+  });
+
+  test(`has no horizontal scroll in Goal progress at 320 px (${locale}) (US-08-14-web AC-5)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openProgress(page, locale);
+
+    await expect(table(page, locale).getByRole('rowheader')).toHaveCount(PROGRESS.length);
+    await expectNoHorizontalScroll(page);
+    await expectNothingWiderThanItsBox(section(page, locale));
+  });
+}
+
+for (const [name, options] of [
+  ['two versions', { hasTime: true, versions: 2 }],
+  ['one version', { hasTime: true }],
+  ['no plan', { hasTime: true, hasPlan: false }],
+] as const) {
+  test(`chooses the views by keyboard and leaves the section, ${name} (US-08-14-web AC-5)`, async ({
+    page,
+    browserName,
+  }) => {
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    const email = await signUp(page);
+    const data = await pastWeekData(page, email, options);
+    await page.goto(`/en/reflection?week=${data.weekStart}`);
+    const { comparison } = en.dashboard;
+    const after =
+      name === 'two versions'
+        ? page.getByRole('button', { name: comparison.currentVersion.replace('{version}', '2') })
+        : name === 'one version'
+          ? page
+              .getByRole('table', { name: comparison.title })
+              .getByRole('link', { name: data.goal })
+          : page.getByRole('link', { name: comparison.noPlan.viewPreviousContributions });
+    const byDay = button(page, text().byDay);
+    const progress = button(page, text().goalProgress);
+    await expect(progress).toBeVisible();
+    await expect.poll(() => section(page).locator('svg rect').count()).toBeGreaterThan(0);
+
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: en.reflections.overview.heading })
+      .focus();
+    for (const pill of [byDay, button(page, text().byGoal), progress]) {
+      await page.keyboard.press(tab);
+      await expect(pill).toBeFocused();
+    }
+    for (const key of ['Enter', 'Space']) {
+      await byDay.focus();
+      await page.keyboard.press(key);
+      await expect(days(page)).toHaveCount(7);
+      await progress.focus();
+      await page.keyboard.press(key);
+      await expect(progress).toHaveAttribute('aria-pressed', 'true');
+      await expect(progress).toBeFocused();
+      await expect(table(page).getByRole('columnheader')).toHaveCount(3);
+      await page.keyboard.press(tab);
+      await expect(after).toBeFocused();
+    }
+  });
+}
+
+test('keeps Goal progress out of the URL and over no reload (US-08-14-web AC-7)', async ({
+  page,
+}) => {
+  const data = await openWeek(page, { goals: [], times: [[0, 0, 60]] });
+  await chooseProgress(page);
+  await expect(page).toHaveURL(data.path);
+
+  await page.reload();
+
+  await expect(button(page, text().byDay)).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, text().goalProgress)).toHaveAttribute('aria-pressed', 'false');
+  await expect(table(page)).toHaveCount(0);
+});

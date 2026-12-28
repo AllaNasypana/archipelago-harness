@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import type { AttentionSeries } from '../types';
+import type { AttentionSeries, AttentionView } from '../types';
 
 /**
  * The view of Weekly Attention and the series switched off, kept by key, also for a series that is
  * not in the week at the moment.
  */
 export function useWeekFilter(series: AttentionSeries[]) {
-  const [isByGoal, showByGoal] = useState(false);
+  const [view, showView] = useState<AttentionView>('day');
   const [offKeys, setOffKeys] = useState<ReadonlySet<string>>(new Set<string>());
   const filtered = series.map((one) => ({ ...one, isShown: !offKeys.has(one.key) }));
   const isAllShown = filtered.every((one) => one.isShown);
@@ -25,5 +25,5 @@ export function useWeekFilter(series: AttentionSeries[]) {
     if (!isAllShown) setOffKeys(new Set<string>());
   }
 
-  return { isByGoal, showByGoal, series: filtered, isAllShown, isNoneShown, toggle, selectAll };
+  return { view, showView, series: filtered, isAllShown, isNoneShown, toggle, selectAll };
 }

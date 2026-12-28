@@ -207,3 +207,20 @@ export type UseLoadLatest = {
   isLoading: boolean;
   load: () => void;
 };
+
+/** The view of Weekly Attention, one per pill. */
+export type AttentionView = 'day' | 'goal' | 'progress';
+/** A reviewed Goal as the Goal progress view shows it, every text formatted. */
+export type ProgressRow = {
+  key: string;
+  name: string;
+  /** Only for a name that occurs more than once. */
+  project: string | null;
+  start: number;
+  end: number;
+  startText: string;
+  endText: string;
+  progressText: string;
+  changeText: string;
+  direction: 'rise' | 'fall' | 'same';
+};

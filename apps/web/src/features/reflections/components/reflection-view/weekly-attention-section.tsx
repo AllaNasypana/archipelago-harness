@@ -1,22 +1,29 @@
 import type { ReactElement } from 'react';
 import type { Locale } from '@/features/i18n';
-import type { WeekGoalDays } from '@/lib/api/get-week-review';
+import type { WeekGoalDays, WeekGoalProgress } from '@/lib/api/get-week-review';
 import { WEEKLY_ATTENTION_TITLE_ID } from '../../constants';
+import { toProgressRows } from '../../utils/progress-rows';
 import { toAttentionSeries, toWeekdays } from '../../utils/week-chart';
 import { WeeklyAttentionContent } from './weekly-attention-content';
 
-type WeeklyAttentionSectionProps = { locale: Locale; goals: WeekGoalDays[] };
+type WeeklyAttentionSectionProps = {
+  locale: Locale;
+  goals: WeekGoalDays[];
+  progress: WeekGoalProgress[];
+};
 
-/** The recorded time of a week by day and Goal; only for a week with time. */
+/** The recorded time of a week by day and Goal, and its progress; only for a week with time. */
 export function WeeklyAttentionSection({
   locale,
   goals,
+  progress,
 }: WeeklyAttentionSectionProps): ReactElement {
   return (
     <section className="card section-card" aria-labelledby={WEEKLY_ATTENTION_TITLE_ID}>
       <WeeklyAttentionContent
         weekdays={toWeekdays(locale, goals)}
         series={toAttentionSeries(locale, goals)}
+        progress={toProgressRows(locale, progress)}
       />
     </section>
   );

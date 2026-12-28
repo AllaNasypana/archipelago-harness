@@ -144,9 +144,7 @@ test('is reached and retried with the keyboard, and Enter adds a line (NFR-005)'
   const email = await signUp(page);
   const data = await pastWeekData(page, email, { hasTime: true });
   await page.goto(`/en/reflection?week=${data.weekStart}`);
-  const before = page
-    .getByRole('region', { name: en.reflections.week.goalProgress.title })
-    .getByRole('link', { name: data.goal });
+  const before = page.getByRole('button', { name: en.focus.comparison.aboutRounding });
   const fields = [t.wentWell, t.didNotGoAsPlanned, t.willChangeNextWeek].map((name) =>
     field(page, name),
   );
@@ -190,9 +188,7 @@ test('loads the latest answers with the keyboard after a conflict (US-08-07-web 
   const email = await signUp(page);
   const data = await pastWeekData(page, email, { hasTime: true });
   await page.goto(`/en/reflection?week=${data.weekStart}`);
-  const before = page
-    .getByRole('region', { name: en.reflections.week.goalProgress.title })
-    .getByRole('link', { name: data.goal });
+  const before = page.getByRole('button', { name: en.focus.comparison.aboutRounding });
   const load = page.getByRole('button', { name: t.conflict.load });
   const fields = [t.wentWell, t.didNotGoAsPlanned, t.willChangeNextWeek].map((name) =>
     field(page, name),

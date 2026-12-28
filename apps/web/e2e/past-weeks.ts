@@ -106,9 +106,9 @@ export function addTime(
   });
 }
 
-/** The first progress update of a Goal made in this week; it still has version 1. */
-export function updateProgress(page: Page, goalId: string, progress: number) {
-  const body = { progress, note: null, version: 1 };
+/** A progress update made in this week; `version` 1 is the first one of the Goal. */
+export function updateProgress(page: Page, goalId: string, progress: number, version = 1) {
+  const body = { progress, note: null, version };
   return bffCall(page, 'PATCH', `/api/goals/${goalId}/progress`, 200, body);
 }
 
@@ -135,4 +135,52 @@ export function answerWeeks(route: Route, items: object[], nextCursor: string | 
 
 export function failWeeks(route: Route) {
   return route.fulfill({ status: 500, json: { code: 'unexpected' } });
+}
+
+/** `before` is the Start of the Goal in the week, `after` its End; neither may be 0 or repeat. */
+export type SeededGoal = {
+  name: string;
+  before?: number;
+  after?: number;
+  isInOtherProject?: boolean;
+};
+
+/**
+ * Makes a finished week without a plan in which these Goals are reviewed: the `before` values a
+ * week earlier, the `after` values in the week, then 30 minutes on Monday for every Goal without
+ * `after`, or for the first Goal. Costs two moves of the account.
+ */
+export async function progressWeek(page: Page, email: string, goals: SeededGoal[]) {
+  const move = async () => {
+    await page.goto('about:blank');
+    await moveBackWeeks(email, 1);
+    await page.goto('/en/dashboard');
+  };
+  const project = async () => {
+    const body = { name: `Progress project ${crypto.randomUUID()}`, priority: 'P1' };
+    return (await bffCall(page, 'POST', '/api/projects', 201, body)).id!;
+  };
+  await page.goto('/en/dashboard');
+  const projects = [await project(), await project()] as const;
+  const made: (SeededGoal & { id: string })[] = [];
+  for (const goal of goals) {
+    const projectId = projects[goal.isInOtherProject ? 1 : 0];
+    const body = { name: goal.name, projectId, priority: 'P1' };
+    const { id } = await bffCall(page, 'POST', '/api/goals', 201, body);
+    made.push({ ...goal, id: id! });
+    if (goal.before !== undefined) await updateProgress(page, id!, goal.before);
+  }
+  await move();
+  for (const { id, before, after } of made) {
+    if (after !== undefined) {
+      await updateProgress(page, id, after, before === undefined ? 1 : 2);
+    }
+  }
+  await move();
+  const { weekStart } = await lastWeek(page);
+  const idle = made.filter((goal) => goal.after === undefined);
+  for (const { id } of idle.length > 0 ? idle : made.slice(0, 1)) {
+    await addTime(page, id, weekStart, 0, 30);
+  }
+  return { weekStart };
 }

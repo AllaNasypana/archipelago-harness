@@ -43,7 +43,7 @@ export function toWeekSeries(
 }
 
 /** Names equal as the api compares them (ADR-015), here only to choose a label. */
-function repeatedNameIds(goals: Pick<WeekGoalDays, 'goalId' | 'name'>[]): Set<string> {
+export function repeatedNameIds(goals: Pick<WeekGoalDays, 'goalId' | 'name'>[]): Set<string> {
   const comparable = (name: string) => name.toLowerCase().replace(/[’ʼ‘`]/g, "'");
   const names = goals.map((goal) => comparable(goal.name));
   const repeats = goals.filter((goal) => {

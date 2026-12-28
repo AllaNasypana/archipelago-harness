@@ -7,25 +7,21 @@ import type { Locale } from '@/features/i18n';
 import type { WeekReview } from '@/lib/api/get-week-review';
 import type { ComparedVersion } from '@/lib/api/version-attention';
 import type { WeekVersionView } from '../../types';
-import { GoalProgressSection } from './goal-progress-section';
 import { WeekSections } from './week-sections';
 import { WeeklyAttentionSection } from './weekly-attention-section';
 
 type WeekContentProps = { locale: Locale; review: WeekReview };
 
 /**
- * The cards, Weekly Attention, comparison and Goal Progress of a week that was read. Synchronous:
- * it reads nothing. Weekly Attention and Goal Progress are the same for both plan versions.
+ * The cards, Weekly Attention and comparison of a week that was read. Synchronous: it reads
+ * nothing. Weekly Attention, with the progress of the Goals, is the same for both plan versions.
  */
 export function WeekContent({ locale, review }: WeekContentProps): ReactElement {
   const { weekStart, weekEnd, trackedMinutes, original, current, progress } = review;
   const weeklyAttention =
     review.weeklyAttention.length > 0 ? (
-      <WeeklyAttentionSection locale={locale} goals={review.weeklyAttention} />
+      <WeeklyAttentionSection locale={locale} goals={review.weeklyAttention} progress={progress} />
     ) : null;
-  const goalProgress = (
-    <GoalProgressSection locale={locale} hasPlan={current !== null} goals={progress} />
-  );
   const summaryOf = (version: ComparedVersion | null) => (
     <SummaryCards locale={locale} isPast trackedMinutes={trackedMinutes} version={version} />
   );
@@ -44,7 +40,6 @@ export function WeekContent({ locale, review }: WeekContentProps): ReactElement 
               : null
           }
         />
-        {goalProgress}
       </>
     );
   }
@@ -58,13 +53,10 @@ export function WeekContent({ locale, review }: WeekContentProps): ReactElement 
   });
 
   return (
-    <>
-      <WeekSections
-        weeklyAttention={weeklyAttention}
-        current={viewOf(current)}
-        original={original && original.version !== current.version ? viewOf(original) : null}
-      />
-      {goalProgress}
-    </>
+    <WeekSections
+      weeklyAttention={weeklyAttention}
+      current={viewOf(current)}
+      original={original && original.version !== current.version ? viewOf(original) : null}
+    />
   );
 }

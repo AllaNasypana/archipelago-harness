@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatWeekdayLong, formatWeekdayShort } from '@/features/i18n';
-import { weekDays, weekGoalDays } from '@/test/fixtures/week-review';
+import type { WeekGoalProgress } from '@/lib/api/get-week-review';
+import { goalProgress, weekDays, weekGoalDays } from '@/test/fixtures/week-review';
 import { TestProviders } from '@/test/render-with-i18n';
 import { WeeklyAttentionSection } from './weekly-attention-section';
 
@@ -32,11 +33,11 @@ const tenGoals = () =>
 const isDayName = (locale: Locale) => (name: string) =>
   [0, 1, 2, 3, 4, 5, 6].some((index) => name.startsWith(`${weekday(index, locale)}:`));
 
-function show(goals = twoGoals(), locale: Locale = 'en') {
+function show(goals = twoGoals(), locale: Locale = 'en', progress: WeekGoalProgress[] = []) {
   const user = userEvent.setup();
   render(
     <TestProviders locale={locale}>
-      <WeeklyAttentionSection locale={locale} goals={goals} />
+      <WeeklyAttentionSection locale={locale} goals={goals} progress={progress} />
       <button type="button">Elsewhere</button>
     </TestProviders>,
   );
@@ -518,5 +519,156 @@ describe('WeeklyAttentionSection with every series off (US-08-05-web AC-6)', () 
     expect(has('No goal is selected.')).toBe(false);
     if (other === 'By goal') expect(rowNames()).toEqual(['Read books', 'Ship the app']);
     else expect(dayButtons()).toHaveLength(7);
+  });
+});
+
+const progressOf = (goalId: string, name: string, start = 20, end = 35) =>
+  goalProgress({ goalId, name, start, end, change: end - start });
+const twoProgress = () => [
+  progressOf('goal-1', 'Read books'),
+  progressOf('goal-2', 'Ship the app', 55, 45),
+];
+const rowHeaders = () => bodyRows().map((row) => within(row).getByRole('rowheader'));
+
+describe('WeeklyAttentionSection Goal progress (US-08-14-web AC-1, AC-2)', () => {
+  const TEXT = {
+    en: {
+      title: 'Weekly Attention',
+      pills: ['By day', 'By goal', 'Goal progress'],
+      description:
+        'The progress of each goal from the start to the end of that week, not its progress today. The goals are those of the Current Plan and those with time recorded or progress updated in that week.',
+      byDayText: 'The time recorded on each day of the week, by goal.',
+      columns: ['Goal', 'Progress', 'Change'],
+      cells: ['Start 20%, End 35%', 'Start 55%, End 45%', 'Start 40%, End 40%'],
+      changes: ['+15 pp', '−10 pp', '0 pp'],
+      legend: ['Start', 'End'],
+    },
+    uk: {
+      title: 'Увага за тиждень',
+      pills: ['За днями', 'За цілями', 'Прогрес цілей'],
+      description:
+        'Прогрес кожної цілі від початку до кінця того тижня, а не її прогрес сьогодні. Це цілі поточного плану й цілі, на які того тижня записано час або оновлено прогрес.',
+      byDayText: 'Час, записаний у кожен день тижня, за цілями.',
+      columns: ['Ціль', 'Прогрес', 'Зміна'],
+      cells: ['Початок 20%, кінець 35%', 'Початок 55%, кінець 45%', 'Початок 40%, кінець 40%'],
+      changes: ['+15 в. п.', '−10 в. п.', '0 в. п.'],
+      legend: ['Початок', 'Кінець'],
+    },
+  } as const;
+
+  it.each(['en', 'uk'] as const)(
+    'is the third view in %s: a table of Start, End and Change with a legend (AC-1, AC-2)',
+    async (locale) => {
+      const text = TEXT[locale];
+      const { user } = show(twoGoals(), locale, [
+        ...twoProgress(),
+        progressOf('goal-3', 'Run', 40, 40),
+      ]);
+      const pills = () => text.pills.map((name) => button(name).getAttribute('aria-pressed'));
+
+      await user.click(button(text.pills[2]));
+
+      expect(pills()).toEqual(['false', 'false', 'true']);
+      expect(has(text.description)).toBe(true);
+      expect(has(text.byDayText)).toBe(false);
+      expect(dayButtons(locale)).toEqual([]);
+      const view = within(region()).getByRole('table', { name: text.title });
+      const columns = within(view).getAllByRole('columnheader');
+      expect(columns).toHaveLength(3);
+      columns.forEach((column, index) => expect(column).toHaveAccessibleName(text.columns[index]!));
+      const rows = within(view).getAllByRole('row').slice(1);
+      expect(rows.map((row) => within(row).getByRole('rowheader').textContent)).toEqual([
+        'Read books',
+        'Ship the app',
+        'Run',
+      ]);
+      rows.forEach((row, index) => {
+        const [progress, change] = within(row).getAllByRole('cell');
+        expect(progress).toHaveAccessibleName(text.cells[index]!);
+        expect(change).toHaveTextContent(text.changes[index]!);
+      });
+      const roles = (selector: string) =>
+        new Set([...view.querySelectorAll(selector)].map((node) => node.getAttribute('role')));
+      expect(view).toHaveAttribute('role', 'table');
+      expect(roles('thead, tbody')).toEqual(new Set(['rowgroup']));
+      expect(roles('tr')).toEqual(new Set(['row']));
+      expect(roles('th[scope="col"]')).toEqual(new Set(['columnheader']));
+      expect(roles('th[scope="row"]')).toEqual(new Set(['rowheader']));
+      expect(roles('td')).toEqual(new Set(['cell']));
+      for (const word of text.legend) expect(has(word)).toBe(true);
+    },
+  );
+});
+
+describe('WeeklyAttentionSection Goal progress names (US-08-14-web AC-6)', () => {
+  it('gives the Project for a name shared with a Goal without time (AC-6)', async () => {
+    const work = { name: 'Work', archived: false };
+    const { user } = show([weekGoalDays({ name: 'Read' })], 'en', [
+      progressOf('goal-1', 'Read'),
+      { ...progressOf('goal-2', 'Read'), project: work },
+      progressOf('goal-3', 'Run'),
+    ]);
+
+    await user.click(button('Goal progress'));
+
+    const [first, second, third] = rowHeaders();
+    expect(within(first!).getByText('Learning')).toBeInTheDocument();
+    expect(within(second!).getByText('Work')).toBeInTheDocument();
+    expect(third!.textContent).toBe('Run');
+  });
+
+  it('writes a Completed and an archived Goal as plain text, without a badge (AC-6)', async () => {
+    const { user } = show(twoGoals(), 'en', [
+      goalProgress({ goalId: 'goal-1', completed: true }),
+      goalProgress({ goalId: 'goal-2', name: 'Ship the app', archived: true }),
+    ]);
+
+    await user.click(button('Goal progress'));
+
+    expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+    expect(within(table()).queryByRole('link')).toBeNull();
+    expect(within(table()).queryByText(/Completed|Archived/)).toBeNull();
+  });
+});
+
+describe('WeeklyAttentionSection Goal progress filter (US-08-14-web AC-3)', () => {
+  const expectNoFilter = () => {
+    expect(within(region()).queryByRole('group', { name: 'Goals shown' })).toBeNull();
+    expect(within(region()).queryByRole('button', { name: 'Select all' })).toBeNull();
+    expect(has('No goal is selected.')).toBe(false);
+  };
+
+  it.each([
+    ['one Goal off', ['Read books'], ['false', 'true']],
+    ['every Goal off', ['Read books', 'Ship the app'], ['false', 'false']],
+  ])(
+    'shows every Goal with %s, and leaves the filter for the other views (AC-3)',
+    async (_name, off, states) => {
+      const { user } = show(twoGoals(), 'en', twoProgress());
+      for (const name of off) await user.click(button(name));
+
+      await user.click(button('Goal progress'));
+
+      expect(rowNames()).toEqual(['Read books', 'Ship the app']);
+      expectNoFilter();
+      for (const view of ['By day', 'By goal']) {
+        await user.click(button(view));
+        expect(pressed()).toEqual(states);
+      }
+    },
+  );
+
+  it('names each of more than eight Goals, with no Other goals (AC-3)', async () => {
+    const names = Array.from({ length: 10 }, (_, index) => `Goal ${index + 1}`);
+    const { user } = show(
+      tenGoals(),
+      'en',
+      names.map((name, index) => progressOf(`g${index + 1}`, name)),
+    );
+
+    await user.click(button('Goal progress'));
+
+    expect(rowNames()).toEqual(names);
+    expect(has('Other goals')).toBe(false);
   });
 });

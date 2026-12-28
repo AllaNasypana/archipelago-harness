@@ -106,10 +106,16 @@ describe('A finalized week (AC-4)', () => {
     expect(planned).toContain('50%');
     expect(actual).toContain('40.0%');
     expect(delta).toContain('−10.0 pp');
-    expect(cellsOf('Goal Progress')).toEqual(['20%', '35%', '+15 pp']);
     expect(
       part('Weekly Attention').getByRole('button', { name: /^Monday: 1 h\./ }),
     ).toBeInTheDocument();
+    await press(part('Weekly Attention').getByRole('button', { name: 'Goal progress' }));
+    const row = part('Weekly Attention')
+      .getByRole('rowheader', { name: 'Read books' })
+      .closest('tr')!;
+    const [progress, change] = within(row).getAllByRole('cell');
+    expect(progress).toHaveAccessibleName('Start 20%, End 35%');
+    expect(change).toHaveTextContent('+15 pp');
     expect(banner(BANNER.en)).not.toBeNull();
   });
 

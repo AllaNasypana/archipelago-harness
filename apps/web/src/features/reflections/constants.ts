@@ -1,9 +1,6 @@
 /** No filter, so no filter part; a cursor is never part of the key (ADR-013). */
 export const PAST_WEEKS_QUERY_KEY = ['reflections', 'list'] as const;
 
-/** The `id` of the Goal Progress heading, which names its section and its table. */
-export const GOAL_PROGRESS_TITLE_ID = 'reflections-goal-progress-title';
-
 /** The `id` of the Weekly Attention heading, which names its section. */
 export const WEEKLY_ATTENTION_TITLE_ID = 'reflections-weekly-attention-title';
 
@@ -12,6 +9,16 @@ export const GOALS_SHOWN_TITLE_ID = 'reflections-goals-shown-title';
 
 /** The key of the Other goals series; a Goal ID is a UUID, so none equals it. */
 export const OTHER_SERIES_KEY = 'other';
+
+/** The dashed guides of a Goal progress scale, in percent. */
+export const PROGRESS_GUIDES = [0, 25, 50, 75, 100];
+
+/** The tone of a progress by its direction. Full class names; a fall is red, never orange. */
+export const PROGRESS_TONES = {
+  rise: 'text-info',
+  fall: 'text-destructive',
+  same: 'text-muted-foreground',
+};
 
 /** The answers of Your Reflection, in the order of their fields. */
 export const ANSWER_FIELDS = ['wentWell', 'didNotGoAsPlanned', 'willChangeNextWeek'] as const;

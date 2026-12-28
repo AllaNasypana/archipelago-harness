@@ -1204,17 +1204,12 @@
         "descriptionByGoal": "The minutes recorded on each goal on each day of the week.",
         "goalsShown": "Goals shown",
         "selectAll": "Select all",
-        "noneSelected": "No goal is selected."
-      },
-      "goalProgress": {
-        "title": "Goal Progress",
+        "noneSelected": "No goal is selected.",
+        "goalProgress": "Goal progress",
+        "descriptionGoalProgress": "The progress of each goal from the start to the end of that week, not its progress today. The goals are those of the Current Plan and those with time recorded or progress updated in that week.",
         "start": "Start",
         "end": "End",
-        "description": {
-          "withPlan": "The goals of the Original and the Current Plan. Start and End are the progress recorded before the week began and before it ended, not the progress of the goal today.",
-          "withoutPlan": "The goals with time recorded or progress updated in that week. Start and End are the progress recorded before the week began and before it ended, not the progress of the goal today."
-        },
-        "empty": "No goal had time recorded or progress updated in that week."
+        "startToEnd": "Start {start}, End {end}"
       },
       "finalize": {
         "label": "Finalization",
