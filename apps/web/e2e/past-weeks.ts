@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
-import type { Page, Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 
+import en from '../src/features/i18n/messages/en.json';
+import uk from '../src/features/i18n/messages/uk.json';
 import { bffCall, dashboardData, type DashboardData } from './dashboard-data';
 
 /** The BFF read of the Reflection overview, first page and next pages. */
@@ -52,6 +54,21 @@ export async function pastWeekData(
   await page.goto('about:blank');
   await moveBackWeeks(email, 1);
   return { ...data, ...week };
+}
+
+/** Finalizes the week whose page is open, through its button and dialog. */
+export async function finalizeShownWeek(page: Page, locale: 'en' | 'uk') {
+  const messages = locale === 'en' ? en : uk;
+  const { finalize } = messages.reflections.week;
+  const action = page
+    .getByRole('region', { name: finalize.label })
+    .getByRole('button', { name: finalize.action });
+  const dialog = page.getByRole('dialog', { name: finalize.dialog.title });
+  await expect(action).toBeEnabled();
+  await action.click();
+  await dialog.getByRole('button', { name: finalize.action }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(messages.common.finalized);
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   PeriodBoundary,
   PeriodPills,
   PlanLinkGate,
+  ReviewWeekGate,
   UpdatedNotice,
   WeekRangeFallback,
   WeekRangeGate,
@@ -38,7 +39,10 @@ export default async function DashboardPage({
         }
         actions={
           <PeriodBoundary searchParams={searchParams} fallback={null}>
-            <PlanLinkGate {...gateProps} />
+            <div className="flex flex-col gap-2 empty:hidden sm:flex-row">
+              <PlanLinkGate {...gateProps} />
+              <ReviewWeekGate {...gateProps} />
+            </div>
           </PeriodBoundary>
         }
       >

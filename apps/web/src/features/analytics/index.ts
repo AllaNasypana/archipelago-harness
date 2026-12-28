@@ -2,6 +2,7 @@ export { CurrentWeekBadge } from './components/current-week-badge';
 export { DashboardFallback } from './components/dashboard-fallback';
 export { DashboardGate } from './components/dashboard-gate';
 export { PlanLinkGate } from './components/plan-link-gate';
+export { ReviewWeekGate } from './components/review-week-gate';
 export { PastWeekBadgeGate } from './components/past-week-badge-gate';
 export { PeriodBoundary } from './components/period-boundary';
 export { PeriodPills } from './components/period-pills';

@@ -8,6 +8,7 @@ import {
   answerWeeks,
   failWeeks,
   finalizedWeek,
+  finalizeShownWeek,
   holdLoading,
   lastWeek,
   moveBackWeeks,
@@ -945,6 +946,40 @@ for (const locale of ['en', 'uk'] as const) {
 
       await expect(page.getByRole('heading', { level: 1 })).toContainText(common.finalized);
       await expect(page.getByText(text || answers.noAnswer, { exact: true }).first()).toBeVisible();
+      await expectNoHorizontalScroll(page);
+    });
+  }
+}
+
+for (const locale of ['en', 'uk'] as const) {
+  for (const hasPlan of [true, false]) {
+    const state = hasPlan ? 'with a plan' : 'without a plan';
+
+    test(`Dashboard of a week ${state}, before and after it is finalized, has no horizontal scroll at 320 px (${locale}) (US-08-11-web AC-1, AC-2)`, async ({
+      page,
+    }) => {
+      const { dashboard } = messages[locale];
+      const summary = page.getByRole('region', { name: dashboard.summary.label });
+      const viewPlan = page.getByRole('link', { name: dashboard.viewPlan });
+      const reviewWeek = page.getByRole('link', { name: dashboard.reviewWeek });
+      const email = await signUp(page);
+      await pastWeekData(page, email, { hasTime: true, hasPlan });
+      await page.goto(`/${locale}/dashboard?period=previous`);
+
+      await expect(summary).toBeVisible();
+      await expect(reviewWeek).toBeVisible();
+      await expect(viewPlan).toHaveCount(hasPlan ? 1 : 0);
+      await expectNoHorizontalScroll(page);
+
+      await reviewWeek.click();
+      await finalizeShownWeek(page, locale);
+      await page.goto(`/${locale}/dashboard?period=previous`);
+
+      await expect(
+        page.getByText(dashboard.pastWeek.finalized.title, { exact: true }),
+      ).toBeVisible();
+      await expect(reviewWeek).toHaveCount(0);
+      await expect(viewPlan).toHaveCount(hasPlan ? 1 : 0);
       await expectNoHorizontalScroll(page);
     });
   }
