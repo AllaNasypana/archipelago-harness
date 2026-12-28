@@ -109,8 +109,17 @@ export type FinalizeReview = Pick<PastWeek, 'weekStart' | 'weekEnd' | 'status'> 
   reviewVersion: string;
 };
 export type FinalizeWeekBody = z.infer<typeof finalizeWeekBodySchema>;
-export type FinalizeWeekOutcome = { kind: 'finalized' | 'session_ended' | 'failed' };
-export type FinalizeRowState = 'none' | 'loading' | 'saving' | 'failed' | 'conflict' | 'ready';
+export type FinalizeWeekOutcome = { kind: 'finalized' | 'refused' | 'session_ended' | 'failed' };
+export type FinalizeRowState =
+  | 'retrying'
+  | 'none'
+  | 'loading'
+  | 'saving'
+  | 'failed'
+  | 'conflict'
+  | 'unchecked'
+  | 'retry'
+  | 'ready';
 /** What Finalize Week asks of the answers of the opening. */
 export type FinalizableAnswers = {
   /** The server has finalized the week. */
@@ -122,15 +131,37 @@ export type FinalizableAnswers = {
   hold: () => void;
   /** The week counts as finalized, and its answers as not read until the next read. */
   confirm: () => void;
+  /** The held answers are not read again yet, and none of them is unsaved. */
+  isUnread: boolean;
+  markUnread: () => void;
   release: () => void;
   readAgain: () => Promise<ReadAnswersOutcome | undefined>;
 };
 export type FinalizeDialogState = {
-  step: 'open' | 'finalizing' | 'error';
+  step: 'open' | 'finalizing';
   /** Taken at the press, as the dates of the week are. */
   confirmation: FinalizeWeekBody;
   weekStart: string;
   weekEnd: string;
+};
+export type FinalizeAnswer = Exclude<FinalizeWeekOutcome['kind'], 'session_ended'>;
+/** What sent the call; `null` when a later read of the page is being judged. */
+export type FinalizeSender = 'dialog' | 'retry' | null;
+/** The confirmation last sent and its answer (US-08-10-web). */
+export type FinalizeAttempt = {
+  confirmation: FinalizeWeekBody;
+  isRetry: boolean;
+  isPending: boolean;
+  answer: 'refused' | 'failed' | null;
+  isOffline: boolean;
+  isEdited: boolean;
+  /** `null` until the outcome was decided from a re-read; a `null` version: answers not read. */
+  judged: { answersVersion: number | null } | null;
+};
+export type FinalizeBannerKind = 'changed' | 'changedOffline' | 'unchecked' | 'failed';
+export type FinalizeOutcome = {
+  kind: 'none' | 'loadError' | 'unchecked' | 'conflict' | 'ended' | 'error';
+  banner: FinalizeBannerKind | null;
 };
 export type UseFinalizeWeek = {
   rowState: FinalizeRowState;
@@ -140,14 +171,25 @@ export type UseFinalizeWeek = {
   confirm: () => void;
   onCloseFocus: (event: Event) => void;
   buttonRef: RefObject<HTMLButtonElement | null>;
-  cancelRef: RefObject<HTMLButtonElement | null>;
+  /** Sends the confirmation of the failed attempt once more. */
+  retry: () => void;
+  banner: FinalizeBannerKind | null;
+  /** Where the banner is drawn, above the review. */
+  slot: Element | null;
+  isRetrying: boolean;
+  /** A waiting attempt met a finalized week whose answers are still to be read. */
+  isAwaiting: boolean;
+  /** After a refusal, answers that were not read again are not shown. */
+  hidesUnread: boolean;
+  /** An answer changed: a retry on offer ends. */
+  noteEdit: () => void;
 };
 export type UseYourReflection = {
   /** Once a status of the week is known. */
   isShown: boolean;
   /** A finalized week with nothing unsaved: the answers are text. */
   isText: boolean;
-  finalization: FinalizableAnswers;
+  finalize: UseFinalizeWeek;
   status: AutosaveStatus;
   isRetrying: boolean;
   answers: Record<AnswerField, string> | null;

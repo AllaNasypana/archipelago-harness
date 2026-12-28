@@ -1,8 +1,7 @@
 'use client';
 
 import { Lock } from 'lucide-react';
-import type { ReactElement, RefObject } from 'react';
-import { Banner } from '@/components/ui/banner';
+import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCalendarRange, formatMessage, useI18n } from '@/features/i18n';
@@ -10,16 +9,14 @@ import type { FinalizeDialogState } from '../../types';
 
 type FinalizeDialogProps = {
   dialog: FinalizeDialogState | null;
-  cancelRef: RefObject<HTMLButtonElement | null>;
   onCancel: () => void;
   onConfirm: () => void;
   onCloseFocus: (event: Event) => void;
 };
 
-/** The confirmation of Finalize Week; after a failure only Cancel is left. */
+/** The confirmation of Finalize Week. */
 export function FinalizeDialog({
   dialog,
-  cancelRef,
   onCancel,
   onConfirm,
   onCloseFocus,
@@ -28,7 +25,6 @@ export function FinalizeDialog({
   const finalize = messages.reflections.week.finalize;
   const text = finalize.dialog;
   const isBusy = dialog?.step === 'finalizing';
-  const hasError = dialog?.step === 'error';
   const week = dialog ? formatCalendarRange(locale, dialog.weekStart, dialog.weekEnd) : '';
 
   return (
@@ -42,7 +38,6 @@ export function FinalizeDialog({
       actions={
         <>
           <Button
-            ref={cancelRef}
             type="button"
             variant="outline"
             keepFocus
@@ -51,12 +46,10 @@ export function FinalizeDialog({
           >
             {text.cancel}
           </Button>
-          {hasError ? null : (
-            <Button type="button" keepFocus isLoading={isBusy} onClick={onConfirm}>
-              <Lock aria-hidden="true" className="size-4" />
-              {finalize.action}
-            </Button>
-          )}
+          <Button type="button" keepFocus isLoading={isBusy} onClick={onConfirm}>
+            <Lock aria-hidden="true" className="size-4" />
+            {finalize.action}
+          </Button>
         </>
       }
     >
@@ -72,9 +65,6 @@ export function FinalizeDialog({
       <p role="status" className="sr-only">
         {isBusy ? text.finalizing : null}
       </p>
-      {hasError ? (
-        <Banner tone="destructive" title={text.errorTitle} description={text.errorText} />
-      ) : null}
     </ConfirmDialog>
   );
 }

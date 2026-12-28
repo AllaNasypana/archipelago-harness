@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import uk from '../src/features/i18n/messages/uk.json';
@@ -834,8 +834,79 @@ for (const locale of ['en', 'uk'] as const) {
     ).toHaveCount(1);
     await expectNoHorizontalScroll(page);
     finalized.resolve();
-    await expect(dialog.getByRole('alert')).toContainText(finalize.dialog.errorTitle);
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole('alert').filter({ hasText: finalize.outcome.failedTitle }),
+    ).toBeVisible();
     await expectNoHorizontalScroll(page);
+  });
+
+  test(`Finalization outcomes have no horizontal scroll at 320 px (${locale}) (US-08-10-web NFR-006)`, async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(90_000);
+    const { path, row, box } = await open(page);
+    const { outcome } = finalize;
+    const calls: Route[] = [];
+    await page.route('**/api/reflections/weeks/*/finalize', (route) => {
+      calls.push(route);
+    });
+    const nextCall = async () => {
+      await expect.poll(() => calls.length).toBeGreaterThan(0);
+      return calls.shift()!;
+    };
+    const confirm = async () => {
+      await row.getByRole('button', { name: finalize.action }).click();
+      await page
+        .getByRole('dialog', { name: finalize.dialog.title })
+        .getByRole('button', { name: finalize.action })
+        .click();
+      return nextCall();
+    };
+    const retry = async () => {
+      await row.getByRole('button', { name: finalize.retry }).click();
+      return nextCall();
+    };
+    const expectOutcome = async (text: string) => {
+      // After a reconnect the page waits some seconds before it reads again.
+      await expect(page.getByRole('alert').filter({ hasText: text })).toBeVisible({
+        timeout: 15_000,
+      });
+      await expectNoHorizontalScroll(page);
+    };
+    const refusal = { status: 409, json: { code: 'week_review_changed' } };
+    await page.goto(path);
+    await expect(box).toBeEditable();
+
+    await (await confirm()).fulfill(refusal);
+    await expectOutcome(outcome.changedText);
+    await (await confirm()).fulfill(fail);
+    await expectOutcome(outcome.failedText);
+
+    const busy = await retry();
+    await expect(row.getByRole('button', { name: finalize.retry })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    await expectNoHorizontalScroll(page);
+    await context.setOffline(true);
+    await busy.abort();
+    await expectOutcome(outcome.uncheckedText);
+    await context.setOffline(false);
+    await expectOutcome(outcome.failedText);
+
+    const refusedOffline = await retry();
+    await context.setOffline(true);
+    await refusedOffline.fulfill(refusal);
+    await expectOutcome(outcome.changedOfflineText);
+    await context.setOffline(false);
+    await expectOutcome(outcome.changedText);
+
+    await page.route(ANSWERS_ROUTE, (route) => route.fulfill(fail));
+    await (await confirm()).fulfill(refusal);
+    await expect(page.getByText(answers.loadErrorTitle)).toBeVisible();
+    await expectOutcome(outcome.changedText);
   });
 
   test(`Finalize row in a conflict has no horizontal scroll at 320 px (${locale}) (US-08-09-web NFR-006)`, async ({

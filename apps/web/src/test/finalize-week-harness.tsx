@@ -12,9 +12,9 @@ import { WeekReviewGate } from '@/features/reflections/components/reflection-vie
 import type { Locale } from '@/features/i18n';
 import { getWeekReview } from '@/lib/api/get-week-review';
 import { QUERY_DEFAULTS } from '@/providers/query-provider';
-import { answers, answersBff, type Answers } from './answers-bff';
+import { answers, answersBff, failure, type Answers } from './answers-bff';
 import { weekReview, type ReviewFixture } from './fixtures/week-review';
-import { resetOnline } from './offline';
+import { goOffline, goOnline, resetOnline } from './offline';
 import { TestProviders } from './render-with-i18n';
 import { tick as advance, useManualClock, WEEK } from './your-reflection-harness';
 
@@ -176,9 +176,13 @@ export function setUpFinalizePage(replace: Mock<(url: string) => void>, refresh:
     // The released calls start their refresh first: one never ended keeps every later transition
     // of React pending.
     await tick();
-    await act(async () => refreshes.forEach((end) => end()));
-    refreshes = [];
-    await tick();
+    // A re-read held back by the dialog starts once it closes: every refresh is ended.
+    while (refreshes.length > 0) {
+      const started = refreshes;
+      refreshes = [];
+      await act(async () => started.forEach((end) => end()));
+      await tick();
+    }
     act(() => {
       toast.dismiss();
     });
@@ -188,4 +192,103 @@ export function setUpFinalizePage(replace: Mock<(url: string) => void>, refresh:
     resetOnline();
     Object.defineProperty(window, 'location', { configurable: true, value: original });
   });
+}
+
+/** The texts of US-08-10-web, as its specification gives them. */
+export const OUTCOME_TEXT = {
+  en: {
+    action: 'Finalize Week',
+    retry: 'Retry Finalization',
+    unchecked: 'Finalize Week is available when the week has been checked.',
+    changed: [
+      'The week was not finalized: its data changed',
+      'Contributions, progress, the plan, a goal, a project or your answers changed after you opened the confirmation. The review below shows the latest data. Check it and finalize the week again.',
+    ],
+    changedOffline: [
+      'The week was not finalized: its data changed',
+      'Contributions, progress, the plan, a goal, a project or your answers changed after you opened the confirmation. The latest data is shown when the connection returns.',
+    ],
+    failed: [
+      'The week could not be finalized',
+      'The week is still pending and your answers are saved.',
+    ],
+    notChecked: [
+      'We could not check whether the week was finalized',
+      'You are offline. The week is checked again when the connection returns.',
+    ],
+  },
+  uk: {
+    action: 'Фіналізувати тиждень',
+    retry: 'Повторити фіналізацію',
+    unchecked: 'Фіналізувати тиждень можна, коли його стан перевірено.',
+    changed: [
+      'Тиждень не фіналізовано: його дані змінилися',
+      'Внески, прогрес, план, ціль, проєкт або ваші відповіді змінилися після того, як ви відкрили підтвердження. Огляд нижче показує останні дані. Перевірте його та фіналізуйте тиждень ще раз.',
+    ],
+    changedOffline: [
+      'Тиждень не фіналізовано: його дані змінилися',
+      'Внески, прогрес, план, ціль, проєкт або ваші відповіді змінилися після того, як ви відкрили підтвердження. Останні дані зʼявляться, коли зʼєднання відновиться.',
+    ],
+    failed: [
+      'Не вдалося фіналізувати тиждень',
+      'Тиждень досі очікує рефлексії, а ваші відповіді збережено.',
+    ],
+    notChecked: [
+      'Не вдалося перевірити, чи тиждень фіналізовано',
+      'Ви не в мережі. Тиждень буде перевірено знову, коли зʼєднання відновиться.',
+    ],
+  },
+} as const;
+type OutcomeBanner = 'changed' | 'changedOffline' | 'failed' | 'notChecked';
+
+export const refused = failure(409, 'week_review_changed');
+export const failed = failure(500, 'unexpected');
+
+/** Also under a dialog, which hides the page: a banner there must not pass as absent. */
+export const pageAlerts = () => screen.queryAllByRole('alert', { hidden: true });
+export const queryRetry = () => screen.queryByRole('button', { name: /^Retry Finalization/ });
+export const actionButton = (locale: Locale = 'en') =>
+  screen.getByRole('button', { name: new RegExp(`^${OUTCOME_TEXT[locale].action}`) });
+
+/** One banner on the page, with the texts of the outcome. */
+export function expectBanner(banner: OutcomeBanner, locale: Locale = 'en') {
+  const alerts = pageAlerts();
+  expect(alerts).toHaveLength(1);
+  for (const text of OUTCOME_TEXT[locale][banner]) expect(alerts[0]).toHaveTextContent(text);
+  return alerts[0]!;
+}
+
+export const retry = () =>
+  press(screen.getByRole('button', { name: new RegExp(`^${OUTCOME_TEXT.en.retry}`) }));
+
+/** Finalize Week and the confirmation of its dialog. */
+export async function finalizeIn(locale: Locale = 'en') {
+  await press(actionButton(locale));
+  const action = new RegExp(`^${OUTCOME_TEXT[locale].action}`);
+  await press(within(screen.getByRole('dialog')).getByRole('button', { name: action }));
+}
+
+/** A shown page whose failed call was read as pending: the banner and Retry are there. */
+export async function startFailed() {
+  await show();
+  bff.reply('POST', failed);
+  await finalize();
+  await reread(weekReview());
+  expectBanner('failed');
+}
+
+/** The answer of the call that `send` makes arrives with the browser offline. */
+export async function answerOffline(reply: () => Response, send: () => Promise<void>) {
+  const release = bff.hold('POST');
+  await send();
+  goOffline();
+  release(reply);
+  await tick();
+}
+
+/** The connection returns; the page is re-read and `reread` brings the review. */
+export async function reconnect() {
+  goOnline();
+  act(() => void window.dispatchEvent(new Event('online')));
+  await tick();
 }

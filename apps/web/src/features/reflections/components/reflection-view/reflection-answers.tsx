@@ -23,7 +23,7 @@ export function ReflectionAnswers({ week, review }: ReflectionAnswersProps): Rea
   const {
     isShown,
     isText,
-    finalization,
+    finalize,
     status: saveState,
     isRetrying,
     answers,
@@ -33,7 +33,8 @@ export function ReflectionAnswers({ week, review }: ReflectionAnswersProps): Rea
     retry,
     loadLatest,
     headingRef,
-  } = useYourReflection({ week, status: review?.status ?? null });
+  } = useYourReflection({ week, review });
+  const { isRetrying: isFinalizeRetrying } = finalize;
   const isLocked = saveState === 'locked';
   const isInConflict = saveState === 'conflict';
 
@@ -82,7 +83,7 @@ export function ReflectionAnswers({ week, review }: ReflectionAnswersProps): Rea
                   key={field}
                   label={text[field]}
                   value={answers[field]}
-                  isReadOnly={isLocked || isInConflict}
+                  isReadOnly={isLocked || isInConflict || isFinalizeRetrying}
                   onChange={(value) => change(field, value)}
                   onBlur={flush}
                 />
@@ -100,7 +101,7 @@ export function ReflectionAnswers({ week, review }: ReflectionAnswersProps): Rea
           )}
         </section>
       ) : null}
-      <FinalizeWeek week={week} review={review} finalization={finalization} />
+      <FinalizeWeek finalize={finalize} />
     </>
   );
 }

@@ -22,6 +22,9 @@ export const ANSWER_MAX = 2000;
 /** How long after the last key the answers are saved. */
 export const AUTOSAVE_DELAY_MS = 1000;
 
+/** The place of the finalization banner, between the page header and the review. */
+export const FINALIZE_OUTCOME_SLOT_ID = 'reflections-finalize-outcome';
+
 /** The `id` of the Your Reflection heading, which names its section. */
 export const YOUR_REFLECTION_TITLE_ID = 'reflections-your-reflection-title';
 

@@ -1222,6 +1222,17 @@
         "saving": "Finalize Week is available when your answers are saved.",
         "failed": "Your last change is not saved. Retry the save to finalize the week.",
         "conflict": "Load the latest answers to finalize the week.",
+        "retry": "Retry Finalization",
+        "unchecked": "Finalize Week is available when the week has been checked.",
+        "outcome": {
+          "changedTitle": "The week was not finalized: its data changed",
+          "changedText": "Contributions, progress, the plan, a goal, a project or your answers changed after you opened the confirmation. The review below shows the latest data. Check it and finalize the week again.",
+          "changedOfflineText": "Contributions, progress, the plan, a goal, a project or your answers changed after you opened the confirmation. The latest data is shown when the connection returns.",
+          "failedTitle": "The week could not be finalized",
+          "failedText": "The week is still pending and your answers are saved.",
+          "uncheckedTitle": "We could not check whether the week was finalized",
+          "uncheckedText": "You are offline. The week is checked again when the connection returns."
+        },
         "dialog": {
           "title": "Finalize this week?",
           "description": "The week of {week} will be locked for good. A finalized week cannot be reopened.",
@@ -1231,9 +1242,7 @@
           "plan": "The weekly plan and its versions",
           "answers": "Your reflection answers",
           "cancel": "Cancel",
-          "finalizing": "Finalizing…",
-          "errorTitle": "The week could not be finalized",
-          "errorText": "Close this dialog, check the week and your answers, and finalize it again."
+          "finalizing": "Finalizing…"
         }
       },
       "finalizedDescription": "Finalized on {time}. Its contributions, progress updates, plan versions and answers are read-only.",

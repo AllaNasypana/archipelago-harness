@@ -48,13 +48,24 @@ describe('postFinalizeWeek (AC-3, AC-5)', () => {
     [400, 'validation_failed'],
     [401, 'invalid_credentials'],
     [403, 'origin_not_allowed'],
-    [409, 'week_review_changed'],
     [500, 'unexpected'],
   ])('reads %i %s as failed, sent once (AC-5)', async (status, code) => {
     answer(status, { code });
 
     expect(await post()).toEqual({ kind: 'failed' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads a 409 by its code: week_review_changed only as refused (US-08-10-web AC-1)', async () => {
+    answer(409, { code: 'week_review_changed' });
+    expect(await post()).toEqual({ kind: 'refused' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    for (const body of [{ code: 'stale_write' }, undefined]) {
+      answer(409, body);
+      expect(await post()).toEqual({ kind: 'failed' });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('reads a network error as failed (AC-5)', async () => {

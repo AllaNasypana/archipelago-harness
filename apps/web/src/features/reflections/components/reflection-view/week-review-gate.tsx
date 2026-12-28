@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
 import { formatCalendarRange, getMessages, type Locale } from '@/features/i18n';
+import { FINALIZE_OUTCOME_SLOT_ID } from '../../constants';
 import { reflectionHref } from '../../utils/reflection-href';
 import { requireWeekReview } from '../../utils/require-week-review';
 import { WeekStatusBadge } from '../week-status-badge';
@@ -33,6 +34,8 @@ export async function WeekReviewGate({ locale, week }: WeekReviewGateProps): Pro
       >
         {review ? <WeekStatusBadge status={review.status} /> : null}
       </PageHeader>
+      {/* The finalization banner is drawn into it, above a read or an unread review. */}
+      <div id={FINALIZE_OUTCOME_SLOT_ID} className="empty:hidden" />
       {review?.finalizedAt ? (
         <FinalizedBanner
           locale={locale}

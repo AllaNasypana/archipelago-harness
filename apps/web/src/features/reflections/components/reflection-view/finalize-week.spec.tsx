@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { getMessages, type Locale } from '@/features/i18n';
-import { answers, failure, networkError } from '@/test/answers-bff';
+import { answers, failure } from '@/test/answers-bff';
 import {
   bff,
   cancelButton,
@@ -31,7 +31,6 @@ import {
   user,
 } from '@/test/finalize-week-harness';
 import { weekReview } from '@/test/fixtures/week-review';
-import { goOffline } from '@/test/offline';
 import { WEEK } from '@/test/your-reflection-harness';
 
 const replace = vi.fn<(url: string) => void>();
@@ -54,16 +53,6 @@ const errorAlert = () => within(dialog()).queryByRole('alert');
 /** The status region of the open dialog. */
 const dialogStatus = () => within(dialog()).getByRole('status');
 const noPlan = { original: null, current: null };
-
-/** The dialog shows one error banner and only Cancel, which has the focus. */
-function expectError() {
-  expect(errorAlert()).toHaveTextContent('The week could not be finalized');
-  expect(errorAlert()).toHaveTextContent(
-    'Close this dialog, check the week and your answers, and finalize it again.',
-  );
-  expect(within(dialog()).getAllByRole('button')).toEqual([cancelButton()]);
-  expect(cancelButton()).toHaveFocus();
-}
 
 const STATES = {
   en: {
@@ -391,92 +380,26 @@ describe('Finalizing a week (AC-3)', () => {
   });
 });
 
-describe('A failed finalization (AC-5)', () => {
+describe('A week found finalized after the call (AC-5)', () => {
   it.each([
-    ['a 409', failure(409, 'week_review_changed')],
     ['a 500', failure(500, 'unexpected')],
-    ['a network error', networkError],
-  ])('after %s reads again, then shows one banner and Cancel (AC-5)', async (_name, reply) => {
-    await show();
-    seedQueries();
-    bff.reply('POST', reply);
-    const reads = bff.gets().length;
+    ['a 409', failure(409, 'week_review_changed')],
+  ])(
+    'after %s shows the finalized page and no banner (US-08-10-web AC-4)',
+    async (_name, reply) => {
+      await show();
+      bff.reply('POST', reply);
 
-    await finalize();
-    expect(refresh).toHaveBeenCalledTimes(1);
-    expect(errorAlert()).toBeNull();
-    expect(dialogStatus()).toHaveTextContent('Finalizing…');
-    bff.store(answers('later', 4));
-    await reread(weekReview({ reviewVersion: 'review-2' }));
+      await finalize();
+      expect(screen.queryByText('The week could not be finalized')).toBeNull();
+      await reread(finalizedReview());
 
-    expectError();
-    expect(bff.gets()).toHaveLength(reads + 1);
-    expect(toastShown()).toBeNull();
-    expect(invalidated()).toEqual([true, true]);
-    await press(cancelButton());
-    expect(rowButton()).toHaveFocus();
-    expect(bff.posts()).toHaveLength(1);
-
-    await finalize();
-
-    expect(bodies()[1]).toEqual({ reviewVersion: 'review-2', answersVersion: 4 });
-  });
-
-  it('shows the finalized page, and no banner, for a week found finalized (AC-5)', async () => {
-    await show();
-    bff.reply('POST', failure(500, 'unexpected'));
-
-    await finalize();
-    expect(screen.queryByRole('alert')).toBeNull();
-    await reread(finalizedReview());
-
-    expect(queryDialog()).toBeNull();
-    expect(screen.queryByText('The week could not be finalized')).toBeNull();
-    expect(screen.getByText('stored')).toBeInTheDocument();
-    expect(title()).toHaveFocus();
-  });
-
-  it('keeps the banner over a review that could not be read (AC-5)', async () => {
-    await show();
-    bff.reply('POST', failure(500, 'unexpected'));
-
-    await finalize();
-    await reread(null);
-
-    expectError();
-    await press(cancelButton());
-    expect(title()).toHaveFocus();
-  });
-
-  it('shows the banner and keeps the answers held when only they are not read (AC-5)', async () => {
-    await show();
-    bff.reply('POST', failure(500, 'unexpected'));
-    bff.reply('GET', failure(500, 'unexpected'));
-
-    await finalize();
-    await reread(weekReview());
-
-    expectError();
-    expect(pageField()).toHaveValue('stored');
-  });
-
-  it('shows the banner at once offline and reads nothing again (AC-5)', async () => {
-    await show();
-    const post = bff.hold('POST');
-    const reads = bff.gets().length;
-    await finalize();
-    goOffline();
-
-    post(networkError);
-    await tick();
-
-    expectError();
-    expect(refresh).not.toHaveBeenCalled();
-    expect(bff.gets()).toHaveLength(reads);
-    expect(bff.posts()).toHaveLength(1);
-    await press(cancelButton());
-    expect(rowButton()).toHaveFocus();
-  });
+      expect(queryDialog()).toBeNull();
+      expect(screen.queryByRole('alert', { hidden: true })).toBeNull();
+      expect(screen.getByText('stored')).toBeInTheDocument();
+      expect(title()).toHaveFocus();
+    },
+  );
 });
 
 describe('Finalizing and an ended session (AC-3, AC-5)', () => {

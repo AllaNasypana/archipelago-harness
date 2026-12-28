@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 14
-updated_at: 2026-12-27T14:00:52Z
+version: 15
+updated_at: 2026-12-28T09:15:24Z
 produced_by: backlog-sync
 ---
 
@@ -265,3 +265,14 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   token of its own.
 - **Source:** owner, 2026-12-27, US-08-04-web CLARIFICATION Q2, Q3, Q4, Q5
 - **Affects:** US-08-04-web, US-08-05-web
+
+### D-08-20 — After a refused or failed finalization the focus goes to the page title
+
+- **Status:** DECIDED
+- **Decision:** When the Finalize Week dialog closes on a refusal or a failure, and after a failed
+  Retry Finalization, the focus goes to the page title, directly above the banner; the page scrolls
+  there and the banner is announced. This is an exception to BRD NFR-005 (the focus returns to the
+  control that opened the dialog) for this one dialog, because the review has to be read again. A
+  dialog that is cancelled returns the focus to Finalize Week as the rule says.
+- **Source:** owner, 2026-12-28, US-08-10-web CLARIFICATION Q5
+- **Affects:** US-08-10-web, US-08-01-ops
