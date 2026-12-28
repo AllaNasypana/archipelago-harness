@@ -2,8 +2,8 @@
 document: Business Requirements — Archipelago
 slug: archipelago
 status: approved-with-open-items        # in-progress | approved | approved-with-open-items
-version: '1.18'
-updated: 2026-12-25
+version: '1.19'
+updated: 2026-12-28
 interview_language: uk
 ---
 
@@ -297,7 +297,7 @@ erDiagram
 - **Source:** S8 D09–D12, D21–D24, D27, D32; Q6/D6
 
 ### BR-030 — Historical weekly progress
-- **Rule:** Start = latest Progress Event strictly before week start (else 0%); End = latest event strictly before week end (else Start); Change = End − Start (pp, may be negative). Goal set: deduplicated union of Original and Current Focus Goals; without a plan, Goals with Contributions or Progress Events in the week.
+- **Rule:** Start = latest Progress Event strictly before week start (else 0%); End = latest event strictly before week end (else Start); Change = End − Start (pp, may be negative). Goal set: the Focus Goals of the Current Plan and the Goals with Contributions or Progress Events in the week (D77; until 2026-12-28 the deduplicated union of Original and Current Focus Goals); without a plan, Goals with Contributions or Progress Events in the week.
 - **Source:** S8 D13–D16, D29–D30; S5 §2.3.5
 
 ### BR-031 — Reflection answers
@@ -646,6 +646,7 @@ erDiagram
   - Given a Goal with last event 20% before the week and 35% inside it, then Start 20%, End 35%, Change +15 pp; with no event inside the week, Change 0 pp.
   - Given the toggle is switched, then the Progress Review Goal set does not change.
   - Given a past week with recorded time, then the week page shows Weekly Attention: the time recorded on each day of the week by Goal, as a stacked bar per day (By day) or as a grid of Goals and days (By goal), with a filter of the Goals shown; it changes no share, deviation or progress value, and it is not shown for a week with no recorded time (D76).
+  - Given a past week with recorded time, then Weekly Attention names every Goal while they are at most 11, and ten and "Other goals" from 12 on, never a Goal of the Current Plan among "Other goals"; its third view, Goal progress, shows Start, End and Change of every Goal of the Current Plan and of every Goal with a Contribution or a Progress Event in the week, and the week page has no Goal Progress table (D77).
 - **Related rules:** BR-024–BR-026, BR-030 · **Source:** S8 WR-03–04, WR-AC-08–18, 41–42
 
 #### FR-042 — Reflection answers with autosave
@@ -1542,12 +1543,20 @@ Terms of Service / Privacy Policy: the real texts in en and uk are a release con
 - **Answer:** Yes: a Weekly Attention section before the attention comparison, with two views, By day and By goal, and a filter of the Goals.
 - **Decision:** D76 — The week page of Reflection shows **Weekly Attention** between the summary and the attention comparison, for a pending and for a finalized week: the time recorded in the week by day and Goal. A day is the date of the Contribution; the Goals are those with recorded time in the week. **By day** is a stacked bar per day with a segment per Goal and the times of a day on demand; **By goal** is a grid of Goals and days with the minutes of each cell. A filter chooses the Goals shown and acts on this section only, with Select all. A Goal keeps its colour whatever is filtered; at most eight Goals have their own colour, the rest are shown together as "Other goals". The chosen view is not kept in the URL. The section is not shown for a week with no recorded time. It is a display of recorded time and changes no share, deviation, progress value or insight. Affects FR-041, EPIC-08 (§5.3, WR-AC-54…57).
 
+### Q81 [scope] — Weekly Attention: the Goals shown and the progress of the week
+- **Status:** answered
+- **Round:** 19 (owner, 2026-12-28, after the delivery of Weekly Attention)
+- **Question:** Eight Goals with a colour of their own are too few, and the Goal Progress table repeats the list of Goals below the chart. How many Goals does Weekly Attention show by name, and where is the progress of the week shown?
+- **Answer:** Every Goal by name up to 11; from 12 on, ten and "Other goals", never a Goal of the Current Plan among them. The progress of the week becomes a third view of Weekly Attention and the table is removed.
+- **Decision:** D77 — It changes D76 and BR-030. (1) **Goals shown by name.** With at most 11 Goals with recorded time in the week, each has its own entry and colour. With 12 or more, ten have and the others are shown together as "Other goals". The Goals of the Current Plan come first and are never part of "Other goals": each of them keeps its own entry, also when they are more than ten; the places left up to ten go to the Goals outside the plan with the most time in the week, so "Other goals" holds the Goals with the least time. This replaces "at most eight Goals have their own colour". (2) **Goal progress** is a third view of the section, next to By day and By goal, and the Goal Progress table of the week page is removed: a line per Goal from its Start to its End with the Change in percentage points; a fall is drawn in red and keeps its minus sign. Start, End and Change are those of BR-030. (3) **Its Goal set** is the Goals of the Current Plan and the Goals with a Contribution or a Progress Event in the week; a Goal that is only in the Original Plan and has neither is no longer reviewed. The view shows every Goal of the set by name, with no "Other goals", and the filter of the Goals does not act on it. (4) A week with no recorded time shows no Weekly Attention, as before, and therefore no progress of the week either. Affects BR-030, FR-041, EPIC-08 (§5.2, §5.3, D16, D29, WR-AC-15, WR-AC-41, WR-AC-57, WR-AC-58).
+
 Also confirmed in round 6 without a rule change: the password policy of BR-002 stays as approved (no move to a length-and-breach-list rule in MVP).
 
 ## Appendix B. Change log
 
 | Version | Date | Change |
 |---|---|---|
+| 1.19 | 2026-12-28 | Q81/D77 recorded: Weekly Attention names up to 11 Goals, ten and "Other goals" from 12 on, never a Goal of the Current Plan among them; the progress of the week is its third view in place of the Goal Progress table, for the Goals of the Current Plan and those with activity in the week (BR-030, FR-041). |
 | 1.18 | 2026-12-25 | Q80/D76 recorded at the review of the EPIC-08 mockups: the week page of Reflection shows Weekly Attention, the recorded time by day and Goal in two views with a filter of the Goals (FR-041). |
 | 1.17 | 2026-12-25 | Q79/D75 recorded: the "Updated" notice of D56 follows a save in the same tab and only a real difference in what the Dashboard shows for the selected week (FR-039), as EPIC-07 delivered it. No behaviour change. |
 | 1.16 | 2026-12-23 | Q78/D74 recorded: the Focus Goals panel does not repeat Planned and Actual, which the attention comparison shows (FR-036 corrected to match EPIC-07 §5). |

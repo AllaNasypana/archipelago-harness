@@ -46,7 +46,7 @@ The Alignment Dashboard (EPIC-07) is the analytical view; Weekly Reflection is t
 | D13 | Start Progress is the latest Progress Event strictly before the week start; if none exists, use 0%. |
 | D14 | End Progress is the latest Progress Event strictly before the week end (exclusive), even when finalization happens later. |
 | D15 | Weekly Progress Change = End Progress − Start Progress, in pp; negative changes are valid. |
-| D16 | Progress Review includes Goals in Original or Current Plan; when no confirmed plan exists, include Goals with Contributions or Progress Events during the week. |
+| D16 | Progress Review includes the Goals of the Current Plan and the Goals with Contributions or Progress Events during the week; when no confirmed plan exists, the Goals with Contributions or Progress Events during the week (BRD D77; until 2026-12-28: Goals in Original or Current Plan). |
 | D17 | Reflection Draft answers are automatically saved server-side and can be resumed later. |
 | D18 | Each answer allows up to 2,000 characters, including line breaks. |
 | D19 | Autosave exposes **Saving…**, **Saved**, and **Save Failed**, with retry on failure. |
@@ -64,7 +64,7 @@ The Alignment Dashboard (EPIC-07) is the analytical view; Weekly Reflection is t
 
 | ID | Approved decision |
 |---|---|
-| D29 | Progress Review shows the **union** of Goals in Original and Current Plans, without duplicates, regardless of comparison-toggle selection. |
+| D29 | Progress Review shows the same Goals regardless of comparison-toggle selection, without duplicates (BRD D77; until 2026-12-28: the union of Goals in Original and Current Plans). |
 | D30 | With no Progress Event inside the week but a prior event, Start = End = prior value and Change = 0 pp. |
 | D31 | Reflection Draft autosaves use optimistic concurrency with revision/version. Reject stale writes and offer to reload the latest Draft. |
 | D32 | Any relevant change to Contributions, historical Progress/Plan state, Draft revision, or week status invalidates Finalize Confirmation and requires renewed review and confirmation. |
@@ -108,9 +108,10 @@ Reuse the `analytics` contract `WeekAttention.of` (D-06-23, module map) and the 
 - **End:** last Progress Event timestamp strictly before week end (exclusive); if there is no event within the week, carry forward the start value.
 - **Change:** End − Start in pp, including negative values.
 - The display is historical: a Goal's current progress today must not overwrite its historical week-end value.
-- With a confirmed plan, review the **deduplicated union** of Goals in Original and Current Plan; changing the attention-comparison toggle must not change this set.
+- With a confirmed plan, review the Goals of the **Current Plan** and the Goals with Contributions or Progress Events in that week, without duplicates (BRD D77); changing the attention-comparison toggle must not change this set. A Goal that is only in the Original Plan and has neither is not reviewed.
 - With no confirmed plan, include Goals with Contributions or Progress Events in that week; do not add all user Goals without relevant activity.
 - Completed/Archived Goals already present in an applicable historical plan remain visible in the review.
+- The review is shown as the **Goal progress** view of Weekly Attention (§5.3), not as a table of its own (BRD D77). A week with no recorded time shows no Weekly Attention and therefore no progress review.
 - Reflection never creates or edits Progress Events and does not derive progress percentages from tracked time.
 
 ### 5.3 Weekly Attention (BRD D76; owner, 2026-12-25)
@@ -121,7 +122,9 @@ A section of the week page between the summary and the attention comparison, for
 - **By day** (the view the page opens with): one stacked bar per day, one segment per Goal, the axis in hours. The times of a day by Goal and their total are shown for the day under the pointer or the keyboard focus.
 - **By goal:** a grid of Goals and days with the minutes of each cell, also shown as a step of one hue; a day without time reads "–". It is the table view of the same data, so nothing is told by colour alone.
 - **Filter:** a chip per Goal is the legend and switches the Goal on or off in this section only; **Select all** shows every Goal again. The summary, the attention comparison and the Progress Review always count every Goal.
-- **Colours:** a Goal keeps its colour whatever is filtered. At most eight Goals have a colour of their own; further Goals are shown together as **Other goals**.
+- **Goals shown by name** (BRD D77): with at most 11 Goals each has its own entry and colour; with 12 or more, ten have and the others are shown together as **Other goals**. The Goals of the Current Plan are never part of Other goals: each keeps its own entry, also when they are more than ten; the places left up to ten go to the Goals outside the plan with the most time in the week. A Goal keeps its colour whatever is filtered.
+- **Goal progress** (the third view, BRD D77): a line per Goal from its Start to its End (§5.2) with the Change in pp; a fall is drawn in red and keeps its minus sign. It shows every Goal of §5.2 by name, with no Other goals; the filter does not act on it and is not shown with it.
+- **Names:** in the legend the name of a Goal stays on one line and is cut with an ellipsis; a name that occurs more than once among the Goals shown has the name of its Project under it.
 - The chosen view and the filter are not kept in the URL.
 - A week with no recorded time does not show the section.
 - It is a display of recorded time: it changes no share, deviation, Progress value or the finalization, and it is read-only in every state.
@@ -215,7 +218,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | WR-AC-12 | End Progress is the last event before the exclusive week end, carrying forward the start value if no event occurs during the week. |
 | WR-AC-13 | Weekly Progress Change equals End − Start in pp. |
 | WR-AC-14 | Negative weekly Progress Change is supported. |
-| WR-AC-15 | With a confirmed plan, Progress Review includes Goals from Original or Current Plan. |
+| WR-AC-15 | With a confirmed plan, Progress Review includes the Goals of the Current Plan and the Goals with Contributions or Progress Events during the week (BRD D77). |
 | WR-AC-16 | Without a confirmed plan, Progress Review includes Goals with Contributions or Progress Events during the week. |
 | WR-AC-17 | Late Contributions to an unfinalized past week update Actual Attention. |
 | WR-AC-18 | Reflection does not modify Goal Progress, Goal Status, or Contributions. |
@@ -256,7 +259,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 
 | ID | Acceptance criterion |
 |---|---|
-| WR-AC-41 | Progress Review deduplicates the union of Original/Current Plan Goals and does not change the Goal set when the attention comparison toggle changes. |
+| WR-AC-41 | Progress Review lists each Goal once and does not change the Goal set when the attention comparison toggle changes. |
 | WR-AC-42 | If no Progress Event occurs during the week, End carries forward Start and Change is 0 pp, including when Start is nonzero. |
 | WR-AC-43 | Draft writes require the expected revision; stale writes are rejected with an explicit conflict and an option to reload the latest server Draft. |
 | WR-AC-44 | Finalize confirmation is invalidated by relevant Contributions, Progress/Plan state, Draft revision, or week-status changes. |
@@ -282,7 +285,8 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | WR-AC-54 | The week page of a past week with recorded time shows Weekly Attention between the summary and the attention comparison, for a Pending and for a Finalized week; a week with no recorded time does not show it. |
 | WR-AC-55 | By day shows one stacked bar per day of the week with a segment per Goal; the sum of a day's segments is the time of the Contributions dated that day, and the sum of all days is the Tracked Time of the week. The times of a day by Goal and their total can be read with the pointer and with the keyboard. |
 | WR-AC-56 | By goal shows the same minutes as a grid of Goals and days, each cell with its number; a day without time reads "–". |
-| WR-AC-57 | Switching a Goal off removes it from both views and changes nothing else on the page; the other Goals keep their colours; Select all shows every Goal again. More than eight Goals: the ninth and further ones are shown together as Other goals. |
+| WR-AC-57 | Switching a Goal off removes it from both views and changes nothing else on the page; the other Goals keep their colours; Select all shows every Goal again. Up to 11 Goals each has its own entry; from 12 on, ten have and the others are shown together as Other goals, never a Goal of the Current Plan among them (BRD D77). |
+| WR-AC-58 | Goal progress, the third view of Weekly Attention, shows for every Goal of the Progress Review its Start, End and Change (WR-AC-11…16) as a line from Start to End; a fall is red and keeps its minus sign; every Goal is named, the filter does not act on this view, and the week page has no Goal Progress table (BRD D77). |
 
 ## 10. Approved Mockups — 16 UI States
 
@@ -293,7 +297,7 @@ On the finalization server-error screen, present **one primary retry action: `Re
 | 01 | `/reflection` | Weekly Reflection | Pending Weeks Overview; statuses and historical week selection. All past weeks, newest first, Pending Reflection or Finalized, loading more by ADR-013 (BRD D62). |
 | 02 | `/reflection?week=2026-11-02` | Weekly Reflection | Pending Week — Review; summary and review entry points. |
 | 03 | `/reflection?week=2026-11-02` | Weekly Reflection | Original vs Actual; **Unplanned Attention Δ (pp) = `—`**, not +18.0 pp. |
-| 04 | `/reflection?week=2026-11-02` | Weekly Reflection | Historical Goal Progress; Start, End, Change. |
+| 04 | `/reflection?week=2026-11-02` | Weekly Reflection | Historical Goal Progress; Start, End, Change — since 2026-12-28 the Goal progress view of Weekly Attention (§5.3), not a table. |
 | 05 | `/reflection?week=2026-11-02` | Weekly Reflection | Draft — Editing Answers; autosave; **no Discard Changes** action. |
 | 06 | `/reflection?week=2026-11-02` | Weekly Reflection | Autosave — Saving / Saved; **Finalize disabled while Saving**. |
 | 07 | `/reflection?week=2026-11-02` | Weekly Reflection | Autosave Failed — Retry; **Finalize disabled with unsaved changes**; no Discard Changes. |
@@ -409,3 +413,4 @@ The **first MVP release** must support both **English (`en`) and Ukrainian (`uk`
 | 2026-12-21: §4 — instant week boundaries around a timezone change, weeks before the first week of use, overview order, the no-past-week state, invalid `week` values; §5.1 "<0.1%"; §7.2, WR-09, Screen 11 and §10.1 — a successful finalization shows no notification; Screen 01 and the states without a mockup; §11 EPIC-02 / EPIC-03 invariant; WR-AC-46…53 added. D01–D32 and WR-AC-01…45 unchanged | owner, 2026-12-21: BRD D48, D59–D62; FR-049, BR-026; D-03-33, D-05-07; D-03-20, D-04-25; D-02-04, D-03-05; ADR-013 |
 | 2026-12-22: the `analytics` contract named; hand-offs D-05-02, D-04-10, D-05-03, D-06-02 and the Weekly Focus link to Reflection carried over; each epic delivers its `en` and `uk` texts | D-06-23, BR-032 |
 | 2026-12-25: Weekly Attention on the week page — recorded time by day and Goal, By day and By goal, Goal filter (§5.3, WR-AC-54…57); HTML mockups approved in place of the desktop boards (§10) | owner, 2026-12-25: BRD D76 (FR-041) |
+| 2026-12-28: Weekly Attention names up to 11 Goals, ten and Other goals from 12 on, never a Goal of the Current Plan among them; the progress review is its third view, Goal progress, for the Goals of the Current Plan and those with activity in the week, and the Goal Progress table is removed; a legend name stays on one line (§5.2, §5.3, D16, D29, WR-AC-15, WR-AC-41, WR-AC-57; WR-AC-58 added) | owner, 2026-12-28: BRD D77 (BR-030, FR-041) |
