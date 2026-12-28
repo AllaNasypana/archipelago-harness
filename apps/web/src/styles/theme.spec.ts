@@ -85,6 +85,9 @@ describe('two oranges (US-00-05-web AC-1)', () => {
     ['destructive', 'card', 4.5],
     ['foreground', 'success-soft', 4.5],
     ['foreground', 'info-soft', 4.5],
+    // The review link of the past-week banner, at rest and pressed (US-08-12-web AC-1).
+    ['primary', 'info-soft', 4.5],
+    ['primary-active', 'info-soft', 4.5],
     ['info', 'info-soft', 3],
     ['muted-foreground', 'card', 3],
     ['success', 'card', 3],

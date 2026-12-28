@@ -15,6 +15,7 @@ export type PlanningState = {
   weekEnd: string;
   kind: (typeof KINDS)[number];
   finalized: boolean;
+  reviewable: boolean;
   plannable: boolean;
   currentWeekStart: string;
   lastPlannableWeekStart: string;
@@ -35,6 +36,7 @@ function toState(body: unknown): PlanningState | null {
     !isDateShape(b.weekEnd) ||
     !KINDS.some((known) => known === kind) ||
     typeof b.finalized !== 'boolean' ||
+    typeof b.reviewable !== 'boolean' ||
     typeof b.plannable !== 'boolean' ||
     !isDateShape(b.currentWeekStart) ||
     !isDateShape(b.lastPlannableWeekStart) ||
@@ -49,6 +51,7 @@ function toState(body: unknown): PlanningState | null {
     weekEnd: b.weekEnd,
     kind: kind as PlanningState['kind'],
     finalized: b.finalized,
+    reviewable: b.reviewable,
     plannable: b.plannable,
     currentWeekStart: b.currentWeekStart,
     lastPlannableWeekStart: b.lastPlannableWeekStart,

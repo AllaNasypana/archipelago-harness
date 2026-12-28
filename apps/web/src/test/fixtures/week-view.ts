@@ -9,6 +9,7 @@ export function weekView(overrides: Partial<WeekView> = {}): WeekView {
     kind: 'current',
     finalized: false,
     plannable: true,
+    reviewable: false,
     currentWeekStart: '2026-11-23',
     lastPlannableWeekStart: '2026-12-21',
     lastPlannableWeekEnd: '2026-12-27',

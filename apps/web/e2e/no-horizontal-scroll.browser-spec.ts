@@ -984,3 +984,43 @@ for (const locale of ['en', 'uk'] as const) {
     });
   }
 }
+
+for (const locale of ['en', 'uk'] as const) {
+  const { page: text } = messages[locale].focus;
+  const banner = (page: Page, title: string) => page.getByRole('status').filter({ hasText: title });
+
+  test(`Weekly Focus of a past week, before and after it is finalized, has no horizontal scroll at 320 px (${locale}) (US-08-12-web AC-1, AC-2)`, async ({
+    page,
+  }) => {
+    const email = await signUp(page);
+    const { weekStart } = await pastWeekData(page, email, { hasTime: false });
+    const path = `/${locale}/weekly-focus?week=${weekStart}`;
+    await page.goto(path);
+    const past = banner(page, text.pastBanner.title);
+    const link = past.getByRole('link', { name: text.pastBanner.review });
+    await expect(link).toHaveCount(1);
+    await expectNoHorizontalScroll(page);
+
+    await link.click();
+    await finalizeShownWeek(page, locale);
+    await page.goto(path);
+
+    const finalized = banner(page, text.finalizedBanner.title);
+    await expect(finalized).toBeVisible();
+    await expect(finalized.getByRole('link')).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test(`Weekly Focus before the first week of use has no link and no horizontal scroll at 320 px (${locale}) (US-08-12-web AC-2)`, async ({
+    page,
+  }) => {
+    await signUp(page);
+    const { weekStart } = await lastWeek(page);
+    await page.goto(`/${locale}/weekly-focus?week=${weekStart}`);
+
+    const past = banner(page, text.pastBanner.title);
+    await expect(past).toBeVisible();
+    await expect(past.getByRole('link')).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+  });
+}

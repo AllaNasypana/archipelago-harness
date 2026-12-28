@@ -955,7 +955,8 @@
       },
       "pastBanner": {
         "title": "This is a past week",
-        "description": "The weekly plan is read-only. The week is not finalized yet, so its time can still be corrected in Contributions."
+        "description": "The weekly plan is read-only. The week is not finalized yet, so its time can still be corrected in Contributions.",
+        "review": "Review and finalize this week"
       },
       "finalizedBanner": {
         "title": "This week is finalized",
