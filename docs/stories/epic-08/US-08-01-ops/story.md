@@ -5,7 +5,7 @@ layer: ops
 track: manual
 title: Verify Reflection by keyboard in real Safari and at 320 px
 risk: normal
-depends_on: US-08-13-web
+depends_on: US-08-15-web
 brd_refs: [BR-032, NFR-005, NFR-006]
 epic_refs: [WR-AC-06, WR-AC-39, WR-AC-40, D-08-01, D-08-04, D65]
 version: 1

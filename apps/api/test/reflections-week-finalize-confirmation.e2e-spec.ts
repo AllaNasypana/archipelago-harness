@@ -16,6 +16,7 @@ import { insertProject } from './support/project-fixtures.js';
 import {
   ANY_CONFIRMATION,
   confirmationOf,
+  confirmIn,
   getWith,
   weekCaller,
   type WeekCaller,
@@ -150,6 +151,10 @@ const SHOWN_CHANGES: [string, Change][] = [
         user.projectId,
       ),
   ],
+  [
+    'a Goal outside the plan gets a Progress Event (US-08-14-api AC-6)',
+    async (user) => progressed(user, await newGoal(user, 'Swim')),
+  ],
 ];
 
 /** `before` is made before the review is read, `change` after it; the review shows the same. */
@@ -181,11 +186,6 @@ const UNSHOWN_CHANGES: [string, Change, Change][] = [
       await setDuration(user, 45);
       await setDuration(user, 30);
     },
-  ],
-  [
-    'a Goal outside the plan gets a Progress Event',
-    () => Promise.resolve(),
-    async (user) => progressed(user, await newGoal(user, 'Swim')),
   ],
 ];
 
@@ -317,6 +317,104 @@ describe('POST /api/v1/reflections/weeks/{week}/finalize, the confirmation (e2e,
       expect(await get(user, `/reflections/weeks/${PAST}/answers`)).toEqual(
         saved,
       );
+    },
+  );
+
+  /** A Goal of its own Project, so that no other shown Goal shares a change of it. */
+  async function goalApart(user: WeekCaller, name: string) {
+    const projectId = await insertProject({
+      workspaceId: user.workspaceId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 2,
+    });
+    const goalId = await insertGoal({
+      workspaceId: user.workspaceId,
+      projectId,
+      name,
+      nameKey: name.toLowerCase(),
+      priority: 2,
+    });
+    return { goalId, projectId };
+  }
+
+  /** A planned PAST week with a dropped Goal and an outside Goal that has only an Event. */
+  async function withDroppedAndEventOnly() {
+    const user = await bare();
+    const dropped = await goalApart(user, 'Read');
+    const eventOnly = await goalApart(user, 'Swim');
+    const entry = (goalId: string) => ({ goalId, plannedAttention: 20 });
+    await confirmIn(app, clock, user.token, PAST, [
+      entry(user.goalId),
+      entry(dropped.goalId),
+    ]);
+    await insertPlanVersion({
+      workspaceId: user.workspaceId,
+      weekStart: PAST,
+      number: 2,
+      confirmedAt: START,
+      goals: [entry(user.goalId)],
+    });
+    await contribution(user, 30);
+    await progressed(user, eventOnly.goalId);
+    return { ...user, dropped, eventOnly };
+  }
+
+  type ApartWeek = Awaited<ReturnType<typeof withDroppedAndEventOnly>>;
+  const renamedGoal = "UPDATE app.goals SET name = 'Sprint' WHERE id = $1";
+  const completedGoal =
+    "UPDATE app.goals SET status = 'completed' WHERE id = $1";
+  const archivedGoal = 'UPDATE app.goals SET archived_at = now() WHERE id = $1';
+
+  it.each<[string, (user: ApartWeek) => Promise<unknown>]>([
+    [
+      'the outside Event-only Goal is renamed',
+      (user) => sql(renamedGoal, user.eventOnly.goalId),
+    ],
+    [
+      'the outside Event-only Goal is completed',
+      (user) => sql(completedGoal, user.eventOnly.goalId),
+    ],
+    [
+      'the outside Event-only Goal is archived',
+      (user) => sql(archivedGoal, user.eventOnly.goalId),
+    ],
+    [
+      'the Project of the outside Event-only Goal alone is archived',
+      (user) =>
+        sql(
+          'UPDATE app.projects SET archived_at = now() WHERE id = $1',
+          user.eventOnly.projectId,
+        ),
+    ],
+    [
+      'the dropped Goal is renamed',
+      (user) => sql(renamedGoal, user.dropped.goalId),
+    ],
+    [
+      'the dropped Goal is completed',
+      (user) => sql(completedGoal, user.dropped.goalId),
+    ],
+    [
+      'the dropped Goal is archived',
+      (user) => sql(archivedGoal, user.dropped.goalId),
+    ],
+    [
+      'the Project of the dropped Goal alone is renamed',
+      (user) =>
+        sql(
+          "UPDATE app.projects SET name = 'Fitness' WHERE id = $1",
+          user.dropped.projectId,
+        ),
+    ],
+  ])(
+    'refuses a confirmation of a week with a plan once %s (US-08-14-api AC-6)',
+    async (_name, change) => {
+      const user = await withDroppedAndEventOnly();
+      const confirmation = await confirmationOf(app, user, PAST);
+      await change(user);
+
+      await expectRefused(user, confirmation);
     },
   );
 

@@ -1,28 +1,31 @@
-import { activeGoalIdsOf, plannedGoalIdsOf } from './goal-progress.js';
+import { reviewedGoalIdsOf } from './goal-progress.js';
 
-describe('plannedGoalIdsOf (US-08-03-api)', () => {
-  it('lists the Current Plan in its order, then the Goals only in the Original in its order, each once (AC-3)', () => {
-    const current = ['c', 'a', 'b'];
-    const original = ['e', 'b', 'd', 'a'];
+describe('reviewedGoalIdsOf (US-08-14-api)', () => {
+  it('lists the planned Goals, then those with time, then those with only an Event by ID, each once (AC-1, AC-5)', () => {
+    const goals = {
+      planned: ['c', 'a'],
+      withTime: ['f', 'a', 'b'],
+      withEvent: ['z', 'b', 'e', 'c', 'd'],
+    };
 
-    expect(plannedGoalIdsOf(current, original)).toEqual([
+    expect(reviewedGoalIdsOf(goals)).toEqual([
       'c',
       'a',
+      'f',
       'b',
-      'e',
       'd',
-    ]);
-  });
-});
-
-describe('activeGoalIdsOf (US-08-03-api)', () => {
-  it('keeps the order of the Goals with time, then adds the Event-only Goals by ID, each once (AC-4)', () => {
-    expect(activeGoalIdsOf(['m', 'b'], ['z', 'b', 'c', 'a'])).toEqual([
-      'm',
-      'b',
-      'a',
-      'c',
+      'e',
       'z',
     ]);
+  });
+
+  it('keeps the order of the Goals with time without a plan, then adds the Event-only Goals by ID (AC-3, AC-5)', () => {
+    const goals = {
+      planned: [],
+      withTime: ['m', 'b'],
+      withEvent: ['z', 'b', 'c', 'a'],
+    };
+
+    expect(reviewedGoalIdsOf(goals)).toEqual(['m', 'b', 'a', 'c', 'z']);
   });
 });

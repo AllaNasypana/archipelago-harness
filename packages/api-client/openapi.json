@@ -2425,7 +2425,7 @@
             "type": "string"
           },
           "progress": {
-            "description": "The planned Goals in plan order; without a plan, the Goals with time or a Progress Event.",
+            "description": "The Goals of the Current Plan in plan order, then the other Goals with time, most minutes first, then those with only a Progress Event; without a plan, the last two groups.",
             "items": {
               "$ref": "#/components/schemas/WeekReviewGoalProgressResponseDto"
             },

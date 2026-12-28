@@ -112,7 +112,7 @@ function setup(options: SetupOptions = {}) {
     insertAll: vi.fn(() => Promise.resolve()),
     find: vi.fn(() =>
       Promise.resolve(
-        ['a', 'd', 'y', 'z'].map((goalId) => ({
+        ['a', 'b', 'c', 'd', 'y', 'z'].map((goalId) => ({
           goalId,
           name: `Kept ${goalId}`,
           archived: false,
@@ -165,8 +165,8 @@ describe('GetWeekReview.execute (US-08-02-api)', () => {
     expect(t.minutes.byGoalAndDay).toHaveBeenCalledTimes(1);
   });
 
-  it('reads the Workspace, history, clock, week row, minutes, plan, Goal summaries and start and end progress once each, and no Event IDs with a plan (Persistence)', async () => {
-    const t = setup();
+  it('reads the Workspace, history, clock, week row, minutes, plan, Goal summaries, start and end progress and Event IDs once each with a plan (Persistence)', async () => {
+    const t = setup({ withEvent: ['d', 'b'] });
     const now = vi.spyOn(t.clock, 'now');
 
     const read = await t.read(PAST);
@@ -181,7 +181,29 @@ describe('GetWeekReview.execute (US-08-02-api)', () => {
     expect(t.baselines.of).toHaveBeenCalledTimes(1);
     expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
     expect(t.goals.startAndEndProgressOf).toHaveBeenCalledTimes(1);
-    expect(t.goals.goalIdsWithProgressIn).not.toHaveBeenCalled();
+    expect(t.goals.goalIdsWithProgressIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads a second summaries, for the outside Event-only Goal alone, with a plan (US-08-14-api Persistence)', async () => {
+    const t = setup({ withEvent: ['b', 'z', 'd'] });
+
+    await t.read(PAST);
+
+    expect(t.goals.summariesOf).toHaveBeenCalledTimes(2);
+    const [second] = t.goals.summariesOf.mock.calls[1]!;
+    expect(second.goalIds).toEqual(['z']);
+  });
+
+  it('takes the outside Event-only Goal of a finalized week with a plan from the kept values (US-08-14-api AC-4)', async () => {
+    const t = setup({ withEvent: ['z'] });
+    t.weeks.finalizedAt = new Date('2026-03-16T08:00:00Z');
+
+    const read = await t.read(PAST);
+
+    expect(t.goals.summariesOf).toHaveBeenCalledTimes(1);
+    expect(read.progress).toContainEqual(
+      expect.objectContaining({ goalId: 'z', name: 'Kept z' }),
+    );
   });
 
   it('reads the summaries of the Event-only Goals alone, once, without a plan (Persistence)', async () => {

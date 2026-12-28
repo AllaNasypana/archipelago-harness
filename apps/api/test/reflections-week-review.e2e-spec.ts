@@ -5,12 +5,13 @@ import { insertContribution } from './support/contribution-fixtures.js';
 import { createE2eApp } from './support/e2e-app.js';
 import { FakeClock } from './support/fake-clock.js';
 import { FakePasswordHasher } from './support/fake-password-hasher.js';
-import { insertProgressEvent } from './support/goal-fixtures.js';
+import { insertGoal, insertProgressEvent } from './support/goal-fixtures.js';
 import {
   cleanIdentity,
   closeIdentityDb,
   db,
 } from './support/identity-fixtures.js';
+import { insertProject } from './support/project-fixtures.js';
 import { insertKeptGoals } from './support/reflection-goals-fixtures.js';
 import {
   confirmIn as confirmInWeek,
@@ -264,6 +265,7 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
           { ...live(a), start: 20, end: 35, change: 15 },
           { ...live(d), archived: true, start: 55, end: 55, change: 0 },
           { ...live(b), completed: true, start: 60, end: 45, change: -15 },
+          { ...live(c), start: 0, end: 10, change: 10 },
         ],
         weeklyAttention: [
           { ...live(a), days: cells(0, 10) },
@@ -635,6 +637,104 @@ describe('GET /api/v1/reflections/weeks/{week} (e2e, US-08-02-api)', () => {
         expect(neighbour.progress).toEqual([]);
       },
     );
+  });
+
+  describe('the Goals reviewed with a plan (US-08-14-api)', () => {
+    const byGoalId = (a: { goalId: string }, b: { goalId: string }) =>
+      a.goalId < b.goalId ? -1 : 1;
+
+    it('lists the Current Plan, then the other Goals with time, then those with only an Event, without the untouched dropped Goal (AC-1, AC-2, AC-5)', async () => {
+      const user = await seeded(8);
+      // The IDs are sorted: their order differs from each order the list is expected in.
+      const [p2, p1, o1, x1, x2, o2, o3, x4] = user.goalIds as [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+      ];
+      const otherProjectId = await insertProject({
+        workspaceId: user.workspaceId,
+        name: 'Travel',
+        nameKey: 'travel',
+        priority: 2,
+        archived: true,
+      });
+      const x3 = await insertGoal({
+        workspaceId: user.workspaceId,
+        projectId: otherProjectId,
+        name: 'Pack',
+        nameKey: 'pack',
+        priority: 2,
+        archived: true,
+      });
+      await confirmIn(
+        user.token,
+        PAST,
+        [p1, p2, o1, o2, o3].map((id) => entry(id, 20)),
+      );
+      await secondVersion(user, PAST, [entry(p1, 20), entry(p2, 20)]);
+      await db().query(
+        `UPDATE app.goals SET status = 'completed' WHERE id = $1`,
+        [x2],
+      );
+      await track(user, x1, 60);
+      await track(user, o1, 30);
+      await track(user, p2, 10);
+      const before = '2026-02-25T12:00:00.000Z';
+      const during = '2026-03-04T12:00:00.000Z';
+      await progressed(user, p1, 0, 40, before);
+      await progressed(user, p2, 0, 15, before);
+      await progressed(user, o2, 0, 25, during);
+      await progressed(user, x2, 0, 70, before);
+      await progressed(user, x2, 70, 50, during);
+      await progressed(user, x3, 0, 5, during);
+      await progressed(user, x4, 0, 10, before);
+      await progressed(user, x4, 10, 20, '2026-03-10T12:00:00.000Z');
+      const live = await liveRowsOf(user);
+      const liveX3 = {
+        ...live(x3),
+        archived: true,
+        project: { id: otherProjectId, name: 'Travel', archived: true },
+      };
+      const figures = (goalId: string, start: number, end: number) => ({
+        ...live(goalId),
+        start,
+        end,
+        change: end - start,
+      });
+      const original = (goalId: string, minutes: number) => ({
+        ...live(goalId),
+        minutes,
+        plannedAttention: 20,
+        actual: share(minutes, 100),
+        deviation: share(minutes, 100) - 20,
+      });
+
+      const body = await reviewOf(user, PAST);
+
+      expect(body.attention.original.goals).toEqual(
+        expect.arrayContaining([
+          original(o1, 30),
+          original(o2, 0),
+          original(o3, 0),
+        ]),
+      );
+      expect(body.progress).toEqual([
+        figures(p1, 40, 40),
+        figures(p2, 15, 15),
+        figures(x1, 0, 0),
+        figures(o1, 0, 0),
+        ...[
+          figures(o2, 0, 25),
+          { ...figures(x2, 70, 50), completed: true },
+          { ...liveX3, start: 0, end: 5, change: 5 },
+        ].sort(byGoalId),
+      ]);
+    });
   });
 
   describe('the time by Goal and day (US-08-04-api)', () => {

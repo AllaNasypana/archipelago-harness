@@ -10,9 +10,8 @@ import {
 import type { Caller, GoalReferences } from '../../goals/contracts/index.js';
 import type { PastWeek, WeekCalendar } from '../../weeks/contracts/index.js';
 import {
-  activeGoalIdsOf,
-  plannedGoalIdsOf,
   progressChangeOf,
+  reviewedGoalIdsOf,
 } from '../domain/goal-progress.js';
 import { reflectionStatusOf } from '../domain/reflection-status.js';
 import { daysOf, goalsWithTimeOf } from '../domain/weekly-attention.js';
@@ -99,7 +98,10 @@ export class WeekReview {
     };
   }
 
-  /** Start, End and Change of the planned Goals, or without a plan of the active ones (BR-030). */
+  /**
+   * Start, End and Change of the Current Plan's Goals and of every other Goal with time or a
+   * Progress Event in the week (BR-030).
+   */
   private async progressOf(
     attention: Pick<WeekAttentionRead, 'goals' | 'original' | 'current'>,
     bounds: PastWeek['bounds'],
@@ -107,12 +109,14 @@ export class WeekReview {
     kept: KeptGoalOf | null,
     tx: TransactionContext,
   ): Promise<WeekReviewGoalProgressRead[]> {
-    const { goals, original, current } = attention;
     const range = { from: bounds.start, before: bounds.end };
-    const reviewed =
-      original && current
-        ? plannedGoals(current.goals, original.goals)
-        : await this.activeGoals(goals, range, caller, kept, tx);
+    const reviewed = await this.reviewedGoals(
+      attention,
+      range,
+      caller,
+      kept,
+      tx,
+    );
     if (reviewed.length === 0) return [];
     const valuesByGoal = await this.goals.startAndEndProgressOf(
       { caller, goalIds: reviewed.map((goal) => goal.goalId), ...range },
@@ -124,19 +128,33 @@ export class WeekReview {
     });
   }
 
-  /** The Goals with time or a Progress Event; only the Event-only ones need their fields read. */
-  private async activeGoals(
-    timed: ReviewedGoal[],
+  /** The Goals to review; only those the attention read does not hold need their fields read. */
+  private async reviewedGoals(
+    {
+      goals,
+      original,
+      current,
+    }: Pick<WeekAttentionRead, 'goals' | 'original' | 'current'>,
     range: { from: Date; before: Date },
     caller: Caller,
     kept: KeptGoalOf | null,
     tx: TransactionContext,
   ): Promise<ReviewedGoal[]> {
-    const ids = activeGoalIdsOf(
-      timed.map((goal) => goal.goalId),
-      await this.goals.goalIdsWithProgressIn({ caller, ...range }, tx),
+    const planned = current?.goals ?? [];
+    const ids = reviewedGoalIdsOf({
+      planned: planned.map((goal) => goal.goalId),
+      withTime: goals.map((goal) => goal.goalId),
+      withEvent: await this.goals.goalIdsWithProgressIn(
+        { caller, ...range },
+        tx,
+      ),
+    });
+    const known = new Map<string, ReviewedGoal>(
+      [...goals, ...(original?.goals ?? []), ...planned].map((goal) => [
+        goal.goalId,
+        goal,
+      ]),
     );
-    const known = new Map(timed.map((goal) => [goal.goalId, goal]));
     const eventOnly = ids.filter((id) => !known.has(id));
     const others = kept
       ? eventOnly.map(kept)
@@ -199,20 +217,6 @@ const weeklyAttentionOf = (
     ...goal,
     days: daysOf(goal.goalId, dates, attention.dayMinutes),
   }));
-
-const plannedGoals = (
-  current: ReviewedGoal[],
-  original: ReviewedGoal[],
-): ReviewedGoal[] => {
-  const live = new Map(
-    [...current, ...original].map((goal) => [goal.goalId, goal]),
-  );
-  const ids = plannedGoalIdsOf(
-    current.map((goal) => goal.goalId),
-    original.map((goal) => goal.goalId),
-  );
-  return ids.map((id) => live.get(id)!);
-};
 
 const withDeviations = (version: VersionAttentionRead): ReviewVersionRead => ({
   ...version,

@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 16
-updated_at: 2026-12-28T14:12:03Z
+version: 17
+updated_at: 2026-12-28T16:44:15Z
 produced_by: backlog-sync
 ---
 
@@ -10,7 +10,8 @@ produced_by: backlog-sync
 
 Seeded at BACKLOG_SYNC (2026-12-25). D-08-01 and D-08-04…06 are placements by backlog-sync; D-08-02
 and D-08-03 are answers read from the BRD, the epic and the approved mockups. The owner approved them
-with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same day. None is `OPEN`.
+with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same day,
+D-08-22 from the amend of 2026-12-28. None is `OPEN`.
 
 ### D-08-01 — How the Reflection work is cut and where the risk sits
 
@@ -190,6 +191,7 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   Dashboard's Unplanned Attention orders them. A week without a confirmed plan orders all its Goals
   that way. The api gives the list in this order; the web keeps it, so the first eight Goals of the
   list are the ones with a colour of their own.
+- **Amended:** 2026-12-28 by D-08-22: how many Goals have a colour of their own. The order stays.
 - **Source:** owner, 2026-12-26, US-08-04-api CLARIFICATION Q1
 - **Affects:** US-08-04-api, US-08-04-web, US-08-05-web, US-08-10-api
 
@@ -263,6 +265,8 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   name alone. The ninth and further Goals are one item Other goals / «Інші цілі» in every place too:
   one segment, one legend entry, one tooltip row with their sum, in the grey `#868e96`, a chart
   token of its own.
+- **Amended:** 2026-12-28 by D-08-22: which Goals are Other goals, and in the legend the Project
+  stands under a repeated name, not after it. The rest stays.
 - **Source:** owner, 2026-12-27, US-08-04-web CLARIFICATION Q2, Q3, Q4, Q5
 - **Affects:** US-08-04-web, US-08-05-web
 
@@ -288,3 +292,28 @@ with the backlog on 2026-12-25. D-08-07 comes from the owner's amend of the same
   Updated notice for a save not yet seen on the Dashboard.
 - **Source:** owner, 2026-12-28, US-08-13-web CLARIFICATION Q1, Q2
 - **Affects:** US-08-13-web, US-08-01-ops
+
+### D-08-22 — Weekly Attention after BRD D77, and how it is delivered
+
+- **Status:** DECIDED
+- **Decision:**
+  1. The rules are BRD D77 and EPIC-08 §5.2, §5.3. They replace the eight Goals of D-08-13 and D-08-19:
+     every Goal with recorded time is named up to 11; from 12 on ten and Other goals, never a Goal of
+     the Current Plan among them, also when they are more than ten (US-08-15-web).
+  2. The progress review covers the Goals of the Current Plan and those with a Contribution or a
+     Progress Event in the week (US-08-14-api). It is the third view of Weekly Attention, Goal
+     progress, and the table is removed (US-08-14-web). A week with no recorded time shows neither.
+  3. The filter chips are not shown with Goal progress. The owner asked for the simpler
+     implementation: the chips are built from the Goals with time and from Other goals, and this view
+     has other Goals and no Other goals.
+  4. In the legend a name stays on one line, cut with an ellipsis, and a repeated name has its Project
+     under it. The owner spoke of the legend; whether the tooltip and the By goal grid change too is
+     asked at the CLARIFICATION of US-08-15-web, with the colours beyond the eight.
+  5. The manual pass stays US-08-01-ops and now follows US-08-15-web. Besides the rows its AC-1 names it
+     has rows for the Goal progress view, and the weeks of its AC-2 have at least 12 Goals with
+     recorded time, long and repeated names among them, instead of nine: nine no longer make Other
+     goals.
+- **Source:** owner, 2026-12-28, backlog amend; BRD D77; design README → EPIC-08 → Weekly Attention,
+  corrections of 2026-12-28; the cut into stories: backlog-sync, 2026-12-28, to be confirmed at
+  HUMAN_BACKLOG_APPROVAL
+- **Affects:** US-08-14-api, US-08-14-web, US-08-15-web, US-08-01-ops

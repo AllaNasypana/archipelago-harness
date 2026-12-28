@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_context
 epic: EPIC-08
-version: 2
-updated_at: 2026-12-25T15:47:10Z
+version: 3
+updated_at: 2026-12-28T16:44:15Z
 produced_by: backlog-sync
 ---
 
@@ -133,7 +133,7 @@ read whole by `CONTEXT`.
 
 #### BR-030
 
-> - **Rule:** Start = latest Progress Event strictly before week start (else 0%); End = latest event strictly before week end (else Start); Change = End − Start (pp, may be negative). Goal set: deduplicated union of Original and Current Focus Goals; without a plan, Goals with Contributions or Progress Events in the week.
+> - **Rule:** Start = latest Progress Event strictly before week start (else 0%); End = latest event strictly before week end (else Start); Change = End − Start (pp, may be negative). Goal set: the Focus Goals of the Current Plan and the Goals with Contributions or Progress Events in the week (D77; until 2026-12-28 the deduplicated union of Original and Current Focus Goals); without a plan, Goals with Contributions or Progress Events in the week.
 > - **Source:** S8 D13–D16, D29–D30; S5 §2.3.5
 
 #### BR-031
@@ -193,6 +193,7 @@ read whole by `CONTEXT`.
 >   - Given a Goal with last event 20% before the week and 35% inside it, then Start 20%, End 35%, Change +15 pp; with no event inside the week, Change 0 pp.
 >   - Given the toggle is switched, then the Progress Review Goal set does not change.
 >   - Given a past week with recorded time, then the week page shows Weekly Attention: the time recorded on each day of the week by Goal, as a stacked bar per day (By day) or as a grid of Goals and days (By goal), with a filter of the Goals shown; it changes no share, deviation or progress value, and it is not shown for a week with no recorded time (D76).
+>   - Given a past week with recorded time, then Weekly Attention names every Goal while they are at most 11, and ten and "Other goals" from 12 on, never a Goal of the Current Plan among "Other goals"; its third view, Goal progress, shows Start, End and Change of every Goal of the Current Plan and of every Goal with a Contribution or a Progress Event in the week, and the week page has no Goal Progress table (D77).
 > - **Related rules:** BR-024–BR-026, BR-030 · **Source:** S8 WR-03–04, WR-AC-08–18, 41–42
 
 #### FR-042
@@ -283,10 +284,6 @@ read whole by `CONTEXT`.
 
 > - **Decision:** D48 — The current week is the latest week that has started, and "today" is the date in its timezone, so the date never goes back. The new timezone takes over at Monday 00:00 in the new timezone, and every instant around the change belongs to exactly one week (D-03-33, D-05-07): after a move east the week of the change is some hours shorter; after a move west the hours up to the new timezone's Monday already belong to the week of that Monday, read in the old timezone, so the week after the change is some hours longer. Past weeks are unchanged. (Worded on 2026-12-21 as the delivered `weeks` module and the ADR-014 amendment have it; the interview said "the current week is longer after a move west", which D-05-07 does not give.) The story that writes the timezone entry never writes one whose start has already passed (D-05-08). Written into ADR-014 (Amendment of 2026-12-21). Affects BR-018, FR-008, EPIC-09 (SET-05, SET-AC-05), ADR-014.
 
-#### D56
-
-> - **Decision:** D56 — The "Updated" notice is shown when the user returns to the Dashboard after saving a Contribution, a plan or progress in the same browser session and the values were recalculated. Not on the first open and not on a reload. It dismisses itself after a few seconds. Affects FR-039, EPIC-07.
-
 #### D59
 
 > - **Decision:** D59 — Reflection with no past week: an empty state that gives the date the first week ends and says its reflection appears then. No action. Affects FR-040, EPIC-08.
@@ -315,13 +312,13 @@ read whole by `CONTEXT`.
 
 > - **Decision:** D70 — Tracked Time is shown in the shared locale-aware duration format of ADR-020. Affects FR-038, EPIC-07 §4–§5.
 
-#### D75
-
-> - **Decision:** D75 — D56 is read as follows. "The same browser session" is the same tab: a save in another tab does not show the notice, although the values are re-read. "The values were recalculated" means that the data the Dashboard shows for the selected week differ from those shown before the save: its time, plan and attention, and each Goal's time in all weeks, progress, name, state and row order. A save that changes none of them shows no notice. Affects FR-039, EPIC-07 (§5, AD-10, AD-AC-47; its decisions D-07-05, D-07-09, D-07-10).
-
 #### D76
 
 > - **Decision:** D76 — The week page of Reflection shows **Weekly Attention** between the summary and the attention comparison, for a pending and for a finalized week: the time recorded in the week by day and Goal. A day is the date of the Contribution; the Goals are those with recorded time in the week. **By day** is a stacked bar per day with a segment per Goal and the times of a day on demand; **By goal** is a grid of Goals and days with the minutes of each cell. A filter chooses the Goals shown and acts on this section only, with Select all. A Goal keeps its colour whatever is filtered; at most eight Goals have their own colour, the rest are shown together as "Other goals". The chosen view is not kept in the URL. The section is not shown for a week with no recorded time. It is a display of recorded time and changes no share, deviation, progress value or insight. Affects FR-041, EPIC-08 (§5.3, WR-AC-54…57).
+
+#### D77
+
+> - **Decision:** D77 — It changes D76 and BR-030. (1) **Goals shown by name.** With at most 11 Goals with recorded time in the week, each has its own entry and colour. With 12 or more, ten have and the others are shown together as "Other goals". The Goals of the Current Plan come first and are never part of "Other goals": each of them keeps its own entry, also when they are more than ten; the places left up to ten go to the Goals outside the plan with the most time in the week, so "Other goals" holds the Goals with the least time. This replaces "at most eight Goals have their own colour". (2) **Goal progress** is a third view of the section, next to By day and By goal, and the Goal Progress table of the week page is removed: a line per Goal from its Start to its End with the Change in percentage points; a fall is drawn in red and keeps its minus sign. Start, End and Change are those of BR-030. (3) **Its Goal set** is the Goals of the Current Plan and the Goals with a Contribution or a Progress Event in the week; a Goal that is only in the Original Plan and has neither is no longer reviewed. The view shows every Goal of the set by name, with no "Other goals", and the filter of the Goals does not act on it. (4) A week with no recorded time shows no Weekly Attention, as before, and therefore no progress of the week either. Affects BR-030, FR-041, EPIC-08 (§5.2, §5.3, D16, D29, WR-AC-15, WR-AC-41, WR-AC-57, WR-AC-58).
 
 #### Assumptions A2, A7
 
@@ -360,36 +357,6 @@ read whole by `CONTEXT`.
 >    _Noted 2026-12-21 (owner, BRD D65):_ ADR-021 (Accepted) brings Playwright forward: its
 >    foundation story adds the tool for real-browser checks of single pages, before the first
 >    end-to-end journey.
-
-### docs/adr/ADR-004-shared-validation-vectors.md
-
-#### Decision
-
-> **Option A.**
->
-> - Location: `packages/shared/src/validation-vectors/<rule-set>.ts`, re-exported only from the
->   subpath `@archipelago/shared/validation-vectors` (not from the main entry).
-> - Shape: `export const passwordVectors = { accept: [{ value, note }], reject: [{ value, note }] }`
->   — values and a one-line reason only; no error messages or codes (those differ per side).
->   An accept entry of a normalizing rule may also carry `stored`, the expected stored string; the
->   api and the web tests both assert it (D-02-09: `storedNameVectors`, `descriptionVectors`).
-> - Ownership: the **api** story that owns the rule writes the set (at `TEST_FIRST`, as a test
->   fixture with its hash in `tests.md`); the **web** story only imports it. A missing set is an api
->   contract gap (`stage-map.yaml` → `web_depends_on_api`).
-> - Each set names its rule ID (e.g. BR-002) in a comment.
-
-### docs/adr/ADR-005-id-strategy.md
-
-#### Decision
-
-> **Option A.**
->
-> - Every `app` table's primary key is `id uuid` with default `uuidv7()`; in Prisma:
->   `id String @id @default(dbgenerated("uuidv7()")) @db.Uuid`.
-> - The database generates IDs; application code does not, unless a use case must know an ID before
->   insert — then it uses a UUIDv7 generator chosen in that story's plan.
-> - On the wire and in logs an ID is the canonical lowercase hyphenated string. Clients treat it as
->   opaque; no ordering or time semantics are promised.
 
 ### docs/adr/ADR-006-date-time-handling.md
 
@@ -521,27 +488,6 @@ read whole by `CONTEXT`.
 >   resources as a user of another Workspace and expects `403`, and lists them and expects an empty
 >   result.
 
-#### Amendment (2026-12-15, owner, D-05-20)
-
-> The Decision stands; one write across module tables is allowed, and only this one.
->
-> - **The Workspace revision.** `app.workspaces.revision` is raised by the PostgreSQL function
->   `workspaces_bump_revision()`, run by a deferred constraint trigger on every table of schema
->   `app` that has `workspace_id`, in the writer's own transaction (US-05-13-api). The trigger
->   writes the `workspaces` module's table from other modules' tables. This amendment allows
->   exactly that write; no application code of another module writes `app.workspaces`.
-> - **Every new table with `workspace_id` carries the trigger.** An integration test reads the
->   catalog and fails when such a table has none.
-> - **One Workspace per transaction.** The triggers are deferred, so the Workspace row is locked
->   at `COMMIT`, after every lock of ADR-014's order; a transaction that writes rows of two
->   Workspaces is not supported.
-> - **Reading it.** The revision is read through the `workspaces` module contract
->   (`GET /api/v1/workspace/revision`, Workspace from the principal). It is a `bigint` sent as an
->   opaque decimal string and compared only for equality; it is not an ADR-012 `version` and no
->   caller does arithmetic on it or orders by it.
-> - **EPIC-09.** Account deletion keeps to one Workspace per transaction and runs
->   `SET CONSTRAINTS ALL IMMEDIATE` before any `ALTER` that follows a write (D-05-10, D-05-20).
-
 ### docs/adr/ADR-012-optimistic-concurrency.md
 
 #### Decision
@@ -581,45 +527,6 @@ NULL`) and increments `version`. A transition whose target state is already reac
 >   decides, and the loser gets the resource's `409 …_name_taken` code.
 > - **Web.** A `409 stale_write` never auto-retries. The hook invalidates the resource's query, the
 >   form or dialog shows the conflict state the epic defines, and a new save uses the new `version`.
-
-### docs/adr/ADR-013-pagination.md
-
-#### Decision
-
-> **Option A.**
->
-> - **Request.** `limit` (integer, 1–100; the default is the epic's page size, or 100 where the
->   epic sets none) and `cursor` (optional opaque string). Filters and sorting are separate
->   parameters defined by the epic.
-> - **Response.** One envelope for every list endpoint:
->
->   ```ts
->   type Page<T> = {
->     items: T[];
->     nextCursor: string | null; // null: no further rows
->   };
->   ```
->
->   An endpoint adds `totalCount` only when its epic shows a count (EPIC-05 "Showing X of Y").
->
-> - **Order.** Every list has a total, deterministic order: the epic's sort keys followed by `id`
->   as the last key (Contributions: `date` descending, then `id` descending). The query is a keyset
->   condition on that tuple, never `OFFSET`.
-> - **Cursor.** The base64url encoding of the last returned row's sort tuple. It is opaque to
->   clients, valid only with the same filters and sort, and carries nothing secret. An undecodable
->   cursor is `400 validation_failed` with `fieldErrors.cursor`.
-> - **Unpaged lists.** A list whose epic sets no page size uses the same envelope with the default
->   limit of 100, and the web follows `nextCursor` until it is `null`, so the reader gets every
->   row. If a Workspace outgrows this, the list gets a page size in its epic; the API does not
->   change.
->   _Amended 2026-12-05 (owner, D-03-39):_ the Projects List (EPIC-02 PRJ-BR-026) and the Goals
->   List (EPIC-03 §3.1) now have a page size of **50** with Load More and are paged lists. Still
->   unpaged: the Project select of Create Goal, the Project filter options of the Goals List and
->   the Goals section of Project Details.
-> - **Web.** A paged list is a TanStack `useInfiniteQuery`; the cursor is query state, not a URL
->   parameter. Filters and sorting stay in the URL (web-patterns §4), and a filter change starts
->   from the first page. The control is **Load More** (or Next), without page numbers. Rows are
->   not loaded on scroll and a list is not virtualized (owner, 2026-12-05).
 
 ### docs/adr/ADR-014-weeks-module.md
 
@@ -886,8 +793,9 @@ effective_from_week)` where `effective_from_week` is a local Monday (`date`, ADR
 >   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
 >   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
 >   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
->   semantics. The one exception is the Plan form below 400 px (EPIC-06): its parts change display
->   and each carries its explicit table role.
+>   semantics. The two exceptions are the Plan form below 400 px (EPIC-06) and Weekly Attention By
+>   goal below 640 px (EPIC-08): their parts change display and each carries its explicit table
+>   role.
 
 #### Foundations — Dialogs
 
@@ -970,23 +878,44 @@ effective_from_week)` where `effective_from_week` is a local Monday (`date`, ADR
 > Decisions the mockups make where the epic is silent, approved with them:
 >
 > - **One page, no tabs.** A week is one page read from top to bottom: summary cards, Weekly
->   Attention, Attention Comparison, Goal Progress, Your Reflection, the finalization. The boards' tabs (Plan &
+>   Attention, Attention Comparison, Your Reflection, the finalization (the Goal Progress table
+>   between the comparison and Your Reflection was removed on 2026-12-28, BRD D77). The boards' tabs (Plan &
 >   Results / Reflection / Summary) and the History tab (A7) are not drawn.
 > - **Weekly Attention** (BRD D76, EPIC-08 §5.3, WR-AC-54…57; owner, 2026-12-25). A section between the cards and the Attention Comparison with two views of the time recorded
 >   in the week by day and Goal: **By day**, a stacked bar per day with a segment per Goal and a
 >   tooltip with the day's times; **By goal**, a grid of Goals and days with the minutes of each
 >   cell, also as a step of one hue. The chips under it are the legend and a filter of this
->   section only, with Select all. Drawn in the product with Recharts. Eight Goal colours in a
+>   section only, with Select all. Drawn in the product with Recharts. The bars are 24 px wide below a 960 px viewport and 40 px from it on (owner, at the acceptance of US-08-04-web), not the mockup's 28 px. Eight Goal colours in a
 >   fixed order, checked for colour-vision deficiency; a Goal keeps its colour when others are
->   filtered; from the ninth Goal on, one grey "Other goals". The grid is blue, not the brand
+>   filtered; from the ninth Goal on, one grey "Other goals" (changed on 2026-12-28, next item). The grid is blue, not the brand
 >   orange, which is a Goal colour. The view is not kept in the URL; the section is not drawn
 >   for a week with no recorded time.
+> - **Weekly Attention, corrections of 2026-12-28** (owner; BRD D77, EPIC-08 §5.2, §5.3, WR-AC-57, 58).
+>   They win over the mockup and over the item above.
+>   - Up to 11 Goals each has its own chip and colour; from 12 on, ten have and the rest is one grey
+>     "Other goals". The Goals of the Current Plan come first and are never in "Other goals", also
+>     when they are more than ten; the places left go to the Goals outside the plan with the most
+>     time. The palette therefore needs more than the eight colours above; the story that builds it
+>     chooses them and checks them for colour-vision deficiency.
+>   - In a chip the name of a Goal stays on one line and is cut with an ellipsis (`truncate`); a
+>     name that occurs more than once has the name of its Project under it, in the muted small
+>     text, not after it.
+>   - A third view, **Goal progress**, after By day and By goal, replaces the Goal Progress table.
+>     One row per Goal: the name (the Project under it for a repeated name) on the left; a track
+>     from 0% to 100% with dashed guides at every 25%; a hollow dot at Start and a filled dot at
+>     End, joined by a line, each with its percent, one dot when they are equal; the Change in pp
+>     on the right. A rise is `text-info` with its line in the same blue, 0 pp is muted, a fall
+>     is red (`text-destructive`, line and Change) and keeps its minus sign. A legend names the
+>     two dots, Start and End. Every Goal of the view is a row; there is no "Other goals", and
+>     the chips are not shown with this view. Not drawn in the mockup: the owner's sketch of
+>     2026-12-28 is described here.
 > - **The title of a week page is the week**, with the status badge **Pending Reflection**
 >   (`badge-warning`, hourglass) or **Finalized** (`badge-neutral`, lock) and a back link to the
 >   overview. There is no "Ready to Finalize" status.
 > - **Overview.** A table of Week, Status and the time of finalization; no Pending / Finalized
 >   filter and no figures of the week; 25 weeks, then Load more (ADR-013).
-> - **Goal Progress.** Start, End and Change in whole percentage points; the Change is coloured
+> - **Goal Progress** (a table until 2026-12-28; now the Goal progress view above, which keeps
+>   the whole percentage points). Start, End and Change in whole percentage points; the Change is coloured
 >   by its sign as the Δ of the Attention Comparison (owner, 2026-12-27; it replaces the
 >   uncoloured Change of 2026-12-25): a rise `text-info`, a fall `text-warning-text`, a 0 pp
 >   muted; below 640 px Start and End stand under the Goal.
@@ -1006,12 +935,11 @@ effective_from_week)` where `effective_from_week` is a local Monday (`date`, ADR
 > (EPIC-07 AD-AC-09) and the link of the past-week banner of Weekly Focus (EPIC-06 → Past weeks)
 > open the week page.
 >
-> The chart colours are not theme tokens yet: the eight Goal colours, in this order, are
+> The chart colours are tokens in `theme.css`: the eight Goal colours, in this order, are
 > `#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647`; the
 > grid steps are `#cce3fd`, `#9dc8f7`, `#6aabf1`, `#2370cd`, `#0f4a96` (white text on the last
 > two). Four of the Goal colours are below 3:1 on white, which is why the By goal grid and the
-> chips always name the Goals. The story that builds the chart adds them to `theme.css`.
->
+> chips always name the Goals.
 > Product rule decided at the review and written into the BRD (v1.18) and EPIC-08: Weekly
 > Attention on the week page (D76, §5.3).
 
@@ -1116,15 +1044,6 @@ effective_from_week)` where `effective_from_week` is a local Monday (`date`, ADR
 >   and remounts with the fresh values. Without the hold, Edit forms lose typed input
 >   (`key={version}` in `edit-goal.tsx`, `edit-project.tsx`).
 
-#### D-05-20
-
-> - **Decision:** The Workspace revision is a column on `app.workspaces`, bumped by a PostgreSQL
->   trigger on every table of schema `app` that has `workspace_id` (ADR-011), in the writer's
->   transaction. An integration test reads the catalog and fails when a table with `workspace_id`
->   has no revision trigger. The revision is read through the `workspaces` module contract. The
->   trigger writes into the `workspaces` module's table from other modules' tables; this decision
->   allows exactly that. The migration touches existing tables: risk high.
-
 #### D-05-22
 
 > - **Decision:** No. Only a failed **background** re-read (the return/revision re-read) keeps the
@@ -1151,22 +1070,3 @@ effective_from_week)` where `effective_from_week` is a local Monday (`date`, ADR
 >   EPIC-07 and EPIC-08 reuse (epic §8 "One owner"). It depends on the contracts of `contributions`,
 >   `focus`, `goals`, `weeks` and `workspaces`; none of them imports `analytics`. The owner's
 >   approval replaces an ADR; the module map row is added at HUMAN_ACCEPTANCE of US-06-11-api.
-
-### docs/stories/epic-07/decisions.md
-
-#### D-07-11
-
-> - **Decision:** The epic was accepted with these findings of `epic-review.md` v1 left as they are.
->   Each goes to the epic named; its `backlog-sync` places it or the owner drops it there.
->   1. **EPIC-08, before its first web story:** the browser helper `signUp` (`apps/web/e2e/sign-up.ts`)
->      failed now and then in three story reviews, cause not established: a small maintenance story
->      (F5).
->   2. **EPIC-08, with its change of the Updated notice:** the two Dashboard stores live as long as
->      the tab and may survive a change of account that does not load a new page (a server gate
->      `redirect()`, `router.replace` of sign-in); the next user's first open could then show a
->      false Updated line. Read from the code, not reproduced; no value of the first user can
->      appear. Check it, and clear both stores when the account changes if it is confirmed (F6).
->   3. **EPIC-08:** decide whether a change only in finalization shows the Updated line (now it does
->      not); `WeekAttention.of` takes a resolved `WeekRef`, not a `weekStart`; a save that settles
->      between a link click and the Dashboard's first frame can miss the Updated line and the new
->      values until the next re-read (US-07-08-web review).

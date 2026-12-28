@@ -791,7 +791,7 @@ export type WeekReviewResponseDto = {
      */
     finalizedAt: string | null;
     /**
-     * The planned Goals in plan order; without a plan, the Goals with time or a Progress Event.
+     * The Goals of the Current Plan in plan order, then the other Goals with time, most minutes first, then those with only a Progress Event; without a plan, the last two groups.
      */
     progress: Array<WeekReviewGoalProgressResponseDto>;
     /**

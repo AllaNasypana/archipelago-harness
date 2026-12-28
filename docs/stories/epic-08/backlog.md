@@ -1,21 +1,21 @@
 ---
 artifact_type: backlog
 epic: EPIC-08
-version: 2
+version: 3
 status: APPROVED
-updated_at: 2026-12-25T15:47:10Z
+updated_at: 2026-12-28T16:44:15Z
 produced_by: backlog-sync
 inputs:
-  - { path: docs/epics/EPIC-08_Weekly_Reflection.md, commit: 1673e850b225 }
+  - { path: docs/epics/EPIC-08_Weekly_Reflection.md, commit: 90cd1b947495 }
   - { path: docs/epics/EPIC-02_Projects_Management.md, commit: d1c041a47c54 }
   - { path: docs/epics/EPIC-03_Goals_Management.md, commit: d1c041a47c54 }
   - { path: docs/epics/EPIC-04_Contributions_Management.md, commit: d1c041a47c54 }
   - { path: docs/epics/EPIC-05_Progress_Tracking.md, commit: f50d890b4edd }
   - { path: docs/epics/EPIC-06_Weekly_Focus_Planning.md, commit: d1c041a47c54 }
   - { path: docs/epics/EPIC-07_Alignment_Dashboard.md, commit: db474c5515bf }
-  - { path: docs/product/archipelago-business-requirements.md, commit: 1673e850b225 }
+  - { path: docs/product/archipelago-business-requirements.md, commit: 90cd1b947495 }
   - { path: docs/product/Archipelago_PRD_v1.2.md, commit: 1673e850b225 }
-  - { path: docs/design/README.md, commit: 1673e850b225 }
+  - { path: docs/design/README.md, commit: 90cd1b947495 }
   - { path: docs/adr/ADR-001-web-testing.md, commit: f50d890b4edd }
   - { path: docs/adr/ADR-002-google-sign-in.md, commit: f50d890b4edd }
   - { path: docs/adr/ADR-003-react-compiler.md, commit: db980bbea522 }
@@ -39,8 +39,8 @@ inputs:
   - { path: docs/adr/ADR-021-browser-checks-for-web-stories.md, commit: d1c041a47c54 }
   - { path: AGENTS.md, commit: d1c041a47c54 }
   - { path: apps/api/AGENTS.md, commit: cb8c0554cdef }
-  - { path: apps/api/docs/api-patterns.md, commit: fa221db7ad01 }
-  - { path: docs/architecture/module-map.md, commit: 93270a2edd5d }
+  - { path: apps/api/docs/api-patterns.md, commit: 05430b17797e }
+  - { path: docs/architecture/module-map.md, commit: 788695e5912b }
   - { path: apps/web/AGENTS.md, commit: f50d890b4edd }
   - { path: apps/web/docs/web-patterns.md, commit: 93270a2edd5d }
   - { path: infra/AGENTS.md, commit: d1c041a47c54 }
@@ -58,12 +58,18 @@ feedback:
       key: BACKLOG_AMEND,
       comment: 'додати api-сторі risk: high: реєстраційний throttle читає now до блокування лічильника, тому одночасна вільна спроба отримує 429 rate_limited; поставити її перед US-00-40-web, яка від неї залежить',
     }
+  - {
+      at: 2026-12-28T16:38:31Z,
+      from: owner,
+      key: BACKLOG_AMEND,
+      comment: 'Owner, 2026-12-28 (BRD D77; EPIC-08 §5.2, §5.3, WR-AC-15, 41, 57, 58; design README, corrections of 2026-12-28). Add stories before US-08-01-ops: (1) Weekly Attention names every Goal up to 11, from 12 on ten and Other goals; the Goals of the Current Plan come first and are never in Other goals, also when more than ten; the places left go to the Goals outside the plan with the most time. (2) The Goal Progress table leaves the week page; a third view, Goal progress, shows a line per Goal from Start to End with the Change, a fall in red with its minus sign; its Goals: the Current Plan and the Goals with a Contribution or a Progress Event in the week; every Goal shown, no Other goals, no filter chips. (3) A week with no recorded time shows no Weekly Attention and so no progress. (4) In the legend a Goal name stays on one line, cut with an ellipsis; a repeated name has its Project under it. Open for CLARIFICATION: the colours beyond the eight. US-08-01-ops then depends on the last of these stories and its rows cover the new view.',
+    }
 ---
 
 # EPIC-08 Weekly Reflection — Backlog
 
-26 stories: 12 `api`, 13 `web`, 1 `ops`; three of them are foundation stories that the browser checks
-need (US-00-42-api, US-00-40-web, US-00-41-api). 10 `api` stories are `risk: high`: they span more
+29 stories: 13 `api`, 15 `web`, 1 `ops`; three of them are foundation stories that the browser checks
+need (US-00-42-api, US-00-40-web, US-00-41-api). 11 `api` stories are `risk: high`: they span more
 than one backend module or write under the week lock (D-08-01), US-00-41-api writes the data of
 several modules on a local database, and US-00-42-api changes the attempt throttle of authentication
 (D-08-07). No criterion of the epic is deferred.
@@ -97,13 +103,17 @@ several modules on a local database, and US-00-42-api changes the attempt thrott
 | [US-08-12-api](US-08-12-api/story.md)            | api   | Say in the planning state whether Reflection reviews the week         | —            | normal | FR-032, FR-040, BR-028                                                   | WR-AC-48, D61, EPIC-08 §11 EPIC-06, D-08-06                                                                                                                                                          | 2   | DONE     |
 | [US-08-12-web](US-08-12-web/story.md)            | web   | Open the review of a past week from Weekly Focus                      | US-08-12-api | normal | FR-032, FR-040, BR-028, NFR-005, NFR-006                                 | WR-AC-06, WR-AC-48, D61, EPIC-08 §11 EPIC-06, D-08-06                                                                                                                                                | 2   | DONE     |
 | [US-08-13-web](US-08-13-web/story.md)            | web   | Keep the Updated notice right after an account change and a late save | US-08-09-web | high   | FR-039, FR-049, NFR-005                                                  | EPIC-07 AD-AC-47, EPIC-07 AD-10, D56, D75, D-07-11, D-08-03                                                                                                                                          | 3   | DONE     |
-| [US-08-01-ops](US-08-01-ops/story.md)            | ops   | Verify Reflection by keyboard in real Safari and at 320 px            | US-08-13-web | normal | BR-032, NFR-005, NFR-006                                                 | WR-AC-06, WR-AC-39, WR-AC-40, D-08-01, D-08-04, D65                                                                                                                                                  | 4   | READY    |
+| [US-08-14-api](US-08-14-api/story.md)            | api   | Review the progress of the Current Plan and the active Goals          | US-08-10-api | high   | FR-041, BR-029, BR-030                                                   | WR-AC-15, WR-AC-16, WR-AC-41, WR-AC-53, EPIC-08 §5.2, D77, D-08-02, D-08-18, D-08-22                                                                                                                 | 4   | DONE     |
+| [US-08-14-web](US-08-14-web/story.md)            | web   | Show the progress of the week as a view of Weekly Attention           | US-08-14-api | normal | FR-041, BR-030, BR-032, NFR-005, NFR-006                                 | WR-AC-11, WR-AC-12, WR-AC-13, WR-AC-14, WR-AC-15, WR-AC-16, WR-AC-41, WR-AC-42, WR-AC-54, WR-AC-58, WR-04, Screen 04, EPIC-08 §5.2, EPIC-08 §5.3, D77, D-08-22                                       | 5   | READY    |
+| [US-08-15-web](US-08-15-web/story.md)            | web   | Name up to 11 Goals and every planned Goal in Weekly Attention        | US-08-14-web | normal | FR-041, BR-032, NFR-005, NFR-006                                         | WR-AC-57, EPIC-08 §5.3, D77, D-08-13, D-08-19, D-08-22                                                                                                                                               | 5   | READY    |
+| [US-08-01-ops](US-08-01-ops/story.md)            | ops   | Verify Reflection by keyboard in real Safari and at 320 px            | US-08-15-web | normal | BR-032, NFR-005, NFR-006                                                 | WR-AC-06, WR-AC-39, WR-AC-40, D-08-01, D-08-04, D65                                                                                                                                                  | 4   | READY    |
 
 **Order.** The rows are the delivery order. `depends_on` names one story; what else a story builds
 on stands in its Notes and is earlier in the table: every section of the week page on US-08-02-web,
 US-08-09-web on the answers of US-08-06-web and US-08-07-web, every browser check that needs a past
-week on US-00-41-api. An api and a web story of one subject share a number, so some numbers exist in
-one layer only.
+week on US-00-41-api. US-08-14-api, US-08-14-web and US-08-15-web change sections delivered by
+US-08-03-web to US-08-05-web (BRD D77) and come before the manual pass. An api and a web story of one
+subject share a number, so some numbers exist in one layer only.
 
 **First implementations:** the module `reflections` and the workflow `week-finalization`; a paged
 read of past weeks, "mark finalized" and the exclusive lock in `weeks` (US-08-01-api, US-08-08-api);
@@ -129,12 +139,12 @@ page re-read and its hold (D-05-18, D-05-19), the browser checks (US-00-38-ops).
 | WR-AC-08 | US-08-02-api, US-08-02-web                                                                       |                                                                              |
 | WR-AC-09 | US-08-02-api, US-08-02-web                                                                       |                                                                              |
 | WR-AC-10 | US-08-02-api, US-08-02-web                                                                       |                                                                              |
-| WR-AC-11 | US-08-03-api, US-08-03-web                                                                       |                                                                              |
-| WR-AC-12 | US-08-03-api, US-08-03-web                                                                       |                                                                              |
-| WR-AC-13 | US-08-03-api, US-08-03-web                                                                       |                                                                              |
-| WR-AC-14 | US-08-03-api, US-08-03-web                                                                       |                                                                              |
-| WR-AC-15 | US-08-03-api, US-08-03-web                                                                       |                                                                              |
-| WR-AC-16 | US-08-03-api, US-08-03-web                                                                       |                                                                              |
+| WR-AC-11 | US-08-03-api, US-08-03-web, US-08-14-web                                                         |                                                                              |
+| WR-AC-12 | US-08-03-api, US-08-03-web, US-08-14-web                                                         |                                                                              |
+| WR-AC-13 | US-08-03-api, US-08-03-web, US-08-14-web                                                         |                                                                              |
+| WR-AC-14 | US-08-03-api, US-08-03-web, US-08-14-web                                                         |                                                                              |
+| WR-AC-15 | US-08-03-api, US-08-03-web, US-08-14-api, US-08-14-web                                           | the Goals of BRD D77 come with US-08-14-api                                  |
+| WR-AC-16 | US-08-03-api, US-08-03-web, US-08-14-api, US-08-14-web                                           |                                                                              |
 | WR-AC-17 | US-08-02-api, US-08-02-web                                                                       |                                                                              |
 | WR-AC-18 | US-08-10-api                                                                                     | read-only pages; proven in the api                                           |
 | WR-AC-19 | US-08-06-api, US-08-06-web                                                                       |                                                                              |
@@ -159,8 +169,8 @@ page re-read and its hold (D-05-18, D-05-19), the browser checks (US-00-38-ops).
 | WR-AC-38 | US-08-08-api, US-08-09-web                                                                       |                                                                              |
 | WR-AC-39 | US-08-11-api, US-08-01-ops                                                                       | refusals delivered by EPIC-04, proven on a really finalized week             |
 | WR-AC-40 | US-08-11-api, US-08-01-ops                                                                       | refusals delivered by EPIC-05 and EPIC-06, proven on a really finalized week |
-| WR-AC-41 | US-08-03-api, US-08-03-web                                                                       |                                                                              |
-| WR-AC-42 | US-08-03-api, US-08-03-web                                                                       |                                                                              |
+| WR-AC-41 | US-08-03-api, US-08-03-web, US-08-14-api, US-08-14-web                                           |                                                                              |
+| WR-AC-42 | US-08-03-api, US-08-03-web, US-08-14-web                                                         |                                                                              |
 | WR-AC-43 | US-08-06-api, US-08-07-web, US-08-09-api                                                         |                                                                              |
 | WR-AC-44 | US-08-09-api, US-08-10-web                                                                       |                                                                              |
 | WR-AC-45 | US-08-09-api, US-08-10-web                                                                       |                                                                              |
@@ -171,38 +181,39 @@ page re-read and its hold (D-05-18, D-05-19), the browser checks (US-00-38-ops).
 | WR-AC-50 | US-08-09-web                                                                                     |                                                                              |
 | WR-AC-51 | US-08-02-web                                                                                     |                                                                              |
 | WR-AC-52 | US-08-03-api, US-08-03-web                                                                       | second timezone entry written by the test until EPIC-09                      |
-| WR-AC-53 | US-08-10-api, US-08-09-web                                                                       | names and states kept (D-08-02)                                              |
-| WR-AC-54 | US-08-04-api, US-08-04-web                                                                       |                                                                              |
+| WR-AC-53 | US-08-10-api, US-08-09-web, US-08-14-api                                                         | names and states kept (D-08-02)                                              |
+| WR-AC-54 | US-08-04-api, US-08-04-web, US-08-14-web                                                         |                                                                              |
 | WR-AC-55 | US-08-04-api, US-08-04-web                                                                       |                                                                              |
 | WR-AC-56 | US-08-04-api, US-08-05-web                                                                       |                                                                              |
-| WR-AC-57 | US-08-04-web, US-08-05-web                                                                       |                                                                              |
+| WR-AC-57 | US-08-04-web, US-08-05-web, US-08-15-web                                                         | up to 11 Goals, the plan never in Other goals: US-08-15-web                  |
+| WR-AC-58 | US-08-14-api, US-08-14-web                                                                       |                                                                              |
 
 Requirements outside epic §9:
 
-| Requirement                                   | Covered by                                                           | Note                                                                 |
-| --------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| WR-01, WR-02                                  | US-08-01-api, US-08-01-web, US-08-02-api, US-08-02-web               |                                                                      |
-| WR-03, WR-04                                  | US-08-02-api, US-08-02-web, US-08-03-api, US-08-03-web               |                                                                      |
-| WR-05…WR-08, WR-15                            | US-08-06-api, US-08-06-web, US-08-07-web                             |                                                                      |
-| WR-09…WR-11, WR-13, WR-14                     | US-08-08-api, US-08-09-web, US-08-10-api                             |                                                                      |
-| WR-12, WR-16                                  | US-08-09-api, US-08-10-web                                           |                                                                      |
-| Screens 01, 16                                | US-08-01-web                                                         |                                                                      |
-| Screens 02, 03, 08, 15                        | US-08-02-web                                                         |                                                                      |
-| Screen 04                                     | US-08-03-web                                                         |                                                                      |
-| Screens 05–07                                 | US-08-06-web                                                         |                                                                      |
-| Screens 09–12                                 | US-08-09-web                                                         |                                                                      |
-| Screens 13, 14                                | US-08-10-web                                                         |                                                                      |
-| No past week; invalid `week`                  | US-08-01-web; US-08-02-web                                           | epic §10                                                             |
-| §5.3 Weekly Attention (D76)                   | US-08-04-api, US-08-04-web, US-08-05-web                             |                                                                      |
-| §7.2, §7.3                                    | US-08-08-api, US-08-09-api, US-08-09-web, US-08-10-web               |                                                                      |
-| §11 links from the Dashboard and Weekly Focus | US-08-11-web, US-08-12-api, US-08-12-web                             | D-08-06                                                              |
-| NFR-002 (Workspace isolation)                 | US-08-01-api, US-08-02-api, US-08-04-api, US-08-06-api, US-08-08-api |                                                                      |
-| NFR-004 (answers never logged)                | US-08-06-api                                                         |                                                                      |
-| NFR-005, NFR-006                              | every web story (browser checks), US-08-01-ops                       | D-08-01                                                              |
-| NFR-010                                       | EPIC-11 REL-19                                                       | measured there                                                       |
-| FR-049 (no success toast)                     | US-08-09-web                                                         | WR-AC-50                                                             |
-| BR-029 exception: account deletion            | EPIC-09                                                              | deletes by `workspace_id`; the tables of this epic have it (ADR-011) |
-| BR-032 (`en`, `uk`)                           | every web story with new texts                                       |                                                                      |
+| Requirement                                   | Covered by                                                                         | Note                                                                 |
+| --------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| WR-01, WR-02                                  | US-08-01-api, US-08-01-web, US-08-02-api, US-08-02-web                             |                                                                      |
+| WR-03, WR-04                                  | US-08-02-api, US-08-02-web, US-08-03-api, US-08-03-web, US-08-14-api, US-08-14-web |                                                                      |
+| WR-05…WR-08, WR-15                            | US-08-06-api, US-08-06-web, US-08-07-web                                           |                                                                      |
+| WR-09…WR-11, WR-13, WR-14                     | US-08-08-api, US-08-09-web, US-08-10-api                                           |                                                                      |
+| WR-12, WR-16                                  | US-08-09-api, US-08-10-web                                                         |                                                                      |
+| Screens 01, 16                                | US-08-01-web                                                                       |                                                                      |
+| Screens 02, 03, 08, 15                        | US-08-02-web                                                                       |                                                                      |
+| Screen 04                                     | US-08-03-web, US-08-14-web                                                         |                                                                      |
+| Screens 05–07                                 | US-08-06-web                                                                       |                                                                      |
+| Screens 09–12                                 | US-08-09-web                                                                       |                                                                      |
+| Screens 13, 14                                | US-08-10-web                                                                       |                                                                      |
+| No past week; invalid `week`                  | US-08-01-web; US-08-02-web                                                         | epic §10                                                             |
+| §5.3 Weekly Attention (D76, D77)              | US-08-04-api, US-08-04-web, US-08-05-web, US-08-14-web, US-08-15-web               |                                                                      |
+| §7.2, §7.3                                    | US-08-08-api, US-08-09-api, US-08-09-web, US-08-10-web                             |                                                                      |
+| §11 links from the Dashboard and Weekly Focus | US-08-11-web, US-08-12-api, US-08-12-web                                           | D-08-06                                                              |
+| NFR-002 (Workspace isolation)                 | US-08-01-api, US-08-02-api, US-08-04-api, US-08-06-api, US-08-08-api               |                                                                      |
+| NFR-004 (answers never logged)                | US-08-06-api                                                                       |                                                                      |
+| NFR-005, NFR-006                              | every web story (browser checks), US-08-01-ops                                     | D-08-01                                                              |
+| NFR-010                                       | EPIC-11 REL-19                                                                     | measured there                                                       |
+| FR-049 (no success toast)                     | US-08-09-web                                                                       | WR-AC-50                                                             |
+| BR-029 exception: account deletion            | EPIC-09                                                                            | deletes by `workspace_id`; the tables of this epic have it (ADR-011) |
+| BR-032 (`en`, `uk`)                           | every web story with new texts                                                     |                                                                      |
 
 **Carried over**
 
@@ -224,40 +235,48 @@ Requirements outside epic §9:
 **Handed off by this backlog:** none. A second timezone entry is written by the tests until EPIC-09
 delivers the change of the profile timezone, which D-05-03 and D-06-02 already hand to EPIC-09.
 
-## Amendment (v2)
+## Amendment (v3)
 
-- **Added (`PROPOSED`, `risk: high`):** US-00-42-api, first in the order. Cause and numbers:
-  [implementation.md](../epic-00/US-00-40-web/implementation.md) of US-00-40-web → Cause found.
-- **Changed in a started story:** only `depends_on` of US-00-40-web (none → US-00-42-api), as the owner
-  asked. Its `story.md` stays at version 2, so its artifacts stay current and the story is not
-  replaced; the same was done for US-00-18-ops in EPIC-03. Its row now also counts its 4 criteria.
-- **Decisions:** D-08-07 added.
-- **Unchanged:** every other story, its status and order; the coverage of the epic's criteria.
+- **Added (`PROPOSED`), before the manual pass:** US-08-14-api (`risk: high`), US-08-14-web,
+  US-08-15-web. They deliver BRD D77.
+- **Changed in a `READY` story:** only `depends_on` of US-08-01-ops (US-08-13-web → US-08-15-web), as
+  the owner asked and as was done for US-00-18-ops in EPIC-03. Its criteria are not rewritten: what
+  its rows and data must now cover is D-08-22 item 5, which its CLARIFICATION applies.
+- **Delivered behaviour that changes:** the Goal set of US-08-03-api, the table of US-08-03-web, the
+  eight Goals and the chips of US-08-04-web and US-08-05-web. Those stories stay `DONE`.
+- **Decisions:** D-08-22 added; D-08-13 and D-08-19 carry an **Amended** line.
+- **Epic context:** the passages of D77 added and the changed ones copied again. Passages only
+  delivered stories used are left out: ADR-004, ADR-005, ADR-013, the revision amendment of ADR-011,
+  D56, D75, D-05-20, D-07-11.
 - **Drop on approval:** none.
 
-## Feedback addressed (v2)
+## Feedback addressed (v3)
 
-| Request (owner, 2026-12-25)                                         | What changed                            |
-| ------------------------------------------------------------------- | --------------------------------------- |
-| An api story, `risk: high`, for the free attempt refused with `429` | US-00-42-api                            |
-| Before US-00-40-web, which depends on it                            | first row; `depends_on` of US-00-40-web |
+| Request (owner, 2026-12-28)                                                       | What changed                          |
+| --------------------------------------------------------------------------------- | ------------------------------------- |
+| (1) Up to 11 Goals by name; ten and Other goals from 12 on; the plan always named | US-08-15-web AC-1 to AC-3             |
+| (2) Goal progress as the third view, the table removed                            | US-08-14-web AC-1 to AC-4             |
+| (2) Its Goals: the Current Plan and those with activity                           | US-08-14-api                          |
+| (2) Every Goal, no Other goals, no filter chips                                   | US-08-14-web AC-3                     |
+| (3) No recorded time: no Weekly Attention, no progress                            | US-08-14-web AC-4                     |
+| (4) One line with an ellipsis; the Project under a repeated name                  | US-08-15-web AC-4; US-08-14-web Notes |
+| The colours beyond the eight, open for CLARIFICATION                              | US-08-15-web Notes; Open questions    |
+| US-08-01-ops last, its rows cover the new view                                    | its `depends_on`; D-08-22 item 5      |
 
 ## Open questions
 
 Nothing blocks slicing.
 
-- **Product decisions:** none is `OPEN`. D-08-01…06 were approved with version 1 of this backlog
-  (2026-12-25); D-08-07 is new ([decisions.md](decisions.md)).
+- **Product decisions:** none is `OPEN` ([decisions.md](decisions.md)); D-08-22 is new.
+- **Found while slicing:** the names kept at finalization depend on the Goal set that D77 changes; a
+  Goal only in the Original Plan without activity would lose them and the finalized week would answer
+  `500`. US-08-14-api AC-4 guards it.
+- **Left to CLARIFICATION:** the order of the Goals outside the Current Plan in the progress review
+  (US-08-14-api); the colours beyond the eight, also for more than ten Goals of the plan, the Project
+  of a repeated name in the tooltip and in the By goal grid, and how the full name of a cut chip is
+  read (US-08-15-web).
 - **Added beyond the epic:** US-00-42-api, a defect of EPIC-01 found by US-00-40-web (D-08-07), and
   US-00-41-api, without which no browser check of this epic could open the week page (D-08-04).
-- **Needs ADR:** none. The new operations of `weeks` and `workflows/week-finalization/` are in
-  ADR-014 and the module map; Recharts is approved in the epic (§12).
-- **Size exceptions:** US-08-02-web moves the cards and the comparison out of `analytics` to share
-  them, which is a change in two feature folders; a copy would break web-patterns §8.
-- **Left to CLARIFICATION** (technical or small): whether sign-in and Google sign-in get the
-  guarantee of US-00-42-api too; the mechanism of US-00-41-api; the order of the Goals outside the
-  plan (US-08-04-api); when an autosave starts and what happens to text typed just before leaving
-  (US-08-06-web); whether a changed Contribution note, or a new name or state of a Goal or Project,
-  counts as a change of the week (US-08-09-api, US-08-10-api); Other goals in the By goal view
-  (US-08-05-web); the page offline (US-08-10-web).
+- **Needs ADR:** none.
+- **Mockup:** the Goal progress view is not drawn; the design README describes it (US-08-14-web).
 - **PRD drift:** none found that contradicts a rule.

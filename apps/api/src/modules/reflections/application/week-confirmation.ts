@@ -48,12 +48,14 @@ export class WeekConfirmation {
     ) {
       throw new WeekReviewChangedError();
     }
-    // Between them they hold every Goal the review shows.
+    // Every Goal the review shows is in the Goals with time, the Original Plan or the progress. A
+    // Goal dropped from the plan without any activity is only in the Original Plan.
     const shown = new Map<string, ReviewedGoal>(
-      [...read.attention.goals, ...read.progress].map((goal) => [
-        goal.goalId,
-        goal,
-      ]),
+      [
+        ...read.attention.goals,
+        ...(read.attention.original?.goals ?? []),
+        ...read.progress,
+      ].map((goal) => [goal.goalId, goal]),
     );
     await this.keptGoals.insertAll({ ...ref, goals: [...shown.values()] }, tx);
   }

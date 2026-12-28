@@ -66,6 +66,8 @@ interface PlannedWeek extends Seeded {
   dropped: string;
   /** Outside the plan, with time. */
   outside: string;
+  /** Outside the plan, with only a Progress Event. */
+  eventOnly: string;
 }
 interface UnplannedWeek extends Seeded {
   timed: string;
@@ -164,8 +166,9 @@ describe('the review of a finalized week is kept (e2e, US-08-10-api)', () => {
     insertContribution({ workspaceId: user.workspaceId, goalId, date });
 
   async function plannedWeek(): Promise<PlannedWeek> {
-    const { user, goalIds } = await seeded(4);
-    const [timed, idle, dropped, outside] = goalIds as [
+    const { user, goalIds } = await seeded(5);
+    const [timed, idle, dropped, outside, eventOnly] = goalIds as [
+      string,
       string,
       string,
       string,
@@ -186,21 +189,25 @@ describe('the review of a finalized week is kept (e2e, US-08-10-api)', () => {
     });
     await track(user, timed);
     await track(user, outside);
+    await progressed(user, eventOnly);
     await insertAnswers({ workspaceId: user.workspaceId, weekStart: PAST });
-    return { ...user, timed, idle, dropped, outside };
+    return { ...user, timed, idle, dropped, outside, eventOnly };
   }
+
+  const progressed = (user: WeekCaller, goalId: string) =>
+    insertProgressEvent({
+      workspaceId: user.workspaceId,
+      goalId,
+      previousProgress: 0,
+      newProgress: 10,
+      occurredAt: new Date('2026-03-04T12:00:00.000Z'),
+    });
 
   async function unplannedWeek(): Promise<UnplannedWeek> {
     const { user, goalIds } = await seeded(2);
     const [timed, eventOnly] = goalIds as [string, string];
     await track(user, timed);
-    await insertProgressEvent({
-      workspaceId: user.workspaceId,
-      goalId: eventOnly,
-      previousProgress: 0,
-      newProgress: 10,
-      occurredAt: new Date('2026-03-04T12:00:00.000Z'),
-    });
+    await progressed(user, eventOnly);
     await insertAnswers({ workspaceId: user.workspaceId, weekStart: PAST });
     return { ...user, timed, eventOnly };
   }
@@ -348,13 +355,14 @@ describe('the review of a finalized week is kept (e2e, US-08-10-api)', () => {
 
   it('keeps the old names in every place of a week with a plan, the dropped Goal included (AC-1, AC-2)', async () => {
     const user = await plannedWeek();
-    const { timed, idle, dropped, outside } = user;
+    const { timed, idle, dropped, outside, eventOnly } = user;
     const names = await namesById(user);
     await finalize(user);
     const kept = await bothOf(user);
 
     await renameProject(user, 'Fitness');
-    for (const [index, id] of [timed, idle, dropped, outside].entries()) {
+    const all = [timed, idle, dropped, outside, eventOnly];
+    for (const [index, id] of all.entries()) {
       await renameGoal(user, id, `Renamed ${index}`);
     }
 
@@ -363,7 +371,30 @@ describe('the review of a finalized week is kept (e2e, US-08-10-api)', () => {
     expect(nameOf(after.review.attention.original?.goals, dropped)).toBe(
       names.get(dropped),
     );
-    expect(nameOf(after.review.progress, dropped)).toBe(names.get(dropped));
+    expect(nameOf(after.review.progress, dropped)).toBeUndefined();
+    expect(nameOf(after.review.progress, eventOnly)).toBe(names.get(eventOnly));
+  });
+
+  it('keeps the dropped and the outside Event-only Goal as confirmed when both are archived (US-08-14-api AC-4)', async () => {
+    const user = await plannedWeek();
+    const { dropped, eventOnly } = user;
+    await finalize(user);
+    const kept = await bothOf(user);
+
+    for (const id of [dropped, eventOnly]) {
+      await goalAction(user, id, 'archive');
+      expect(await goalOf(user, id)).toMatchObject({ archived: true });
+    }
+
+    const after = await bothOf(user);
+    expect(after).toEqual(kept);
+    expect(after.review.attention.original?.goals).toContainEqual(
+      expect.objectContaining({ goalId: dropped, archived: false }),
+    );
+    expect(nameOf(after.review.progress, dropped)).toBeUndefined();
+    expect(after.review.progress).toContainEqual(
+      expect.objectContaining({ goalId: eventOnly, archived: false }),
+    );
   });
 
   it('keeps the old names in every place of a week without a plan, the Event-only Goal included (AC-1, AC-2)', async () => {
@@ -484,8 +515,9 @@ describe('the review of a finalized week is kept (e2e, US-08-10-api)', () => {
       expect(review.attention.original?.goals).toContainEqual(
         expect.objectContaining({ goalId: user.dropped }),
       );
+      expect(nameOf(review.progress, user.dropped)).toBeUndefined();
       expect(review.progress).toContainEqual(
-        expect.objectContaining({ goalId: user.dropped }),
+        expect.objectContaining({ goalId: user.eventOnly }),
       );
     }
   });
@@ -545,16 +577,20 @@ describe('the review of a finalized week is kept (e2e, US-08-10-api)', () => {
     expect((await read()).status).toBe(200);
   }
 
-  it.each<[string, (keyof PlannedWeek & ('timed' | 'dropped'))[] | null]>([
+  it.each<
+    [string, (keyof PlannedWeek & ('timed' | 'dropped' | 'eventOnly'))[] | null]
+  >([
     ['any Goal of the review', null],
     ['the planned Goal with time', ['timed']],
     ['the dropped Goal', ['dropped']],
+    ['the outside Event-only Goal', ['eventOnly']],
   ])(
     'answers 500 for a finalized week with no kept values of %s (AC-7)',
     async (_name, missing) => {
       const user = await plannedWeek();
       await finalizeWeek(user.workspaceId, PAST);
-      const all = [user.timed, user.idle, user.dropped, user.outside];
+      const { timed, idle, dropped, outside, eventOnly } = user;
+      const all = [timed, idle, dropped, outside, eventOnly];
       const rest = missing?.map((key) => user[key]) ?? all;
 
       await expectRefusedWithout(
