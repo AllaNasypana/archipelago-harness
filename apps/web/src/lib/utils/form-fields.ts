@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Priority } from '@/types/priority';
 import { DESCRIPTION_MAX } from './description-length';
+import { dropControlCharacters } from './drop-control-characters';
 import { normalizeName } from './normalize-name';
 
 export const PRIORITIES = ['P1', 'P2', 'P3'] as const satisfies readonly Priority[];
@@ -19,7 +20,7 @@ export function boundedTextField(max: number) {
     .string({ error: 'is_string' })
     .trim()
     .refine((value) => value.length <= max, 'max_length')
-    .refine((value) => !/[^\P{Cc}\t\n\r]/u.test(value), 'control_characters')
+    .refine((value) => dropControlCharacters(value) === value, 'control_characters')
     .transform((value) => (value === '' ? null : value));
 }
 

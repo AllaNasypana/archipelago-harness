@@ -12,11 +12,15 @@ import type { PagedList, UsePagedListOptions } from '@/types/paged-list';
  * last page. Rows of the previous filters stay (dimmed) until the new first page arrives; a
  * placeholder with no row is never Empty (D-04-19).
  */
-export function usePagedList<T, TQueryKey extends readonly unknown[]>({
+export function usePagedList<
+  T,
+  TQueryKey extends readonly unknown[],
+  TExtra extends object = object,
+>({
   queryOptions,
   focusKey,
   isSessionEnded,
-}: UsePagedListOptions<T, TQueryKey>): PagedList<T> {
+}: UsePagedListOptions<T, TQueryKey, TExtra>): PagedList<T> {
   const query = useInfiniteQuery({ ...queryOptions, placeholderData: keepPreviousData });
   const [isRetrying, setIsRetrying] = useState(false);
   const isBackgroundFailure = useBackgroundFailure(queryOptions.queryKey, query);

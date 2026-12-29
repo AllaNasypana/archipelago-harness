@@ -35,7 +35,7 @@ function setup(
 }
 
 describe('GetWeekPlanningState (AC-1, AC-3, AC-4, BR-020 D40)', () => {
-  it('answers exactly the eleven fields of the state (AC-1, AC-2, AC-3, AC-4)', async () => {
+  it('answers exactly the twelve fields of the state (US-08-12-api AC-3)', async () => {
     const { useCase, userId } = setup();
 
     const state = await useCase.execute({ userId, week: C });
@@ -52,6 +52,7 @@ describe('GetWeekPlanningState (AC-1, AC-3, AC-4, BR-020 D40)', () => {
       previousWeekStart: '2026-03-09',
       nextWeekStart: '2026-03-23',
       lastPlannableWeekEnd: '2026-04-19',
+      reviewable: false,
     });
     expect(Object.keys(state).sort()).toEqual([
       'currentWeekStart',
@@ -62,6 +63,7 @@ describe('GetWeekPlanningState (AC-1, AC-3, AC-4, BR-020 D40)', () => {
       'nextWeekStart',
       'plannable',
       'previousWeekStart',
+      'reviewable',
       'timeZone',
       'weekEnd',
       'weekStart',
@@ -172,6 +174,32 @@ describe('GetWeekPlanningState (AC-1, AC-3, AC-4, BR-020 D40)', () => {
       expect(finalizedOf).not.toHaveBeenCalled();
     },
   );
+
+  it('answers a finalized past week as reviewable (US-08-12-api AC-1)', async () => {
+    const { useCase, userId } = setup({ finalized: ['2026-03-09'] });
+
+    await expect(
+      useCase.execute({ userId, week: '2026-03-09' }),
+    ).resolves.toMatchObject({ finalized: true, reviewable: true });
+  });
+
+  it('decides reviewable for a past week from one history read and one clock read (US-08-12-api AC-1)', async () => {
+    const {
+      useCase,
+      userId,
+      clock,
+      history: repo,
+    } = setup({
+      history: [{ timeZone: 'UTC', effectiveFromWeek: '2026-02-09' }],
+    });
+    const now = vi.spyOn(clock, 'now');
+
+    await expect(
+      useCase.execute({ userId, week: '2026-03-09' }),
+    ).resolves.toMatchObject({ kind: 'past', reviewable: true });
+    expect(repo.listed).toHaveLength(1);
+    expect(now).toHaveBeenCalledTimes(1);
+  });
 
   it('keeps the earlier zone of a week before a later timezone entry (AC-1)', async () => {
     const { useCase, userId } = setup({

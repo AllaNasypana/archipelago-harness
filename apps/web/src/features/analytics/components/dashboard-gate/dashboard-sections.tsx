@@ -1,11 +1,11 @@
 'use client';
 
 import type { ReactElement } from 'react';
-import { PillButton } from '@/components/ui/pill-button';
-import { formatInteger, formatMessage, useI18n } from '@/features/i18n';
+import { ComparisonSection } from '@/components/ui/comparison-section';
+import { VersionPills } from '@/components/ui/version-pills';
+import { useI18n } from '@/features/i18n';
 import { useComparedVersion } from '@/hooks/use-compared-version';
 import type { DashboardVersionView } from '../../types';
-import { ComparisonSection } from './comparison-section';
 
 type DashboardSectionsProps = {
   current: DashboardVersionView;
@@ -14,7 +14,7 @@ type DashboardSectionsProps = {
 
 /** The sections that follow the Current or Original choice, which all of them read. */
 export function DashboardSections({ current, original }: DashboardSectionsProps): ReactElement {
-  const { locale, messages } = useI18n();
+  const { messages } = useI18n();
   const { isOriginal, select } = useComparedVersion();
   const text = messages.dashboard.comparison;
   const shown = original && isOriginal ? original : current;
@@ -27,18 +27,12 @@ export function DashboardSections({ current, original }: DashboardSectionsProps)
         pillsLabel={messages.focus.comparison.versionGroup}
         pills={
           original ? (
-            <>
-              <PillButton pressed={!isOriginal} onClick={() => select(false)}>
-                {formatMessage(text.currentVersion, {
-                  version: formatInteger(locale, current.number),
-                })}
-              </PillButton>
-              <PillButton pressed={isOriginal} onClick={() => select(true)}>
-                {formatMessage(text.originalVersion, {
-                  version: formatInteger(locale, original.number),
-                })}
-              </PillButton>
-            </>
+            <VersionPills
+              current={current.number}
+              original={original.number}
+              isOriginal={isOriginal}
+              onSelect={select}
+            />
           ) : undefined
         }
       >

@@ -3,11 +3,15 @@ import type { TransactionContext } from '../../../common/unit-of-work.js';
 import {
   dayBoundsOf,
   firstWeekOf,
+  isReviewableWeek,
   mondayOf,
+  pastWeeksOf,
   timeZoneOfWeek,
   todayOf,
   weekContaining,
   weekAfter,
+  weekBoundsOf,
+  weekDaysOf,
   weekEndOf,
   weekKindOf,
   weekOfInstant,
@@ -36,6 +40,17 @@ export interface WeekPosition {
   timeZone: string;
   kind: WeekKind;
   currentWeekStart: string;
+  reviewable: boolean;
+}
+
+export interface PastWeek extends WeekRef {
+  weekEnd: string;
+  bounds: { start: Date; end: Date };
+}
+
+export interface PastWeeks {
+  weeks: (WeekRef & { weekEnd: string })[];
+  firstWeekEnd: string;
 }
 
 /** What other modules ask of `weeks` (ADR-014): both calls run inside the caller's transaction. */
@@ -112,7 +127,7 @@ export class WeekCalendar {
     return dayBoundsOf(date, timeZone);
   }
 
-  /** The week, its kind and the current Monday from one history read; throws as `today`. */
+  /** The week, its kind, whether it is reviewable and the current Monday; throws as `today`. */
   async positionOf(
     workspaceId: string,
     weekStart: string,
@@ -126,6 +141,7 @@ export class WeekCalendar {
       timeZone: timeZoneOfWeek(entries, weekStart),
       kind: weekKindOf(weekStart, currentWeekStart),
       currentWeekStart,
+      reviewable: isReviewableWeek(entries, weekStart, currentWeekStart),
     };
   }
 
@@ -146,9 +162,44 @@ export class WeekCalendar {
     };
   }
 
+  /** A page of past weeks from one history read and one `Clock` read; see `pastWeeksOf`. */
+  async pastWeeks(
+    workspaceId: string,
+    page: { before: string | null; take: number },
+    tx: TransactionContext,
+  ): Promise<PastWeeks> {
+    const entries = await this.history.listOf(workspaceId, tx);
+    return pastWeeksOf(entries, this.clock.now(), page);
+  }
+
+  /**
+   * The asked week with its bounds as instants, from one history read and one `Clock` read; `null`
+   * unless it is a past week from the first week of use on. Throws as `today`.
+   */
+  async pastWeek(
+    workspaceId: string,
+    weekStart: string,
+    tx: TransactionContext,
+  ): Promise<PastWeek | null> {
+    const entries = await this.history.listOf(workspaceId, tx);
+    // The latest past week before the next Monday is the asked one only if it is such a week.
+    const { weeks } = pastWeeksOf(entries, this.clock.now(), {
+      before: weekAfter(weekStart, 1),
+      take: 1,
+    });
+    const [found] = weeks;
+    if (found?.weekStart !== weekStart) return null;
+    return { ...found, bounds: weekBoundsOf(entries, weekStart) };
+  }
+
   /** The Sunday of the week starting on the Monday `weekStart`. */
   weekEndOf(weekStart: string): string {
     return weekEndOf(weekStart);
+  }
+
+  /** The seven dates of the week starting on the Monday `weekStart`. */
+  weekDaysOf(weekStart: string): string[] {
+    return weekDaysOf(weekStart);
   }
 
   /** `weekStart` plus `count` calendar weeks. */

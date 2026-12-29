@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type BaseSyntheticEvent } from 'react';
 import { useForm, useWatch, type FieldError, type UseFormRegister } from 'react-hook-form';
 import { errorText, formatMessage, useI18n } from '@/features/i18n';
@@ -14,11 +13,12 @@ import { passwordChecks } from '../utils/password-checks';
 import { registerToastOf } from '../utils/register-toast';
 import { nextMacrotask } from '@/lib/utils/next-macrotask';
 import { useErrorToast } from '@/hooks/use-error-toast';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { useRetryCountdown } from './use-retry-countdown';
 
 export function useRegisterForm() {
   const { locale, messages } = useI18n();
-  const router = useRouter();
+  const { disarm } = useLeaveGuard();
   const countdown = useRetryCountdown();
   const errorToast = useErrorToast();
   const isLocked = useRef(false);
@@ -62,7 +62,9 @@ export function useRegisterForm() {
     const outcome = await mutation.mutateAsync({ ...values, locale });
     if (outcome.ok) {
       hasSucceeded.current = true;
-      router.replace(`/${locale}/welcome`);
+      // A new document: nothing the tab kept for the previous session stays (D-08-21).
+      disarm();
+      window.location.replace(`/${locale}/welcome`);
       return;
     }
     if (outcome.kind === 'session_not_established') return;

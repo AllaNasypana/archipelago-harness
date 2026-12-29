@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { dismissErrorToast, showErrorToast, type ToastId } from '@/components/ui/error-toast';
 import { useI18n } from '@/features/i18n';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { savesEnded, setSigningOut } from '@/lib/utils/running-saves';
 import { postSignOut } from '../requests/post-sign-out';
 import { signedOutPath } from '../utils/signed-out-path';
 import { broadcastSignedOut } from '../utils/session-channel';
@@ -28,12 +29,16 @@ export function useLogOut() {
     if (isLocked.current) return;
     isLocked.current = true;
     clearToast();
+    // The saves still running go out before the session ends.
+    setSigningOut(true);
+    await savesEnded();
     const outcome = await mutation.mutateAsync();
     if (outcome === 'signed-out') {
       broadcastSignedOut();
       window.location.replace(signedOutPath(locale));
       return;
     }
+    setSigningOut(false);
     toastId.current = showErrorToast({ tone: 'destructive', title: messages.errors.unexpected });
     isLocked.current = false;
   }

@@ -9,6 +9,7 @@ import {
   PastWeekBadgeGate,
   PeriodPills,
   PlanLinkGate,
+  ReviewWeekGate,
   UpdatedNotice,
   WeekRangeFallback,
   WeekRangeGate,
@@ -106,6 +107,18 @@ describe('dashboard page', () => {
     expect(link?.props.fallback).toBeNull();
     const inside = only(collect(link?.props.children), PlanLinkGate);
     expect(inside.props).toEqual({ locale: 'en', searchParams });
+  });
+
+  it('puts Review Week after the plan link in that one boundary (AC-1)', async () => {
+    const elements = await page('en');
+
+    const actions = only(elements, PageHeader).props.actions;
+    expect(actions?.type).toBe(PeriodBoundary);
+    const gates = collect(actions?.props.children).filter(
+      (element) => element.type === PlanLinkGate || element.type === ReviewWeekGate,
+    );
+    expect(gates.map((gate) => gate.type)).toEqual([PlanLinkGate, ReviewWeekGate]);
+    for (const gate of gates) expect(gate.props).toEqual({ locale: 'en', searchParams });
   });
 
   it('puts the past week badge in the title in its own PeriodBoundary (US-07-07-web AC-5)', async () => {

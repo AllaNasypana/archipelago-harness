@@ -2,7 +2,11 @@ import { randomBytes } from 'node:crypto';
 import { PrismaOutbox } from '../../infrastructure/outbox/prisma-outbox.js';
 import { prismaClientOf } from '../../infrastructure/database/prisma-unit-of-work.js';
 import { Outbox } from '../../common/outbox.js';
-import { EmailAlreadyRegisteredError } from '../../modules/identity/contracts/index.js';
+import {
+  EmailAlreadyRegisteredError,
+  ThrottledError,
+} from '../../modules/identity/contracts/index.js';
+import { PrismaAttemptCounterRepository } from '../../modules/identity/infrastructure/prisma-attempt-counter-repository.js';
 import type { AccountRepository } from '../../modules/identity/application/account-repository.js';
 import type {
   GeneratedRefreshToken,
@@ -225,6 +229,45 @@ describe('RegisterAccount (int, US-01-03-api)', () => {
     });
   });
 
+  describe('US-00-42-api AC-2 the limit at the same moment', () => {
+    it('admits one of five simultaneous failing registrations when the free attempts are used up', async () => {
+      const email = uniqueTestEmail();
+      await app.registerAccount.execute(command({ email }));
+      await userByEmailNormalized(email);
+      const clientKey = uniqueClientIp();
+      await insertCounter({
+        policy: REGISTRATION_POLICY,
+        scope: 'client',
+        value: clientKey,
+        failureCount: 10,
+        lastFailureAt: new Date(START.getTime() - 60_000),
+        waitUntil: new Date(START.getTime() - 60_000),
+        expiresAt: new Date(START.getTime() + 840_000),
+      });
+
+      const settled = await Promise.allSettled(
+        Array.from({ length: 5 }, () =>
+          app.registerAccount.execute(command({ email, clientKey })),
+        ),
+      );
+
+      const reasons = settled.flatMap((r) =>
+        r.status === 'rejected' ? [r.reason as unknown] : [],
+      );
+      expect(reasons).toHaveLength(5);
+      expect(
+        reasons.filter((r) => r instanceof EmailAlreadyRegisteredError),
+      ).toHaveLength(1);
+      expect(reasons.filter((r) => r instanceof ThrottledError)).toHaveLength(
+        4,
+      );
+      expect(
+        (await counterRow('client', clientKey, REGISTRATION_POLICY))
+          ?.failure_count,
+      ).toBe(11);
+    });
+  });
+
   describe('AC-3 a unique violation on another constraint is not an email conflict', () => {
     it('rethrows a refresh-token-hash collision as it is and leaves no second account', async () => {
       const sameHash = randomBytes(32).toString('hex');
@@ -255,6 +298,82 @@ describe('RegisterAccount (int, US-01-03-api)', () => {
         await colliding.close();
       }
     });
+  });
+});
+
+/** The real counter adapter, holding the first attempt until `others` later ones have locked. */
+function holdingFirstAttempt(others: number) {
+  const real = new PrismaAttemptCounterRepository();
+  const lock = real.lockOrCreate.bind(real);
+  let arrive!: () => void;
+  let letGo!: () => void;
+  let reportLocked!: () => void;
+  const arrived = new Promise<void>((resolve) => (arrive = resolve));
+  const gate = new Promise<void>((resolve) => (letGo = resolve));
+  const othersLocked = new Promise<void>((resolve) => (reportLocked = resolve));
+  let calls = 0;
+  let locked = 0;
+  const counters = Object.assign(real, {
+    lockOrCreate: async (...args: Parameters<typeof lock>) => {
+      if (calls++ === 0) {
+        arrive();
+        await gate;
+        return lock(...args);
+      }
+      const row = await lock(...args);
+      if (++locked === others) reportLocked();
+      return row;
+    },
+  });
+  return { counters, arrived, othersLocked, letGo };
+}
+
+describe('RegisterAccount simultaneous registrations (int, US-00-42-api)', () => {
+  let app: RegistrationTestApp;
+  const hold = holdingFirstAttempt(9);
+
+  beforeAll(async () => {
+    app = await compileRegistrationTestModule({
+      override: { counters: hold.counters },
+    });
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await cleanIdentity();
+    await closeIdentityDb();
+  });
+
+  it('admits all ten free registrations when the first one reaches the counter last (AC-1)', async () => {
+    const clientKey = uniqueClientIp();
+    const emails = Array.from({ length: 10 }, () => uniqueTestEmail());
+    const register = (email: string) =>
+      app.registerAccount.execute(command({ email, clientKey }));
+
+    const first = Promise.allSettled([register(emails[0]!)]);
+    await hold.arrived;
+    app.clock.advance(5);
+    const others = Promise.allSettled(emails.slice(1).map(register));
+    try {
+      await Promise.race([hold.othersLocked, others]);
+    } finally {
+      hold.letGo();
+    }
+    const settled = [...(await first), ...(await others)];
+    // Looked up before any assertion: the lookup also tracks the users for cleanup.
+    const users = [];
+    for (const email of emails) {
+      users.push(await userByEmailNormalized(email));
+    }
+
+    expect(
+      settled.flatMap((r) => (r.status === 'rejected' ? [r.reason] : [])),
+    ).toEqual([]);
+    expect(users.filter((user) => user !== undefined)).toHaveLength(10);
+    expect(
+      (await counterRow('client', clientKey, REGISTRATION_POLICY))
+        ?.failure_count,
+    ).toBe(0);
   });
 });
 

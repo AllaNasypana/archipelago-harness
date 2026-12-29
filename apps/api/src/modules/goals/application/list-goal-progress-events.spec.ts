@@ -84,6 +84,14 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.resolve(this.found);
   }
 
+  goalIdsWithProgressIn() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  startAndEndProgressOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   progressEventPageOf(
     query: Parameters<GoalRepository['progressEventPageOf']>[0],
     tx: TransactionContext,

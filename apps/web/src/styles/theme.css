@@ -50,6 +50,26 @@
   --input: #868e96;
   --ring: #cf6a36; /* muted orange, not --primary; 3:1 on every control surface (theme.spec.ts) */
 
+  /* Goal colours of a chart in the approved order; the legend and the card name each Goal */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+  --chart-9: #5c3b1e;
+  --chart-10: #123f8c;
+  --chart-11: #8a1250;
+  --chart-other: #868e96; /* Other goals, 3:1 on --card */
+  /* grid steps of the By goal view */
+  --chart-step-1: #cce3fd;
+  --chart-step-2: #9dc8f7;
+  --chart-step-3: #6aabf1;
+  --chart-step-4: #2370cd;
+  --chart-step-5: #0f4a96;
+
   --radius: 0.75rem;
 }
 
@@ -87,6 +107,23 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-9: var(--chart-9);
+  --color-chart-10: var(--chart-10);
+  --color-chart-11: var(--chart-11);
+  --color-chart-other: var(--chart-other);
+  --color-chart-step-1: var(--chart-step-1);
+  --color-chart-step-2: var(--chart-step-2);
+  --color-chart-step-3: var(--chart-step-3);
+  --color-chart-step-4: var(--chart-step-4);
+  --color-chart-step-5: var(--chart-step-5);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

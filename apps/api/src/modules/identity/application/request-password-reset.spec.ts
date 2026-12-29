@@ -4,6 +4,7 @@ import {
   FakeAttemptCounterRepository,
   FakeOutbox,
   FakeThrottleKeyHasher,
+  holdFirstAtLock,
   PassThroughUnitOfWork,
   type CallLog,
 } from '../../../../test/support/identity-fakes.js';
@@ -47,6 +48,7 @@ function setup() {
   const unitOfWork = new PassThroughUnitOfWork(log);
   const accounts = new FakeAccountRepository(log, {
     [KNOWN_NORMALIZED]: { userId: 'user-1', passwordHash: null },
+    'bob@example.com': { userId: 'user-2', passwordHash: null },
   });
   const counters = new FakeAttemptCounterRepository(log);
   const throttle = new AttemptThrottle(
@@ -72,7 +74,7 @@ function setup() {
     });
   const caught = (email: string) =>
     execute('uk', email).catch((error: unknown) => error);
-  return { log, accounts, counters, outbox, execute, caught };
+  return { log, clock, accounts, counters, outbox, execute, caught };
 }
 
 describe('RequestPasswordReset, accepted (AC-2)', () => {
@@ -301,4 +303,39 @@ describe('RequestPasswordReset, throttle and the larger wait (AC-6, D-01-33)', (
       expect(log).not.toContain('counter.deleteExpired');
     },
   );
+});
+
+describe('RequestPasswordReset in inverted order (US-00-42-api)', () => {
+  it('accepts two accounts behind one client when the earlier reading takes the client lock last (AC-4)', async () => {
+    const { clock, counters, outbox, execute } = setup();
+    const held = holdFirstAtLock(counters, 'client');
+    const first = execute('uk', KNOWN);
+    await held.arrived;
+    clock.advance(5);
+    await execute('uk', 'bob@example.com');
+    held.letGo();
+
+    await expect(first).resolves.toBeUndefined();
+
+    expect(outbox.events.map(({ event }) => event.ids)).toEqual([
+      { userId: 'user-2' },
+      { userId: 'user-1' },
+    ]);
+  });
+
+  it('accepts exactly one of two resets for one account and refuses the earlier reading (AC-5)', async () => {
+    const { clock, counters, outbox, execute, caught } = setup();
+    const held = holdFirstAtLock(counters, 'account');
+    const first = caught(KNOWN);
+    await held.arrived;
+    clock.advance(5);
+    await execute('uk', KNOWN);
+    held.letGo();
+
+    const error = (await first) as { code: string; retryAfterSeconds: number };
+
+    expect(error.code).toBe('rate_limited');
+    expect([60, 61]).toContain(error.retryAfterSeconds);
+    expect(outbox.events).toHaveLength(1);
+  });
 });

@@ -115,10 +115,28 @@ export function firstWeekOf(history: readonly TimeZoneEntry[]): string {
     .reduce((first, week) => (week < first ? week : first));
 }
 
+/** Reflection reviews it: past, and not before the first week of use (BR-028, D61). */
+export function isReviewableWeek(
+  history: readonly TimeZoneEntry[],
+  weekStart: string,
+  currentWeekStart: string,
+): boolean {
+  return weekStart < currentWeekStart && weekStart >= firstWeekOf(history);
+}
+
 /** The Sunday of the week that starts on `weekStart`: Monday + 6 calendar days, DST-safe (BR-018). */
 export function weekEndOf(weekStart: string): string {
   assertMonday(weekStart);
   return plainDateOf(weekStart).add({ days: 6 }).toString();
+}
+
+/** The seven dates of the week, Monday to Sunday. */
+export function weekDaysOf(weekStart: string): string[] {
+  assertMonday(weekStart);
+  const monday = plainDateOf(weekStart);
+  return Array.from({ length: 7 }, (_, days) =>
+    monday.add({ days }).toString(),
+  );
 }
 
 /** The first instants of `date` and of the next day in `timeZone`; a day may last 23 or 25 hours (ADR-017). */
@@ -130,6 +148,31 @@ export function dayBoundsOf(
   const instantOf = (plain: Temporal.PlainDate): Date =>
     new Date(plain.toZonedDateTime(timeZone).epochMilliseconds);
   return { start: instantOf(day), end: instantOf(day.add({ days: 1 })) };
+}
+
+/**
+ * The earlier of the two local Mondays: in the zone of the week before and in the week's own. They
+ * differ only when a timezone entry takes effect in that week, so no instant falls between weeks.
+ */
+function weekStartInstant(
+  history: readonly TimeZoneEntry[],
+  weekStart: string,
+): Date {
+  const [previous, own] = [weekAfter(weekStart, -1), weekStart].map((week) =>
+    dayBoundsOf(weekStart, timeZoneOfWeek(history, week)).start.getTime(),
+  );
+  return new Date(Math.min(previous!, own!));
+}
+
+/** The first instant of the week and of the next one, as `weekOfInstant` splits them (D-05-07). */
+export function weekBoundsOf(
+  history: readonly TimeZoneEntry[],
+  weekStart: string,
+): { start: Date; end: Date } {
+  return {
+    start: weekStartInstant(history, weekStart),
+    end: weekStartInstant(history, weekAfter(weekStart, 1)),
+  };
 }
 
 export type WeekKind = 'past' | 'current' | 'future';
@@ -146,6 +189,34 @@ export function isMonday(date: string): boolean {
 /** `weekStart` plus `count` calendar weeks, DST-safe (BR-020 D40, ADR-017). */
 export function weekAfter(weekStart: string, count: number): string {
   return plainDateOf(weekStart).add({ weeks: count }).toString();
+}
+
+/**
+ * At most `take` weeks before the earlier of `before` and the current Monday, newest first, down to
+ * the first week of use (BR-028); throws as `todayOf` on a history without an entry for `now`.
+ */
+export function pastWeeksOf(
+  history: readonly TimeZoneEntry[],
+  now: Date,
+  page: { before: string | null; take: number },
+): {
+  weeks: { weekStart: string; weekEnd: string; timeZone: string }[];
+  firstWeekEnd: string;
+} {
+  const current = mondayOf(todayOf(history, now));
+  const first = firstWeekOf(history);
+  let weekStart =
+    page.before !== null && page.before < current ? page.before : current;
+  const weeks: { weekStart: string; weekEnd: string; timeZone: string }[] = [];
+  while (weekStart > first && weeks.length < page.take) {
+    weekStart = weekAfter(weekStart, -1);
+    weeks.push({
+      weekStart,
+      weekEnd: weekEndOf(weekStart),
+      timeZone: timeZoneOfWeek(history, weekStart),
+    });
+  }
+  return { weeks, firstWeekEnd: weekEndOf(first) };
 }
 
 /** Where the week starting on `weekStart` lies against the current Monday (`YYYY-MM-DD` order). */

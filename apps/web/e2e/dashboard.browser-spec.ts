@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import en from '../src/features/i18n/messages/en.json';
 import { bffCall, dashboardData, previousWeekTime } from './dashboard-data';
+import { finalizeShownWeek, pastWeekData } from './past-weeks';
 import { signUp } from './sign-up';
 
 const t = en.dashboard;
@@ -361,4 +362,125 @@ test('keyboard path to the contributions of the previous week (US-07-07-web AC-3
   await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(new RegExp(`/en/contributions\\?from=${weekStart}&to=${weekEnd}$`));
+});
+
+const viewPlan = (page: Page) => page.getByRole('link', { name: t.viewPlan });
+const reviewWeek = (page: Page) => page.getByRole('link', { name: t.reviewWeek });
+const pastBadge = (page: Page) =>
+  title(page).getByText(en.focus.page.badge.finalized, { exact: true });
+
+test('before the first week of use the header has no link and no space for one (US-08-11-web AC-2)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signUp(page);
+  await page.goto('/en/dashboard?period=previous');
+  await expect(page.getByText(t.pastWeek.beforeFirstWeek)).toBeVisible();
+  await expect(range(page)).toHaveText(/\d/);
+
+  await expect(viewPlan(page)).toHaveCount(0);
+  await expect(reviewWeek(page)).toHaveCount(0);
+  const bottom = async (locator: ReturnType<Page['locator']>) => {
+    const box = await locator.boundingBox();
+    return box!.y + box!.height;
+  };
+  const header = page.locator('main header:visible');
+  expect(await bottom(header)).toBeCloseTo(await bottom(range(page)), 0);
+});
+
+test('keyboard path through View Plan and Review Week (NFR-005) (US-08-11-web AC-1)', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const email = await signUp(page);
+  const { weekStart } = await pastWeekData(page, email, { hasTime: false });
+  await page.goto('/en/dashboard?period=previous');
+  await expect(reviewWeek(page)).toBeVisible();
+
+  await viewPlan(page).focus();
+  await page.keyboard.press(tab);
+  await expect(reviewWeek(page)).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(pill(page, t.period.current)).toBeFocused();
+  await page.keyboard.press(`Shift+${tab}`);
+  await expect(reviewWeek(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(new RegExp(`/en/reflection\\?week=${weekStart}$`));
+  await expect(title(page)).toContainText(en.reflections.overview.pending);
+});
+
+/** A past week with a plan, time and an insight, open on the Dashboard with Review Week. */
+async function openWeekToReview(page: Page) {
+  const email = await signUp(page);
+  const data = await pastWeekData(page, email, { hasTime: true, versions: 2 });
+  await page.goto('/en/dashboard?period=previous');
+  await expect(reviewWeek(page)).toBeVisible();
+  await expect(tracked(page)).toHaveText('3 h');
+  return data;
+}
+
+/** What the finalization must leave as it was; all-time time and Progress stay live. */
+async function figures(page: Page) {
+  const insights = page.getByRole('region', { name: t.insights.title });
+  await expect(insights.getByRole('listitem').first()).toBeVisible();
+  return {
+    tracked: await tracked(page).innerText(),
+    comparison: await page.getByRole('table', { name: t.comparison.title }).innerText(),
+    insights: await insights.innerText(),
+  };
+}
+
+async function expectFinalizedDashboard(page: Page) {
+  await expect(pastBadge(page)).toBeVisible();
+  const notice = page.getByText(t.pastWeek.finalized.title, { exact: true });
+  await expect(notice.filter({ visible: true })).toBeVisible();
+  // Counted once: the line leaves by itself after 5 s, so an assertion that retries would outlast it.
+  expect(await page.getByRole('status').filter({ hasText: t.updated.title }).count()).toBe(0);
+  await expect(reviewWeek(page)).toHaveCount(0);
+}
+
+test('Back from the finalized week shows it Finalized, with the same attention (US-08-11-web AC-3)', async ({
+  page,
+}) => {
+  await openWeekToReview(page);
+  const before = await figures(page);
+  await reviewWeek(page).click();
+  await finalizeShownWeek(page, 'en');
+
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/en\/dashboard\?period=previous$/);
+  await expectFinalizedDashboard(page);
+  expect(await figures(page)).toEqual(before);
+});
+
+test('the sidebar leads to the finalized week, its plan and time read-only (US-08-11-web AC-3)', async ({
+  page,
+}) => {
+  const { goal } = await openWeekToReview(page);
+  await reviewWeek(page).click();
+  await finalizeShownWeek(page, 'en');
+
+  await page
+    .getByRole('navigation', { name: en.appShell.nav.label })
+    .getByRole('link', { name: en.appShell.nav.dashboard, exact: true })
+    .click();
+  await pill(page, t.period.previous).click();
+  await expectFinalizedDashboard(page);
+
+  await viewPlan(page).click();
+  const plan = page.getByRole('table', { name: en.focus.page.sections.plan });
+  await expect(plan).toContainText(goal);
+  await expect(page.getByRole('button', { name: en.focus.plan.edit })).toHaveCount(0);
+
+  await page.goBack();
+  await page
+    .getByRole('table', { name: t.comparison.title })
+    .getByRole('link', { name: goal, exact: true })
+    .click();
+  const contributions = page.getByRole('table', { name: en.goals.details.contributionsTitle });
+  await expect(contributions).toContainText(en.common.finalized);
+  await expect(contributions.getByRole('button')).toHaveCount(0);
 });

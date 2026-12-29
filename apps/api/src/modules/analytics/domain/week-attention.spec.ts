@@ -1,4 +1,8 @@
-import { weekAttentionOf, type Baseline } from './week-attention.js';
+import {
+  minutesPerGoalOf,
+  weekAttentionOf,
+  type Baseline,
+} from './week-attention.js';
 
 const baseline = (number: number, ...goals: [string, number][]): Baseline => ({
   number,
@@ -281,5 +285,20 @@ describe('weekAttentionOf (US-06-11-api AC-1..AC-5)', () => {
         current: null,
       });
     });
+  });
+});
+
+describe('minutesPerGoalOf (US-08-04-api AC-2)', () => {
+  it('adds the rows of a Goal into one, keeping another Goal apart (AC-2)', () => {
+    const rows = minutesPerGoalOf([m('a', 10), m('b', 7), m('a', 25)]);
+
+    expect([...rows].sort((x, y) => x.goalId.localeCompare(y.goalId))).toEqual([
+      m('a', 35),
+      m('b', 7),
+    ]);
+  });
+
+  it('gives no row for no rows (AC-2)', () => {
+    expect(minutesPerGoalOf([])).toEqual([]);
   });
 });

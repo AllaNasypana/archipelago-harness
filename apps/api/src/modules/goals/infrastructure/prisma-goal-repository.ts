@@ -617,4 +617,47 @@ export class PrismaGoalRepository extends GoalRepository {
       ORDER BY occurred_at, created_at, id`;
     return rows.map((row) => ({ kind: row.kind, occurredAt: row.occurred_at }));
   }
+
+  /**
+   * Starts from the Workspace's Goals, so each comes once and the Events are probed through
+   * `(goal_id, occurred_at, id)`; `goal_progress_events` has no index by Workspace.
+   */
+  async goalIdsWithProgressIn(
+    query: Parameters<GoalRepository['goalIdsWithProgressIn']>[0],
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    const rows = await prismaClientOf(tx).$queryRaw<{ id: string }[]>`
+      SELECT g.id::text AS id FROM app.goals g
+      WHERE g.workspace_id = ${query.workspaceId}::uuid AND EXISTS (
+        SELECT 1 FROM app.goal_progress_events e
+        WHERE e.goal_id = g.id AND e.workspace_id = g.workspace_id
+          AND e.occurred_at >= ${query.from.toISOString()}::timestamptz
+          AND e.occurred_at < ${query.before.toISOString()}::timestamptz)`;
+    return rows.map((row) => row.id);
+  }
+
+  /** Two one-row index reads per given ID, never a Goal's whole history. */
+  async startAndEndProgressOf(
+    query: Parameters<GoalRepository['startAndEndProgressOf']>[0],
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; start: number; end: number }[]> {
+    const lastBefore = (instant: Date) => Prisma.sql`
+      SELECT new_progress FROM app.goal_progress_events
+      WHERE goal_id = given.id AND workspace_id = ${query.workspaceId}::uuid
+        AND occurred_at < ${instant.toISOString()}::timestamptz
+      ORDER BY occurred_at DESC, id DESC LIMIT 1`;
+    const rows = await prismaClientOf(tx).$queryRaw<
+      { goal_id: string; start_progress: number; end_progress: number }[]
+    >`
+      SELECT given.id::text AS goal_id, COALESCE(s.new_progress, 0) AS start_progress,
+        COALESCE(e.new_progress, 0) AS end_progress
+      FROM unnest(${query.goalIds}::uuid[]) AS given(id)
+      LEFT JOIN LATERAL (${lastBefore(query.from)}) s ON true
+      LEFT JOIN LATERAL (${lastBefore(query.before)}) e ON true`;
+    return rows.map((row) => ({
+      goalId: row.goal_id,
+      start: row.start_progress,
+      end: row.end_progress,
+    }));
+  }
 }

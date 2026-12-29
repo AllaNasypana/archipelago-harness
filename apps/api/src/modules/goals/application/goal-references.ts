@@ -272,6 +272,40 @@ export class GoalReferences {
     );
   }
 
+  /**
+   * The Workspace's Goals, any state, with a Progress Event in `[from, before)`, no lock, in no
+   * stated order (D-05-02).
+   */
+  goalIdsWithProgressIn(
+    ref: { caller: Caller; from: Date; before: Date },
+    tx: TransactionContext,
+  ): Promise<string[]> {
+    const { caller, from, before } = ref;
+    return this.goals.goalIdsWithProgressIn(
+      { workspaceId: caller.workspaceId, from, before },
+      tx,
+    );
+  }
+
+  /**
+   * Each Goal's progress just before `from` and just before `before`, `0` without an earlier Event
+   * (PRG-AC-32), no lock. Unlike its siblings it never throws for a foreign or unknown ID: that
+   * answers `0` / `0`, as only the Workspace's Events are read.
+   */
+  async startAndEndProgressOf(
+    ref: { caller: Caller; goalIds: string[]; from: Date; before: Date },
+    tx: TransactionContext,
+  ): Promise<ReadonlyMap<string, { start: number; end: number }>> {
+    const { caller, goalIds, from, before } = ref;
+    const rows = await this.goals.startAndEndProgressOf(
+      { workspaceId: caller.workspaceId, goalIds, from, before },
+      tx,
+    );
+    return new Map(
+      rows.map(({ goalId, start, end }) => [goalId, { start, end }]),
+    );
+  }
+
   /** Active, non-archived Goals of Active Projects, keyset page, no lock (BR-022, US-06-03-api). */
   async eligibleForPlan(
     ref: {

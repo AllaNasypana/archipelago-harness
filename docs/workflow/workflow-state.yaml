@@ -2,11 +2,11 @@
 # Writer: scripts/harness.mjs ONLY (called by story-orchestrator). Never edit by hand.
 version: 2
 epic:
-  id: EPIC-07
+  id: EPIC-08
   status: DONE
-  backlog: docs/stories/epic-07/backlog.md
-  branch: epic/07-alignment-dashboard
-  activated_at: 2026-12-22T22:48:20Z
+  backlog: docs/stories/epic-08/backlog.md
+  branch: epic/08-weekly-reflection
+  activated_at: 2026-12-25T13:49:35Z
 story: null
 status: IDLE
 current_stage: null
@@ -15,16 +15,16 @@ attempt: 1
 last_result:
   stage: HUMAN_EPIC_ACCEPTANCE
   verdict: EPIC_ACCEPTED
-  recorded_at: 2026-12-25T11:46:40Z
+  recorded_at: 2026-12-29T22:47:16Z
   artifacts:
     - type: epic_review
-      path: docs/stories/epic-07/epic-review.md
-      version: 1
+      path: docs/stories/epic-08/epic-review.md
+      version: 2
   loop_back_key: null
   blocking_issues: []
-  comment: "Approve as is: all epic-review findings left; epic-review.md is the record"
+  comment: null
 pending_human_gate: null
 blocking_issues: []
-non_blocking_findings: 6
-updated_at: 2026-12-25T11:46:40Z
-history_events: 4161
+non_blocking_findings: 14
+updated_at: 2026-12-29T22:47:16Z
+history_events: 4705

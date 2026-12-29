@@ -885,6 +885,26 @@
         ],
         "type": "object"
       },
+      "FinalizeWeekRequestDto": {
+        "properties": {
+          "answersVersion": {
+            "description": "The `version` of the answers that were confirmed; 0 when none were saved.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reviewVersion": {
+            "description": "The `reviewVersion` of the week review that was confirmed.",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reviewVersion",
+          "answersVersion"
+        ],
+        "type": "object"
+      },
       "GoalArchiveImpactResponseDto": {
         "properties": {
           "weeks": {
@@ -1361,6 +1381,70 @@
         ],
         "type": "object"
       },
+      "PastWeekPageResponseDto": {
+        "properties": {
+          "firstWeekEnd": {
+            "description": "Sunday of the first week of use, `YYYY-MM-DD`.",
+            "format": "date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PastWeekResponseDto"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "firstWeekEnd"
+        ],
+        "type": "object"
+      },
+      "PastWeekResponseDto": {
+        "properties": {
+          "finalizedAt": {
+            "description": "UTC, ms precision; `null` while pending.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "finalized"
+            ],
+            "type": "string"
+          },
+          "timeZone": {
+            "description": "IANA zone fixed for the week.",
+            "type": "string"
+          },
+          "weekEnd": {
+            "description": "Sunday, `YYYY-MM-DD`.",
+            "format": "date",
+            "type": "string"
+          },
+          "weekStart": {
+            "description": "Monday, `YYYY-MM-DD`.",
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "weekStart",
+          "weekEnd",
+          "timeZone",
+          "status",
+          "finalizedAt"
+        ],
+        "type": "object"
+      },
       "PlanGoalDto": {
         "properties": {
           "goalId": {
@@ -1601,6 +1685,38 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "SaveWeekAnswersRequestDto": {
+        "properties": {
+          "didNotGoAsPlanned": {
+            "description": "What didn't go as planned?",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "version": {
+            "description": "The `version` read; 0 when no answers are stored yet.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "wentWell": {
+            "description": "What went well?",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "willChangeNextWeek": {
+            "description": "What will I change next week?",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "wentWell",
+          "didNotGoAsPlanned",
+          "willChangeNextWeek",
+          "version"
+        ],
         "type": "object"
       },
       "SaveWeeklyPlanRequestDto": {
@@ -1921,6 +2037,31 @@
         ],
         "type": "object"
       },
+      "WeekAnswersResponseDto": {
+        "properties": {
+          "didNotGoAsPlanned": {
+            "type": "string"
+          },
+          "version": {
+            "description": "0 when no answers are stored yet.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "wentWell": {
+            "type": "string"
+          },
+          "willChangeNextWeek": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "wentWell",
+          "didNotGoAsPlanned",
+          "willChangeNextWeek",
+          "version"
+        ],
+        "type": "object"
+      },
       "WeekAttentionResponseDto": {
         "properties": {
           "current": {
@@ -2017,6 +2158,9 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
+          "reviewable": {
+            "type": "boolean"
+          },
           "timeZone": {
             "example": "Europe/Kyiv",
             "type": "string"
@@ -2038,6 +2182,7 @@
           "timeZone",
           "kind",
           "finalized",
+          "reviewable",
           "plannable",
           "currentWeekStart",
           "lastPlannableWeekStart",
@@ -2063,6 +2208,322 @@
         "required": [
           "weekStart",
           "weekEnd"
+        ],
+        "type": "object"
+      },
+      "WeekReviewAttentionResponseDto": {
+        "properties": {
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WeekReviewVersionResponseDto"
+              }
+            ],
+            "description": "The latest confirmed version; null exactly when `original` is.",
+            "nullable": true,
+            "type": "object"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "original": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WeekReviewVersionResponseDto"
+              }
+            ],
+            "description": "Version 1; null for No Confirmed Plan.",
+            "nullable": true,
+            "type": "object"
+          },
+          "trackedMinutes": {
+            "example": 150,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "trackedMinutes",
+          "goals",
+          "original",
+          "current"
+        ],
+        "type": "object"
+      },
+      "WeekReviewDayResponseDto": {
+        "properties": {
+          "date": {
+            "description": "The day, `YYYY-MM-DD`.",
+            "format": "date",
+            "type": "string"
+          },
+          "minutes": {
+            "example": 45,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "WeekReviewGoalDaysResponseDto": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "days": {
+            "description": "Monday to Sunday.",
+            "items": {
+              "$ref": "#/components/schemas/WeekReviewDayResponseDto"
+            },
+            "maxItems": 7,
+            "minItems": 7,
+            "type": "array"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "days"
+        ],
+        "type": "object"
+      },
+      "WeekReviewGoalProgressResponseDto": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "change": {
+            "description": "`end − start` in percentage points; negative after a fall.",
+            "example": 15,
+            "maximum": 100,
+            "minimum": -100,
+            "type": "integer"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "end": {
+            "example": 35,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          },
+          "start": {
+            "example": 20,
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "start",
+          "end",
+          "change"
+        ],
+        "type": "object"
+      },
+      "WeekReviewPlannedGoalResponseDto": {
+        "properties": {
+          "actual": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "deviation": {
+            "description": "Unrounded `actual − plannedAttention` in percentage points; null when `actual` is (BR-027).",
+            "nullable": true,
+            "type": "number"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minutes": {
+            "example": 90,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plannedAttention": {
+            "example": 40,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AttentionProjectResponseDto"
+          }
+        },
+        "required": [
+          "goalId",
+          "name",
+          "completed",
+          "archived",
+          "project",
+          "minutes",
+          "actual",
+          "plannedAttention",
+          "deviation"
+        ],
+        "type": "object"
+      },
+      "WeekReviewResponseDto": {
+        "properties": {
+          "attention": {
+            "$ref": "#/components/schemas/WeekReviewAttentionResponseDto"
+          },
+          "finalizedAt": {
+            "description": "UTC, ms precision; `null` while pending.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "progress": {
+            "description": "The Goals of the Current Plan in plan order, then the other Goals with time, most minutes first, then those with only a Progress Event; without a plan, the last two groups.",
+            "items": {
+              "$ref": "#/components/schemas/WeekReviewGoalProgressResponseDto"
+            },
+            "type": "array"
+          },
+          "reviewVersion": {
+            "description": "The version of this review, to send when the week is finalized. Opaque: compare or send it, never interpret it.",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "finalized"
+            ],
+            "type": "string"
+          },
+          "timeZone": {
+            "description": "IANA zone fixed for the week.",
+            "type": "string"
+          },
+          "weekEnd": {
+            "description": "Sunday, `YYYY-MM-DD`.",
+            "format": "date",
+            "type": "string"
+          },
+          "weekStart": {
+            "description": "Monday, `YYYY-MM-DD`.",
+            "format": "date",
+            "type": "string"
+          },
+          "weeklyAttention": {
+            "description": "The Goals with time: with a plan those of the Current Plan in plan order first, then the others, most minutes first.",
+            "items": {
+              "$ref": "#/components/schemas/WeekReviewGoalDaysResponseDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "weekStart",
+          "weekEnd",
+          "timeZone",
+          "status",
+          "finalizedAt",
+          "reviewVersion",
+          "attention",
+          "progress",
+          "weeklyAttention"
+        ],
+        "type": "object"
+      },
+      "WeekReviewVersionResponseDto": {
+        "properties": {
+          "focus": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "focusMinutes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/WeekReviewPlannedGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "unplanned": {
+            "description": "Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.",
+            "nullable": true,
+            "type": "number"
+          },
+          "unplannedGoals": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionShareGoalResponseDto"
+            },
+            "type": "array"
+          },
+          "unplannedMinutes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "example": 1,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "focusMinutes",
+          "unplannedMinutes",
+          "focus",
+          "unplanned",
+          "unplannedGoals",
+          "goals"
         ],
         "type": "object"
       },
@@ -5978,6 +6439,379 @@
         "summary": "",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/reflections/weeks": {
+      "get": {
+        "description": "The past weeks since the first week of use, newest first, each pending or finalized, and the Sunday of the first week (FR-040, BR-028).",
+        "operationId": "listPastWeeks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque `nextCursor` of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastWeekPageResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "reflections"
+        ]
+      }
+    },
+    "/api/v1/reflections/weeks/{week}": {
+      "get": {
+        "description": "One past week since the first week of use: its status, Tracked Time, attention against the Original and the Current Plan, the time by Goal and day, and the Goals’ progress at its start and end (FR-041, BR-027, BR-030).",
+        "operationId": "getWeekReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekReviewResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "reflections"
+        ]
+      }
+    },
+    "/api/v1/reflections/weeks/{week}/answers": {
+      "get": {
+        "description": "The reflection answers of one past week: three empty strings and `version` 0 before the first save (FR-042, BR-028).",
+        "operationId": "getWeekAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekAnswersResponseDto"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "enum": [
+                    "no-store"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "reflections"
+        ]
+      },
+      "put": {
+        "description": "Saves the three reflection answers of one past week that is not finalized, exactly as sent, and raises `version` (FR-042, BR-029, BR-031).",
+        "operationId": "saveWeekAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWeekAnswersRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekAnswersResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`week_finalized` (BR-029); `stale_write`: `version` is not the stored one (ADR-012)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "reflections"
+        ]
+      }
+    },
+    "/api/v1/reflections/weeks/{week}/finalize": {
+      "post": {
+        "description": "Finalizes one past week since the first week of use. It takes the confirmed versions of the review and the answers, cannot be undone, and a repeat answers the first time and changes nothing (FR-043, BR-028, BR-029).",
+        "operationId": "finalizeWeek",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week",
+            "required": true,
+            "schema": {
+              "example": "2026-03-16",
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinalizeWeekRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastWeekResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`session_expired` past the absolute or idle limit; `session_invalid` otherwise."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "`week_review_changed`: the review or the answers are no longer the confirmed ones."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "reflections"
         ]
       }
     },

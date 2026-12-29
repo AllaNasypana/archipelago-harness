@@ -1,16 +1,18 @@
 import type { ReactElement } from 'react';
+import { ComparisonTable } from '@/components/ui/comparison-table';
+import { NoPlanComparison } from '@/components/ui/no-plan-comparison';
+import { SummaryCards } from '@/components/ui/summary-cards';
+import { contributionListHref } from '@/features/contributions';
 import type { Locale } from '@/features/i18n';
 import type { DashboardVersion, DashboardWeek } from '@/lib/api/get-dashboard';
 import type { DashboardVersionView, NextStep } from '../../types';
 import { nextStepView } from '../../utils/next-step-view';
-import { ComparisonTable } from './comparison-table';
 import { DashboardSections } from './dashboard-sections';
 import { EmptyDashboard } from './empty-dashboard';
 import { FocusGoalsSection } from './focus-goals-section';
 import { InsightsSection } from './insights-section';
-import { NoPlanComparison } from './no-plan-comparison';
+import { NextStepLink } from './next-step-link';
 import { PastWeekNotice } from './past-week-notice';
-import { SummaryCards } from './summary-cards';
 
 type DashboardContentProps = {
   locale: Locale;
@@ -29,9 +31,21 @@ export function DashboardContent({
 }: DashboardContentProps): ReactElement {
   const { current, original, trackedMinutes } = week;
   const notice = <PastWeekNotice locale={locale} finalization={week.finalization} />;
+  const isPast = week.period === 'previous';
+  const summaryOf = (version: DashboardVersion | null) => (
+    <SummaryCards
+      locale={locale}
+      isPast={isPast}
+      trackedMinutes={trackedMinutes}
+      version={version}
+    />
+  );
   if (!current) {
     const view = step && nextStepView(locale, step, week.weekStart);
-    const summary = <SummaryCards locale={locale} week={week} version={null} />;
+    const summary = summaryOf(null);
+    const contributionsHref = isPast
+      ? contributionListHref(locale, { from: week.weekStart, to: week.weekEnd })
+      : `/${locale}/contributions`;
     if (week.period === 'current' && trackedMinutes === 0 && view) {
       return (
         <>
@@ -44,18 +58,23 @@ export function DashboardContent({
       <>
         {notice}
         {summary}
-        <NoPlanComparison locale={locale} week={week} link={view?.link ?? null} />
+        <NoPlanComparison
+          locale={locale}
+          isPast={isPast}
+          contributionsHref={trackedMinutes > 0 ? contributionsHref : null}
+          step={view ? <NextStepLink link={view.link} /> : null}
+        />
       </>
     );
   }
 
   const viewOf = (version: DashboardVersion): DashboardVersionView => ({
     number: version.version,
-    summary: <SummaryCards locale={locale} week={week} version={version} />,
+    summary: summaryOf(version),
     comparison: (
       <ComparisonTable
         locale={locale}
-        period={week.period}
+        isPast={isPast}
         version={version}
         trackedMinutes={trackedMinutes}
       />

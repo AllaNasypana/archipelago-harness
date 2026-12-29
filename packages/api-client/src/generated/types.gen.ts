@@ -265,6 +265,17 @@ export type ExpectedAttentionResponseDto = {
     items: Array<ExpectedAttentionItemResponseDto>;
 };
 
+export type FinalizeWeekRequestDto = {
+    /**
+     * The `version` of the answers that were confirmed; 0 when none were saved.
+     */
+    answersVersion: number;
+    /**
+     * The `reviewVersion` of the week review that was confirmed.
+     */
+    reviewVersion: string;
+};
+
 export type GoalArchiveImpactResponseDto = {
     weeks: Array<AffectedWeekResponseDto>;
 };
@@ -424,6 +435,35 @@ export type MissingActivityInsightResponseDto = {
     kind: 'missing_activity';
 };
 
+export type PastWeekPageResponseDto = {
+    /**
+     * Sunday of the first week of use, `YYYY-MM-DD`.
+     */
+    firstWeekEnd: string;
+    items: Array<PastWeekResponseDto>;
+    nextCursor: string | null;
+};
+
+export type PastWeekResponseDto = {
+    /**
+     * UTC, ms precision; `null` while pending.
+     */
+    finalizedAt: string | null;
+    status: 'pending' | 'finalized';
+    /**
+     * IANA zone fixed for the week.
+     */
+    timeZone: string;
+    /**
+     * Sunday, `YYYY-MM-DD`.
+     */
+    weekEnd: string;
+    /**
+     * Monday, `YYYY-MM-DD`.
+     */
+    weekStart: string;
+};
+
 export type PlanGoalDto = {
     goalId: string;
     plannedAttention: number;
@@ -506,6 +546,25 @@ export type RequestVerificationEmailDto = {
      * Language of the verification email; anything else is en.
      */
     locale?: 'en' | 'uk';
+};
+
+export type SaveWeekAnswersRequestDto = {
+    /**
+     * What didn't go as planned?
+     */
+    didNotGoAsPlanned: string;
+    /**
+     * The `version` read; 0 when no answers are stored yet.
+     */
+    version: number;
+    /**
+     * What went well?
+     */
+    wentWell: string;
+    /**
+     * What will I change next week?
+     */
+    willChangeNextWeek: string;
 };
 
 export type SaveWeeklyPlanRequestDto = {
@@ -607,6 +666,16 @@ export type VersionAttentionResponseDto = {
     version: number;
 };
 
+export type WeekAnswersResponseDto = {
+    didNotGoAsPlanned: string;
+    /**
+     * 0 when no answers are stored yet.
+     */
+    version: number;
+    wentWell: string;
+    willChangeNextWeek: string;
+};
+
 export type WeekAttentionResponseDto = {
     /**
      * The Current version; null for No Confirmed Plan.
@@ -631,6 +700,7 @@ export type WeekPlanningStateResponseDto = {
     nextWeekStart: string | null;
     plannable: boolean;
     previousWeekStart: string | null;
+    reviewable: boolean;
     timeZone: string;
     weekEnd: string;
     weekStart: string;
@@ -639,6 +709,128 @@ export type WeekPlanningStateResponseDto = {
 export type WeekResponseDto = {
     weekEnd: string;
     weekStart: string;
+};
+
+export type WeekReviewAttentionResponseDto = {
+    /**
+     * The latest confirmed version; null exactly when `original` is.
+     */
+    current: WeekReviewVersionResponseDto | null;
+    goals: Array<AttentionGoalResponseDto>;
+    /**
+     * Version 1; null for No Confirmed Plan.
+     */
+    original: WeekReviewVersionResponseDto | null;
+    trackedMinutes: number;
+};
+
+export type WeekReviewDayResponseDto = {
+    /**
+     * The day, `YYYY-MM-DD`.
+     */
+    date: string;
+    minutes: number;
+};
+
+export type WeekReviewGoalDaysResponseDto = {
+    archived: boolean;
+    completed: boolean;
+    /**
+     * Monday to Sunday.
+     */
+    days: [
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto,
+        WeekReviewDayResponseDto
+    ];
+    goalId: string;
+    name: string;
+    project: AttentionProjectResponseDto;
+};
+
+export type WeekReviewGoalProgressResponseDto = {
+    archived: boolean;
+    /**
+     * `end − start` in percentage points; negative after a fall.
+     */
+    change: number;
+    completed: boolean;
+    end: number;
+    goalId: string;
+    name: string;
+    project: AttentionProjectResponseDto;
+    start: number;
+};
+
+export type WeekReviewPlannedGoalResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    actual: number | null;
+    archived: boolean;
+    completed: boolean;
+    /**
+     * Unrounded `actual − plannedAttention` in percentage points; null when `actual` is (BR-027).
+     */
+    deviation: number | null;
+    goalId: string;
+    minutes: number;
+    name: string;
+    plannedAttention: number;
+    project: AttentionProjectResponseDto;
+};
+
+export type WeekReviewResponseDto = {
+    attention: WeekReviewAttentionResponseDto;
+    /**
+     * UTC, ms precision; `null` while pending.
+     */
+    finalizedAt: string | null;
+    /**
+     * The Goals of the Current Plan in plan order, then the other Goals with time, most minutes first, then those with only a Progress Event; without a plan, the last two groups.
+     */
+    progress: Array<WeekReviewGoalProgressResponseDto>;
+    /**
+     * The version of this review, to send when the week is finalized. Opaque: compare or send it, never interpret it.
+     */
+    reviewVersion: string;
+    status: 'pending' | 'finalized';
+    /**
+     * IANA zone fixed for the week.
+     */
+    timeZone: string;
+    /**
+     * Sunday, `YYYY-MM-DD`.
+     */
+    weekEnd: string;
+    /**
+     * Monday, `YYYY-MM-DD`.
+     */
+    weekStart: string;
+    /**
+     * The Goals with time: with a plan those of the Current Plan in plan order first, then the others, most minutes first.
+     */
+    weeklyAttention: Array<WeekReviewGoalDaysResponseDto>;
+};
+
+export type WeekReviewVersionResponseDto = {
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    focus: number | null;
+    focusMinutes: number;
+    goals: Array<WeekReviewPlannedGoalResponseDto>;
+    /**
+     * Unrounded `100 · minutes / trackedMinutes`; null without tracked minutes.
+     */
+    unplanned: number | null;
+    unplannedGoals: Array<AttentionShareGoalResponseDto>;
+    unplannedMinutes: number;
+    version: number;
 };
 
 export type WeeklyPlanGoalResponseDto = {
@@ -2178,6 +2370,143 @@ export type RestoreProjectResponses = {
 };
 
 export type RestoreProjectResponse = RestoreProjectResponses[keyof RestoreProjectResponses];
+
+export type ListPastWeeksData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+        /**
+         * Opaque `nextCursor` of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/reflections/weeks';
+};
+
+export type ListPastWeeksErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type ListPastWeeksError = ListPastWeeksErrors[keyof ListPastWeeksErrors];
+
+export type ListPastWeeksResponses = {
+    200: PastWeekPageResponseDto;
+};
+
+export type ListPastWeeksResponse = ListPastWeeksResponses[keyof ListPastWeeksResponses];
+
+export type GetWeekReviewData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/reflections/weeks/{week}';
+};
+
+export type GetWeekReviewErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekReviewError = GetWeekReviewErrors[keyof GetWeekReviewErrors];
+
+export type GetWeekReviewResponses = {
+    200: WeekReviewResponseDto;
+};
+
+export type GetWeekReviewResponse = GetWeekReviewResponses[keyof GetWeekReviewResponses];
+
+export type GetWeekAnswersData = {
+    body?: never;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/reflections/weeks/{week}/answers';
+};
+
+export type GetWeekAnswersErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+};
+
+export type GetWeekAnswersError = GetWeekAnswersErrors[keyof GetWeekAnswersErrors];
+
+export type GetWeekAnswersResponses = {
+    200: WeekAnswersResponseDto;
+};
+
+export type GetWeekAnswersResponse = GetWeekAnswersResponses[keyof GetWeekAnswersResponses];
+
+export type SaveWeekAnswersData = {
+    body: SaveWeekAnswersRequestDto;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/reflections/weeks/{week}/answers';
+};
+
+export type SaveWeekAnswersErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `week_finalized` (BR-029); `stale_write`: `version` is not the stored one (ADR-012).
+     */
+    409: ApiError;
+};
+
+export type SaveWeekAnswersError = SaveWeekAnswersErrors[keyof SaveWeekAnswersErrors];
+
+export type SaveWeekAnswersResponses = {
+    200: WeekAnswersResponseDto;
+};
+
+export type SaveWeekAnswersResponse = SaveWeekAnswersResponses[keyof SaveWeekAnswersResponses];
+
+export type FinalizeWeekData = {
+    body: FinalizeWeekRequestDto;
+    path: {
+        week: string;
+    };
+    query?: never;
+    url: '/api/v1/reflections/weeks/{week}/finalize';
+};
+
+export type FinalizeWeekErrors = {
+    400: ApiError;
+    /**
+     * `session_expired` past the absolute or idle limit; `session_invalid` otherwise.
+     */
+    401: ApiError;
+    /**
+     * `week_review_changed`: the review or the answers are no longer the confirmed ones.
+     */
+    409: ApiError;
+};
+
+export type FinalizeWeekError = FinalizeWeekErrors[keyof FinalizeWeekErrors];
+
+export type FinalizeWeekResponses = {
+    200: PastWeekResponseDto;
+};
+
+export type FinalizeWeekResponse = FinalizeWeekResponses[keyof FinalizeWeekResponses];
 
 export type GetWeekOfDateData = {
     body?: never;

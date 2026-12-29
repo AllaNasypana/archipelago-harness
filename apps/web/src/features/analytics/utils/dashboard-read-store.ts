@@ -1,4 +1,4 @@
-import { getDashboardSaves } from '@/lib/utils/dashboard-save-store';
+import { getDashboardSaves, getNavigationNote } from '@/lib/utils/dashboard-save-store';
 import type { DashboardEntry, DashboardPeriod, DashboardRead } from '../types';
 
 /**
@@ -66,7 +66,9 @@ export function showDashboard(bfcacheId: string, period: DashboardPeriod): () =>
 
   const shown = { bfcacheId, period };
   entry = shown;
-  if (!askedByEntry.has(keyOf(shown))) askedByEntry.set(keyOf(shown), getDashboardSaves());
+  if (!askedByEntry.has(keyOf(shown))) {
+    askedByEntry.set(keyOf(shown), getNavigationNote() ?? getDashboardSaves());
+  }
 
   return () => {
     released = shown;

@@ -344,6 +344,7 @@ describe('GetWeekAttention (int, US-06-11-api AC-1..AC-7)', () => {
       goals: [],
       original: null,
       current: null,
+      dayMinutes: [],
     });
   });
 
@@ -446,7 +447,7 @@ describe('GetWeekAttention (int, US-06-11-api AC-1..AC-7)', () => {
 
   it('answers through the WeekAttention contract the same value as the use case, in the caller transaction (AC-7)', async () => {
     const user = await seed();
-    await planned(user);
+    const { a, b, c, d } = await planned(user);
 
     const viaUseCase = await read(user);
     const viaContract = await app.unitOfWork.run(async (tx) =>
@@ -459,6 +460,19 @@ describe('GetWeekAttention (int, US-06-11-api AC-1..AC-7)', () => {
       ),
     );
 
-    expect(viaContract).toEqual(viaUseCase);
+    // The rows of the minutes read have no order.
+    const byGoalId = (rows: { goalId: string }[]) =>
+      [...rows].sort((x, y) => x.goalId.localeCompare(y.goalId));
+    const { dayMinutes: contractRows, ...contractRest } = viaContract;
+    const { dayMinutes: useCaseRows, ...useCaseRest } = viaUseCase;
+    expect(viaUseCase).toHaveProperty('dayMinutes');
+    expect(byGoalId(useCaseRows)).toEqual([
+      { goalId: a, date: DAY, minutes: 30 },
+      { goalId: b, date: DAY, minutes: 20 },
+      { goalId: c, date: DAY, minutes: 10 },
+      { goalId: d, date: DAY, minutes: 40 },
+    ]);
+    expect(byGoalId(contractRows)).toEqual(byGoalId(useCaseRows));
+    expect(contractRest).toEqual(useCaseRest);
   });
 });

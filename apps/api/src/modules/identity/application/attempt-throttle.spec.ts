@@ -2,6 +2,7 @@ import { FakeClock } from '../../../../test/support/fake-clock.js';
 import {
   FakeAttemptCounterRepository,
   FakeThrottleKeyHasher,
+  holdFirstAtLock,
   PassThroughUnitOfWork,
   type CallLog,
 } from '../../../../test/support/identity-fakes.js';
@@ -14,7 +15,7 @@ import {
 import type { CounterState } from '../domain/attempt-counter.js';
 import { ThrottledError } from '../domain/errors.js';
 import type { CounterKey } from './attempt-counter-repository.js';
-import { AttemptThrottle } from './attempt-throttle.js';
+import { AttemptThrottle, type Reservation } from './attempt-throttle.js';
 
 const NOW = new FakeClock().now();
 const at = (ms: number): Date => new Date(NOW.getTime() + ms);
@@ -614,5 +615,164 @@ describe('AttemptThrottle.clearCounter (US-01-10-api AC-3)', () => {
     ).resolves.toBeUndefined();
 
     expect(counters.row(ACCOUNT_KEY)).toBeUndefined();
+  });
+});
+
+const REGISTRATION_KEY: CounterKey = {
+  policy: 'registration',
+  scope: 'client',
+  keyHash: 'h:203.0.113.7',
+};
+
+describe('AttemptThrottle.reserve in inverted order (US-00-42-api)', () => {
+  const registration = (
+    throttle: AttemptThrottle,
+    now: Date,
+  ): ReturnType<AttemptThrottle['reserve']> =>
+    throttle.reserve(
+      REGISTRATION_TEST_POLICY,
+      clientKeysOnly('203.0.113.7'),
+      now,
+    );
+
+  /** A reads NOW and is held at the lock of `scope`; B reserves 5 ms later; then A takes it. */
+  async function inverted(
+    throttle: AttemptThrottle,
+    counters: FakeAttemptCounterRepository,
+    scope: 'account' | 'client',
+    bKeys: { account: string; client: string },
+    afterB: (reservation: Reservation) => Promise<void>,
+  ) {
+    const held = holdFirstAtLock(counters, scope);
+    const a = throttle.reserve(SIGN_IN_TEST_POLICY, KEYS, NOW);
+    await held.arrived;
+    await afterB(await throttle.reserve(SIGN_IN_TEST_POLICY, bKeys, at(5)));
+    held.letGo();
+    return a;
+  }
+
+  const SAME_ACCOUNT = { account: KEYS.account, client: '198.51.100.9' };
+  const SAME_CLIENT = { account: 'other@example.com', client: KEYS.client };
+
+  it.each([
+    ['account', SAME_ACCOUNT, 'still held', 2, 1],
+    ['account', SAME_ACCOUNT, 'given back', 1, 1],
+    ['client', SAME_CLIENT, 'still held', 1, 2],
+    ['client', SAME_CLIENT, 'given back', 1, 1],
+  ] as const)(
+    "admits and counts an attempt held at the %s lock while a later one reserved (%j), B's reservation %s (AC-1, AC-4)",
+    async (scope, bKeys, fate, accountCount, clientCount) => {
+      const { counters, throttle } = setup();
+
+      await expect(
+        inverted(throttle, counters, scope, bKeys, async (b) => {
+          if (fate === 'given back') await throttle.release(b);
+        }),
+      ).resolves.toBeDefined();
+
+      expect(counters.row(ACCOUNT_KEY)?.failureCount).toBe(accountCount);
+      expect(counters.row(CLIENT_KEY)?.failureCount).toBe(clientCount);
+    },
+  );
+
+  it('admits the eleventh from an earlier reading after a free tenth, and it starts the 30 s wait (AC-2)', async () => {
+    const { counters, throttle } = setup();
+    counters.seed(
+      REGISTRATION_KEY,
+      state({
+        failureCount: 9,
+        lastFailureAt: at(-60_000),
+        waitUntil: at(-60_000),
+      }),
+    );
+    const held = holdFirstAtLock(counters, 'client');
+    const a = registration(throttle, NOW);
+    await held.arrived;
+    await registration(throttle, at(5));
+    held.letGo();
+
+    await expect(a).resolves.toBeDefined();
+
+    const row = counters.row(REGISTRATION_KEY)!;
+    expect(row.failureCount).toBe(11);
+    expect(row.waitUntil.getTime() - row.lastFailureAt.getTime()).toBe(30_000);
+    await expect(registration(throttle, at(5))).rejects.toBeInstanceOf(
+      ThrottledError,
+    );
+  });
+
+  it('refuses an attempt that read the time before a wait started and takes the lock after it (AC-2)', async () => {
+    const { counters, throttle } = setup();
+    counters.seed(
+      REGISTRATION_KEY,
+      state({
+        failureCount: 10,
+        lastFailureAt: at(-60_000),
+        waitUntil: at(-60_000),
+      }),
+    );
+    const held = holdFirstAtLock(counters, 'client');
+    const a = registration(throttle, NOW).catch((error: unknown) => error);
+    await held.arrived;
+    await registration(throttle, at(5));
+    held.letGo();
+
+    const error = await a;
+
+    expect(error).toBeInstanceOf(ThrottledError);
+    expect([30, 31]).toContain((error as ThrottledError).retryAfterSeconds);
+    expect(counters.row(REGISTRATION_KEY)).toMatchObject({
+      failureCount: 11,
+      waitUntil: at(30_005),
+    });
+  });
+
+  it('keeps a started wait when a success brings the count back within the free attempts (AC-3)', async () => {
+    const { unitOfWork, counters, throttle } = setup();
+    counters.seed(
+      REGISTRATION_KEY,
+      state({
+        failureCount: 9,
+        lastFailureAt: at(-60_000),
+        waitUntil: at(-60_000),
+      }),
+    );
+    const tenth = await registration(throttle, NOW);
+    await registration(throttle, at(1_000));
+
+    await unitOfWork.run((tx) => throttle.clearAfterSuccess(tenth, tx));
+
+    expect(counters.row(REGISTRATION_KEY)).toMatchObject({
+      failureCount: 10,
+      waitUntil: at(31_000),
+    });
+    await expect(registration(throttle, at(30_999))).rejects.toMatchObject({
+      retryAfterSeconds: 1,
+    });
+    await expect(registration(throttle, at(31_000))).resolves.toBeDefined();
+  });
+
+  it('keeps the wait another attempt started when every reading is the same millisecond (AC-3)', async () => {
+    const { unitOfWork, counters, throttle } = setup();
+    counters.seed(
+      REGISTRATION_KEY,
+      state({
+        failureCount: 8,
+        lastFailureAt: at(-60_000),
+        waitUntil: at(-60_000),
+      }),
+    );
+    const y = await registration(throttle, NOW);
+    const a = await registration(throttle, NOW);
+    await registration(throttle, NOW); // X fails: the eleventh, its reservation stays
+
+    await unitOfWork.run((tx) => throttle.clearAfterSuccess(y, tx));
+    await unitOfWork.run((tx) => throttle.clearAfterSuccess(a, tx));
+
+    expect(counters.row(REGISTRATION_KEY)?.failureCount).toBe(9);
+    await expect(registration(throttle, NOW)).rejects.toMatchObject({
+      name: 'ThrottledError',
+      retryAfterSeconds: 30,
+    });
   });
 });

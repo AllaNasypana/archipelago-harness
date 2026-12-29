@@ -83,8 +83,9 @@ the app shell from EPIC-02 on.
   `th scope="row"`. Links and actions are reached with Tab; cells have no arrow-key navigation
   and a row is never clickable as a whole. `table`, `tr`, `th` and `td` keep their table
   `display` (a column is hidden with `hidden sm:table-cell`), or Safari drops the table
-  semantics. The one exception is the Plan form below 400 px (EPIC-06): its parts change display
-  and each carries its explicit table role.
+  semantics. The exceptions are the Plan form below 400 px (EPIC-06) and Weekly Attention By
+  goal and Goal progress below 640 px (EPIC-08): their parts change display and each carries
+  its explicit table role.
 - **Dialogs** (BRD NFR-005, D39). The focus stays inside an open dialog and the page behind it
   is inert (the Radix modal behaviour; no `inert` attribute, D-03-08). A confirmation opens with the focus on Cancel. On close the focus returns to the
   control that opened the dialog, or to the page title when the action removed that control;
@@ -738,24 +739,45 @@ summary cards and the Attention Comparison are drawn by the EPIC-07 functions of
 Decisions the mockups make where the epic is silent, approved with them:
 
 - **One page, no tabs.** A week is one page read from top to bottom: summary cards, Weekly
-  Attention, Attention Comparison, Goal Progress, Your Reflection, the finalization. The boards' tabs (Plan &
+  Attention, Attention Comparison, Your Reflection, the finalization (the Goal Progress table
+  between the comparison and Your Reflection was removed on 2026-12-28, BRD D77). The boards' tabs (Plan &
   Results / Reflection / Summary) and the History tab (A7) are not drawn.
 - **Weekly Attention** (BRD D76, EPIC-08 §5.3, WR-AC-54…57; owner, 2026-12-25). A section between the cards and the Attention Comparison with two views of the time recorded
   in the week by day and Goal: **By day**, a stacked bar per day with a segment per Goal and a
   tooltip with the day's times; **By goal**, a grid of Goals and days with the minutes of each
   cell, also as a step of one hue. The chips under it are the legend and a filter of this
-  section only, with Select all. Drawn in the product with Recharts. Eight Goal colours in a
+  section only, with Select all. Drawn in the product with Recharts. The bars are 24 px wide below a 960 px viewport and 40 px from it on (owner, at the acceptance of US-08-04-web), not the mockup's 28 px. Eight Goal colours in a
   fixed order, checked for colour-vision deficiency; a Goal keeps its colour when others are
-  filtered; from the ninth Goal on, one grey "Other goals". The grid is blue, not the brand
+  filtered; from the ninth Goal on, one grey "Other goals" (changed on 2026-12-28, next item). The grid is blue, not the brand
   orange, which is a Goal colour. The view is not kept in the URL; the section is not drawn
   for a week with no recorded time.
+- **Weekly Attention, corrections of 2026-12-28** (owner; BRD D77, EPIC-08 §5.2, §5.3, WR-AC-57, 58).
+  They win over the mockup and over the item above.
+  - Up to 11 Goals each has its own chip and colour; from 12 on, ten have and the rest is one grey
+    "Other goals". The Goals of the Current Plan come first and are never in "Other goals", also
+    when they are more than ten; the places left go to the Goals outside the plan with the most
+    time. The palette therefore needs more than the eight colours above; the story that builds it
+    chooses them and checks them for colour-vision deficiency.
+  - In a chip the name of a Goal stays on one line and is cut with an ellipsis (`truncate`); a
+    name that occurs more than once has the name of its Project under it, in the muted small
+    text, not after it.
+  - In the rows of By goal and Goal progress a name is on one line too, cut with an ellipsis: in By goal as
+    "Goal (Project)" for a repeated name, in Goal progress with the Project under it, cut in the same way.
+    From 1024 px the name in Goal progress has at least 240 px. In the card of a day a name still wraps.
+  - A third view, **Goal progress**, after By day and By goal, replaces the Goal Progress table.
+    One row per Goal: the name (the Project under it for a repeated name) on the left; a track
+    from 0% to 100% with dashed guides at every 25%; a hollow dot at Start and a filled dot at
+    End, joined by a line, each with its percent, one dot when they are equal; the Change in
+    whole pp on the right. A rise is `text-info` with its line in the same blue, 0 pp is muted, a fall
+    is red (`text-destructive`, line and Change) and keeps its minus sign. A legend names the
+    two dots, Start and End. Every Goal of the view is a row; there is no "Other goals", and
+    the chips are not shown with this view. Not drawn in the mockup: the owner's sketch of
+    2026-12-28 is described here.
 - **The title of a week page is the week**, with the status badge **Pending Reflection**
   (`badge-warning`, hourglass) or **Finalized** (`badge-neutral`, lock) and a back link to the
   overview. There is no "Ready to Finalize" status.
 - **Overview.** A table of Week, Status and the time of finalization; no Pending / Finalized
   filter and no figures of the week; 25 weeks, then Load more (ADR-013).
-- **Goal Progress.** Start, End and Change in whole percentage points; the Change is not
-  coloured, a 0 pp is muted; below 640 px Start and End stand under the Goal.
 - **Autosave status** stands in the heading of Your Reflection; each field shows its count
   against 2,000 and stops at the limit. A draft version conflict is a warning banner in the
   section with **Load the latest answers**; the fields are read-only until then.
@@ -772,11 +794,10 @@ Links from the earlier epics, drawn with these mockups: **Review Week** of the D
 (EPIC-07 AD-AC-09) and the link of the past-week banner of Weekly Focus (EPIC-06 → Past weeks)
 open the week page.
 
-The chart colours are not theme tokens yet: the eight Goal colours, in this order, are
-`#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647`; the
+The chart colours are tokens in `theme.css`: the eleven Goal colours, in this order, are
+`#257de0`, `#f47230`, `#00b894`, `#f2a600`, `#ee7fac`, `#008a17`, `#6a4ce2`, `#ec4647`, `#5c3b1e`, `#123f8c`, `#8a1250` (repeated from the twelfth named Goal; Other goals is `#868e96`); the
 grid steps are `#cce3fd`, `#9dc8f7`, `#6aabf1`, `#2370cd`, `#0f4a96` (white text on the last
 two). Four of the Goal colours are below 3:1 on white, which is why the By goal grid and the
-chips always name the Goals. The story that builds the chart adds them to `theme.css`.
-
+chips always name the Goals.
 Product rule decided at the review and written into the BRD (v1.18) and EPIC-08: Weekly
 Attention on the week page (D76, §5.3).

@@ -16,6 +16,7 @@ export interface WeekPlanningState {
   timeZone: string;
   kind: WeekKind;
   finalized: boolean;
+  reviewable: boolean;
   plannable: boolean;
   currentWeekStart: string;
   lastPlannableWeekStart: string;

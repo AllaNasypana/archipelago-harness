@@ -74,6 +74,14 @@ class FakeGoalRepository extends GoalRepository {
     return Promise.reject(new Error('unused'));
   }
 
+  goalIdsWithProgressIn() {
+    return Promise.reject(new Error('unused'));
+  }
+
+  startAndEndProgressOf() {
+    return Promise.reject(new Error('unused'));
+  }
+
   progressEventPageOf() {
     return Promise.reject(new Error('unused'));
   }

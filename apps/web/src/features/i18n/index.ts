@@ -24,6 +24,7 @@ export {
   formatPercentagePoints,
   formatShare,
   formatSignedPercent,
+  formatWholePercentagePoints,
 } from './utils/format-number';
 export { formatPlural } from './utils/format-plural';
 export { isLocale, localeFromCookie, localeFromPathname, swapLocale } from './utils/locale';

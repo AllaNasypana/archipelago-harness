@@ -15,6 +15,7 @@ const body = {
   kind: 'current',
   finalized: false,
   plannable: true,
+  reviewable: false,
   currentWeekStart: '2026-11-23',
   lastPlannableWeekStart: '2026-12-21',
   lastPlannableWeekEnd: '2026-12-27',
@@ -59,6 +60,12 @@ describe('getWeekPlanningState (US-06-19-web AC-1, AC-7; US-06-18-api AC-1)', ()
     fetchMock.mockResolvedValue(json({ ...body, kind }));
 
     expect(await getWeekPlanningState(WEEK)).toMatchObject({ ok: true, data: { kind } });
+  });
+
+  it.each([true, false])('carries reviewable %s as the api gave it (AC-3)', async (reviewable) => {
+    fetchMock.mockResolvedValue(json({ ...body, reviewable }));
+
+    expect(await getWeekPlanningState(WEEK)).toMatchObject({ ok: true, data: { reviewable } });
   });
 
   it('sends GET /api/v1/focus/planning-state?week= with a Bearer token, no-store, a 5000 ms timeout and no body (AC-1)', async () => {
@@ -153,6 +160,9 @@ describe('getWeekPlanningState (US-06-19-web AC-1, AC-7; US-06-18-api AC-1)', ()
     ['a string finalized', { finalized: 'false' }],
     ['a missing plannable', { plannable: undefined }],
     ['a null plannable', { plannable: null }],
+    ['a missing reviewable', { reviewable: undefined }],
+    ['a null reviewable', { reviewable: null }],
+    ['a string reviewable', { reviewable: 'true' }],
   ])('returns unexpected for a 200 with %s (AC-7)', async (_name, patch) => {
     fetchMock.mockResolvedValue(json({ ...body, ...patch }));
 

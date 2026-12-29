@@ -74,6 +74,30 @@ Run from this folder or with `pnpm --filter @archipelago/api <script>`:
 | `pnpm test:e2e`                                   | Vitest e2e (`vitest.config.e2e.ts`, needs `db:up`)     |
 | `pnpm prisma:generate`                            | Generate the Prisma client                             |
 | `pnpm openapi:generate`                           | Regenerate `openapi.json` and `packages/api-client`    |
+| `pnpm test-account:move-back <email> <weeks>`     | Give a local test account past weeks (see below)       |
+
+### Past weeks for a local test account
+
+For browser checks and manual passes: moves everything one account did back by 1 to 52 whole weeks,
+so its current week becomes a real past week and the current one is free again. Local databases
+only; it is not part of the API or of the production build. From the repository root:
+
+```bash
+pnpm --silent --filter @archipelago/api test-account:move-back <email> <weeks>
+```
+
+Keep `--silent`: without it `pnpm` prints the command line, email included. The database is the
+`DATABASE_URL` of `.env`; a variable already set wins, so for the test database prefix the call with
+`DATABASE_URL="postgresql://app_user:<password>@localhost:5432/archipelago_test?schema=app"`.
+
+Success prints one line of JSON (the new first week and the moved counts). A failure exits 1,
+changes nothing and prints why. It refuses `NODE_ENV=production`, a missing or invalid
+`DATABASE_URL`, a database host that is not loopback, a database other than `archipelago` or
+`archipelago_test`, wrong arguments, an unknown email, an account with a finalized week, and an
+account that would keep a plan in the current or a later week.
+
+A second run moves the account again, so do not repeat a call blindly. Do not use the account while
+a run is in progress: a request that waits for it can fail.
 
 Testing expectations: unit tests for business rules; integration tests for Prisma transactions,
 authorization, sessions and outbox (AGENTS.md §6).

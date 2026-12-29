@@ -84,14 +84,14 @@ describe('ProjectFields', () => {
   it('right-aligns the counter with tabular numerals (AC-1, H2)', () => {
     renderFields({ descriptionLength: 5 });
 
-    expect(screen.getByText('5 / 1000')).toHaveClass('numeric', 'text-right', 'text-xs');
+    expect(screen.getByText('5 / 1000')).toHaveClass('numeric', 'field-counter');
   });
 
   it('draws the counter muted while the Description is within its limit (AC-1)', () => {
     renderFields({ descriptionLength: 1000, isDescriptionOverLimit: false });
 
     const counter = screen.getByText('1000 / 1000');
-    expect(counter).toHaveClass('text-muted-foreground');
+    expect(counter).toHaveClass('field-counter');
     expect(counter).not.toHaveClass('text-destructive');
   });
 

@@ -1045,7 +1045,7 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(schema?.properties['version']).toMatchObject({ minimum: 1 });
   });
 
-  it('describes the planning state of a week: a required week query, 200 with the eleven fields, 400 and 401 (US-06-01-api AC-1, AC-2; US-06-18-api AC-1..AC-3)', () => {
+  it('describes the planning state of a week: a required week query, 200 with the twelve fields, 400 and 401 (US-06-01-api AC-1, AC-2; US-06-18-api AC-1..AC-3; US-08-12-api AC-3)', () => {
     const operation = document.paths['/api/v1/focus/planning-state']?.get as
       (Operation & { operationId?: string }) | undefined;
 
@@ -1061,9 +1061,14 @@ describe('OpenAPI document (e2e, F15)', () => {
     ] as
       | {
           required?: string[];
-          properties?: Record<string, { nullable?: boolean; pattern?: string }>;
+          properties?: Record<
+            string,
+            { type?: string; nullable?: boolean; pattern?: string }
+          >;
         }
       | undefined;
+    expect(schema?.properties?.reviewable?.type).toBe('boolean');
+    expect(schema?.properties?.reviewable?.nullable).toBeUndefined();
     expect(schema?.properties?.previousWeekStart?.nullable).toBe(true);
     expect(schema?.properties?.nextWeekStart?.nullable).toBe(true);
     expect(schema?.properties?.previousWeekStart?.pattern).toBeDefined();
@@ -1079,6 +1084,7 @@ describe('OpenAPI document (e2e, F15)', () => {
       'nextWeekStart',
       'plannable',
       'previousWeekStart',
+      'reviewable',
       'timeZone',
       'weekEnd',
       'weekStart',
@@ -1750,6 +1756,349 @@ describe('OpenAPI document (e2e, F15)', () => {
     expect(
       schemaOf('VersionAttentionResponseDto')?.properties,
     ).not.toHaveProperty('insights');
+  });
+
+  it('describes listing the past weeks: optional limit (1 to 100, default 25) and cursor, 200 no-store, 400 and 401 ApiError (US-08-01-api AC-1, AC-2, AC-3, AC-6)', () => {
+    const operation = document.paths['/api/v1/reflections/weeks']?.get as
+      | (Omit<Operation, 'parameters'> & {
+          operationId?: string;
+          tags?: string[];
+          parameters?: { name: string; schema?: object }[];
+        })
+      | undefined;
+    const parameter = (name: string) =>
+      operation?.parameters?.find((candidate) => candidate.name === name);
+
+    expect(operation?.operationId).toBe('listPastWeeks');
+    expect(operation?.tags).toEqual(['reflections']);
+    expect(
+      (operation?.parameters ?? []).map((item) => item.name).sort(),
+    ).toEqual(['cursor', 'limit']);
+    for (const name of ['cursor', 'limit']) {
+      expect(parameter(name)).toMatchObject({ in: 'query', required: false });
+    }
+    expect(parameter('limit')?.schema).toMatchObject({
+      minimum: 1,
+      maximum: 100,
+      default: 25,
+    });
+    expect(
+      operation?.responses['200']?.content?.['application/json']?.schema?.$ref,
+    ).toBe('#/components/schemas/PastWeekPageResponseDto');
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401']) {
+      expect(
+        operation?.responses[status]?.content?.['application/json']?.schema
+          ?.$ref,
+      ).toBe('#/components/schemas/ApiError');
+    }
+    const schemaOf = (name: string) =>
+      document.components.schemas[name] as {
+        required?: string[];
+        properties: Record<string, { enum?: string[]; nullable?: boolean }>;
+      };
+    const week = schemaOf('PastWeekResponseDto');
+    expect(week.properties['status']?.enum).toEqual(['pending', 'finalized']);
+    expect(week.properties['finalizedAt']?.nullable).toBe(true);
+    expect(schemaOf('PastWeekPageResponseDto').required).toContain(
+      'firstWeekEnd',
+    );
+  });
+
+  it('describes the week review: a required week, 200 no-store, 400 and 401 ApiError, its nullable fields and no deviation of an outside Goal (US-08-02-api AC-1, AC-2, AC-4)', () => {
+    const operation = document.paths['/api/v1/reflections/weeks/{week}']
+      ?.get as
+      | (Omit<Operation, 'parameters'> & {
+          operationId?: string;
+          tags?: string[];
+          parameters?: { name: string; in: string; required?: boolean }[];
+        })
+      | undefined;
+    type Property = {
+      $ref?: string;
+      nullable?: boolean;
+      allOf?: { $ref: string }[];
+      items?: { $ref: string };
+    };
+    const schemaAt = (ref: string | undefined) =>
+      document.components.schemas[ref?.split('/').at(-1) ?? ''] as
+        | { required?: string[]; properties: Record<string, Property> }
+        | undefined;
+    const responseRef = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('getWeekReview');
+    expect(operation?.tags).toEqual(['reflections']);
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(operation?.responses['200']?.headers).toHaveProperty(
+      'Cache-Control',
+    );
+    for (const status of ['400', '401']) {
+      expect(responseRef(status)).toBe('#/components/schemas/ApiError');
+    }
+    const review = schemaAt(responseRef('200'));
+    expect(review?.required).toContain('attention');
+    // US-08-09-api AC-2: what Finalize is sent back.
+    expect(review?.required).toContain('reviewVersion');
+    expect(review?.properties['finalizedAt']?.nullable).toBe(true);
+    const attentionProperty = review?.properties['attention'];
+    const attention = schemaAt(
+      attentionProperty?.$ref ?? attentionProperty?.allOf?.[0]?.$ref,
+    );
+    for (const name of ['original', 'current']) {
+      const property = attention?.properties[name];
+      expect(property?.nullable).toBe(true);
+      const version = schemaAt(property?.allOf?.[0]?.$ref);
+      const planned = schemaAt(version?.properties['goals']?.items?.$ref);
+      const outside = schemaAt(
+        version?.properties['unplannedGoals']?.items?.$ref,
+      );
+      expect(planned?.properties['deviation']?.nullable).toBe(true);
+      expect(outside?.properties).toHaveProperty('actual');
+      expect(outside?.properties).not.toHaveProperty('deviation');
+    }
+  });
+
+  it('describes the progress of the week review: a required list of items with required integer start, end and change and no minutes (US-08-03-api AC-1)', () => {
+    type Schema = {
+      required?: string[];
+      properties: Record<
+        string,
+        {
+          type?: string;
+          nullable?: boolean;
+          minimum?: number;
+          maximum?: number;
+          items?: { $ref: string };
+        }
+      >;
+    };
+    const schemaAt = (ref: string | undefined) =>
+      document.components.schemas[ref?.split('/').at(-1) ?? ''] as
+        Schema | undefined;
+    const review = schemaAt(
+      document.paths['/api/v1/reflections/weeks/{week}']?.get?.responses['200']
+        ?.content?.['application/json']?.schema?.$ref,
+    );
+
+    expect(review?.required).toContain('progress');
+    expect(review?.properties['progress']?.type).toBe('array');
+    const item = schemaAt(review?.properties['progress']?.items?.$ref);
+    const fields = [
+      'archived',
+      'change',
+      'completed',
+      'end',
+      'goalId',
+      'name',
+      'project',
+      'start',
+    ];
+    expect(Object.keys(item?.properties ?? {}).sort()).toEqual(fields);
+    expect([...(item?.required ?? [])].sort()).toEqual(fields);
+    for (const property of Object.values(item?.properties ?? {})) {
+      expect(property.nullable ?? false).toBe(false);
+    }
+    for (const [name, minimum] of [
+      ['start', 0],
+      ['end', 0],
+      ['change', -100],
+    ] as const) {
+      expect(item?.properties[name]).toMatchObject({
+        type: 'integer',
+        minimum,
+        maximum: 100,
+      });
+    }
+  });
+
+  it('describes the time by Goal and day of the week review: a required list of items with exactly seven days (US-08-04-api AC-1)', () => {
+    type Schema = {
+      required?: string[];
+      properties: Record<
+        string,
+        {
+          type?: string;
+          format?: string;
+          nullable?: boolean;
+          minimum?: number;
+          maximum?: number;
+          minItems?: number;
+          maxItems?: number;
+          items?: { $ref: string };
+        }
+      >;
+    };
+    const schemaAt = (ref: string | undefined) =>
+      document.components.schemas[ref?.split('/').at(-1) ?? ''] as
+        Schema | undefined;
+    const review = schemaAt(
+      document.paths['/api/v1/reflections/weeks/{week}']?.get?.responses['200']
+        ?.content?.['application/json']?.schema?.$ref,
+    );
+    const expectFields = (schema: Schema | undefined, fields: string[]) => {
+      expect(Object.keys(schema?.properties ?? {}).sort()).toEqual(fields);
+      expect([...(schema?.required ?? [])].sort()).toEqual(fields);
+      for (const property of Object.values(schema?.properties ?? {})) {
+        expect(property.nullable ?? false).toBe(false);
+      }
+    };
+
+    expect(review?.required).toContain('weeklyAttention');
+    expect(review?.properties['weeklyAttention']?.type).toBe('array');
+    const item = schemaAt(review?.properties['weeklyAttention']?.items?.$ref);
+    expectFields(item, [
+      'archived',
+      'completed',
+      'days',
+      'goalId',
+      'name',
+      'project',
+    ]);
+    expect(item?.properties['days']).toMatchObject({
+      type: 'array',
+      minItems: 7,
+      maxItems: 7,
+    });
+    const day = schemaAt(item?.properties['days']?.items?.$ref);
+    expectFields(day, ['date', 'minutes']);
+    expect(day?.properties['date']).toMatchObject({
+      type: 'string',
+      format: 'date',
+    });
+    expect(day?.properties['minutes']).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+    });
+    expect(day?.properties['minutes']).not.toHaveProperty('maximum');
+  });
+
+  it('describes reading and saving the answers of a week: statuses, the request limits and the required response fields (US-08-06-api AC-1, AC-2, AC-4)', () => {
+    type Body = { content?: Record<string, { schema?: { $ref?: string } }> };
+    type Documented = Operation & {
+      operationId?: string;
+      tags?: string[];
+      requestBody?: Body;
+    };
+    const path = document.paths['/api/v1/reflections/weeks/{week}/answers'];
+    const read = path?.['get'] as Documented | undefined;
+    const save = path?.['put'] as Documented | undefined;
+    const refOf = (body: Body | undefined) =>
+      body?.content?.['application/json']?.schema?.$ref;
+    const schemaAt = (ref: string | undefined) =>
+      document.components.schemas[ref?.split('/').at(-1) ?? ''] as
+        { required?: string[]; properties: Record<string, object> } | undefined;
+    const answers = ['didNotGoAsPlanned', 'wentWell', 'willChangeNextWeek'];
+    const fields = [...answers, 'version'].sort();
+
+    expect(read?.operationId).toBe('getWeekAnswers');
+    expect(save?.operationId).toBe('saveWeekAnswers');
+    for (const operation of [read, save]) {
+      expect(operation?.tags).toEqual(['reflections']);
+      expect(operation?.parameters).toEqual([
+        expect.objectContaining({ name: 'week', in: 'path', required: true }),
+      ]);
+    }
+    expect(Object.keys(read?.responses ?? {}).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+    ]);
+    expect(Object.keys(save?.responses ?? {}).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+      '409',
+    ]);
+    expect(read?.responses['200']?.headers).toHaveProperty('Cache-Control');
+    expect(refOf(save?.responses['409'])).toBe('#/components/schemas/ApiError');
+
+    const body = schemaAt(refOf(save?.requestBody));
+    expect([...(body?.required ?? [])].sort()).toEqual(fields);
+    for (const name of answers) {
+      expect(body?.properties[name]).toMatchObject({
+        type: 'string',
+        maxLength: 2000,
+      });
+    }
+    expect(body?.properties['version']).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+      maximum: 2147483647,
+    });
+    for (const operation of [read, save]) {
+      const response = schemaAt(refOf(operation?.responses['200']));
+      expect([...(response?.required ?? [])].sort()).toEqual(fields);
+    }
+  });
+
+  it('describes finalizing a week: a required week and confirmation, 200 PastWeekResponseDto, 400, 401 and 409 ApiError (US-08-09-api AC-1, AC-7)', () => {
+    const operation = document.paths[
+      '/api/v1/reflections/weeks/{week}/finalize'
+    ]?.['post'] as
+      | (Operation & {
+          operationId?: string;
+          tags?: string[];
+          requestBody?: {
+            required?: boolean;
+            content?: { 'application/json'?: { schema?: { $ref?: string } } };
+          };
+        })
+      | undefined;
+    const refOf = (status: string) =>
+      operation?.responses[status]?.content?.['application/json']?.schema?.$ref;
+    const bodyRef =
+      operation?.requestBody?.content?.['application/json']?.schema?.$ref;
+
+    expect(operation?.operationId).toBe('finalizeWeek');
+    expect(operation?.tags).toEqual(['reflections']);
+    expect(operation?.parameters).toEqual([
+      expect.objectContaining({ name: 'week', in: 'path', required: true }),
+    ]);
+    expect(operation?.requestBody?.required).toBe(true);
+    expect(bodyRef).toBe('#/components/schemas/FinalizeWeekRequestDto');
+    const body = document.components.schemas['FinalizeWeekRequestDto'] as
+      { required?: string[] } | undefined;
+    expect([...(body?.required ?? [])].sort()).toEqual([
+      'answersVersion',
+      'reviewVersion',
+    ]);
+    expect(Object.keys(operation?.responses ?? {}).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+      '409',
+    ]);
+    expect(refOf('409')).toBe('#/components/schemas/ApiError');
+    expect(refOf('200')).toBe('#/components/schemas/PastWeekResponseDto');
+    expect(refOf('400')).toBe('#/components/schemas/ApiError');
+    expect(refOf('401')).toBe('#/components/schemas/ApiError');
+  });
+
+  it('writes a week only by the plan, answers and finalize operations, so none reopens it (US-08-08-api AC-4)', () => {
+    const notByWeek = ['auth', 'account', 'projects', 'goals', 'contributions'];
+    const writes = Object.entries(document.paths)
+      .filter(
+        ([path]) =>
+          path.includes('{week}') ||
+          !notByWeek.includes(path.split('/')[3] ?? ''),
+      )
+      .flatMap(([path, operations]) =>
+        Object.keys(operations)
+          .filter((method) => method !== 'get')
+          .map((method) => method + ' ' + path),
+      );
+
+    expect(writes.sort()).toEqual([
+      'post /api/v1/focus/plans/{week}',
+      'post /api/v1/reflections/weeks/{week}/finalize',
+      'put /api/v1/focus/plans/{week}',
+      'put /api/v1/reflections/weeks/{week}/answers',
+    ]);
   });
 
   const clientFile = (path: string) =>

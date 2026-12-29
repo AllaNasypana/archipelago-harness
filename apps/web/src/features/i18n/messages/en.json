@@ -280,6 +280,7 @@
       "noActual": "No actual data"
     },
     "viewPlan": "View Plan",
+    "reviewWeek": "Review Week",
     "comparison": {
       "title": "Attention Comparison",
       "currentPlan": "Current Plan",
@@ -954,7 +955,8 @@
       },
       "pastBanner": {
         "title": "This is a past week",
-        "description": "The weekly plan is read-only. The week is not finalized yet, so its time can still be corrected in Contributions."
+        "description": "The weekly plan is read-only. The week is not finalized yet, so its time can still be corrected in Contributions.",
+        "review": "Review and finalize this week"
       },
       "finalizedBanner": {
         "title": "This week is finalized",
@@ -1154,6 +1156,115 @@
       "confirm": "Confirm and Finish",
       "noGoalsLeft": "This is your only goal so far. You can add more goals to the plan later in Weekly Focus.",
       "planExistsText": "It was confirmed elsewhere, so your numbers weren't saved."
+    }
+  },
+  "reflections": {
+    "overview": {
+      "pageTitle": "Weekly Reflection · Archipelago",
+      "heading": "Weekly Reflection",
+      "subtitle": "Review a past week, write your reflection and finalize it.",
+      "anyOrder": "Weeks can be finalized in any order. A pending week does not block your current week.",
+      "columns": {
+        "week": "Week",
+        "status": "Status",
+        "finalized": "Finalized"
+      },
+      "pending": "Pending Reflection",
+      "notFinalized": "Not finalized",
+      "empty": {
+        "title": "No week to reflect on yet",
+        "text": "Your first week ends on {date}. Its reflection will appear here after that."
+      },
+      "loadError": {
+        "title": "Couldn't load the weeks",
+        "text": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "loadMore": {
+        "failed": "Couldn't load more weeks."
+      }
+    },
+    "week": {
+      "subtitle": {
+        "pending": "Compare the plan with the recorded time, look at the progress of the goals and write your reflection.",
+        "finalized": "The review of this week and your answers, as they were when it was finalized."
+      },
+      "loadErrorTitle": "Couldn't load the week",
+      "weeklyAttention": {
+        "title": "Weekly Attention",
+        "description": "The time recorded on each day of the week, by goal.",
+        "otherGoals": "Other goals",
+        "goalInProject": "{goal} ({project})",
+        "goalTime": "{goal}: {time}",
+        "dayName": "{day}: {total}. {goals}",
+        "emptyDayName": "{day}: {total}",
+        "viewGroup": "View",
+        "byDay": "By day",
+        "byGoal": "By goal",
+        "descriptionByGoal": "The minutes recorded on each goal on each day of the week.",
+        "goalsShown": "Goals shown",
+        "selectAll": "Select all",
+        "noneSelected": "No goal is selected.",
+        "goalProgress": "Goal progress",
+        "descriptionGoalProgress": "The progress of each goal from the start to the end of that week, not its progress today. The goals are those of the Current Plan and those with time recorded or progress updated in that week.",
+        "start": "Start",
+        "end": "End",
+        "startToEnd": "Start {start}, End {end}"
+      },
+      "finalize": {
+        "label": "Finalization",
+        "action": "Finalize Week",
+        "ready": "Finalizing locks this week for good: its contributions, progress updates, plan versions and your answers. It cannot be undone.",
+        "loading": "Finalize Week is available when your answers are loaded.",
+        "saving": "Finalize Week is available when your answers are saved.",
+        "failed": "Your last change is not saved. Retry the save to finalize the week.",
+        "conflict": "Load the latest answers to finalize the week.",
+        "retry": "Retry Finalization",
+        "unchecked": "Finalize Week is available when the week has been checked.",
+        "outcome": {
+          "changedTitle": "The week was not finalized: its data changed",
+          "changedText": "Contributions, progress, the plan, a goal, a project or your answers changed after you opened the confirmation. The review below shows the latest data. Check it and finalize the week again.",
+          "changedOfflineText": "Contributions, progress, the plan, a goal, a project or your answers changed after you opened the confirmation. The latest data is shown when the connection returns.",
+          "failedTitle": "The week could not be finalized",
+          "failedText": "The week is still pending and your answers are saved.",
+          "uncheckedTitle": "We could not check whether the week was finalized",
+          "uncheckedText": "You are offline. The week is checked again when the connection returns."
+        },
+        "dialog": {
+          "title": "Finalize this week?",
+          "description": "The week of {week} will be locked for good. A finalized week cannot be reopened.",
+          "locked": "These can no longer be changed:",
+          "contributions": "The contributions of this week",
+          "progress": "The progress updates of this week",
+          "plan": "The weekly plan and its versions",
+          "answers": "Your reflection answers",
+          "cancel": "Cancel",
+          "finalizing": "Finalizing…"
+        }
+      },
+      "finalizedDescription": "Finalized on {time}. Its contributions, progress updates, plan versions and answers are read-only.",
+      "answers": {
+        "noAnswer": "No answer.",
+        "finalizedTitle": "Your last change was not saved",
+        "title": "Your Reflection",
+        "description": "Every answer is optional and is saved as you type. You can leave and come back to it.",
+        "wentWell": "What went well?",
+        "didNotGoAsPlanned": "What didn't go as planned?",
+        "willChangeNextWeek": "What will I change next week?",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "saveFailed": "Save Failed",
+        "retry": "Retry",
+        "limitReached": "The limit is reached.",
+        "loadErrorTitle": "Couldn't load your answers",
+        "finalizedDescription": "The week was finalized in another tab or on another device. You can still copy your text from here.",
+        "conflict": {
+          "title": "These answers were changed somewhere else",
+          "description": "Your last change was not saved, because a newer version of the answers exists (another tab or device). Loading it replaces all the text here, including your unsaved change. Copy anything you want to keep first.",
+          "load": "Load the latest answers",
+          "loadFailed": "Couldn't load the latest answers. Try again."
+        }
+      }
     }
   }
 }

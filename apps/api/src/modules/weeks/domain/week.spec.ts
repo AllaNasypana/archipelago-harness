@@ -5,10 +5,13 @@ import {
   firstWeekOf,
   isMonday,
   mondayOf,
+  pastWeeksOf,
   timeZoneOfWeek,
   todayOf,
   weekAfter,
+  weekBoundsOf,
   weekContaining,
+  weekDaysOf,
   weekEndOf,
   weekKindOf,
   weekOfInstant,
@@ -20,6 +23,88 @@ const at = (iso: string) => new Date(iso);
 const entry = (timeZone: string, effectiveFromWeek: string): TimeZoneEntry => ({
   timeZone,
   effectiveFromWeek,
+});
+
+describe('weekBoundsOf (US-08-03-api, BR-018, D-05-07, D48)', () => {
+  const kyiv = [entry('Europe/Kyiv', '2026-01-05')];
+  const east = [
+    entry('America/New_York', '2026-01-05'),
+    entry('Europe/Kyiv', '2026-11-02'),
+  ];
+  const west = [
+    entry('Europe/Kyiv', '2026-01-05'),
+    entry('America/New_York', '2026-11-02'),
+  ];
+  const firstUse = [entry('Europe/Kyiv', '2026-03-02')];
+
+  it.each([
+    [
+      'a DST change inside one timezone',
+      kyiv,
+      '2026-03-23',
+      '2026-03-22T22:00:00.000Z',
+      '2026-03-29T21:00:00.000Z',
+      '2026-03-16',
+    ],
+    [
+      'the week before a change to the east',
+      east,
+      '2026-10-26',
+      '2026-10-26T04:00:00.000Z',
+      '2026-11-01T22:00:00.000Z',
+      '2026-10-19',
+    ],
+    [
+      'the week of a change to the east',
+      east,
+      '2026-11-02',
+      '2026-11-01T22:00:00.000Z',
+      '2026-11-08T22:00:00.000Z',
+      '2026-10-26',
+    ],
+    [
+      'the week before a change to the west',
+      west,
+      '2026-10-26',
+      '2026-10-25T22:00:00.000Z',
+      '2026-11-01T22:00:00.000Z',
+      '2026-10-19',
+    ],
+    [
+      'the week of a change to the west',
+      west,
+      '2026-11-02',
+      '2026-11-01T22:00:00.000Z',
+      '2026-11-09T05:00:00.000Z',
+      '2026-10-26',
+    ],
+    [
+      'the first week of use',
+      firstUse,
+      '2026-03-02',
+      '2026-03-01T22:00:00.000Z',
+      '2026-03-08T22:00:00.000Z',
+      null,
+    ],
+  ])(
+    'bounds %s as weekOfInstant does, up to the start of the next week (AC-5)',
+    (_name, history, weekStart, start, end, previous) => {
+      const bounds = weekBoundsOf(history, weekStart);
+      const weekAt = (ms: number) =>
+        weekOfInstant(history, new Date(ms)).weekStart;
+
+      expect(bounds).toEqual({ start: at(start), end: at(end) });
+      expect(weekBoundsOf(history, weekAfter(weekStart, 1)).start).toEqual(
+        at(end),
+      );
+      expect(weekAt(bounds.start.getTime())).toBe(weekStart);
+      expect(weekAt(bounds.end.getTime() - 1)).toBe(weekStart);
+      // Before the first week of use no entry owns the instant.
+      if (previous !== null) {
+        expect(weekAt(bounds.start.getTime() - 1)).toBe(previous);
+      }
+    },
+  );
 });
 
 describe('weekContaining (BR-018, A2, ADR-017 Tests)', () => {
@@ -269,6 +354,72 @@ describe('weekEndOf (BR-018, AC-1)', () => {
     '',
   ])('throws RangeError for %j, which is not a Monday date (AC-1)', (value) => {
     expect(() => weekEndOf(value)).toThrow(RangeError);
+  });
+});
+
+describe('weekDaysOf (US-08-04-api AC-1)', () => {
+  it.each([
+    [
+      'across a month end',
+      '2026-03-30',
+      [
+        '2026-03-30',
+        '2026-03-31',
+        '2026-04-01',
+        '2026-04-02',
+        '2026-04-03',
+        '2026-04-04',
+        '2026-04-05',
+      ],
+    ],
+    [
+      'across a year end',
+      '2026-12-28',
+      [
+        '2026-12-28',
+        '2026-12-29',
+        '2026-12-30',
+        '2026-12-31',
+        '2027-01-01',
+        '2027-01-02',
+        '2027-01-03',
+      ],
+    ],
+    [
+      'with Feb 29',
+      '2024-02-26',
+      [
+        '2024-02-26',
+        '2024-02-27',
+        '2024-02-28',
+        '2024-02-29',
+        '2024-03-01',
+        '2024-03-02',
+        '2024-03-03',
+      ],
+    ],
+    [
+      'of the last week',
+      '9999-12-20',
+      [
+        '9999-12-20',
+        '9999-12-21',
+        '9999-12-22',
+        '9999-12-23',
+        '9999-12-24',
+        '9999-12-25',
+        '9999-12-26',
+      ],
+    ],
+  ])(
+    'gives the seven dates, Monday to Sunday, %s (AC-1)',
+    (_name, monday, dates) => {
+      expect(weekDaysOf(monday)).toEqual(dates);
+    },
+  );
+
+  it('throws RangeError for a Tuesday (AC-1)', () => {
+    expect(() => weekDaysOf('2026-03-17')).toThrow(RangeError);
   });
 });
 
@@ -598,4 +749,70 @@ describe('firstWeekOf (US-07-01-api AC-4, A2, ADR-014)', () => {
     expect(firstWeekOf(history)).toBe('2026-03-09');
     expect(firstWeekOf([...history].reverse())).toBe('2026-03-09');
   });
+});
+
+describe('pastWeeksOf (US-08-01-api AC-1, AC-2, AC-3, AC-7, BR-018, BR-028)', () => {
+  const NOW = at('2026-03-18T12:00:00Z'); // Wednesday of the week of 2026-03-16.
+  const week = (weekStart: string, weekEnd: string, timeZone: string) => ({
+    weekStart,
+    weekEnd,
+    timeZone,
+  });
+  const page = (before: string | null = null) => ({ before, take: 26 });
+
+  // Kyiv Monday 2026-03-09 00:00 is 2026-03-08T22:00:00Z; the first week ends that instant.
+  const kyiv = [entry('Europe/Kyiv', '2026-03-02')];
+
+  it('lists no week at the last millisecond of the first Sunday, in the local zone (AC-3)', () => {
+    expect(pastWeeksOf(kyiv, at('2026-03-08T21:59:59.999Z'), page())).toEqual({
+      weeks: [],
+      firstWeekEnd: '2026-03-08',
+    });
+  });
+
+  it('lists the first week from the next Monday 00:00, in the local zone (AC-1)', () => {
+    expect(pastWeeksOf(kyiv, at('2026-03-08T22:00:00Z'), page())).toEqual({
+      weeks: [week('2026-03-02', '2026-03-08', 'Europe/Kyiv')],
+      firstWeekEnd: '2026-03-08',
+    });
+  });
+
+  it('keeps the old zone before a change and the new one from its week on (AC-2)', () => {
+    const history = [
+      entry('Europe/Kyiv', '2026-02-16'),
+      entry('Asia/Tokyo', '2026-03-02'),
+    ];
+
+    expect(pastWeeksOf(history, NOW, page()).weeks).toEqual([
+      week('2026-03-09', '2026-03-15', 'Asia/Tokyo'),
+      week('2026-03-02', '2026-03-08', 'Asia/Tokyo'),
+      week('2026-02-23', '2026-03-01', 'Europe/Kyiv'),
+      week('2026-02-16', '2026-02-22', 'Europe/Kyiv'),
+    ]);
+  });
+
+  const utc = [entry('UTC', '2026-03-02')];
+
+  it.each(['2026-03-16', '2026-03-23', '9999-12-27'])(
+    'starts at the week before the current one for the cursor Monday %s (AC-7)',
+    (before) => {
+      expect(pastWeeksOf(utc, NOW, page(before))).toEqual({
+        weeks: [
+          week('2026-03-09', '2026-03-15', 'UTC'),
+          week('2026-03-02', '2026-03-08', 'UTC'),
+        ],
+        firstWeekEnd: '2026-03-08',
+      });
+    },
+  );
+
+  it.each(['2026-03-02', '2026-02-23', '0001-01-01'])(
+    'lists no week and still gives the first week end for the cursor Monday %s (AC-7)',
+    (before) => {
+      expect(pastWeeksOf(utc, NOW, page(before))).toEqual({
+        weeks: [],
+        firstWeekEnd: '2026-03-08',
+      });
+    },
+  );
 });

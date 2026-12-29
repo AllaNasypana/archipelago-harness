@@ -5,11 +5,10 @@ import type { ReactNode } from 'react';
 import { getMessages, I18nProvider, type Locale } from '@/features/i18n';
 import { GOOGLE_BUTTON_ID } from '../../constants';
 import { browserTimeZone } from '../../utils/browser-time-zone';
+import { LeaveGuardProvider } from '@/providers/leave-guard-provider';
 import { GoogleSignIn } from './index';
 import { RegisterForm } from '../register-form';
 import { SignInForm } from '../sign-in-form';
-
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 const assign = vi.fn();
 const TEXT = {
@@ -30,7 +29,9 @@ const TEXT = {
 function renderGoogle(ui: ReactNode, locale: Locale = 'en') {
   return render(
     <I18nProvider locale={locale} messages={getMessages(locale)}>
-      <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+      <LeaveGuardProvider>
+        <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+      </LeaveGuardProvider>
     </I18nProvider>,
   );
 }

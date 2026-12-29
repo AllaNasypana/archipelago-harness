@@ -14,14 +14,24 @@ class FakeWeekRepository extends WeekRepository {
     super();
   }
 
+  lockForFinalization(): Promise<Date | null> {
+    return Promise.reject(new Error('unused'));
+  }
+
+  markFinalized(): Promise<void> {
+    return Promise.reject(new Error('unused'));
+  }
+
   finalizedAmong(
     workspaceId: string,
     weekStarts: string[],
     tx: TransactionContext,
-  ): Promise<string[]> {
+  ): Promise<{ weekStart: string; finalizedAt: Date }[]> {
     this.calls.push({ workspaceId, weekStarts: [...weekStarts], tx });
     return Promise.resolve(
-      weekStarts.filter((week) => this.finalized.has(week)),
+      weekStarts
+        .filter((week) => this.finalized.has(week))
+        .map((weekStart) => ({ weekStart, finalizedAt: new Date(0) })),
     );
   }
 

@@ -283,6 +283,24 @@ export abstract class GoalRepository {
     tx: TransactionContext,
   ): Promise<Transition[]>;
 
+  /**
+   * IDs of the Workspace's Goals, any state, with a Progress Event in `[from, before)`; each once,
+   * no lock.
+   */
+  abstract goalIdsWithProgressIn(
+    query: { workspaceId: string; from: Date; before: Date },
+    tx: TransactionContext,
+  ): Promise<string[]>;
+
+  /**
+   * One row for every given ID: the new value of the last Event of the Workspace before `from`
+   * and before `before`, `0` without one; of two with one timestamp the greater ID; no lock.
+   */
+  abstract startAndEndProgressOf(
+    query: { workspaceId: string; goalIds: string[]; from: Date; before: Date },
+    tx: TransactionContext,
+  ): Promise<{ goalId: string; start: number; end: number }[]>;
+
   /** One statement, one snapshot: a page of Events (newest first) and the count of all of them. */
   abstract progressEventPageOf(
     query: {

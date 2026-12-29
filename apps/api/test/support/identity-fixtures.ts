@@ -388,6 +388,21 @@ export async function cleanIdentity(): Promise<void> {
     );
     const workspaceIds = memberships.rows.map((row) => row.workspace_id);
     if (workspaceIds.length > 0) {
+      // Guarded only because TEST_FIRST of US-08-06-api runs before the migration creates it.
+      if (await tableExists('reflection_answers')) {
+        await db().query(
+          'DELETE FROM app.reflection_answers WHERE workspace_id = ANY($1::uuid[])',
+          [workspaceIds],
+        );
+      }
+      // Guarded only because TEST_FIRST of US-08-10-api runs before the migration creates it.
+      // Kept values reference Goals and Workspaces with RESTRICT, so they go before both.
+      if (await tableExists('reflection_goals')) {
+        await db().query(
+          'DELETE FROM app.reflection_goals WHERE workspace_id = ANY($1::uuid[])',
+          [workspaceIds],
+        );
+      }
       // Guarded only because TEST_FIRST of US-04-01-api runs before the migration creates the table.
       if (await tableExists('weeks')) {
         await db().query(

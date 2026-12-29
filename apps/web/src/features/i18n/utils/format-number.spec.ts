@@ -4,7 +4,9 @@ import {
   formatPercentagePoints,
   formatShare,
   formatSignedPercent,
+  formatWholePercentagePoints,
 } from './format-number';
+import { deviationTone } from '@/lib/utils/deviation-tone';
 
 const plain = (text: string) => text.replace(/\s/g, '');
 
@@ -92,5 +94,37 @@ describe('formatPercentagePoints (US-07-02-web AC-1)', () => {
   ])('formats %d as %s in en and %s in uk, with plain spaces (AC-1)', (value, en, uk) => {
     expect(formatPercentagePoints('en', value)).toBe(en);
     expect(formatPercentagePoints('uk', value)).toBe(uk);
+  });
+});
+
+describe('formatWholePercentagePoints (US-08-03-web AC-1)', () => {
+  it.each([
+    [15, '+15 pp', '+15 в. п.'],
+    [-10, '−10 pp', '−10 в. п.'],
+    [0, '0 pp', '0 в. п.'],
+    [100, '+100 pp', '+100 в. п.'],
+    [-100, '−100 pp', '−100 в. п.'],
+  ])('formats %i as %s in en and %s in uk, with plain spaces (AC-1)', (value, en, uk) => {
+    expect(formatWholePercentagePoints('en', value)).toBe(en);
+    expect(formatWholePercentagePoints('uk', value)).toBe(uk);
+  });
+});
+
+describe('formatPercentagePoints and deviationTone (US-07-02-web AC-1)', () => {
+  it.each([
+    [15, 'text-info', '+'],
+    [0.05, 'text-info', '+'],
+    [100 / 3, 'text-info', '+'],
+    [-10, 'text-warning-text', '−'],
+    [-0.05, 'text-warning-text', '−'],
+    [-100 / 3, 'text-warning-text', '−'],
+    [0, 'text-muted-foreground', '0'],
+    [0.04, 'text-muted-foreground', '0'],
+    [-0.04, 'text-muted-foreground', '0'],
+  ])('shows for %d the sign of the tone %s (AC-1)', (value, tone, first) => {
+    expect(deviationTone(value).split(' ')).toContain(tone);
+    for (const locale of ['en', 'uk'] as const) {
+      expect(formatPercentagePoints(locale, value)[0]).toBe(first);
+    }
   });
 });

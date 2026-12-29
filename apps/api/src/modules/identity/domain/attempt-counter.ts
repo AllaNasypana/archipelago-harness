@@ -64,7 +64,14 @@ export function reserve(
   };
 }
 
-/** Undoes a reservation: the previous state when nothing wrote since, otherwise one failure less. */
+/** A free failure and a fresh counter store `now` in both times; only a wait ends later. */
+const hasStartedWait = (state: CounterState): boolean =>
+  state.waitUntil.getTime() > state.lastFailureAt.getTime();
+
+/**
+ * Undoes a reservation: the previous state when nothing wrote since, otherwise one failure less.
+ * A wait another attempt started counts as a write, so it is kept.
+ */
 export function release(
   current: CounterState,
   reserved: CounterState,
@@ -72,13 +79,18 @@ export function release(
 ): CounterState {
   const untouched =
     current.failureCount === reserved.failureCount &&
-    current.lastFailureAt.getTime() === reserved.lastFailureAt.getTime();
+    current.lastFailureAt.getTime() === reserved.lastFailureAt.getTime() &&
+    current.waitUntil.getTime() === reserved.waitUntil.getTime();
   return untouched
     ? previous
     : { ...current, failureCount: Math.max(0, current.failureCount - 1) };
 }
 
-/** Refuses while a live counter is in its wait; the longer remaining wait answers, `account` on a tie. */
+/**
+ * Refuses only while a live counter has a started wait running, so an attempt that read the time
+ * before another and reaches the counter after it is not refused without one. The longer remaining
+ * wait answers, `account` on a tie.
+ */
 export function decide(
   policy: ThrottlePolicy,
   states: Partial<Record<ThrottleScope, CounterState>>,
@@ -90,7 +102,11 @@ export function decide(
     const state = states[scope];
     if (!state) continue;
     const remainingMs = state.waitUntil.getTime() - now.getTime();
-    if (!isExpired(state, now) && remainingMs > longest) {
+    if (
+      hasStartedWait(state) &&
+      !isExpired(state, now) &&
+      remainingMs > longest
+    ) {
       longest = remainingMs;
       refusal = {
         admit: false,
