@@ -1,8 +1,8 @@
 ---
 artifact_type: epic_decisions
 epic: EPIC-08
-version: 17
-updated_at: 2026-12-28T16:44:15Z
+version: 18
+updated_at: 2026-12-29T22:45:38Z
 produced_by: backlog-sync
 ---
 
@@ -317,3 +317,26 @@ D-08-22 from the amend of 2026-12-28. None is `OPEN`.
   corrections of 2026-12-28; the cut into stories: backlog-sync, 2026-12-28, to be confirmed at
   HUMAN_BACKLOG_APPROVAL
 - **Affects:** US-08-14-api, US-08-14-web, US-08-15-web, US-08-01-ops
+
+### D-08-23 — Two duties of EPIC-09 found by the epic review
+
+- **Status:** DECIDED
+- **Decision:** EPIC-09 receives two duties that stood only in story reviews:
+  1. The story that writes a second timezone entry decides what `move-test-account-back` does with
+     it (review of US-00-41-api).
+  2. Account deletion removes `reflection_goals` before `goals` and `workspaces`: the foreign keys
+     are `RESTRICT`, and EPIC-09 states only the general order, children before parents (review of
+     US-08-10-api).
+- **Source:** `epic-review.md` v1 (2026-12-29), F2; owner, 2026-12-30, HUMAN_EPIC_ACCEPTANCE:
+  "record first"
+- **Affects:** no story of this epic
+- **Hands off to:** EPIC-09 (items 1 and 2)
+
+### D-08-24 — The owner's confirmation at the epic acceptance
+
+- **Status:** DECIDED
+- **Decision:** The commit `5fbfdf15`, a `fix(web)` outside a story with the trailers
+  `Story: US-00-40-web` and `Defect: escaped`, rides with the merge of this epic. The owner:
+  "I confirm 5fbfdf15".
+- **Source:** `epic-review.md` v1 (2026-12-29), F3; owner, 2026-12-30, HUMAN_EPIC_ACCEPTANCE
+- **Affects:** no story of this epic
